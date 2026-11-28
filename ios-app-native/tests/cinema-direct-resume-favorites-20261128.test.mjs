@@ -6,7 +6,7 @@ const screen=read('NativeAccessibleCinema.swift');
 const history=read('NativeCinemaHistory.swift');
 const player=read('NativeAccessibleCinemaLibrary.swift');
 test('unified result rows start playback with a single activation and expose accessible alternatives',()=>{
-  for(const token of ['playbackRow(.tape(film))','playbackRow(.movie(work))','playbackRow(.audio(item))','playbackRow(.personal(item))','playbackRow(selection, title: title)','NativeCinemaPlaybackRequest(selection: selection)','NativeCinemaDirectPlaybackScreen(request: request)','Text("Reproducir desde el principio")','Text("Información de la obra")','cinemaRecents.toggleFavorite(selection)']) assert.ok(screen.includes(token),token);
+  for(const token of ['destination: .playback(.tape($0))','destination: .playback(.movie($0))','destination: .playback(.audio($0))','destination: .playback(.personal($0))','destination: .playback(.drive($0))','case .playback(let selection):','playbackRow(selection)','playbackRow(selection, title:', 'ForEach(rows.prefix(cinemaSearchLimit))', 'NativeCinemaRules.ranked(rows.filter','NativeCinemaPlaybackRequest(selection: selection)','NativeCinemaDirectPlaybackScreen(request: request)','Text("Reproducir desde el principio")','Text("Información de la obra")','cinemaRecents.toggleFavorite(selection)']) assert.ok(screen.includes(token),token);
   assert.match(screen,/\.accessibilityValue\(Text\("Reproductor externo"\)\)/);
   assert.match(history,/guard !started, !request.informationOnly else \{ return \}/);
   assert.match(history,/await play\(fromBeginning: request.fromBeginning\)/);

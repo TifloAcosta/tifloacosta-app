@@ -675,34 +675,62 @@ private struct NativeCinemaContentScreen: View {
         }
     }
 
+    private struct SearchRow: Identifiable {
+        enum Destination {
+            case playback(NativeCinemaPlaybackSelection)
+            case external(NativeArteCatalogue.Work)
+        }
+        let id: String
+        let titles: [String]
+        let destination: Destination
+    }
+
+    private var rankedSearchRows: [SearchRow] {
+        var rows = tapeResults.map {
+            SearchRow(id: "tape:" + $0.id, titles: [$0.title], destination: .playback(.tape($0)))
+        }
+        rows += movieResults.map {
+            SearchRow(id: "movies:" + $0.id, titles: [$0.title], destination: .playback(.movie($0)))
+        }
+        rows += arteResults.map {
+            SearchRow(id: "arte:" + $0.id, titles: [$0.title], destination: .external($0))
+        }
+        rows += driveResults.map {
+            SearchRow(id: "drive:" + $0.id,
+                      titles: [($0.entry.name as NSString).deletingPathExtension] + $0.path.dropFirst().map(\.name),
+                      destination: .playback(.drive($0)))
+        }
+        rows += matchingAudiocinemateca.map {
+            SearchRow(id: "audio:" + $0.id, titles: [$0.title], destination: .playback(.audio($0)))
+        }
+        rows += personalItems.map {
+            SearchRow(id: "personal:" + $0.id.uuidString, titles: [$0.title], destination: .playback(.personal($0)))
+        }
+        var seen = Set<String>()
+        return NativeCinemaRules.ranked(rows.filter { seen.insert($0.id).inserted }, query: searchText) { $0.titles }
+    }
+
     @ViewBuilder private var remoteResults: some View {
+        let rows = rankedSearchRows
         Section("Resultados de catálogos") {
-            ForEach(tapeResults.prefix(cinemaSearchLimit)) { film in
-                playbackRow(.tape(film))
+            ForEach(rows.prefix(cinemaSearchLimit)) { row in
+                switch row.destination {
+                case .external(let work):
+                    Link([work.title, work.year, "ARTE", MusicLocalized.message("Francés")]
+                        .filter { !$0.isEmpty }.joined(separator: " — "), destination: work.address)
+                        .accessibilityHint(MusicLocalized.format("Abrir plataforma original: %@", "ARTE"))
+                        .accessibilityValue(Text("Reproductor externo"))
+                case .playback(let selection):
+                    if case .drive(let hit) = selection,
+                       !NativeCinemaRules.matches(searchText, fields: [hit.entry.name]),
+                       let folder = hit.path.dropFirst().reversed().first(where: { NativeCinemaRules.matches(searchText, fields: [$0.name]) }) {
+                        playbackRow(selection, title: [folder.name, selection.label].joined(separator: " — "))
+                    } else {
+                        playbackRow(selection)
+                    }
+                }
             }
-            ForEach(movieResults.prefix(cinemaSearchLimit)) { work in
-                playbackRow(.movie(work))
-            }
-            ForEach(arteResults.prefix(cinemaSearchLimit)) { work in
-                Link([work.title, work.year, "ARTE (francés)"].filter { !$0.isEmpty }.joined(separator: " — "), destination: work.address)
-                    .accessibilityHint(MusicLocalized.format("Abrir plataforma original: %@", "ARTE"))
-                    .accessibilityValue(Text("Reproductor externo"))
-            }
-            ForEach(driveResults.prefix(cinemaSearchLimit)) { hit in
-                let selection = NativeCinemaPlaybackSelection.drive(hit)
-                let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-                let folderTitle = hit.path.dropFirst().reversed().first(where: { NativeCinemaRules.matches(term, fields: [$0.name]) })?.name
-                let title = NativeCinemaRules.matches(term, fields: [hit.entry.name])
-                    ? selection.label : [folderTitle, selection.label].compactMap { $0 }.joined(separator: " — ")
-                playbackRow(selection, title: title)
-            }
-            ForEach(matchingAudiocinemateca.prefix(cinemaSearchLimit)) { item in
-                playbackRow(.audio(item))
-            }
-            ForEach(personalItems.prefix(cinemaSearchLimit)) { item in
-                playbackRow(.personal(item))
-            }
-            if ([tapeResults.count, movieResults.count, arteResults.count, driveResults.count, matchingAudiocinemateca.count, personalItems.count].max() ?? 0) > cinemaSearchLimit {
+            if rows.count > cinemaSearchLimit {
                 Button("Cargar más resultados") { cinemaSearchLimit += 50 }
             }
             if !unavailableSources.isEmpty {
@@ -714,7 +742,7 @@ private struct NativeCinemaContentScreen: View {
             if !staleSources.isEmpty {
                 Text(MusicLocalized.message("Índice anterior, pendiente de actualizar: ") + staleSources.joined(separator: ", "))
             }
-            let resultCount = tapeResults.count + movieResults.count + arteResults.count + driveResults.count + matchingAudiocinemateca.count + personalItems.count
+            let resultCount = rows.count
             if remoteSearched {
                 Text(MusicLocalized.format("Resultados: %d", resultCount)).accessibilityAddTraits(.updatesFrequently)
                 if NativeCinemaRules.canDeclareEmpty(completed: remoteSearched, count: resultCount,

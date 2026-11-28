@@ -4,17 +4,20 @@ export function createScheduler(fetcher=fetch,now=()=>Date.now()){
   return {
     async fetch(){return new Response(null,{status:404});},
     async scheduled(controller,env){
-      const slot=new Date(controller.scheduledTime).toISOString();
+      const eventTime=controller.scheduledTime;
+      // Use the cron minute for slot checks even if Cloudflare delivers a sub-minute timestamp.
+      const slotTime=Math.floor(eventTime/60000)*60000;
+      const slot=new Date(slotTime).toISOString();
       let inputs;
-      console.log(JSON.stringify({schedulerInvocation:true,cron:controller.cron,slot}));
+      console.log(JSON.stringify({schedulerInvocation:true,cron:controller.cron,slot,scheduledTime:new Date(eventTime).toISOString()}));
       if(env.CINEMA_PROBE_WINDOW_START){
         // Three eligible slots in a finite 15-minute window. Never publishes.
         const start=Date.parse(env.CINEMA_PROBE_WINDOW_START);
-        const step=5*60000, eventTime=controller.scheduledTime, current=now();
+        const step=5*60000, current=now();
         if(env.CINEMA_SCHEDULE_ENABLED==='yes'||env.CINEMA_PROBE_SLOT||
            !Number.isFinite(start)||new Date(start).toISOString()!==env.CINEMA_PROBE_WINDOW_START||
            start%step!==0||controller.cron!=='*/5 * * * *')throw Error('Invalid probe window configuration');
-        if(eventTime%step!==0||eventTime<start||eventTime>=start+3*step||
+        if(slotTime%step!==0||slotTime<start||slotTime>=start+3*step||
            current<eventTime||current-eventTime>15*60000||current>=start+6*step){
           console.log(JSON.stringify({probeSkipped:true,slot}));
           return;
@@ -30,7 +33,8 @@ export function createScheduler(fetcher=fetch,now=()=>Date.now()){
         inputs={mode:'probe'};
       }else{
         if(controller.cron!==cron||env.CINEMA_SCHEDULE_ENABLED!=='yes')throw Error('Scheduler disabled or unexpected trigger');
-        if(!validSlot(slot,now()))throw Error('Invalid scheduled slot');
+        const current=now();
+        if(eventTime>current||!validSlot(slot,current))throw Error('Invalid scheduled slot');
         inputs={mode:'scheduled',slot};
       }
       if(!env.CINEMA_GITHUB_DISPATCH_TOKEN)throw Error('Missing dedicated dispatch credential');

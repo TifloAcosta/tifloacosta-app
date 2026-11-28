@@ -57,3 +57,23 @@ test('temporary date-bound probe cannot publish and expires without enabling reg
   assert.equal(calls,1);
   await assert.rejects(createScheduler(()=>{throw Error('must not dispatch')},()=>t+900001).scheduled(event,env),/expired/);
 });
+
+test('finite recurring probe permits only three slots, logs invocation, never publishes, and expires',async()=>{
+  const start='2026-11-28T21:00:00.000Z',t=Date.parse(start),step=300000;
+  let calls=0;
+  const fetcher=async(url,options)=>{
+    calls++;
+    assert.deepEqual(JSON.parse(options.body),{ref:'development/next-public-1.6-500200-20261121',inputs:{mode:'probe'}});
+    return new Response(null,{status:204});
+  };
+  const env={CINEMA_PROBE_WINDOW_START:start,CINEMA_SCHEDULE_ENABLED:'no',CINEMA_GITHUB_DISPATCH_TOKEN:'fixture'};
+  const event=scheduledTime=>({cron:'*/5 * * * *',scheduledTime});
+  for(const n of [-1,0,1,2,3,4]){
+    await createScheduler(fetcher,()=>t+n*step).scheduled(event(t+n*step),env);
+  }
+  assert.equal(calls,3);
+  await createScheduler(fetcher,()=>t+6*step).scheduled(event(t+2*step),env);
+  await assert.rejects(createScheduler(fetcher,()=>t).scheduled(event(t),{...env,CINEMA_SCHEDULE_ENABLED:'yes'}),/configuration/);
+  await assert.rejects(createScheduler(fetcher,()=>t).scheduled({...event(t),cron:'0 */6 * * *'},env),/configuration/);
+  assert.equal(calls,3);
+});

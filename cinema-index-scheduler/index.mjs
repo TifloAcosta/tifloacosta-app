@@ -6,7 +6,21 @@ export function createScheduler(fetcher=fetch,now=()=>Date.now()){
     async scheduled(controller,env){
       const slot=new Date(controller.scheduledTime).toISOString();
       let inputs;
-      if(env.CINEMA_PROBE_SLOT){
+      console.log(JSON.stringify({schedulerInvocation:true,cron:controller.cron,slot}));
+      if(env.CINEMA_PROBE_WINDOW_START){
+        // Three eligible slots in a finite 15-minute window. Never publishes.
+        const start=Date.parse(env.CINEMA_PROBE_WINDOW_START);
+        const step=5*60000, eventTime=controller.scheduledTime, current=now();
+        if(env.CINEMA_SCHEDULE_ENABLED==='yes'||env.CINEMA_PROBE_SLOT||
+           !Number.isFinite(start)||new Date(start).toISOString()!==env.CINEMA_PROBE_WINDOW_START||
+           start%step!==0||controller.cron!=='*/5 * * * *')throw Error('Invalid probe window configuration');
+        if(eventTime%step!==0||eventTime<start||eventTime>=start+3*step||
+           current<eventTime||current-eventTime>15*60000||current>=start+6*step){
+          console.log(JSON.stringify({probeSkipped:true,slot}));
+          return;
+        }
+        inputs={mode:'probe'};
+      }else if(env.CINEMA_PROBE_SLOT){
         // A date-bound temporary cron can only dispatch the non-publishing probe.
         const date=new Date(controller.scheduledTime);
         const probeCron=[date.getUTCMinutes(),date.getUTCHours(),date.getUTCDate(),date.getUTCMonth()+1,'*'].join(' ');

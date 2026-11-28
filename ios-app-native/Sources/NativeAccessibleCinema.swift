@@ -126,7 +126,7 @@ private enum AccessibleCinemaDirectory {
               access: "Colección oficial de audiodescripción.",
               description: "", geographicNotice: "", isAudioOnly: false),
         .init(id: "rai-play-sound", name: "RaiPlay Sound",
-              languages: [.italian], kinds: [.film, .series, .short],
+              languages: [.italian], kinds: [.film, .series, .documentary, .short],
               address: URL(string: "https://www.raiplaysound.it/generi/audiodescrizioni-film-fiction-programmi-c31adf5d-25c7-459a-9081-66a669298a39.html"),
               access: "Colección oficial de audiodescripción.",
               description: "", geographicNotice: "Acceso sujeto a derechos territoriales.", isAudioOnly: true),
@@ -478,7 +478,7 @@ private struct NativeCinemaContentScreen: View {
         let hosts = Set(externalSearchSources.compactMap { $0.address?.host }).sorted()
         guard !term.isEmpty, !hosts.isEmpty else { return nil }
         let sites = hosts.map { "site:" + $0 }.joined(separator: " OR ")
-        let variants = "\"audio description\" OR audiodescripción OR audiodescription OR Audiodeskription OR audiodescrizione OR audiodescrição"
+        let variants = "\"audio description\" OR \"described video\" OR audiodescripción OR audiodescription OR Audiodeskription OR audiodescrizione OR audiodescrição"
         var components = URLComponents(string: "https://www.google.com/search")
         components?.queryItems = [URLQueryItem(name: "q", value: term + " (" + sites + ") (" + variants + ")")]
         return components?.url
@@ -500,7 +500,9 @@ private struct NativeCinemaContentScreen: View {
         default: qualifier = "audio description"
         }
         var components = URLComponents(string: "https://www.google.com/search")
-        components?.queryItems = [URLQueryItem(name: "q", value: "site:" + host + " " + term + " " + qualifier)]
+        // NFB labels accessible works as "described video" (DV), not only AD.
+        let providerQualifier = source.id == "nfb" ? "(\"described video\" OR \"audio description\")" : qualifier
+        components?.queryItems = [URLQueryItem(name: "q", value: "site:" + host + " " + term + " " + providerQualifier)]
         return components?.url
     }
 

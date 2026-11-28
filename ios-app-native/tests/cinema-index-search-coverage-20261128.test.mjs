@@ -89,3 +89,11 @@ test('optional central index is validated and disabled by default; ARTE uses doc
     assert.match(main, /arteChecked = !catalogue.incomplete/);
     assert.match(main, /!\(\$0.id == "arte" && arteChecked\)/);
 });
+
+test('external discovery includes RAI documentary coverage and official Canadian DV terminology', () => {
+    assert.match(main, /id: "rai-play-sound", name: "RaiPlay Sound",\s*languages: \[\.italian\], kinds: \[\.film, \.series, \.documentary, \.short\]/);
+    assert.ok(read('NativeRaiPlaySoundScreen.swift').includes('Audiodescrizioni-Tutti-i-podcast-f93943af-3ab2-4bc8-b6bf-c288ccd4f755.html'));
+    assert.ok(main.includes('source.id == "nfb" ? "(\\"described video\\" OR \\"audio description\\")" : qualifier'));
+    assert.ok(main.includes('OR \\"described video\\" OR audiodescripción'));
+    assert.match(main, /term \+ " " \+ providerQualifier/);
+});

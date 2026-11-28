@@ -53,3 +53,9 @@ Solicitar confirmación de responsables de Audesc y demás fuentes para indexaci
 
 ## Validación
 Consultar contratos de búsqueda y nueva integración CI. Probar catálogo real en iPhone: primer recorrido, título tardío, repetir búsqueda, cancelar y continuar, filtros de acento, categorías, obra retirada, errores, ausencia de sesión, VoiceOver. Titanic es caso de prueba, no título confirmado. La consulta de Google Drive conectada no devolvió archivos con nombre Titanic dentro de las raíces; no equivale a recorrido íntegro mediante API pública de la app. Sin cambios en main, TestFlight, producción o permisos de terceros.
+## Revisión de cobertura del 28-11-2026 (continuación)
+
+- ARTE francés: feed oficial validado por CI, 36 programas y 35 registros compatibles en la última consulta. Se contabilizan seis catálogos con adaptador nativo condicionado a disponibilidad y 21 rutas externas; ARTE vuelve a aparecer en búsqueda externa si la consulta falla o resulta incompleta. No se ha acreditado un feed alemán utilizable.
+- RaiPlay Sound: la colección oficial A-Z de audiodescripción incluye documentales, además de películas, series y animación. Se incorpora el proveedor al filtro Documentales; su pantalla conserva el enlace oficial Todos los contenidos, no se confunde con un resultado nativo. Fuente: https://www.raiplaysound.it/generi/Audiodescrizioni-Tutti-i-podcast-f93943af-3ab2-4bc8-b6bf-c288ccd4f755.html.
+- NFB: su ayuda oficial denomina la versión con audiodescripción "described video" (DV). Se añade esa expresión a la búsqueda externa individual y conjunta. Su filtro oficial depende de la interfaz web; no se ha verificado API de catálogo ni se da por confirmada la reproducción o gratuidad de cada resultado. Fuente: https://help.nfb.ca/accessibility/.
+- No se ha identificado una nueva API o feed autorizado para los 21 proveedores externos en esta revisión. No se añade extracción automatizada de HTML, copia de catálogos ni acceso a medios privados.

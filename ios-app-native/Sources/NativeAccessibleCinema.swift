@@ -704,7 +704,16 @@ private struct NativeCinemaContentScreen: View {
             SearchRow(id: "personal:" + $0.id.uuidString, titles: [$0.title], destination: .playback(.personal($0)))
         }
         var seen = Set<String>()
-        return NativeCinemaRules.ranked(rows.filter { seen.insert($0.id).inserted }, query: searchText) { $0.titles }
+        let ranked = NativeCinemaRules.ranked(rows.filter { seen.insert($0.id).inserted }, query: searchText) { $0.titles }
+        return NativeCinemaRules.preferAudioVersions(ranked, group: { row in
+            guard case .playback(.drive(let hit)) = row.destination else { return nil }
+            let stem = NativeCinemaRules.searchKey((hit.entry.name as NSString).deletingPathExtension)
+            guard !stem.isEmpty else { return nil }
+            return [hit.sourceID] + hit.path.map(\.id) + [stem]
+        }, isVideo: { row in
+            if case .playback(.drive(let hit)) = row.destination { return hit.entry.isVideo }
+            return false
+        })
     }
 
     @ViewBuilder private var remoteResults: some View {

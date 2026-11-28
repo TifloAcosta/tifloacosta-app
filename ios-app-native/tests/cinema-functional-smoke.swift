@@ -40,6 +40,17 @@ struct CinemaFunctionalSmoke {
         precondition(NativeCinemaRules.preferredPartIndex(keys: keys, recent: [("third", true)], fromBeginning: false) == 0)
         precondition(NativeCinemaRules.preferredPartIndex(keys: keys, recent: [("second", false)], fromBeginning: true) == 0)
         precondition(NativeCinemaRules.preferredPartIndex(keys: keys, recent: [("unrelated", false)], fromBeginning: false) == 0)
-        print("Cinema: 31 functional checks passed")
+        struct Version: Equatable { let name: String; let group: [String]?; let video: Bool }
+        let video = Version(name: "Film.mp4", group: ["es","folder1","film"], video: true)
+        let audio = Version(name: "Film.mp3", group: ["es","folder1","film"], video: false)
+        let otherLanguage = Version(name: "Film.mp4 latino", group: ["latino","folder1","film"], video: true)
+        let otherEpisode = Version(name: "Film 2.mp3", group: ["es","folder1","film 2"], video: false)
+        let external = Version(name: "External", group: nil, video: false)
+        let values = [video, otherLanguage, external, otherEpisode, audio]
+        precondition(NativeCinemaRules.preferAudioVersions(values, group: { $0.group }, isVideo: { $0.video }) ==
+                     [audio, otherLanguage, external, otherEpisode, video])
+        precondition(NativeCinemaRules.preferAudioVersions([video], group: { $0.group }, isVideo: { $0.video }) == [video])
+        precondition(NativeCinemaRules.preferAudioVersions([audio,video], group: { $0.group }, isVideo: { $0.video }) == [audio,video])
+        print("Cinema: 34 functional checks passed")
     }
 }

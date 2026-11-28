@@ -33,6 +33,26 @@ enum NativeCinemaRules {
         }.map { $0.value }
     }
 
+    // Prefer audio only among matching versions in the same catalogue and folder.
+    // Leave every version available; never infer equivalence across languages,
+    // providers, unrelated titles or differently named episodes.
+    static func preferAudioVersions<T>(_ values: [T], group: (T) -> [String]?, isVideo: (T) -> Bool) -> [T] {
+        var groups: [[String]: [Int]] = [:]
+        for (index, value) in values.enumerated() {
+            if let key = group(value), !key.isEmpty {
+                groups[key, default: []].append(index)
+            }
+        }
+        var result = values
+        for indices in groups.values where indices.count > 1 {
+            let ordered = indices.filter { !isVideo(values[$0]) } + indices.filter { isVideo(values[$0]) }
+            for (position, original) in zip(indices, ordered) {
+                result[position] = values[original]
+            }
+        }
+        return result
+    }
+
     static func permits<T: Equatable>(_ selected: T, all: T, actual: T) -> Bool {
         selected == all || selected == actual
     }

@@ -139,7 +139,11 @@ test('release localization: cinema directory fields and dynamic YouTube announce
   const directory=cinema.split('static let sources: [AccessibleCinemaSource] = [')[1].split('\n    ]')[0];
   const fields=[...directory.matchAll(/\b(?:access|description|geographicNotice): "((?:\\.|[^"\\])*)"/g)]
     .map(m=>m[1]).filter(Boolean);
-  assert.ok(fields.length>=54);
+  // 26 approved catalogue entries, each declaring three access/description/territory fields.
+  // Removing the isolated RTVE title removed two non-empty localized fields.
+  assert.equal([...directory.matchAll(/\.init\(id: "[^"]+"/g)].length,26);
+  assert.equal([...directory.matchAll(/\b(?:access|description|geographicNotice): "((?:\\.|[^"\\])*)"/g)].length,78);
+  assert.equal(fields.length,53);
   for(const [lang,catalog] of main)for(const key of fields)assert.ok(catalog.has(key),lang+': '+key);
   assert.match(cinema, /\[MusicLocalized\.message\(source\.name\), MusicLocalized\.message\(source\.description\), source\.detail\]/);
   assert.equal((cinema.match(/Link\(MusicLocalized\.format\("Abrir plataforma original: %@", MusicLocalized\.message\(source\.name\)\)/g)||[]).length,2);

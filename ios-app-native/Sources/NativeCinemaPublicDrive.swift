@@ -566,18 +566,21 @@ actor NativeCinemaDriveIndex {
         var state = ((!refresh || centralFresh) && usable ? previous : nil) ?? Snapshot(
             rootID: root.id, started: Date(), queue: [Pending(path: [root], token: nil)],
             seenFolders: [root.id])
+        let prepared = NativeCinemaRules.PreparedQuery(term)
         func result(_ state: Snapshot, incomplete: Bool) -> NativeCinemaDriveSearchResult {
             var uncertain = incomplete
-            let key = NativeCinemaRules.searchKey(term)
             let matches = state.hits.values.filter { hit in
-                guard NativeCinemaRules.matchesKey(key, fields: [hit.entry.name] + hit.path.dropFirst().map(\.name)) else { return false }
+                guard prepared.matches([hit.entry.name] + hit.path.dropFirst().map(\.name)) else { return false }
                 let category = Self.searchCategory(path: hit.path)
                 if kind != .all && category == nil {
                     // Unknown categories must not silently hide a matching title.
                     uncertain = true
                 }
                 return kind == .all || category == nil || kind == category
-            }.sorted { $0.entry.name.localizedStandardCompare($1.entry.name) == .orderedAscending }
+            }.sorted {
+                let order = $0.entry.name.localizedStandardCompare($1.entry.name)
+                return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
+            }
             let ranked = NativeCinemaRules.ranked(matches, query: term) { hit in
                 [(hit.entry.name as NSString).deletingPathExtension] + hit.path.dropFirst().map(\.name)
             }
@@ -604,6 +607,8 @@ actor NativeCinemaDriveIndex {
         let service = try NativeCinemaPublicDrive()
         // No overall time, page or hit cutoff. Individual network requests
         // retain their timeout; user cancellation and repeated cursors stop safely.
+        var lastPartialUpdate = ContinuousClock.now
+        var sentPartialUpdate = false
         while state.offset < state.queue.count {
             try Task.checkCancellation()
             let pending = state.queue[state.offset]
@@ -665,7 +670,11 @@ actor NativeCinemaDriveIndex {
                 state.offset = 0
             }
             // Publish partial matches as the traversal progresses, not just at completion.
-            if state.pages.count == 1 || state.pages.count % 5 == 0 || state.offset == state.queue.count {
+            let updateTime = ContinuousClock.now
+            if !sentPartialUpdate || state.offset == state.queue.count ||
+                (state.pages.count % 5 == 0 && lastPartialUpdate.duration(to: updateTime) >= .seconds(1)) {
+                sentPartialUpdate = true
+                lastPartialUpdate = updateTime
                 await progress(result(state, incomplete: true), state.pages.count)
             }
         }

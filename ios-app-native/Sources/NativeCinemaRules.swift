@@ -20,7 +20,10 @@ enum NativeCinemaRules {
     // Normalize word separators and typographic apostrophes, but keep the
     // original title and the strict version grouping key unchanged.
     static func titleSearchKey(_ text: String) -> String {
-        let folded = searchKey(text)
+        titleKeyFromFolded(searchKey(text))
+    }
+
+    private static func titleKeyFromFolded(_ folded: String) -> String {
         var words = ""
         for scalar in folded.unicodeScalars {
             if CharacterSet.alphanumerics.contains(scalar) || CharacterSet.nonBaseCharacters.contains(scalar) {
@@ -34,29 +37,53 @@ enum NativeCinemaRules {
         return words.trimmingCharacters(in: .whitespaces)
     }
 
-    static func matchesKey(_ key: String, fields: [String]) -> Bool {
-        if key.isEmpty { return true }
-        let normalized = titleSearchKey(key)
-        return fields.contains {
-            searchKey($0).contains(key) || (!normalized.isEmpty && titleSearchKey($0).contains(normalized))
+    struct PreparedQuery {
+        private let key: String
+        private let normalized: String
+
+        init(_ text: String) {
+            key = NativeCinemaRules.searchKey(text)
+            normalized = NativeCinemaRules.titleKeyFromFolded(key)
+        }
+
+        func matches(_ fields: [String]) -> Bool {
+            if key.isEmpty { return true }
+            return fields.contains { field in
+                let folded = NativeCinemaRules.searchKey(field)
+                return folded.contains(key) || (!normalized.isEmpty && NativeCinemaRules.titleKeyFromFolded(folded).contains(normalized))
+            }
+        }
+
+        fileprivate func rank(_ fields: [String]) -> Int {
+            var best = 2
+            for field in fields {
+                let folded = NativeCinemaRules.searchKey(field)
+                if folded == key { return 0 }
+                let title = NativeCinemaRules.titleKeyFromFolded(folded)
+                if !normalized.isEmpty && title == normalized { return 0 }
+                if folded.hasPrefix(key) || (!normalized.isEmpty && title.hasPrefix(normalized)) { best = 1 }
+            }
+            return best
         }
     }
 
+    static func matchesKey(_ key: String, fields: [String]) -> Bool {
+        PreparedQuery(key).matches(fields)
+    }
+
     static func ranked<T>(_ values: [T], query: String, titles: (T) -> [String]) -> [T] {
-        let key = searchKey(query)
-        guard !key.isEmpty else { return values }
-        let rankedValues = values.enumerated().map { index, value in
-            let keys = titles(value).map(searchKey)
-            let normalized = titleSearchKey(key)
-            let titleKeys = keys.map(titleSearchKey)
-            let exact = keys.contains(key) || (!normalized.isEmpty && titleKeys.contains(normalized))
-            let prefix = keys.contains { $0.hasPrefix(key) } || (!normalized.isEmpty && titleKeys.contains { $0.hasPrefix(normalized) })
-            let rank = exact ? 0 : prefix ? 1 : 2
-            return (index: index, value: value, rank: rank)
-        }
-        return rankedValues.sorted {
-            $0.rank == $1.rank ? $0.index < $1.index : $0.rank < $1.rank
-        }.map { $0.value }
+        let prepared = PreparedQuery(query)
+        guard !searchKey(query).isEmpty else { return values }
+        // Only three relevance levels: stable linear partition, no comparison sort.
+        var buckets: [[T]] = [[], [], []]
+        for value in values { buckets[prepared.rank(titles(value))].append(value) }
+        return buckets.flatMap { $0 }
+    }
+
+    // Only repeated stable identities are duplicates, not identical titles.
+    static func uniqueResults<T, ID: Hashable>(_ values: [T], id: (T) -> ID) -> [T] {
+        var seen = Set<ID>()
+        return values.filter { seen.insert(id($0)).inserted }
     }
 
     // Prefer audio only among matching versions in the same catalogue and folder.

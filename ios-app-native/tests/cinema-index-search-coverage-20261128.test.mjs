@@ -129,3 +129,14 @@ test('external search targets RTP Play instead of help pages and recognizes Germ
     assert.ok(main.includes('audiodescrição OR'));
     assert.ok(read('NativeCinemaRules.swift').includes('static func titleSearchKey'));
 });
+
+test('large search results reuse prepared queries, bound partial refreshes and preserve distinct identities',()=>{
+    const rules=read('NativeCinemaRules.swift');
+    assert.ok(rules.includes('struct PreparedQuery'));
+    assert.ok(rules.includes('return buckets.flatMap'));
+    assert.ok(drive.includes('lastPartialUpdate.duration(to: updateTime) >= .seconds(1)'));
+    assert.ok(drive.includes('let prepared = NativeCinemaRules.PreparedQuery(term)'));
+    assert.ok(main.includes('NativeCinemaRules.uniqueResults(rows'));
+    assert.ok(main.includes('Mostrando %d de %d resultados'));
+    for(const lang of ['en','de','fr','it','pt'])assert.ok(read(lang+'.lproj/Localizable.strings').includes('"Mostrando %d de %d resultados" = '));
+});

@@ -752,8 +752,7 @@ private struct NativeCinemaContentScreen: View {
         rows += personalItems.map {
             SearchRow(id: "personal:" + $0.id.uuidString, titles: [$0.title], destination: .playback(.personal($0)))
         }
-        var seen = Set<String>()
-        let ranked = NativeCinemaRules.ranked(rows.filter { seen.insert($0.id).inserted }, query: searchText) { $0.titles }
+        let ranked = NativeCinemaRules.ranked(NativeCinemaRules.uniqueResults(rows, id: { $0.id }), query: searchText) { $0.titles }
         return NativeCinemaRules.preferAudioVersions(ranked, group: { row in
             guard case .playback(.drive(let hit)) = row.destination else { return nil }
             let stem = NativeCinemaRules.searchKey((hit.entry.name as NSString).deletingPathExtension)
@@ -786,6 +785,8 @@ private struct NativeCinemaContentScreen: View {
                 }
             }
             if rows.count > cinemaSearchLimit {
+                Text(MusicLocalized.format("Mostrando %d de %d resultados", cinemaSearchLimit, rows.count))
+                    .font(.footnote)
                 Button("Cargar más resultados") { cinemaSearchLimit += 50 }
             }
             if !unavailableSources.isEmpty {
@@ -818,21 +819,23 @@ private struct NativeCinemaContentScreen: View {
         let categories: [AccessibleCinemaKind: String] = [
             .film: "peliculas", .series: "series", .documentary: "documentales", .short: "cortometrajes"
         ]
+        let prepared = NativeCinemaRules.PreparedQuery(query)
         let matches = audiocinematecaResults.filter { item in
             (selectedKind == .all || item.category == categories[selectedKind]) &&
             (selectedLanguage == .all || (selectedLanguage == .spain && item.languageCode == "1") ||
              (selectedLanguage == .latino && item.languageCode == "2")) &&
-            NativeCinemaRules.matches(query, fields: [item.title, item.year, item.genre, item.synopsis])
+            prepared.matches([item.title, item.year, item.genre, item.synopsis])
         }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         return NativeCinemaRules.ranked(matches, query: query) { [$0.title] }
     }
 
     private var personalItems: [NativeCinemaLocalItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let prepared = NativeCinemaRules.PreparedQuery(query)
         let matches = personalLibrary.items.filter { item in
             NativeCinemaRules.permits(selectedLanguage, all: .all, actual: item.language)
                 && NativeCinemaRules.permits(selectedKind, all: .all, actual: item.kind)
-                && NativeCinemaRules.matches(query, fields: [item.title])
+                && prepared.matches([item.title])
         }
         .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         return NativeCinemaRules.ranked(matches, query: query) { [$0.title] }

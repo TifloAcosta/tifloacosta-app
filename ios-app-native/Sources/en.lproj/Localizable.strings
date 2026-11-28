@@ -2160,3 +2160,4 @@
 "Búsqueda finalizada con limitaciones. Resultados: %d." = "Search finished with limitations. Results: %d.";
 "Búsqueda finalizada. Resultados: %d." = "Search finished. Results: %d.";
 "Búsqueda cancelada. Se conservan los resultados obtenidos." = "Search cancelled. Results obtained are retained.";
+"Mostrando %d de %d resultados" = "Showing %d of %d results";

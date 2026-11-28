@@ -2159,3 +2159,4 @@
 "Búsqueda finalizada con limitaciones. Resultados: %d." = "Suche mit Einschränkungen beendet. Ergebnisse: %d.";
 "Búsqueda finalizada. Resultados: %d." = "Suche beendet. Ergebnisse: %d.";
 "Búsqueda cancelada. Se conservan los resultados obtenidos." = "Suche abgebrochen. Bisherige Ergebnisse bleiben erhalten.";
+"Mostrando %d de %d resultados" = "%d von %d Ergebnissen angezeigt";

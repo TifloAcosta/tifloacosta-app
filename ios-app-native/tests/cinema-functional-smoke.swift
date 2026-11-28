@@ -72,6 +72,16 @@ struct CinemaFunctionalSmoke {
         precondition(!NativeCinemaRules.matches("!!!", fields: ["Amélie"]))
         precondition(NativeCinemaRules.searchKey("Spider-Man") != NativeCinemaRules.searchKey("Spider Man"))
         precondition(NativeCinemaRules.ranked(["El Spider-Man", "Spider-Man 2", "Spider-Man"], query: "spider man") { [$0] } == ["Spider-Man", "Spider-Man 2", "El Spider-Man"])
-        print("Cinema: 52 functional checks passed")
+        let prepared = NativeCinemaRules.PreparedQuery("  SPIDER   MAN ")
+        precondition(prepared.matches(["Spider-Man"]))
+        precondition(!prepared.matches(["Batman"]))
+        precondition(NativeCinemaRules.ranked(["Other", "Titanic II", "Titanic", "Another", "Titanic III"], query: "Titanic") { [$0] } == ["Titanic", "Titanic II", "Titanic III", "Other", "Another"])
+        let identities = [Row(id: 1, value: "Same title"), Row(id: 2, value: "Same title"), Row(id: 1, value: "Duplicate")]
+        precondition(NativeCinemaRules.uniqueResults(identities, id: { $0.id }) == Array(identities.prefix(2)))
+        let large = (0..<45000).map { $0 % 1000 == 0 ? "Titanic" : "Obra \($0)" }
+        let largeQuery = NativeCinemaRules.PreparedQuery("TITÁNIC")
+        precondition(large.filter { largeQuery.matches([$0]) }.count == 45)
+        precondition(NativeCinemaRules.ranked(large, query: "Titanic") { [$0] }.prefix(45).allSatisfy { $0 == "Titanic" })
+        print("Cinema: 58 functional checks passed")
     }
 }

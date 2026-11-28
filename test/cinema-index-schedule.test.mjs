@@ -39,3 +39,21 @@ test('recent complete matching pair avoids redundant regeneration, older or fail
   assert.equal(await shouldRefresh(s,fake(s,true)),true);
   assert.equal(await shouldRefresh(s,fake(s,false,true)),true);
 });
+
+test('temporary date-bound probe cannot publish and expires without enabling regular schedule',async()=>{
+  const probeSlot='2026-11-28T19:40:00.000Z',t=Date.parse(probeSlot);
+  let calls=0;
+  const handler=createScheduler(async(url,options)=>{
+    calls++;
+    assert.deepEqual(JSON.parse(options.body),{ref:'development/next-public-1.6-500200-20261121',inputs:{mode:'probe'}});
+    return new Response(JSON.stringify({workflow_run_id:123}),{status:200});
+  },()=>t);
+  const event={cron:'40 19 28 11 *',scheduledTime:t};
+  const env={CINEMA_PROBE_SLOT:probeSlot,CINEMA_SCHEDULE_ENABLED:'no',CINEMA_GITHUB_DISPATCH_TOKEN:'fixture'};
+  await assert.rejects(handler.scheduled(event,{...env,CINEMA_SCHEDULE_ENABLED:'yes'}),/probe slot/);
+  await assert.rejects(handler.scheduled({...event,cron:'0 */6 * * *'},env),/probe slot/);
+  await assert.rejects(handler.scheduled({...event,scheduledTime:t+60000},env),/probe slot/);
+  await handler.scheduled(event,env);
+  assert.equal(calls,1);
+  await assert.rejects(createScheduler(()=>{throw Error('must not dispatch')},()=>t+900001).scheduled(event,env),/expired/);
+});

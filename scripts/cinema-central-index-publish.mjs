@@ -72,9 +72,13 @@ async function main() {
       !token || !output || !configPath) throw Error('Missing dedicated publication configuration');
   const config=JSON.parse(await readFile(configPath,'utf8'));
   const expectedRoots=Object.fromEntries(sources.map(source=>[source,config[source]?.id]));
+  const base='https://api.cloudflare.com/client/v4/accounts/'+account+'/storage/kv/namespaces/'+namespace;
+  const check=await fetch(base,{headers:{Authorization:'Bearer '+token,'Cache-Control':'no-cache'},redirect:'error',signal:AbortSignal.timeout(30000)});
+  if(!check.ok)throw Error('Dedicated namespace verification failed');
+  const metadata=await check.json();
+  if(metadata.success!==true || metadata.result?.id!==namespace || metadata.result?.title!=='tifloacosta-cinema-index')throw Error('Unexpected namespace');
   const request = (key, method, body) => fetch(
-    'https://api.cloudflare.com/client/v4/accounts/' + account +
-    '/storage/kv/namespaces/' + namespace + '/values/' + encodeURIComponent(key), {
+    base + '/values/' + encodeURIComponent(key), {
       method, headers:{Authorization:'Bearer ' + token,'Cache-Control':'no-cache'}, body,
       redirect:'error', signal:AbortSignal.timeout(30000)
     });

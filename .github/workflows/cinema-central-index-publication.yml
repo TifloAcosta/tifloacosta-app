@@ -1,6 +1,11 @@
 name: Audesc central index generation and publication
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - .github/cinema-index-publication-request.json
 permissions:
   contents: read
 concurrency:
@@ -18,6 +23,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify explicit publication request
+        run: |
+          node --input-type=module <<'JS'
+          import {readFile} from 'node:fs/promises';
+          const request=JSON.parse(await readFile('.github/cinema-index-publication-request.json','utf8'));
+          const date=Date.parse(request.requestedAt);
+          if(request.schema!==1 || request.action!=='publish-approved-audesc-pair' ||
+             !/^[a-f0-9]{32}$/.test(request.nonce??'') ||
+             !Number.isFinite(date) || Date.now()-date<0 || Date.now()-date>3600000)
+            throw Error('A fresh explicit publication request is required');
+          console.log('Explicit publication request verified; no credential values displayed');
+          JS
       - name: Synthetic fixtures
         run: node --test test/cinema-central-index.test.mjs test/cinema-central-index-publish.test.mjs
       - name: Read approved roots from existing iOS configuration

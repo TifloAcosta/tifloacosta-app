@@ -14,7 +14,7 @@ const clean = item => ({
   ...(Number.isSafeInteger(Number(item.size)) && item.size != null ? {size:Number(item.size)} : {})
 });
 
-export async function buildIndex({sourceID, root, listPage, now = () => new Date(), onShortcutReport = () => {}}) {
+export async function buildIndex({sourceID, root, listPage, now = () => new Date(), onShortcutReport = () => {}, onUnresolvedShortcut = null}) {
   if (!allowedSources.has(sourceID) || !idOK(root?.id) || root.mimeType !== folderMime) throw Error('Invalid approved root');
   const pending = [{path:[root], token:null}];
   const folders = new Set([root.id]), pages = new Set(), hits = new Map();
@@ -30,7 +30,8 @@ export async function buildIndex({sourceID, root, listPage, now = () => new Date
     for (const entry of page.files) {
       if (!idOK(entry?.id) || typeof entry.name !== 'string' || !entry.name || entry.name.length >= 500) throw Error('Invalid catalogue entry');
       if (entry.mimeType === shortcutMime) {
-        shortcuts.push(entry.shortcutDetails ?? {});
+        shortcuts.push({detail:entry.shortcutDetails ?? {},
+          ...(onUnresolvedShortcut ? {location:[...path.map(item=>item.name),entry.name]} : {})});
         continue;
       }
       physical.set(entry.id, entry.mimeType);
@@ -56,11 +57,20 @@ export async function buildIndex({sourceID, root, listPage, now = () => new Date
   // This deliberately never follows a shortcut outside the tree, even if publicly readable.
   // Internal shortcuts are redundant references; preserve the real path and deduplicate by ID.
   const report={total:shortcuts.length,internal:0,outsideOrMissing:0,invalid:0,unresolvedFolders:0};
-  for(const detail of shortcuts) {
-    if(!idOK(detail.targetId) || typeof detail.targetMimeType!=='string') {report.invalid++; continue;}
-    if(physical.get(detail.targetId)===detail.targetMimeType) {report.internal++; continue;}
-    report.outsideOrMissing++;
-    if(detail.targetMimeType===folderMime) report.unresolvedFolders++;
+  for(const {detail,location} of shortcuts) {
+    const valid=idOK(detail.targetId) && typeof detail.targetMimeType==='string';
+    if(valid && physical.get(detail.targetId)===detail.targetMimeType) {report.internal++; continue;}
+    if(!valid) report.invalid++;
+    else {
+      report.outsideOrMissing++;
+      if(detail.targetMimeType===folderMime) report.unresolvedFolders++;
+    }
+    // Private caller only: path to the shortcut itself, never the target ID,
+    // a resource key or a request to an outside target.
+    if(onUnresolvedShortcut) onUnresolvedShortcut({
+      location, targetKind:detail.targetMimeType===folderMime?'folder':valid?'file-or-other':'unknown',
+      reason:valid?'outside-or-missing':'invalid-metadata'
+    });
   }
   onShortcutReport(report);
   if(report.outsideOrMissing || report.invalid) throw Error('Unresolved shortcut; publisher scope must be confirmed');

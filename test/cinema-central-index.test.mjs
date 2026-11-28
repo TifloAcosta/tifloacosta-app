@@ -63,3 +63,25 @@ test('outside shortcut targets never trigger a request; report aggregates withou
   assert.equal(report.unresolvedFolders,1);
   assert.doesNotMatch(JSON.stringify(report),/outside_000001|External alias/);
 });
+
+test('opt-in private diagnostic names only unresolved shortcut paths and never follows targets',async()=>{
+  const mimeType='application/vnd.google-apps.shortcut';
+  const alias=(id,name,targetId,targetMimeType)=>({id,name,mimeType,resourceKey:'private_key_004',shortcutDetails:{targetId,targetMimeType}});
+  const unresolved=[],queried=[];
+  let report;
+  await assert.rejects(buildIndex({sourceID:'audesc-latino',root,
+    onShortcutReport:r=>report=r,onUnresolvedShortcut:r=>unresolved.push(r),
+    listPage:async folder=>{
+      queried.push(folder.id);
+      if(folder.id===root.id)return {files:[child,alias('alias_00000004','Root alias','outside_000001',folderMime)]};
+      return {files:[media,alias('alias_00000005','Redundant',media.id,media.mimeType),
+        alias('alias_00000006','Nested alias','outside_000002',media.mimeType)]};
+    }}),/publisher scope must be confirmed/);
+  assert.deepEqual(queried,[root.id,child.id]);
+  assert.deepEqual(unresolved,[
+    {location:['Root','Root alias'],targetKind:'folder',reason:'outside-or-missing'},
+    {location:['Root','Films','Nested alias'],targetKind:'file-or-other',reason:'outside-or-missing'}
+  ]);
+  assert.equal(report.internal,1);
+  assert.doesNotMatch(JSON.stringify({report,unresolved}),/outside_00000|private_key|alias_00000|Redundant/);
+});

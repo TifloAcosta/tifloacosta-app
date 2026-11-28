@@ -1,6 +1,7 @@
 // Read-only, opt-in central catalogue generator. Never uploads or downloads media.
 // Use a dedicated server credential only after publisher approval.
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -8,6 +9,14 @@ const allowedSources = new Set(['audesc-es', 'audesc-latino']);
 const idOK = id => typeof id === 'string' && /^[A-Za-z0-9_-]{10,200}$/.test(id);
 const folderMime = 'application/vnd.google-apps.folder';
 const shortcutMime = 'application/vnd.google-apps.shortcut';
+// Explicit owner decision 28-11-2026: only the identified redundant root shortcut.
+// Hash the public shortcut identifier rather than recording its raw ID or target.
+const excludedLatinoShortcut = '335bf5292bec20701bbdbe4bafc9397ac5252e285f795bf9fdd88ad1baa535e7';
+export function isExcludedShortcut(sourceID, root, folder, entry) {
+  return sourceID === 'audesc-latino' && folder.id === root.id &&
+    entry.mimeType === shortcutMime && entry.shortcutDetails?.targetMimeType === folderMime &&
+    idOK(entry.id) && createHash('sha256').update(entry.id).digest('hex') === excludedLatinoShortcut;
+}
 const media = /\.(mp3|m4a|m4b|aac|wav|aif|aiff|caf|flac|mp4|m4v|mov)$/i;
 const clean = item => ({
   id: item.id, name: item.name, isFolder: item.mimeType === folderMime,
@@ -19,6 +28,7 @@ export async function buildIndex({sourceID, root, listPage, now = () => new Date
   const pending = [{path:[root], token:null}];
   const folders = new Set([root.id]), pages = new Set(), hits = new Map();
   const physical = new Map([[root.id, root.mimeType]]), shortcuts = [];
+  let excluded = 0;
   for (let offset=0; offset<pending.length; offset++) {
     const {path, token} = pending[offset];
     const folder = path.at(-1);
@@ -29,6 +39,7 @@ export async function buildIndex({sourceID, root, listPage, now = () => new Date
     if (!Array.isArray(page?.files) || page.incompleteSearch) throw Error('Incomplete catalogue');
     for (const entry of page.files) {
       if (!idOK(entry?.id) || typeof entry.name !== 'string' || !entry.name || entry.name.length >= 500) throw Error('Invalid catalogue entry');
+      if (isExcludedShortcut(sourceID, root, folder, entry)) { excluded++; continue; }
       if (entry.mimeType === shortcutMime) {
         shortcuts.push({detail:entry.shortcutDetails ?? {},
           ...(onUnresolvedShortcut ? {location:[...path.map(item=>item.name),entry.name]} : {})});
@@ -56,7 +67,7 @@ export async function buildIndex({sourceID, root, listPage, now = () => new Date
   // Resolve only targets independently reached through the physical authorized tree.
   // This deliberately never follows a shortcut outside the tree, even if publicly readable.
   // Internal shortcuts are redundant references; preserve the real path and deduplicate by ID.
-  const report={total:shortcuts.length,internal:0,outsideOrMissing:0,invalid:0,unresolvedFolders:0};
+  const report={total:shortcuts.length+excluded,excluded,internal:0,outsideOrMissing:0,invalid:0,unresolvedFolders:0};
   for(const {detail,location} of shortcuts) {
     const valid=idOK(detail.targetId) && typeof detail.targetMimeType==='string';
     if(valid && physical.get(detail.targetId)===detail.targetMimeType) {report.internal++; continue;}

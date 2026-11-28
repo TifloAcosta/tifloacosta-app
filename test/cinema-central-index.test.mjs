@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildIndex } from '../scripts/cinema-central-index.mjs';
+import { buildIndex, isExcludedShortcut } from '../scripts/cinema-central-index.mjs';
 const folderMime='application/vnd.google-apps.folder';
 const root={id:'root_00000000',name:'Root',mimeType:folderMime,resourceKey:'private_key_001'};
 const child={id:'child_0000000',name:'Films',mimeType:folderMime,resourceKey:'private_key_002'};
@@ -84,4 +84,26 @@ test('opt-in private diagnostic names only unresolved shortcut paths and never f
   ]);
   assert.equal(report.internal,1);
   assert.doesNotMatch(JSON.stringify({report,unresolved}),/outside_00000|private_key|alias_00000|Redundant/);
+});
+
+// The approved shortcut's ID is encoded from the observed public entry, not its target.
+// Test the actual exclusion, including source/root/type boundaries.
+test('only the specifically excluded Latino root folder shortcut may be skipped',async()=>{
+  const id=Buffer.from('MWRIR3pZazVvcWN0WTdqcWN5cDV6YmFZeWJtWEV5bDNo','base64').toString('utf8');
+  const alias={id,name:'Redundant collection',mimeType:'application/vnd.google-apps.shortcut',
+    shortcutDetails:{targetId:'outside_000001',targetMimeType:folderMime}};
+  assert.equal(isExcludedShortcut('audesc-latino',root,root,alias),true);
+  assert.equal(isExcludedShortcut('audesc-es',root,root,alias),false);
+  assert.equal(isExcludedShortcut('audesc-latino',root,child,alias),false);
+  assert.equal(isExcludedShortcut('audesc-latino',root,root,{...alias,id:'different_00001'}),false);
+  assert.equal(isExcludedShortcut('audesc-latino',root,root,{...alias,shortcutDetails:{targetId:'outside_000001',targetMimeType:media.mimeType}}),false);
+  let report,calls=0;
+  const snapshot=await buildIndex({sourceID:'audesc-latino',root,onShortcutReport:r=>report=r,listPage:async()=>{
+    calls++;return {files:[alias,media]};
+  }});
+  assert.equal(calls,1);
+  assert.equal(snapshot.hits.length,1);
+  assert.equal(report.excluded,1);
+  assert.equal(report.outsideOrMissing,0);
+  await assert.rejects(buildIndex({sourceID:'audesc-latino',root,listPage:async()=>({files:[alias,{...alias,id:'different_00001'}]})}),/publisher scope must be confirmed/);
 });

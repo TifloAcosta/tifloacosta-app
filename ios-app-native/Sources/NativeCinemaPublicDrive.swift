@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 /// Read-only access to publisher-authorized public Google Drive catalogues.
 /// Uses a separately restricted Google Drive API key. It never requests a
@@ -207,7 +208,17 @@ final class NativeCinemaPublicDrive {
               let records = root["files"] as? [[String: Any]] else {
             throw NativeCinemaPublicDriveError.badResponse
         }
-        let entries = records.compactMap { value -> NativeCinemaPublicDriveEntry? in
+        // Explicit owner exclusion of one redundant shortcut at the Latino root.
+        // Other shortcuts still mark the page incomplete. Never follow a target.
+        let visibleRecords = records.filter { value in
+            guard folder.id == Self.publisherRoot(for: "audesc-latino")?.id,
+                  (value["mimeType"] as? String) == "application/vnd.google-apps.shortcut",
+                  (value["shortcutDetails"] as? [String: Any])?["targetMimeType"] as? String == "application/vnd.google-apps.folder",
+                  let id = value["id"] as? String, Self.isValidID(id) else { return true }
+            let digest = SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
+            return digest != "335bf5292bec20701bbdbe4bafc9397ac5252e285f795bf9fdd88ad1baa535e7"
+        }
+        let entries = visibleRecords.compactMap { value -> NativeCinemaPublicDriveEntry? in
             guard let id = value["id"] as? String, Self.isValidID(id),
                   let name = value["name"] as? String,
                   !name.isEmpty, name.count < 500 else { return nil }
@@ -227,8 +238,8 @@ final class NativeCinemaPublicDrive {
             // A shortcut can lead outside the approved root. Do not silently
             // claim complete coverage of a tree with unresolved shortcuts.
             incomplete: (root["incompleteSearch"] as? Bool ?? false) ||
-                records.contains { ($0["mimeType"] as? String) == "application/vnd.google-apps.shortcut" } ||
-                entries.count != records.count
+                visibleRecords.contains { ($0["mimeType"] as? String) == "application/vnd.google-apps.shortcut" } ||
+                entries.count != visibleRecords.count
         )
     }
 

@@ -1,0 +1,32 @@
+name: Cinema KV isolated write-read-cleanup (no publication)
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - .github/workflows/cinema-index-kv-smoke.yml
+      - scripts/cinema-kv-isolated-smoke.mjs
+permissions:
+  contents: read
+concurrency:
+  group: cinema-kv-isolated-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/development/next-public-1.6-500200-20261121' && vars.TIFLO_CINEMA_INDEX_PUBLISH != 'enabled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test temporary synthetic pair in the dedicated namespace
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TIFLO_CINEMA_KV_NAMESPACE: ${{ vars.TIFLO_CINEMA_KV_NAMESPACE }}
+          TIFLO_CINEMA_KV_TOKEN: ${{ secrets.TIFLO_CINEMA_KV_TOKEN }}
+          TIFLO_CINEMA_INDEX_PUBLISH: ${{ vars.TIFLO_CINEMA_INDEX_PUBLISH }}
+        run: node scripts/cinema-kv-isolated-smoke.mjs

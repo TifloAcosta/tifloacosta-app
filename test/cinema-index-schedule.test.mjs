@@ -24,8 +24,16 @@ test('scheduler is closed to HTTP and dispatches exactly the authorized workflow
   await assert.rejects(handler.scheduled(event,{}),/disabled/);
   await assert.rejects(handler.scheduled(event,{CINEMA_SCHEDULE_ENABLED:'yes'}),/credential/);
   assert.equal(calls,0);
-  await handler.scheduled(event,{CINEMA_SCHEDULE_ENABLED:'yes',CINEMA_GITHUB_DISPATCH_TOKEN:'fixture'});
-  assert.equal(calls,1);
+  const env={CINEMA_SCHEDULE_ENABLED:'yes',CINEMA_GITHUB_DISPATCH_TOKEN:'fixture'};
+  await handler.scheduled(event,env);
+  const delayed={...event,scheduledTime:time+14000};
+  await assert.rejects(handler.scheduled(delayed,env),/Invalid scheduled slot/);
+  await createScheduler(async(url,options)=>{
+    calls++;
+    assert.deepEqual(JSON.parse(options.body).inputs,{mode:'scheduled',slot});
+    return new Response(null,{status:204});
+  },()=>time+15000).scheduled(delayed,env);
+  assert.equal(calls,2);
 });
 test('recent complete matching pair avoids redundant regeneration, older or failed pair triggers refresh',async()=>{
   const fake=(date,split=false,failed=false)=>async url=>{
@@ -69,7 +77,8 @@ test('finite recurring probe permits only three slots, logs invocation, never pu
   const env={CINEMA_PROBE_WINDOW_START:start,CINEMA_SCHEDULE_ENABLED:'no',CINEMA_GITHUB_DISPATCH_TOKEN:'fixture'};
   const event=scheduledTime=>({cron:'*/5 * * * *',scheduledTime});
   for(const n of [-1,0,1,2,3,4]){
-    await createScheduler(fetcher,()=>t+n*step).scheduled(event(t+n*step),env);
+    const delivered=t+n*step+14000;
+    await createScheduler(fetcher,()=>delivered+1000).scheduled(event(delivered),env);
   }
   assert.equal(calls,3);
   await createScheduler(fetcher,()=>t+6*step).scheduled(event(t+2*step),env);

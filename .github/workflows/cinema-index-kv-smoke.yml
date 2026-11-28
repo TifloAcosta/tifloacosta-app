@@ -15,7 +15,7 @@ jobs:
   smoke:
     if: github.ref == 'refs/heads/development/next-public-1.6-500200-20261121' && vars.TIFLO_CINEMA_INDEX_PUBLISH != 'enabled'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:

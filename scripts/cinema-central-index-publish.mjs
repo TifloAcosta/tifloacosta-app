@@ -9,7 +9,17 @@ const hour = 3600000;
 const versionID = /^[a-f0-9]{32}$/;
 const idOK = id => typeof id === 'string' && /^[A-Za-z0-9_-]{10,200}$/.test(id);
 
-export async function publishPair({read, get, getBytes, put, remove, expectedRoots, now = Date.now()}) {
+// KV visibility is eventually consistent, including previously cached misses.
+// Read only; never retry the write on a stale read, and bound total waiting.
+export async function awaitKVVisibility(read, matches, {delays=[1000,2000,4000,8000,15000,20000,20000,20000],sleep=ms=>new Promise(r=>setTimeout(r,ms)),message='KV readback mismatch'}={}) {
+  for(let attempt=0;attempt<=delays.length;attempt++){
+    if(attempt)await sleep(delays[attempt-1]);
+    const value=await read();
+    if(matches(value))return value;
+  }
+  throw Error(message);
+}
+export async function publishPair({read, get, getBytes, put, remove, expectedRoots, now = Date.now(), visibility={}}) {
   if(typeof getBytes !== 'function' || !sources.every(source=>idOK(expectedRoots?.[source])) ||
      expectedRoots['audesc-es']===expectedRoots['audesc-latino']) throw Error('Approved distinct roots required');
   const payload = await Promise.all(sources.map(async source => {
@@ -38,11 +48,17 @@ export async function publishPair({read, get, getBytes, put, remove, expectedRoo
   for (const [index, source] of sources.entries()) {
     const key=version+'/'+source;
     if(active?.current !== version) await put(key,payload[index]);
-    const stored=await getBytes(key);
-    if(stored==null || !Buffer.from(stored).equals(payload[index])) throw Error('Staged catalogue readback mismatch');
+    await awaitKVVisibility(()=>getBytes(key), stored=>stored!=null && Buffer.from(stored).equals(payload[index]),
+      {...visibility,message:'Staged catalogue readback mismatch'});
   }
   if(active?.current===version) return payload.map(value => value.length);
-  await put('active-pair', JSON.stringify({current:version, previous:active?.current}));
+  const next={current:version, previous:active?.current};
+  await put('active-pair', JSON.stringify(next));
+  // Do not clean up any older generation until the new pointer is visible.
+  // If verification times out, the write may still propagate: retain all data.
+  await awaitKVVisibility(()=>get('active-pair'),
+    value=>value?.current===next.current && value?.previous===next.previous,
+    {...visibility,message:'Active pair visibility not confirmed; older data retained'});
   if (/^[a-f0-9]{32}$/.test(active?.previous ?? '') && active.previous !== version) {
     await Promise.allSettled(sources.map(source => remove(active.previous + '/' + source)));
   }
@@ -59,7 +75,7 @@ async function main() {
   const request = (key, method, body) => fetch(
     'https://api.cloudflare.com/client/v4/accounts/' + account +
     '/storage/kv/namespaces/' + namespace + '/values/' + encodeURIComponent(key), {
-      method, headers:{Authorization:'Bearer ' + token}, body,
+      method, headers:{Authorization:'Bearer ' + token,'Cache-Control':'no-cache'}, body,
       redirect:'error', signal:AbortSignal.timeout(30000)
     });
   const get = async key => {

@@ -5,7 +5,7 @@ const {CLOUDFLARE_ACCOUNT_ID:account,TIFLO_CINEMA_KV_NAMESPACE:namespace,TIFLO_C
 const hex=/^[a-f0-9]{32}$/;
 if(!hex.test(account??'')||!hex.test(namespace??'')||!token||enabled==='enabled')throw Error('Missing isolated test configuration or publication enabled');
 const base='https://api.cloudflare.com/client/v4/accounts/'+account+'/storage/kv/namespaces/'+namespace;
-const headers={Authorization:'Bearer '+token};
+const headers={Authorization:'Bearer '+token,'Cache-Control':'no-cache'};
 const call=(url,method='GET',body)=>fetch(url,{method,headers,body,redirect:'error',signal:AbortSignal.timeout(30000)});
 const check=await call(base);
 if(!check.ok)throw Error('Namespace verification failed');
@@ -16,7 +16,7 @@ const touched=new Set();
 let reads=0,writes=0,deletes=0,edition=1;
 function keyURL(key,ttl=false){
   if(key!=='active-pair'&&!/^[a-f0-9]{32}\/(audesc-es|audesc-latino)$/.test(key))throw Error('Unexpected isolated key');
-  return base+'/values/'+encodeURIComponent(prefix+key)+(ttl?'?expiration_ttl=600':'');
+  return base+'/values/'+encodeURIComponent(prefix+key)+(ttl?'?expiration_ttl=1200':'');
 }
 async function getBytes(key){
   reads++;
@@ -61,6 +61,6 @@ try{
 }finally{
   const result=await Promise.allSettled([...touched].map(remove));
   cleanup=result.every(x=>x.status==='fulfilled');
-  console.log(JSON.stringify({syntheticOnly:true,publication:false,verified,rollback,cleanup,reads,writes,deletes,expirySeconds:600}));
+  console.log(JSON.stringify({syntheticOnly:true,publication:false,verified,rollback,cleanup,reads,writes,deletes,expirySeconds:1200}));
   if(!cleanup)throw Error('Temporary cleanup incomplete; expiry configured');
 }

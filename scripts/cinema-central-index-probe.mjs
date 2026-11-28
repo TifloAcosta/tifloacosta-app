@@ -1,5 +1,6 @@
 // Diagnostic only. No artefacts, publication, catalogue files or secrets in logs.
 import { readFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import { buildIndex, makeListPage } from './cinema-central-index.mjs';
 const config = JSON.parse(await readFile(process.env.TIFLO_CINEMA_INDEX_CONFIG,'utf8'));
 const key = process.env.TIFLO_CINEMA_SERVER_DRIVE_KEY;
@@ -14,15 +15,17 @@ for (const sourceID of ['audesc-es','audesc-latino']) {
   const started=Date.now();
   try {
     const client=await makeListPage(key,{onRequest:()=>{requests++}});
-    const snapshot=await buildIndex({sourceID,root:config[sourceID],listPage:async (...args)=>{
+    const snapshot=await buildIndex({sourceID,root:config[sourceID],onShortcutReport:report=>console.log(JSON.stringify({sourceID,shortcutReport:report})),listPage:async (...args)=>{
       const result=await client(...args); pages++; return result;
     }});
-    const bytes=Buffer.byteLength(JSON.stringify(snapshot));
+    const serialized=JSON.stringify(snapshot);
+    const bytes=Buffer.byteLength(serialized);
+    const gzipBytes=gzipSync(serialized).length;
     const titanic=snapshot.hits.filter(hit=>[hit.entry.name,...hit.path.slice(1).map(p=>p.name)]
       .some(name=>name.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().includes('titanic'))).length;
     if(snapshot.hits.length===0 || bytes>64*1024*1024) throw Error('Empty catalogue or exceeds iOS receiver limit');
     totalBytes+=bytes;
-    console.log(JSON.stringify({sourceID,complete:true,records:snapshot.hits.length,pages,requests,bytes,titanicMatches:titanic,elapsedMs:Date.now()-started}));
+    console.log(JSON.stringify({sourceID,complete:true,records:snapshot.hits.length,pages,requests,bytes,gzipBytes,titanicMatches:titanic,elapsedMs:Date.now()-started}));
   } catch(error) {
     success=false;
     // Never echo arbitrary remote responses, identifiers or stack traces.

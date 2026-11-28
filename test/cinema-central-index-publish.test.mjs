@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {gunzipSync} from 'node:zlib';
-import worker from '../cinema-index-worker/index.mjs';
+import worker, {createWorker} from '../cinema-index-worker/index.mjs';
 import {publishPair} from '../scripts/cinema-central-index-publish.mjs';
 
 test('publishes gzip as a pair and retains the active version after a failed update', async () => {
@@ -40,4 +40,52 @@ test('publishes gzip as a pair and retains the active version after a failed upd
   assert.equal(response.headers.get('Content-Encoding'), 'gzip');
   const fallback = JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer())));
   assert.equal(fallback.hits[0].edition, 1);
+});
+
+test('short-lived edge cache avoids KV reads, uses canonical paths and never caches fallback or errors', async()=>{
+  const storage=new Map(), cached=new Map(), pending=[];
+  let reads=0, writes=0, failCache=false, edition=1;
+  const edge={
+    async match(key){ if(failCache) throw Error('cache unavailable'); return cached.get(key.url)?.clone(); },
+    async put(key,response){ writes++; cached.set(key.url,response.clone()); }
+  };
+  const handler=createWorker(()=>edge),ctx={waitUntil:p=>pending.push(p)};
+  const env={CINEMA_INDEX:{get(key,type){
+    reads++;
+    const value=storage.get(key);
+    return value == null ? null : type==='json' ? JSON.parse(value) : new Response(value).body;
+  }}};
+  const now=Date.now();
+  const options={now,read:sourceID=>Buffer.from(JSON.stringify({schema:1,sourceID,complete:true,
+    generatedAt:new Date(now).toISOString(),hits:[{edition}]})),
+    get:key=>JSON.parse(storage.get(key)??'null'),put:(key,value)=>storage.set(key,value),remove:key=>storage.delete(key)};
+  const url='https://tifloacosta.com/multicines-indice/audesc-es.json';
+  assert.equal((await handler.fetch(new Request(url),env,ctx)).status,503);
+  assert.equal(writes,0);
+  await publishPair(options);
+  let response=await handler.fetch(new Request(url+'?ignored=1'),env,ctx);
+  assert.equal(response.headers.get('X-Cinema-Index-Fallback'),'no');
+  assert.equal(JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer()))).hits[0].edition,1);
+  await Promise.all(pending.splice(0));
+  const before=reads;
+  response=await handler.fetch(new Request(url),env,ctx);
+  assert.equal(response.status,200);
+  assert.equal(reads,before);
+  assert.equal(writes,1);
+  assert.equal((await handler.fetch(new Request(url,{method:'POST'}),env,ctx)).status,405);
+  assert.equal((await handler.fetch(new Request(url.replace('audesc-es','other')),env,ctx)).status,404);
+  assert.equal(reads,before);
+  cached.clear();
+  edition=2;
+  await publishPair(options);
+  const pair=JSON.parse(storage.get('active-pair'));
+  storage.delete(pair.current+'/audesc-latino');
+  response=await handler.fetch(new Request(url),env,ctx);
+  assert.equal(response.headers.get('X-Cinema-Index-Fallback'),'yes');
+  assert.equal(response.headers.get('Cache-Control'),'no-store');
+  assert.equal(JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer()))).hits[0].edition,1);
+  assert.equal(writes,1);
+  failCache=true;
+  assert.equal((await handler.fetch(new Request(url),env,ctx)).status,200);
+  assert.equal(writes,1);
 });

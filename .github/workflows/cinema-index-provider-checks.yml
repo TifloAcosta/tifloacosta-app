@@ -6,6 +6,9 @@ on:
     paths:
       - scripts/cinema-central-index.mjs
       - test/cinema-central-index.test.mjs
+      - scripts/cinema-central-index-publish.mjs
+      - test/cinema-central-index-publish.test.mjs
+      - cinema-index-worker/**
       - .github/workflows/cinema-index-provider-checks.yml
       - ios-app-native/Sources/NativeAccessibleCinema.swift
   workflow_dispatch:
@@ -21,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test test/cinema-central-index.test.mjs
+      - run: node --test test/cinema-central-index.test.mjs test/cinema-central-index-publish.test.mjs
       - name: Check public ARTE metadata only
         run: |
           node --input-type=module <<'JS'

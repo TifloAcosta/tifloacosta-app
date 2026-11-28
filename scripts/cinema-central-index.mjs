@@ -14,10 +14,11 @@ const clean = item => ({
   ...(Number.isSafeInteger(Number(item.size)) && item.size != null ? {size:Number(item.size)} : {})
 });
 
-export async function buildIndex({sourceID, root, listPage, now = () => new Date()}) {
+export async function buildIndex({sourceID, root, listPage, now = () => new Date(), onShortcutReport = () => {}}) {
   if (!allowedSources.has(sourceID) || !idOK(root?.id) || root.mimeType !== folderMime) throw Error('Invalid approved root');
   const pending = [{path:[root], token:null}];
   const folders = new Set([root.id]), pages = new Set(), hits = new Map();
+  const physical = new Map([[root.id, root.mimeType]]), shortcuts = [];
   for (let offset=0; offset<pending.length; offset++) {
     const {path, token} = pending[offset];
     const folder = path.at(-1);
@@ -28,7 +29,11 @@ export async function buildIndex({sourceID, root, listPage, now = () => new Date
     if (!Array.isArray(page?.files) || page.incompleteSearch) throw Error('Incomplete catalogue');
     for (const entry of page.files) {
       if (!idOK(entry?.id) || typeof entry.name !== 'string' || !entry.name || entry.name.length >= 500) throw Error('Invalid catalogue entry');
-      if (entry.mimeType === shortcutMime) throw Error('Unresolved shortcut; publisher scope must be confirmed');
+      if (entry.mimeType === shortcutMime) {
+        shortcuts.push(entry.shortcutDetails ?? {});
+        continue;
+      }
+      physical.set(entry.id, entry.mimeType);
       if (entry.mimeType === folderMime) {
         if (!folders.has(entry.id)) {
           folders.add(entry.id);
@@ -47,6 +52,18 @@ export async function buildIndex({sourceID, root, listPage, now = () => new Date
       offset = -1;
     }
   }
+  // Resolve only targets independently reached through the physical authorized tree.
+  // This deliberately never follows a shortcut outside the tree, even if publicly readable.
+  // Internal shortcuts are redundant references; preserve the real path and deduplicate by ID.
+  const report={total:shortcuts.length,internal:0,outsideOrMissing:0,invalid:0,unresolvedFolders:0};
+  for(const detail of shortcuts) {
+    if(!idOK(detail.targetId) || typeof detail.targetMimeType!=='string') {report.invalid++; continue;}
+    if(physical.get(detail.targetId)===detail.targetMimeType) {report.internal++; continue;}
+    report.outsideOrMissing++;
+    if(detail.targetMimeType===folderMime) report.unresolvedFolders++;
+  }
+  onShortcutReport(report);
+  if(report.outsideOrMissing || report.invalid) throw Error('Unresolved shortcut; publisher scope must be confirmed');
   return {schema:1,sourceID,rootID:root.id,generatedAt:now().toISOString(),complete:true,hits:[...hits.values()]};
 }
 
@@ -54,7 +71,7 @@ export async function makeListPage(key, { onRequest = () => {} } = {}) {
   return async (folder,path,token) => {
     const url = new URL('https://www.googleapis.com/drive/v3/files');
     url.searchParams.set('q', "'"+folder.id+"' in parents and trashed = false");
-    url.searchParams.set('fields','nextPageToken,incompleteSearch,files(id,name,mimeType,size,resourceKey)');
+    url.searchParams.set('fields','nextPageToken,incompleteSearch,files(id,name,mimeType,size,resourceKey,shortcutDetails(targetId,targetMimeType))');
     url.searchParams.set('pageSize','500');
     url.searchParams.set('supportsAllDrives','true');
     url.searchParams.set('includeItemsFromAllDrives','true');

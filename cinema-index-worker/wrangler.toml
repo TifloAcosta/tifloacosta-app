@@ -1,0 +1,8 @@
+name = "tifloacosta-cinema-index"
+main = "index.mjs"
+compatibility_date = "2026-11-28"
+workers_dev = false
+preview_urls = false
+
+# Bind CINEMA_INDEX to the dedicated namespace at deployment.
+# Route only tifloacosta.com/multicines-indice/* after verifying the complete pair.

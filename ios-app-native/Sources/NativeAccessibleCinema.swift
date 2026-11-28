@@ -180,11 +180,6 @@ private enum AccessibleCinemaDirectory {
               address: URL(string: "https://www.bbc.co.uk/iplayer/categories/audio-described/featured"),
               access: "Colección oficial de audiodescripción.",
               description: "", geographicNotice: "Acceso sujeto a derechos territoriales.", isAudioOnly: false),
-        .init(id: "rtve-campeones", name: "RTVE Play: Campeones",
-              languages: [.spain], kinds: [.film],
-              address: URL(string: "https://www.rtve.es/play/videos/somos-cine/campeones/5751723/"),
-              access: "Vídeo con audiodescripción según el título.",
-              description: "", geographicNotice: "Acceso sujeto a derechos territoriales.", isAudioOnly: false),
         .init(id: "pluto", name: "Pluto TV (EE. UU.)",
               languages: [.english], kinds: [.film, .series],
               address: URL(string: "https://pluto.tv/us/category/1a9072ea-901f-415c-aca0-c4ce3264389f/"),
@@ -910,8 +905,7 @@ private struct NativeCinemaContentScreen: View {
                                     List {
                                         if source.id == "ard" {
                                             Link("Buscar en la plataforma original", destination: URL(string: "https://www.ardmediathek.de/suche")!)
-                                        } else if source.id == "rtve-campeones" {
-                                            Link("Buscar en la plataforma original", destination: URL(string: "https://www.rtve.es/play/buscador/")!)
+
                                         }
                                         if let provider = ["tubi": "Tubi", "pluto": "Pluto", "plex-ad": "Plex"][source.id] {
                                             Link("Audio Description Project", destination: adpSearchURL(provider: provider))
@@ -1239,22 +1233,19 @@ private struct NativeCinemaLanguageScreen: View {
 private struct NativeCinemaAudescScreen: View {
     var body: some View {
         List {
-            ForEach(AccessibleCinemaDirectory.sources.filter { ["audesc-es", "audesc-latino"].contains($0.id) }) { source in
-                NavigationLink {
-                    NativeCinemaProviderScreen(source: source)
-                } label: {
-                    Text(MusicLocalized.message(source.id == "audesc-es" ? "Español de España" : "Español latino"))
-                }
-            }
-            NavigationLink("Información y agradecimientos") {
-                List {
-                    Section("Sobre el acceso") {
-                        Text("Los catálogos públicos se actualizan desde Google Drive cuando la conexión pública está configurada. También puedes elegir carpetas autorizadas con tu propia cuenta.")
-                        Text(MusicLocalized.format("Agradecemos a %@ su predisposición y colaboración con Multicines Accesibles.", "Alfredo Amate"))
+            Section("Idioma de audiodescripción") {
+                ForEach(AccessibleCinemaDirectory.sources.filter { ["audesc-es", "audesc-latino"].contains($0.id) }) { source in
+                    NavigationLink {
+                        NativeCinemaProviderScreen(source: source)
+                    } label: {
+                        Text(MusicLocalized.message(source.id == "audesc-es" ? "Español de España" : "Español latino"))
                     }
                 }
-                .tifloScreenSurface()
-                .navigationTitle("Información y agradecimientos")
+            }
+            Section("Información y agradecimientos") {
+                Text("Los catálogos públicos se actualizan desde Google Drive cuando la conexión pública está configurada. También puedes elegir carpetas autorizadas con tu propia cuenta.")
+                    .accessibilityIdentifier("tiflo.cinema.audesc.info")
+                Text(MusicLocalized.format("Gracias a %@ por su disposición y colaboración con Multicines Accesibles.", "Alfredo Amate"))
             }
         }
         .tifloScreenSurface()
@@ -1342,23 +1333,32 @@ private struct NativeCinemaProviderScreen: View {
                                 .foregroundStyle(TifloVisual.secondaryText)
                         }
 
-            NavigationLink {
-                List {
-                    Section("Sobre el acceso") {
-                        Text(source.detail)
-                        Text("Las plataformas muestran obras audiodescritas según su catálogo, país y permisos. Abrir la web oficial no significa que todas sus películas tengan audiodescripción.")
-                        if source.id == "audiocinemateca", let address = source.address {
-                            Link(MusicLocalized.format("Abrir plataforma original: %@", MusicLocalized.message(source.name)), destination: address)
-                        }
-                        if let collaborator {
-                            Text(MusicLocalized.format("Agradecemos a %@ su predisposición y colaboración con Multicines Accesibles.", collaborator))
-                        }
+            if source.id == "audiocinemateca" {
+                Section("Información y agradecimientos") {
+                    Text(source.detail)
+                        .accessibilityIdentifier("tiflo.cinema.audiocinemateca.info")
+                    if let address = source.address {
+                        Link(MusicLocalized.format("Abrir plataforma original: %@", MusicLocalized.message(source.name)), destination: address)
+                    }
+                    if let collaborator {
+                        Text(MusicLocalized.format("Gracias a %@ por su disposición y colaboración con Multicines Accesibles.", collaborator))
                     }
                 }
-                .tifloScreenSurface()
-                .navigationTitle(MusicLocalized.message(collaborator == nil ? "Información" : "Información y agradecimientos"))
-            } label: {
-                Text(MusicLocalized.message(collaborator == nil ? "Información" : "Información y agradecimientos"))
+            } else {
+                NavigationLink {
+                    List {
+                        Section("Sobre el acceso") {
+                            Text(source.detail)
+                            if let collaborator {
+                                Text(MusicLocalized.format("Gracias a %@ por su disposición y colaboración con Multicines Accesibles.", collaborator))
+                            }
+                        }
+                    }
+                    .tifloScreenSurface()
+                    .navigationTitle(MusicLocalized.message(collaborator == nil ? "Información" : "Información y agradecimientos"))
+                } label: {
+                    Text(MusicLocalized.message(collaborator == nil ? "Información" : "Información y agradecimientos"))
+                }
             }
         }
         .tifloScreenSurface()

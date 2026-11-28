@@ -539,6 +539,13 @@ final class LocalizationNavigationTests: XCTestCase {
         find(app, key: "Español de España", language: language)
         find(app, key: "Español latino", language: language)
         find(app, key: "Información y agradecimientos", language: language)
+        XCTAssertTrue(reveal(app, app.staticTexts.matching(identifier: "tiflo.cinema.audesc.info").firstMatch))
+        app.navigationBars.buttons.firstMatch.tap()
+        find(app, key: "Audiocinemateca", language: language).tap()
+        find(app, key: "Entrar en Audiocinemateca", language: language)
+        find(app, key: "Crear cuenta gratuita", language: language)
+        find(app, key: "Información y agradecimientos", language: language)
+        XCTAssertTrue(reveal(app, app.staticTexts.matching(identifier: "tiflo.cinema.audiocinemateca.info").firstMatch))
 
         launch(app, index: index)
         openRoot(app, key: "Vídeos", language: language)

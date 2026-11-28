@@ -51,7 +51,7 @@ test('search remains federated and can find personal titles and provider names; 
 test('minimal cinema labels and acknowledgements have all five translated catalogues', () => {
   for (const lang of ['en','pt','fr','it','de']) {
     const dict = read(lang + '.lproj/Localizable.strings');
-    for (const key of ['Universo Audesc','Plataformas','Latinoamérica','Información y agradecimientos','Entrar en Audiocinemateca','Agradecemos a %@ su predisposición y colaboración con Multicines Accesibles.'])
+    for (const key of ['Universo Audesc','Plataformas','Latinoamérica','Información y agradecimientos','Entrar en Audiocinemateca','Gracias a %@ por su disposición y colaboración con Multicines Accesibles.'])
       assert.ok(dict.includes('"' + key + '" = '), lang + ' ' + key);
   }
 });
@@ -74,4 +74,15 @@ test('each personal title opens a single detail, with one shared transport and l
   assert.ok(detail.includes('.confirmationDialog('));
   assert.ok(detail.includes('personalPlayer.pauseAndSave(library: personalLibrary)'));
   assert.ok(detail.indexOf('try personalLibrary.remove(item)') < detail.indexOf('dismiss()'));
+});
+
+test('Audesc and Audiocinemateca expose information directly on the provider screen',()=>{
+  const audesc=source.slice(source.indexOf('private struct NativeCinemaAudescScreen'),source.indexOf('private struct NativeCinemaProviderScreen'));
+  assert.ok(audesc.includes('Section("Idioma de audiodescripción")'));
+  assert.ok(audesc.includes('Section("Información y agradecimientos")'));
+  assert.ok(audesc.includes('tiflo.cinema.audesc.info'));
+  assert.ok(!audesc.includes('NavigationLink("Información y agradecimientos")'));
+  assert.ok(source.includes('tiflo.cinema.audiocinemateca.info'));
+  assert.ok(!source.includes('Las plataformas muestran obras audiodescritas según su catálogo'));
+  assert.ok(!source.includes('Agradecemos a %@'));
 });

@@ -42,15 +42,15 @@ test('only complete metadata snapshots are stored locally without resource keys,
     assert.match(drive, /throw NativeCinemaPublicDriveError.noLongerAvailable/);
 });
 
-test('each of 27 directory entries has either a direct catalogue route or an explicit external search, never fabricated availability', () => {
+test('each of 26 directory entries has either a direct catalogue route or an explicit external search, never fabricated availability', () => {
     const directory = main.split('private enum AccessibleCinemaDirectory')[1].split('struct NativeAccessibleCinemaScreen')[0];
     const ids = [...directory.matchAll(/\.init\(id: "([^"]+)"/g)].map(x => x[1]);
-    assert.equal(ids.length, 27);
-    assert.equal(new Set(ids).size, 27);
+    assert.equal(ids.length, 26);
+    assert.equal(new Set(ids).size, 26);
     const direct = ['audesc-es','audesc-latino','audiocinemateca','tape-territory','movies-for-the-blind'];
     for (const id of direct) assert.ok(main.includes('"'+id+'"'));
     const external = ids.filter(x => !direct.includes(x));
-    assert.equal(external.length, 22);
+    assert.equal(external.length, 21);
     assert.match(main, /eligibleSources.filter \{\s*!\["audesc-es", "audesc-latino", "audiocinemateca", "tape-territory", "movies-for-the-blind"\].contains\(\$0.id\)/);
     assert.match(main, /ForEach\(externalSearchSources\)/);
     assert.match(main, /combinedExternalSearchURL/);

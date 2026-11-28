@@ -30,7 +30,8 @@ test('source directory respects distribution rights and does not embed private D
 });
 
 test('the app never claims all titles at an external provider are audio described', () => {
-  assert.match(cinema, /no significa que todas sus películas tengan audiodescripción/);
+  assert.match(cinema, /Comprueba que la obra tenga audiodescripción/);
+  assert.doesNotMatch(cinema, /Las plataformas muestran obras audiodescritas según su catálogo/);
   assert.match(cinema, /Acceso sujeto a restricciones regionales|restricciones regionales|derechos territoriales/);
 });
 
@@ -64,15 +65,15 @@ test('the main cinema directory excludes general TV landing pages and routes to 
   const ids = [...directory.matchAll(/\.init\(id: "([^"]+)", name:/g)].map(match => match[1]);
   assert.deepEqual(ids, ['audesc-es', 'audesc-latino', 'audiocinemateca',
     'mercosur-pt', 'tape-territory', 'movies-for-the-blind', 'cinema-accessibile',
-    'rai-play-sound', 'cineaudioteca', 'tela-brasil', 'rtp-play', 'nfb', 'pbs', 'abc', 'nhb', 'spcine', 'tubi', 'bbc-iplayer', 'rtve-campeones', 'pluto', 'plex-ad', 'play-suisse-de', 'ami', 'ami-fr', 'ard', 'arte', 'arte-de']);
-  for (const excluded of ['foal', 'rtve', 'itvx', 'channel4', 'five']) {
+    'rai-play-sound', 'cineaudioteca', 'tela-brasil', 'rtp-play', 'nfb', 'pbs', 'abc', 'nhb', 'spcine', 'tubi', 'bbc-iplayer', 'pluto', 'plex-ad', 'play-suisse-de', 'ami', 'ami-fr', 'ard', 'arte', 'arte-de']);
+  for (const excluded of ['foal', 'rtve', 'rtve-campeones', 'itvx', 'channel4', 'five']) {
     assert.ok(!ids.includes(excluded), 'Generalist homepage leaked into directory: ' + excluded);
   }
   assert.match(directory, /https:\/\/tubitv\.com\/category\/audio_description/);
   assert.match(directory, /https:\/\/pluto\.tv\/us\/category\/1a9072ea-901f-415c-aca0-c4ce3264389f\//);
   assert.match(directory, /https:\/\/watch\.plex\.tv\/on-demand\/category\/descriptive-audio/);
   assert.match(directory, /audioDescriptionLanguageFilter=de/);
-  assert.match(directory, /https:\/\/www\.rtve\.es\/play\/videos\/somos-cine\/campeones\/5751723\//);
+  assert.doesNotMatch(directory, /RTVE Play: Campeones/);
   assert.doesNotMatch(directory, /https:\/\/www\.arte\.tv\/"\)/);
   assert.match(directory, /id: "ard"[\s\S]*?https:\/\/www\.ardmediathek\.de\/audiodeskription/);
   assert.match(directory, /id: "arte"[\s\S]*?languages: \[\.french\][\s\S]*?https:\/\/www\.arte\.tv\/fr\/videos\/programmes-en-audiodescription\//);

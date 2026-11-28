@@ -262,7 +262,7 @@ struct NativeAccessibleCinemaScreen: View {
                                 VStack(alignment: .leading) {
                                     Text(recent.title)
                                     Text(MusicLocalized.message(recent.providerName))
-                                    Text(MusicLocalized.format("Posición: %@. Duración: %@.", NativeCinemaTransportControls.clock(recent.seconds), NativeCinemaTransportControls.clock(recent.duration)))
+                                    Text(MusicLocalized.format("Posición: %@. Duración: %@.", NativeCinemaTransportControls.clock(recent.seconds), recent.duration > 0 ? NativeCinemaTransportControls.clock(recent.duration) : MusicLocalized.message("Desconocida")))
                                 }.accessibilityElement(children: .combine)
                             }
                         }
@@ -302,6 +302,7 @@ struct NativeAccessibleCinemaScreen: View {
         }
         .tifloScreenSurface()
         .navigationTitle("Multicines Accesibles")
+        .accessibilityAction(.magicTap) { personalPlayer.magicToggle(library: personalLibrary) }
         .onAppear { personalPlayer.refresh(library: personalLibrary) }
     }
 }
@@ -893,6 +894,9 @@ private struct NativeCinemaContentScreen: View {
                 Text(item.title)
                     .accessibilityValue(MusicLocalized.message(item.language.rawValue) + ", " + MusicLocalized.message(item.kind.rawValue))
             }
+            .accessibilityAction(named: Text(MusicLocalized.message(cinemaRecents.isFavorite(.personal(item)) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
+                cinemaRecents.toggleFavorite(.personal(item))
+            }
         }
     }
 
@@ -1222,6 +1226,9 @@ private struct NativeCinemaPersonalDetailScreen: View {
                 if !playbackStatus.isEmpty {
                     Text(playbackStatus).accessibilityAddTraits(.updatesFrequently)
                 }
+                Button(MusicLocalized.message(cinemaRecents.isFavorite(.personal(item)) ? "Quitar de favoritos" : "Añadir a favoritos")) {
+                    cinemaRecents.toggleFavorite(.personal(item))
+                }
                 NavigationLink("Información") {
                     List {
                         Text(MusicLocalized.message(item.language.rawValue))
@@ -1239,6 +1246,10 @@ private struct NativeCinemaPersonalDetailScreen: View {
         }
         .tifloScreenSurface()
         .navigationTitle(item?.title ?? MusicLocalized.message("Mi colección personal"))
+        .accessibilityAction(.magicTap) {
+            guard personalPlayer.currentID == itemID else { return }
+            personalPlayer.magicToggle(library: personalLibrary)
+        }
         .confirmationDialog(
             MusicLocalized.format("¿Eliminar «%@»?", item?.title ?? ""),
             isPresented: $confirmDeletion, titleVisibility: .visible
@@ -1251,6 +1262,7 @@ private struct NativeCinemaPersonalDetailScreen: View {
                 do {
                     try personalLibrary.remove(item)
                     cinemaRecents.remove(item.id.uuidString)
+                    cinemaRecents.removeFavorite(item.id.uuidString)
                     dismiss()
                 } catch { playbackStatus = error.localizedDescription }
             }

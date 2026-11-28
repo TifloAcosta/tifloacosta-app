@@ -260,6 +260,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
     private var pendingRestore: Double?
     private var seekToken: UUID?
     private var endObserver: NSObjectProtocol?
+    private var failureObserver: NSObjectProtocol?
     private var historyTitle = ""
     private var completed = false
     private var movieQueue: [NativePodcastEpisode] = []
@@ -283,6 +284,22 @@ final class NativeCinemaAudioPlayer: ObservableObject {
                 }
             })
         }
+        lifecycleObservers.append(NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(), queue: .main
+        ) { [weak self] notification in
+            let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            MainActor.assumeIsolated {
+                guard let self, raw == AVAudioSession.InterruptionType.began.rawValue,
+                      NativeRemotePlaybackOwner.current == .cinema, self.playing else { return }
+                self.pauseForOtherAudio()
+            }
+        })
+    }
+
+    func magicToggle(library: NativeCinemaLocalLibrary) {
+        guard currentID != nil, playbackError == nil,
+              NativeRemotePlaybackOwner.current == .cinema || NativeRemotePlaybackOwner.current == nil else { return }
+        toggle(library: library)
     }
 
     func open(_ item: NativeCinemaLocalItem, library: NativeCinemaLocalLibrary, fromBeginning: Bool = false) throws {
@@ -441,9 +458,10 @@ final class NativeCinemaAudioPlayer: ObservableObject {
     private func openAuthorizedCinemaStream(asset: AVURLAsset, loader: NativeAudiocinematecaResourceLoader?,
                                             title: String, reference: String, isVideo: Bool,
                                             library: NativeCinemaLocalLibrary, fromBeginning: Bool = false) throws {
-        pauseAndSave(library: library)
+        // A failed session activation must not discard the preceding part or its context.
         try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         try AVAudioSession.sharedInstance().setActive(true)
+        pauseAndSave(library: library)
         audiocinematecaLoader = loader
         player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
         activeLibrary = library
@@ -497,12 +515,16 @@ final class NativeCinemaAudioPlayer: ObservableObject {
 
     /// Restore progress from the shared history as well as local preferences (including restored backups).
     private func savedCloudPosition(_ reference: String) -> Double {
+        // A restored history entry may be newer than an orphaned local preference.
+        if let recent = NativeCinemaRecentStore.shared.entries.first(where: { $0.id == NativeCinemaRecent.digest(reference) }),
+           recent.seconds.isFinite {
+            return recent.finished ? 0 : max(0, recent.seconds)
+        }
         let key = "cinema.cloud.position." + reference
         if let value = UserDefaults.standard.object(forKey: key) as? Double, value.isFinite {
             return max(0, value)
         }
-        let recent = NativeCinemaRecentStore.shared.entries.first { $0.id == NativeCinemaRecent.digest(reference) }
-        return max(0, recent?.seconds ?? 0)
+        return 0
     }
 
     func openAudiocinematecaPart(entry: NativeAudiocinematecaCatalogueIndex.Entry,
@@ -542,14 +564,25 @@ final class NativeCinemaAudioPlayer: ObservableObject {
 
     private func beginProgressTracking(library: NativeCinemaLocalLibrary) {
         progressTimer?.invalidate()
-        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver); self.endObserver = nil }
+        if let failureObserver { NotificationCenter.default.removeObserver(failureObserver); self.failureObserver = nil }
         if let item = player?.currentItem {
             endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime,
                 object: item, queue: .main) { [weak self, weak library] _ in
                 Task { @MainActor [weak self, weak library] in
                     guard let self, let library, self.player?.currentItem === item,
-                          self.playing, NativeRemotePlaybackOwner.current == .cinema else { return }
+                          self.playing, self.playbackError == nil, !self.completed,
+                          NativeRemotePlaybackOwner.current == .cinema else { return }
                     self.finished(library: library)
+                }
+            }
+            failureObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime,
+                object: item, queue: .main) { [weak self, weak library] notification in
+                let error = notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError
+                Task { @MainActor [weak self, weak library] in
+                    guard let self, let library, self.player?.currentItem === item,
+                          !self.completed, self.playbackError == nil else { return }
+                    self.failPlayback(library: library, message: self.failureMessage(error))
                 }
             }
         }
@@ -573,6 +606,11 @@ final class NativeCinemaAudioPlayer: ObservableObject {
             save(library: library, force: true)
         } else {
             guard playbackError == nil else { return }
+            do { try AVAudioSession.sharedInstance().setActive(true) }
+            catch {
+                failPlayback(library: library, message: MusicLocalized.format("No se pudo reproducir: %@", currentTitle), samplePosition: false)
+                return
+            }
             NativeRemotePlaybackOwner.claim(.cinema)
             registerRemoteCommands()
             completed = false
@@ -607,29 +645,48 @@ final class NativeCinemaAudioPlayer: ObservableObject {
                     self.save(library: library, force: true)
                     if self.playing && NativeRemotePlaybackOwner.current == .cinema { player.play() }
                 } else {
-                    self.playing = false
-                    self.buffering = false
-                    player.pause()
-                    self.playbackError = MusicLocalized.message("No se pudo recuperar la posición de reproducción.")
-                    self.unregisterRemoteCommands()
-                    NativeRemotePlaybackOwner.release(.cinema)
+                    self.failPlayback(library: library, message: MusicLocalized.message("No se pudo recuperar la posición de reproducción."), samplePosition: false)
                 }
                 self.updateNowPlaying()
             }
         }
     }
 
+    private func failureMessage(_ error: NSError?) -> String {
+        var cause = error
+        for _ in 0..<4 {
+            guard let current = cause else { break }
+            if current.domain == NSURLErrorDomain {
+                return MusicLocalized.message("No se pudo conectar con el servicio. Comprueba tu conexión.")
+            }
+            cause = current.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        // Avoid exposing authenticated URLs or blaming the format without evidence.
+        return MusicLocalized.format("No se pudo reproducir: %@", currentTitle)
+    }
+
+    private func failPlayback(library: NativeCinemaLocalLibrary, message: String, samplePosition: Bool = true) {
+        guard playbackError == nil else { return }
+        if samplePosition, !completed, pendingRestore == nil, seekToken == nil,
+           player?.currentItem?.status == .readyToPlay, let elapsed = player?.currentTime().seconds,
+           elapsed.isFinite && elapsed >= 0 {
+            seconds = elapsed
+        }
+        player?.pause()
+        playing = false
+        buffering = false
+        pendingRestore = nil
+        seekToken = nil
+        playbackError = message
+        save(library: library, force: true)
+        unregisterRemoteCommands()
+        NativeRemotePlaybackOwner.release(.cinema)
+    }
+
     func refresh(library: NativeCinemaLocalLibrary) {
         guard let player, playbackError == nil else { return }
         if player.currentItem?.status == .failed || player.error != nil {
-            player.pause()
-            playing = false
-            buffering = false
-            playbackError = MusicLocalized.message(
-                "No se pudo reproducir este archivo. Comprueba que el formato es compatible.")
-            save(library: library, force: true)
-            unregisterRemoteCommands()
-            NativeRemotePlaybackOwner.release(.cinema)
+            failPlayback(library: library, message: failureMessage((player.currentItem?.error ?? player.error).map { $0 as NSError }))
             return
         }
         let length = player.currentItem?.duration.seconds ?? 0
@@ -649,7 +706,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
     }
 
     private func finished(library: NativeCinemaLocalLibrary) {
-        guard let player else { return }
+        guard let player, !completed, playbackError == nil else { return }
         let remaining = movieQueue
         let work = movieWorkTitle
         let remainingAudio = audioQueue
@@ -663,11 +720,16 @@ final class NativeCinemaAudioPlayer: ObservableObject {
         seconds = 0
         completed = true
         save(library: library, force: true)
-        NativeCinemaRecentStore.shared.markFinished(key: historyKey)
+        let previousKey = historyKey
+        NativeCinemaRecentStore.shared.markFinished(key: previousKey)
         if let next = remaining.first {
             do {
                 try openMoviePart(next, workTitle: work, followedBy: Array(remaining.dropFirst()), library: library, fromBeginning: true)
-            } catch { playbackError = error.localizedDescription }
+            } catch {
+                rememberFailedContinuation(reference: "movies-for-the-blind:" + NativeCinemaRecent.digest(next.id),
+                    title: work, previousKey: previousKey)
+                failPlayback(library: library, message: MusicLocalized.format("No se pudo reproducir: %@", next.title), samplePosition: false)
+            }
         } else if let next = remainingAudio.first, let entry {
             do {
                 guard let account = NativeAudiocinematecaCredentials.load(),
@@ -676,11 +738,25 @@ final class NativeCinemaAudioPlayer: ObservableObject {
                 }
                 try openAudiocinematecaPart(entry: entry, part: next, followedBy: Array(remainingAudio.dropFirst()),
                     library: library, fromBeginning: true)
-            } catch { playbackError = error.localizedDescription }
+            } catch {
+                rememberFailedContinuation(reference: NativeAudiocinematecaPlaybackRow.reference(entry: entry, part: next),
+                    title: entry.title, previousKey: previousKey)
+                failPlayback(library: library, message: MusicLocalized.format("No se pudo reproducir: %@", entry.title), samplePosition: false)
+            }
         } else {
             performSeek(0, library: library)
         }
         updateNowPlaying()
+    }
+
+    private func rememberFailedContinuation(reference: String, title: String, previousKey: String) {
+        let recents = NativeCinemaRecentStore.shared
+        // Do not resurrect history explicitly removed by the user.
+        guard recents.entries.contains(where: { $0.id == previousKey }) else { return }
+        let key = NativeCinemaRecent.digest(reference)
+        let old = recents.entries.first(where: { $0.id == key })
+        recents.remember(key: key, source: NativeCinemaRecent.source(reference), title: title,
+            seconds: savedCloudPosition(reference), duration: old?.duration ?? 0)
     }
 
     func pauseForOtherAudio() {
@@ -750,6 +826,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
         progressTimer?.invalidate()
         progressTimer = nil
         if let endObserver { NotificationCenter.default.removeObserver(endObserver); self.endObserver = nil }
+        if let failureObserver { NotificationCenter.default.removeObserver(failureObserver); self.failureObserver = nil }
         seekToken = nil
         pendingRestore = nil
         buffering = false

@@ -432,6 +432,7 @@ struct NativeCinemaDirectPlaybackScreen: View {
     @State private var started = false
     @State private var loading = false
     @State private var failure: String?
+    @State private var retryFromBeginning = false
     var body: some View {
         List {
             Text(request.selection.label).accessibilityAddTraits(.isHeader)
@@ -453,7 +454,8 @@ struct NativeCinemaDirectPlaybackScreen: View {
             if loading { ProgressView("Cargando reproducción") }
             if let failure {
                 Text(failure).accessibilityAddTraits(.updatesFrequently)
-                Button("Reintentar") { Task { await play(fromBeginning: request.fromBeginning) } }
+                Button("Reintentar") { Task { await play(fromBeginning: retryFromBeginning) } }
+                    .disabled(loading)
             }
             if request.selection.containsCurrent(player) {
                 if let error = player.playbackError {
@@ -474,6 +476,10 @@ struct NativeCinemaDirectPlaybackScreen: View {
         }
         .tifloScreenSurface()
         .navigationTitle(request.selection.title)
+        .accessibilityAction(.magicTap) {
+            guard request.selection.containsCurrent(player) else { return }
+            player.magicToggle(library: library)
+        }
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { dismiss() } } }
         .task {
             guard !started, !request.informationOnly else { return }
@@ -485,6 +491,7 @@ struct NativeCinemaDirectPlaybackScreen: View {
         guard !loading else { return }
         loading = true
         failure = nil
+        retryFromBeginning = fromBeginning
         defer { loading = false }
         do { try await request.selection.start(fromBeginning: fromBeginning, library: library, player: player) }
         catch { if !Task.isCancelled { failure = error.localizedDescription } }
@@ -499,6 +506,8 @@ struct NativeCinemaResumeScreen: View {
     @ObservedObject private var library = NativeCinemaLocalLibrary.shared
     @State private var selection: NativeCinemaPlaybackSelection?
     @State private var loading = false
+    @State private var startingPlayback = false
+    @State private var retryFromBeginning: Bool?
     @State private var failed = false
     @State private var didResolve = false
     @State private var errorText: String?
@@ -507,9 +516,15 @@ struct NativeCinemaResumeScreen: View {
             Text(recent.title).accessibilityAddTraits(.isHeader)
             if let selection {
                 Button("Reproducir") { Task { await play(selection, fromBeginning: false) } }
+                    .disabled(loading || startingPlayback)
                 Button("Reproducir desde el principio") { Task { await play(selection, fromBeginning: true) } }
+                    .disabled(loading || startingPlayback)
                 if selection.containsCurrent(player) {
-                    if let error = player.playbackError { Text(error) }
+                    if let error = player.playbackError {
+                        Text(error).accessibilityAddTraits(.updatesFrequently)
+                        Button("Volver a intentar") { Task { await play(selection, fromBeginning: false) } }
+                            .disabled(loading || startingPlayback)
+                    }
                     if player.currentCloudIsVideo, let video = player.videoPlayer {
                         NativeCinemaVideoSurface(player: video).frame(height: 210).accessibilityHidden(true)
                     }
@@ -520,14 +535,26 @@ struct NativeCinemaResumeScreen: View {
                     NativeCinemaDriveBrowser(sourceID: recent.source == "drive-es" ? "audesc-es" : "audesc-latino", sourceName: recent.providerName)
                 }
             }
-            if loading { ProgressView("Consultando catálogos…") }
+            if startingPlayback { ProgressView("Cargando reproducción") }
+            else if loading { ProgressView("Consultando catálogos…") }
             if failed {
                 Text(errorText ?? MusicLocalized.message("No se ha podido recuperar esta obra del catálogo actual."))
-                Button("Reintentar") { Task { await resolve() } }
+                    .accessibilityAddTraits(.updatesFrequently)
+                Button("Reintentar") {
+                    Task {
+                        if let selection, let retryFromBeginning { await play(selection, fromBeginning: retryFromBeginning) }
+                        else { await resolve() }
+                    }
+                }
+                .disabled(loading || startingPlayback)
             }
         }
         .tifloScreenSurface()
         .navigationTitle(recent.title)
+        .accessibilityAction(.magicTap) {
+            guard let selection, selection.containsCurrent(player) else { return }
+            player.magicToggle(library: library)
+        }
         .task {
             guard !didResolve else { return }
             didResolve = true
@@ -536,6 +563,12 @@ struct NativeCinemaResumeScreen: View {
     }
 
     private func play(_ selection: NativeCinemaPlaybackSelection, fromBeginning: Bool) async {
+        guard !startingPlayback else { return }
+        startingPlayback = true
+        failed = false
+        errorText = nil
+        retryFromBeginning = fromBeginning
+        defer { startingPlayback = false }
         do { try await selection.start(fromBeginning: fromBeginning, library: library, player: player) }
         catch {
             if !Task.isCancelled {
@@ -546,8 +579,10 @@ struct NativeCinemaResumeScreen: View {
     }
 
     private func resolve() async {
-        guard !loading else { return }
+        guard !loading, !startingPlayback else { return }
         loading = true; failed = false; errorText = nil
+        retryFromBeginning = nil
+        selection = nil
         defer { loading = false }
         do {
             switch recent.source {

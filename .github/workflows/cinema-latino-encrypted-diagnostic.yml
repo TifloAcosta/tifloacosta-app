@@ -1,0 +1,64 @@
+name: Audesc Latino one-off encrypted shortcut diagnostic
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - .github/workflows/cinema-latino-encrypted-diagnostic.yml
+permissions:
+  contents: read
+concurrency:
+  group: cinema-latino-encrypted-diagnostic
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    if: github.ref == 'refs/heads/development/next-public-1.6-500200-20261121'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Synthetic scope and encryption tests
+        run: node --test test/cinema-central-index.test.mjs test/cinema-latino-encrypted-diagnostic.test.mjs
+      - name: Prepare only approved Latino root and one-off public recipient key
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, plistlib
+          with open('ios-app-native/Sources/Info.plist','rb') as f:
+              plist=plistlib.load(f)
+          prefix='TifloCinemaAudescLatino'
+          root={'id':plist[prefix+'FolderID'],'name':'Universo Audesc Latino','mimeType':'application/vnd.google-apps.folder'}
+          if plist.get(prefix+'ResourceKey'):
+              root['resourceKey']=plist[prefix+'ResourceKey']
+          target=os.path.join(os.environ['RUNNER_TEMP'],'cinema-latino-config.json')
+          fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+          with os.fdopen(fd,'w') as f:
+              json.dump({'audesc-latino':root},f)
+          PY
+          cat > "$RUNNER_TEMP/cinema-diagnostic-public.pem" <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAznXQc+3XN+Zhmed/CmGA
+          UtSs/w3a9ci3fAhgMNPTPvDQEH5KwawA3DUb8leDlWqhsvuZuKLXEAsFFvNcmTcZ
+          YD06pgYOO14N7ZpB9MUzW55Usb+TtqJlZc528pnur0Moey5BWEzt+A+1ZNKC9Q8V
+          1MIDSlIkKq+OJANCa/UIu30xNpWSL4Rn960ZAhilNMY2Ztz/UiTEqMTh5nK6mlmR
+          GbrFO1VLvP2BJ3Hv+X7ce+PfkOt4ekybWu+/hE1M23ANqfKqXGGTdf1Ui+mYMqY0
+          h5eaHAEz0RoFCYVoxAuD6RAqLshOTEJlIkMTpjlu/O2HNtL3jh4agfyhaU0oIjgC
+          HCe9E1PqSmxf9cLFQk4RmkguvvfQXaCPzTDT31YLcvTw8l6HOr5866WJjrZfNpP2
+          fHmzNRmU2E6sjSCFjlBKbuP0NLaU5ayR9ymlet/sGP4YFamyDLxtY+NL89VRdO6Y
+          xs2pg4bDTx3IP7ft0wOSyQMhm1RGf84xrCoSwASdSQAfAgMBAAE=
+          -----END PUBLIC KEY-----
+          PEM
+      - name: Identify unresolved shortcuts inside Latino only, encrypted output
+        env:
+          TIFLO_CINEMA_SERVER_DRIVE_KEY: ${{ secrets.TIFLO_CINEMA_SERVER_DRIVE_KEY }}
+          TIFLO_CINEMA_INDEX_CONFIG: ${{ runner.temp }}/cinema-latino-config.json
+          TIFLO_DIAGNOSTIC_PUBLIC_KEY: ${{ runner.temp }}/cinema-diagnostic-public.pem
+        run: node scripts/cinema-latino-encrypted-diagnostic.mjs
+      - name: Remove temporary configuration
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cinema-latino-config.json" "$RUNNER_TEMP/cinema-diagnostic-public.pem"

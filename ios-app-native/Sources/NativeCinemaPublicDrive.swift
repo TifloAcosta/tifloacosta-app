@@ -440,7 +440,9 @@ actor NativeCinemaDriveIndex {
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "TifloCinemaCentralIndexBaseURL") as? String,
               !raw.isEmpty,
               let base = URL(string: raw), base.scheme == "https",
-              ["tifloacosta.com", "www.tifloacosta.com"].contains(base.host ?? ""),
+              ["tifloacosta.com", "www.tifloacosta.com", "multicines.tifloacosta.com"].contains(base.host ?? ""),
+              base.port == nil || base.port == 443,
+              base.path == "/multicines-indice/" || base.path == "/multicines-indice",
               base.user == nil, base.password == nil, base.query == nil, base.fragment == nil,
               ["audesc-es", "audesc-latino"].contains(sourceID) else { return nil }
         let url = base.appendingPathComponent(sourceID + ".json")

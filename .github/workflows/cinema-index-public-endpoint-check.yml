@@ -1,0 +1,59 @@
+name: Cinema public endpoints verification (read only)
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - .github/workflows/cinema-index-public-endpoint-check.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate published catalogue pair without printing titles or IDs
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          const plist=await readFile('ios-app-native/Sources/Info.plist','utf8');
+          const rootFor=prefix=>plist.match(new RegExp('<key>'+prefix+'FolderID</key>\\s*<string>([^<]+)</string>'))?.[1];
+          const base='https://multicines.tifloacosta.com/multicines-indice/';
+          const sources=[['audesc-es','TifloCinemaAudescSpain'],['audesc-latino','TifloCinemaAudescLatino']];
+          const pairs=await Promise.all(sources.map(async([source,prefix])=>{
+            const start=Date.now();
+            const r=await fetch(base+source+'.json',{redirect:'error',headers:{Accept:'application/json'},signal:AbortSignal.timeout(60000)});
+            assert.equal(r.status,200);
+            assert.equal(r.headers.get('x-cinema-index-fallback'),'no');
+            const version=r.headers.get('x-cinema-index-version');
+            assert.match(version??'',/^[a-f0-9]{32}$/);
+            const bytes=Buffer.from(await r.arrayBuffer());
+            assert.ok(bytes.length<=64*1024*1024);
+            const data=JSON.parse(bytes);
+            assert.ok(data.schema===1&&data.complete===true&&data.sourceID===source&&data.rootID===rootFor(prefix));
+            const date=Date.parse(data.generatedAt);
+            assert.ok(date<=Date.now()&&Date.now()-date<6*3600000);
+            assert.ok(Array.isArray(data.hits)&&data.hits.length>0);
+            const seen=new Set();
+            const valid=x=>x&&typeof x.name==='string'&&x.name.length>0&&[...x.name].length<500&&/^[A-Za-z0-9_-]{10,200}$/.test(x.id)&&x.resourceKey==null;
+            for(const h of data.hits){
+              if(!(h.sourceID===source&&h.pageCursor==null&&valid(h.entry)&&h.entry.isFolder===false&&Array.isArray(h.path)&&h.path[0]?.id===data.rootID&&h.path.every(x=>x.isFolder===true&&valid(x))&&new Set(h.path.map(x=>x.id)).size===h.path.length&&!seen.has(h.entry.id)))throw Error('Receiver validation failed');
+              seen.add(h.entry.id);
+            }
+            const result={source,status:r.status,records:data.hits.length,titanicMatches:data.hits.filter(h=>h.entry.name.toLowerCase().includes('titanic')).length,bytes,version,elapsedMs:Date.now()-start};
+            console.log(JSON.stringify({...result,bytes:bytes.length}));
+            return version;
+          }));
+          assert.equal(pairs[0],pairs[1],'Catalogue versions differ');
+          const web=await fetch('https://tifloacosta.com/',{redirect:'follow',signal:AbortSignal.timeout(30000)});
+          assert.equal(web.status,200);
+          await web.body?.cancel();
+          console.log(JSON.stringify({sameGeneration:true,mainWebsiteHTTP:web.status,publication:false}));
+          JS

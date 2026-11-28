@@ -73,9 +73,15 @@ test('all new search labels translated, progressive results and explicit stale s
     assert.match(main, /Text\(driveSearchProgress\).accessibilityAddTraits\(\.updatesFrequently\)/);
 });
 
-test('optional central index is validated and disabled by default; ARTE uses documented French AD feed',()=>{
+test('authorized central index uses the dedicated HTTPS host and validates catalogue; ARTE uses documented French AD feed',()=>{
     const plist=read('Info.plist');
-    assert.match(plist, /<key>TifloCinemaCentralIndexBaseURL<\/key><string><\/string>/);
+    assert.match(plist, /<key>TifloCinemaCentralIndexBaseURL<\/key><string>https:\/\/multicines\.tifloacosta\.com\/multicines-indice\/<\/string>/);
+    assert.ok(drive.includes('["tifloacosta.com", "www.tifloacosta.com", "multicines.tifloacosta.com"].contains(base.host ?? "")'));
+    assert.ok(drive.includes('base.scheme == "https"'));
+    assert.ok(drive.includes('base.port == nil || base.port == 443'));
+    assert.ok(drive.includes('base.path == "/multicines-indice/" || base.path == "/multicines-indice"'));
+    assert.ok(drive.includes('http.url == url'));
+    assert.ok(drive.includes('Date().timeIntervalSince(date) < 6 * 3600'));
     assert.match(drive, /value.schema == 1, value.complete, value.sourceID == sourceID/);
     assert.match(drive, /value.rootID == rootID/);
     assert.match(drive, /item.resourceKey == nil/);

@@ -1,0 +1,25 @@
+name: iOS editorial voice audit (no distribution)
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - scripts/audit-app-editorial-voice.mjs
+      - .github/workflows/ios-editorial-voice-audit.yml
+      - ios-app-native/Sources/**
+      - ios-app-native/ShareExtension/**
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/development/next-public-1.6-500200-20261121'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/audit-app-editorial-voice.mjs

@@ -92,7 +92,7 @@ export async function makeListPage(key, { onRequest = () => {} } = {}) {
   return async (folder,path,token) => {
     const url = new URL('https://www.googleapis.com/drive/v3/files');
     url.searchParams.set('q', "'"+folder.id+"' in parents and trashed = false");
-    url.searchParams.set('fields','nextPageToken,incompleteSearch,files(id,name,mimeType,size,resourceKey,shortcutDetails(targetId,targetMimeType))');
+    url.searchParams.set('fields','nextPageToken,incompleteSearch,files(id,name,mimeType,size,resourceKey,shortcutDetails(targetId,targetMimeType,targetResourceKey))');
     url.searchParams.set('pageSize','500');
     url.searchParams.set('supportsAllDrives','true');
     url.searchParams.set('includeItemsFromAllDrives','true');

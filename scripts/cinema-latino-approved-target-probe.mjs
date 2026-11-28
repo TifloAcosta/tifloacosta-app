@@ -21,7 +21,7 @@ try {
       if(entry.mimeType!==shortcutMime || isExcludedShortcut('audesc-latino',root,folder,entry)) continue;
       const slot=approved.findIndex(([parent,id])=>parent===folder.id && id===entry.id);
       if(slot<0 || candidates.has(slot)) throw Error('Unexpected shortcut; stop');
-      candidates.set(slot,entry);
+      candidates.set(slot,{entry,path});
     }
     return page;
   }});
@@ -32,40 +32,57 @@ if(!report || report.outsideOrMissing!==12 || report.invalid!==0 || report.exclu
 const digest=x=>createHash('sha256').update(x).digest('hex');
 let accessible=0,folders=0,files=0;
 for(let i=0;i<approved.length;i++){
-  const entry=candidates.get(i),detail=entry.shortcutDetails;
+  const {entry,path}=candidates.get(i),detail=entry.shortcutDetails;
   const kind=approved[i][2];
+  let phase='listed-type';
   try{
     if(!idOK(detail?.targetId) || (detail.targetMimeType===folderMime)!==(kind==='folder')) throw Error('Unexpected type');
     // Fetch current shortcut metadata to obtain its resource key, when required.
     const headers={'X-Goog-Api-Key':key};
+    const resourceHeaders=[...path,entry].filter(x=>idOK(x.resourceKey)).map(x=>x.id+'/'+x.resourceKey);
+    if(resourceHeaders.length)headers['X-Goog-Drive-Resource-Keys']=resourceHeaders.join(',');
+    phase='shortcut-request';
     const url=new URL('https://www.googleapis.com/drive/v3/files/'+entry.id);
     url.searchParams.set('fields','id,mimeType,parents,trashed,shortcutDetails(targetId,targetMimeType,targetResourceKey)');
     url.searchParams.set('supportsAllDrives','true');
     const aliasResponse=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(30000)});
     if(!aliasResponse.ok){console.log(JSON.stringify({slot:i+1,kind,status:aliasResponse.status,phase:'shortcut'}));continue;}
     const alias=await aliasResponse.json(),d=alias.shortcutDetails;
-    if(alias.id!==entry.id || alias.trashed || alias.mimeType!==shortcutMime || !alias.parents?.includes(approved[i][0]) || d?.targetId!==detail.targetId || d?.targetMimeType!==detail.targetMimeType) throw Error('Shortcut changed');
+    // The full physical listing just established the parent. Google may omit
+    // parents for a link-shared item; a contradictory returned parent fails.
+    phase='shortcut-identity';
+    if(alias.id!==entry.id || alias.trashed===true || alias.mimeType!==shortcutMime) throw Error('Shortcut identity');
+    phase='shortcut-parent';
+    if(Array.isArray(alias.parents) && alias.parents.length && !alias.parents.includes(approved[i][0])) throw Error('Shortcut parent');
+    phase='shortcut-target';
+    if(d?.targetId!==detail.targetId || d?.targetMimeType!==detail.targetMimeType) throw Error('Shortcut changed');
     const targetHeaders={...headers};
-    if(idOK(d.targetResourceKey)) targetHeaders['X-Goog-Drive-Resource-Keys']=d.targetId+'/'+d.targetResourceKey;
+    const targetKey=d.targetResourceKey??detail.targetResourceKey;
+    if(idOK(targetKey)) targetHeaders['X-Goog-Drive-Resource-Keys']=[...resourceHeaders,d.targetId+'/'+targetKey].join(',');
+    phase='target-request';
     const dest=new URL('https://www.googleapis.com/drive/v3/files/'+d.targetId);
     dest.searchParams.set('fields','id,name,mimeType,trashed,size,capabilities(canDownload,canListChildren)');
     dest.searchParams.set('supportsAllDrives','true');
     const response=await fetch(dest,{headers:targetHeaders,redirect:'error',signal:AbortSignal.timeout(30000)});
     if(!response.ok){console.log(JSON.stringify({slot:i+1,kind,status:response.status,phase:'target'}));continue;}
     const meta=await response.json();
-    if(meta.id!==d.targetId || meta.trashed || meta.mimeType!==d.targetMimeType || meta.mimeType===shortcutMime) throw Error('Target changed');
+    phase='target-identity';
+    if(meta.id!==d.targetId || meta.trashed===true || meta.mimeType!==d.targetMimeType || meta.mimeType===shortcutMime) throw Error('Target changed');
     let ready=false;
     if(kind==='folder'){
-      const page=await client({...meta,resourceKey:d.targetResourceKey},[{...meta,resourceKey:d.targetResourceKey}],null);
+      phase='folder-list';
+      const target={...meta,resourceKey:targetKey};
+      const page=await client(target,[...path,target],null);
       ready=Array.isArray(page.files)&&!page.incompleteSearch;
       if(ready) folders++;
     } else {
+      phase='file-capability';
       ready=meta.capabilities?.canDownload===true && /\.(mp3|m4a|m4b|aac|wav|aif|aiff|caf|flac|mp4|m4v|mov)$/i.test(meta.name);
       if(ready) files++;
     }
     if(ready) accessible++;
-    console.log(JSON.stringify({slot:i+1,kind,ready,audio:kind==='file'&&/^audio\//.test(meta.mimeType),binding:digest(entry.id+'\n'+d.targetId)}));
-  }catch{console.log(JSON.stringify({slot:i+1,kind,ready:false,phase:'validation'}));}
+    console.log(JSON.stringify({slot:i+1,kind,ready,audio:kind==='file'&&/^audio\//.test(meta.mimeType),phase,downloadCapability:kind==='file'?(meta.capabilities?.canDownload??null):null,binding:digest(entry.id+'\n'+d.targetId)}));
+  }catch{console.log(JSON.stringify({slot:i+1,kind,ready:false,phase}));}
 }
 console.log(JSON.stringify({approved:12,accessible,folders,files,metadataOnly:true,publication:false}));
 if(accessible!==12) process.exitCode=1;

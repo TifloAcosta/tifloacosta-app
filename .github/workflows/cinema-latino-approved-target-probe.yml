@@ -5,6 +5,7 @@ on:
       - development/next-public-1.6-500200-20261121
     paths:
       - .github/workflows/cinema-latino-approved-target-probe.yml
+      - scripts/cinema-latino-approved-target-probe.mjs
   workflow_dispatch:
 permissions:
   contents: read

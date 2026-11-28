@@ -6,14 +6,18 @@ import { gzipSync } from 'node:zlib';
 
 const sources = ['audesc-es', 'audesc-latino'];
 const hour = 3600000;
+const versionID = /^[a-f0-9]{32}$/;
+const idOK = id => typeof id === 'string' && /^[A-Za-z0-9_-]{10,200}$/.test(id);
 
-export async function publishPair({read, get, put, remove, now = Date.now()}) {
+export async function publishPair({read, get, getBytes, put, remove, expectedRoots, now = Date.now()}) {
+  if(typeof getBytes !== 'function' || !sources.every(source=>idOK(expectedRoots?.[source])) ||
+     expectedRoots['audesc-es']===expectedRoots['audesc-latino']) throw Error('Approved distinct roots required');
   const payload = await Promise.all(sources.map(async source => {
-    const json = await read(source);
+    const json = Buffer.from(await read(source));
     if (json.length > 64 * 1024 * 1024) throw Error('Index exceeds iOS capacity');
     const index = JSON.parse(json);
     const date = Date.parse(index.generatedAt);
-    if (index.schema !== 1 || index.sourceID !== source || index.complete !== true ||
+    if (index.schema !== 1 || index.sourceID !== source || index.rootID !== expectedRoots[source] || index.complete !== true ||
         !(date <= now && now - date < hour) || !Array.isArray(index.hits) || !index.hits.length) {
       throw Error('Invalid or stale catalogue');
     }
@@ -25,11 +29,19 @@ export async function publishPair({read, get, put, remove, now = Date.now()}) {
   for (const value of payload) digest.update(value);
   const version = digest.digest('hex').slice(0,32);
   const active = await get('active-pair');
-  if (active?.current === version) return payload.map(value => value.length);
-  // The workflow must serialize publishers and use a fresh staging directory per run.
-  for (const [index, source] of sources.entries()) {
-    await put(version + '/' + source, payload[index]);
+  if(active !== null && (!versionID.test(active?.current ?? '') ||
+      (active.previous !== undefined && (!versionID.test(active.previous) || active.previous===active.current)))) {
+    throw Error('Invalid active pair pointer');
   }
+  // Serialize publishers. Verify the actual compressed bytes through the KV API
+  // before making the pointer visible. A failed stage leaves the old pointer intact.
+  for (const [index, source] of sources.entries()) {
+    const key=version+'/'+source;
+    if(active?.current !== version) await put(key,payload[index]);
+    const stored=await getBytes(key);
+    if(stored==null || !Buffer.from(stored).equals(payload[index])) throw Error('Staged catalogue readback mismatch');
+  }
+  if(active?.current===version) return payload.map(value => value.length);
   await put('active-pair', JSON.stringify({current:version, previous:active?.current}));
   if (/^[a-f0-9]{32}$/.test(active?.previous ?? '') && active.previous !== version) {
     await Promise.allSettled(sources.map(source => remove(active.previous + '/' + source)));
@@ -39,9 +51,11 @@ export async function publishPair({read, get, put, remove, now = Date.now()}) {
 
 async function main() {
   const {CLOUDFLARE_ACCOUNT_ID:account, TIFLO_CINEMA_KV_NAMESPACE:namespace,
-    TIFLO_CINEMA_KV_TOKEN:token, TIFLO_CINEMA_INDEX_OUTPUT:output} = process.env;
+    TIFLO_CINEMA_KV_TOKEN:token, TIFLO_CINEMA_INDEX_OUTPUT:output, TIFLO_CINEMA_INDEX_CONFIG:configPath} = process.env;
   if (!/^[a-f0-9]{32}$/.test(account ?? '') || !/^[a-f0-9]{32}$/.test(namespace ?? '') ||
-      !token || !output) throw Error('Missing dedicated publication configuration');
+      !token || !output || !configPath) throw Error('Missing dedicated publication configuration');
+  const config=JSON.parse(await readFile(configPath,'utf8'));
+  const expectedRoots=Object.fromEntries(sources.map(source=>[source,config[source]?.id]));
   const request = (key, method, body) => fetch(
     'https://api.cloudflare.com/client/v4/accounts/' + account +
     '/storage/kv/namespaces/' + namespace + '/values/' + encodeURIComponent(key), {
@@ -54,6 +68,12 @@ async function main() {
     if (!response.ok) throw Error('KV pointer unavailable');
     return response.json();
   };
+  const getBytes = async key => {
+    const response=await request(key,'GET');
+    if(response.status===404)return null;
+    if(!response.ok)throw Error('KV readback unavailable');
+    return Buffer.from(await response.arrayBuffer());
+  };
   const put = async (key, body) => {
     const response = await request(key, 'PUT', body);
     if (!response.ok || (await response.json()).success !== true) throw Error('KV publication refused');
@@ -62,7 +82,7 @@ async function main() {
     const response = await request(key, 'DELETE');
     if (!response.ok) throw Error('KV cleanup refused');
   };
-  const bytes = await publishPair({read:source=>readFile(resolve(output, source + '.json')), get, put, remove});
+  const bytes = await publishPair({read:source=>readFile(resolve(output, source + '.json')), get, getBytes, put, remove, expectedRoots});
   console.log(JSON.stringify({compressedBytes:bytes}));
 }
 

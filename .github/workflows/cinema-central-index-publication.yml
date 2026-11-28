@@ -50,6 +50,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           TIFLO_CINEMA_KV_NAMESPACE: ${{ vars.TIFLO_CINEMA_KV_NAMESPACE }}
           TIFLO_CINEMA_KV_TOKEN: ${{ secrets.TIFLO_CINEMA_KV_TOKEN }}
+          TIFLO_CINEMA_INDEX_CONFIG: ${{ runner.temp }}/cinema-index-config.json
           TIFLO_CINEMA_INDEX_OUTPUT: ${{ runner.temp }}/cinema-index-output
         run: node scripts/cinema-central-index-publish.mjs
       - name: Remove temporary data

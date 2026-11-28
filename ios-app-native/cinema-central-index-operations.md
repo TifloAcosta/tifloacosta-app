@@ -23,3 +23,7 @@ Fuentes: https://docs.github.com/en/actions/reference/workflows-and-actions/even
 ## Puertas de aceptación
 
 Ambas variantes completas, verificación de raíces y coincidencias reales; prueba de publicación en entorno dedicado; lectura de ambas versiones y recuperación de última pareja válida ante fallos; prueba de disparo y ausencia de gasto; receptor iOS, caducidad, caché y revalidación; accesibilidad, traducciones y regresión. Ninguna clave de iOS, Worker de YouTube, distribución TestFlight o cambio de rama predeterminada.
+
+## Comprobación antes de promover una pareja
+
+El publicador exige que ambas raíces coincidan con la configuración aprobada, comprueba los datos comprimidos mediante una lectura de retorno de cada valor KV y únicamente entonces actualiza el puntero. Una escritura incompleta o una lectura que no coincida mantiene el puntero anterior. La comprobación añade dos lecturas KV por publicación, 16 al día si se ejecuta ocho veces, además de las lecturas del puntero. La lectura de retorno de la API no sustituye la verificación posterior de propagación del Worker en producción; KV es eventualmente consistente. No activar publicación ni cron hasta verificar ambos catálogos y las cuotas de la cuenta.

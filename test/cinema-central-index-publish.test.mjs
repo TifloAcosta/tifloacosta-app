@@ -3,6 +3,7 @@ import test from 'node:test';
 import {gunzipSync} from 'node:zlib';
 import worker, {createWorker} from '../cinema-index-worker/index.mjs';
 import {publishPair} from '../scripts/cinema-central-index-publish.mjs';
+const expectedRoots={'audesc-es':'fixture_root_es','audesc-latino':'fixture_root_latino'};
 
 test('publishes gzip as a pair and retains the active version after a failed update', async () => {
   const storage = new Map();
@@ -15,9 +16,9 @@ test('publishes gzip as a pair and retains the active version after a failed upd
   let edition = 1;
   const now = Date.now();
   const options = {
-    now,
+    now, expectedRoots, getBytes:key=>storage.get(key)??null,
     read: sourceID => Buffer.from(JSON.stringify({
-      schema:1, sourceID, complete:true, generatedAt:new Date(now).toISOString(),
+      schema:1, sourceID, rootID:expectedRoots[sourceID], complete:true, generatedAt:new Date(now).toISOString(),
       hits:[{edition}]
     })),
     get: key => JSON.parse(storage.get(key) ?? 'null'),
@@ -56,7 +57,7 @@ test('short-lived edge cache avoids KV reads, uses canonical paths and never cac
     return value == null ? null : type==='json' ? JSON.parse(value) : new Response(value).body;
   }}};
   const now=Date.now();
-  const options={now,read:sourceID=>Buffer.from(JSON.stringify({schema:1,sourceID,complete:true,
+  const options={now,expectedRoots,getBytes:key=>storage.get(key)??null,read:sourceID=>Buffer.from(JSON.stringify({schema:1,sourceID,rootID:expectedRoots[sourceID],complete:true,
     generatedAt:new Date(now).toISOString(),hits:[{edition}]})),
     get:key=>JSON.parse(storage.get(key)??'null'),put:(key,value)=>storage.set(key,value),remove:key=>storage.delete(key)};
   const url='https://tifloacosta.com/multicines-indice/audesc-es.json';
@@ -88,4 +89,27 @@ test('short-lived edge cache avoids KV reads, uses canonical paths and never cac
   failCache=true;
   assert.equal((await handler.fetch(new Request(url),env,ctx)).status,200);
   assert.equal(writes,1);
+});
+
+test('rejects wrong roots before writes and never switches pointer when staged bytes differ',async()=>{
+  const storage=new Map(), now=Date.now();
+  let edition=1,writes=0;
+  const options={now,expectedRoots,read:sourceID=>Buffer.from(JSON.stringify({
+    schema:1,sourceID,rootID:expectedRoots[sourceID],complete:true,
+    generatedAt:new Date(now).toISOString(),hits:[{edition}]})),
+    get:key=>JSON.parse(storage.get(key)??'null'),
+    getBytes:key=>storage.get(key)??null,
+    put:(key,value)=>{writes++;storage.set(key,value)},remove:key=>storage.delete(key)};
+  await assert.rejects(publishPair({...options,expectedRoots:{...expectedRoots,'audesc-latino':'wrong_root_0000'}}),/Invalid or stale/);
+  assert.equal(writes,0);
+  await publishPair(options);
+  const old=storage.get('active-pair');
+  edition=2;
+  await assert.rejects(publishPair({...options,getBytes:key=>key.endsWith('/audesc-latino')?Buffer.from('corrupt'):storage.get(key)}),/readback mismatch/);
+  assert.equal(storage.get('active-pair'),old);
+  await publishPair(options);
+  const active=JSON.parse(storage.get('active-pair'));
+  storage.delete(active.current+'/audesc-es');
+  await assert.rejects(publishPair(options),/readback mismatch/);
+  assert.equal(JSON.parse(storage.get('active-pair')).current,active.current);
 });

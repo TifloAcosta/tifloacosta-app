@@ -7,6 +7,14 @@ struct CinemaFunctionalSmoke {
         precondition(NativeCinemaRules.matches("  AMELIE ", fields: ["Amélie"]))
         precondition(NativeCinemaRules.matches("1999", fields: ["Film", "1999"]))
         precondition(!NativeCinemaRules.matches("unknown", fields: ["Film"]))
+        precondition(NativeCinemaRules.matches("espana", fields: ["España"]))
+        precondition(NativeCinemaRules.matches("STRASSE", fields: ["Die Straße"]))
+        precondition(NativeCinemaRules.matches("coeur", fields: ["Le cœur"]))
+        precondition(NativeCinemaRules.matches("aether", fields: ["Æther"]))
+        precondition(NativeCinemaRules.matches("francais", fields: ["Le français"]))
+        precondition(NativeCinemaRules.matches("uber", fields: ["Über uns"]))
+        precondition(NativeCinemaRules.ranked(["Un Titanic", "Titanic II", "Titanic"], query: "TITANIC") { [$0] } ==
+                     ["Titanic", "Titanic II", "Un Titanic"])
         precondition(NativeCinemaRules.permits("all", all: "all", actual: "it"))
         precondition(!NativeCinemaRules.permits("es", all: "all", actual: "it"))
         precondition(NativeCinemaRules.seekTarget(position: 12.5, delta: -30, duration: 300) == 0)
@@ -32,6 +40,6 @@ struct CinemaFunctionalSmoke {
         precondition(NativeCinemaRules.preferredPartIndex(keys: keys, recent: [("third", true)], fromBeginning: false) == 0)
         precondition(NativeCinemaRules.preferredPartIndex(keys: keys, recent: [("second", false)], fromBeginning: true) == 0)
         precondition(NativeCinemaRules.preferredPartIndex(keys: keys, recent: [("unrelated", false)], fromBeginning: false) == 0)
-        print("Cinema: 24 functional checks passed")
+        print("Cinema: 31 functional checks passed")
     }
 }

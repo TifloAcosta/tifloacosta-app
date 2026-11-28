@@ -1,10 +1,38 @@
 import Foundation
 
 enum NativeCinemaRules {
-    static func matches(_ query: String, fields: [String]) -> Bool {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return term.isEmpty || fields.contains { $0.localizedStandardContains(term) }
+    static func searchKey(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
+                     locale: Locale(identifier: "en_US_POSIX"))
+            .replacingOccurrences(of: "ß", with: "ss")
+            .replacingOccurrences(of: "œ", with: "oe")
+            .replacingOccurrences(of: "æ", with: "ae")
+            .replacingOccurrences(of: "ø", with: "o")
+            .replacingOccurrences(of: "ł", with: "l")
     }
+
+    static func matches(_ query: String, fields: [String]) -> Bool {
+        matchesKey(searchKey(query), fields: fields)
+    }
+
+    static func matchesKey(_ key: String, fields: [String]) -> Bool {
+        key.isEmpty || fields.contains { searchKey($0).contains(key) }
+    }
+
+    static func ranked<T>(_ values: [T], query: String, titles: (T) -> [String]) -> [T] {
+        let key = searchKey(query)
+        guard !key.isEmpty else { return values }
+        let rankedValues = values.enumerated().map { index, value in
+            let keys = titles(value).map(searchKey)
+            let rank = keys.contains(key) ? 0 : keys.contains { $0.hasPrefix(key) } ? 1 : 2
+            return (index: index, value: value, rank: rank)
+        }
+        return rankedValues.sorted {
+            $0.rank == $1.rank ? $0.index < $1.index : $0.rank < $1.rank
+        }.map { $0.value }
+    }
+
     static func permits<T: Equatable>(_ selected: T, all: T, actual: T) -> Bool {
         selected == all || selected == actual
     }

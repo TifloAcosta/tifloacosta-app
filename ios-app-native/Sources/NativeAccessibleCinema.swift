@@ -375,7 +375,7 @@ private struct NativeArteCatalogue {
                   ids.insert(id).inserted else { continue }
             works.append(Work(id: id, title: title, year: year, address: url, kind: actual))
         }
-        return Result(works: works.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending },
+        return Result(works: NativeCinemaRules.ranked(works.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }, query: query) { [$0.title] },
                       incomplete: incomplete)
     }
 
@@ -589,14 +589,14 @@ private struct NativeCinemaContentScreen: View {
             do {
                 let films = try await NativeTapeTerritoryCatalogue.fetchFilms()
                 guard !Task.isCancelled, submittedSearch == request else { return }
-                tapeResults = films.filter { NativeCinemaRules.matches(term, fields: [$0.title, String($0.year)]) }
+                tapeResults = NativeCinemaRules.ranked(films.filter { NativeCinemaRules.matches(term, fields: [$0.title, String($0.year)]) }, query: term) { [$0.title] }
                 consultedCatalogues += 1
             } catch { if !Task.isCancelled, submittedSearch == request { unavailableSources.append("Tape Territory") } }
             guard !Task.isCancelled, submittedSearch == request else { return }
             do {
                 let works = try await NativeMoviesForTheBlindWork.fetchWorks()
                 guard !Task.isCancelled, submittedSearch == request else { return }
-                movieResults = works.filter { NativeCinemaRules.matches(term, fields: [$0.title]) }
+                movieResults = NativeCinemaRules.ranked(works.filter { NativeCinemaRules.matches(term, fields: [$0.title]) }, query: term) { [$0.title] }
                 consultedCatalogues += 1
             } catch { if !Task.isCancelled, submittedSearch == request { unavailableSources.append("Movies for the Blind") } }
         }
@@ -735,22 +735,24 @@ private struct NativeCinemaContentScreen: View {
         let categories: [AccessibleCinemaKind: String] = [
             .film: "peliculas", .series: "series", .documentary: "documentales", .short: "cortometrajes"
         ]
-        return audiocinematecaResults.filter { item in
+        let matches = audiocinematecaResults.filter { item in
             (selectedKind == .all || item.category == categories[selectedKind]) &&
             (selectedLanguage == .all || (selectedLanguage == .spain && item.languageCode == "1") ||
              (selectedLanguage == .latino && item.languageCode == "2")) &&
             NativeCinemaRules.matches(query, fields: [item.title, item.year, item.genre, item.synopsis])
         }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        return NativeCinemaRules.ranked(matches, query: query) { [$0.title] }
     }
 
     private var personalItems: [NativeCinemaLocalItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return personalLibrary.items.filter { item in
+        let matches = personalLibrary.items.filter { item in
             NativeCinemaRules.permits(selectedLanguage, all: .all, actual: item.language)
                 && NativeCinemaRules.permits(selectedKind, all: .all, actual: item.kind)
                 && NativeCinemaRules.matches(query, fields: [item.title])
         }
         .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        return NativeCinemaRules.ranked(matches, query: query) { [$0.title] }
     }
 
     @MainActor private func importPersonalFiles(_ result: Result<[URL], Error>) {

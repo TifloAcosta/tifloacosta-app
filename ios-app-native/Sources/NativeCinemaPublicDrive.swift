@@ -462,8 +462,9 @@ actor NativeCinemaDriveIndex {
             seenFolders: [root.id])
         func result(_ state: Snapshot, incomplete: Bool) -> NativeCinemaDriveSearchResult {
             var uncertain = incomplete
+            let key = NativeCinemaRules.searchKey(term)
             let matches = state.hits.values.filter { hit in
-                guard NativeCinemaRules.matches(term, fields: [hit.entry.name] + hit.path.dropFirst().map(\.name)) else { return false }
+                guard NativeCinemaRules.matchesKey(key, fields: [hit.entry.name] + hit.path.dropFirst().map(\.name)) else { return false }
                 let category = Self.searchCategory(path: hit.path)
                 if kind != .all && category == nil {
                     // Unknown categories must not silently hide a matching title.
@@ -471,7 +472,10 @@ actor NativeCinemaDriveIndex {
                 }
                 return kind == .all || category == nil || kind == category
             }.sorted { $0.entry.name.localizedStandardCompare($1.entry.name) == .orderedAscending }
-            return NativeCinemaDriveSearchResult(hits: matches, incomplete: uncertain)
+            let ranked = NativeCinemaRules.ranked(matches, query: term) { hit in
+                [(hit.entry.name as NSString).deletingPathExtension] + hit.path.dropFirst().map(\.name)
+            }
+            return NativeCinemaDriveSearchResult(hits: ranked, incomplete: uncertain)
         }
         if state.completed != nil {
             snapshots[sourceID] = state

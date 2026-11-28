@@ -504,6 +504,7 @@ final class LocalizationNavigationTests: XCTestCase {
         find(app, key: "Organizar mi música", language: language)
         find(app, key: "Plataformas musicales", language: language)
         find(app, key: "Ajustes", language: language)
+        find(app, key: "Organizar mi música", language: language).tap()
         find(app, key: "Nubes", language: language).tap()
         find(app, key: "Google Drive", language: language)
         find(app, key: "Dropbox", language: language)

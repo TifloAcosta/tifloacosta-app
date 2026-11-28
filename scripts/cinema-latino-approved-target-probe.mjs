@@ -30,7 +30,20 @@ try {
 }
 if(!report || report.outsideOrMissing!==12 || report.invalid!==0 || report.excluded!==1 || candidates.size!==12) throw Error('Approved set changed');
 const digest=x=>createHash('sha256').update(x).digest('hex');
-let accessible=0,folders=0,files=0;
+// Pin the nine successfully verified bindings. A changed destination needs
+// renewed review, even when the shortcut itself retains the same identifier.
+const verifiedBindings = new Map([
+ [1,'888a17cc67457a75ad26b719be1b3cffca7a88c71ed612a91541d0b32ad00632'],
+ [2,'3f0a11412c85b289bac1236347a6a7d28fee5c3fedda2e643e8a0704f870041c'],
+ [3,'204fa37a6fc55315814cddabf79ea126beee37b16a210736613cb7f172d13995'],
+ [5,'807db62bacbebd8930044218b9a8279a895ab8078a4d6cb0f55444f397daa329'],
+ [6,'7cdb2974b9c67b92b5bc6db487861a1f911136a6effc3f61c91f877c56c260e0'],
+ [9,'1ee5bddd75d4a8fcb0782ab1db3b9111d97894bac9840d1091d5adf301012fd1'],
+ [10,'e79ec320cac57af7eb4a4ce65b8a99af3b904117e7500a7f25dc051e39b10041'],
+ [11,'cb45e00cf5dda0334dac947c6265d54a4c9a3b344fbd5fe2ef5086182c396f3b'],
+ [12,'e0ca48ce59d80073e18b1445ad3ebb857c21b340691973c4af6a16e3deb9cbba']
+]);
+let accessible=0,folders=0,files=0,mediaRecords=0,audioRecords=0,videoRecords=0;
 for(let i=0;i<approved.length;i++){
   const {entry,path}=candidates.get(i),detail=entry.shortcutDetails;
   const kind=approved[i][2];
@@ -56,6 +69,9 @@ for(let i=0;i<approved.length;i++){
     if(Array.isArray(alias.parents) && alias.parents.length && !alias.parents.includes(approved[i][0])) throw Error('Shortcut parent');
     phase='shortcut-target';
     if(d?.targetId!==detail.targetId || d?.targetMimeType!==detail.targetMimeType) throw Error('Shortcut changed');
+    const binding=digest(entry.id+'\n'+d.targetId);
+    phase='binding';
+    if(verifiedBindings.has(i+1) && verifiedBindings.get(i+1)!==binding) throw Error('Approved destination changed');
     const targetHeaders={...headers};
     const targetKey=d.targetResourceKey??detail.targetResourceKey;
     if(idOK(targetKey)) targetHeaders['X-Goog-Drive-Resource-Keys']=[...resourceHeaders,d.targetId+'/'+targetKey].join(',');
@@ -64,25 +80,36 @@ for(let i=0;i<approved.length;i++){
     dest.searchParams.set('fields','id,name,mimeType,trashed,size,capabilities(canDownload,canListChildren)');
     dest.searchParams.set('supportsAllDrives','true');
     const response=await fetch(dest,{headers:targetHeaders,redirect:'error',signal:AbortSignal.timeout(30000)});
-    if(!response.ok){console.log(JSON.stringify({slot:i+1,kind,status:response.status,phase:'target'}));continue;}
+    if(!response.ok){console.log(JSON.stringify({slot:i+1,kind,status:response.status,phase:'target',hasTargetResourceKey:idOK(targetKey)}));continue;}
     const meta=await response.json();
     phase='target-identity';
     if(meta.id!==d.targetId || meta.trashed===true || meta.mimeType!==d.targetMimeType || meta.mimeType===shortcutMime) throw Error('Target changed');
-    let ready=false;
+    let ready=false, records=0, audio=0, video=0, targetPages=0;
     if(kind==='folder'){
-      phase='folder-list';
+      phase='folder-full-traversal';
       const target={...meta,resourceKey:targetKey};
-      const page=await client(target,[...path,target],null);
-      ready=Array.isArray(page.files)&&!page.incompleteSearch;
+      // A folder link permits only its physical descendants. Nested shortcuts
+      // are not followed. No media or names are output or saved.
+      const snapshot=await buildIndex({sourceID:'audesc-latino',root:target,
+        listPage:async(folder,ancestry,token)=>{
+          if(++targetPages>500)throw Error('Target page limit');
+          const page=await client(folder,[...path,...ancestry],token);
+          if(page.files.some(x=>x.mimeType===shortcutMime))throw Error('Nested shortcut requires review');
+          return page;
+        }});
+      records=snapshot.hits.length;
+      video=snapshot.hits.filter(x=>/\.(mp4|m4v|mov)$/i.test(x.entry.name)).length;
+      audio=records-video;
+      ready=snapshot.complete && records>0;
       if(ready) folders++;
     } else {
       phase='file-capability';
       ready=meta.capabilities?.canDownload===true && /\.(mp3|m4a|m4b|aac|wav|aif|aiff|caf|flac|mp4|m4v|mov)$/i.test(meta.name);
-      if(ready) files++;
+      if(ready){files++;records=1;video=/\.(mp4|m4v|mov)$/i.test(meta.name)?1:0;audio=1-video;}
     }
-    if(ready) accessible++;
-    console.log(JSON.stringify({slot:i+1,kind,ready,audio:kind==='file'&&/^audio\//.test(meta.mimeType),phase,downloadCapability:kind==='file'?(meta.capabilities?.canDownload??null):null,binding:digest(entry.id+'\n'+d.targetId)}));
+    if(ready){accessible++;mediaRecords+=records;audioRecords+=audio;videoRecords+=video;}
+    console.log(JSON.stringify({slot:i+1,kind,ready,phase,records,audio,video,targetPages,downloadCapability:kind==='file'?(meta.capabilities?.canDownload??null):null,binding}));
   }catch{console.log(JSON.stringify({slot:i+1,kind,ready:false,phase}));}
 }
-console.log(JSON.stringify({approved:12,accessible,folders,files,metadataOnly:true,publication:false}));
+console.log(JSON.stringify({approved:12,accessible,folders,files,mediaRecords,audioRecords,videoRecords,metadataOnly:true,publication:false}));
 if(accessible!==12) process.exitCode=1;

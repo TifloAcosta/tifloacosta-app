@@ -44,7 +44,7 @@ jobs:
           with os.fdopen(fd,'w') as f:
               json.dump(config,f)
           PY
-      - name: Verify exactly twelve approved destinations without downloading media
+      - name: Verify twelve destinations and traverse accessible folder trees without media
         env:
           TIFLO_CINEMA_SERVER_DRIVE_KEY: ${{ secrets.TIFLO_CINEMA_SERVER_DRIVE_KEY }}
           TIFLO_CINEMA_INDEX_CONFIG: ${{ runner.temp }}/cinema-index-config.json

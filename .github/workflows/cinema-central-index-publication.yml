@@ -1,6 +1,15 @@
 name: Audesc central index generation and publication
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Read-only scheduling preflight or explicitly authorized publication'
+        type: choice
+        options:
+          - probe
+          - publish
+        default: probe
+        required: true
   push:
     branches:
       - development/next-public-1.6-500200-20261121
@@ -12,8 +21,15 @@ concurrency:
   group: cinema-central-index-publication
   cancel-in-progress: false
 jobs:
+  dispatch-probe:
+    if: github.ref == 'refs/heads/development/next-public-1.6-500200-20261121' && github.event_name == 'workflow_dispatch' && inputs.mode == 'probe' && vars.TIFLO_CINEMA_INDEX_PUBLISH != 'enabled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirm isolated dispatch without accessing any secrets or publishing
+        run: echo 'Dispatch preflight successful; no publication or catalogue access'
   publish:
-    if: github.ref == 'refs/heads/development/next-public-1.6-500200-20261121' && vars.TIFLO_CINEMA_INDEX_PUBLISH == 'enabled'
+    if: github.ref == 'refs/heads/development/next-public-1.6-500200-20261121' && vars.TIFLO_CINEMA_INDEX_PUBLISH == 'enabled' && (github.event_name == 'push' || inputs.mode == 'publish')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

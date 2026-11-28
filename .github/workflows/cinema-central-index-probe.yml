@@ -43,7 +43,7 @@ jobs:
           with os.fdopen(fd,'w') as f:
               json.dump(config,f)
           PY
-      - name: Probe both actual catalogues without publishing
+      - name: Probe both actual catalogues with shortcut scope and compression measurement (no publication)
         env:
           TIFLO_CINEMA_SERVER_DRIVE_KEY: ${{ secrets.TIFLO_CINEMA_SERVER_DRIVE_KEY }}
           TIFLO_CINEMA_INDEX_CONFIG: ${{ runner.temp }}/cinema-index-config.json

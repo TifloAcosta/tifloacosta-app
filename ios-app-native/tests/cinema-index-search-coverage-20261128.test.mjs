@@ -120,3 +120,12 @@ test('search progress reports actual completed catalogue attempts, VoiceOver mil
     assert.ok(main.includes('guard !Task.isCancelled, submittedSearch == request else { return }'));
     assert.ok(read('NativeCinemaRules.swift').includes('completed < total && percent / 25 > previous'));
 });
+
+test('external search targets RTP Play instead of help pages and recognizes German and Portuguese AD terminology',()=>{
+    assert.ok(main.includes('if source.id == "rtp-play" { return "www.rtp.pt/play" }'));
+    assert.ok(main.includes('externalSearchSources.compactMap { providerSearchScope($0) }'));
+    assert.ok(main.includes('guard let host = providerSearchScope(source)'));
+    assert.ok(main.includes('Audiodeskription OR Hörfassung OR Hörfilm'));
+    assert.ok(main.includes('audiodescrição OR'));
+    assert.ok(read('NativeCinemaRules.swift').includes('static func titleSearchKey'));
+});

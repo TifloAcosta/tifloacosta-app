@@ -65,6 +65,13 @@ struct CinemaFunctionalSmoke {
         precondition(!one.finish("a") && one.percent == 100)
         var empty = NativeCinemaSearchProgress()
         precondition(!empty.finish("a") && empty.total == 0 && empty.percent == 0)
-        print("Cinema: 45 functional checks passed")
+        precondition(NativeCinemaRules.matches("spider man", fields: ["Spider-Man"]))
+        precondition(NativeCinemaRules.matches("  guerra    y paz ", fields: ["Guerra y paz"]))
+        precondition(NativeCinemaRules.matches("lamour", fields: ["L’amour"]))
+        precondition(NativeCinemaRules.matches("amelie", fields: ["Amélie"]))
+        precondition(!NativeCinemaRules.matches("!!!", fields: ["Amélie"]))
+        precondition(NativeCinemaRules.searchKey("Spider-Man") != NativeCinemaRules.searchKey("Spider Man"))
+        precondition(NativeCinemaRules.ranked(["El Spider-Man", "Spider-Man 2", "Spider-Man"], query: "spider man") { [$0] } == ["Spider-Man", "Spider-Man 2", "El Spider-Man"])
+        print("Cinema: 52 functional checks passed")
     }
 }

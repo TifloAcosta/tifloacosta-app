@@ -16,8 +16,30 @@ enum NativeCinemaRules {
         matchesKey(searchKey(query), fields: fields)
     }
 
+    // Search equivalence is deliberately broader than version identity.
+    // Normalize word separators and typographic apostrophes, but keep the
+    // original title and the strict version grouping key unchanged.
+    static func titleSearchKey(_ text: String) -> String {
+        let folded = searchKey(text)
+        var words = ""
+        for scalar in folded.unicodeScalars {
+            if CharacterSet.alphanumerics.contains(scalar) || CharacterSet.nonBaseCharacters.contains(scalar) {
+                words.unicodeScalars.append(scalar)
+            } else if scalar == "'" || scalar == "’" || scalar == "ʼ" {
+                continue
+            } else {
+                if !words.isEmpty && !words.hasSuffix(" ") { words.append(" ") }
+            }
+        }
+        return words.trimmingCharacters(in: .whitespaces)
+    }
+
     static func matchesKey(_ key: String, fields: [String]) -> Bool {
-        key.isEmpty || fields.contains { searchKey($0).contains(key) }
+        if key.isEmpty { return true }
+        let normalized = titleSearchKey(key)
+        return fields.contains {
+            searchKey($0).contains(key) || (!normalized.isEmpty && titleSearchKey($0).contains(normalized))
+        }
     }
 
     static func ranked<T>(_ values: [T], query: String, titles: (T) -> [String]) -> [T] {
@@ -25,7 +47,11 @@ enum NativeCinemaRules {
         guard !key.isEmpty else { return values }
         let rankedValues = values.enumerated().map { index, value in
             let keys = titles(value).map(searchKey)
-            let rank = keys.contains(key) ? 0 : keys.contains { $0.hasPrefix(key) } ? 1 : 2
+            let normalized = titleSearchKey(key)
+            let titleKeys = keys.map(titleSearchKey)
+            let exact = keys.contains(key) || (!normalized.isEmpty && titleKeys.contains(normalized))
+            let prefix = keys.contains { $0.hasPrefix(key) } || (!normalized.isEmpty && titleKeys.contains { $0.hasPrefix(normalized) })
+            let rank = exact ? 0 : prefix ? 1 : 2
             return (index: index, value: value, rank: rank)
         }
         return rankedValues.sorted {

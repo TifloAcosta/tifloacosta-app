@@ -470,12 +470,18 @@ private struct NativeCinemaContentScreen: View {
         return components.url!
     }
 
+    private func providerSearchScope(_ source: AccessibleCinemaSource) -> String? {
+        // The RTP accessibility help site is not the on-demand catalogue.
+        if source.id == "rtp-play" { return "www.rtp.pt/play" }
+        return source.address?.host
+    }
+
     private var combinedExternalSearchURL: URL? {
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let hosts = Set(externalSearchSources.compactMap { $0.address?.host }).sorted()
+        let hosts = Set(externalSearchSources.compactMap { providerSearchScope($0) }).sorted()
         guard !term.isEmpty, !hosts.isEmpty else { return nil }
         let sites = hosts.map { "site:" + $0 }.joined(separator: " OR ")
-        let variants = "\"audio description\" OR \"described video\" OR audiodescripción OR audiodescription OR Audiodeskription OR audiodescrizione OR audiodescrição"
+        let variants = "\"audio description\" OR \"described video\" OR audiodescripción OR audiodescription OR Audiodeskription OR Hörfassung OR Hörfilm OR audiodescrizione OR audiodescrição OR \"áudio descrição\""
         var components = URLComponents(string: "https://www.google.com/search")
         components?.queryItems = [URLQueryItem(name: "q", value: term + " (" + sites + ") (" + variants + ")")]
         return components?.url
@@ -483,7 +489,7 @@ private struct NativeCinemaContentScreen: View {
 
     private func providerSearchURL(_ source: AccessibleCinemaSource) -> URL? {
         // This is explicitly an external web search, not an AD-confirmed result.
-        guard let host = source.address?.host else { return nil }
+        guard let host = providerSearchScope(source) else { return nil }
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return nil }
         let language = source.languages.first ?? .all
@@ -491,9 +497,9 @@ private struct NativeCinemaContentScreen: View {
         switch language {
         case .spain, .latino: qualifier = "audiodescripción"
         case .french: qualifier = "audiodescription"
-        case .german: qualifier = "Audiodeskription"
+        case .german: qualifier = "(Audiodeskription OR Hörfassung OR Hörfilm)"
         case .italian: qualifier = "audiodescrizione"
-        case .portuguese: qualifier = "audiodescrição"
+        case .portuguese: qualifier = "(audiodescrição OR \"áudio descrição\")"
         default: qualifier = "audio description"
         }
         var components = URLComponents(string: "https://www.google.com/search")
@@ -515,8 +521,7 @@ private struct NativeCinemaContentScreen: View {
         return AccessibleCinemaDirectory.sources.filter { source in
             let languageMatches = selectedLanguage == .all || source.languages.contains(selectedLanguage)
             let typeMatches = selectedKind == .all || source.kinds.contains(selectedKind)
-            let queryMatches = query.isEmpty || [MusicLocalized.message(source.name), MusicLocalized.message(source.description), source.detail]
-                .contains(where: { $0.localizedStandardContains(query) })
+            let queryMatches = query.isEmpty || NativeCinemaRules.matches(query, fields: [MusicLocalized.message(source.name), MusicLocalized.message(source.description), source.detail])
             return languageMatches && typeMatches && queryMatches
         }
     }

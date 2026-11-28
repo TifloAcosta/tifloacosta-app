@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildIndex, isExcludedShortcut } from '../scripts/cinema-central-index.mjs';
+import { buildIndex, isExcludedShortcut, scopedShortcutPolicy } from '../scripts/cinema-central-index.mjs';
 const folderMime='application/vnd.google-apps.folder';
 const root={id:'root_00000000',name:'Root',mimeType:folderMime,resourceKey:'private_key_001'};
 const child={id:'child_0000000',name:'Films',mimeType:folderMime,resourceKey:'private_key_002'};
@@ -106,4 +106,32 @@ test('only the specifically excluded Latino root folder shortcut may be skipped'
   assert.equal(report.excluded,1);
   assert.equal(report.outsideOrMissing,0);
   await assert.rejects(buildIndex({sourceID:'audesc-latino',root,listPage:async()=>({files:[alias,{...alias,id:'different_00001'}]})}),/publisher scope must be confirmed/);
+});
+
+test('three additional excluded shortcuts are scoped to exact Latino parent and identity; no target requests',async()=>{
+  const latino={...root,id:'1QLdGMKfZBKo7KtCyXGQM4UJUoL7P8id0'};
+  const entries=[{"parent":"1Pbrolzpg7zcRNWXkA8NXerouwC_QUoPX","id":"12LUl5iP7lcgZUJnutlZ46wen31-8eu9Z","kind":"folder"},{"parent":"12TREBBwe_dcVorRwunT3eVF-drbRhS9I","id":"1rOyDk16PdH92fz5NpM0jcEIgF3qPfr0c","kind":"file"},{"parent":"12TREBBwe_dcVorRwunT3eVF-drbRhS9I","id":"1LbxhSjxuxxLRTYr0t3GTcBJ2w9Ns3sjP","kind":"file"}];
+  for(const item of entries){
+    const folder={...child,id:item.parent};
+    const alias={id:item.id,name:'Excluded',mimeType:'application/vnd.google-apps.shortcut',
+      shortcutDetails:{targetId:'outside_000001',targetMimeType:item.kind==='folder'?folderMime:media.mimeType}};
+    assert.equal(isExcludedShortcut('audesc-latino',latino,folder,alias),true);
+    assert.equal(isExcludedShortcut('audesc-es',latino,folder,alias),false);
+    assert.equal(isExcludedShortcut('audesc-latino',latino,child,alias),false);
+    let attempts=0,report;
+    const snapshot=await buildIndex({sourceID:'audesc-latino',root:latino,
+      listPage:async f=>({files:f.id===latino.id?[folder]:[alias,media]}),
+      resolveApprovedShortcut:async()=>{attempts++;throw Error('must never follow exclusion')},onShortcutReport:r=>report=r});
+    assert.equal(snapshot.complete,true);
+    assert.equal(report.excluded,1);assert.equal(attempts,0);
+  }
+});
+test('a known approved shortcut with changed target is rejected before any external request',async()=>{
+  const latino={...root,id:'1QLdGMKfZBKo7KtCyXGQM4UJUoL7P8id0'};
+  const folder={...child,id:'1DEmHUN-xBHxhTlfyYVFGvPW9SThjpSiZ'};
+  const alias={id:'17GZZao6FwH587yIJyUWO5exe0Z73RdEr',name:'Changed',mimeType:'application/vnd.google-apps.shortcut',shortcutDetails:{targetId:'outside_000001',targetMimeType:folderMime}};
+  let attempts=0;
+  await assert.rejects(buildIndex({sourceID:'audesc-latino',root:latino,listPage:async f=>({files:f.id===latino.id?[folder]:[alias]}),
+    resolveApprovedShortcut:async()=>{attempts++;}}),/Approved shortcut destination changed/);
+  assert.equal(attempts,0);
 });

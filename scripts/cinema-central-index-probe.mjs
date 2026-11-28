@@ -1,7 +1,7 @@
 // Diagnostic only. No artefacts, publication, catalogue files or secrets in logs.
 import { readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
-import { buildIndex, makeListPage } from './cinema-central-index.mjs';
+import { buildIndex, makeListPage, makeApprovedShortcutResolver } from './cinema-central-index.mjs';
 const config = JSON.parse(await readFile(process.env.TIFLO_CINEMA_INDEX_CONFIG,'utf8'));
 const key = process.env.TIFLO_CINEMA_SERVER_DRIVE_KEY;
 if (!key || !/^AIza[A-Za-z0-9_-]{20,}$/.test(key)) {
@@ -15,7 +15,7 @@ for (const sourceID of ['audesc-es','audesc-latino']) {
   const started=Date.now();
   try {
     const client=await makeListPage(key,{onRequest:()=>{requests++}});
-    const snapshot=await buildIndex({sourceID,root:config[sourceID],onShortcutReport:report=>console.log(JSON.stringify({sourceID,shortcutReport:report})),listPage:async (...args)=>{
+    const snapshot=await buildIndex({sourceID,root:config[sourceID],resolveApprovedShortcut:makeApprovedShortcutResolver(key,{onRequest:()=>{requests++}}),onShortcutReport:report=>console.log(JSON.stringify({sourceID,shortcutReport:report})),listPage:async (...args)=>{
       const result=await client(...args); pages++; return result;
     }});
     const serialized=JSON.stringify(snapshot);

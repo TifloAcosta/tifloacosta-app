@@ -182,6 +182,69 @@ final class NativeCinemaPublicDrive {
         }
     }
 
+    private struct ShortcutPolicy {
+        let parent: String
+        let alias: String
+        let folder: Bool
+        let binding: String?
+    }
+    private static let latinoPolicies: [ShortcutPolicy] = [
+        .init(parent: "1DEmHUN-xBHxhTlfyYVFGvPW9SThjpSiZ", alias: "17GZZao6FwH587yIJyUWO5exe0Z73RdEr", folder: true, binding: "888a17cc67457a75ad26b719be1b3cffca7a88c71ed612a91541d0b32ad00632"),
+        .init(parent: "174ImEyuBXGi-vojXkKTZ-xZpD1W_etiO", alias: "1VbQc07vPHPZQuy7wzzlK5lUnXOZFCXyX", folder: true, binding: "3f0a11412c85b289bac1236347a6a7d28fee5c3fedda2e643e8a0704f870041c"),
+        .init(parent: "174ImEyuBXGi-vojXkKTZ-xZpD1W_etiO", alias: "1ys-vyz4idwHMElbpeADiwyJPRXqz3egN", folder: true, binding: "204fa37a6fc55315814cddabf79ea126beee37b16a210736613cb7f172d13995"),
+        .init(parent: "1Pbrolzpg7zcRNWXkA8NXerouwC_QUoPX", alias: "12LUl5iP7lcgZUJnutlZ46wen31-8eu9Z", folder: true, binding: nil),
+        .init(parent: "1Of68gI_DTRW_qnZk2ANEbu5xtV4FlU8Q", alias: "1_O-8s6awur8s3-QdjAmFGQiTA5B89oTS", folder: true, binding: "807db62bacbebd8930044218b9a8279a895ab8078a4d6cb0f55444f397daa329"),
+        .init(parent: "1jy2k1_LbEXbyikNpe_lRzABhOj4nqbUP", alias: "1EYiOXwRPZSTPNKf0Qj2fKvDTavH_x6Lx", folder: true, binding: "7cdb2974b9c67b92b5bc6db487861a1f911136a6effc3f61c91f877c56c260e0"),
+        .init(parent: "12TREBBwe_dcVorRwunT3eVF-drbRhS9I", alias: "1rOyDk16PdH92fz5NpM0jcEIgF3qPfr0c", folder: false, binding: nil),
+        .init(parent: "12TREBBwe_dcVorRwunT3eVF-drbRhS9I", alias: "1LbxhSjxuxxLRTYr0t3GTcBJ2w9Ns3sjP", folder: false, binding: nil),
+        .init(parent: "1pgAy6t3BSFpRrNxqu2u_fbVdd7afc-A7", alias: "1Fws7_AkPIxLlYVn759ncwTRZFl9o39RR", folder: false, binding: "1ee5bddd75d4a8fcb0782ab1db3b9111d97894bac9840d1091d5adf301012fd1"),
+        .init(parent: "1pgAy6t3BSFpRrNxqu2u_fbVdd7afc-A7", alias: "1hDRCaBccXcm1sHjb7GeySjRo5w4ANK92", folder: false, binding: "e79ec320cac57af7eb4a4ce65b8a99af3b904117e7500a7f25dc051e39b10041"),
+        .init(parent: "1SipnhsAP4k91valcRGFjsNoZRBXMS62a", alias: "1AzxSTd8iyL7RWcbG_1Qr7IKo9waq3c15", folder: true, binding: "cb45e00cf5dda0334dac947c6265d54a4c9a3b344fbd5fe2ef5086182c396f3b"),
+        .init(parent: "1SipnhsAP4k91valcRGFjsNoZRBXMS62a", alias: "1Iy0gyvt5tHGdcKhZHJ45e5NAgRSFunW7", folder: true, binding: "e0ca48ce59d80073e18b1445ad3ebb857c21b340691973c4af6a16e3deb9cbba")
+    ]
+    private static func digest(_ value: String) -> String {
+        SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func resolveApprovedShortcut(_ value: [String: Any], policy: ShortcutPolicy,
+                                         ancestors: [NativeCinemaPublicDriveEntry]) async throws -> NativeCinemaPublicDriveEntry {
+        guard let details = value["shortcutDetails"] as? [String: Any],
+              let target = details["targetId"] as? String, Self.isValidID(target),
+              let targetMime = details["targetMimeType"] as? String,
+              (targetMime == "application/vnd.google-apps.folder") == policy.folder,
+              let binding = policy.binding,
+              Self.digest(policy.alias + "\n" + target) == binding else {
+            throw NativeCinemaPublicDriveError.badResponse
+        }
+        let resource = (details["targetResourceKey"] as? String).flatMap { Self.isValidID($0) ? $0 : nil }
+        let placeholder = NativeCinemaPublicDriveEntry(id: target, name: "", isFolder: policy.folder, size: nil, resourceKey: resource)
+        let url = try endpoint(for: target, query: [
+            URLQueryItem(name: "fields", value: "id,name,mimeType,trashed,size,resourceKey,capabilities(canDownload,canListChildren)"),
+            URLQueryItem(name: "supportsAllDrives", value: "true")
+        ])
+        let (data, response) = try await session.data(for: request(url, resourceKeys: ancestors + [placeholder]))
+        try validated(response)
+        guard data.count < Self.metadataLimit,
+              let meta = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              meta["id"] as? String == target, meta["mimeType"] as? String == targetMime,
+              meta["trashed"] as? Bool != true,
+              let original = meta["name"] as? String, !original.isEmpty, original.count < 500 else {
+            throw NativeCinemaPublicDriveError.badResponse
+        }
+        let size = (meta["size"] as? String).flatMap(Int64.init) ?? (meta["size"] as? NSNumber)?.int64Value
+        let key = (meta["resourceKey"] as? String).flatMap { Self.isValidID($0) ? $0 : nil } ?? resource
+        let result = NativeCinemaPublicDriveEntry(id: target,
+            name: policy.folder ? (value["name"] as? String ?? original) : original,
+            isFolder: policy.folder, size: size, resourceKey: key)
+        if !policy.folder {
+            guard result.isSupportedMedia,
+                  (meta["capabilities"] as? [String: Any])?["canDownload"] as? Bool == true else {
+                throw NativeCinemaPublicDriveError.denied
+            }
+        }
+        return result
+    }
+
     func listFolder(_ folder: NativeCinemaPublicDriveEntry,
                     ancestors: [NativeCinemaPublicDriveEntry] = [],
                     cursor: String? = nil, pageSize: Int = 100) async throws -> NativeCinemaPublicDrivePage {
@@ -193,7 +256,7 @@ final class NativeCinemaPublicDrive {
         var query = [
             URLQueryItem(name: "q", value: "'\(folderName)' in parents and trashed = false"),
             URLQueryItem(name: "fields", value:
-                "nextPageToken,incompleteSearch,files(id,name,mimeType,size,resourceKey,shortcutDetails(targetId,targetMimeType))"),
+                "nextPageToken,incompleteSearch,files(id,name,mimeType,size,resourceKey,shortcutDetails(targetId,targetMimeType,targetResourceKey))"),
             URLQueryItem(name: "pageSize", value: String(min(1000, max(1, pageSize)))),
             URLQueryItem(name: "supportsAllDrives", value: "true"),
             URLQueryItem(name: "includeItemsFromAllDrives", value: "true")
@@ -208,39 +271,42 @@ final class NativeCinemaPublicDrive {
               let records = root["files"] as? [[String: Any]] else {
             throw NativeCinemaPublicDriveError.badResponse
         }
-        // Explicit owner exclusion of one redundant shortcut at the Latino root.
-        // Other shortcuts still mark the page incomplete. Never follow a target.
-        let visibleRecords = records.filter { value in
-            guard folder.id == Self.publisherRoot(for: "audesc-latino")?.id,
-                  (value["mimeType"] as? String) == "application/vnd.google-apps.shortcut",
-                  (value["shortcutDetails"] as? [String: Any])?["targetMimeType"] as? String == "application/vnd.google-apps.folder",
-                  let id = value["id"] as? String, Self.isValidID(id) else { return true }
-            let digest = SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
-            return digest != "335bf5292bec20701bbdbe4bafc9397ac5252e285f795bf9fdd88ad1baa535e7"
-        }
-        let entries = visibleRecords.compactMap { value -> NativeCinemaPublicDriveEntry? in
+        let latinoRoot = Self.publisherRoot(for: "audesc-latino")?.id
+        let isLatino = (ancestors.first?.id ?? folder.id) == latinoRoot
+        var entries: [NativeCinemaPublicDriveEntry] = []
+        var incomplete = root["incompleteSearch"] as? Bool ?? false
+        for value in records {
             guard let id = value["id"] as? String, Self.isValidID(id),
-                  let name = value["name"] as? String,
-                  !name.isEmpty, name.count < 500 else { return nil }
-            let folder = (value["mimeType"] as? String)
-                == "application/vnd.google-apps.folder"
-            let number = (value["size"] as? String).flatMap(Int64.init)
-                ?? (value["size"] as? NSNumber)?.int64Value
-            let resourceKey = value["resourceKey"] as? String
-            return NativeCinemaPublicDriveEntry(
-                id: id, name: name, isFolder: folder, size: number,
-                resourceKey: resourceKey.flatMap { Self.isValidID($0) ? $0 : nil }
-            )
+                  let name = value["name"] as? String, !name.isEmpty, name.count < 500 else {
+                incomplete = true
+                continue
+            }
+            if value["mimeType"] as? String == "application/vnd.google-apps.shortcut" {
+                if isLatino && folder.id == latinoRoot &&
+                    Self.digest(id) == "335bf5292bec20701bbdbe4bafc9397ac5252e285f795bf9fdd88ad1baa535e7" {
+                    continue
+                }
+                guard isLatino, let policy = Self.latinoPolicies.first(where: { $0.parent == folder.id && $0.alias == id }) else {
+                    incomplete = true
+                    continue
+                }
+                if policy.binding == nil { continue }
+                do {
+                    let resolved = try await resolveApprovedShortcut(value, policy: policy, ancestors: ancestors + [folder])
+                    if !entries.contains(where: { $0.id == resolved.id }) { entries.append(resolved) }
+                } catch is CancellationError { throw CancellationError() }
+                catch { incomplete = true }
+                continue
+            }
+            let isFolder = value["mimeType"] as? String == "application/vnd.google-apps.folder"
+            let size = (value["size"] as? String).flatMap(Int64.init) ?? (value["size"] as? NSNumber)?.int64Value
+            let key = (value["resourceKey"] as? String).flatMap { Self.isValidID($0) ? $0 : nil }
+            let item = NativeCinemaPublicDriveEntry(id: id, name: name, isFolder: isFolder, size: size, resourceKey: key)
+            if let index = entries.firstIndex(where: { $0.id == id }) { entries[index] = item }
+            else { entries.append(item) }
         }
-        return NativeCinemaPublicDrivePage(
-            entries: entries,
-            nextCursor: root["nextPageToken"] as? String,
-            // A shortcut can lead outside the approved root. Do not silently
-            // claim complete coverage of a tree with unresolved shortcuts.
-            incomplete: (root["incompleteSearch"] as? Bool ?? false) ||
-                visibleRecords.contains { ($0["mimeType"] as? String) == "application/vnd.google-apps.shortcut" } ||
-                entries.count != visibleRecords.count
-        )
+        return NativeCinemaPublicDrivePage(entries: entries,
+            nextCursor: root["nextPageToken"] as? String, incomplete: incomplete)
     }
 
     /// Bounded full download is the fallback when progressive access is not

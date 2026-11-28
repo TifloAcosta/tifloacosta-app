@@ -39,11 +39,23 @@ export function createScheduler(fetcher=fetch,now=()=>Date.now()){
       }
       if(!env.CINEMA_GITHUB_DISPATCH_TOKEN)throw Error('Missing dedicated dispatch credential');
       const response=await fetcher('https://api.github.com/repos/TifloAcosta/tifloacosta-app/actions/workflows/433943308/dispatches',{
-        method:'POST',redirect:'manual',headers:{Authorization:'Bearer '+env.CINEMA_GITHUB_DISPATCH_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10','Content-Type':'application/json'},
+        method:'POST',redirect:'manual',headers:{Authorization:'Bearer '+env.CINEMA_GITHUB_DISPATCH_TOKEN,Accept:'application/vnd.github+json','User-Agent':'TifloAcosta-Cinema-Scheduler','X-GitHub-Api-Version':'2026-03-10','Content-Type':'application/json'},
         body:JSON.stringify({ref:'development/next-public-1.6-500200-20261121',inputs}),
         signal:AbortSignal.timeout(20000)
       });
-      if(![200,204].includes(response.status))throw Error('Scheduled dispatch refused: HTTP '+response.status);
+      if(![200,204].includes(response.status)){
+        // Classify known failures without retaining arbitrary upstream text or headers.
+        const detail=await response.json().catch(()=>null);
+        const message=typeof detail?.message==='string'?detail.message:'';
+        const knownReasons=[
+          [/user.agent/i,'user-agent'],
+          [/resource not accessible/i,'permission'],
+          [/rate limit/i,'rate-limit'],
+          [/bad credentials/i,'credential']
+        ];
+        const reason=knownReasons.find(([pattern])=>pattern.test(message))?.[1]??'unclassified';
+        throw Error('Scheduled dispatch refused: HTTP '+response.status+' ('+reason+')');
+      }
       let runID=null;
       if(response.status===200){
         const result=await response.json();

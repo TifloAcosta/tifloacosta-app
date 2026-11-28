@@ -27,7 +27,7 @@ test('only the two Audesc public catalogues remain in the directory', () => {
 
 test('public directory is read-only, does not mix OAuth, and supports pagination and resource keys', () => {
   assert.match(publicDrive, /func listFolder\(/);
-  assert.match(publicDrive, /nextPageToken,incompleteSearch,files\(id,name,mimeType,size,resourceKey,shortcutDetails\(targetId,targetMimeType\)\)/);
+  assert.match(publicDrive, /nextPageToken,incompleteSearch,files\(id,name,mimeType,size,resourceKey,shortcutDetails\(targetId,targetMimeType,targetResourceKey\)\)/);
   assert.match(publicDrive, /pageSize: Int = 100/);
   assert.match(publicDrive, /"includeItemsFromAllDrives", value: "true"/);
   assert.match(publicDrive, /"X-Goog-Drive-Resource-Keys"/);
@@ -89,4 +89,13 @@ test('the new public directory text is translated into every supported language'
       assert.ok(dictionary.includes('"' + key + '" = '), lang + ' missing ' + key);
     }
   }
+});
+
+test('only scoped Latino shortcut destinations are resolved, excluded aliases are not followed',()=>{
+  assert.match(publicDrive,/Self\.digest\(policy\.alias \+ "\\n" \+ target\) == binding/);
+  assert.match(publicDrive,/\$0\.parent == folder\.id && \$0\.alias == id/);
+  assert.match(publicDrive,/if policy\.binding == nil \{ continue \}/);
+  assert.match(publicDrive,/resolveApprovedShortcut\(value, policy: policy, ancestors: ancestors \+ \[folder\]\)/);
+  assert.match(publicDrive,/current\["targetId"\] as\? String == target/);
+  assert.match(publicDrive,/catch \{ incomplete = true \}/);
 });

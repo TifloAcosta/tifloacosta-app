@@ -140,24 +140,31 @@ export async function makeListPage(key, { onRequest = () => {} } = {}) {
 }
 
 export function makeApprovedShortcutResolver(key, {onRequest=()=>{}}={}) {
-  return async(entry,path)=>{
-    const d=entry.shortcutDetails;
-    const url=new URL('https://www.googleapis.com/drive/v3/files/'+d.targetId);
-    url.searchParams.set('fields','id,name,mimeType,trashed,size,resourceKey,capabilities(canDownload,canListChildren)');
+  async function metadata(id,fields,resources){
+    const url=new URL('https://www.googleapis.com/drive/v3/files/'+id);
+    url.searchParams.set('fields',fields);
     url.searchParams.set('supportsAllDrives','true');
-    const resources=[...path,{id:d.targetId,resourceKey:d.targetResourceKey}].filter(x=>idOK(x.resourceKey)).map(x=>x.id+'/'+x.resourceKey).join(',');
-    const headers={'X-Goog-Api-Key':key,...(resources?{'X-Goog-Drive-Resource-Keys':resources}:{})};
+    const keys=resources.filter(x=>idOK(x.resourceKey)).map(x=>x.id+'/'+x.resourceKey).join(',');
+    const headers={'X-Goog-Api-Key':key,...(keys?{'X-Goog-Drive-Resource-Keys':keys}:{})};
     for(let attempt=0;attempt<3;attempt++){
       let response;
       try{onRequest();response=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(45000)});}catch{}
-      if(response?.ok){
-        const meta=await response.json();
-        return {...meta,resourceKey:meta.resourceKey??d.targetResourceKey};
-      }
+      if(response?.ok)return await response.json();
       if(response && response.status!==429 && response.status<500)throw Error('Approved shortcut target unavailable');
       if(attempt<2)await new Promise(r=>setTimeout(r,1000*2**attempt));
     }
     throw Error('Approved shortcut target unavailable');
+  }
+  return async(entry,path)=>{
+    const listed=entry.shortcutDetails;
+    const alias=await metadata(entry.id,'id,mimeType,parents,trashed,shortcutDetails(targetId,targetMimeType,targetResourceKey)',[...path,entry]);
+    const d=alias.shortcutDetails;
+    if(alias.id!==entry.id || alias.mimeType!==shortcutMime || alias.trashed===true ||
+       (Array.isArray(alias.parents) && alias.parents.length && !alias.parents.includes(path.at(-1).id)) ||
+       d?.targetId!==listed.targetId || d?.targetMimeType!==listed.targetMimeType)throw Error('Approved shortcut destination changed');
+    const targetKey=d.targetResourceKey??listed.targetResourceKey;
+    const meta=await metadata(d.targetId,'id,name,mimeType,trashed,size,resourceKey,capabilities(canDownload,canListChildren)',[...path,{id:d.targetId,resourceKey:targetKey}]);
+    return {...meta,resourceKey:meta.resourceKey??targetKey};
   };
 }
 

@@ -216,7 +216,27 @@ final class NativeCinemaPublicDrive {
               Self.digest(policy.alias + "\n" + target) == binding else {
             throw NativeCinemaPublicDriveError.badResponse
         }
-        let resource = (details["targetResourceKey"] as? String).flatMap { Self.isValidID($0) ? $0 : nil }
+        let aliasResource = (value["resourceKey"] as? String).flatMap { Self.isValidID($0) ? $0 : nil }
+        let aliasEntry = NativeCinemaPublicDriveEntry(id: policy.alias, name: "", isFolder: false, size: nil, resourceKey: aliasResource)
+        let aliasURL = try endpoint(for: policy.alias, query: [
+            URLQueryItem(name: "fields", value: "id,mimeType,parents,trashed,shortcutDetails(targetId,targetMimeType,targetResourceKey)"),
+            URLQueryItem(name: "supportsAllDrives", value: "true")
+        ])
+        let (aliasData, aliasResponse) = try await session.data(for: request(aliasURL, resourceKeys: ancestors + [aliasEntry]))
+        try validated(aliasResponse)
+        guard aliasData.count < Self.metadataLimit,
+              let alias = try JSONSerialization.jsonObject(with: aliasData) as? [String: Any],
+              alias["id"] as? String == policy.alias,
+              alias["mimeType"] as? String == "application/vnd.google-apps.shortcut",
+              alias["trashed"] as? Bool != true,
+              let current = alias["shortcutDetails"] as? [String: Any],
+              current["targetId"] as? String == target, current["targetMimeType"] as? String == targetMime else {
+            throw NativeCinemaPublicDriveError.badResponse
+        }
+        if let parents = alias["parents"] as? [String], !parents.isEmpty, !parents.contains(policy.parent) {
+            throw NativeCinemaPublicDriveError.badResponse
+        }
+        let resource = ((current["targetResourceKey"] as? String) ?? (details["targetResourceKey"] as? String)).flatMap { Self.isValidID($0) ? $0 : nil }
         let placeholder = NativeCinemaPublicDriveEntry(id: target, name: "", isFolder: policy.folder, size: nil, resourceKey: resource)
         let url = try endpoint(for: target, query: [
             URLQueryItem(name: "fields", value: "id,name,mimeType,trashed,size,resourceKey,capabilities(canDownload,canListChildren)"),
@@ -283,10 +303,17 @@ final class NativeCinemaPublicDrive {
             }
             if value["mimeType"] as? String == "application/vnd.google-apps.shortcut" {
                 if isLatino && folder.id == latinoRoot &&
+                    (value["shortcutDetails"] as? [String: Any])?["targetMimeType"] as? String == "application/vnd.google-apps.folder" &&
                     Self.digest(id) == "335bf5292bec20701bbdbe4bafc9397ac5252e285f795bf9fdd88ad1baa535e7" {
                     continue
                 }
                 guard isLatino, let policy = Self.latinoPolicies.first(where: { $0.parent == folder.id && $0.alias == id }) else {
+                    incomplete = true
+                    continue
+                }
+                guard let details = value["shortcutDetails"] as? [String: Any],
+                      let targetMime = details["targetMimeType"] as? String,
+                      (targetMime == "application/vnd.google-apps.folder") == policy.folder else {
                     incomplete = true
                     continue
                 }

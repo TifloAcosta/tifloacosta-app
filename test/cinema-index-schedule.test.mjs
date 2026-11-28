@@ -16,6 +16,7 @@ test('scheduler is closed to HTTP and dispatches exactly the authorized workflow
     calls++;
     assert.equal(url,'https://api.github.com/repos/TifloAcosta/tifloacosta-app/actions/workflows/433943308/dispatches');
     assert.equal(options.method,'POST');
+    assert.equal(options.redirect,'manual');
     assert.deepEqual(JSON.parse(options.body),{ref:'development/next-public-1.6-500200-20261121',inputs:{mode:'scheduled',slot}});
     return new Response(null,{status:204});
   },()=>time);

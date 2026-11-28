@@ -2153,3 +2153,9 @@
 
 "Reproducir desde el principio" = "Reproduzir desde o início";
 "Reproductor externo" = "Leitor externo";
+
+// Cinema search progress
+"%d de %d catálogos procesados (%d%%)" = "%d de %d catálogos processados (%d%%)";
+"Búsqueda finalizada con limitaciones. Resultados: %d." = "Pesquisa concluída com limitações. Resultados: %d.";
+"Búsqueda finalizada. Resultados: %d." = "Pesquisa concluída. Resultados: %d.";
+"Búsqueda cancelada. Se conservan los resultados obtenidos." = "Pesquisa cancelada. Os resultados obtidos são mantidos.";

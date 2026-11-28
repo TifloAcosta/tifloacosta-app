@@ -106,3 +106,17 @@ test('external discovery includes RAI documentary coverage and official Canadian
     assert.ok(main.includes('OR \\"described video\\" OR audiodescripción'));
     assert.match(main, /term \+ " " \+ providerQualifier/);
 });
+
+test('search progress reports actual completed catalogue attempts, VoiceOver milestones and cancellation',()=>{
+    const keys=["%d de %d catálogos procesados (%d%%)","Búsqueda finalizada con limitaciones. Resultados: %d.","Búsqueda finalizada. Resultados: %d.","Búsqueda cancelada. Se conservan los resultados obtenidos."];
+    for(const lang of ['en','de','fr','it','pt'])for(const key of keys)assert.ok(read(lang+'.lproj/Localizable.strings').includes(JSON.stringify(key)+' = '),lang+': '+key);
+    assert.ok(main.includes('NativeCinemaSearchProgress(planned: planned)'));
+    assert.ok(main.includes('ProgressView(value: Double(searchProgress.completed), total: Double(searchProgress.total))'));
+    assert.ok(main.includes('.accessibilityValue(Text(searchProgressDescription))'));
+    assert.ok(main.includes('guard UIAccessibility.isVoiceOverRunning else { return }'));
+    assert.ok(main.includes('searchCancelled = true'));
+    for(const id of ['audiocinemateca','tape-territory','movies-for-the-blind','arte'])assert.ok(main.includes('finishSearchCatalogue("'+id+'", request: request)'));
+    assert.ok(main.includes('finishSearchCatalogue(sourceID, request: request)'));
+    assert.ok(main.includes('guard !Task.isCancelled, submittedSearch == request else { return }'));
+    assert.ok(read('NativeCinemaRules.swift').includes('completed < total && percent / 25 > previous'));
+});

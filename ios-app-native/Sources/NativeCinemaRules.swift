@@ -84,3 +84,19 @@ enum NativeCinemaRules {
         completed && count == 0 && unavailable == 0 && partial == 0 && attempted > 0
     }
 }
+
+// Measures completed automatic catalogue attempts, not elapsed time or remote pages.
+struct NativeCinemaSearchProgress {
+    private let planned: Set<String>
+    private var finished: Set<String> = []
+    init(planned: [String] = []) { self.planned = Set(planned) }
+    var total: Int { planned.count }
+    var completed: Int { finished.count }
+    var percent: Int { total > 0 ? completed * 100 / total : 0 }
+    // Announce real milestones only, never 100% before the final result announcement.
+    mutating func finish(_ id: String) -> Bool {
+        let previous = percent / 25
+        guard planned.contains(id), finished.insert(id).inserted else { return false }
+        return completed < total && percent / 25 > previous
+    }
+}

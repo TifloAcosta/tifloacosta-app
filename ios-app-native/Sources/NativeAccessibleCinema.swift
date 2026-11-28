@@ -415,6 +415,8 @@ private struct NativeCinemaContentScreen: View {
     @State private var selectedPlayback: NativeCinemaPlaybackRequest?
     @State private var refreshDriveIndex = false
     @State private var driveSearchProgress: String?
+    @State private var searchProgress = NativeCinemaSearchProgress()
+    @State private var searchCancelled = false
     @State private var tapeResults: [NativeTapeTerritoryCatalogue.Film] = []
     @State private var movieResults: [NativeMoviesForTheBlindWork] = []
     @State private var arteResults: [NativeArteCatalogue.Work] = []
@@ -529,8 +531,23 @@ private struct NativeCinemaContentScreen: View {
         (selectedLanguage == .all || selectedLanguage == .english) &&
         (selectedKind == .all || selectedKind == .film)
     }
+    private var searchProgressDescription: String {
+        MusicLocalized.format("%d de %d catálogos procesados (%d%%)", searchProgress.completed, searchProgress.total, searchProgress.percent)
+    }
+    private func announceSearch(_ message: String) {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        UIAccessibility.post(notification: .announcement, argument: message)
+    }
+    private func finishSearchCatalogue(_ id: String, request: UUID) {
+        guard !Task.isCancelled, submittedSearch == request else { return }
+        if searchProgress.finish(id) {
+            announceSearch(searchProgressDescription)
+        }
+    }
     private func resetRemoteSearch() {
         submittedSearch = nil
+        searchProgress = NativeCinemaSearchProgress()
+        searchCancelled = false
         refreshDriveIndex = false
         driveSearchProgress = nil
         remoteSearching = false
@@ -559,15 +576,36 @@ private struct NativeCinemaContentScreen: View {
         unavailableSources = []
         partialSources = []
         staleSources = []
+        // Freeze the actual automatic search scope; external links are not searched here.
+        let driveSources = [("audesc-es", AccessibleCinemaLanguage.spain, "Universo Audesc España"),
+                            ("audesc-latino", AccessibleCinemaLanguage.latino, "Universo Audesc Latino")].filter { source in
+            (selectedLanguage == .all || selectedLanguage == source.1) && eligibleSources.contains(where: { $0.id == source.0 })
+        }
+        let searchSpanish = spanishFilter
+        let searchEnglish = englishFilmsFilter
+        let searchArte = eligibleSources.contains(where: { $0.id == "arte" })
+        var planned = driveSources.map { $0.0 }
+        if searchSpanish { planned.append("audiocinemateca") }
+        if searchEnglish { planned += ["tape-territory", "movies-for-the-blind"] }
+        if searchArte { planned.append("arte") }
+        searchProgress = NativeCinemaSearchProgress(planned: planned)
+        searchCancelled = false
         remoteSearching = true
+        if searchProgress.total > 0 { announceSearch(MusicLocalized.message("Consultando catálogos…")) }
         let refresh = refreshDriveIndex
         defer { if submittedSearch == request {
             remoteSearching = false
             remoteSearched = !Task.isCancelled
             driveSearchProgress = nil
             refreshDriveIndex = false
+            if !Task.isCancelled {
+                let key = !unavailableSources.isEmpty || !partialSources.isEmpty || !staleSources.isEmpty
+                    ? "Búsqueda finalizada con limitaciones. Resultados: %d."
+                    : "Búsqueda finalizada. Resultados: %d."
+                announceSearch(MusicLocalized.format(key, rankedSearchRows.count))
+            }
         } }
-        if spanishFilter, let account = NativeAudiocinematecaCredentials.load() {
+        if searchSpanish, let account = NativeAudiocinematecaCredentials.load() {
             do {
                 let entries = try await NativeAudiocinematecaCache.shared.refresh(account: account)
                 guard !Task.isCancelled, submittedSearch == request else { return }
@@ -576,19 +614,23 @@ private struct NativeCinemaContentScreen: View {
                     audioAccountStamp = currentAudioStamp
                     audiocinematecaResults = entries
                     consultedCatalogues += 1
+                } else {
+                    unavailableSources.append("Audiocinemateca")
                 }
             } catch { if !Task.isCancelled, submittedSearch == request { unavailableSources.append("Audiocinemateca") } }
-        } else if spanishFilter {
+        } else if searchSpanish {
             unavailableSources.append("Audiocinemateca")
         }
+        if searchSpanish { finishSearchCatalogue("audiocinemateca", request: request) }
         guard !Task.isCancelled, submittedSearch == request else { return }
-        if englishFilmsFilter {
+        if searchEnglish {
             do {
                 let films = try await NativeTapeTerritoryCatalogue.fetchFilms()
                 guard !Task.isCancelled, submittedSearch == request else { return }
                 tapeResults = NativeCinemaRules.ranked(films.filter { NativeCinemaRules.matches(term, fields: [$0.title, String($0.year)]) }, query: term) { [$0.title] }
                 consultedCatalogues += 1
             } catch { if !Task.isCancelled, submittedSearch == request { unavailableSources.append("Tape Territory") } }
+            finishSearchCatalogue("tape-territory", request: request)
             guard !Task.isCancelled, submittedSearch == request else { return }
             do {
                 let works = try await NativeMoviesForTheBlindWork.fetchWorks()
@@ -596,8 +638,10 @@ private struct NativeCinemaContentScreen: View {
                 movieResults = NativeCinemaRules.ranked(works.filter { NativeCinemaRules.matches(term, fields: [$0.title]) }, query: term) { [$0.title] }
                 consultedCatalogues += 1
             } catch { if !Task.isCancelled, submittedSearch == request { unavailableSources.append("Movies for the Blind") } }
+            finishSearchCatalogue("movies-for-the-blind", request: request)
         }
-        if eligibleSources.contains(where: { $0.id == "arte" }) {
+        guard !Task.isCancelled, submittedSearch == request else { return }
+        if searchArte {
             do {
                 let catalogue = try await NativeArteCatalogue.search(query: term, kind: selectedKind)
                 guard !Task.isCancelled, submittedSearch == request else { return }
@@ -608,18 +652,16 @@ private struct NativeCinemaContentScreen: View {
             } catch {
                 if !Task.isCancelled, submittedSearch == request { unavailableSources.append("ARTE (francés)") }
             }
+            finishSearchCatalogue("arte", request: request)
         }
-        for (sourceID, language, name) in [
-            ("audesc-es", AccessibleCinemaLanguage.spain, "Universo Audesc España"),
-            ("audesc-latino", AccessibleCinemaLanguage.latino, "Universo Audesc Latino")
-        ] where (selectedLanguage == .all || selectedLanguage == language) &&
-            eligibleSources.contains(where: { $0.id == sourceID }) {
+        for (sourceID, _, name) in driveSources {
             guard !Task.isCancelled, submittedSearch == request else { return }
+            driveSearchProgress = nil
             do {
                 let result = try await NativeCinemaPublicDrive().searchPublished(
                     sourceID: sourceID, query: term, kind: selectedKind, refresh: refresh
                 ) { partial, pages in
-                    guard submittedSearch == request else { return }
+                    guard !Task.isCancelled, submittedSearch == request else { return }
                     driveSearchProgress = partial.stale
                         ? MusicLocalized.format("%@: índice anterior, pendiente de actualizar", name)
                         : MusicLocalized.format("%@: %d páginas consultadas", name, pages)
@@ -651,6 +693,8 @@ private struct NativeCinemaContentScreen: View {
                     }
                 }
             }
+            finishSearchCatalogue(sourceID, request: request)
+            if submittedSearch == request { driveSearchProgress = nil }
         }
     }
 
@@ -866,7 +910,17 @@ private struct NativeCinemaContentScreen: View {
                 if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Button("Buscar obras") { resetRemoteSearch(); submittedSearch = UUID() }
                     if remoteSearching {
-                        ProgressView("Consultando catálogos…")
+                        if searchProgress.total > 0 {
+                            ProgressView(value: Double(searchProgress.completed), total: Double(searchProgress.total)) {
+                                Text("Consultando catálogos…")
+                            } currentValueLabel: {
+                                Text(searchProgressDescription)
+                            }
+                            .accessibilityLabel(Text("Consultando catálogos…"))
+                            .accessibilityValue(Text(searchProgressDescription))
+                        } else {
+                            ProgressView("Consultando catálogos…")
+                        }
                         if let driveSearchProgress {
                             Text(driveSearchProgress).accessibilityAddTraits(.updatesFrequently)
                         }
@@ -875,7 +929,12 @@ private struct NativeCinemaContentScreen: View {
                             remoteSearching = false
                             remoteSearched = false
                             driveSearchProgress = nil
+                            searchCancelled = true
+                            announceSearch(MusicLocalized.message("Búsqueda cancelada. Se conservan los resultados obtenidos."))
                         }
+                    } else if searchCancelled {
+                        Text("Búsqueda cancelada. Se conservan los resultados obtenidos.")
+                            .font(.footnote)
                     }
                 }
             }

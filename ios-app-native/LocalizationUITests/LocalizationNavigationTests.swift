@@ -62,8 +62,8 @@ final class LocalizationNavigationTests: XCTestCase {
             "Italiano": "Italiano",
             "Alemán": "Alemán",
             "Universo Audesc": "Universo Audesc",
-            "España": "España",
-            "Latinoamérica": "Latinoamérica",
+            "Español de España": "Español de España",
+            "Español latino": "Español latino",
             "Audiocinemateca": "Audiocinemateca",
             "Entrar en Audiocinemateca": "Entrar en Audiocinemateca",
             "Crear cuenta gratuita": "Crear cuenta gratuita",
@@ -133,8 +133,8 @@ final class LocalizationNavigationTests: XCTestCase {
             "Italiano": "Italian",
             "Alemán": "German",
             "Universo Audesc": "Universo Audesc",
-            "España": "Spain",
-            "Latinoamérica": "Latin America",
+            "Español de España": "European Spanish",
+            "Español latino": "Latin American Spanish",
             "Audiocinemateca": "Audiocinemateca",
             "Entrar en Audiocinemateca": "Enter Audiocinemateca",
             "Crear cuenta gratuita": "Create a free account",
@@ -204,8 +204,8 @@ final class LocalizationNavigationTests: XCTestCase {
             "Italiano": "Italiano",
             "Alemán": "Alemão",
             "Universo Audesc": "Universo Audesc",
-            "España": "Espanha",
-            "Latinoamérica": "América Latina",
+            "Español de España": "Espanhol de Espanha",
+            "Español latino": "Espanhol latino-americano",
             "Audiocinemateca": "Audiocinemateca",
             "Entrar en Audiocinemateca": "Entrar na Audiocinemateca",
             "Crear cuenta gratuita": "Criar conta gratuita",
@@ -275,8 +275,8 @@ final class LocalizationNavigationTests: XCTestCase {
             "Italiano": "Italien",
             "Alemán": "Allemand",
             "Universo Audesc": "Universo Audesc",
-            "España": "Espagne",
-            "Latinoamérica": "Amérique latine",
+            "Español de España": "Espagnol d’Espagne",
+            "Español latino": "Espagnol latino-américain",
             "Audiocinemateca": "Audiocinemateca",
             "Entrar en Audiocinemateca": "Accéder à Audiocinemateca",
             "Crear cuenta gratuita": "Créer un compte gratuit",
@@ -346,8 +346,8 @@ final class LocalizationNavigationTests: XCTestCase {
             "Italiano": "Italiano",
             "Alemán": "Tedesco",
             "Universo Audesc": "Universo Audesc",
-            "España": "Spagna",
-            "Latinoamérica": "America Latina",
+            "Español de España": "Spagnolo di Spagna",
+            "Español latino": "Spagnolo latinoamericano",
             "Audiocinemateca": "Audiocinemateca",
             "Entrar en Audiocinemateca": "Accedi ad Audiocinemateca",
             "Crear cuenta gratuita": "Crea un account gratuito",
@@ -417,8 +417,8 @@ final class LocalizationNavigationTests: XCTestCase {
             "Italiano": "Italienisch",
             "Alemán": "Deutsch",
             "Universo Audesc": "Universo Audesc",
-            "España": "Spanien",
-            "Latinoamérica": "Lateinamerika",
+            "Español de España": "Spanisch (Spanien)",
+            "Español latino": "Lateinamerikanisches Spanisch",
             "Audiocinemateca": "Audiocinemateca",
             "Entrar en Audiocinemateca": "Audiocinemateca öffnen",
             "Crear cuenta gratuita": "Kostenloses Konto erstellen",
@@ -536,8 +536,8 @@ final class LocalizationNavigationTests: XCTestCase {
         }
         find(app, key: "Español", language: language).tap()
         find(app, key: "Universo Audesc", language: language).tap()
-        find(app, key: "España", language: language)
-        find(app, key: "Latinoamérica", language: language)
+        find(app, key: "Español de España", language: language)
+        find(app, key: "Español latino", language: language)
         find(app, key: "Información y agradecimientos", language: language)
 
         launch(app, index: index)

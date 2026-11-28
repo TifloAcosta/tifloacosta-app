@@ -36,3 +36,30 @@ test('does not traverse unapproved sources',async()=>{
   await assert.rejects(buildIndex({sourceID:'private',root,listPage:async()=>{called=true;return {files:[]}}}));
   assert.equal(called,false);
 });
+
+test('internal folder and file shortcuts resolve after traversal without extra requests or duplicates',async()=>{
+  const shortcut=(id,targetId,targetMimeType)=>({id,name:'Alias',mimeType:'application/vnd.google-apps.shortcut',shortcutDetails:{targetId,targetMimeType}});
+  let report, calls=0;
+  const snapshot=await buildIndex({sourceID:'audesc-latino',root,onShortcutReport:r=>report=r,listPage:async(folder)=>{
+    calls++;
+    return folder.id===root.id?{files:[shortcut('alias_00000001',child.id,folderMime),shortcut('alias_00000002',media.id,media.mimeType),child]}:{files:[media]};
+  }});
+  assert.equal(calls,2);
+  assert.equal(snapshot.hits.length,1);
+  assert.equal(report.internal,2);
+  assert.equal(report.outsideOrMissing,0);
+  assert.deepEqual(snapshot.hits[0].path.map(p=>p.id),[root.id,child.id]);
+});
+test('outside shortcut targets never trigger a request; report aggregates without identifiers',async()=>{
+  const external='outside_000001';
+  let report,calls=0;
+  await assert.rejects(buildIndex({sourceID:'audesc-latino',root,onShortcutReport:r=>report=r,listPage:async(folder)=>{
+    calls++;
+    assert.equal(folder.id,root.id);
+    return {files:[{id:'alias_00000003',name:'External alias',mimeType:'application/vnd.google-apps.shortcut',shortcutDetails:{targetId:external,targetMimeType:folderMime}}]};
+  }}),/publisher scope must be confirmed/);
+  assert.equal(calls,1);
+  assert.equal(report.outsideOrMissing,1);
+  assert.equal(report.unresolvedFolders,1);
+  assert.doesNotMatch(JSON.stringify(report),/outside_000001|External alias/);
+});

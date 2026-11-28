@@ -8,8 +8,13 @@ on:
         options:
           - probe
           - publish
+          - scheduled
         default: probe
         required: true
+      slot:
+        description: 'UTC slot for scheduled mode (ISO 8601)'
+        type: string
+        required: false
   push:
     branches:
       - development/next-public-1.6-500200-20261121
@@ -29,7 +34,7 @@ jobs:
       - name: Confirm isolated dispatch without accessing any secrets or publishing
         run: echo 'Dispatch preflight successful; no publication or catalogue access'
   publish:
-    if: github.ref == 'refs/heads/development/next-public-1.6-500200-20261121' && vars.TIFLO_CINEMA_INDEX_PUBLISH == 'enabled' && (github.event_name == 'push' || inputs.mode == 'publish')
+    if: github.ref == 'refs/heads/development/next-public-1.6-500200-20261121' && ((vars.TIFLO_CINEMA_INDEX_PUBLISH == 'enabled' && (github.event_name == 'push' || inputs.mode == 'publish')) || (github.event_name == 'workflow_dispatch' && inputs.mode == 'scheduled' && vars.TIFLO_CINEMA_INDEX_SCHEDULE == 'enabled'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -39,10 +44,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify explicit publication request
+      - name: Verify explicit publication request or authorized schedule slot
+        id: gate
+        env:
+          REQUEST_MODE: ${{ inputs.mode }}
+          REQUEST_SLOT: ${{ inputs.slot }}
         run: |
           node --input-type=module <<'JS'
-          import {readFile} from 'node:fs/promises';
+          import {readFile,appendFile} from 'node:fs/promises';
+          import {validSlot,shouldRefresh} from './scripts/cinema-index-schedule.mjs';
+          if(process.env.REQUEST_MODE==='scheduled'){
+            const slot=process.env.REQUEST_SLOT;
+            if(!validSlot(slot,Date.now()))throw Error('Invalid or expired UTC schedule slot');
+            const proceed=await shouldRefresh(Date.parse(slot));
+            await appendFile(process.env.GITHUB_OUTPUT,'proceed='+proceed+'\n');
+            console.log(JSON.stringify({scheduled:true,proceed}));
+          }else{
           const request=JSON.parse(await readFile('.github/cinema-index-publication-request.json','utf8'));
           const date=Date.parse(request.requestedAt);
           if(request.schema!==1 || request.action!=='publish-approved-audesc-pair' ||
@@ -50,10 +67,14 @@ jobs:
              !Number.isFinite(date) || Date.now()-date<0 || Date.now()-date>3600000)
             throw Error('A fresh explicit publication request is required');
           console.log('Explicit publication request verified; no credential values displayed');
+          await appendFile(process.env.GITHUB_OUTPUT,'proceed=true\n');
+          }
           JS
       - name: Synthetic fixtures
+        if: steps.gate.outputs.proceed == 'true'
         run: node --test test/cinema-central-index.test.mjs test/cinema-central-index-publish.test.mjs
       - name: Read approved roots from existing iOS configuration
+        if: steps.gate.outputs.proceed == 'true'
         shell: bash
         run: |
           python3 - <<'PY'
@@ -72,6 +93,7 @@ jobs:
               json.dump(config,f)
           PY
       - name: Generate both approved catalogues
+        if: steps.gate.outputs.proceed == 'true'
         env:
           TIFLO_CINEMA_SERVER_DRIVE_KEY: ${{ secrets.TIFLO_CINEMA_SERVER_DRIVE_KEY }}
           TIFLO_CINEMA_INDEX_CONFIG: ${{ runner.temp }}/cinema-index-config.json
@@ -79,6 +101,7 @@ jobs:
           TIFLO_CINEMA_INDEX_AUTHORIZED: 'yes'
         run: node scripts/cinema-central-index.mjs
       - name: Publish the compressed pair to the dedicated KV namespace
+        if: steps.gate.outputs.proceed == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           TIFLO_CINEMA_KV_NAMESPACE: ${{ vars.TIFLO_CINEMA_KV_NAMESPACE }}

@@ -81,7 +81,10 @@ test('authorized central index uses the dedicated HTTPS host and validates catal
     assert.ok(drive.includes('base.port == nil || base.port == 443'));
     assert.ok(drive.includes('base.path == "/multicines-indice/" || base.path == "/multicines-indice"'));
     assert.ok(drive.includes('http.url == url'));
-    assert.ok(drive.includes('Date().timeIntervalSince(date) < 6 * 3600'));
+    assert.ok(drive.includes('Date().timeIntervalSince(date) < 12 * 3600'));
+    assert.ok(drive.includes('Date().timeIntervalSince($0) < 12 * 3600'));
+    assert.ok(drive.includes('Date().timeIntervalSince(completed) >= 7 * 3600'));
+    assert.ok(drive.includes('found.stale = true'));
     assert.match(drive, /value.schema == 1, value.complete, value.sourceID == sourceID/);
     assert.match(drive, /value.rootID == rootID/);
     assert.match(drive, /item.resourceKey == nil/);

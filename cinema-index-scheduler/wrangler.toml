@@ -1,0 +1,11 @@
+name = "tifloacosta-cinema-scheduler"
+main = "index.mjs"
+compatibility_date = "2026-11-28"
+workers_dev = false
+preview_urls = false
+
+[vars]
+CINEMA_SCHEDULE_ENABLED = "no"
+
+# No cron until explicit activation after administrative verification.
+# Intended: [triggers] crons = ["0 */6 * * *"]

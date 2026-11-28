@@ -460,7 +460,7 @@ actor NativeCinemaDriveIndex {
         guard value.schema == 1, value.complete, value.sourceID == sourceID,
               value.rootID == rootID,
               let date = formatter.date(from: value.generatedAt) ?? ISO8601DateFormatter().date(from: value.generatedAt),
-              date <= Date(), Date().timeIntervalSince(date) < 6 * 3600 else {
+              date <= Date(), Date().timeIntervalSince(date) < 12 * 3600 else {
             throw NativeCinemaPublicDriveError.badResponse
         }
         func valid(_ item: NativeCinemaPublicDriveEntry) -> Bool {
@@ -559,7 +559,7 @@ actor NativeCinemaDriveIndex {
         let fresh = previous?.completed.map { Date().timeIntervalSince($0) < 900 } ?? false
         let centralFresh = centralChecked[sourceID].map { Date().timeIntervalSince($0) < 900 } == true &&
             centralLoaded.contains(sourceID) &&
-            (previous?.completed.map { Date().timeIntervalSince($0) < 6 * 3600 } ?? false)
+            (previous?.completed.map { Date().timeIntervalSince($0) < 12 * 3600 } ?? false)
         let usable = previous?.rootID == root.id &&
             (fresh || centralFresh || (previous?.completed == nil && previous?.failed == false &&
                 Date().timeIntervalSince(previous?.started ?? .distantPast) < 900))
@@ -585,7 +585,12 @@ actor NativeCinemaDriveIndex {
         }
         if state.completed != nil {
             snapshots[sourceID] = state
-            return result(state, incomplete: state.failed)
+            var found = result(state, incomplete: state.failed)
+            if centralFresh, let completed = state.completed,
+               Date().timeIntervalSince(completed) >= 7 * 3600 {
+                found.stale = true
+            }
+            return found
         }
         if let lastComplete, !refresh {
             var cached = result(lastComplete, incomplete: true)

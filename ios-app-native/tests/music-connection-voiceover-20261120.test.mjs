@@ -13,7 +13,7 @@ test('settings persist separate playback, download and VoiceOver preferences', (
   assert.match(music, /@AppStorage\("music\.cellularDownloads"\)/);
   assert.match(music, /@AppStorage\("music\.detailedVoiceOver"\)/);
   assert.match(music, /Section\("Conexión"\)/);
-  assert.match(music, /Section\("Información de VoiceOver"\)/);
+  assert.match(music, /NativeAdjustableChoice\(title: "Información de VoiceOver"/);
 });
 
 test('downloads default to Wi-Fi and block cellular unless the user approves once', () => {

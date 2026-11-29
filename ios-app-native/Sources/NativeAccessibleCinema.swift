@@ -1075,7 +1075,7 @@ private struct NativeCinemaContentScreen: View {
                 Section("Mi colección personal") {
                     NavigationLink("Importar") {
                         List {
-                            Section("Importar") {
+                            Section {
                 Text("Añade tus propios archivos de audio o vídeo. Se conservarán en el iPhone para reproducirlos en TifloAcosta, con la última posición de escucha.")
                     .font(.footnote)
                 NativeAdjustableChoice(

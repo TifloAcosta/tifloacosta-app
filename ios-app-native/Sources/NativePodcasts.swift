@@ -408,10 +408,9 @@ struct NativePodcastScreen: View {
                     }
                 }
             }
-            Section("Reproducción continua") {
+            Section {
                 Toggle("Reproducir el siguiente episodio automáticamente",
                        isOn: $continuousPlayback)
-                    .accessibilityHint("Cuando termine un episodio, reproduce el siguiente de la misma lista.")
             }
             Section("Episodios recientes") {
                 if store.loading && store.episodes.isEmpty { ProgressView("Cargando podcasts") }

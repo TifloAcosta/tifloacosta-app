@@ -225,7 +225,7 @@ struct NativeNewsScreen: View {
                     NativeReadingActivityScreen(kind: .news)
                 }
             }
-            Section("Podcasts y canales de YouTube") {
+            Section {
                 NativeAdjustableChoice(
                     title: "Seleccionar contenidos multimedia",
                     choices: [

@@ -1698,7 +1698,7 @@ private struct NativeYouTubeChannelVideosScreen: View {
                     personalVideos.toggleFollowed(channel)
                 }
             }
-            Section("Buscar en este canal") {
+            Section {
                 TextField("Buscar vídeos de este canal", text: $channelQuery)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()

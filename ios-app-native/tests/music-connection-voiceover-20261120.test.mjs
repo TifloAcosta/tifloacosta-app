@@ -12,7 +12,9 @@ test('settings persist separate playback, download and VoiceOver preferences', (
   assert.match(music, /@AppStorage\("music\.cellularPlayback"\)/);
   assert.match(music, /@AppStorage\("music\.cellularDownloads"\)/);
   assert.match(music, /@AppStorage\("music\.detailedVoiceOver"\)/);
-  assert.match(music, /Section\("Conexión"\)/);
+  assert.match(music, /private var musicConnectionSettings: some View \{\s*List \{\s*Section \{\s*NativeAdjustableChoice\(title: "Reproducción"/);
+  assert.match(music, /NativeAdjustableChoice\(title: "Descargas"/);
+  assert.match(music, /\.navigationTitle\("Conexión"\)/);
   assert.match(music, /NativeAdjustableChoice\(title: "Información de VoiceOver"/);
 });
 

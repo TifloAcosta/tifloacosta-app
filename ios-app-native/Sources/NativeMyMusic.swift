@@ -1225,7 +1225,7 @@ struct NativeMyMusicScreen: View {
 
     private var musicConnectionSettings: some View {
         List {
-            Section("Conexión") {
+            Section {
                 NativeAdjustableChoice(title: "Reproducción",
                     choices: ["Solo Wi-Fi", "Wi-Fi y datos móviles"], selectedIndex: playbackConnection)
                 NativeAdjustableChoice(title: "Descargas",
@@ -1249,7 +1249,7 @@ struct NativeMyMusicScreen: View {
 
     private var musicBackupSettings: some View {
         List {
-            Section("Copias de seguridad") {
+            Section {
                 Button("Exportar respaldo de biblioteca") {
                     backupDocument = library.exportIndex()
                     exportingBackup = backupDocument != nil
@@ -1283,7 +1283,7 @@ struct NativeMyMusicScreen: View {
 
     private var musicEqualizerSettings: some View {
         List {
-            Section("Ecualizador") {
+            Section {
                 NativeAdjustableChoice(
                     title: "Perfil de ecualización",
                     choices: NativeMusicPlayer.presets.map(\.name) + ["Personalizado"],

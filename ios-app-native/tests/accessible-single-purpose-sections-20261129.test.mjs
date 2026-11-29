@@ -21,3 +21,15 @@ test('single-purpose controls do not require repeated static headings', () => {
   assert.match(news, /Section\("Filtrar noticias"\)/);
   assert.match(screens, /Section\("Vídeos del canal"\)/);
 });
+
+test('music settings do not duplicate the screen title as the only section heading', () => {
+  const music = read('NativeMyMusic.swift');
+  for (const [screen, title] of [['musicConnectionSettings','Conexión'],['musicBackupSettings','Copias de seguridad'],['musicEqualizerSettings','Ecualizador']]) {
+    const body = music.split('private var ' + screen + ': some View {')[1];
+    assert.ok(body);
+    const section = body.split('.navigationTitle("' + title + '")')[0];
+    assert.match(section, /^\s*List \{\s*Section \{/);
+    assert.ok(!section.includes('Section("' + title + '")'));
+    assert.ok(body.includes('.navigationTitle("' + title + '")'));
+  }
+});

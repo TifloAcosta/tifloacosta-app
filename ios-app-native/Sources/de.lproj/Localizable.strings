@@ -2174,3 +2174,12 @@
 "Recuperando el índice DAISY." = "DAISY-Index wird wiederhergestellt.";
 "Índice DAISY recuperado." = "DAISY-Index wiederhergestellt.";
 "No se pudo recuperar el índice DAISY. La obra y sus marcas se conservan." = "Der DAISY-Index konnte nicht wiederhergestellt werden. Das Buch und seine Lesezeichen bleiben erhalten.";
+
+"Graves profundos" = "Tiefbass";
+"Graves y cuerpo" = "Bass und Fülle";
+"Medios y voces" = "Mitten und Stimmen";
+"Medios altos y claridad" = "Obere Mitten und Klarheit";
+"Agudos y brillo" = "Höhen und Brillanz";
+"Sin cambios" = "Unverändert";
+"Reducción %d de 12" = "Absenkung %d von 12";
+"Realce %d de 12" = "Anhebung %d von 12";

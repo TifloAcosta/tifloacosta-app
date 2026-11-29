@@ -2175,3 +2175,12 @@
 "Recuperando el índice DAISY." = "Recovering the DAISY index.";
 "Índice DAISY recuperado." = "DAISY index recovered.";
 "No se pudo recuperar el índice DAISY. La obra y sus marcas se conservan." = "The DAISY index could not be recovered. The book and its bookmarks are preserved.";
+
+"Graves profundos" = "Deep bass";
+"Graves y cuerpo" = "Bass and fullness";
+"Medios y voces" = "Midrange and vocals";
+"Medios altos y claridad" = "Upper mids and clarity";
+"Agudos y brillo" = "Treble and brightness";
+"Sin cambios" = "Unchanged";
+"Reducción %d de 12" = "Reduction %d of 12";
+"Realce %d de 12" = "Boost %d of 12";

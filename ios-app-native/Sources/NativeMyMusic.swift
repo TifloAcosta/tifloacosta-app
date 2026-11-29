@@ -1196,8 +1196,19 @@ struct NativeMyMusicScreen: View {
         )
     }
 
+    // Match the five engine bands in ascending frequency order. Descriptions
+    // are intentionally about the perceived sound, not engineering units.
+    private var equalizerBandTitles: [String] {
+        ["Graves profundos", "Graves y cuerpo", "Medios y voces",
+         "Medios altos y claridad", "Agudos y brillo"]
+    }
+
     private var equalizerBandValues: [String] {
-        (-12...12).map { "\($0) dB" }
+        (-12...12).map { gain in
+            if gain < 0 { return MusicLocalized.format("Reducción %d de 12", -gain) }
+            if gain > 0 { return MusicLocalized.format("Realce %d de 12", gain) }
+            return MusicLocalized.message("Sin cambios")
+        }
     }
 
     private func equalizerBandChoice(_ index: Int) -> Binding<Int> {
@@ -1291,9 +1302,10 @@ struct NativeMyMusicScreen: View {
                 )
                 ForEach(NativeMusicPlayer.frequencies.indices, id: \.self) { index in
                     NativeAdjustableChoice(
-                        title: "\(Int(NativeMusicPlayer.frequencies[index])) Hz",
+                        title: equalizerBandTitles[index],
                         choices: equalizerBandValues,
-                        selectedIndex: equalizerBandChoice(index)
+                        selectedIndex: equalizerBandChoice(index),
+                        wrapsAccessibilityAdjustments: false
                     )
                 }
                 Button("Guardar como perfil general") { player.saveAsGeneral() }

@@ -472,13 +472,16 @@ struct NativeAdjustableChoice: View {
     let title: String
     let choices: [String]
     @Binding var selectedIndex: Int
+    var wrapsAccessibilityAdjustments = true
 
     private var validIndex: Int { min(max(0, selectedIndex), max(choices.count - 1, 0)) }
     private var currentValue: String { choices.indices.contains(validIndex) ? choices[validIndex] : "" }
 
-    private func advance(_ delta: Int) {
+    private func advance(_ delta: Int, wraps: Bool = true) {
         guard !choices.isEmpty else { return }
-        selectedIndex = (validIndex + delta + choices.count) % choices.count
+        selectedIndex = wraps
+            ? (validIndex + delta + choices.count) % choices.count
+            : min(choices.count - 1, max(0, validIndex + delta))
     }
 
     var body: some View {
@@ -536,8 +539,8 @@ struct NativeAdjustableChoice: View {
         .accessibilityValue(Text(LocalizedStringKey(currentValue)))
         .accessibilityAdjustableAction { direction in
             switch direction {
-            case .increment: advance(1)
-            case .decrement: advance(-1)
+            case .increment: advance(1, wraps: wrapsAccessibilityAdjustments)
+            case .decrement: advance(-1, wraps: wrapsAccessibilityAdjustments)
             @unknown default: break
             }
         }

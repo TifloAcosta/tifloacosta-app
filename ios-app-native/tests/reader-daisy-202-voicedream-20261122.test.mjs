@@ -32,16 +32,16 @@ test('DAISY 2.02 uses original synthesized voice and reuses the MP3 clips', () =
   assert.match(layout, /clip-begin=\\?"npt=0\.000s/);
   assert.match(layout, /clip-end=\\?"npt=/);
   assert.match(daisy, /archive\.addEntry\(with: "ncc\.html"/);
-  assert.match(daisy, /archive\.addEntry\(with: "audio\.smil"/);
+  assert.match(daisy, /for name in smils\.keys\.sorted\(\)/);
   assert.match(daisy, /try NativeDaisyPackageVerifier\.validateAudioOnly202\(output\)/);
 });
 
 test('audio-only validator checks complete ZIP, navigation and original MP3 frames', () => {
   assert.match(verify, /static func validateAudioOnly202\(_ url: URL\) throws/);
   assert.match(verify, /Set\(audioRefs\) == Set\(audioHeaders\.keys\)/);
-  assert.match(verify, /chapterIDs\.allSatisfy/);
-  assert.match(verify, /smilTextIDs\.allSatisfy/);
-  assert.match(verify, /audioEnds\.allSatisfy/);
+  assert.match(verify, /visitedSMIL == smilNames/);
+  assert.match(verify, /navigationIDs\[index\]/);
+  assert.match(verify, /durations\.allSatisfy/);
   assert.match(verify, /!entries\.contains\("book\.xml"\)/);
   assert.match(verify, /0xff && \(\$0\.1 & 0xe0\) == 0xe0/);
   assert.match(daisy, /if !verified \{ try\? FileManager\.default\.removeItem\(at: output\) \}/);
@@ -57,12 +57,13 @@ test('DAISY 2.02 labels and explanation are translated into every published lang
   }
 });
 
-test('DAISY 2.02 uses direct SMIL par per audio clip and validates links and metadata', () => {
+test('DAISY 2.02 uses one SMIL per heading and validates text-ID links and ordered audio', () => {
   assert.match(daisy, /NativeDaisy202AudioLayout[.]render[(]/);
   assert.match(daisy, /audioOnlyChapters\[audioOnlyChapters[.]count - 1\][.]title = heading/);
   assert.match(layout, /for [(]chapter, item[)] in chapters[.]enumerated[(][)]/);
-  assert.match(layout, /for [(]index, clip[)] in item[.]clips[.]enumerated[(][)]/);
-  assert.match(layout, /index == 0 \? "section/);
+  assert.match(layout, /for clip in item[.]clips/);
+  assert.match(layout, /#text\\\(chapter \+ 1\)/);
+  assert.match(layout, /smils\[smilName\(chapter\)\]/);
   assert.match(layout, /<par id=/);
   assert.match(layout, /endsync="last"/);
   assert.match(layout, /<text id=/);
@@ -71,12 +72,12 @@ test('DAISY 2.02 uses direct SMIL par per audio clip and validates links and met
   assert.match(layout, /semanticClass = chapter == 0 \? "title" : "section"/);
   assert.match(layout, /ncc:totalElapsedTime/);
   assert.match(layout, /ncc:files/);
-  assert.match(verify, /parBlocks[.]count == audioRefs[.]count/);
-  assert.match(verify, /smilTextIDs[.]count == audioRefs[.]count/);
-  assert.match(verify, /chapterStarts == chapterStarts[.]sorted[(][)]/);
-  assert.match(verify, /nccFileCount[.]first[.]flatMap[(]Int[.]init[)] == entries[.]count/);
-  assert.match(verify, /nccChapterCount[.]first[.]flatMap[(]Int[.]init[)] == chapterIDs[.]count/);
-  assert.match(verify, /audioBegins[.]allSatisfy/);
+  assert.match(verify, /parBlocks[.]count == 1/);
+  assert.match(verify, /chapterLinks[.]count == navigationIDs[.]count/);
+  assert.match(verify, /visitedSMIL[.]insert/);
+  assert.match(verify, /metadata\(ncc, "ncc:files"\)[.]flatMap\(Int.init\) == entries.count/);
+  assert.match(verify, /metadata\(ncc, "ncc:tocItems"\)[.]flatMap\(Int.init\) == chapterLinks.count/);
+  assert.match(verify, /begins[.]allSatisfy/);
 });
 
 test('the Xcode workflow executes the real DAISY 2.02 XML renderer smoke test', () => {

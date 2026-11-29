@@ -22,7 +22,7 @@ test('shared OCR progress is bounded and accessible during automatic and manual 
 
 test('archive import checks free space before extraction, bounds output and moves staged tracks', () => {
   const unpack = formats.split('private static func readPackage(')[1];
-  assert.match(unpack, /UInt64\(total\)\.addingReportingOverflow\(UInt64\(originalSize\)\)/);
+  assert.match(unpack, /UInt64\(total\)\.addingReportingOverflow\(existingTrackPaths == nil \? UInt64\(originalSize\) : 0\)/);
   assert.ok(unpack.indexOf('try requireStorage(needed, at: directory)') <
             unpack.indexOf('try archive.extract(entry)'));
   assert.match(unpack, /UInt64\(chunk\.count\) <= entry\.uncompressedSize - written/);

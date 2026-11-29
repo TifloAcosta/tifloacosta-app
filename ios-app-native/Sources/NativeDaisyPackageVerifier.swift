@@ -208,7 +208,7 @@ enum NativeDaisyPackageVerifier {
             totalSize += UInt64(entry.uncompressedSize)
             guard totalSize < 512 * 1024 * 1024 else { throw Failure.invalid }
             let isAudio = name.lowercased().hasSuffix(".mp3")
-            guard isAudio || ["ncc.html", "audio.smil"].contains(name) else {
+            guard isAudio || name == "ncc.html" || name.lowercased().hasSuffix(".smil") else {
                 throw Failure.invalid
             }
             // Reject oversized XML/metadata from the ZIP header BEFORE
@@ -234,26 +234,21 @@ enum NativeDaisyPackageVerifier {
                 files[name] = bytes
             }
         }
-        guard let nccData = files["ncc.html"], let smilData = files["audio.smil"],
+        guard let nccData = files["ncc.html"],
               let ncc = String(data: nccData, encoding: .utf8),
-              let smil = String(data: smilData, encoding: .utf8),
               !audioHeaders.isEmpty, !entries.contains("book.xml"),
               ncc.contains("name=\"dc:format\" content=\"Daisy 2.02\""),
               ncc.contains("name=\"ncc:multimediaType\" content=\"audioNcc\""),
-              ncc.contains("<h1 class=\"title\""),
-              smil.contains("name=\"ncc:totalElapsedTime\" content=\"00:00:00\""),
-              smil.contains("name=\"dc:format\" content=\"Daisy 2.02\"") else {
-            throw Failure.invalid
-        }
+              ncc.contains("<h1 class=\"title\"") else { throw Failure.invalid }
 
-        for xml in [ncc, smil] {
+        func validXML(_ xml: String) -> Bool {
             let clean = xml.replacingOccurrences(
                 of: #"(?is)<!DOCTYPE[^>]*>"#, with: "", options: .regularExpression)
             let parser = XMLParser(data: Data(clean.utf8))
             parser.shouldResolveExternalEntities = false
-            guard parser.parse() else { throw Failure.invalid }
+            return parser.parse()
         }
-
+        guard validXML(ncc) else { throw Failure.invalid }
         func captures(_ source: String, pattern: String) -> [String] {
             guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
             let range = NSRange(source.startIndex..., in: source)
@@ -262,57 +257,66 @@ enum NativeDaisyPackageVerifier {
                 return String(source[captured])
             }
         }
-        let chapterIDs = captures(ncc, pattern: #"<a\b[^>]*href="audio\.smil#([^"]+)""#)
-        let navigationIDs = captures(ncc, pattern: #"<(?:h1|h2)\b[^>]*id="([^"]+)""#)
-        let parBlocks = captures(smil, pattern: #"(?s)(<par\b[^>]*>.*?</par>)"#)
-        let parIDs = captures(smil, pattern: #"<par\b[^>]*id="([^"]+)""#)
-        let smilTextIDs = captures(smil, pattern: #"<text\b[^>]*src="ncc\.html#([^"]+)""#)
-        let audioRefs = captures(smil, pattern: #"<audio\b[^>]*src="([^"]+)""#)
-        let audioBegins = captures(smil, pattern: #"<audio\b[^>]*clip-begin="npt=([0-9]+(?:\.[0-9]+)?)s""#)
-        let audioEnds = captures(smil, pattern: #"<audio\b[^>]*clip-end="npt=([0-9]+(?:\.[0-9]+)?)s""#)
-        let nccFileCount = captures(ncc, pattern:
-            #"<meta\b[^>]*name="ncc:files"[^>]*content="([0-9]+)""#)
-        let nccChapterCount = captures(ncc, pattern:
-            #"<meta\b[^>]*name="ncc:tocItems"[^>]*content="([0-9]+)""#)
-        let chapterStarts = chapterIDs.compactMap { parIDs.firstIndex(of: $0) }
-        guard !chapterIDs.isEmpty,
-              chapterIDs.count == navigationIDs.count,
-              Set(chapterIDs).count == chapterIDs.count,
-              Set(navigationIDs).count == navigationIDs.count,
-              chapterStarts.count == chapterIDs.count,
-              chapterStarts.first == 0,
-              chapterStarts == chapterStarts.sorted(),
-              !audioRefs.isEmpty,
-              parBlocks.count == audioRefs.count,
-              parIDs.count == audioRefs.count,
-              Set(parIDs).count == parIDs.count,
-              smilTextIDs.count == audioRefs.count,
-              audioRefs.count == audioBegins.count,
-              audioRefs.count == audioEnds.count,
-              Set(audioRefs).count == audioRefs.count,
-              Set(audioRefs) == Set(audioHeaders.keys),
-              nccFileCount.first.flatMap(Int.init) == entries.count,
-              nccChapterCount.first.flatMap(Int.init) == chapterIDs.count,
-              chapterIDs.allSatisfy({ smil.contains("id=\"\($0)\"") }),
-              smilTextIDs.allSatisfy({ navigationIDs.contains($0) }),
-              audioBegins.allSatisfy({ (Double($0) ?? -1) == 0 }),
-              audioEnds.allSatisfy({ (Double($0) ?? 0) > 0 }) else {
-            throw Failure.invalid
+        func metadata(_ source: String, _ key: String) -> String? {
+            let escaped = NSRegularExpression.escapedPattern(for: key)
+            let matches = captures(source, pattern:
+                #"<meta\b[^>]*name=""# + escaped + #""[^>]*content="([^"]+)""#)
+            return matches.count == 1 ? matches.first : nil
         }
-        // Every SMIL <par> must point to exactly one NCC heading and one
-        // recorded MP3, and its heading must match the enclosing chapter.
-        // A manifest with plausible counts but incorrect links is rejected.
-        for index in parBlocks.indices {
-            let block = parBlocks[index]
-            let section = chapterStarts.lastIndex(where: { $0 <= index })
-            guard let section,
-                  captures(block, pattern:
-                    #"<text\b[^>]*src="ncc\.html#([^"]+)""#) == [navigationIDs[section]],
-                  captures(block, pattern: #"<audio\b[^>]*src="([^"]+)""#).count == 1,
-                  block.contains("endsync=\"last\"") else {
+        func clock(_ seconds: Double) -> String? {
+            guard seconds.isFinite, seconds >= 0, seconds < Double(Int.max / 2) else { return nil }
+            let rounded = Int(ceil((seconds * 1000).rounded() / 1000))
+            return String(format: "%02d:%02d:%02d",
+                          rounded / 3600, (rounded / 60) % 60, rounded % 60)
+        }
+        let chapterLinks = captures(ncc, pattern: #"<a\b[^>]*href="([^"]+)""#)
+        let navigationIDs = captures(ncc, pattern: #"<(?:h1|h2)\b[^>]*id="([^"]+)""#)
+        let smilNames = Set(files.keys.filter { $0.lowercased().hasSuffix(".smil") })
+        guard !chapterLinks.isEmpty, chapterLinks.count == navigationIDs.count,
+              Set(navigationIDs).count == navigationIDs.count,
+              metadata(ncc, "ncc:files").flatMap(Int.init) == entries.count,
+              metadata(ncc, "ncc:tocItems").flatMap(Int.init) == chapterLinks.count,
+              smilNames.count == chapterLinks.count else { throw Failure.invalid }
+
+        var elapsed = 0.0
+        var audioRefs: [String] = []
+        var visitedSMIL: Set<String> = []
+        for (index, link) in chapterLinks.enumerated() {
+            let parts = link.split(separator: "#", omittingEmptySubsequences: false)
+            guard parts.count == 2, !parts[1].isEmpty,
+                  visitedSMIL.insert(String(parts[0])).inserted,
+                  let data = files[String(parts[0])],
+                  let smil = String(data: data, encoding: .utf8),
+                  validXML(smil),
+                  metadata(smil, "dc:format") == "Daisy 2.02",
+                  let elapsedClock = clock(elapsed),
+                  metadata(smil, "ncc:totalElapsedTime") == elapsedClock else {
                 throw Failure.invalid
             }
+            let parBlocks = captures(smil, pattern: #"(?s)(<par\b[^>]*>.*?</par>)"#)
+            guard parBlocks.count == 1, let block = parBlocks.first,
+                  block.contains("endsync=\"last\""),
+                  captures(block, pattern: #"<text\b[^>]*id="([^"]+)""#) == [String(parts[1])],
+                  captures(block, pattern: #"<text\b[^>]*src="([^"]+)""#) == ["ncc.html#" + navigationIDs[index]]
+            else { throw Failure.invalid }
+            let refs = captures(block, pattern: #"<audio\b[^>]*src="([^"]+)""#)
+            let begins = captures(block, pattern: #"<audio\b[^>]*clip-begin="npt=([0-9]+(?:\.[0-9]+)?)s""#)
+            let ends = captures(block, pattern: #"<audio\b[^>]*clip-end="npt=([0-9]+(?:\.[0-9]+)?)s""#)
+            let durations = ends.compactMap(Double.init)
+            guard !refs.isEmpty, refs.count == begins.count, refs.count == ends.count,
+                  refs.count == durations.count,
+                  captures(smil, pattern: #"<audio\b[^>]*src="([^"]+)""#) == refs,
+                  begins.allSatisfy({ (Double($0) ?? -1) == 0 }),
+                  durations.allSatisfy({ $0.isFinite && $0 > 0 }),
+                  refs.allSatisfy({ audioHeaders[$0] != nil }),
+                  let chapterClock = clock(durations.reduce(0, +)),
+                  metadata(smil, "ncc:timeInThisSmil") == chapterClock
+            else { throw Failure.invalid }
+            elapsed += durations.reduce(0, +)
+            audioRefs.append(contentsOf: refs)
         }
+        guard visitedSMIL == smilNames, Set(audioRefs).count == audioRefs.count,
+              Set(audioRefs) == Set(audioHeaders.keys) else { throw Failure.invalid }
         for filename in audioRefs {
             guard let header = audioHeaders[filename], let size = audioSizes[filename],
                   filename.lowercased().hasSuffix(".mp3"), size > 100 else {

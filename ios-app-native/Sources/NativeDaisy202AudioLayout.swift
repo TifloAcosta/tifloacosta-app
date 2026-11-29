@@ -1,8 +1,8 @@
 import Foundation
 
 /// Produces the NCC and SMIL 1.0 documents of a DAISY 2.02 audioNCC book.
-/// Each recorded MP3 clip is its own <par> so chapter navigation points to
-/// an unambiguous start, even in readers that do not support nested <seq>.
+/// One SMIL per NCC heading, with the heading's text ID linked to the
+/// original recorded clips in reading order.
 enum NativeDaisy202AudioLayout {
     struct Clip {
         let file: String
@@ -14,7 +14,7 @@ enum NativeDaisy202AudioLayout {
     }
     struct Documents {
         let ncc: String
-        let smil: String
+        let smils: [String: String]
         let files: [String]
     }
 
@@ -36,7 +36,13 @@ enum NativeDaisy202AudioLayout {
 
     static func render(title: String, identifier: String, language: String,
                        chapters: [Chapter], date: String) -> Documents? {
-        let chapters = chapters.filter { !$0.clips.isEmpty }
+        // Use the same millisecond precision for metadata and serialized SMIL
+        // so elapsed time cannot drift across multiple chapters.
+        let chapters = chapters.filter { !$0.clips.isEmpty }.map { chapter in
+            Chapter(title: chapter.title, clips: chapter.clips.map {
+                Clip(file: $0.file, duration: ($0.duration * 1000).rounded() / 1000)
+            })
+        }
         let clips = chapters.flatMap(\.clips)
         guard !chapters.isEmpty, !clips.isEmpty,
               clips.allSatisfy({ $0.duration.isFinite && $0.duration > 0 &&
@@ -52,14 +58,20 @@ enum NativeDaisy202AudioLayout {
         func duration(_ seconds: Double) -> String {
             String(format: "%.3fs", locale: fixedLocale, seconds)
         }
-        let rounded = Int(ceil(totalSeconds))
-        let whole = String(format: "%02d:%02d:%02d",
-                           rounded / 3600, (rounded / 60) % 60, rounded % 60)
+        func clock(_ seconds: Double) -> String {
+            let rounded = Int(ceil((seconds * 1000).rounded() / 1000))
+            return String(format: "%02d:%02d:%02d",
+                          rounded / 3600, (rounded / 60) % 60, rounded % 60)
+        }
+        let whole = clock(totalSeconds)
+        func smilName(_ chapter: Int) -> String {
+            String(format: "section%04d.smil", chapter + 1)
+        }
         let titleXML = xml(title)
         let nav = chapters.enumerated().map { chapter, item in
             let tag = chapter == 0 ? "h1" : "h2"
             let semanticClass = chapter == 0 ? "title" : "section"
-            return "<\(tag) class=\"\(semanticClass)\" id=\"nav\(chapter + 1)\"><a href=\"audio.smil#section\(chapter + 1)\">\(xml(item.title))</a></\(tag)>"
+            return "<\(tag) class=\"\(semanticClass)\" id=\"nav\(chapter + 1)\"><a href=\"\(smilName(chapter))#text\(chapter + 1)\">\(xml(item.title))</a></\(tag)>"
         }.joined(separator: "\n")
         let ncc = """
         <?xml version="1.0" encoding="utf-8"?>
@@ -82,7 +94,7 @@ enum NativeDaisy202AudioLayout {
             <meta name="ncc:pageFront" content="0" />
             <meta name="ncc:pageSpecial" content="0" />
             <meta name="ncc:totalTime" content="\(whole)" scheme="hh:mm:ss" />
-            <meta name="ncc:files" content="\(2 + clips.count)" />
+            <meta name="ncc:files" content="\(1 + chapters.count + clips.count)" />
           </head>
           <body>
             \(nav)
@@ -91,39 +103,43 @@ enum NativeDaisy202AudioLayout {
         """
 
         var counter = 0
-        var units: [String] = []
+        var elapsed = 0.0
+        var smils: [String: String] = [:]
         for (chapter, item) in chapters.enumerated() {
-            for (index, clip) in item.clips.enumerated() {
+            let chapterSeconds = item.clips.reduce(0.0) { $0 + $1.duration }
+            var units: [String] = []
+            for clip in item.clips {
                 counter += 1
-                let id = index == 0 ? "section\(chapter + 1)" : "clip\(counter)"
-                // DAISY 2.02 SMIL 1.0: one text and one audio per <par>,
-                // with each <par> a direct child of the main <seq>.
                 units.append("""
-                    <par id="\(id)" endsync="last">
-                      <text id="text\(counter)" src="ncc.html#nav\(chapter + 1)" />
-                      <audio id="audio\(counter)" src="\(xml(clip.file))" clip-begin="npt=0.000s" clip-end="npt=\(duration(clip.duration))" />
-                    </par>
+                    <audio id="audio\(counter)" src="\(xml(clip.file))" clip-begin="npt=0.000s" clip-end="npt=\(duration(clip.duration))" />
                     """)
             }
+            let chapterID = chapter + 1
+            smils[smilName(chapter)] = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <!DOCTYPE smil PUBLIC "-//W3C//DTD SMIL 1.0//EN" "http://www.w3.org/TR/REC-SMIL/SMIL10.dtd">
+            <smil>
+              <head>
+                <meta name="dc:identifier" content="\(xml(identifier))" />
+                <meta name="dc:format" content="Daisy 2.02" />
+                <meta name="ncc:totalElapsedTime" content="\(clock(elapsed))" />
+                <meta name="ncc:timeInThisSmil" content="\(clock(chapterSeconds))" />
+                <layout><region id="textView" /></layout>
+              </head>
+              <body>
+                <seq id="narration\(chapterID)" dur="\(duration(chapterSeconds))">
+                  <par id="section\(chapterID)" endsync="last">
+                    <text id="text\(chapterID)" src="ncc.html#nav\(chapterID)" />
+                    <seq>
+                      \(units.joined(separator: "\n"))
+                    </seq>
+                  </par>
+                </seq>
+              </body>
+            </smil>
+            """
+            elapsed += chapterSeconds
         }
-        let smil = """
-        <?xml version="1.0" encoding="utf-8"?>
-        <!DOCTYPE smil PUBLIC "-//W3C//DTD SMIL 1.0//EN" "http://www.w3.org/TR/REC-SMIL/SMIL10.dtd">
-        <smil>
-          <head>
-            <meta name="dc:identifier" content="\(xml(identifier))" />
-            <meta name="dc:format" content="Daisy 2.02" />
-            <meta name="ncc:totalElapsedTime" content="00:00:00" />
-            <meta name="ncc:timeInThisSmil" content="\(whole)" />
-            <layout><region id="textView" /></layout>
-          </head>
-          <body>
-            <seq id="narration" dur="\(duration(totalSeconds))">
-              \(units.joined(separator: "\n"))
-            </seq>
-          </body>
-        </smil>
-        """
-        return Documents(ncc: ncc, smil: smil, files: clips.map(\.file))
+        return Documents(ncc: ncc, smils: smils, files: clips.map(\.file))
     }
 }

@@ -21,7 +21,7 @@ struct Daisy202LayoutSmoke {
             "audio0001.mp3", "audio0002.mp3", "audio0003.mp3"
         ], "DAISY 2.02 MP3 sequence changed")
 
-        for xml in [package.ncc, package.smil] {
+        for xml in [package.ncc] + Array(package.smils.values) {
             let clean = xml.replacingOccurrences(
                 of: #"(?is)<!DOCTYPE[^>]*>"#, with: "", options: .regularExpression)
             let parser = XMLParser(data: Data(clean.utf8))
@@ -34,50 +34,35 @@ struct Daisy202LayoutSmoke {
                      "XML-escaped title lost")
         precondition(package.ncc.contains("Capítulo &amp; Prólogo"),
                      "Real chapter title lost")
-        precondition(package.ncc.contains("audio.smil#section1") &&
-                     package.ncc.contains("audio.smil#section2"),
-                     "NCC does not point to SMIL section starts")
+        precondition(package.ncc.contains("section0001.smil#text1") &&
+                     package.ncc.contains("section0002.smil#text2"),
+                     "NCC must link to the chapter's text ID")
         precondition(package.ncc.contains("name=\"ncc:multimediaType\" content=\"audioNcc\""),
                      "The package is not audio-only")
         precondition(package.ncc.contains("<h1 class=\"title\" id=\"nav1\""), "First NCC heading requires title class")
-        precondition(package.smil.contains("name=\"ncc:totalElapsedTime\" content=\"00:00:00\""), "Missing initial elapsed time")
-        precondition(package.ncc.contains("name=\"ncc:tocItems\" content=\"2\""),
-                     "Incorrect chapter count")
-        precondition(package.ncc.contains("name=\"ncc:files\" content=\"5\""),
-                     "Incorrect ZIP member count")
-        precondition(package.ncc.contains("name=\"ncc:totalTime\" content=\"00:00:17\""),
-                     "Incorrect rounded reading duration")
-        precondition(package.smil.contains("<seq id=\"narration\" dur=\"16.875s\">"),
-                     "Incorrect sum of real clip durations")
-
-        func captures(_ text: String, _ pattern: String) -> [String] {
-            let ns = text as NSString
-            let regex = try! NSRegularExpression(pattern: pattern)
-            return regex.matches(in: text, range: NSRange(location: 0, length: ns.length))
-                .map { ns.substring(with: $0.range(at: 1)) }
-        }
-        let blocks = captures(package.smil, #"(?s)(<par\b[^>]*>.*?</par>)"#)
-        precondition(blocks.count == 3, "DAISY 2.02 must use one par per MP3 clip")
-        let ids = captures(package.smil, #"<par\b[^>]*id="([^"]+)""#)
-        precondition(ids == ["section1", "clip2", "section2"],
-                     "SMIL chapter starting points were not preserved: \(ids)")
-        for (index, block) in blocks.enumerated() {
-            let ref = index < 2 ? "ncc.html#nav1" : "ncc.html#nav2"
-            precondition(block.contains(ref), "A clip is attached to the wrong chapter")
-            precondition(block.contains("endsync=\"last\""), "Missing SMIL par synchronization")
-            precondition(captures(block, #"<audio\b[^>]*src="([^"]+)""#).count == 1,
-                         "A par must contain exactly one recorded audio clip")
-            precondition(captures(block, #"<text\b[^>]*src="([^"]+)""#).count == 1,
-                         "A par must contain exactly one NCC text anchor")
-        }
-
+        precondition(package.ncc.contains("name=\"ncc:tocItems\" content=\"2\""), "Incorrect chapter count")
+        precondition(package.ncc.contains("name=\"ncc:files\" content=\"6\""), "Incorrect ZIP member count")
+        precondition(package.ncc.contains("name=\"ncc:totalTime\" content=\"00:00:17\""), "Incorrect rounded duration")
+        guard let first = package.smils["section0001.smil"],
+              let second = package.smils["section0002.smil"],
+              package.smils.count == 2 else { fatalError("Missing SMIL per heading") }
+        precondition(first.contains("name=\"ncc:totalElapsedTime\" content=\"00:00:00\""))
+        precondition(second.contains("name=\"ncc:totalElapsedTime\" content=\"00:00:12\""))
+        precondition(first.contains("dur=\"11.750s\"") && second.contains("dur=\"5.125s\""))
+        precondition(first.contains("<text id=\"text1\" src=\"ncc.html#nav1\""))
+        precondition(second.contains("<text id=\"text2\" src=\"ncc.html#nav2\""))
+        precondition(first.contains("audio0001.mp3") && first.contains("audio0002.mp3") &&
+                     !first.contains("audio0003.mp3") && second.contains("audio0003.mp3"))
+        precondition(first.contains("clip-end=\"npt=9.250s\"") &&
+                     first.contains("clip-end=\"npt=2.500s\"") &&
+                     second.contains("clip-end=\"npt=5.125s\""))
         let single = NativeDaisy202AudioLayout.render(
             title: "Una pista", identifier: "urn:uuid:single", language: "en",
             chapters: [.init(title: "Sección única",
                 clips: [.init(file: "audio0001.mp3", duration: 1.25)])],
             date: "2026-11-23")
-        precondition(single?.smil.contains("id=\"section1\"") == true &&
-                     single?.smil.contains("ncc.html#nav1") == true &&
+        precondition(single?.smils["section0001.smil"]?.contains("id=\"text1\"") == true &&
+                     single?.ncc.contains("section0001.smil#text1") == true &&
                      single?.ncc.contains("name=\"ncc:files\" content=\"3\"") == true,
                      "Single-track DAISY has missing navigation")
 

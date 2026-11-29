@@ -92,12 +92,15 @@ enum NativeGeminiDaisyExport {
             chapters: layoutChapters, date: date)
         else { throw NativeGeminiAudioExport.ExportError.unsupportedFormat }
         let ncc = layout.ncc
-        let smil = layout.smil
+        let smils = layout.smils
         let allClips = validChapters.flatMap(\.clips)
         try ncc.write(to: working.appendingPathComponent("ncc.html"),
                       atomically: true, encoding: .utf8)
-        try smil.write(to: working.appendingPathComponent("audio.smil"),
-                       atomically: true, encoding: .utf8)
+        for (name, smil) in smils {
+            try Task.checkCancellation()
+            try smil.write(to: working.appendingPathComponent(name),
+                           atomically: true, encoding: .utf8)
+        }
 
         let output = try NativeGeminiAudioExport.destination(
             title: title + " DAISY 2.02 audio", fileExtension: "zip")
@@ -107,7 +110,10 @@ enum NativeGeminiDaisyExport {
             throw NativeGeminiAudioExport.ExportError.unsupportedFormat
         }
         try archive.addEntry(with: "ncc.html", relativeTo: working, compressionMethod: .deflate)
-        try archive.addEntry(with: "audio.smil", relativeTo: working, compressionMethod: .deflate)
+        for name in smils.keys.sorted() {
+            try Task.checkCancellation()
+            try archive.addEntry(with: name, relativeTo: working, compressionMethod: .deflate)
+        }
         for clip in allClips {
             try Task.checkCancellation()
             guard FileManager.default.fileExists(atPath:

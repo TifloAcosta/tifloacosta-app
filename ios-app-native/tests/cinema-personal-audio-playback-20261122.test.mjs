@@ -72,7 +72,9 @@ test('cinema remembers language and content filters between visits', () => {
   assert.match(screen, /@AppStorage\("native-cinema-content-index-v1"\) private var contentIndex = 0/);
   assert.match(screen, /@AppStorage\("native-cinema-import-language-index-v1"\) private var importLanguageIndex = 1/);
   assert.match(screen, /@AppStorage\("native-cinema-import-kind-index-v1"\) private var importKindIndex = 1/);
-  assert.match(screen, /selectedIndex: \$languageIndex/);
+  assert.match(screen, /selectedIndex: searchLanguageSelection/);
+  assert.match(screen, /languageIndex = persisted/);
+  assert.match(screen, /AccessibleCinemaLanguage.allCases.firstIndex\(of: searchLanguageChoices\[index\]\)/);
   assert.match(screen, /selectedIndex: \$contentIndex/);
 });
 

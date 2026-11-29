@@ -41,7 +41,8 @@ test('magic tap and interruption respect media ownership',()=>{
 test('personal favorites and restored positions remain consistent',()=>{
   assert.ok(screen.includes('cinemaRecents.removeDeletedPersonal(item.id.uuidString)'));
   assert.ok(screen.includes('cinemaRecents.toggleFavorite(.personal(item))'));
-  assert.ok(screen.includes('recent.duration > 0 ? NativeCinemaTransportControls.clock(recent.duration)'));
+  assert.ok(history.includes('recent.duration > 0 ? NativeCinemaTransportControls.clock(recent.duration)'));
+  assert.ok(history.includes('historyRow(recent, autoResume: true)'));
   const position=player.slice(player.indexOf('private func savedCloudPosition'),player.indexOf('func openAudiocinematecaPart'));
   assert.ok(position.indexOf('NativeCinemaRecentStore.shared.entries')<position.indexOf('UserDefaults.standard.object'));
   assert.ok(position.includes('recent.finished ? 0'));

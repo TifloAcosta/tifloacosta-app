@@ -13,7 +13,7 @@ test('shared OCR progress is bounded and accessible during automatic and manual 
   assert.match(reader, /bufferingPolicy: \.bufferingNewest\(1\)/);
   assert.match(reader, /await progressTask\.value[\s\S]*try await persistImportedDocument/);
   assert.match(reader, /withTaskCancellationHandler \{\s*try await worker\.value\s*\} onCancel: \{\s*worker\.cancel\(\)/);
-  assert.match(inbox, /originalName: originalName\) \{ message in\s*self\.reportReaderProgress\(message\)/);
+  assert.match(inbox, /originalName: originalName, onOCRStatus: \{ message in[\s\S]*?self\.readerOCRStatus = message[\s\S]*?\}\) \{ message in\s*self\.reportReaderProgress\(message\)/);
   assert.match(inbox, /timeIntervalSince\(lastReaderAnnouncement\) >= 3/);
   for (const source of [home, inbox]) {
     assert.match(source, /if let progress = inbox\.readerImportProgress \{\s*ProgressView \{\s*Text\(progress\)/);

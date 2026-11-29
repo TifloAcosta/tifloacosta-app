@@ -116,7 +116,7 @@ test('release localization: audit interpolated SwiftUI controls and labels',()=>
   const music=read('NativeMyMusic.swift'), reader=read('NativeTifloLector.swift'), account=read('NativeAcoustIDAccount.swift');
   for(const key of ['Reproducción aleatoria: %@','Repetición: %@','Temporizador: %d segundos restantes','Eliminar carpeta %@','Reproducir lista %@','Eliminar lista %@','Reproducir carpeta inteligente %@','Eliminar carpeta inteligente %@'])
     assert.ok(music.includes('MusicLocalized.format("'+key+'"'),key);
-  for(const key of ['%d documentos seleccionados','Eliminar definitivamente %d documentos','Eliminar definitivamente %@','Vas a eliminar «%@». Esta operación no se puede deshacer.','Ir a pista %d, %d por ciento','Página. %@','Referencia. %@','Nivel %d. %@'])
+  for(const key of ['%d documentos seleccionados','Eliminar definitivamente %d documentos','¿Quieres eliminar «%@»?','Ir a pista %d, %d por ciento','Página. %@','Referencia. %@','Nivel %d. %@'])
     assert.ok(reader.includes('MusicLocalized.format("'+key+'"'),key);
   assert.match(account, /@State private var message: LocalizedStringKey\?/);
   assert.match(account, /if let message \{ Text\(message\)\.accessibilityAddTraits/);

@@ -52,14 +52,14 @@ test('HTML heading levels remain distinct so subheadings are not treated as chap
   assert.match(source, /#\{1,2\}/);
 });
 
-test('audio navigation works before Play and bookmark swipes do not auto-play', () => {
+test('audio navigation works before Play and bookmark swipes resume only if playing', () => {
   const skip = part('private func skipReading(_ direction: Int) {', 'private func addBookmark()');
   assert.match(skip, /let audio = try\? AVAudioPlayer\(contentsOf: url\)/);
   assert.match(skip, /pendingDaisyAudioSeconds = target/);
   assert.match(skip, /library\.saveAudioPosition\(/);
   assert.doesNotMatch(skip, /Posición: %d por ciento/);
   const marks = part('private func moveBetweenMarks(_ direction: Int) {', '// Quitar de las etiquetas de marcas');
-  assert.match(marks, /selectAudioLocation\(track: mark\.track, percent: mark\.percent, seconds: mark\.seconds,\s+resumeIfPlaying: false\)/);
+  assert.match(marks, /selectAudioLocation\(track: mark\.track, percent: mark\.percent, seconds: mark\.seconds,\s+resumeIfPlaying: true\)/);
   assert.match(marks, /navigateText\(to: next, unit: 6\)/);
   assert.doesNotMatch(marks, /playTrack\(/);
 });

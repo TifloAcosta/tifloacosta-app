@@ -35,11 +35,15 @@ test('DAISY heading jump preserves audio location without starting playback', ()
   assert.match(move, /navigationFeedback = MusicLocalized\.format/);
 });
 
-test('text navigation stops speech and keeps focus on adjustable control', () => {
+test('text navigation keeps active speech and focus on adjustable control', () => {
   const move = part('private func moveUnit(_ direction: Int) {', 'private func moveDaisyPoint(');
   assert.match(move, /navigateText\(to: next, unit: unit\)/);
   const helper = part('private func navigateText(to offset: Int, unit: Int) {', 'private var excerpt: String');
-  assert.match(helper, /if speech\.isPlaying \|\| speech\.isPaused \{ stopPlayback\(\) \}/);
+  assert.match(helper, /let wasPlaying = speech\.isPlaying/);
+  assert.match(helper, /if speech\.isPaused \{ stopPlayback\(\) \}/);
+  assert.doesNotMatch(helper, /if speech\.isPlaying \|\| speech\.isPaused \{ stopPlayback\(\) \}/);
+  assert.match(helper, /if wasPlaying \{/);
+  assert.match(helper, /Modo de navegación: %@/);
   assert.match(helper, /jump\(to: offset, focusReader: false\)/);
   assert.match(helper, /navigationScrollTarget =/);
   assert.match(helper, /navigationFeedback =/);

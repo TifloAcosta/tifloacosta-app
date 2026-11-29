@@ -3250,7 +3250,7 @@ struct NativeReadingScreen: View {
     }
 
     private var navigationAccessibilityValue: String {
-        if !navigationFeedback.isEmpty { return navigationFeedback }
+        if speech.isPlaying && !navigationFeedback.isEmpty { return navigationFeedback }
         let title = navigationOptions.first(where: { $0.unit == effectiveNavigationUnit })?.label
             ?? "No disponible"
         return MusicLocalized.format("Modo de navegación: %@", MusicLocalized.message(title))
@@ -3285,13 +3285,20 @@ struct NativeReadingScreen: View {
     }
 
     private func navigateText(to offset: Int, unit: Int) {
-        // Gestures update the announced unit, never the reading percentage.
-        // Moving through structure does not initiate playback or steal focus.
-        if speech.isPlaying || speech.isPaused { stopPlayback() }
+        // A live playback gesture seeks using the current reading engine.
+        // Do not stop it before jump(), which already restarts active speech
+        // from the exact target and keeps the remaining sleep deadline.
+        let wasPlaying = speech.isPlaying
+        if speech.isPaused { stopPlayback() }
         jump(to: offset, focusReader: false)
         navigationScrollTarget = textLayout.fragmentIndex(for: readingOffset)
-        navigationFeedback = textNavigationFeedback(at: readingOffset, unit: unit)
-        actionMessage = nil
+        if wasPlaying {
+            let mode = navigationOptions.first(where: { $0.unit == unit })?.label ?? "Bloque"
+            navigationFeedback = MusicLocalized.format("Modo de navegación: %@", MusicLocalized.message(mode))
+        } else {
+            navigationFeedback = textNavigationFeedback(at: readingOffset, unit: unit)
+            actionMessage = nil
+        }
     }
 
     private var excerpt: String {
@@ -3679,6 +3686,7 @@ struct NativeReadingScreen: View {
                                      resumeIfPlaying: Bool) {
         guard tracks.indices.contains(track) else { return }
         let wasPlaying = speech.isPlaying
+        let previousDeadline = sleepDeadline
         // Save the old track before changing its index, and never seek its player.
         if speech.hasAudio || speech.isPlaying || speech.isPaused { stopPlayback() }
         trackIndex = track
@@ -3689,7 +3697,10 @@ struct NativeReadingScreen: View {
         library.saveAudioPosition(document, track: trackIndex, percent: currentPercent,
                                   seconds: pendingDaisyAudioSeconds)
         lastSavedPercent = currentPercent
-        if resumeIfPlaying && wasPlaying { play() }
+        if resumeIfPlaying && wasPlaying {
+            sleepDeadline = previousDeadline
+            play()
+        }
     }
 
     private func changeTrack(_ delta: Int) {
@@ -3745,6 +3756,7 @@ struct NativeReadingScreen: View {
                 "El modo elegido no está disponible en este libro.")
             return
         }
+        checkpointLiveTextPosition()
         let unit = effectiveNavigationUnit
         if unit == 9 || unit == 10 {
             moveDaisyPoint(direction, kind: unit == 9 ? "Página" : "Referencia")
@@ -3759,7 +3771,9 @@ struct NativeReadingScreen: View {
                 navigationFeedback = MusicLocalized.message("No hay más enlaces en esa dirección.")
                 return
             }
+            let wasPlaying = speech.isPlaying
             navigateText(to: next, unit: 8)
+            if wasPlaying { return }
             if let link = latest.textLinks?.first(where: { $0.offset == next }) {
                 navigationFeedback = MusicLocalized.format("Enlace: %@",
                     NativeReaderHeadingDisplay.title(link.title, limit: 90))
@@ -3822,7 +3836,13 @@ struct NativeReadingScreen: View {
                 "No hay más elementos de ese tipo en esa dirección.")
             return
         }
+        let wasPlaying = speech.isPlaying
+        let previousDeadline = sleepDeadline
         jumpToDaisy(point, announce: false)
+        if wasPlaying {
+            sleepDeadline = previousDeadline
+            play()
+        }
         let modeName = kind == "Página" ? "Página DAISY"
             : kind == "Referencia" ? "Referencia DAISY"
             : kind == "Capítulo" ? "Capítulo" : "Encabezado"
@@ -3855,7 +3875,7 @@ struct NativeReadingScreen: View {
                 return
             }
             selectAudioLocation(track: mark.track, percent: mark.percent, seconds: mark.seconds,
-                                resumeIfPlaying: false)
+                                resumeIfPlaying: true)
             navigationFeedback = MusicLocalized.format("Marca: pista %d", mark.track + 1)
             actionMessage = nil
         } else {
@@ -3869,9 +3889,12 @@ struct NativeReadingScreen: View {
                 navigationFeedback = MusicLocalized.message("No hay más marcas en esa dirección.")
                 return
             }
+            let wasPlaying = speech.isPlaying
             navigateText(to: next, unit: 6)
-            navigationFeedback = MusicLocalized.format("Marca: %@",
-                NativeReaderHeadingDisplay.title(bookmarkDescription(atOffset: next), limit: 90))
+            if !wasPlaying {
+                navigationFeedback = MusicLocalized.format("Marca: %@",
+                    NativeReaderHeadingDisplay.title(bookmarkDescription(atOffset: next), limit: 90))
+            }
         }
     }
 

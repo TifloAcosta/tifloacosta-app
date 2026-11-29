@@ -32,11 +32,12 @@ test('each text unit announces the actual reached content rather than another un
   assert.doesNotMatch(feedback, /percent|por ciento/);
 });
 
-test('text navigation and headings use one semantic announcement without autoplay', () => {
+test('text navigation keeps active speech and announces the mode without replaying the passage in VoiceOver', () => {
   const nav = part('private func navigateText(to offset: Int, unit: Int) {',
                    'private var excerpt: String {');
   assert.match(nav, /jump[(]to: offset, focusReader: false[)]/);
-  assert.match(nav, /navigationFeedback = textNavigationFeedback[(]at: readingOffset, unit: unit[)]/);
+  assert.match(nav, /if wasPlaying \{[\s\S]*?Modo de navegación: %@[\s\S]*?\} else \{[\s\S]*?navigationFeedback = textNavigationFeedback[(]at: readingOffset, unit: unit[)]/);
+  assert.match(nav, /if speech[.]isPaused \{ stopPlayback[(][)] \}/);
   assert.doesNotMatch(nav, /startTextSpeech[(]|playTrack[(]/);
   const move = part('private func moveUnit(_ direction: Int) {',
                     'private func moveDaisyPoint(');
@@ -58,4 +59,20 @@ test('structural navigation retains DAISY chapter/page labels and minute feedbac
   assert.match(move, /moveDaisyPoint[(]direction, kind: "Capítulo"[)]/);
   assert.match(move, /skipReading[(]direction[)]/);
   assert.match(reader, /navigationFeedback = MusicLocalized[.]format[(]"%@: %@"[\s\S]*?NativeReaderHeadingDisplay[.]title[(]point[.]title/);
+});
+
+test('live playback flicks use exact current cursor and resume audio without restarting timer',()=>{
+  const move=part('private func moveUnit(_ direction: Int) {','private func moveDaisyPoint(');
+  assert.ok(move.indexOf('checkpointLiveTextPosition()') < move.indexOf('let unit = effectiveNavigationUnit'));
+  const jump=part('private func jump(to offset: Int, focusReader: Bool = true) {','private func activateCurrentLink()');
+  assert.match(jump,/if speech\.isPlaying \|\| speech\.isPaused \{[\s\S]*?startTextSpeech\(\)/);
+  assert.match(jump,/if focusReader \{/);
+  const daisy=part('private func moveDaisyPoint(','private func moveBetweenMarks(');
+  assert.match(daisy,/let wasPlaying = speech\.isPlaying[\s\S]*?jumpToDaisy\(point, announce: false\)[\s\S]*?if wasPlaying \{[\s\S]*?sleepDeadline = previousDeadline[\s\S]*?play\(\)/);
+  const audio=part('private func selectAudioLocation(','private func changeTrack(');
+  assert.match(audio,/if resumeIfPlaying && wasPlaying \{[\s\S]*?sleepDeadline = previousDeadline[\s\S]*?play\(\)/);
+  const value=part('private var navigationAccessibilityValue: String {','private func textNavigationFeedback(');
+  assert.match(value,/if speech\.isPlaying && !navigationFeedback\.isEmpty/);
+  const row=part('private var playbackRow: some View {','@ViewBuilder\n    private var trackButtons');
+  assert.match(row,/guard speech\.isPlaying else \{ return \}/);
 });

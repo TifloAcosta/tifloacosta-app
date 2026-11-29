@@ -33,7 +33,7 @@
     <key>UILaunchScreen</key><dict/>
     <!-- Public, source-authorized Google Drive folders; IDs are not credentials. -->
     <key>TifloCinemaAudescSpainFolderID</key><string>1FMlPtKEpEFPPUtTL0Th58IpBJhKkoTse</string>
-    <key>TifloCinemaAudescLatinoFolderID</key><string>1QLdGMKfZBKo7KtCyXGQM4UJUoL7P8id0</string>
+    <key>TifloCinemaAudescLatinoFolderID</key><string>10k6rCB4vK7V1ogokz_i5C7ANyNDtGlAZ</string>
     <!-- A separate Google Cloud Drive API-only, iOS-bundle-restricted key must be
          configured before anonymous public-folder listing is enabled. -->
     <key>TifloCinemaPublicDriveAPIKey</key><string></string>

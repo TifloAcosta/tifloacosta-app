@@ -5,6 +5,7 @@ on:
       - development/next-public-1.6-500200-20261121
     paths:
       - .github/workflows/cinema-latino-root-availability.yml
+      - ios-app-native/Sources/Info.plist
   workflow_dispatch:
 permissions:
   contents: read

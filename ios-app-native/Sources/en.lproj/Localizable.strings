@@ -2162,3 +2162,5 @@
 "Búsqueda cancelada. Se conservan los resultados obtenidos." = "Search cancelled. Results obtained are retained.";
 "Mostrando %d de %d resultados" = "Showing %d of %d results";
 "No hay obras en favoritos." = "There are no works in favorites.";
+"Reconocimiento de texto: página %d de %d procesada." = "Text recognition: page %d of %d processed.";
+"¿Quieres eliminar «%@»?" = "Do you want to delete “%@”?";

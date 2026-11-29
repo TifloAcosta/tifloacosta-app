@@ -20,7 +20,7 @@ test('file imports clean staged media on failure and publish only after the atom
 
 test('a failed shared import retains the inbox item and original attachment for retry', () => {
   const importer = inbox.split('func importToReader(')[1]?.split('func importToMusic(')[0] ?? '';
-  assert.match(importer, /try await library\.importFile\(from: source, sharingID: sharingID,\s*originalName: originalName\)/);
+  assert.match(importer, /try await library\.importFile\(from: source, sharingID: sharingID,\s*originalName: originalName, onOCRStatus: \{/);
   const afterImport = importer.split('try await library.importFile(')[1] ?? '';
   assert.ok(afterImport.includes('complete(item)'));
   const batch = inbox.split('func importPendingReaderContent(')[1]?.split('func complete(')[0] ?? '';

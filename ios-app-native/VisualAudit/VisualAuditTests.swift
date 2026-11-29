@@ -111,6 +111,7 @@ final class VisualAuditTests: XCTestCase {
         for (provider, name) in [("Google Drive", "google-drive"), ("Dropbox", "dropbox")] {
             launch(app, textSize: textSize)
             openRoot(app, "Mi Música")
+            openLabel(app, "Organizar mi música")
             openLabel(app, "Nubes")
             capture(app, "12-cloud-menu-" + name)
             openLabel(app, provider)

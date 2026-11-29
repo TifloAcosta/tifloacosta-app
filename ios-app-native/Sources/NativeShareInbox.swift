@@ -42,13 +42,19 @@ final class NativeShareInbox: ObservableObject {
     @Published private(set) var error: String?
     @Published private(set) var importSummary: String?
     @Published private(set) var readerImportProgress: String?
+    @Published private(set) var readerOCRStatus: String?
+    private var readerOCRDocumentID: UUID?
+
+    func ocrStatus(for document: NativeReadingDocument) -> String? {
+        readerOCRDocumentID == document.id ? readerOCRStatus : nil
+    }
     @Published private(set) var activeReaderImportID: String?
     @Published var readyToRead: NativeReadingDocument?
     private var lastReaderAnnouncement = Date.distantPast
 
     private func reportReaderProgress(_ message: String) {
         readerImportProgress = message
-        if NativeReaderFeedback.spokenAnnouncementsEnabled,
+        if readerOCRStatus == nil, NativeReaderFeedback.spokenAnnouncementsEnabled,
            Date().timeIntervalSince(lastReaderAnnouncement) >= 3 {
             lastReaderAnnouncement = Date()
             UIAccessibility.post(notification: .announcement, argument: message)
@@ -127,6 +133,8 @@ final class NativeShareInbox: ObservableObject {
         }
         guard activeReaderImportID == nil else { throw CocoaError(.fileWriteFileExists) }
         activeReaderImportID = item.id
+        readerOCRStatus = nil
+        readerOCRDocumentID = nil
         defer {
             readerImportProgress = nil
             activeReaderImportID = nil
@@ -146,7 +154,11 @@ final class NativeShareInbox: ObservableObject {
                 throw CocoaError(.fileReadInvalidFileName)
             }
             try await library.importFile(from: source, sharingID: sharingID,
-                                         originalName: originalName) { message in
+                                         originalName: originalName, onOCRStatus: { message in
+                self.readerOCRDocumentID = sharingID
+                self.readerOCRStatus = message
+                self.readerImportProgress = message
+            }) { message in
                 self.reportReaderProgress(message)
             }
         case "text":

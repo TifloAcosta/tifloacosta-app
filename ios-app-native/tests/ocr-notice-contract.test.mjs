@@ -25,7 +25,7 @@ test('OCR completion announced only after persistence, failures have a distinct 
     assert.match(source, /try await persistImportedDocument\(document\)[\s\S]*?if payload\.ocrAttemptedPages > 0[\s\S]*?payload\.ocrUnreadablePages > 0/);
     assert.match(source, /if await ocrTask\.value[\s\S]*?error is CancellationError/);
     for (const key of messages) assert.ok(source.includes(key), key);
-    assert.equal((source.match(/UIAccessibility\.post\(notification: \.announcement, argument: message\)/g) || []).length, 3);
+    assert.equal((source.match(/await NativeReaderFeedback\.announceOCR\(message\)/g) || []).length, 3);
     assert.match(reader, /importSelectedFiles\(from: urls, onOCRStatus:/);
     assert.match(reader, /importFolder\(from: folder, onOCRStatus:/);
 });
@@ -39,4 +39,22 @@ test('OCR messages are translated and partial message preserves the page count p
             if (message.includes('%d')) assert.match(lines[0].slice(prefix.length), /%d/);
         }
     }
+});
+
+test('OCR progress and end notices cannot be overwritten by generic share progress',()=>{
+    const feedback=read('NativeReaderFeedback.swift');
+    const inbox=read('NativeShareInbox.swift');
+    const home=read('NativeScreens.swift');
+    assert.match(format,/onOCRPage\?\(index \+ 1, pdf.pageCount\)/);
+    assert.match(format,/onOCRPage\?\(1, 1\)/);
+    assert.ok(reader.includes('for await (page, total) in ocrPages.stream'));
+    assert.ok(reader.includes('if !ocrStarted'));
+    assert.ok(reader.includes('await NativeReaderFeedback.announceOCR(progressMessage)'));
+    assert.ok(feedback.includes('UIAccessibility.announcementDidFinishNotification'));
+    assert.ok(feedback.includes('accessibilitySpeechQueueAnnouncement'));
+    assert.ok(feedback.includes('group.cancelAll()'));
+    assert.ok(inbox.includes('originalName: originalName, onOCRStatus:'));
+    assert.ok(inbox.includes('readerOCRStatus == nil, NativeReaderFeedback.spokenAnnouncementsEnabled'));
+    assert.ok(home.includes('importOCRStatus: inbox.ocrStatus(for: document)'));
+    for (const lang of ['en','fr','it','pt','de']) assert.ok(read(lang+'.lproj/Localizable.strings').includes('"Reconocimiento de texto: página %d de %d procesada." = '));
 });

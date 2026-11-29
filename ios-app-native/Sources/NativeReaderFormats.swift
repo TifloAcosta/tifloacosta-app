@@ -155,7 +155,7 @@ enum NativeReaderFormats {
         "txt", "text", "md", "markdown", "csv", "json", "xml", "log", "srt"
     ]
 
-    static func read(_ url: URL, documentID: UUID, filename: String? = nil, onOCRStart: (() -> Void)? = nil, onPage: ((Int, Int) -> Void)? = nil) throws -> NativeReaderImportedPayload {
+    static func read(_ url: URL, documentID: UUID, filename: String? = nil, onOCRStart: (() -> Void)? = nil, onOCRPage: ((Int, Int) -> Void)? = nil, onPage: ((Int, Int) -> Void)? = nil) throws -> NativeReaderImportedPayload {
         try Task.checkCancellation()
         let namedURL = filename.map { URL(fileURLWithPath: $0) } ?? url
         let ext = namedURL.pathExtension.lowercased()
@@ -194,6 +194,7 @@ enum NativeReaderFormats {
                     pageText = try autoreleasepool { try ocrPDFPage(pdf, at: index) }
                         .trimmingCharacters(in: .whitespacesAndNewlines)
                     if pageText.isEmpty { unreadablePages += 1 }
+                    onOCRPage?(index + 1, pdf.pageCount)
                 }
                 if !pageText.isEmpty { pages.append("Página \(index + 1)\n\n\(pageText)") }
             }
@@ -203,6 +204,7 @@ enum NativeReaderFormats {
             scannedPages = 1
             onOCRStart?()
             text = try autoreleasepool { try recognizeText(in: data) }
+            onOCRPage?(1, 1)
         case "html", "htm", "rtf":
             text = NativeDocumentText.extract(data, from: namedURL)
             if ext != "rtf", let html = String(data: data, encoding: .utf8) {

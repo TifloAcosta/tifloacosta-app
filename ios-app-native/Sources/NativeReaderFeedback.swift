@@ -23,6 +23,36 @@ enum NativeReaderFeedback {
         UserDefaults.standard.object(forKey: speechKey) as? Bool ?? true
     }
 
+    // Wait for this exact VoiceOver announcement before replacing it or
+    // opening the reader. A bounded fallback never traps the import.
+    // OCR processing itself continues independently.
+    static func announceOCR(_ message: String) async {
+        guard UIAccessibility.isVoiceOverRunning, !Task.isCancelled else { return }
+        let completion = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingOldest(1))
+        let observer = NotificationCenter.default.addObserver(
+            forName: UIAccessibility.announcementDidFinishNotification, object: nil, queue: .main
+        ) { notification in
+            guard notification.userInfo?[UIAccessibility.announcementStringValueUserInfoKey] as? String == message else { return }
+            completion.continuation.yield(())
+        }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+            completion.continuation.finish()
+        }
+        UIAccessibility.post(notification: .announcement, argument: NSAttributedString(
+            string: message, attributes: [.accessibilitySpeechQueueAnnouncement: NSNumber(value: true)]))
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                for await _ in completion.stream { break }
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(15))
+            }
+            _ = await group.next()
+            group.cancelAll()
+        }
+    }
+
     static func confirm(_ outcome: Outcome) {
         let defaults = UserDefaults.standard
         if defaults.object(forKey: hapticsKey) as? Bool ?? true {

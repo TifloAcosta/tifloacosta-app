@@ -171,21 +171,35 @@ final class NativeReaderLibrary: ObservableObject {
         defer { pendingFileImports.remove(identifier) }
 
         let filename = originalName ?? url.lastPathComponent
+        var ocrStarted = false
         let progress = AsyncStream<(Int, Int)>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let progressTask = Task { @MainActor in
             for await (page, total) in progress.stream {
                 guard !Task.isCancelled else { break }
-                onProgress(MusicLocalized.format("Procesando página %d de %d: %@", page, total, filename))
+                if !ocrStarted {
+                    onProgress(MusicLocalized.format("Procesando página %d de %d: %@", page, total, filename))
+                }
             }
         }
         // A separate one-event stream cannot lose the OCR start notice to
         // the coalescing page-progress buffer.
         let ocr = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingOldest(1))
+        let ocrPages = AsyncStream<(Int, Int)>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let ocrTask = Task { @MainActor in
             for await _ in ocr.stream {
+                ocrStarted = true
                 let message = MusicLocalized.message("Este documento contiene texto en forma de imagen. TifloLector lo reconocerá automáticamente para que puedas leerlo de forma accesible.")
                 (onOCRStatus ?? onProgress)(message)
-                UIAccessibility.post(notification: .announcement, argument: message)
+                await NativeReaderFeedback.announceOCR(message)
+                var lastSpoken = Date.distantPast
+                for await (page, total) in ocrPages.stream {
+                    let progressMessage = MusicLocalized.format("Reconocimiento de texto: página %d de %d procesada.", page, total)
+                    (onOCRStatus ?? onProgress)(progressMessage)
+                    if Date().timeIntervalSince(lastSpoken) >= 5 {
+                        lastSpoken = Date()
+                        await NativeReaderFeedback.announceOCR(progressMessage)
+                    }
+                }
                 return true
             }
             return false
@@ -194,10 +208,11 @@ final class NativeReaderLibrary: ObservableObject {
             progress.continuation.finish()
             progressTask.cancel()
             ocr.continuation.finish()
+            ocrPages.continuation.finish()
         }
         do {
             let worker = Task.detached(priority: .userInitiated) {
-                defer { progress.continuation.finish(); ocr.continuation.finish() }
+                defer { progress.continuation.finish(); ocr.continuation.finish(); ocrPages.continuation.finish() }
                 let accessed = url.startAccessingSecurityScopedResource()
                 defer { if accessed { url.stopAccessingSecurityScopedResource() } }
                 let attributes = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
@@ -207,6 +222,8 @@ final class NativeReaderLibrary: ObservableObject {
                 let payload = try NativeReaderFormats.read(url, documentID: identifier,
                     filename: filename, onOCRStart: {
                         ocr.continuation.yield(())
+                    }, onOCRPage: { page, total in
+                        ocrPages.continuation.yield((page, total))
                     }) { page, total in
                     progress.continuation.yield((page, total))
                 }
@@ -221,7 +238,6 @@ final class NativeReaderLibrary: ObservableObject {
                 worker.cancel()
             }
             await progressTask.value
-            _ = await ocrTask.value
             let title = preferredTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
             let document = NativeReadingDocument(
                 id: identifier,
@@ -232,23 +248,25 @@ final class NativeReaderLibrary: ObservableObject {
                 daisyNavigation: payload.daisyNavigation, daisyClips: payload.daisyClips,
                 textLinks: payload.textLinks)
             try await persistImportedDocument(document)
+            _ = await ocrTask.value
             if payload.ocrAttemptedPages > 0 {
                 let message = payload.ocrUnreadablePages > 0
                     ? MusicLocalized.format("Reconocimiento parcial. No se encontró texto en %d páginas procesadas. El texto disponible se ha guardado.", payload.ocrUnreadablePages)
                     : MusicLocalized.message("Reconocimiento completado. El documento está listo para su lectura.")
                 (onOCRStatus ?? onProgress)(message)
-                UIAccessibility.post(notification: .announcement, argument: message)
+                await NativeReaderFeedback.announceOCR(message)
             }
             return document
         } catch {
             progressTask.cancel()
             ocr.continuation.finish()
+            ocrPages.continuation.finish()
             if await ocrTask.value {
                 let message = error is CancellationError
                     ? MusicLocalized.message("Reconocimiento de texto cancelado.")
                     : MusicLocalized.message("No se pudo completar el reconocimiento o guardar el documento.")
                 (onOCRStatus ?? onProgress)(message)
-                UIAccessibility.post(notification: .announcement, argument: message)
+                await NativeReaderFeedback.announceOCR(message)
             }
             await Task.detached {
                 NativeReaderFormats.deleteStoredFiles(for: identifier)
@@ -2649,19 +2667,15 @@ struct NativeReaderLibraryScreen: View {
             let titles = library.documents.filter { visibleSelection.contains($0.id) }.map(\.title)
             Text(MusicLocalized.format("Vas a eliminar definitivamente estos %d documentos: %@. Esta operación no se puede deshacer.", titles.count, titles.joined(separator: ", ")))
         }
-        .confirmationDialog("Eliminar documento", isPresented: $confirmDeletion,
-                            titleVisibility: .visible) {
-            Button(MusicLocalized.format("Eliminar definitivamente %@", documentToDelete?.title ?? MusicLocalized.message("Documento")), role: .destructive) {
+        .alert(MusicLocalized.format("¿Quieres eliminar «%@»?", documentToDelete?.title ?? MusicLocalized.message("Documento")),
+               isPresented: $confirmDeletion) {
+            Button("Cancelar", role: .cancel) { documentToDelete = nil }
+            Button("Eliminar definitivamente", role: .destructive) {
                 if let doc = documentToDelete {
                     do { try library.deleteDocuments(withIDs: [doc.id]) }
                     catch { importError = error.localizedDescription }
                 }
                 documentToDelete = nil
-            }
-            Button("Cancelar", role: .cancel) { documentToDelete = nil }
-        } message: {
-            if let doc = documentToDelete {
-                Text(MusicLocalized.format("Vas a eliminar «%@». Esta operación no se puede deshacer.", doc.title))
             }
         }
         .alert("No se pudo realizar la operación", isPresented: Binding(
@@ -3025,6 +3039,7 @@ struct NativeReadingScreen: View {
     var startPercent: Int? = nil
     var startTrack: Int? = nil
     var startWithConversion = false
+    var importOCRStatus: String? = nil
 
     @EnvironmentObject private var library: NativeReaderLibrary
     @Environment(\.dismiss) private var dismiss
@@ -3124,12 +3139,13 @@ struct NativeReadingScreen: View {
          startPercent: Int? = nil, startTrack: Int? = nil,
          startWithConversion: Bool = false,
          preparedLayout: NativeReaderTextLayout? = nil,
-         preparedWordCount: Int? = nil) {
+         preparedWordCount: Int? = nil, importOCRStatus: String? = nil) {
         self.document = document
         self.speech = speech
         self.startPercent = startPercent
         self.startTrack = startTrack
         self.startWithConversion = startWithConversion
+        self.importOCRStatus = importOCRStatus
         self.textLayout = preparedLayout ?? NativeReaderTextLayout(document.body)
         self.wordCount = preparedWordCount ?? document.body.split(whereSeparator: \.isWhitespace).count
     }
@@ -4831,6 +4847,10 @@ struct NativeReadingScreen: View {
 
     private var readerChrome: some View {
         VStack(spacing: 0) {
+            if let importOCRStatus {
+                Text(importOCRStatus).font(.footnote).padding(.horizontal, 12).padding(.vertical, 4)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
             quickControls
             Divider().accessibilityHidden(true)
             readerFooterControls

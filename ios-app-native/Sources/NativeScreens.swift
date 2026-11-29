@@ -369,7 +369,8 @@ struct NativeHomeScreen: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(item: $inbox.readyToRead) { document in
-                NativeReadingScreen(document: document, speech: sharedReadingSpeech)
+                NativeReadingScreen(document: document, speech: sharedReadingSpeech,
+                                    importOCRStatus: inbox.ocrStatus(for: document))
             }
             .onAppear {
                 processSharedContent()

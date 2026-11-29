@@ -2161,3 +2161,5 @@
 "Búsqueda cancelada. Se conservan los resultados obtenidos." = "Pesquisa cancelada. Os resultados obtidos são mantidos.";
 "Mostrando %d de %d resultados" = "A mostrar %d de %d resultados";
 "No hay obras en favoritos." = "Não há obras nos favoritos.";
+"Reconocimiento de texto: página %d de %d procesada." = "Reconhecimento de texto: página %d de %d processada.";
+"¿Quieres eliminar «%@»?" = "Queres eliminar «%@»?";

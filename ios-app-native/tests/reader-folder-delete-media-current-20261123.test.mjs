@@ -35,7 +35,14 @@ test('deletions require a named confirmation in reader, music, podcasts and cine
   assert.match(reader, /MusicLocalized\.format\("¿Eliminar la carpeta «%@»\?", folderToDelete \?\? ""\)/);
   assert.match(reader, /Las obras de esta carpeta se conservarán en la biblioteca/);
   assert.match(reader, /Button\("Eliminar carpeta", role: \.destructive\)/);
-  assert.match(reader, /MusicLocalized\.format\("Eliminar definitivamente %@", documentToDelete\?\.title \?\? MusicLocalized\.message\("Documento"\)\)/);
+  const single = reader.slice(reader.indexOf('.alert(MusicLocalized.format("¿Quieres eliminar «%@»?"'), reader.indexOf('.alert("No se pudo realizar la operación"'));
+  assert.match(single, /MusicLocalized\.format\("¿Quieres eliminar «%@»\?", documentToDelete\?\.title/);
+  assert.match(single, /Button\("Cancelar", role: \.cancel\) \{ documentToDelete = nil \}/);
+  assert.match(single, /Button\("Eliminar definitivamente", role: \.destructive\)/);
+  assert.ok(single.indexOf('Button("Cancelar"') < single.indexOf('Button("Eliminar definitivamente"'));
+  assert.equal((single.match(/Button\(/g) || []).length, 2);
+  assert.doesNotMatch(single, /message:|Vas a eliminar/);
+  assert.match(single, /try library\.deleteDocuments\(withIDs: \[doc\.id\]\)/);
   assert.match(reader, /titles\.joined\(separator: ", "\)/);
   assert.match(music, /@State private var pendingCollectionRemoval:/);
   assert.match(music, /pendingCollectionRemoval = \(folder\.id, folder\.name, "folder"\)/);
@@ -70,7 +77,7 @@ test('new folder and deletion language is available in all other app languages',
     'Vista al entrar en TifloLector', 'Vista general',
     'La navegación con gestos solo está disponible mientras se reproduce.',
     '¿Eliminar la carpeta «%@»?', 'Las obras de esta carpeta se conservarán en la biblioteca.',
-    '¿Eliminar «%@»?', 'Solo se eliminará la carpeta virtual. Las canciones se conservarán.',
+    '¿Quieres eliminar «%@»?', 'Eliminar definitivamente', '¿Eliminar «%@»?', 'Solo se eliminará la carpeta virtual. Las canciones se conservarán.',
     'Se eliminará la carpeta inteligente, pero no las canciones.',
     'Se eliminará la lista de reproducción, pero no las canciones.',
     'Se eliminará el archivo guardado en esta colección personal.',

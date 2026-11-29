@@ -64,8 +64,8 @@ test("fase 3: el nombre de exportación conserva Unicode y evita colisiones temp
 
 test("fase 3: exportadores de audio conectados con controles accesibles", () => {
   assert.match(reader, /Button\("Convertir a audio o DAISY"\)/);
-  assert.match(reader, /NativeAdjustableChoice\(\s*title: "Formato"/);
-  assert.match(reader, /NativeAdjustableChoice\(\s*title: "Motor"/);
+  assert.match(reader, /NativeAdjustableChoice\(\s*title: "Formato de salida"/);
+  assert.match(reader, /NativeAdjustableChoice\(\s*title: "Motor de voz"/);
   assert.match(reader, /NativeAdjustableChoice\(\s*title: "Voz"/);
   assert.match(reader, /NativeGeminiAudioExport\.export\(/);
   assert.match(reader, /audioExportTask\?\.cancel\(\)/);
@@ -84,7 +84,7 @@ test("fase 3: exportación DAISY incluye verificación del paquete antes de comp
 test("fase 3: metadatos DAISY respetan el idioma seleccionado", () => {
   const daisy = readFileSync(new URL("../Sources/NativeGeminiDaisyExport.swift", import.meta.url), "utf8");
   const audio = readFileSync(new URL("../Sources/NativeGeminiAudioExport.swift", import.meta.url), "utf8");
-  assert.match(reader, /NativeAdjustableChoice\(\s*title: "Idioma del contenido"/);
+  assert.match(reader, /NativeAdjustableChoice\(\s*title: "Idioma del libro DAISY"/);
   assert.match(reader, /language: audioExportLanguage/);
   assert.match(audio, /language: language,/);
   assert.match(audio, /audioOnly202: format == \.daisyVoiceDream,/);

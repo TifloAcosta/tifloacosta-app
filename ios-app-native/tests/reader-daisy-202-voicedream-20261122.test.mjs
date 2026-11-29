@@ -14,7 +14,7 @@ test('retains original DAISY 3 full text and offers separate DAISY 2.02 audio pr
   assert.match(audio, /case daisyVoiceDream = "DAISY 2\.02 \(audio\)"/);
   assert.match(audio, /if format == \.daisy \|\| format == \.daisyVoiceDream/);
   assert.match(audio, /audioOnly202: format == \.daisyVoiceDream/);
-  assert.match(reader, /choices: NativeGeminiAudioExport\.Format\.allCases\.map\(\\\.rawValue\)/);
+  assert.match(reader, /choices: NativeGeminiAudioExport\.Format\.allCases\.map \{ \$0 == \.daisy \? "DAISY 3 \(texto y audio\)" : \$0\.rawValue \}/);
   assert.match(reader, /audioExportFormat == \.daisyVoiceDream/);
   assert.match(reader, /DAISY 2\.02 de audio: conserva la voz grabada/);
   assert.match(reader, /case \.daisyVoiceDream: formatLabel = "DAISY 2\.02 audio"/);

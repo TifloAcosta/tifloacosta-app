@@ -276,6 +276,55 @@ final class NativeReaderLibrary: ObservableObject {
         }
     }
 
+    /// Repair navigation without replacing the document, media, playback
+    /// sequence, reading position, marks, preferences or original archive.
+    func recoverDaisyNavigation(_ document: NativeReadingDocument) async throws -> Int {
+        let current = latest(document)
+        if let points = current.daisyNavigation, !points.isEmpty { return points.count }
+        guard current.fileExtension?.lowercased() == "daisy",
+              let original = originalURL(for: current),
+              let paths = current.trackPaths, !paths.isEmpty,
+              pendingFileImports.insert(current.id).inserted else {
+            throw NativeReaderFormatError.invalidArchive
+        }
+        defer { pendingFileImports.remove(current.id) }
+        let identifier = current.id
+        let worker = Task.detached(priority: .utility) {
+            try NativeReaderFormats.recoverDaisyNavigation(original, documentID: identifier,
+                                                           trackPaths: paths)
+        }
+        let points = try await withTaskCancellationHandler {
+            try await worker.value
+        } onCancel: { worker.cancel() }
+        let storage = Self.storageURL
+        while true {
+            try Task.checkCancellation()
+            guard let index = documents.firstIndex(where: { $0.id == identifier }),
+                  documents[index].trackPaths == paths,
+                  documents[index].originalRelativePath == current.originalRelativePath else {
+                throw NativeReaderFormatError.invalidArchive
+            }
+            if let existing = documents[index].daisyNavigation, !existing.isEmpty { return existing.count }
+            let revision = documentsRevision
+            var updated = documentsForPersistence()
+            updated[index].daisyNavigation = points
+            let snapshot = updated
+            let staged = storage.deletingLastPathComponent()
+                .appendingPathComponent("reader-daisy-index-\(UUID().uuidString).tmp")
+            defer { try? FileManager.default.removeItem(at: staged) }
+            try await Task.detached(priority: .utility) {
+                try JSONEncoder().encode(snapshot).write(to: staged)
+            }.value
+            try Task.checkCancellation()
+            guard revision == documentsRevision else { continue }
+            guard Darwin.rename(staged.path, storage.path) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            documents[index].daisyNavigation = points
+            return points.count
+        }
+    }
+
     private func persistImportedDocument(_ document: NativeReadingDocument) async throws {
         let storage = Self.storageURL
         while true {
@@ -3073,6 +3122,7 @@ struct NativeReadingScreen: View {
     @State private var playbackTick = 0
     @State private var showTranslation = false
     @State private var showStructure = false
+    @State private var daisyIndexRepairTask: Task<Void, Never>?
     @State private var showWordTools = false
     @State private var showTextSelection = false
     @State private var selectedTextToCopy = ""
@@ -4775,6 +4825,28 @@ struct NativeReadingScreen: View {
         }
     }
 
+    private func recoverDaisyIndex() {
+        guard daisyIndexRepairTask == nil else { return }
+        let progress = MusicLocalized.message("Recuperando el índice DAISY.")
+        actionMessage = progress
+        UIAccessibility.post(notification: .announcement, argument: progress)
+        daisyIndexRepairTask = Task { @MainActor in
+            defer { daisyIndexRepairTask = nil }
+            let message: String
+            do {
+                _ = try await library.recoverDaisyNavigation(document)
+                message = MusicLocalized.message("Índice DAISY recuperado.")
+            } catch is CancellationError {
+                return
+            } catch {
+                message = MusicLocalized.message("No se pudo recuperar el índice DAISY. La obra y sus marcas se conservan.")
+            }
+            guard !Task.isCancelled else { return }
+            actionMessage = message
+            UIAccessibility.post(notification: .announcement, argument: message)
+        }
+    }
+
     @ViewBuilder
     private var documentActions: some View {
         Button("Información de la obra") { showDocumentInformation = true }
@@ -4788,6 +4860,14 @@ struct NativeReadingScreen: View {
         }
         if !latest.body.isEmpty || !(latest.daisyNavigation ?? []).isEmpty {
             Button("Índice y navegación estructurada") { showStructure = true }
+        }
+        if latest.fileExtension?.lowercased() == "daisy", !tracks.isEmpty,
+           (latest.daisyNavigation ?? []).isEmpty, library.originalURL(for: document) != nil {
+            if daisyIndexRepairTask == nil {
+                Button("Recuperar índice DAISY") { recoverDaisyIndex() }
+            } else {
+                Button("Cancelar recuperación del índice DAISY") { daisyIndexRepairTask?.cancel() }
+            }
         }
         Button(MusicLocalized.message(latest.isFavorite == true ? "Quitar de favoritos" : "Añadir a favoritos")) {
             do { try library.toggleFavorite(document) }
@@ -5193,6 +5273,7 @@ struct NativeReadingScreen: View {
         }
         .onDisappear {
             readerIsVisible = false
+            daisyIndexRepairTask?.cancel()
             delayedManualPositionSave?.cancel()
             unregisterRemotePlaybackCommands()
             NativeRemotePlaybackOwner.release(.reader)

@@ -2168,3 +2168,9 @@
 
 "Cómo configurar el braille" = "Como configurar o braille";
 "DAISY 3 (texto y audio)" = "DAISY 3 (texto e áudio)";
+
+"Recuperar índice DAISY" = "Recuperar índice DAISY";
+"Cancelar recuperación del índice DAISY" = "Cancelar recuperação do índice DAISY";
+"Recuperando el índice DAISY." = "A recuperar o índice DAISY.";
+"Índice DAISY recuperado." = "Índice DAISY recuperado.";
+"No se pudo recuperar el índice DAISY. La obra y sus marcas se conservan." = "Não foi possível recuperar o índice DAISY. A obra e os marcadores são preservados.";

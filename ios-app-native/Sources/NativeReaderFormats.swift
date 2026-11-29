@@ -409,7 +409,37 @@ enum NativeReaderFormats {
         return total
     }
 
-    private static func readPackage(_ url: URL, documentID: UUID, ext: String) throws -> NativeReaderImportedPayload {
+    /// Rebuild only navigation for an older DAISY library record. The original
+    /// archive is read into temporary storage; no new library media is created.
+    static func recoverDaisyNavigation(_ original: URL, documentID: UUID,
+                                       trackPaths: [String]) throws -> [NativeDaisyNavigationPoint] {
+        guard !trackPaths.isEmpty else { throw NativeReaderFormatError.invalidArchive }
+        let payload = try readPackage(original, documentID: documentID, ext: "daisy",
+                                      existingTrackPaths: trackPaths)
+        guard payload.fileExtension == "daisy", !payload.daisyNavigation.isEmpty else {
+            throw NativeReaderFormatError.invalidArchive
+        }
+        return payload.daisyNavigation
+    }
+
+    /// Compare the full recordings in bounded chunks, not their names or sizes
+    /// alone. A changed track order must not silently invalidate saved positions.
+    private static func sameRecording(_ first: URL, _ second: URL) throws -> Bool {
+        let a = try FileHandle(forReadingFrom: first)
+        defer { try? a.close() }
+        let b = try FileHandle(forReadingFrom: second)
+        defer { try? b.close() }
+        while true {
+            try Task.checkCancellation()
+            let left = try a.read(upToCount: 1024 * 1024) ?? Data()
+            let right = try b.read(upToCount: 1024 * 1024) ?? Data()
+            guard left == right else { return false }
+            if left.isEmpty { return true }
+        }
+    }
+
+    private static func readPackage(_ url: URL, documentID: UUID, ext: String,
+                                    existingTrackPaths: [String]? = nil) throws -> NativeReaderImportedPayload {
         guard let archive = Archive(url: url, accessMode: .read) else {
             throw NativeReaderFormatError.invalidArchive
         }
@@ -461,7 +491,7 @@ enum NativeReaderFormats {
         }
         let originalSize = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
         guard let originalSize, originalSize >= 0 else { throw CocoaError(.fileReadUnknown) }
-        let (needed, overflow) = UInt64(total).addingReportingOverflow(UInt64(originalSize))
+        let (needed, overflow) = UInt64(total).addingReportingOverflow(existingTrackPaths == nil ? UInt64(originalSize) : 0)
         guard !overflow else { throw NativeReaderFormatError.oversizedArchive }
         try requireStorage(needed, at: directory)
         for (entry, path) in members {
@@ -724,10 +754,24 @@ enum NativeReaderFormats {
                     }
                 }
             }
-            for path in audioFiles {
-                try Task.checkCancellation()
-                let copy = try storeMedia(directory.appendingPathComponent(path), documentID: documentID, move: true)
-                media.append(copy)
+            if let existingTrackPaths {
+                guard isDaisy, audioFiles.count == existingTrackPaths.count else {
+                    throw NativeReaderFormatError.invalidArchive
+                }
+                for (path, storedPath) in zip(audioFiles, existingTrackPaths) {
+                    try Task.checkCancellation()
+                    guard let stored = storedURL(for: storedPath),
+                          try sameRecording(directory.appendingPathComponent(path), stored) else {
+                        throw NativeReaderFormatError.invalidArchive
+                    }
+                }
+                media = existingTrackPaths
+            } else {
+                for path in audioFiles {
+                    try Task.checkCancellation()
+                    let copy = try storeMedia(directory.appendingPathComponent(path), documentID: documentID, move: true)
+                    media.append(copy)
+                }
             }
         }
         guard !body.isEmpty || !media.isEmpty else {

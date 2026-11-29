@@ -1,0 +1,19 @@
+name: Validar control de betas sucesivas sin distribución
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - '.github/scripts/native-testflight-preflight*'
+      - '.github/scripts/verify-native-testflight.mjs'
+      - '.github/workflows/ios-native-testflight-upload.yml'
+      - '.github/workflows/ios-testflight-preflight-check.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check .github/scripts/verify-native-testflight.mjs
+      - run: node --test .github/scripts/native-testflight-preflight.test.mjs

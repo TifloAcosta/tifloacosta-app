@@ -2,6 +2,8 @@
 // si es necesario, la compilación al grupo de probadores internos existente.
 // No publica en la App Store ni incorpora probadores externos.
 import crypto from 'node:crypto';
+import { appendFileSync } from 'node:fs';
+import { plannedBuild, collectApplePages, assertNewBuild } from './native-testflight-preflight.mjs';
 const preflight = process.argv[2] === '--preflight';
 const required=['API_ID','API_ISSUER','API_PRIVATE',...(preflight ? [] : ['TARGET_BUILD','UPLOAD_STARTED_AT'])];
 for(const key of required)if(!process.env[key])throw Error('Falta configuración protegida: '+key);
@@ -41,13 +43,18 @@ if (preflight) {
   if (groups.links?.next) throw Error('Lista de grupos incompleta; no se puede excluir distribución adicional.');
   if (groups.data.some(x => x.id !== group.id && x.attributes?.hasAccessToAllBuilds === true))
     throw Error('Otro grupo tiene acceso automático a todas las compilaciones. Revisar antes de subir.');
-  const trains = await api('preReleaseVersions?filter%5Bapp%5D='+encodeURIComponent(app.id)+'&filter%5Bversion%5D=1.7&filter%5Bplatform%5D=IOS&limit=200');
-  if (trains.links?.next) throw Error('Lista de versiones preliminares incompleta.');
-  for (const train of trains.data) {
-    const builds = await api('builds?filter%5BpreReleaseVersion%5D='+encodeURIComponent(train.id)+'&limit=1');
-    if (builds.data.length || builds.links?.next) throw Error('Apple ya registra una compilación 1.7; verificarla antes de iniciar otra subida.');
+  const candidate = plannedBuild(process.env);
+  if (!process.env.GITHUB_ENV) throw Error('Falta entorno protegido de numeración.');
+  if (process.env.TIFLO_IOS_MARKETING_VERSION !== '1.7') throw Error('Versión no autorizada.');
+  const trains = await collectApplePages(api, 'preReleaseVersions?filter%5Bapp%5D='+encodeURIComponent(app.id)+'&filter%5Bversion%5D=1.7&filter%5Bplatform%5D=IOS&limit=200');
+  const builds = [];
+  for (const train of trains) {
+    if (typeof train.id !== 'string' || !train.id) throw Error('Versión preliminar no verificable.');
+    builds.push(...await collectApplePages(api, 'builds?filter%5BpreReleaseVersion%5D='+encodeURIComponent(train.id)+'&limit=200'));
   }
-  console.log('Comprobación de solo lectura: grupo interno confirmado; sin compilaciones 1.7 registradas ni otros grupos automáticos.');
+  const highest = assertNewBuild(candidate, builds);
+  appendFileSync(process.env.GITHUB_ENV, 'TIFLO_IOS_BUILD_NUMBER='+candidate+'\n');
+  console.log('Comprobación de solo lectura: grupo interno confirmado; compilación 1.7 candidata '+candidate+'; máximo existente '+highest+'; sin duplicados ni otros grupos automáticos.');
   process.exit(0);
 }
 let assigned=false;

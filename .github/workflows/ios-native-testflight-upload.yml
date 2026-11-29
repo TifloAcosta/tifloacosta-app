@@ -101,6 +101,8 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$TIFLO_ACOUSTID_CLIENT" || { echo "::error::Falta el identificador público AcoustID"; exit 1; }
+      - name: Probar control de compilaciones sucesivas sin contactar Apple
+        run: node --test .github/scripts/native-testflight-preflight.test.mjs
       - name: Preparar API protegida de App Store Connect
         run: node ios-app-native/scripts/prepare-apple-key.mjs
       - name: Recuperar certificado Apple Distribution existente
@@ -114,7 +116,7 @@ jobs:
           name: TifloAcosta-P12-protegido
           path: ${{ runner.temp }}/ios-signing/TifloAcosta.p12
           retention-days: 90
-      - name: Comprobar que no existe otra compilación 1.7 en Apple
+      - name: Comprobar numeración nueva y distribución interna en Apple
         if: ${{ inputs.mode == 'upload' }}
         run: node .github/scripts/verify-native-testflight.mjs --preflight
       - name: Importar certificado sin exponer claves
@@ -179,6 +181,9 @@ jobs:
           test -f "$IPA"
           shasum -a 256 "$IPA"
           echo 'IPA diagnóstica verificada; no se ha enviado ni se publicará como artefacto.'
+      - name: Revalidar número de IPA y grupos justo antes de subir
+        if: ${{ inputs.mode == 'upload' }}
+        run: node .github/scripts/verify-native-testflight.mjs --preflight
       - name: Subir compilación nativa a Apple TestFlight
         if: ${{ inputs.mode == 'upload' }}
         run: |

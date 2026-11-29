@@ -54,7 +54,7 @@ test("fase 3: exportación de audio multipista empaquetada sin perder pistas", (
   assert.match(reader, /for \(index, path\) in paths\.enumerated\(\)/);
   assert.match(reader, /Button\("Exportar audio existente \(pistas en ZIP\)"\)/);
   assert.match(reader, /NativeShare\.present\(url: try library\.exportAudioTracks\(document\)\)/);
-  assert.match(reader, /mp3OnlyForVoiceDream \? " Voice Dream MP3.zip" : "-pistas.zip"/);
+  assert.match(reader, /mp3OnlyForVoiceDream \? " MP3.zip" : "-pistas.zip"/);
 });
 test("fase 3: el nombre de exportación conserva Unicode y evita colisiones temporales", () => {
   assert.doesNotMatch(reader, /\[\^A-Za-z0-9 _\.\-\]/);

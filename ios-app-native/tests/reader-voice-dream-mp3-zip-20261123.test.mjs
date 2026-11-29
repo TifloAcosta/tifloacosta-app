@@ -8,15 +8,15 @@ const daisy = swift('NativeGeminiDaisyExport.swift');
 const reader = swift('NativeTifloLector.swift');
 const verifier = swift('NativeDaisyPackageVerifier.swift');
 
-test('Voice Dream MP3 ZIP is a separate option; DAISY 3 and 2.02 are retained', () => {
+test('ZIP de MP3 is a separate option; DAISY 3 and 2.02 are retained', () => {
   assert.match(exportAudio, /case daisy = "DAISY"/);
   assert.match(exportAudio, /case daisyVoiceDream = "DAISY 2[.]02 [(]audio[)]"/);
-  assert.match(exportAudio, /case voiceDreamMP3Zip = "Audiolibro para Voice Dream [(]ZIP de MP3[)]"/);
+  assert.match(exportAudio, /case voiceDreamMP3Zip = "Audiolibro [(]ZIP de MP3[)]"/);
   assert.match(exportAudio, /format == [. ]voiceDreamMP3Zip/);
   assert.match(exportAudio, /mp3AudiobookZip: format == [. ]voiceDreamMP3Zip/);
   assert.match(daisy, /if mp3AudiobookZip \{/);
   assert.match(daisy, /if audioOnly202 \{/);
-  assert.match(reader, /case [. ]voiceDreamMP3Zip: formatLabel = "Voice Dream MP3 ZIP"/);
+  assert.match(reader, /case [. ]voiceDreamMP3Zip: formatLabel = "ZIP de MP3"/);
   assert.match(reader, /audioExportFormat == [. ]voiceDreamMP3Zip/);
 });
 
@@ -40,7 +40,7 @@ test('MP3 already present in a document is repackaged without TTS, DAISY origina
   assert.match(reader, /mp3OnlyForVoiceDream\s*[?]\s*ext == "mp3"/);
   assert.match(reader, /String[(]format: "%04d[.]mp3", index \+ 1[)]/);
   assert.match(reader, /manager[.]copyItem[(]at: source, to: staging[.]appendingPathComponent[(]filename[)][)]/);
-  assert.match(reader, /Button[(]"Audiolibro para Voice Dream [(]ZIP de MP3[)]"[)]/);
+  assert.match(reader, /Button[(]"Audiolibro [(]ZIP de MP3[)]"[)]/);
   assert.match(reader, /NativeShare[.]present[(]url: try library[.]exportVoiceDreamMP3[(]document[)][)]/);
   assert.match(reader, /Button[(]"Compartir DAISY original"[)]/);
   assert.match(reader, /Button[(]"Exportar audio existente [(]pistas en ZIP[)]"[)]/);
@@ -78,8 +78,8 @@ test('both MP3 ZIP exporters verify real archive entries before sharing', () => 
 
 test('the MP3 ZIP option and its caution are available in all five translations', () => {
   const keys = [
-    'Audiolibro para Voice Dream (ZIP de MP3)',
-    'ZIP de MP3 numerados: conserva la voz sintetizada en esta conversión, sin incluir texto ni estructura DAISY. La compatibilidad con Voice Dream requiere prueba en el dispositivo.',
+    'Audiolibro (ZIP de MP3)',
+    'Conserva la voz generada, sin texto ni navegación DAISY.',
     'No se pudo exportar el ZIP de MP3: %@',
     'El ZIP de MP3 está incompleto o contiene pistas no válidas.'
   ];

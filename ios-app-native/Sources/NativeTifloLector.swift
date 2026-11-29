@@ -615,7 +615,7 @@ final class NativeReaderLibrary: ObservableObject {
         let safeTitle = title.isEmpty ? "Audio" : title
         let outputDirectory = temp.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try manager.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
-        let suffix = mp3OnlyForVoiceDream ? " Voice Dream MP3.zip" : "-pistas.zip"
+        let suffix = mp3OnlyForVoiceDream ? " MP3.zip" : "-pistas.zip"
         let output = outputDirectory.appendingPathComponent(safeTitle + suffix)
         try manager.zipItem(at: staging, to: output, shouldKeepParent: false)
         if mp3OnlyForVoiceDream {
@@ -4287,7 +4287,7 @@ struct NativeReadingScreen: View {
                 case .wav: formatLabel = "WAV"
                 case .daisy: formatLabel = "DAISY 3"
                 case .daisyVoiceDream: formatLabel = "DAISY 2.02 audio"
-                case .voiceDreamMP3Zip: formatLabel = "Voice Dream MP3 ZIP"
+                case .voiceDreamMP3Zip: formatLabel = "ZIP de MP3"
                 }
                 let savedTitle = "\(title) - \(formatLabel)"
                 try await library.importFile(from: url, sharingID: savedID,
@@ -4327,7 +4327,7 @@ struct NativeReadingScreen: View {
                         .font(.footnote)
                 }
                 if audioExportFormat == .voiceDreamMP3Zip {
-                    Text("ZIP de MP3 numerados: conserva la voz sintetizada en esta conversión, sin incluir texto ni estructura DAISY. La compatibilidad con Voice Dream requiere prueba en el dispositivo.")
+                    Text("Conserva la voz generada, sin texto ni navegación DAISY.")
                         .font(.footnote)
                 }
                 if audioExportFormat == .daisy || audioExportFormat == .daisyVoiceDream {
@@ -4903,7 +4903,7 @@ struct NativeReadingScreen: View {
         if !tracks.isEmpty && tracks.allSatisfy({
             NativeReaderFormats.storedURL(for: $0)?.pathExtension.lowercased() == "mp3"
         }) {
-            Button("Audiolibro para Voice Dream (ZIP de MP3)") {
+            Button("Audiolibro (ZIP de MP3)") {
                 do {
                     NativeShare.present(url: try library.exportVoiceDreamMP3(document))
                 } catch {

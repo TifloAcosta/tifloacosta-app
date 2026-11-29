@@ -34,7 +34,7 @@ enum NativeGeminiAudioExport {
         case wav = "WAV"
         case daisy = "DAISY"
         case daisyVoiceDream = "DAISY 2.02 (audio)"
-        case voiceDreamMP3Zip = "Audiolibro para Voice Dream (ZIP de MP3)"
+        case voiceDreamMP3Zip = "Audiolibro (ZIP de MP3)"
         var id: String { rawValue }
     }
 

@@ -158,7 +158,7 @@ enum NativeGeminiDaisyExport {
             numberedFiles.append(filename)
         }
         let output = try NativeGeminiAudioExport.destination(
-            title: title + " Voice Dream MP3", fileExtension: "zip")
+            title: title + " MP3", fileExtension: "zip")
         var verified = false
         defer { if !verified { try? manager.removeItem(at: output) } }
         guard let archive = Archive(url: output, accessMode: .create) else {

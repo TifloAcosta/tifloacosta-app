@@ -840,6 +840,7 @@ struct NativeReaderBrailleControls: View {
         Button("Cómo configurar el braille") {
             showManualBrailleSettingsHelp = true
         }
+        .accessibilityIdentifier("tiflo.reader.braille.help")
         .accessibilityHint("Muestra la ruta para llegar a los ajustes de braille.")
         .alert("Ajustes de braille de VoiceOver", isPresented: $showManualBrailleSettingsHelp) {
             Button("Cerrar", role: .cancel) {}
@@ -867,6 +868,7 @@ struct NativeReaderSettingsScreen: View {
                             choices: ["Voz", "Visual", "Braille"],
                             selectedIndex: $presentationMode
                         )
+                        .accessibilityIdentifier("tiflo.reader.presentation.mode")
                     if presentationMode == 0 {
                         Toggle("Foco inicial en Reproducir", isOn: automaticReadingBinding)
                         NativeReaderAudioControls()
@@ -887,6 +889,7 @@ struct NativeReaderSettingsScreen: View {
                     }
                 }
             }
+            .accessibilityIdentifier("tiflo.reader.presentation.settings")
             NavigationLink("Motores externos") { NativeReaderExternalVoiceSettingsScreen() }
                 .accessibilityHint("Prepara Gemini o Phonon antes de seleccionarlos para leer.")
             NavigationLink("Creación rápida de marcas") { NativeQuickBookmarkHelpScreen() }

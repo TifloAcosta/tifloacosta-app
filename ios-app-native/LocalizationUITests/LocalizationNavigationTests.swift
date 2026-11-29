@@ -500,6 +500,53 @@ final class LocalizationNavigationTests: XCTestCase {
         element.tap()
     }
 
+    /// Verify the actual simulator accessibility hierarchy, not just source
+    /// strings. Keep the three selectable modes and their labels distinct.
+    private func auditReadingMode(_ app: XCUIApplication, language: String) {
+        let labels: [String: [String]] = [
+            "es": ["Modo de lectura", "Voz", "Visual", "Braille"],
+            "en": ["Reading mode", "Voice", "Visual", "Braille"],
+            "pt": ["Modo de leitura", "Voz", "Visual", "Braille"],
+            "fr": ["Mode de lecture", "Voix", "Affichage", "Braille"],
+            "it": ["Modalità di lettura", "Voce", "Visivo", "Braille"],
+            "de": ["Lesemodus", "Stimme", "Darstellung", "Braille"]
+        ]
+        let expected = labels[language]!
+        let settings = app.descendants(matching: .any).matching(identifier: "tiflo.reader.settings").firstMatch
+        guard reveal(app, settings) else { XCTFail("Reader settings missing: \(language)"); return }
+        settings.tap()
+        let entry = app.descendants(matching: .any).matching(identifier: "tiflo.reader.presentation.settings").firstMatch
+        guard reveal(app, entry) else { XCTFail("Reading mode settings missing: \(language)"); return }
+        entry.tap()
+        let selectors = app.descendants(matching: .any).matching(identifier: "tiflo.reader.presentation.mode")
+        let mode = selectors.firstMatch
+        guard reveal(app, mode) else { XCTFail("Reading mode selector missing: \(language)"); return }
+        XCTAssertEqual(selectors.count, 1)
+        XCTAssertEqual(mode.label, expected[0])
+        // A visual title should not also be an independently accessible text.
+        let duplicate = app.staticTexts.matching(NSPredicate(format: "label == %@ AND identifier != %@", expected[0], "tiflo.reader.presentation.mode"))
+        XCTAssertEqual(duplicate.count, 0, "Duplicate reading mode text: \(language)")
+        var observed: Set<String> = []
+        let startingValue = mode.value as? String
+        for _ in 0..<3 {
+            guard let value = mode.value as? String else { XCTFail("Missing reading mode value: \(language)"); return }
+            observed.insert(value)
+            if value == expected[3] {
+                let help = app.descendants(matching: .any).matching(identifier: "tiflo.reader.braille.help").firstMatch
+                if reveal(app, help) {
+                    help.tap()
+                    let close = app.alerts.buttons.matching(NSPredicate(format: "label == %@", self.expected("Cerrar", language))).firstMatch
+                    XCTAssertTrue(close.waitForExistence(timeout: 10), "Braille help did not open: \(language)")
+                    if close.exists { close.tap() }
+                } else { XCTFail("Braille help missing: \(language)") }
+                XCTAssertTrue(reveal(app, mode))
+            }
+            mode.tap()
+        }
+        XCTAssertEqual(observed, Set(expected.dropFirst()))
+        XCTAssertEqual(mode.value as? String, startingValue)
+    }
+
     private func audit(_ language: String, index: Int) {
         let app = XCUIApplication()
         launch(app, index: index)
@@ -516,6 +563,10 @@ final class LocalizationNavigationTests: XCTestCase {
         find(app, key: "Bibliotecas en línea", language: language).tap()
         find(app, key: "Proyecto Gutenberg", language: language)
         // Do not open the provider; this test does not send Gutenberg requests.
+
+        launch(app, index: index)
+        openRoot(app, key: "TifloLector", language: language)
+        auditReadingMode(app, language: language)
 
         launch(app, index: index)
         openRoot(app, key: "Mi Música", language: language)

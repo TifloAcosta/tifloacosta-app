@@ -2349,6 +2349,7 @@ struct NativeReaderLibraryScreen: View {
             }
             Section("Más opciones") {
                 NavigationLink("Ajustes") { NativeReaderSettingsScreen() }
+                    .accessibilityIdentifier("tiflo.reader.settings")
                 Button("Exportar copia de seguridad") {
                     do {
                         let url = try library.exportBackup()

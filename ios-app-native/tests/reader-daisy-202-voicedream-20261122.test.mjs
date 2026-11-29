@@ -24,7 +24,7 @@ test('DAISY 2.02 uses original synthesized voice and reuses the MP3 clips', () =
   assert.match(daisy, /NativeGeminiAudioExport\.synthesize\(\s*spoken, voice: voice/);
   assert.match(daisy, /audioOnlyChapters\[audioOnlyChapters\.count - 1\]\.clips\.append/);
   assert.match(daisy, /if audioOnly202 \{\s*return try packageAudioOnly202/);
-  assert.match(layout, /ncc:multimediaType" content="audioNCC"/);
+  assert.match(layout, /ncc:multimediaType" content="audioNcc"/);
   assert.match(layout, /dc:format" content="Daisy 2\.02"/);
   assert.match(layout, /<html xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"/);
   assert.match(layout, /<smil>/);
@@ -68,6 +68,8 @@ test('DAISY 2.02 uses direct SMIL par per audio clip and validates links and met
   assert.match(layout, /<text id=/);
   assert.match(layout, /<audio id=/);
   assert.match(layout, /ncc:tocItems/);
+  assert.match(layout, /semanticClass = chapter == 0 \? "title" : "section"/);
+  assert.match(layout, /ncc:totalElapsedTime/);
   assert.match(layout, /ncc:files/);
   assert.match(verify, /parBlocks[.]count == audioRefs[.]count/);
   assert.match(verify, /smilTextIDs[.]count == audioRefs[.]count/);

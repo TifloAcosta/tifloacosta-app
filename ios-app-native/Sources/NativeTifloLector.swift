@@ -4262,10 +4262,10 @@ struct NativeReadingScreen: View {
     private var audioExportSheet: some View {
         NavigationStack {
             Form {
-                Section("Formato de salida") {
+                Section {
                     NativeAdjustableChoice(
-                        title: "Formato",
-                        choices: NativeGeminiAudioExport.Format.allCases.map(\.rawValue),
+                        title: "Formato de salida",
+                        choices: NativeGeminiAudioExport.Format.allCases.map { $0 == .daisy ? "DAISY 3 (texto y audio)" : $0.rawValue },
                         selectedIndex: Binding(
                             get: { NativeGeminiAudioExport.Format.allCases.firstIndex(of: audioExportFormat) ?? 0 },
                             set: { audioExportFormat = NativeGeminiAudioExport.Format.allCases[$0] }
@@ -4280,9 +4280,9 @@ struct NativeReadingScreen: View {
                         .font(.footnote)
                 }
                 if audioExportFormat == .daisy || audioExportFormat == .daisyVoiceDream {
-                    Section("Idioma del libro DAISY") {
+                    Section {
                         NativeAdjustableChoice(
-                            title: "Idioma del contenido",
+                            title: "Idioma del libro DAISY",
                             choices: ["Español", "Inglés", "Portugués", "Francés", "Alemán", "Italiano"],
                             selectedIndex: Binding(
                                 get: { ["es", "en", "pt", "fr", "de", "it"].firstIndex(of: audioExportLanguage) ?? 0 },

@@ -239,7 +239,9 @@ enum NativeDaisyPackageVerifier {
               let smil = String(data: smilData, encoding: .utf8),
               !audioHeaders.isEmpty, !entries.contains("book.xml"),
               ncc.contains("name=\"dc:format\" content=\"Daisy 2.02\""),
-              ncc.contains("name=\"ncc:multimediaType\" content=\"audioNCC\""),
+              ncc.contains("name=\"ncc:multimediaType\" content=\"audioNcc\""),
+              ncc.contains("<h1 class=\"title\""),
+              smil.contains("name=\"ncc:totalElapsedTime\" content=\"00:00:00\""),
               smil.contains("name=\"dc:format\" content=\"Daisy 2.02\"") else {
             throw Failure.invalid
         }

@@ -837,7 +837,7 @@ struct NativeReaderBrailleControls: View {
             choices: ["Bloque", "Párrafo", "Frase", "Página", "Encabezado"],
             selectedIndex: $navigationUnit
         )
-        Button("Configurar línea braille en VoiceOver") {
+        Button("Cómo configurar el braille") {
             showManualBrailleSettingsHelp = true
         }
         .accessibilityHint("Muestra la ruta para llegar a los ajustes de braille.")

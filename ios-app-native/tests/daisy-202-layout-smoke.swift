@@ -37,8 +37,10 @@ struct Daisy202LayoutSmoke {
         precondition(package.ncc.contains("audio.smil#section1") &&
                      package.ncc.contains("audio.smil#section2"),
                      "NCC does not point to SMIL section starts")
-        precondition(package.ncc.contains("name=\"ncc:multimediaType\" content=\"audioNCC\""),
+        precondition(package.ncc.contains("name=\"ncc:multimediaType\" content=\"audioNcc\""),
                      "The package is not audio-only")
+        precondition(package.ncc.contains("<h1 class=\"title\" id=\"nav1\""), "First NCC heading requires title class")
+        precondition(package.smil.contains("name=\"ncc:totalElapsedTime\" content=\"00:00:00\""), "Missing initial elapsed time")
         precondition(package.ncc.contains("name=\"ncc:tocItems\" content=\"2\""),
                      "Incorrect chapter count")
         precondition(package.ncc.contains("name=\"ncc:files\" content=\"5\""),

@@ -2165,3 +2165,6 @@
 "¿Quieres eliminar «%@»?" = "Möchtest du „%@“ löschen?";
 "Nivel %d" = "Ebene %d";
 "Cargando voces del sistema." = "Systemstimmen werden geladen.";
+
+"Cómo configurar el braille" = "Braille konfigurieren – Anleitung";
+"DAISY 3 (texto y audio)" = "DAISY 3 (Text und Audio)";

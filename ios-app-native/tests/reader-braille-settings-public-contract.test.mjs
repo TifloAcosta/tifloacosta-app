@@ -9,7 +9,7 @@ const reader = read('NativeTifloLector.swift');
 test('braille has controls for TifloLector and directs system-only options to VoiceOver', () => {
   assert.match(settings, /struct NativeReaderBrailleControls: View/);
   assert.match(settings, /Unidad de navegación en braille/);
-  assert.match(settings, /Configurar línea braille en VoiceOver/);
+  assert.match(settings, /Cómo configurar el braille/);
   assert.match(settings, /@AppStorage\("native-reader-reading-mode"\)/);
 });
 

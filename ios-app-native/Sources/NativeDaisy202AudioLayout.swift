@@ -58,7 +58,8 @@ enum NativeDaisy202AudioLayout {
         let titleXML = xml(title)
         let nav = chapters.enumerated().map { chapter, item in
             let tag = chapter == 0 ? "h1" : "h2"
-            return "<\(tag) id=\"nav\(chapter + 1)\"><a href=\"audio.smil#section\(chapter + 1)\">\(xml(item.title))</a></\(tag)>"
+            let semanticClass = chapter == 0 ? "title" : "section"
+            return "<\(tag) class=\"\(semanticClass)\" id=\"nav\(chapter + 1)\"><a href=\"audio.smil#section\(chapter + 1)\">\(xml(item.title))</a></\(tag)>"
         }.joined(separator: "\n")
         let ncc = """
         <?xml version="1.0" encoding="utf-8"?>
@@ -74,7 +75,7 @@ enum NativeDaisy202AudioLayout {
             <meta name="dc:format" content="Daisy 2.02" />
             <meta name="ncc:charset" content="utf-8" />
             <meta name="ncc:generator" content="TifloLector" />
-            <meta name="ncc:multimediaType" content="audioNCC" />
+            <meta name="ncc:multimediaType" content="audioNcc" />
             <meta name="ncc:depth" content="\(chapters.count == 1 ? 1 : 2)" />
             <meta name="ncc:tocItems" content="\(chapters.count)" />
             <meta name="ncc:pageNormal" content="0" />
@@ -112,7 +113,9 @@ enum NativeDaisy202AudioLayout {
           <head>
             <meta name="dc:identifier" content="\(xml(identifier))" />
             <meta name="dc:format" content="Daisy 2.02" />
+            <meta name="ncc:totalElapsedTime" content="00:00:00" />
             <meta name="ncc:timeInThisSmil" content="\(whole)" />
+            <layout><region id="textView" /></layout>
           </head>
           <body>
             <seq id="narration" dur="\(duration(totalSeconds))">

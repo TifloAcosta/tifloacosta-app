@@ -123,7 +123,8 @@ test('La posición exacta del texto se guarda y recupera sin romper bibliotecas 
 });
 
 test('DAISY conserva encabezados NCC vinculados a SMIL en los metadatos del libro', () => {
-  assert.match(formats, /ncc\.html/);
+  assert.match(formats, /NativeDaisyAudioOrder\.isNCC\(\$0\)/);
+  assert.match(formats, /NativeDaisyAudioOrder\.nccEntries\(raw\)/);
   assert.ok(formats.includes('NativeDaisyNavigationPoint('));
   assert.match(formats, /track: target[.]track/);
   assert.match(formats, /daisyNavigation: daisyNavigation/);

@@ -85,6 +85,46 @@ final class VisualAuditTests: XCTestCase {
         XCTAssertTrue(reveal(app, search))
         capture(app, "17-youtube-search")
 
+        // Inspect the reading-mode and equalizer adjustments added after
+        // the previous visual evidence. The simulator is disposable.
+        launch(app, textSize: textSize)
+        openRoot(app, "TifloLector")
+        let readerSettings = app.descendants(matching: .any).matching(identifier: "tiflo.reader.settings").firstMatch
+        XCTAssertTrue(reveal(app, readerSettings))
+        readerSettings.tap()
+        let readingSettings = app.descendants(matching: .any).matching(identifier: "tiflo.reader.presentation.settings").firstMatch
+        XCTAssertTrue(reveal(app, readingSettings))
+        readingSettings.tap()
+        let mode = app.descendants(matching: .any).matching(identifier: "tiflo.reader.presentation.mode").firstMatch
+        XCTAssertTrue(reveal(app, mode))
+        capture(app, "25-reader-mode")
+        let initialMode = mode.value as? String
+        for _ in 0..<3 {
+            if mode.value as? String == "Braille" {
+                capture(app, "26-reader-braille")
+                let help = app.descendants(matching: .any).matching(identifier: "tiflo.reader.braille.help").firstMatch
+                XCTAssertTrue(reveal(app, help))
+                help.tap()
+                XCTAssertTrue(app.alerts.buttons["Cerrar"].waitForExistence(timeout: 10))
+                capture(app, "27-reader-braille-help")
+                app.alerts.buttons["Cerrar"].tap()
+                XCTAssertTrue(reveal(app, mode))
+            }
+            mode.tap()
+        }
+        XCTAssertEqual(mode.value as? String, initialMode)
+
+        launch(app, textSize: textSize)
+        openRoot(app, "Mi Música")
+        openLabel(app, "Ajustes")
+        openLabel(app, "Ecualizador")
+        let bass = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Graves profundos")).firstMatch
+        XCTAssertTrue(reveal(app, bass))
+        capture(app, "28-music-equalizer-bass")
+        let treble = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Agudos y brillo")).firstMatch
+        XCTAssertTrue(reveal(app, treble))
+        capture(app, "29-music-equalizer-treble")
+
         // Inspect the changed cinema surfaces in all three display variants.
         // Never submit a real search or access a remote account.
         for (label, name) in [("Buscar obras", "search"), ("Favoritos", "favorites"),

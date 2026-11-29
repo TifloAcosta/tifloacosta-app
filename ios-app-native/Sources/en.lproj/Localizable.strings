@@ -2161,3 +2161,4 @@
 "Búsqueda finalizada. Resultados: %d." = "Search finished. Results: %d.";
 "Búsqueda cancelada. Se conservan los resultados obtenidos." = "Search cancelled. Results obtained are retained.";
 "Mostrando %d de %d resultados" = "Showing %d of %d results";
+"No hay obras en favoritos." = "There are no works in favorites.";

@@ -278,6 +278,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
             lifecycleObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
                 [weak self] _ in
                 MainActor.assumeIsolated {
+                    NativeCinemaRecentStore.shared.retryPendingStorage(force: true)
                     guard let self, let library = self.activeLibrary else { return }
                     self.refresh(library: library)
                     self.save(library: library, force: true)
@@ -684,6 +685,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
     }
 
     func refresh(library: NativeCinemaLocalLibrary) {
+        NativeCinemaRecentStore.shared.retryPendingStorage()
         guard let player, playbackError == nil else { return }
         if player.currentItem?.status == .failed || player.error != nil {
             failPlayback(library: library, message: failureMessage((player.currentItem?.error ?? player.error).map { $0 as NSError }))

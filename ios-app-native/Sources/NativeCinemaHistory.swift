@@ -42,6 +42,11 @@ final class NativeCinemaRecentStore: ObservableObject {
     static let shared = NativeCinemaRecentStore()
     @Published private(set) var entries: [NativeCinemaRecent] = []
     @Published private(set) var favorites: [NativeCinemaRecent] = []
+    @Published private(set) var storageWarning: String?
+    private var historyDirty = false
+    private var favoritesDirty = false
+    private var failedWrites = Set<String>()
+    private var lastRetryUptime: TimeInterval = -10
     private var favoritesURL: URL { url.deletingLastPathComponent().appendingPathComponent("cinema-favorites-v1.json") }
     private var suppressedKeys = Set<String>()
     private let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -57,11 +62,45 @@ final class NativeCinemaRecentStore: ObservableObject {
         }
     }
 
-    private func persistFavorites() {
-        try? FileManager.default.createDirectory(at: favoritesURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(favorites) {
-            try? data.write(to: favoritesURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    // Keep write errors distinct from successful changes in the interface.
+    private func writeSnapshot(_ values: [NativeCinemaRecent], to destination: URL, label: String) -> Bool {
+        do {
+            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let data = try JSONEncoder().encode(values)
+            try data.write(to: destination, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            failedWrites.remove(label)
+            updateStorageWarning()
+            return true
+        } catch {
+            failedWrites.insert(label)
+            updateStorageWarning()
+            return false
         }
+    }
+
+    private func updateStorageWarning() {
+        let labels = ["Historial de Multicines", "Favoritos"].filter { failedWrites.contains($0) }
+            .map { MusicLocalized.message($0) }
+        let message = labels.isEmpty ? nil : MusicLocalized.format("No se pudo guardar: %@", labels.joined(separator: ", "))
+        guard storageWarning != message else { return }
+        storageWarning = message
+        if let message, UIAccessibility.isVoiceOverRunning {
+            UIAccessibility.post(notification: .announcement, argument: message)
+        }
+    }
+
+    private func persistFavorites() {
+        favoritesDirty = !writeSnapshot(favorites, to: favoritesURL, label: "Favoritos")
+    }
+
+    // Retry live progress and cleanup, not uncommitted explicit edits.
+    func retryPendingStorage(force: Bool = false) {
+        guard historyDirty || favoritesDirty else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard force || now - lastRetryUptime >= 5 else { return }
+        lastRetryUptime = now
+        if historyDirty { persist() }
+        if favoritesDirty { persistFavorites() }
     }
 
     func isFavorite(_ selection: NativeCinemaPlaybackSelection) -> Bool {
@@ -71,29 +110,33 @@ final class NativeCinemaRecentStore: ObservableObject {
 
     func toggleFavorite(_ selection: NativeCinemaPlaybackSelection) {
         guard let id = selection.keys.first else { return }
+        var favorites = self.favorites
         if favorites.contains(where: { $0.id == id }) {
             favorites.removeAll { $0.id == id }
         } else {
             favorites.insert(NativeCinemaRecent(id: id, source: selection.historySource, title: selection.title,
                 seconds: 0, duration: 0, finished: false), at: 0)
         }
-        persistFavorites()
+        guard writeSnapshot(favorites, to: favoritesURL, label: "Favoritos") else { return }
+        self.favorites = favorites
+        favoritesDirty = false
     }
 
     func removeFavorite(_ id: String) {
-        favorites.removeAll { $0.id == id }
-        persistFavorites()
+        let candidate = favorites.filter { $0.id != id }
+        guard writeSnapshot(candidate, to: favoritesURL, label: "Favoritos") else { return }
+        favorites = candidate
+        favoritesDirty = false
     }
     private func persist() {
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(entries) {
-            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        }
+        historyDirty = !writeSnapshot(entries, to: url, label: "Historial de Multicines")
     }
 
     func prepareBackupHistory(_ incoming: [NativeCinemaRecent], favorites incomingFavorites: [NativeCinemaRecent] = [],
                               recovery: NativeBackupRecoveryBuilder? = nil) throws
         -> (apply: () throws -> Void, rollback: () throws -> Void, omitted: Int) {
+        retryPendingStorage(force: true)
+        guard !historyDirty, !favoritesDirty else { throw CocoaError(.fileWriteUnknown) }
         let old = entries
         var ids = Set(entries.map(\.id))
         recovery?.recordPreserved(section: "cinema", kind: "history",
@@ -145,8 +188,27 @@ final class NativeCinemaRecentStore: ObservableObject {
         persist()
     }
     func allow(key: String) { suppressedKeys.remove(key) }
-    func remove(_ key: String) { suppressedKeys.insert(key); entries.removeAll { $0.id == key }; persist() }
-    func clear() { suppressedKeys.formUnion(entries.map(\.id)); entries = []; persist() }
+    func remove(_ key: String) {
+        let candidate = entries.filter { $0.id != key }
+        guard writeSnapshot(candidate, to: url, label: "Historial de Multicines") else { return }
+        suppressedKeys.insert(key)
+        entries = candidate
+        historyDirty = false
+    }
+    func clear() {
+        guard writeSnapshot([], to: url, label: "Historial de Multicines") else { return }
+        suppressedKeys.formUnion(entries.map(\.id))
+        entries = []
+        historyDirty = false
+    }
+    // The local file was already deleted. Never show a broken reference as a successful rollback.
+    func removeDeletedPersonal(_ key: String) {
+        suppressedKeys.insert(key)
+        entries.removeAll { $0.id == key }
+        favorites.removeAll { $0.id == key }
+        persist()
+        persistFavorites()
+    }
     func removeSource(_ source: String) {
         suppressedKeys.formUnion(entries.filter { $0.source == source }.map(\.id))
         entries.removeAll { $0.source == source }
@@ -187,6 +249,9 @@ struct NativeCinemaHistoryScreen: View {
     @State private var pendingRemoval: NativeCinemaRecent?
     var body: some View {
         List {
+            if let warning = store.storageWarning {
+                Text(warning).accessibilityAddTraits(.updatesFrequently)
+            }
             ForEach(store.entries) { recent in
                 NavigationLink {
                     NativeCinemaResumeScreen(recent: recent)

@@ -85,6 +85,29 @@ final class VisualAuditTests: XCTestCase {
         XCTAssertTrue(reveal(app, search))
         capture(app, "17-youtube-search")
 
+        // Inspect the changed cinema surfaces in all three display variants.
+        // Never submit a real search or access a remote account.
+        for (label, name) in [("Buscar obras", "search"), ("Favoritos", "favorites"),
+                              ("Historial de Multicines", "history"), ("Mi colección personal", "personal")] {
+            launch(app, textSize: textSize)
+            openRoot(app, "Multicines Accesibles")
+            openLabel(app, label)
+            capture(app, "20-cinema-" + name)
+            if name == "search" {
+                let field = app.textFields.firstMatch
+                XCTAssertTrue(reveal(app, field), "Cinema search field not reachable")
+                capture(app, "21-cinema-search-field")
+            }
+        }
+        launch(app, textSize: textSize)
+        openRoot(app, "Multicines Accesibles")
+        openLabel(app, "Plataformas")
+        capture(app, "22-cinema-platforms")
+        openLabel(app, "Español")
+        capture(app, "23-cinema-spanish")
+        openLabel(app, "Universo Audesc")
+        capture(app, "24-cinema-audesc-languages")
+
         for (provider, name) in [("Google Drive", "google-drive"), ("Dropbox", "dropbox")] {
             launch(app, textSize: textSize)
             openRoot(app, "Mi Música")

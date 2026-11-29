@@ -140,3 +140,8 @@ test('large search results reuse prepared queries, bound partial refreshes and p
     assert.ok(main.includes('Mostrando %d de %d resultados'));
     for(const lang of ['en','de','fr','it','pt'])assert.ok(read(lang+'.lproj/Localizable.strings').includes('"Mostrando %d de %d resultados" = '));
 });
+
+test('an older index without matches is not a definitive empty search',()=>{
+    assert.ok(main.includes('stale: staleSources.count'));
+    assert.ok(read('NativeCinemaRules.swift').includes('attempted > 0 && stale == 0'));
+});

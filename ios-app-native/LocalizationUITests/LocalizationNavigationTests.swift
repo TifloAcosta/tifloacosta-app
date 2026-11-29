@@ -6,6 +6,9 @@ final class LocalizationNavigationTests: XCTestCase {
     private let roots = ["Actualidad","Recursos","TifloLector","Mi Música","Multicines Accesibles","Novedades","Descargar desde un enlace","Favoritos","Vídeos","Podcast","Configuración"]
     private let translations: [String: [String: String]] = [
         "es": [
+            "Historial de Multicines": "Historial de Multicines",
+            "No hay obras en el historial.": "No hay obras en el historial.",
+            "No hay obras en favoritos.": "No hay obras en favoritos.",
             "Nubes": "Nubes",
             "Google Drive": "Google Drive",
             "Dropbox": "Dropbox",
@@ -77,6 +80,9 @@ final class LocalizationNavigationTests: XCTestCase {
             "Comunicar incidencia de accesibilidad": "Comunicar incidencia de accesibilidad"
         ],
         "en": [
+            "Historial de Multicines": "Cinema history",
+            "No hay obras en el historial.": "There are no works in the history.",
+            "No hay obras en favoritos.": "There are no works in favorites.",
             "Nubes": "Cloud services",
             "Google Drive": "Google Drive",
             "Dropbox": "Dropbox",
@@ -148,6 +154,9 @@ final class LocalizationNavigationTests: XCTestCase {
             "Comunicar incidencia de accesibilidad": "Report an accessibility issue"
         ],
         "pt": [
+            "Historial de Multicines": "Histórico de cinema",
+            "No hay obras en el historial.": "Não há obras no histórico.",
+            "No hay obras en favoritos.": "Não há obras nos favoritos.",
             "Nubes": "Nuvens",
             "Google Drive": "Google Drive",
             "Dropbox": "Dropbox",
@@ -219,6 +228,9 @@ final class LocalizationNavigationTests: XCTestCase {
             "Comunicar incidencia de accesibilidad": "Comunicar um problema de acessibilidade"
         ],
         "fr": [
+            "Historial de Multicines": "Historique du cinéma",
+            "No hay obras en el historial.": "Aucune œuvre dans l’historique.",
+            "No hay obras en favoritos.": "Aucune œuvre dans les favoris.",
             "Nubes": "Cloud",
             "Google Drive": "Google Drive",
             "Dropbox": "Dropbox",
@@ -290,6 +302,9 @@ final class LocalizationNavigationTests: XCTestCase {
             "Comunicar incidencia de accesibilidad": "Signaler un problème d’accessibilité"
         ],
         "it": [
+            "Historial de Multicines": "Cronologia cinema",
+            "No hay obras en el historial.": "Nessuna opera nella cronologia.",
+            "No hay obras en favoritos.": "Non ci sono opere nei preferiti.",
             "Nubes": "Cloud",
             "Google Drive": "Google Drive",
             "Dropbox": "Dropbox",
@@ -361,6 +376,9 @@ final class LocalizationNavigationTests: XCTestCase {
             "Comunicar incidencia de accesibilidad": "Segnala un problema di accessibilità"
         ],
         "de": [
+            "Historial de Multicines": "Kinoverlauf",
+            "No hay obras en el historial.": "Der Verlauf enthält keine Werke.",
+            "No hay obras en favoritos.": "Es sind keine Werke in den Favoriten.",
             "Nubes": "Cloud-Dienste",
             "Google Drive": "Google Drive",
             "Dropbox": "Dropbox",
@@ -527,9 +545,17 @@ final class LocalizationNavigationTests: XCTestCase {
 
         launch(app, index: index)
         openRoot(app, key: "Multicines Accesibles", language: language)
-        for key in ["Buscar obras", "Mi colección personal", "Dónde ver una película"] {
+        for key in ["Buscar obras", "Mi colección personal", "Dónde ver una película", "Favoritos", "Historial de Multicines"] {
             find(app, key: key, language: language)
         }
+        // The audit target starts without personal cinema content; these
+        // menus must remain reachable even with no saved works.
+        find(app, key: "Favoritos", language: language).tap()
+        find(app, key: "No hay obras en favoritos.", language: language)
+        app.navigationBars.buttons.firstMatch.tap()
+        find(app, key: "Historial de Multicines", language: language).tap()
+        find(app, key: "No hay obras en el historial.", language: language)
+        app.navigationBars.buttons.firstMatch.tap()
         find(app, key: "Plataformas", language: language).tap()
         for key in ["Español", "Inglés", "Francés", "Portugués", "Italiano", "Alemán"] {
             find(app, key: key, language: language)

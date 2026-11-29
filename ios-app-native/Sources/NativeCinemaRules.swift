@@ -133,8 +133,8 @@ enum NativeCinemaRules {
         return 0
     }
 
-    static func canDeclareEmpty(completed: Bool, count: Int, unavailable: Int, partial: Int, attempted: Int) -> Bool {
-        completed && count == 0 && unavailable == 0 && partial == 0 && attempted > 0
+    static func canDeclareEmpty(completed: Bool, count: Int, unavailable: Int, partial: Int, attempted: Int, stale: Int = 0) -> Bool {
+        completed && count == 0 && unavailable == 0 && partial == 0 && attempted > 0 && stale == 0
     }
 }
 

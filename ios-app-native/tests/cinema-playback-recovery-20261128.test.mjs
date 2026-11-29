@@ -39,10 +39,35 @@ test('magic tap and interruption respect media ownership',()=>{
   assert.ok(screen.includes('.accessibilityAction(.magicTap) { personalPlayer.magicToggle'));
 });
 test('personal favorites and restored positions remain consistent',()=>{
-  assert.ok(screen.includes('cinemaRecents.removeFavorite(item.id.uuidString)'));
+  assert.ok(screen.includes('cinemaRecents.removeDeletedPersonal(item.id.uuidString)'));
   assert.ok(screen.includes('cinemaRecents.toggleFavorite(.personal(item))'));
   assert.ok(screen.includes('recent.duration > 0 ? NativeCinemaTransportControls.clock(recent.duration)'));
   const position=player.slice(player.indexOf('private func savedCloudPosition'),player.indexOf('func openAudiocinematecaPart'));
   assert.ok(position.indexOf('NativeCinemaRecentStore.shared.entries')<position.indexOf('UserDefaults.standard.object'));
   assert.ok(position.includes('recent.finished ? 0'));
+});
+
+test('explicit favorites and history changes commit disk before changing visible state',()=>{
+  assert.ok(history.includes('guard writeSnapshot(favorites, to: favoritesURL, label: "Favoritos") else { return }'));
+  assert.ok(history.includes('guard writeSnapshot(candidate, to: favoritesURL, label: "Favoritos") else { return }'));
+  assert.ok(history.includes('guard writeSnapshot(candidate, to: url, label: "Historial de Multicines") else { return }'));
+  assert.ok(history.includes('guard writeSnapshot([], to: url, label: "Historial de Multicines") else { return }'));
+  assert.ok(history.includes('guard storageWarning != message else { return }'));
+  assert.ok(history.includes('UIAccessibility.post(notification: .announcement, argument: message)'));
+});
+test('failed progress is retried and explicit file deletion does not leave broken favorites',()=>{
+  assert.ok(history.includes('historyDirty = !writeSnapshot(entries'));
+  assert.ok(history.includes('favoritesDirty = !writeSnapshot(favorites'));
+  assert.ok(history.includes('now - lastRetryUptime >= 5'));
+  assert.ok(player.includes('NativeCinemaRecentStore.shared.retryPendingStorage()'));
+  assert.ok(history.includes('guard !historyDirty, !favoritesDirty else'));
+  const cleanup=history.slice(history.indexOf('func removeDeletedPersonal'),history.indexOf('func removeSource'));
+  assert.ok(cleanup.includes('entries.removeAll'));
+  assert.ok(cleanup.includes('favorites.removeAll'));
+});
+test('favorites and history navigation remain visible even when empty',()=>{
+  assert.ok(screen.includes('if cinemaRecents.favorites.isEmpty { Text("No hay obras en favoritos.") }'));
+  assert.ok(!screen.includes('if !cinemaRecents.favorites.isEmpty'));
+  assert.ok(!screen.includes('if !cinemaRecents.entries.isEmpty'));
+  for(const lang of ['en','de','fr','it','pt']) assert.ok(read(lang+'.lproj/Localizable.strings').includes('"No hay obras en favoritos." = '));
 });

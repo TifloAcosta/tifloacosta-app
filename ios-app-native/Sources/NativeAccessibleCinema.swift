@@ -242,6 +242,9 @@ struct NativeAccessibleCinemaScreen: View {
 
     var body: some View {
         List {
+            if let warning = cinemaRecents.storageWarning {
+                Text(warning).accessibilityAddTraits(.updatesFrequently)
+            }
             if personalPlayer.currentID != nil {
                 Section("Reproductor") {
                     Text(personalPlayer.currentTitle).accessibilityAddTraits(.isHeader)
@@ -272,9 +275,12 @@ struct NativeAccessibleCinemaScreen: View {
                 }
             }
             NavigationLink("Buscar obras") { NativeCinemaContentScreen(mode: .search) }
-            if !cinemaRecents.favorites.isEmpty {
-                NavigationLink("Favoritos") {
+            NavigationLink("Favoritos") {
                     List {
+                        if let warning = cinemaRecents.storageWarning {
+                            Text(warning).accessibilityAddTraits(.updatesFrequently)
+                        }
+                        if cinemaRecents.favorites.isEmpty { Text("No hay obras en favoritos.") }
                         ForEach(cinemaRecents.favorites) { favorite in
                             NavigationLink {
                                 NativeCinemaResumeScreen(recent: favorite, autoResume: true)
@@ -291,13 +297,10 @@ struct NativeAccessibleCinemaScreen: View {
                     }
                     .tifloScreenSurface()
                     .navigationTitle("Favoritos")
-                }
             }
             NavigationLink("Plataformas") { NativeCinemaPlatformsScreen() }
             NavigationLink("Mi colección personal") { NativeCinemaContentScreen(mode: .collection) }
-            if !cinemaRecents.entries.isEmpty {
-                NavigationLink("Historial de Multicines") { NativeCinemaHistoryScreen() }
-            }
+            NavigationLink("Historial de Multicines") { NativeCinemaHistoryScreen() }
             NavigationLink("Dónde ver una película") { NativeCinemaContentScreen(mode: .discovery) }
         }
         .tifloScreenSurface()
@@ -803,7 +806,7 @@ private struct NativeCinemaContentScreen: View {
             if remoteSearched {
                 Text(MusicLocalized.format("Resultados: %d", resultCount)).accessibilityAddTraits(.updatesFrequently)
                 if NativeCinemaRules.canDeclareEmpty(completed: remoteSearched, count: resultCount,
-                    unavailable: unavailableSources.count, partial: partialSources.count, attempted: consultedCatalogues) {
+                    unavailable: unavailableSources.count, partial: partialSources.count, attempted: consultedCatalogues, stale: staleSources.count) {
                     Text("No se encontraron obras en los catálogos consultados.")
                 } else if resultCount == 0 {
                     Text("No hay resultados confirmados. Consulta también las plataformas originales.")
@@ -1261,8 +1264,7 @@ private struct NativeCinemaPersonalDetailScreen: View {
                 }
                 do {
                     try personalLibrary.remove(item)
-                    cinemaRecents.remove(item.id.uuidString)
-                    cinemaRecents.removeFavorite(item.id.uuidString)
+                    cinemaRecents.removeDeletedPersonal(item.id.uuidString)
                     dismiss()
                 } catch { playbackStatus = error.localizedDescription }
             }

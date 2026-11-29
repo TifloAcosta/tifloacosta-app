@@ -82,6 +82,8 @@ struct CinemaFunctionalSmoke {
         let largeQuery = NativeCinemaRules.PreparedQuery("TITÁNIC")
         precondition(large.filter { largeQuery.matches([$0]) }.count == 45)
         precondition(NativeCinemaRules.ranked(large, query: "Titanic") { [$0] }.prefix(45).allSatisfy { $0 == "Titanic" })
-        print("Cinema: 58 functional checks passed")
+        precondition(!NativeCinemaRules.canDeclareEmpty(completed: true, count: 0, unavailable: 0, partial: 0, attempted: 1, stale: 1))
+        precondition(NativeCinemaRules.canDeclareEmpty(completed: true, count: 0, unavailable: 0, partial: 0, attempted: 1, stale: 0))
+        print("Cinema: 60 functional checks passed")
     }
 }

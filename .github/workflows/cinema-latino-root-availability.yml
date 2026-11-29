@@ -1,0 +1,71 @@
+name: Audesc Latino root availability diagnostic (read only)
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - .github/workflows/cinema-latino-root-availability.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cinema-latino-root-availability
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: github.ref == 'refs/heads/development/next-public-1.6-500200-20261121'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check approved Latino root and repeat empty responses without publishing
+        env:
+          TIFLO_CINEMA_SERVER_DRIVE_KEY: ${{ secrets.TIFLO_CINEMA_SERVER_DRIVE_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {readFile} from 'node:fs/promises';
+          import {buildIndex,makeListPage,makeApprovedShortcutResolver} from './scripts/cinema-central-index.mjs';
+          const xml=await readFile('ios-app-native/Sources/Info.plist','utf8');
+          const val=k=>xml.match(new RegExp('<key>'+k+'</key>\\s*<string>([^<]+)</string>'))?.[1];
+          const root={id:val('TifloCinemaAudescLatinoFolderID'),name:'Universo Audesc',mimeType:'application/vnd.google-apps.folder',resourceKey:val('TifloCinemaAudescLatinoResourceKey')};
+          const key=process.env.TIFLO_CINEMA_SERVER_DRIVE_KEY;
+          const valid=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{10,200}$/.test(id);
+          if(!key||!valid(root.id))throw Error('Missing approved root or dedicated credential');
+          const headers={'X-Goog-Api-Key':key,...(valid(root.resourceKey)?{'X-Goog-Drive-Resource-Keys':root.id+'/'+root.resourceKey}:{})};
+          const url=new URL('https://www.googleapis.com/drive/v3/files/'+root.id);
+          url.searchParams.set('fields','id,mimeType,trashed,capabilities(canListChildren)');
+          url.searchParams.set('supportsAllDrives','true');
+          const client=await makeListPage(key);
+          const safe=e=>/^Catalogue access refused: [0-9]{3}$/.test(e?.message??'')?e.message:'Request or catalogue validation failed';
+          let page=null;
+          for(let attempt=1;attempt<=3;attempt++){
+            try{
+              const response=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(30000)});
+              const data=response.ok?await response.json():null;
+              const rootOK=data?.id===root.id&&data?.mimeType===root.mimeType&&data?.trashed!==true;
+              console.log(JSON.stringify({attempt,rootHTTP:response.status,rootOK,canListChildren:data?.capabilities?.canListChildren??null,resourceKeyConfigured:valid(root.resourceKey)}));
+              if(rootOK){
+                page=await client(root,[root],null);
+                const count=Array.isArray(page?.files)?page.files.length:null;
+                console.log(JSON.stringify({attempt,rootEntries:count,folders:page?.files?.filter(f=>f.mimeType===root.mimeType).length??null,shortcuts:page?.files?.filter(f=>f.mimeType==='application/vnd.google-apps.shortcut').length??null,morePages:!!page?.nextPageToken,incompleteSearch:!!page?.incompleteSearch}));
+                if(count!==null&&(count>0||page.nextPageToken)&&!page.incompleteSearch)break;
+              }
+            }catch(e){console.log(JSON.stringify({attempt,error:safe(e)}));}
+            page=null;
+            if(attempt<3)await new Promise(r=>setTimeout(r,15000));
+          }
+          if(!page){console.error('Latino root not confirmed nonempty after three attempts; no publication');process.exit(1);}
+          let pages=0,requests=0;
+          const list=await makeListPage(key,{onRequest:()=>requests++});
+          try{
+            const data=await buildIndex({sourceID:'audesc-latino',root,resolveApprovedShortcut:makeApprovedShortcutResolver(key,{onRequest:()=>requests++}),onShortcutReport:report=>console.log(JSON.stringify({shortcutReport:report})),listPage:async(folder,path,token)=>{pages++;return pages===1?page:await list(folder,path,token);}});
+            const titanic=data.hits.filter(h=>[h.entry.name,...h.path.slice(1).map(p=>p.name)].some(n=>n.normalize('NFD').replace(/\\p{M}/gu,'').toLowerCase().includes('titanic'))).length;
+            console.log(JSON.stringify({source:'audesc-latino',records:data.hits.length,pages,requests,titanicMatches:titanic,publication:false}));
+            if(!data.hits.length)process.exitCode=1;
+          }catch(e){console.error(JSON.stringify({source:'audesc-latino',pages,requests,error:safe(e),publication:false}));process.exitCode=1;}
+          JS

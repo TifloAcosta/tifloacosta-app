@@ -1,13 +1,37 @@
 [
   {
-    "id": "engadget-44b344acea8b8b74",
+    "id": "engadget-705014b5c532c491",
     "type": "news",
     "sourceId": "engadget",
     "sourceName": "Engadget",
     "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2326074/charging-mistakes-ruin-phone-battery-life/",
+    "originalUrl": "https://www.engadget.com/2326545/set-iphone-charging-limit-to-80-percent/",
     "originalLanguage": "en",
-    "publishedAt": "2026-11-29T01:30:00.000Z",
+    "publishedAt": "2026-11-29T19:00:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "apple"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "How to set an iPhone charging limit to 80% (and why you might want to)",
+        "summary": "Charging your iPhone to 100 percent all the time isn't good for its long-term health, but Apple gives you options to work around this.",
+        "body": "Apple’s Charge Limit setting can slow battery wear on iPhone 15 and later models.\n\nYour iPhone can spend a surprising amount of its life plugged in and doing little. It charges on the nightstand ( not under your pillow! ) while you sleep, and a lot of people — myself included — will then leave it on a desk charging stand all afternoon. And on top of that, you might stick it to a MagSafe charging mount in the car. For a lot of that time, it's fully charged, yet the phone remains plugged in, potentially causing unnecessary heat stress and battery damage.\n\nApple's answer to this issue is Charge Limit, a setting on iPhone 15 models and later that tells the phone to stop charging the battery at 80, 85, 90 or 95 percent instead of 100. It takes seconds to toggle it on, but at 80 percent, you're giving up a fifth of your battery every day for one that holds up better over time. Whether that's worth it ultimately depends on how long your phone spends on the charger.\n\nSetting a charging limit on an iPhone 15 or later is easy. Head over to Settings , tap Battery , then choose Charging and drag the slider to the limit you want. You can choose 80, 85, 90 or 95 percent (or 100 percent, obviously) and your iPhone will charge to within a few points of the limit and stop. Charging won't resume until the battery falls by 5 percent or more while still plugged in.\n\nEvery now and then, even with these settings, you might wake up to a fully charged battery. That's completely normal; iOS tops the battery up to 100 occasionally to ensure its percentage readout is accurate. It's also possible to force a 100-percent charge by sliding the limit to 100 percent and tapping Allow Until Tomorrow — useful when you'll be away from a charger all day.\n\nIf you've never touched any of this, then your iPhone will already be using Optimized Battery Charging, which is switched on by default. Instead of capping the battery with a hard limit, it figures out when you usually unplug, holds charge at 80 percent overnight and then finishes the rest shortly before you pick it up. That obviously needs a routine to learn from, though, and Apple says it takes at least 14 days and nine charges of five hours or more in the same place before it kicks in. If you're somebody who charges in short bursts or works unpredictable shifts, you're not going to get much out of it.\n\nYou can't run Charge Limit and Optimized Battery Charging side-by-side; the latter only kicks in once the limit is at 100 percent. If you've got an iPhone 14 or older, meanwhile, there's no Charge Limit slider option. Instead, there's only an on-off switch for Optimized Battery Charging under Battery Health & Charging.\n\nLithium-ion batteries age faster when they're fully charged, and adding heat into the mix makes that degradation happen faster. When researchers at the Karlsruhe Institute of Technology [PDF] stored battery cells at fixed charge levels between 40 and 60 degrees Celsius (104 to 140 Fahrenheit) in a 2021 study, the ones sitting at 100 percent degraded far more than anything kept at or below 80 percent. Two cells that were held at full charge on a constant voltage at 60 degrees Celsius, which is about as close a lab can get to a phone left on charging during a heatwave, were finished within six weeks. Apple, meanwhile, warns that ambient heat above 35 degrees Celsius (95 Fahrenheit) can permanently reduce battery capacity.\n\nLook to MacRumors ' Juli Clover for an idea of what this looks like in practice. She has kept each new Pro Max phone at an 80 percent limit since 2023, and her devices have aged spectacularly well . Her iPhone 15 Pro Max, for example, read 94 percent maximum capacity after one year and 88 percent after three, while the 16 Pro Max slipped from 94 to 93 percent in its second year and the 17 Pro Max was at 97 percent after 277 charge cycles. Coincidentally, my iPhone 17 has gone through 276 charge cycles since December 2025 and also has 97 percent capacity remaining. Unlike Clover, however, I use Optimized Battery Charging rather than setting a limit.\n\nAn 80 percent limit is definitely worth it if your iPhone spends a lot of its life on a charger. If you're one of those people who plugs it in overnight, docks it on a desk stand with magnetic charging , and then plugs it in during car journeys, you've got the most to gain from these settings. If, however, you're finding yourself scraping into the single digits by day's end and only charge your phone once per day at the same time, you should let Optimized Battery Charging do its work."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "engadget-a3b5db1355746759",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2326408/how-to-change-default-browser-mac-stop-reverts/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-11-29T18:30:00.000Z",
     "categories": [
       "tecnologia-general"
     ],
@@ -15,48 +39,93 @@
     "featuredRank": null,
     "locales": {
       "en": {
-        "title": "5 charging mistakes that could ruin your phone's battery life",
-        "summary": "Avoid these habits to get the most out of your phone's battery.",
-        "body": "Avoid these habits to get the most out of your phone's battery.\n\nYour phone's battery is lithium-ion, which means it wears out over time. According to Apple, the speed at which your battery ages depends on how you charge your phone and on the temperature the phone is exposed to.\n\nThe good news is that phones these days handle a lot of the charging side on their own. iPhones have Optimized Battery Charging, Pixel phones have Adaptive Charging and Samsung Galaxy phones have built-in battery protection.\n\nThings like overnight charging are no longer as much of a problem as they used to be. But these features do not fix heat or bad cables, and on some Galaxy phones, you still have to switch the battery protection setting yourself. There are some habits to avoid if you want to slow down the wear and tear of your battery.\n\nA battery wears faster when it sits at 100 percent for long stretches of time. That's why smartphone makers built battery optimization settings to limit how long your phone stays at 100 percent charge.\n\nOn iPhone 15 and later: Go to Settings > Battery > Charging , and pick a limit from 80 to 100 percent. On older iPhones go to Optimized Battery Charging under Settings > Battery > Battery Health & Charging . On Pixel phones: Settings > Battery > Battery health > Charging optimization , then Adaptive Charging or Limit to 80 percent (Limit to 80 percent is on Pixel 6a and later). And finally on Galaxy phones (One UI 6.1 or later): Settings > Battery > Battery protection , where Maximum stops at 80 percent.\n\nThere is a catch: keeping the phone from fully charging means up to a fifth less battery available for the rest of the day, so turn it off on long days.\n\nYou don't need to run a modern battery down to 0 percent before charging to help extend its life. You can charge your phone whenever you like. A charging cycle is not about draining a battery completely; it is about using the equivalent of 100 percent of the battery even if it's spread over a couple of days. So it's completely fine to top the battery up twice a day.\n\nHowever, a battery left completely drained for an extended period of time can stop holding charge altogether. So if your phone is going into a drawer for a long time, charge it to about 50 percent, switch it off and top it back up to around 50 percent after six months.\n\nHeat is actually bad for a lithium-ion battery. Apple says iPhones are designed to function in temperatures ranging between 0-35 degrees C (32 to 95 degrees F), and very hot conditions can contribute to shortening the battery's life. Pay attention to common heat traps like leaving your phone in a parked car on a hot day or leaving your phone to charge under a pillow or a blanket .\n\nModern phones have measures to prevent damage from over-heating, like slowing or completely pausing charging if the temperature gets too high. Pixel phones limit charging to about 70 to 80 percent after hours of charging in high heat. Keep in mind that these measures only react to heat and the real fix is to prevent that heat in the first place. Charge on a hard, flat, shaded surface and even take off the case if the phone tends to get hot while it is charging.\n\nPhones tend to get hotter under heavy use, but they also get hotter while charging, so doing both at the same time could lead to reduced battery lifespan. Samsung recommends not using your phone at all while charging, and Apple lists games and video streaming as things that warm an iPhone. So driving around on a hot day with the phone connected to a charger while it's streaming a video might be a little too much for your phone's battery.\n\nWhen it comes to energy demanding apps like video games and YouTube, it's best to charge first, then use the phone. And if the phone gets too hot, unplug it, close the apps, and let it cool. Fast chargers and wireless chargers can add warmth too. If your iPhone shows a temperature warning message, switch the phone off and move it to a cooler place.\n\nWireless charging creates its own heat and there are two things that can make it worse. One is a thick or metal case . According to Google, these kinds of cases can slow charging down, or even stop it completely. Another thing is something sitting between the phone and the charger, like a credit card or a key.\n\nIf your wireless charging stops unexpectedly, the phone may have paused charging because it got too warm and it is waiting to cool off before resuming charging. The fix is to charge your phone outside of its case, or at least in a slimmer one, making sure the phone is centered. Also make sure that your charger is certified.\n\nIt's not just wireless charging — bad cables or chargers can also cause heat. Samsung says an incompatible or damaged cable or charger can heat up the phone. A bad cable can even heat up the charging port itself . Make sure to use only original or certified chargers and cables that meet your phone's listed ratings.\n\nIf your cable or charger have been damaged, do not keep using them. Find the correct charger and cable and replace them."
+        "title": "How to change the default browser on your Mac and stop any reverts",
+        "summary": "If your chosen browser isn't sticking, here are a few things you can try.",
+        "body": "If your chosen browser isn't sticking, here are a few things you can try.\n\nA web browser is arguably the most important application on your Mac. It allows you to access the internet, check emails and connect to various online services. While your Mac already comes with Safari as its default web browser, it may not be the best fit for your particular needs. You may prefer Google Chrome for its seamless integration with Google's services , Mozilla Firefox for enhanced privacy and security or Microsoft Edge for its productivity tools. You may also choose to use the same browser on your Mac and smartphone to sync history, bookmarks and passwords .\n\nNo matter which browser you prefer, macOS allows you to set it as your default browser. However, at times, you might notice web links opening in a browser other than the default one. This may occur if a software issue prevents the browser preferences file from saving correctly or when you accidentally confirm a browser prompt to set it as your default browser. Knowing how to change default browser on macOS can help you resolve browser-related conflicts and understand why certain web links may open in different browsers.\n\nChanging the default browser in macOS is fairly straightforward. Click the Apple icon in the menu bar and then click System Settings to open the Settings app. You can also search for System Settings using the command + space keyboard shortcut.\n\nOnce in System Settings, click Desktop & Dock . Then, scroll through the options presented in the right-hand pane to find the Default web browser picklist. This lists all third-party browsers installed on your Mac in addition to Safari. Pick the browser you wish to set as your Mac's default, and confirm that the picklist shows the change before closing the Settings app.\n\nIt's also worth knowing that most browsers include options to set them as your default browser. However, rather than investigating individual settings menus across individual browsers, it's more convenient to use macOS' Settings app to change your default browser. Once changed, your Mac will now prefer the newly set default browser to open web links from supported applications and ensure a consistent browsing experience across your Mac.\n\nIf your Mac fails to retain the default browser and keeps reverting to the one previously selected, try restarting your Mac. If that doesn't help, restart your Mac in safe mode and try changing the default browser again. You can also try running Disk Utility First Aid from macOS Recovery to check and repair disk errors. In one reported case , running the utility resolved the glitch.\n\nSometimes, despite changing your default browser, some apps may continue to open web links in an embedded browser window. This is possible because of Apple's WKWebView, a technology that developers use to display web content within an application itself, without opening a separate browser window.\n\nAnother reason is that certain web links can redirect to installed applications instead of a webpage. This happens because of Apple's Universal Links feature, which lets web links open directly in an associated app instead of your browser. If you uninstall the associated application, the same web links should open in your browser instead.\n\nUnderstanding these application-specific behavior can help you differentiate them from changes to your default web browser. If you notice apps opening in embedded browser windows or web links redirecting to installation applications, it doesn't necessarily mean that your default web browser has changed. Your selected browser should still open most web links that macOS directs to it."
       }
     },
     "media": null
   },
   {
-    "id": "engadget-f8e61533197a700b",
+    "id": "engadget-799a0056e5ab528a",
     "type": "news",
     "sourceId": "engadget",
     "sourceName": "Engadget",
     "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2326063/use-old-phone-as-smart-home-remote/",
+    "originalUrl": "https://www.engadget.com/2326375/how-to-tell-usb-c-port-damaged/",
     "originalLanguage": "en",
-    "publishedAt": "2026-11-28T23:45:00.000Z",
+    "publishedAt": "2026-11-29T17:45:00.000Z",
     "categories": [
-      "tecnologia-general",
-      "apps-accesibles"
+      "tecnologia-general"
     ],
     "editorialState": "source-only",
     "featuredRank": null,
     "locales": {
       "en": {
-        "title": "Why you should consider using your old phone as a smart home remote",
-        "summary": "Sick of juggling multiple smart home apps and voice commands? Learn how to turn an old phone into a dedicated smart home remote, complete with camera feeds.",
-        "body": "Repurpose your spare smartphone or tablet into a dedicated smart home dashboard to control your lights, cameras and robot vacuums with a single tap.\n\nWhether you only have a few smart bulbs or an entire sprawling network of connected devices, controlling a smart home can be a frustrating multi-step process. For example, I need to reach for my phone or utter a voice command to toggle the lights at my desk. Neither solution feels natural, especially when compared to just flicking a switch. But controlling your smart home devices can be frictionless if you have an old phone or tablet lying around.\n\nOld smartphones or tablets are perfect candidates to repurpose as a smart home dashboard since you can mount them on a stand and leave them plugged in all day. You don't need powerful hardware either, since it simply needs to display a single app or webpage. I've personally added a MagSafe-compatible ring to an old Android phone in combination with a wireless charging stand accessory to keep it topped up.\n\nYou don't have to stop at smart lights, either — I've added all kinds of devices to my dashboard, ranging from my robot vacuum to music controls for the smart speakers dotted around my home. You can also add cameras to the dashboard so you can quickly glance over to see who's at your front door. Smart displays like Apple's HomeView with Siri AI could have eliminated the need for a iPhone smart remote functionality, but you don't need to pay for one if you already have an old phone lying around .\n\nIf you have devices from different manufacturers, you might be dealing with dozens of disparate smart home apps and ecosystems. The industry has made advancements here, with Matter bringing devices under one connectivity standard .\n\nEven if your devices don't support Matter, many smart devices can be added to a hub like Google Home, Apple HomeKit or Samsung SmartThings. For example, linking Philips Hue, TP-Link Kasa and Govee devices to a Google Home account eliminates the need for multiple manufacturer-specific apps.\n\nOn my spare Android phone, I simply have the Google Home app running at all times. I can see the list of paired devices, check their status and tap to toggle them. If you have an iPhone, you can use Apple's Home app instead — in fact, its interface looks better suited for an always-on remote.\n\nYou should also disable your phone or tablet's display timeout. On Android, the Stay Awake developer setting prevents the plugged-in device from turning off. iOS doesn't have a similar setting, but you can achieve the same thing through an accessibility feature called Guided Access. You can find it under Settings > Accessibility > Guided Access — this locks your iPhone or iPad to a single app until you triple-click the lock button.\n\nMy biggest pet peeve with Google Home and HomeKit is their restrictive customization. You can re-arrange device controls, but you cannot add custom elements like the time, weather or calendar.\n\nOn iOS and iPadOS, third-party apps like HomeDash or HomePad let you create personalized dashboards that include those missing clock, weather and music player elements. HomePad also offers an image screensaver that cycles through your personal albums while the device is idle, similar to a digital photo frame.\n\nGoogle Home doesn't let third-party apps connect to your devices. Instead, Android users can use standalone smart home remotes like HomeHabit, which bypass Google entirely to connect directly to Philips Hue and other ecosystems. Home Assistant is arguably the most customizable smart home platform, and it's entirely free to use. The only caveat is that you'll need an always-on computer like a mini PC or Raspberry Pi to host Home Assistant.\n\nHome Assistant allows you to add devices from just about any smart home manufacturer or ecosystem. I've added custom widgets from the marketplace that show me the weather, air quality and even when I need to take out the trash. It also supports connectivity protocols like Zigbee and Thread, letting you directly pair devices from brands like Philips Hue and IKEA without their respective hubs."
+        "title": "How to tell if a USB-C port is damaged",
+        "summary": "Learn how to tell if your USB-C port is damaged, spot common warning signs and rule out cables and debris as the cause of charging and connection issues.",
+        "body": "A faulty USB-C port can leave your device without power or a reliable connection, but the cause isn’t always physical.\n\nDevice ports used to be a lot more fragile. Older PCs, for example, had giant exposed serial and parallel ports, matched with connectors that featured all-too-bendable pins. In retrospect, it's amazing we put up with them for as long as we did.\n\nUSB-C still has flaws in this department, though, and the consequences can be just as severe, if not worse. Many devices rely on the format not just for data, but for power delivery. If a smartphone's charging port ends up broken and it doesn't support wireless charging, it's just a matter of time before its battery drains to zero. A broken port isn't the only concern, either, given the dangers of using old, damaged charging cables .\n\nTo tell if a USB-C port is damaged, look for bent or broken pins, discoloration or inconsistent charging and data transfers. These signs warrant a closer look, but debris, faulty cables and software issues can also cause problems without damage to the port itself.\n\nYour first step should be to aim a flashlight at the port and search for any debris or, yes, bent or broken pins. Debris is probably the best-case scenario, since safely cleaning out your USB port should get you back in action, assuming any material isn't broken off of the device itself. Shut the hardware down and unplug it, then hold it with the port facing down and gently tap it against your hand to dislodge loose debris.\n\nAnother sign to watch out for is discoloration. While there might (hypothetically) be innocent explanations, this could also be the result of liquids, grime or scorching. If you suspect scorching — look for brownish or blackish markings — you should stop using the device and shut it off until you can get it repaired.\n\nIf you've ruled out these more obvious signs, pay attention to how well data and/or power perform. A functioning port is consistent. If flow is erratic or not happening at all, that suggests something isn't working properly, even if it's not the port itself. Try a known-working cable and, for charging problems, a known-working charger to rule those out. Keep in mind that if nothing's happening, you might alternately be plugged into an incompatible port. On computers specifically, there could be problems with corrupt, missing or misconfigured software drivers.\n\nIf there's no sign of physical damage, it may be worth cleaning out a port regardless of whether you notice any debris. Dust can be hard to spot. If you're on a computer, find and open Windows Update or macOS' Software Update to make sure you've got the latest USB and motherboard drivers. Note that while Apple tends to bundle driver updates into broader macOS releases, Microsoft offers them independently.\n\nA dead USB port isn't necessarily the end of the world. If your device has multiple USB ports, you may be able to restore or even expand your options by plugging in one of the best USB-C hubs or a Thunderbolt dock, as appropriate. Connected devices share the connection's bandwidth. If the hub has no external power supply, they also share the power available from the computer's port. Whether you reach either limit depends on what you connect. Consider which devices you'll need to use at the same time, such as a phone you're charging and a hard drive you're backing up."
       }
     },
     "media": null
   },
   {
-    "id": "engadget-683627beccd31b93",
+    "id": "the-verge-a262bf9c0d2e8661",
     "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2326062/iphone-camera-can-do-more-than-take-pictures/",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/podcast/1045768/gopro-action-camera-version-history",
     "originalLanguage": "en",
-    "publishedAt": "2026-11-28T23:30:00.000Z",
+    "publishedAt": "2026-11-29T17:14:57.000Z",
+    "categories": [
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "How GoPro built a better action camera at the exact right time",
+        "summary": "The early days of GoPro are a prototypical Silicon Valley tale. One guy - Nick Woodman - gets obsessed with a new technology, and with a combination of smart ideas and sheer force of will builds a generational company. GoPro came along right as the internet became a mainstream phenomenon, and as social media caused […]",
+        "body": "The early days of GoPro are a prototypical Silicon Valley tale. One guy - Nick Woodman - gets obsessed with a new technology, and with a combination of smart ideas and sheer force of will builds a generational company. GoPro came along right as the internet became a mainstream phenomenon, and as social media caused millions of people to want to share themselves doing cool stuff. And so GoPro kind of took over the world.\n\nOn this episode of Version History , we trace GoPro from its origins to its heights as a billion-dollar public company. (There are other GoPro stories to tell, as the company extended too far and began to wane in the face of …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-dc136d6de6450fae",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/11/29/techcrunch-mobility-uber-and-nuro-enter-waymos-turf/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-11-29T17:06:00.000Z",
     "categories": [
       "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "TechCrunch Mobility: Uber and Nuro enter Waymo’s turf",
+        "summary": "Welcome back to TechCrunch Mobility, your hub for the future of transportation and, now more than ever, the role AI is playing in it.",
+        "body": "Welcome back to TechCrunch Mobility , your hub for the future of transportation and, now more than ever, the role AI is playing in it. To get this in your inbox, sign up here for free — just click TechCrunch Mobility !\n\nHappy Thanksgiving to all my U.S. readers. I hope your travels are smooth, whether it’s by car, plane, train, bus, bike, or autonomous vehicle. In the spirit of the holiday, this is a shortie.\n\nNow, on to the show. As I mentioned last week, Las Vegas could soon become a real-world A/B test for human-driven vs. autonomous ride-hailing services because Uber just added Zoox, and soon Motional, to its ride-hailing app there.\n\nBut that doesn’t mean there isn’t a lot of activity elsewhere, including San Francisco, the OG of autonomous vehicle development, testing, and commercial launches. And it’s about to get even busier because Uber and Nuro have started testing driverless Lucid Gravity SUVs on public roads. Initially, this fleet of driverless Lucids will be made up of a couple dozen vehicles, but it will expand and scale to hundreds once the commercial service launches next year.\n\nMore AVs in a city already saturated with them could test the limits of public acceptance and adoption, especially as operational problems pop up.\n\nWaymo, which has had a few setbacks this month, including another software recall affecting more than 4,400 AVs, is trying get ahead of at least one operational issue: stranded robotaxis during storms. San Francisco mayor Daniel Lurie said Waymo paused its service as of Monday after conversations with the city ahead of major storms and anticipated flooding.\n\nAs a reminder, I can be reached at [email protected] or via Signal at kkorosec.07.\n\nFord is investing an undisclosed amount in Revolution Space, an aerospace startup and U.S. government contractor that makes satellite propulsion systems. History note: Revolution Space used to be called Accion Systems, which was founded by MIT engineers in 2014. Today, the company’s chair is Daniel Goldin, a former NASA administrator. Its primary backer is Tracker Capital Management, a venture investment firm started by billionaire Stephen Feinberg, who also co-founded Cerberus Capital Management and is now the U.S. deputy secretary of defense.\n\nElectric truck startup Harbinger secured more than $100 million in financing , including a convertible note from Pinegrove Venture Partners and senior debt from Palmer Luckey’s Erebor Bank.\n\nZin Boats , a Seattle-based electric boat maker, raised $5 million and launched an electric propulsion systems division.\n\nThe National Highway Traffic Safety Administration has proposed giving automakers two more years to meet an advanced automatic emergency braking system mandate for new cars.\n\nThe Tesla Cybertruck is the fastest-selling used truck in America, according to a study by iSeeCars.com. I spoke to executive analyst Karl Brauer about what is driving this trend.\n\nUber is piloting a new feature in the U.S. that offers rides in which drivers have enabled the company’s recording feature, Record My Ride.\n\nA former Volkswagen engineer admitted he traded on insider information connected to the automaker’s joint venture with Rivian, Bloomberg reported .\n\nChina’s Xpeng said it has started driverless passenger tests of its robotaxis in Guangzhou."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "applevis-apps-5fa32d1bfa67464d",
+    "type": "news",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/food-drink/xb-link",
+    "originalLanguage": "en",
+    "publishedAt": "2026-11-29T12:29:19.000Z",
+    "categories": [
       "apple",
       "apps-accesibles"
     ],
@@ -64,9 +133,9 @@
     "featuredRank": null,
     "locales": {
       "en": {
-        "title": "Your iPhone's camera can do a lot more than take pictures",
-        "summary": "The iPhone camera app has some surprisingly handy tricks that go beyond taking pictures. Here are a few lesser-known capabilities worth knowing about.",
-        "body": "There's a lot hiding in the camera app beyond the shutter button.\n\nThe iPhone camera is likely one of your staple apps. You can grab quick pics of whatever's happening in your life, whether they're destined for a social media post or you just need to save a receipt from a business lunch. Over the years, the camera app has become a powerful tool that can help you do a lot more than document a night out with friends. In truth, you might not know everything it can do. Or maybe you've forgotten some of it since the last Apple keynote demo.\n\nBeyond snapping photos, the camera can help you in everyday life, whether you need to translate text from another language, convert a currency or make a phone call. It can even improve the video you're shooting in a few ways, like image stabilization and focus controls. If you're curious what else your camera can do, here's a rundown of several lesser-known capabilities.\n\nThe iPhone's camera has several tools that can help you move through the world a little more easily. If you're traveling abroad or come across something in a language you don't speak, you can use the camera to translate. Make sure Live Text is enabled in your settings. Then, all you have to do is point the camera at the text. A yellow frame should appear, and you can tap the Live Text button on the lower right. Then tap Translate . If you want, you can also use a specific app, like Apple Translate or Google Translate . Live Text also works to convert currencies and units of measurement.\n\nLive Text can also make it easier to visit websites or make phone calls. You can point your camera at a phone number or website, tap the Live Text icon, and you'll have the option to visit the website or call the number. It's faster than typing, and you won't have to worry about typos. And of course, you can use your camera to scan QR codes. When you point your camera at a QR code, you'll have the option of tapping the associated link.\n\nYour camera can also function as a magnifying glass if there's something far away you need to see. Or maybe you left your glasses at home. Your camera already has a few presets for its digital zoom, but you can pinch to zoom in further, or hold down one of the presets and drag to the left.\n\nWhile video recording has been available on the iPhone since the 3GS in 2009, the phone's ability to capture high-quality video has come a long way. Action Mode, for example, stabilizes your footage, which helps if you don't have a gimbal to steady your handheld shooting. When you're in video mode, you can access it by tapping the button on the bottom right with the six dots. Apple notes that the feature works best in bright light. Action Mode is available on the iPhone 14 and newer models.\n\nYou can also add some polish to your video with cinematic mode . The feature lets you apply depth of field , so that your subject is in focus and the background is blurry. Apple notes that the feature can keep the subject in focus, even if it moves around, and shift focus when it identifies a new subject. You can also manually adjust the focus while recording. Cinematic mode is available on the iPhone 13 mini and up."
+        "title": "XB Link",
+        "summary": "This app is not made by xBloom and is not affiliated with or endorsed by them. XB Link was designed to make brewing your coffee easier and faster. Once connected to an xBloom Studio machine, the app lets you use many features: Brewing recipes, creating a recipe from scratch, and sharing your recipes with friends as a file or an xBloom link. You can also change the machine's settings. The app also lets you use the grinder, the brewer and the scale, each on its own. The app is fully compatible with the VoiceOver screen reader, and you can customise accessibility options or what VoiceOver says from the app's settings. The app requires an xBloom Studio machine to work fully.",
+        "body": "This app is not made by xBloom and is not affiliated with or endorsed by them.\n\nXB Link was designed to make brewing your coffee easier and faster.\n\nOnce connected to an xBloom Studio machine, the app lets you use many features:\n\nBrewing recipes, creating a recipe from scratch, and sharing your recipes with friends as a file or an xBloom link. You can also change the machine's settings.\n\nThe app also lets you use the grinder, the brewer and the scale, each on its own.\n\nThe app is fully compatible with the VoiceOver screen reader, and you can customise accessibility options or what VoiceOver says from the app's settings.\n\nThe app requires an xBloom Studio machine to work fully."
       }
     },
     "media": null
@@ -115,55 +184,6 @@
         "title": "iPhone Duo vs Samsung Galaxy Z Fold 8: Here’s what each phone does better",
         "summary": "I’ve been a loving user of the iPhone Duo since it launched just over a month ago. That said, it isn’t perfect. Over the same period of time, I’ve also had the opportunity to try out the Galaxy Z Fold 8 , and while I’m certainly not a fan of OneUI, there’s a lot this phone does well that’s worth appreciating. more…",
         "body": "I’ve been a loving user of the iPhone Duo since it launched just over a month ago. That said, it isn’t perfect. Over the same period of time, I’ve also had the opportunity to try out the Galaxy Z Fold 8 , and while I’m certainly not a fan of OneUI, there’s a lot this phone does well that’s worth appreciating.\n\nThe absolute first thing you’ll notice about the Z Fold8 is that it’s lighter, by a decent margin. It comes in at 201 grams, vs the 254 grams of iPhone Duo and the 211 grams of iPhone 18 Pro. That means the Z Fold8 is just about as light as a normal sized smartphone, and this absolutely makes a difference.\n\nThe weight of iPhone Duo isn’t a deal-breaker, and I certainly appreciate having a titanium device again (vs aluminum on iPhone 17 Pro where I was consistently worried about denting it, especially with the aluminum extending to the camera bar) – but I’m sure the Z Fold8 being aluminum contributes a fair bit to how light it is.\n\nThe width of iPhone Duo feels just about perfect, but from the first day I’ve felt that it could be a little bit taller, just so you can fit slightly more content on your screen without your keyboard cutting it off. Z Fold8 is pretty much exactly what I’d like to see with a future iteration of iPhone Duo.\n\nIt’s still easy to reach the top of the screen without any hand gymnastics, and you would theoretically be able to see more content above the keyboard height.\n\nThat said, because of a difference in software design (OneUI using opaque navigation bars vs iOS keeping them transparent), you actually end up having about the same amount of readable content on both devices – even when you disable the additional keyboard toolbars and shrink the default font on OneUI.\n\nFirst and foremost, I do appreciate the rounded corners on iPhone Duo. While it does cause for some extra padding and wasted space at times (and creates reachability challenges for left-handed users), it feels much nicer to hold a phone without a sharp corner digging into your hand. Granted, if you’re a leftie with an iPhone Duo, you’ll still feel the sharp corner on the outer screen.\n\nWhile a much smaller point, iPhone Duo’s horizontal rear camera layout also makes a big difference. It means you can easily rest your finger underneath the camera bar, wheres on the Z Fold8 it feels hard to hold without the camera being in the way of your finger.\n\nLastly, I do appreciate Apple’s decision to go with an under display selfie camera on the inner display. Does this mean the inner camera takes rather bad photos in unideal conditions? Yes. That said, if you’re actually interested in taking a photo, the iPhone Duo offers two much better ways of taking selfies, so I don’t really take a major issue with this.\n\nThe fact that your actual content experience is uninterrupted is a big difference maker, and this isn’t something I thought I’d really care for at first, but it’s proven to be worthwhile. It does come with one compromise: iPhone Duo can’t offer Face Unlock on the inner screen because of the lower quality, but I’m hopeful this can be improved in later hardware iterations.\n\nAnother major point is creases. With iPhone Duo, Apple implemented a nano texture display layer to reduce crease visibility. Frankly though, after a month of usage, I’m not convinced this is actually necessary. On the Samsung, I never really see the crease while looking at the display head on, which is the same situation for iPhone Duo. On both devices, it’s only really visible off-axis.\n\nUltimately, we don’t know what an iPhone Duo without a nano texture would look like (unless you remove your nano texture layer, which you should not do) – so it’s possible that would’ve creased far worse than with the nano texture. That said, given how the Samsung crease looks with a glossy display, I think it’s possible that Apple can ship an iPhone Duo without a nano texture layer in the future.\n\nAll in all, these phones are both excellent displays of the engineering talents at both companies. Obviously, Samsung has been making folding phones for nearly 8 years now, while the iPhone Duo is Apple’s first foldable. Future iterations of iPhone Duo will likely get lighter, and maybe even a bit taller.\n\nThere likely isn’t much cross shopping going on between these two devices, so I won’t be making an outright verdict here. Ultimately, OS is a bigger factor than most of the hardware differences. If I had to sum it up though, I’d say my most optimal device would be a combination of the two: ideally iPhone Duo would be similarly thin and light to the Galaxy Z Fold8 , while being a little bit taller and retaining its rounded corners.\n\nHowever, if you had to ask me to pick between a Galaxy Z Fold8 running iOS and an iPhone Duo, I do think I would likely pick the Z Fold8 . While I’d miss the rounded corners, the uninterrupted inner display experience, and a hinge that can hold itself in any position – having a lighter phone to carry around is an advantage, and the thinness makes a notable difference when you’re holding the phone closed.\n\nSome of my favorite Apple accessory recommendations:\n\nFollow Michael: X/Twitter , Bluesky , Instagram"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-f15b12610b80bbd7",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/tech/1045337/samsung-recompose-ai-camera",
-    "originalLanguage": "en",
-    "publishedAt": "2026-11-28T18:54:58.000Z",
-    "categories": [
-      "tecnologia-general",
-      "android",
-      "apps-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Samsung is testing a feature that changes the angle of photos you’ve already taken",
-        "summary": "Android Authority found code in the beta for One UI 9.5 referring to a feature called Recompose that might let you change the angle of a photo after you've taken it. The code is part of Samsung's Photo Editor app and builds on the existing Move tool. Users would be able to toggle between Move […]",
-        "body": "Android Authority found code in the beta for One UI 9.5 referring to a feature called Recompose that might let you change the angle of a photo after you've taken it. The code is part of Samsung's Photo Editor app and builds on the existing Move tool. Users would be able to toggle between Move and Recompose, the latter of which is associated with text strings reading:\n\nDrag with one finger to change the perspective. Use two fingers to pan, zoom, and rotate.\n\nAnd:\n\nMove this slider to make background objects appear closer or farther away.\n\nThe Photo Assistant's move and erase settings also say you can \"change the angle and perspective of y …\n\nRead the full story at The Verge."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-1572a89a02207667",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/gadgets/1042667/google-pixel-11-pro-xl-10a-black-friday-2026-deal-sale",
-    "originalLanguage": "en",
-    "publishedAt": "2026-11-28T17:15:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "android"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "You can get a Pixel 11 Pro for what flagship phones used to cost",
-        "summary": "Before the RAM crisis, you could get a new, high-end phone for well under $1,000. Those days are gone, and flagship phones now start at a grand or more. Not to mention that you can easily spend double that on a phone that folds in half. But let’s turn back the clock for a moment […]",
-        "body": "Before the RAM crisis, you could get a new, high-end phone for well under $1,000. Those days are gone, and flagship phones now start at a grand or more. Not to mention that you can easily spend double that on a phone that folds in half . But let’s turn back the clock for a moment to the heady days of, oh, 2021, when a Pro-level Pixel started at $899 .\n\nThe Pixel 11 Pro is a few months old at this point, not brand -new, which helps. And with the healthy Black Friday discount available from Amazon , Best Buy , and Google right now, the starting 256GB configuration drops from $1,099 to $749, its lowest price to date. With that kind of money, you can practically party like it’s 2019.\n\nThe bigger 11 Pro XL is also receiving a decent discount at Amazon and Best Buy , and the Pixel 10A got a $100 price cut on Amazon (but nowhere else). If affordability is an absolute must, then the latter is the way to go. But if you can spring for the Pro models, you should — and then hold on tight to your phone while we ride out the rest of RAMageddon."
       }
     },
     "media": null
@@ -414,30 +434,6 @@
         "title": "Accessible Virtual Machine (AVM)",
         "summary": "AVM lets you install and run Windows 11 on your Mac entirely with VoiceOver, with no sighted help. It also supports Ubuntu 26.04 LTS for ARM. Recent versions add support for USB devices and update themselves automatically. It's free and open source.",
         "body": "AVM lets you install and run Windows 11 on your Mac entirely with VoiceOver, with no sighted help. It also supports Ubuntu 26.04 LTS for ARM. Recent versions add support for USB devices and update themselves automatically. It's free and open source."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-dd5c18be92ba9a4f",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/11/26/nvidia-hits-pause-on-chip-shipments-to-southeast-asia/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-11-26T20:03:54.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Nvidia hits pause on chip shipments to Southeast Asia",
-        "summary": "Nvidia has told manufacturing partners to pause server shipments to Malaysia, Singapore, Thailand and Indonesia as the U.S. tightens its push to keep AI chips out of China.",
-        "body": "Posted:\n\nNvidia is under pressure to do things differently, and a new WSJ report shows how far that’s going.\n\nAccording to the Journal, Nvidia has told manufacturing partners, including Dell and Super Micro, to hit pause on server shipments to Malaysia, Singapore, Thailand, and Indonesia for an unspecified period as it assesses whether its regional partners are meeting U.S. export requirements.\n\nAs for why those countries, Chinese companies have been tapping Nvidia chips remotely from data centers there, a loophole the US Commerce Department closed — reportedly grudgingly — earlier this month. The Journal notes that the think tank Institute for Progress estimates remote data centers like these supply about 24% of China’s AI computing power."
       }
     },
     "media": null
@@ -784,30 +780,6 @@
         "title": "DownAudible",
         "summary": "DownAudible is a MacOS app that allows you to download selected books or your entire library in the best possible quality. It also allows you to convert your books to standard M4B files, with chapters and metadata intact, and you can even convert books to M4A or MP3 with a file per chapter. If you have a folder of audible files already, DownAudible will match them to your existing library so you don't have to download them again. You can also convert existing files, freeing them to be played on any device of your choosing where those files are supported.",
         "body": "DownAudible is a MacOS app that allows you to download selected books or your entire library in the best possible quality. It also allows you to convert your books to standard M4B files, with chapters and metadata intact, and you can even convert books to M4A or MP3 with a file per chapter. If you have a folder of audible files already, DownAudible will match them to your existing library so you don't have to download them again. You can also convert existing files, freeing them to be played on any device of your choosing where those files are supported."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "applevis-apps-cc609486e7b07418",
-    "type": "news",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/entertainment/tripod-podcast-player",
-    "originalLanguage": "en",
-    "publishedAt": "2026-11-23T11:16:29.000Z",
-    "categories": [
-      "apple",
-      "apps-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Tripod — Podcast Player",
-        "summary": "Tripod is a brand new podcast app designed to make it easy to stay up to date with your favourite shows. It’s built around an inbox for new episodes and queues for what you’re listening to. Audio & Playback Tripod has integrated EQ settings, can trim silence, and balance audio levels across episodes, for the smoothest listening experience. You can skip chapters or use the transcript to jump to a specific line. It also has an innovative playback scrubber that snaps to the starts of chapters, glides over skipped chapters, and uses haptic feedback for extra precision. Inbox The inbox is where new episodes arrive and you can decide whether to keep or ignore episodes. For the shows where you listen to every episode, you can send them straight to the queue. Queues Instead of playlists you have to manually manage, Tripod has automatic queues. There’s a main queue, favourites, shorts, in-progress, and each genre gets its own queue. There’s also a special queue called Someday, which lets you keep episodes that you know you want to listen to, but you don’t need to be reminded of every time you open the app. It’s ideal for podcasts discussing books or movies that you haven’t seen yet. Innovative Controls Building on decade of experience with Obscura, my award-winning camera app, Tripod uses haptics and gestures to create delightful interactions throughout the app. Intelligence On supported devices, Tripod will use Apple Intelligence to transcribe episodes, generate chapters, and determine hosts and guests for the shows you listen to, and even recommended other shows that they’ve guested on. Appearance Every view and control in Tripod is designed to adapt its appearance to what you’re listening to, making the app feel personal and vibrant. You can also choose a tint color or make the whole app monochrome if you prefer. There’s also a few app icon choices to best fit your Home Screen. Apple Watch Tripod has an Apple Watch companion app that lets you control what you listen to, skip chapters and change audio settings. Handy, or should I say… wristy? CarPlay Tripod also has a CarPlay app so you can drive safe while listening to what moves you. Well the car moves you. But art can also move you. Are podcasts not art? Who is to say. Shortcuts & Intents For the automation sickos, Tripod has actions for controlling playback and audio settings, getting and editing the contents of your queues and inbox, and more. Widgets Yeah. It’s got widgets too. Yeah, for your Home Screen! Spotlight Integration Quickly find your shows from anywhere on your device. Sleep Timers Time based or end of chapter or end of episode. And so much more. ———— Privacy Policy: http://benricemccarthy.com/tripod/privacy Terms of use: http://benricemccarthy.com/tripod/terms",
-        "body": "Tripod is a brand new podcast app designed to make it easy to stay up to date with your favourite shows. It’s built around an inbox for new episodes and queues for what you’re listening to.\n\nAudio & Playback Tripod has integrated EQ settings, can trim silence, and balance audio levels across episodes, for the smoothest listening experience. You can skip chapters or use the transcript to jump to a specific line. It also has an innovative playback scrubber that snaps to the starts of chapters, glides over skipped chapters, and uses haptic feedback for extra precision.\n\nInbox The inbox is where new episodes arrive and you can decide whether to keep or ignore episodes. For the shows where you listen to every episode, you can send them straight to the queue.\n\nQueues Instead of playlists you have to manually manage, Tripod has automatic queues. There’s a main queue, favourites, shorts, in-progress, and each genre gets its own queue. There’s also a special queue called Someday, which lets you keep episodes that you know you want to listen to, but you don’t need to be reminded of every time you open the app. It’s ideal for podcasts discussing books or movies that you haven’t seen yet.\n\nInnovative Controls Building on decade of experience with Obscura, my award-winning camera app, Tripod uses haptics and gestures to create delightful interactions throughout the app.\n\nIntelligence On supported devices, Tripod will use Apple Intelligence to transcribe episodes, generate chapters, and determine hosts and guests for the shows you listen to, and even recommended other shows that they’ve guested on.\n\nAppearance Every view and control in Tripod is designed to adapt its appearance to what you’re listening to, making the app feel personal and vibrant. You can also choose a tint color or make the whole app monochrome if you prefer. There’s also a few app icon choices to best fit your Home Screen.\n\nApple Watch Tripod has an Apple Watch companion app that lets you control what you listen to, skip chapters and change audio settings. Handy, or should I say… wristy?\n\nCarPlay Tripod also has a CarPlay app so you can drive safe while listening to what moves you. Well the car moves you. But art can also move you. Are podcasts not art? Who is to say.\n\nShortcuts & Intents For the automation sickos, Tripod has actions for controlling playback and audio settings, getting and editing the contents of your queues and inbox, and more.\n\nWidgets Yeah. It’s got widgets too. Yeah, for your Home Screen!\n\nSpotlight Integration Quickly find your shows from anywhere on your device.\n\nSleep Timers Time based or end of chapter or end of episode.\n\nAnd so much more.\n\n————\n\nPrivacy Policy: http://benricemccarthy.com/tripod/privacy Terms of use: http://benricemccarthy.com/tripod/terms"
       }
     },
     "media": null

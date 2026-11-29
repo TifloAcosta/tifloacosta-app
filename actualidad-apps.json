@@ -1,123 +1,15 @@
 [
   {
-    "id": "buscaapps-05a73434a44f0671",
-    "title": "Parchis accesible",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1253",
-    "lang": "es",
-    "platform": "iOS",
-    "summary": "Juega al parchís con la IA o con amigos",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-f84d7c802a02a642",
-    "title": "KEEFORGE",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1252",
-    "lang": "es",
-    "platform": "iOS",
-    "summary": "Si quieres gestionar tus contraseñas en Iphone o Mac, y quieres que éstas no las tenga nadie en su nube, esta es tu APP.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-55e2d4169e03c286",
-    "title": "SPG BW",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1251",
-    "lang": "es",
-    "platform": "Windows",
-    "summary": "Sintetizador musical VST para Windows mediante archivo DLL",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-340a79d460e20512",
-    "title": "ImageType | Accessible Editor",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1249",
-    "lang": "es",
-    "platform": "Android",
-    "summary": "Editor de imágenes accesible para añadir texto y estilos personalizados a tus fotos de forma perfecta.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-99bef765dd708e48",
-    "title": "Afinador de guitarra Victoria",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1248",
-    "lang": "es",
-    "platform": "Web",
-    "summary": "afinador de guitarra gratuito y accesible desarrollado siguiendo los principios del diseño universal",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-6ecc16af0394397c",
-    "title": "Youtube-downloader",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1247",
-    "lang": "es",
-    "platform": "Windows",
-    "summary": "Descarga y reproduce vídeos y listas de Youtube",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-21944859a6200ffe",
-    "title": "Reconocedor de Ciudades",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1246",
-    "lang": "es",
-    "platform": "Windows",
-    "summary": "Explora la ciudad virtualmente, planifica rutas, simula trayectos y crea un mapa mental antes de recorrerla físicamente",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-dd759c58258b4f45",
-    "title": "Foreca Weather",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1245",
-    "lang": "es",
-    "platform": "iOS",
-    "summary": "App del tiempo con alertas meteorológicas",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-544e573da359d046",
-    "title": "Foreca Weather",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1244",
-    "lang": "es",
-    "platform": "Android",
-    "summary": "App del tiempo con alertas meteorológicas",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-7fa0d7323d75c31d",
-    "title": "EasyWeather - Tiempo Accesible",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1243",
-    "lang": "es",
-    "platform": "iOS",
-    "summary": "Una app del tiempo precisa, privada y accesible.",
-    "publishedAt": null
+    "id": "applevis-apps-5fa32d1bfa67464d",
+    "title": "XB Link",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/food-drink/xb-link",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "This app is not made by xBloom and is not affiliated with or endorsed by them. XB Link was designed to make brewing your coffee easier and faster. Once connected to an xBloom Studio machine, the app lets you use many features: Brewing recipes, creating a recipe from scratch, and sharing your recipes with friends as a file or an xBloom link. You can also change the machine's settings. The app also lets you use the grinder, the brewer and the scale, each on its own. The app is fully compatible with the VoiceOver screen reader, and you can customise accessibility options or what VoiceOver says from the app's settings. The app requires an xBloom Studio machine to work fully.",
+    "publishedAt": "2026-11-29T12:29:19.000Z"
   },
   {
     "id": "applevis-apps-aa05ad12df065b93",
@@ -226,17 +118,5 @@
     "platform": "Apple",
     "summary": "DownAudible is a MacOS app that allows you to download selected books or your entire library in the best possible quality. It also allows you to convert your books to standard M4B files, with chapters and metadata intact, and you can even convert books to M4A or MP3 with a file per chapter. If you have a folder of audible files already, DownAudible will match them to your existing library so you don't have to download them again. You can also convert existing files, freeing them to be played on any device of your choosing where those files are supported.",
     "publishedAt": "2026-11-23T13:46:10.000Z"
-  },
-  {
-    "id": "applevis-apps-cc609486e7b07418",
-    "title": "Tripod — Podcast Player",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/entertainment/tripod-podcast-player",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "Tripod is a brand new podcast app designed to make it easy to stay up to date with your favourite shows. It’s built around an inbox for new episodes and queues for what you’re listening to. Audio &amp; Playback Tripod has integrated EQ settings, can trim silence, and balance audio levels across episodes, for the smoothest listening experience. You can skip chapters or use the transcript to jump to a specific line. It also has an innovative playback scrubber that snaps to the starts of chapters, glides over skipped chapters, and uses haptic feedback for extra precision. Inbox The inbox is where new episodes arrive and you can decide whether to keep or ignore episodes. For the shows where you listen to every episode, you can send them straight to the queue. Queues Instead of playlists you have to manually manage, Tripod has automatic queues. There’s a main queue, favourites, shorts, in-progress, and each genre gets its own queue. There’s also a special queue called Someday, which lets you keep episodes that you know you want to listen to, but you don’t need to be reminded of every time you open the app. It’s ideal for podcasts discussing books or movies that you haven’t seen yet. Innovative Controls Building on decade of experience with Obscura, my award-winning camera app, Tripod uses haptics and gestures to create delightful interactions throughout the app. Intelligence On supported devices, Tripod will use Apple Intelligence to transcribe episodes, generate chapters, and determine hosts and guests for the shows you listen to, and even recommended other shows that they’ve guested on. Appearance Every view and control in Tripod is designed to adapt its appearance to what you’re listening to, making the app feel personal and vibrant. You can also choose a tint color or make the whole app monochrome if you prefer. There’s also a few app icon choices to best fit your Home Screen. Apple Watch Tripod has an Apple Watch companion app that lets you control what you listen to, skip chapters and change audio settings. Handy, or should I say… wristy? CarPlay Tripod also has a CarPlay app so you can drive safe while listening to what moves you. Well the car moves you. But art can also move you. Are podcasts not art? Who is to say. Shortcuts &amp; Intents For the automation sickos, Tripod has actions for controlling playback and audio settings, getting and editing the contents of your queues and inbox, and more. Widgets Yeah. It’s got widgets too. Yeah, for your Home Screen! Spotlight Integration Quickly find your shows from anywhere on your device. Sleep Timers Time based or end of chapter or end of episode. And so much more. ———— Privacy Policy: http://benricemccarthy.com/tripod/privacy Terms of use: http://benricemccarthy.com/tripod/terms",
-    "publishedAt": "2026-11-23T11:16:29.000Z"
   }
 ]

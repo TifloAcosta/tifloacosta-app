@@ -217,6 +217,71 @@ struct DaisyAudioOrderSmoke {
             audioPaths: duplicatedTracks) == nil,
             "An unknown SMIL anchor must not silently start a different chapter")
 
+        let legacyHTML = """
+        <html><body>
+          <h1><a href='book.smil#first'>Capítulo uno</a></h1>
+          <h2><a href='book.smil#second'>Sección dos</a></h2>
+          <span class='page-normal'><a href='book.smil#second'>12</a></span>
+          <span class='noteref'><a href='book.smil#first'>Nota</a></span>
+        </body></html>
+        """
+        guard let legacyData = legacyHTML.data(using: .isoLatin1),
+              let legacyText = NativeDaisyAudioOrder.nccText(legacyData) else {
+            preconditionFailure("Legacy NCC encoding not decoded")
+        }
+        let entries = NativeDaisyAudioOrder.nccEntries(legacyText)
+        precondition(entries.count == 4 && entries[0].titleHTML.contains("Capítulo"))
+        precondition(entries.map(\.level) == [1, 2, 1, 1])
+        precondition(entries.map(\.kind) == ["Encabezado", "Encabezado", "Página", "Referencia"])
+        precondition(entries.map(\.href) == ["book.smil#first", "book.smil#second", "book.smil#second", "book.smil#first"])
+        precondition(NativeDaisyAudioOrder.isNCC("LIBRO/NCC.HTM"))
+        precondition(NativeDaisyAudioOrder.isNCC("LIBRO/ncc.xhtml"))
+        precondition(!NativeDaisyAudioOrder.isNCC("notncc.html"))
+        try fileManager.createDirectory(at: root.appendingPathComponent("legacy"), withIntermediateDirectories: true)
+        try legacyData.write(to: root.appendingPathComponent("legacy/NCC.HTM"))
+        try write("legacy/book.smil", "<smil><body><par id='first'><audio src='z.mp3' clipBegin='2s'/></par><par id='second'><audio src='a.mp3' clipBegin='7s'/></par></body></smil>")
+        let legacyRoot = root.appendingPathComponent("legacy")
+        let legacyAudio = NativeDaisyAudioOrder.orderedAudioFiles(in: legacyRoot,
+            packagePaths: ["NCC.HTM", "book.smil", "a.mp3", "z.mp3"], audioPaths: ["a.mp3", "z.mp3"])
+        precondition(legacyAudio == ["z.mp3", "a.mp3"])
+        let legacyTarget = NativeDaisyAudioOrder.navigationAudio(in: legacyRoot,
+            smil: "book.smil", fragment: "second", audioPaths: legacyAudio)
+        precondition(legacyTarget?.track == 1 && legacyTarget?.seconds == 7)
         print("DAISY NCC/NCX/SMIL anchors, duplicate paths and time offsets: nine Swift checks passed.")
+        // Synthetic fixture reproducing the actual ONCE/Obi DAISY 2.02 pattern.
+        // No copyrighted book content or original audio is stored in this repository.
+        try write("textanchors/ncc.html", """
+        <html><body>
+          <h1 class="section"><a href="book.smil#txt4">Capítulo 1</a></h1>
+          <span class="page-normal"><a href="book.smil#txt10">1</a></span>
+          <h2 class="section"><a href="book.smil#txt14">Apartado</a></h2>
+        </body></html>
+        """)
+        try write("textanchors/book.smil", """
+        <smil><body><seq id="sq2">
+          <par id="pr3"><text id="txt4" src="ncc.html#h1"/><seq id="sq5">
+            <audio src="one.mp3" clip-begin="npt=0s" clip-end="npt=2.252s" id="aud6"/>
+            <audio src="one.mp3" clip-begin="npt=2.252s" clip-end="npt=6.768s" id="aud7"/>
+          </seq></par>
+          <par id="pr9"><text id="txt10" src="ncc.html#p8"/><seq id="sq11">
+            <audio src="one.mp3" clip-begin="npt=6.768s" clip-end="npt=7.3s"/>
+          </seq></par>
+          <par id="pr13"><seq><audio src="two.mp3" clip-begin="npt=3s" clip-end="npt=5s"/></seq>
+            <text id="txt14" src="ncc.html#h2"/>
+          </par>
+          <par><text id="empty" src="ncc.html#empty"/></par>
+        </seq></body></smil>
+        """)
+        let tr = root.appendingPathComponent("textanchors")
+        let tracks = ["one.mp3", "two.mp3"]
+        for (id, track, time) in [("txt4", 0, 0.0), ("txt10", 0, 6.768), ("txt14", 1, 3.0)] {
+            let target = NativeDaisyAudioOrder.navigationAudio(in: tr, smil: "book.smil", fragment: id, audioPaths: tracks)
+            precondition(target?.track == track && target?.seconds == time, "SMIL sibling text anchor lost")
+        }
+        precondition(NativeDaisyAudioOrder.navigationAudio(in: tr, smil: "book.smil", fragment: "empty", audioPaths: tracks) == nil)
+        let textClips = NativeDaisyAudioOrder.orderedClips(in: tr,
+            packagePaths: ["ncc.html", "book.smil"] + tracks, audioPaths: tracks)
+        precondition(textClips.count == 4 && textClips.map(\.begin) == [0, 2.252, 6.768, 3])
+        print("Legacy NCC encoding and SMIL text-anchor navigation checks passed.")
     }
 }

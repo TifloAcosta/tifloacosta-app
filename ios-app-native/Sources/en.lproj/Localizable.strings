@@ -2164,3 +2164,5 @@
 "No hay obras en favoritos." = "There are no works in favorites.";
 "Reconocimiento de texto: página %d de %d procesada." = "Text recognition: page %d of %d processed.";
 "¿Quieres eliminar «%@»?" = "Do you want to delete “%@”?";
+"Nivel %d" = "Level %d";
+"Cargando voces del sistema." = "Loading system voices.";

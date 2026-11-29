@@ -7,7 +7,7 @@ test('audio navigation saves the previous player before assigning a new track', 
   const p = part('private func selectAudioLocation(', 'private func jump(to offset:');
   assert.ok(p.indexOf('stopPlayback()') < p.indexOf('trackIndex = track'));
   assert.match(p, /library\.saveAudioPosition\(document, track: trackIndex, percent: currentPercent,/);
-  assert.match(p, /resumeIfPlaying && wasPlaying \{ play\(\) \}/);
+  assert.match(p, /resumeIfPlaying && wasPlaying \{\s*sleepDeadline = previousDeadline\s*play\(\)\s*\}/);
   assert.doesNotMatch(p, /move\(to: 0\)|speech\.seek\(/);
   assert.match(source, /selectAudioLocation\(track: index, percent: 0, seconds: 0,/);
   assert.match(source, /selectAudioLocation\(track: mark.track, percent: mark.percent,/);

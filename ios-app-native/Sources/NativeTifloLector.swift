@@ -3097,6 +3097,12 @@ struct NativeReadingScreen: View {
         if NativePhononRuntime.isUsable { engines.append((.phonon, "Phonon")) }
         return engines
     }
+    private struct AudioExportVoiceOption: Sendable {
+        let id: String
+        let label: String
+    }
+    @State private var audioExportSystemVoices: [AudioExportVoiceOption] = []
+    @State private var audioExportVoicesLoaded = false
     @State private var audioExportSystemVoice = ""
     @State private var audioExportGeminiVoice = "Kore"
     @State private var audioExportPhononVoice = ""
@@ -3212,6 +3218,11 @@ struct NativeReadingScreen: View {
         if !tracks.isEmpty {
             if daisySections.count > 1 && !options.contains(where: { $0.unit == 4 }) {
                 options.append((4, "Encabezado"))
+            }
+            // Preserve the actual DAISY hierarchy. Even a single heading at
+            // a level is a valid destination; never offer absent levels.
+            for level in Set(daisySections.map(\.level)).filter({ (1...6).contains($0) }).sorted() {
+                options.append((10 + level, MusicLocalized.format("Nivel %d", level)))
             }
             if (latest.daisyNavigation ?? []).contains(where: { $0.kind == "Página" }) {
                 options.append((9, "Página DAISY"))
@@ -3758,6 +3769,10 @@ struct NativeReadingScreen: View {
         }
         checkpointLiveTextPosition()
         let unit = effectiveNavigationUnit
+        if (11...16).contains(unit) && !tracks.isEmpty {
+            moveDaisyPoint(direction, kind: nil, level: unit - 10)
+            return
+        }
         if unit == 9 || unit == 10 {
             moveDaisyPoint(direction, kind: unit == 9 ? "Página" : "Referencia")
             return
@@ -3813,12 +3828,13 @@ struct NativeReadingScreen: View {
         navigateText(to: next, unit: unit)
     }
 
-    private func moveDaisyPoint(_ direction: Int, kind: String?) {
+    private func moveDaisyPoint(_ direction: Int, kind: String?, level: Int? = nil) {
         let points = (kind == "Capítulo"
             ? daisyChapterPoints
             : (latest.daisyNavigation ?? []).filter { point in
                 if let kind { return point.kind == kind }
                 return point.kind != "Página" && point.kind != "Referencia"
+                    && (level == nil || point.level == level)
             }).sorted {
             $0.track == $1.track ? ($0.seconds ?? 0) < ($1.seconds ?? 0) : $0.track < $1.track
         }
@@ -3846,8 +3862,14 @@ struct NativeReadingScreen: View {
         let modeName = kind == "Página" ? "Página DAISY"
             : kind == "Referencia" ? "Referencia DAISY"
             : kind == "Capítulo" ? "Capítulo" : "Encabezado"
-        navigationFeedback = MusicLocalized.format("%@: %@", MusicLocalized.message(modeName),
-            NativeReaderHeadingDisplay.title(point.title, limit: 90))
+        if let level {
+            navigationFeedback = MusicLocalized.format("%@: %@",
+                MusicLocalized.format("Nivel %d", level),
+                NativeReaderHeadingDisplay.title(point.title, limit: 90))
+        } else {
+            navigationFeedback = MusicLocalized.format("%@: %@", MusicLocalized.message(modeName),
+                NativeReaderHeadingDisplay.title(point.title, limit: 90))
+        }
     }
 
     private func moveBetweenMarks(_ direction: Int) {
@@ -4115,6 +4137,55 @@ struct NativeReadingScreen: View {
         }
     }
 
+    private func openAudioExport() {
+        guard !audioExportBusy else { return }
+        // Snapshot the actual document settings, or their global defaults.
+        // Changes in this sheet belong to the export, not the reading profile.
+        let preferred: NativeGeminiAudioExport.Engine = effectiveReadingEngine == 1
+            ? .gemini : effectiveReadingEngine == 2 ? .phonon : .system
+        audioExportEngine = availableExportEngines.contains(where: { $0.engine == preferred })
+            ? preferred : .system
+        audioExportSystemVoice = effectiveVoiceID
+        audioExportGeminiVoice = effectiveGeminiVoice
+        audioExportPhononVoice = effectivePhononVoice
+        audioExportSystemVoices = []
+        audioExportVoicesLoaded = false
+        audioExportProgress = ""
+        showAudioExport = true
+    }
+
+    private func loadAudioExportVoices() async {
+        guard audioExportEngine == .system, !audioExportVoicesLoaded else { return }
+        // Enumerate the iOS catalogue once, away from SwiftUI's main thread.
+        // Return only lightweight Sendable metadata, not AVFoundation objects.
+        let loader = Task.detached(priority: .userInitiated) { () -> ([AudioExportVoiceOption], String) in
+            let voices = AVSpeechSynthesisVoice.speechVoices()
+            let defaultVoice = AVSpeechSynthesisVoice(language: "es-ES")
+            var options = voices.map {
+                AudioExportVoiceOption(id: $0.identifier, label: "\($0.name), \($0.language)")
+            }
+            if let defaultVoice, !options.contains(where: { $0.id == defaultVoice.identifier }) {
+                options.append(.init(id: defaultVoice.identifier,
+                                     label: "\(defaultVoice.name), \(defaultVoice.language)"))
+            }
+            options.sort { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
+            return (options, defaultVoice?.identifier ?? "")
+        }
+        let (options, defaultID) = await withTaskCancellationHandler {
+            await loader.value
+        } onCancel: {
+            loader.cancel()
+        }
+        guard !Task.isCancelled, showAudioExport, audioExportEngine == .system else { return }
+        audioExportSystemVoices = options
+        if audioExportSystemVoice.isEmpty { audioExportSystemVoice = defaultID }
+        audioExportVoicesLoaded = true
+    }
+
+    private var audioExportVoiceIsAvailable: Bool {
+        audioExportVoicesLoaded && audioExportSystemVoices.contains { $0.id == audioExportSystemVoice }
+    }
+
     private func exportGeneratedAudio() {
         guard !audioExportBusy, !latest.body.isEmpty else { return }
         guard availableExportEngines.contains(where: { $0.engine == audioExportEngine }) else {
@@ -4126,7 +4197,11 @@ struct NativeReadingScreen: View {
         let voice: String
         switch engine {
         case .system:
-            voice = audioExportSystemVoice.isEmpty ? effectiveVoiceID : audioExportSystemVoice
+            guard audioExportVoiceIsAvailable else {
+                audioExportProgress = MusicLocalized.message("La voz seleccionada ya no está disponible en el iPhone.")
+                return
+            }
+            voice = audioExportSystemVoice
         case .gemini:
             voice = audioExportGeminiVoice
         case .phonon:
@@ -4228,23 +4303,32 @@ struct NativeReadingScreen: View {
                             }
                         ))
                     if audioExportEngine == .system {
-                        NativeAdjustableChoice(
-                            title: "Voz",
-                            choices: ["Voz del documento"] + AVSpeechSynthesisVoice.speechVoices().map {
-                                "\($0.name), \($0.language)"
-                            },
-                            selectedIndex: Binding(
-                                get: {
-                                    (AVSpeechSynthesisVoice.speechVoices().firstIndex {
-                                        $0.identifier == audioExportSystemVoice
-                                    }.map { $0 + 1 }) ?? 0
-                                },
-                                set: { index in
-                                    let voices = AVSpeechSynthesisVoice.speechVoices()
-                                    audioExportSystemVoice = index > 0 && voices.indices.contains(index - 1)
-                                        ? voices[index - 1].identifier : ""
-                                }
-                            ))
+                        if !audioExportVoicesLoaded {
+                            ProgressView("Cargando voces del sistema.")
+                        } else {
+                            // Include a placeholder only if the saved ID is no
+                            // longer installed; never silently pick another voice.
+                            let missing = !audioExportVoiceIsAvailable
+                            let labels = (missing
+                                ? [MusicLocalized.message("La voz seleccionada ya no está disponible en el iPhone.")] : [])
+                                + audioExportSystemVoices.map(\.label)
+                            NativeAdjustableChoice(
+                                title: "Voz", choices: labels,
+                                selectedIndex: Binding(
+                                    get: {
+                                        let index = audioExportSystemVoices.firstIndex { $0.id == audioExportSystemVoice }
+                                        return index.map { $0 + (missing ? 1 : 0) } ?? 0
+                                    },
+                                    set: { index in
+                                        let resolved = index - (missing ? 1 : 0)
+                                        guard audioExportSystemVoices.indices.contains(resolved) else { return }
+                                        audioExportSystemVoice = audioExportSystemVoices[resolved].id
+                                    }
+                                ))
+                            if missing {
+                                Text("La voz seleccionada ya no está disponible en el iPhone.").font(.footnote)
+                            }
+                        }
                     } else if audioExportEngine == .gemini {
                         NativeAdjustableChoice(
                             title: "Voz",
@@ -4265,7 +4349,7 @@ struct NativeReadingScreen: View {
                     Button(MusicLocalized.message(audioExportBusy ? "Generando…" : "Convertir y guardar")) {
                         exportGeneratedAudio()
                     }
-                    .disabled(audioExportBusy)
+                    .disabled(audioExportBusy || (audioExportEngine == .system && !audioExportVoiceIsAvailable))
                     if audioExportBusy {
                         Button("Cancelar generación", role: .cancel) {
                             audioExportTask?.cancel()
@@ -4274,6 +4358,7 @@ struct NativeReadingScreen: View {
                 }
             }
             .navigationTitle("Convertir a audio o DAISY")
+            .task(id: audioExportEngine) { await loadAudioExportVoices() }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Cerrar") { showAudioExport = false }
@@ -4723,7 +4808,7 @@ struct NativeReadingScreen: View {
         if !latest.body.isEmpty {
             Button("Convertir documento") { showDocumentConversion = true }
             Button("Seleccionar y copiar texto") { showTextSelection = true }
-            Button("Convertir texto a MP3 o DAISY con voz") { showAudioExport = true }
+            Button("Convertir texto a MP3 o DAISY con voz") { openAudioExport() }
             Button("Diccionario y pronunciación") {
                 if speech.isPlaying { pausePlayback() }
                 showWordTools = true
@@ -4890,7 +4975,7 @@ struct NativeReadingScreen: View {
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityAction(named: Text("Convertir a audio o DAISY")) {
-                        showAudioExport = true
+                        openAudioExport()
                     }
                     .accessibilityAction(named: Text("Compartir")) {
                         shareCurrentDocument()
@@ -5004,7 +5089,7 @@ struct NativeReadingScreen: View {
         .onAppear {
             readerIsVisible = true
             registerRemotePlaybackCommands()
-            if startWithConversion { showAudioExport = true }
+            if startWithConversion { openAudioExport() }
             let initial: Int
             if tracks.isEmpty && startPercent == nil, let offset = latest.lastTextOffset {
                 initial = NativeReaderProgress.textPercent(

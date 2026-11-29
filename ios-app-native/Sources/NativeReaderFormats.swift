@@ -621,7 +621,7 @@ enum NativeReaderFormats {
         default:
             let isDaisy = all.contains {
                 let lower = $0.lowercased()
-                return lower.hasSuffix("ncc.html") || lower.hasSuffix(".smil")
+                return NativeDaisyAudioOrder.isNCC($0) || lower.hasSuffix(".smil")
                     || lower.hasSuffix(".ncx")
             }
             let discoveredAudioFiles = all.filter { path in
@@ -649,8 +649,8 @@ enum NativeReaderFormats {
                 throw NativeReaderFormatError.invalidArchive
             }
             let pages = all.filter {
-                ($0.hasSuffix(".html") || $0.hasSuffix(".xhtml") || $0.hasSuffix(".xml"))
-                    && !$0.lowercased().hasSuffix("ncc.html")
+                (["html", "htm", "xhtml", "xml"].contains(URL(fileURLWithPath: $0).pathExtension.lowercased()))
+                    && !NativeDaisyAudioOrder.isNCC($0)
                     && !$0.lowercased().hasSuffix(".smil")
                     && !$0.lowercased().hasSuffix(".ncx")
                     && !$0.lowercased().hasSuffix(".opf")
@@ -670,37 +670,31 @@ enum NativeReaderFormats {
                 }
             }
             let smilPaths = all.filter { $0.lowercased().hasSuffix(".smil") }
-            if isDaisy, let ncc = all.first(where: { $0.lowercased().hasSuffix("ncc.html") }) {
-                let raw = (try? String(contentsOf: directory.appendingPathComponent(ncc), encoding: .utf8)) ?? ""
-                let expression = try? NSRegularExpression(
-                    pattern: #"(?is)<h([1-6])\b[^>]*>(.*?)</h[1-6]>"#)
-                let ns = raw as NSString
-                for match in expression?.matches(in: raw, range: NSRange(location: 0, length: ns.length)) ?? [] {
-                    let level = Int(ns.substring(with: match.range(at: 1))) ?? 1
-                    let headingHTML = ns.substring(with: match.range(at: 2))
-                    let title = NativeDocumentText.extract(Data(headingHTML.utf8),
-                        from: URL(fileURLWithPath: "heading.html"))
-                        .trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !title.isEmpty,
-                          let hrefMatch = headingHTML.range(
-                            of: #"(?i)href\s*=\s*["']([^"']+\.smil)(?:#[^"']*)?["']"#,
-                            options: .regularExpression) else { continue }
-                    let tag = String(headingHTML[hrefMatch])
-                    guard let href = attribute("href", in: tag),
-                          let smil = NativeDaisyAudioOrder.resolvedMember(
-                            href, relativeTo: ncc, available: smilPaths),
-                          FileManager.default.fileExists(
-                            atPath: directory.appendingPathComponent(smil).path)
-                    else { continue }
-                    let fragment = href.components(separatedBy: "#").dropFirst().first?
-                        .removingPercentEncoding
-                    guard let target = NativeDaisyAudioOrder.navigationAudio(
-                            in: directory, smil: smil, fragment: fragment,
-                            audioPaths: audioFiles) else { continue }
-                    let point = NativeDaisyNavigationPoint(
-                        title: title, level: level, track: target.track,
-                        seconds: target.seconds)
-                    if !daisyNavigation.contains(point) { daisyNavigation.append(point) }
+            if isDaisy {
+                for ncc in all.filter({ NativeDaisyAudioOrder.isNCC($0) }) {
+                    try Task.checkCancellation()
+                    guard let data = try? Data(contentsOf: directory.appendingPathComponent(ncc)),
+                          let raw = NativeDaisyAudioOrder.nccText(data) else { continue }
+                    for entry in NativeDaisyAudioOrder.nccEntries(raw) {
+                        try Task.checkCancellation()
+                        let title = NativeDocumentText.extract(Data(entry.titleHTML.utf8),
+                            from: URL(fileURLWithPath: "heading.html"))
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
+                        let href = entry.href
+                        guard !title.isEmpty,
+                              let smil = NativeDaisyAudioOrder.resolvedMember(
+                                href, relativeTo: ncc, available: smilPaths),
+                              let target = NativeDaisyAudioOrder.navigationAudio(
+                                in: directory, smil: smil,
+                                fragment: href.components(separatedBy: "#").dropFirst().first,
+                                audioPaths: audioFiles) else { continue }
+                        let point = NativeDaisyNavigationPoint(title: title, level: entry.level,
+                            track: target.track, seconds: target.seconds, kind: entry.kind)
+                        if !daisyNavigation.contains(where: {
+                            $0.title == point.title && $0.track == point.track &&
+                            $0.seconds == point.seconds && $0.kind == point.kind && $0.level == point.level
+                        }) { daisyNavigation.append(point) }
+                    }
                 }
             }
             // DAISY 3 books can provide their navigation only through NCX.

@@ -76,3 +76,17 @@ test('live playback flicks use exact current cursor and resume audio without res
   const row=part('private var playbackRow: some View {','@ViewBuilder\n    private var trackButtons');
   assert.match(row,/guard speech\.isPlaying else \{ return \}/);
 });
+
+test('DAISY offers every real heading level, never missing levels or page targets',()=>{
+  const options=part('private var navigationOptions:', 'private var effectiveNavigationUnit:');
+  assert.match(options,/daisySections = [\s\S]*?\$0.kind != "Página" && \$0.kind != "Referencia"/);
+  assert.match(options,/Set\(daisySections.map\(\\\.level\)\)\.filter\(\{ \(1\.\.\.6\)\.contains\(\$0\) \}\)\.sorted\(\)/);
+  assert.match(options,/options.append\(\(10 \+ level, MusicLocalized.format\("Nivel %d", level\)\)\)/);
+  const move=part('private func moveUnit(_ direction: Int) {','private func moveDaisyPoint(');
+  assert.match(move,/if \(11\.\.\.16\).contains\(unit\) && !tracks.isEmpty[\s\S]*?moveDaisyPoint\(direction, kind: nil, level: unit - 10\)/);
+  const target=part('private func moveDaisyPoint(','private func moveBetweenMarks(');
+  assert.match(target,/level == nil \|\| point.level == level/);
+  assert.match(target,/if wasPlaying \{[\s\S]*?play\(\)/);
+  assert.match(target,/MusicLocalized.format\("Nivel %d", level\)/);
+  for(const lang of ['en','fr','de','it','pt']) assert.ok(readFileSync(new URL('../Sources/'+lang+'.lproj/Localizable.strings',import.meta.url),'utf8').includes('"Nivel %d" = '));
+});

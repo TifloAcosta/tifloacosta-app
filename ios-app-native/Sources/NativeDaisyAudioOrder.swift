@@ -19,11 +19,23 @@ private struct NativeDaisySMILSource {
     // IDs of the enclosing <seq>/<par>, and the <audio> itself. NCC/NCX
     // references can target any of these structural points.
     let ancestorIDs: [String]
+    // A SMIL <text> anchor refers to its enclosing par's audio, not to an ancestor of audio.
+    var textAnchorIDs: [String] = []
+
+    func matches(_ fragment: String) -> Bool {
+        (ancestorIDs + textAnchorIDs).contains { $0.caseInsensitiveCompare(fragment) == .orderedSame }
+    }
 }
 
 private final class NativeDaisySMILAudioDelegate: NSObject, XMLParserDelegate {
     private(set) var sources: [NativeDaisySMILSource] = []
     private var elementIDs: [String?] = []
+    private struct ParallelFrame {
+        let depth: Int
+        let firstSource: Int
+        var textIDs: [String] = []
+    }
+    private var parallels: [ParallelFrame] = []
 
     func parser(_ parser: XMLParser, didStartElement elementName: String,
                 namespaceURI: String?, qualifiedName qName: String?,
@@ -35,7 +47,14 @@ private final class NativeDaisySMILAudioDelegate: NSObject, XMLParserDelegate {
                     .lowercased() ?? "")
             })?.value
         }
-        elementIDs.append(value(["id"]))
+        let id = value(["id"])
+        elementIDs.append(id)
+        if tag == "par" {
+            parallels.append(.init(depth: elementIDs.count, firstSource: sources.count))
+        }
+        if tag == "text", let id, !parallels.isEmpty {
+            parallels[parallels.count - 1].textIDs.append(id)
+        }
         guard tag == "audio", let file = value(["src"]) else { return }
         sources.append(.init(file: file,
             begin: value(["clipbegin", "clip-begin"]),
@@ -45,11 +64,66 @@ private final class NativeDaisySMILAudioDelegate: NSObject, XMLParserDelegate {
 
     func parser(_ parser: XMLParser, didEndElement elementName: String,
                 namespaceURI: String?, qualifiedName qName: String?) {
+        if let frame = parallels.last, frame.depth == elementIDs.count {
+            parallels.removeLast()
+            if sources.indices.contains(frame.firstSource) {
+                sources[frame.firstSource].textAnchorIDs.append(contentsOf: frame.textIDs)
+            }
+        }
         if !elementIDs.isEmpty { elementIDs.removeLast() }
     }
 }
 
+struct NativeDaisyNCCEntry {
+    let titleHTML: String
+    let level: Int
+    let href: String
+    let kind: String
+}
 enum NativeDaisyAudioOrder {
+    static func isNCC(_ path: String) -> Bool {
+        ["ncc.html", "ncc.htm", "ncc.xhtml"].contains((path as NSString).lastPathComponent.lowercased())
+    }
+    static func nccText(_ data: Data) -> String? {
+        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
+            return String(data: data, encoding: .utf16)
+        }
+        return String(data: data, encoding: .utf8)
+            ?? String(data: data, encoding: .windowsCP1252)
+            ?? String(data: data, encoding: .isoLatin1)
+    }
+    static func nccEntries(_ text: String) -> [NativeDaisyNCCEntry] {
+        let pattern = #"(?is)<(h[1-6]|span)\b([^>]*)>(.*?)</\1\s*>"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let ns = text as NSString
+        return regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).compactMap { match in
+            let tag = ns.substring(with: match.range(at: 1)).lowercased()
+            let attributes = ns.substring(with: match.range(at: 2))
+            let html = ns.substring(with: match.range(at: 3))
+            guard let href = nccReferences(html).first else { return nil }
+            let level: Int
+            let kind: String
+            if tag.hasPrefix("h"), let depth = Int(tag.dropFirst()) {
+                level = depth
+                kind = "Encabezado"
+            } else {
+                let pattern = #"(?i)\bclass\s*=\s*["']([^"']*)["']"#
+                guard let classes = try? NSRegularExpression(pattern: pattern),
+                      let found = classes.firstMatch(in: attributes, range: NSRange(location: 0, length: (attributes as NSString).length))
+                else { return nil }
+                let tokens = (attributes as NSString).substring(with: found.range(at: 1)).lowercased()
+                    .split(whereSeparator: { $0.isWhitespace })
+                if tokens.contains(where: { ["page-front", "page-normal", "page-special"].contains(String($0)) }) {
+                    kind = "Página"
+                } else if tokens.contains(where: { ["noteref", "note", "footnote"].contains(String($0)) }) {
+                    kind = "Referencia"
+                } else { return nil }
+                level = 1
+            }
+            return NativeDaisyNCCEntry(titleHTML: html, level: level, href: href, kind: kind)
+        }
+    }
+
     /// Resolve an archive-relative SMIL/audio reference only to an existing
     /// member. A basename fallback is allowed only if unambiguous; otherwise
     /// audio from two folders with the same filename could silently be swapped.
@@ -105,9 +179,7 @@ enum NativeDaisyAudioOrder {
         let source: NativeDaisySMILSource?
         if let requested, !requested.isEmpty {
             source = items.first(where: {
-                $0.ancestorIDs.contains(where: {
-                    $0.caseInsensitiveCompare(requested) == .orderedSame
-                })
+                $0.matches(requested)
             })
         } else {
             source = items.first
@@ -134,13 +206,13 @@ enum NativeDaisyAudioOrder {
         if parser.parse() { return delegate.sources }
         // Malformed older SMIL: retain encountered audio tags in source order.
         guard let text = String(data: data, encoding: .utf8),
-              let tags = try? NSRegularExpression(pattern: #"(?is)<audio\\b[^>]*>"#)
+              let tags = try? NSRegularExpression(pattern: #"(?is)<audio\b[^>]*>"#)
         else { return [] }
         let ns = text as NSString
         let range = NSRange(location: 0, length: ns.length)
         func attribute(_ name: String, in tag: String) -> String? {
-            let pattern = #"(?i)\\b"# + NSRegularExpression.escapedPattern(for: name)
-                + #"\\s*=\\s*["']([^"']+)["']"#
+            let pattern = #"(?i)\b"# + NSRegularExpression.escapedPattern(for: name)
+                + #"\s*=\s*["']([^"']+)["']"#
             guard let regex = try? NSRegularExpression(pattern: pattern),
                   let match = regex.firstMatch(in: tag,
                     range: NSRange(location: 0, length: (tag as NSString).length))
@@ -190,9 +262,9 @@ enum NativeDaisyAudioOrder {
                   seenSMIL.insert(path.lowercased()).inserted else { return }
             orderedSMIL.append(path)
         }
-        for ncc in packagePaths.filter({ $0.lowercased().hasSuffix("ncc.html") }) {
-            guard let text = try? String(contentsOf: directory.appendingPathComponent(ncc),
-                                         encoding: .utf8) else { continue }
+        for ncc in packagePaths.filter({ isNCC($0) }) {
+            guard let data = try? Data(contentsOf: directory.appendingPathComponent(ncc)),
+                  let text = nccText(data) else { continue }
             for reference in nccReferences(text) { addSMIL(reference, relativeTo: ncc) }
         }
         for ncx in packagePaths.filter({ $0.lowercased().hasSuffix(".ncx") }) {
@@ -235,9 +307,9 @@ enum NativeDaisyAudioOrder {
         }
 
         var ncc: [NavigationAnchor] = []
-        for file in packagePaths.filter({ $0.lowercased().hasSuffix("ncc.html") }) {
-            guard let text = try? String(contentsOf: directory.appendingPathComponent(file),
-                                         encoding: .utf8) else { continue }
+        for file in packagePaths.filter({ isNCC($0) }) {
+            guard let data = try? Data(contentsOf: directory.appendingPathComponent(file)),
+                  let text = nccText(data) else { continue }
             for href in nccReferences(text) {
                 if let anchor = resolve(href, base: file) { ncc.append(anchor) }
             }
@@ -276,9 +348,7 @@ enum NativeDaisyAudioOrder {
             guard let items = sources[anchor.smil], !items.isEmpty else { return nil }
             guard let fragment = anchor.fragment, !fragment.isEmpty else { return 0 }
             return items.firstIndex { item in
-                item.ancestorIDs.contains {
-                    $0.caseInsensitiveCompare(fragment) == .orderedSame
-                }
+                item.matches(fragment)
             }
         }
         var boundaries: [String: Set<Int>] = [:]

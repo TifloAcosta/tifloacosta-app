@@ -90,3 +90,23 @@ test('the MP3 ZIP option and its caution are available in all five translations'
     }
   }
 });
+
+test('audio export inherits actual reader engine and voice and loads one off-main voice snapshot',()=>{
+  const open=reader.split('private func openAudioExport()')[1].split('private func loadAudioExportVoices()')[0];
+  assert.match(open,/audioExportSystemVoice = effectiveVoiceID/);
+  assert.match(open,/audioExportGeminiVoice = effectiveGeminiVoice/);
+  assert.match(open,/audioExportPhononVoice = effectivePhononVoice/);
+  assert.match(open,/effectiveReadingEngine == 1/);
+  const load=reader.split('private func loadAudioExportVoices()')[1].split('private var audioExportVoiceIsAvailable')[0];
+  assert.match(load,/Task\.detached\(priority: \.userInitiated\)/);
+  assert.equal((load.match(/AVSpeechSynthesisVoice\.speechVoices\(\)/g)||[]).length,1);
+  assert.match(load,/guard !Task\.isCancelled, showAudioExport/);
+  const sheet=reader.split('private var audioExportSheet: some View')[1].split('private func exportText()')[0];
+  assert.doesNotMatch(sheet,/AVSpeechSynthesisVoice\.speechVoices/);
+  assert.match(sheet,/audioExportSystemVoices\.map\(\\\.label\)/);
+  assert.match(sheet,/\.task\(id: audioExportEngine\)/);
+  assert.match(sheet,/Button\("Cerrar"\) \{ showAudioExport = false \}\s*\.disabled\(audioExportBusy\)/);
+  assert.match(sheet,/audioExportEngine == \.system && !audioExportVoiceIsAvailable/);
+  assert.match(reader,/voice = audioExportSystemVoice\b/);
+  assert.doesNotMatch(sheet,/"Voz del documento"/);
+});

@@ -15,7 +15,8 @@ test('Los selectores tienen estilo propio sin perder la interacción de VoiceOve
     'arrow.up.arrow.down.circle.fill', '.buttonStyle(.plain)',
     '.accessibilityElement(children: .ignore)',
     '.accessibilityValue', '.accessibilityAdjustableAction',
-    'case .increment: advance(1)', 'case .decrement: advance(-1)'
+    'case .increment: advance(1, wraps: wrapsAccessibilityAdjustments)',
+    'case .decrement: advance(-1, wraps: wrapsAccessibilityAdjustments)'
   ]) assert.ok(adjustable.includes(token), token);
   for (const token of ['static let selectorSurface', 'static let selectorBorder',
                        'contrastLight: 0xFFFFFF, contrastDark: 0x000000'])

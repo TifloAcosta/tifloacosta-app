@@ -35,7 +35,12 @@ test('Los selectores de lectura y exportación no tienen una etiqueta estática 
   const readerSettings = source('NativeReaderSettings.swift');
   const reader = source('NativeTifloLector.swift');
   const music = source('NativeMyMusic.swift');
-  assert.match(readerSettings, /Text\("Modo de lectura"\)\.accessibilityHidden\(true\)/);
+  const modeScreen = readerSettings.split('NavigationLink("Modo de lectura") {')[1]
+    .split('NavigationLink("Motores externos")')[0];
+  assert.match(modeScreen, /\.navigationTitle\(""\)/);
+  assert.match(modeScreen, /\.navigationBarTitleDisplayMode\(\.inline\)/);
+  assert.doesNotMatch(modeScreen, /Text\("Modo de lectura"\)|\.navigationTitle\("Modo de lectura"\)|ToolbarItem\(placement: \.principal\)/);
+  assert.match(modeScreen, /\.accessibilityIdentifier\("tiflo.reader.presentation.mode"\)/);
   assert.match(readerSettings, /NativeAdjustableChoice\(\s*title: "Modo de lectura"/);
   assert.doesNotMatch(readerSettings, /Section\("Desplazamiento"\)\s*\{\s*NativeAdjustableChoice/);
   for (const label of ['Formato de salida', 'Idioma del libro DAISY', 'Motor de voz']) {

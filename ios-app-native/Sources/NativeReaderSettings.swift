@@ -879,15 +879,11 @@ struct NativeReaderSettingsScreen: View {
                     }
                 }
                 .tifloScreenSurface()
-                .navigationTitle("Modo de lectura")
+                // The first adjustable row already identifies this screen.
+                // Keep native back navigation, without duplicating its label
+                // as either a navigation title or a custom toolbar element.
+                .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    // The adjustable control already announces this screen title.
-                    // Retain the visual title without a second VoiceOver stop.
-                    ToolbarItem(placement: .principal) {
-                        Text("Modo de lectura").accessibilityHidden(true)
-                    }
-                }
             }
             .accessibilityIdentifier("tiflo.reader.presentation.settings")
             NavigationLink("Motores externos") { NativeReaderExternalVoiceSettingsScreen() }

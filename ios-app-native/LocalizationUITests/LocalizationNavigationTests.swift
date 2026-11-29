@@ -523,9 +523,27 @@ final class LocalizationNavigationTests: XCTestCase {
         guard reveal(app, mode) else { XCTFail("Reading mode selector missing: \(language)"); return }
         XCTAssertEqual(selectors.count, 1)
         XCTAssertEqual(mode.label, expected[0])
-        // A visual title should not also be an independently accessible text.
-        let duplicate = app.staticTexts.matching(NSPredicate(format: "label == %@ AND identifier != %@", expected[0], "tiflo.reader.presentation.mode"))
-        XCTAssertEqual(duplicate.count, 0, "Duplicate reading mode text: \(language)")
+        // XCTest exposes visual descendants even when VoiceOver treats their
+        // parent as one element. Count independent, on-screen repetitions,
+        // rather than static text inside the identified adjustable row.
+        let sameLabel = NSPredicate(format: "label == %@", expected[0])
+        let texts = app.staticTexts.matching(sameLabel).allElementsBoundByIndex
+        let controlFrame = mode.frame
+        let visualChildren = mode.descendants(matching: .staticText)
+            .matching(sameLabel).allElementsBoundByIndex
+        let internalFrames = visualChildren.map(\.frame)
+        let duplicates = texts.filter { element in
+            guard element.exists, element.isHittable else { return false }
+            let frame = element.frame
+            // Exclude only the actual visual descendants of this one control.
+            return !(controlFrame.contains(frame) && internalFrames.contains(frame))
+        }
+        let navTitles = app.navigationBars.staticTexts.matching(sameLabel)
+            .allElementsBoundByIndex.filter { $0.exists && $0.isHittable }
+        print("READING_MODE_HIERARCHY \(language): \(texts.map { "\($0.identifier):\($0.frame):hittable=\($0.isHittable)" })")
+        print("READING_MODE_SELECTOR \(language): \(mode.debugDescription)")
+        XCTAssertTrue(navTitles.isEmpty, "Repeated navigation title: \(language)\n\(app.debugDescription)")
+        XCTAssertTrue(duplicates.isEmpty, "Independent duplicate reading mode text: \(language)\n\(app.debugDescription)")
         var observed: Set<String> = []
         let startingValue = mode.value as? String
         for _ in 0..<3 {

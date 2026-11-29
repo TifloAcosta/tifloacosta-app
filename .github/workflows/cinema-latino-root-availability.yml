@@ -64,7 +64,7 @@ jobs:
           const list=await makeListPage(key,{onRequest:()=>requests++});
           try{
             const data=await buildIndex({sourceID:'audesc-latino',root,resolveApprovedShortcut:makeApprovedShortcutResolver(key,{onRequest:()=>requests++}),onShortcutReport:report=>console.log(JSON.stringify({shortcutReport:report})),listPage:async(folder,path,token)=>{pages++;return pages===1?page:await list(folder,path,token);}});
-            const titanic=data.hits.filter(h=>[h.entry.name,...h.path.slice(1).map(p=>p.name)].some(n=>n.normalize('NFD').replace(/\\p{M}/gu,'').toLowerCase().includes('titanic'))).length;
+            const titanic=data.hits.filter(h=>[h.entry.name,...h.path.slice(1).map(p=>p.name)].some(n=>n.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().includes('titanic'))).length;
             console.log(JSON.stringify({source:'audesc-latino',records:data.hits.length,pages,requests,titanicMatches:titanic,publication:false}));
             if(!data.hits.length)process.exitCode=1;
           }catch(e){console.error(JSON.stringify({source:'audesc-latino',pages,requests,error:safe(e),publication:false}));process.exitCode=1;}

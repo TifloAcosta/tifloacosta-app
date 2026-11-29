@@ -1238,8 +1238,8 @@ struct NativeMyMusicScreen: View {
 
     private var musicVoiceOverSettings: some View {
         List {
-            Section("Información de VoiceOver") {
-                NativeAdjustableChoice(title: "Nivel",
+            Section {
+                NativeAdjustableChoice(title: "Información de VoiceOver",
                     choices: ["Normal", "Detallada"], selectedIndex: voiceOverInformation)
             }
         }

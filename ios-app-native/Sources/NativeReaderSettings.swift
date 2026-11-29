@@ -878,6 +878,14 @@ struct NativeReaderSettingsScreen: View {
                 }
                 .tifloScreenSurface()
                 .navigationTitle("Modo de lectura")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    // The adjustable control already announces this screen title.
+                    // Retain the visual title without a second VoiceOver stop.
+                    ToolbarItem(placement: .principal) {
+                        Text("Modo de lectura").accessibilityHidden(true)
+                    }
+                }
             }
             NavigationLink("Motores externos") { NativeReaderExternalVoiceSettingsScreen() }
                 .accessibilityHint("Prepara Gemini o Phonon antes de seleccionarlos para leer.")
@@ -894,7 +902,7 @@ struct NativeReaderSettingsScreen: View {
             NavigationLink("OCR y reconocimiento") { NativeReaderOCRSettingsScreen() }
             NavigationLink("Navegación y avances") {
                 List {
-                    Section("Desplazamiento") {
+                    Section {
                         NativeAdjustableChoice(
                             title: "Unidad de avance",
                             choices: ["Bloque", "Párrafo", "Frase", "Página", "Encabezado"],

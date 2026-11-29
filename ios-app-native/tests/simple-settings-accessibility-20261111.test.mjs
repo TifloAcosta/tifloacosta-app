@@ -29,3 +29,19 @@ test('Presentación y VoiceOver sin títulos repetidos antes de sus controles', 
   assert.doesNotMatch(settings, /title: "Detalle de VoiceOver"/);
   assert.doesNotMatch(settings, /Text\("Color y contraste"\)|Text\("Legibilidad"\)|Section\("Detalle de VoiceOver"\)/);
 });
+
+
+test('Los selectores de lectura y exportación no tienen una etiqueta estática duplicada', () => {
+  const readerSettings = source('NativeReaderSettings.swift');
+  const reader = source('NativeTifloLector.swift');
+  const music = source('NativeMyMusic.swift');
+  assert.match(readerSettings, /Text\("Modo de lectura"\)\.accessibilityHidden\(true\)/);
+  assert.match(readerSettings, /NativeAdjustableChoice\(\s*title: "Modo de lectura"/);
+  assert.doesNotMatch(readerSettings, /Section\("Desplazamiento"\)\s*\{\s*NativeAdjustableChoice/);
+  for (const label of ['Formato de salida', 'Idioma del libro DAISY', 'Motor de voz']) {
+    assert.ok(reader.includes('title: "' + label + '"'));
+    assert.ok(!reader.includes('Section("' + label + '") {\n' + ' '.repeat(label === 'Idioma del libro DAISY' ? 24 : 20) + 'NativeAdjustableChoice'));
+  }
+  assert.match(music, /NativeAdjustableChoice\(title: "Información de VoiceOver"/);
+  assert.doesNotMatch(music, /Section\("Información de VoiceOver"\)\s*\{\s*NativeAdjustableChoice/);
+});

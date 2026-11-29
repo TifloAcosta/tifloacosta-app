@@ -4291,9 +4291,9 @@ struct NativeReadingScreen: View {
                         Text("Selecciona el idioma del texto original, aunque utilices otro motor de voz.")
                     }
                 }
-                Section("Motor de voz") {
+                Section {
                     NativeAdjustableChoice(
-                        title: "Motor",
+                        title: "Motor de voz",
                         choices: availableExportEngines.map { $0.title },
                         selectedIndex: Binding(
                             get: { availableExportEngines.firstIndex(where: { $0.engine == audioExportEngine }) ?? 0 },

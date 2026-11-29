@@ -36,6 +36,7 @@ export function inspectContentParity({ feed, resources = [], videos = [] }) {
     for (const prop of ['title', 'category', 'url']) {
       if (mobile[prop] !== item[prop]) errors.push('Recurso no coincide en ' + prop + ': ' + id);
     }
+    if (JSON.stringify(mobile.folderPath || []) !== JSON.stringify(item.folderPath || [])) errors.push('Ruta de subcarpetas no coincide: ' + id);
     if (mobile.openUrl !== (item.openUrl || item.url)) errors.push('Enlace de apertura no coincide: ' + id);
     if (mobile.isNew !== Boolean(item.new)) errors.push('Novedad no coincide: ' + id);
     const date = item.newsDate || item.publishedAt || '';

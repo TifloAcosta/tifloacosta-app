@@ -17,6 +17,8 @@ export function stampNewResources(current, previous, timestamp) {
   let stamped = 0;
   const next = (Array.isArray(current) ? current : []).map(item => {
     if (!item || !item.id || known.has(String(item.id))) return item;
+    // Restored historical documents are not new publications.
+    if (item.restoredFromArchive === true && item.new !== true) return item;
     // An explicit existing date wins, preserving the author's original chronology.
     stamped += 1;
     return { ...item, new: true, newsDate: item.newsDate || timestamp };

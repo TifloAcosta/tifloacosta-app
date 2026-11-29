@@ -29,3 +29,12 @@ test('preserves an editorially assigned date for newly added records', () => {
 test('rejects invalid incorporation timestamps', () => {
   assert.throws(() => stampNewResources([], [], 'invalid'), /Fecha de incorporación inválida/);
 });
+
+ test('restored historical resources retain their original editorial status', () => {
+  const item = { id: 'restored', new: false, restoredFromArchive: true };
+  const fresh = { id: 'fresh', new: false };
+  const result = stampNewResources([item, fresh], [], '2026-11-29T20:00:00Z');
+  assert.deepEqual(result.items[0], item);
+  assert.equal(result.items[1].new, true);
+  assert.equal(result.stamped, 1);
+});

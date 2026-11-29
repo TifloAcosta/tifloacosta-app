@@ -70,7 +70,7 @@ struct NativeAudiocinematecaCatalogueClient {
 }
 
 struct NativeAudiocinematecaCatalogueIndex {
-    struct Part: Identifiable {
+    struct Part: Identifiable, Sendable {
         let id: String
         let season: String?
         let number: String
@@ -88,7 +88,7 @@ struct NativeAudiocinematecaCatalogueIndex {
         return url
     }
 
-    struct Entry: Identifiable {
+    struct Entry: Identifiable, Sendable {
         let id: String
         let title: String
         let category: String

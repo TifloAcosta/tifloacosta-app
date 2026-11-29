@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import OSLog
 
 /// Read-only access to publisher-authorized public Google Drive catalogues.
 /// Uses a separately restricted Google Drive API key. It never requests a
@@ -433,6 +434,8 @@ actor NativeCinemaDriveIndex {
     private var active = Set<String>()
     private var centralChecked: [String: Date] = [:]
     private var centralLoaded = Set<String>()
+    private enum CentralIndexFailure: String, Error { case configuration, http, decoding, metadata, entry }
+    private let centralLogger = Logger(subsystem: "com.tifloacosta.app", category: "MulticinesIndex")
 
     /// Opt-in only. No central endpoint is configured until the owner authorizes
     /// publishing the metadata. The on-device index works independently.
@@ -444,24 +447,30 @@ actor NativeCinemaDriveIndex {
               base.port == nil || base.port == 443,
               base.path == "/multicines-indice/" || base.path == "/multicines-indice",
               base.user == nil, base.password == nil, base.query == nil, base.fragment == nil,
-              ["audesc-es", "audesc-latino"].contains(sourceID) else { return nil }
+              ["audesc-es", "audesc-latino"].contains(sourceID) else { throw CentralIndexFailure.configuration }
         let url = base.appendingPathComponent(sourceID + ".json")
         var request = URLRequest(url: url)
-        request.timeoutInterval = 15
+        request.timeoutInterval = 30
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForResource = 60
+        let session = URLSession(configuration: configuration, delegate: NativeCinemaPublicDriveRedirects(), delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200,
               http.url == url, data.count <= 64 * 1024 * 1024 else {
-            throw NativeCinemaPublicDriveError.badResponse
+            throw CentralIndexFailure.http
         }
-        let value = try JSONDecoder().decode(CentralIndex.self, from: data)
+        let value: CentralIndex
+        do { value = try JSONDecoder().decode(CentralIndex.self, from: data) }
+        catch { throw CentralIndexFailure.decoding }
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         guard value.schema == 1, value.complete, value.sourceID == sourceID,
               value.rootID == rootID,
               let date = formatter.date(from: value.generatedAt) ?? ISO8601DateFormatter().date(from: value.generatedAt),
               date <= Date(), Date().timeIntervalSince(date) < 12 * 3600 else {
-            throw NativeCinemaPublicDriveError.badResponse
+            throw CentralIndexFailure.metadata
         }
         func valid(_ item: NativeCinemaPublicDriveEntry) -> Bool {
             !item.name.isEmpty && item.name.count < 500 && item.resourceKey == nil &&
@@ -475,7 +484,7 @@ actor NativeCinemaDriveIndex {
                   hit.path.first?.id == rootID, !hit.path.isEmpty,
                   hit.path.allSatisfy({ $0.isFolder && valid($0) }),
                   Set(hit.path.map(\.id)).count == hit.path.count,
-                  hits[hit.entry.id] == nil else { throw NativeCinemaPublicDriveError.badResponse }
+                  hits[hit.entry.id] == nil else { throw CentralIndexFailure.entry }
             hits[hit.entry.id] = hit
         }
         return Snapshot(rootID: rootID, started: date, completed: date,
@@ -535,21 +544,25 @@ actor NativeCinemaDriveIndex {
         try Task.checkCancellation()
         active.insert(sourceID)
         defer { active.remove(sourceID) }
+        let centralConfigured = !(Bundle.main.object(forInfoDictionaryKey: "TifloCinemaCentralIndexBaseURL") as? String ?? "").isEmpty
         if refresh || Date().timeIntervalSince(centralChecked[sourceID] ?? .distantPast) >= 900 {
             centralChecked[sourceID] = Date()
             centralLoaded.remove(sourceID)
             do {
                 if let central = try await fetchCentral(sourceID, rootID: root.id) {
                     try Task.checkCancellation()
-                    // Prefer a complete newer snapshot; keep local fallback if the service fails.
-                    if (snapshots[sourceID]?.completed ?? .distantPast) <= (central.completed ?? .distantPast) {
-                        snapshots[sourceID] = central
-                        centralLoaded.insert(sourceID)
-                        storeComplete(central, sourceID: sourceID)
-                    }
+                    // The validated publisher index is authoritative over a local crawl.
+                    snapshots[sourceID] = central
+                    centralLoaded.insert(sourceID)
+                    storeComplete(central, sourceID: sourceID)
                 }
             } catch {
                 if Task.isCancelled { throw CancellationError() }
+                // Do not suppress a new attempt for 15 minutes after a failure.
+                centralChecked.removeValue(forKey: sourceID)
+                let reason = (error as? CentralIndexFailure)?.rawValue ??
+                    (error as? URLError).map { "network-" + String($0.errorCode) } ?? "other"
+                centralLogger.error("Index \(sourceID, privacy: .public): \(reason, privacy: .public)")
                 // A failed central endpoint is never interpreted as an empty catalogue.
             }
         }
@@ -589,28 +602,39 @@ actor NativeCinemaDriveIndex {
         if state.completed != nil {
             snapshots[sourceID] = state
             var found = result(state, incomplete: state.failed)
-            if centralFresh, let completed = state.completed,
+            if centralConfigured && !centralFresh {
+                found.stale = true
+            } else if centralFresh, let completed = state.completed,
                Date().timeIntervalSince(completed) >= 7 * 3600 {
                 found.stale = true
             }
             return found
         }
-        if let lastComplete, !refresh {
-            var cached = result(lastComplete, incomplete: true)
-            cached.stale = true
-            await progress(cached, 0)
+        // Ordinary title searches never crawl thousands of Drive pages.
+        // Keep the last complete snapshot when the central index is unavailable.
+        if centralConfigured || !refresh {
+            if let lastComplete {
+                var cached = result(lastComplete, incomplete: true)
+                cached.stale = true
+                return cached
+            }
+            throw NativeCinemaPublicDriveError.unavailable
         }
-        defer {
+         defer {
             // Keep the checkpoint even on cancellation; resume on next query.
             snapshots[sourceID] = state
         }
         let service = try NativeCinemaPublicDrive()
-        // No overall time, page or hit cutoff. Individual network requests
-        // retain their timeout; user cancellation and repeated cursors stop safely.
+        // Explicit legacy refresh only: bounded work, partial status and checkpoint.
+        let passStart = ContinuousClock.now
+        let initialPageCount = state.pages.count
         var lastPartialUpdate = ContinuousClock.now
         var sentPartialUpdate = false
         while state.offset < state.queue.count {
             try Task.checkCancellation()
+            if state.pages.count - initialPageCount >= 12 || passStart.duration(to: .now) >= .seconds(10) {
+                return result(state, incomplete: true)
+            }
             let pending = state.queue[state.offset]
             guard let folder = pending.path.last else { state.offset += 1; continue }
             let cursor = Cursor(folderID: folder.id, token: pending.token)

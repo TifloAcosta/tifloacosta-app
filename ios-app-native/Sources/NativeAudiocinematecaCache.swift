@@ -27,6 +27,11 @@ enum NativeCinemaDecompression {
 /// No credentials, media or catalogue are sent to a TifloAcosta server.
 actor NativeAudiocinematecaCache {
     static let shared = NativeAudiocinematecaCache()
+    struct SearchCatalogue: Sendable {
+        let entries: [NativeAudiocinematecaCatalogueIndex.Entry]
+        let stale: Bool
+    }
+    private var searchSnapshot: (stamp: String, date: Date, entries: [NativeAudiocinematecaCatalogueIndex.Entry])?
     private struct Snapshot: Codable {
         let accountID: String
         let version: String
@@ -58,7 +63,59 @@ actor NativeAudiocinematecaCache {
         return try NativeAudiocinematecaCatalogueIndex.parse(NativeCinemaDecompression.decode(snapshot.compressed, gzip: snapshot.compressed.starts(with: [31,139])))
     }
 
+    private func accountStamp(_ account: NativeAudiocinematecaCredentials.Account) -> String {
+        digest(Data((account.username + "\u{0}" + account.password).utf8))
+    }
+    private func remember(_ entries: [NativeAudiocinematecaCatalogueIndex.Entry],
+                          account: NativeAudiocinematecaCredentials.Account) {
+        searchSnapshot = (accountStamp(account), Date(), entries)
+    }
+    func searchEntries(account: NativeAudiocinematecaCredentials.Account) async throws -> SearchCatalogue {
+        guard let current = NativeAudiocinematecaCredentials.load(),
+              current.username == account.username, current.password == account.password else {
+            searchSnapshot = nil
+            throw NativeAudiocinematecaCatalogueError.invalidAccount
+        }
+        if let snapshot = searchSnapshot, snapshot.stamp == accountStamp(account),
+           Date().timeIntervalSince(snapshot.date) >= 0,
+           Date().timeIntervalSince(snapshot.date) < 300 {
+            return SearchCatalogue(entries: snapshot.entries, stale: false)
+        }
+        do {
+            let entries = try await refresh(account: account)
+            return SearchCatalogue(entries: entries, stale: false)
+        } catch NativeAudiocinematecaCatalogueError.denied {
+            searchSnapshot = nil
+            throw NativeAudiocinematecaCatalogueError.denied
+        } catch NativeAudiocinematecaCatalogueError.invalidAccount {
+            searchSnapshot = nil
+            throw NativeAudiocinematecaCatalogueError.invalidAccount
+        } catch {
+            try Task.checkCancellation()
+            // A temporary update error must not discard a previously authenticated
+            // complete catalogue. A rejected or changed account never uses this path.
+            if let entries = try? cachedEntries(account: account), !entries.isEmpty {
+                return SearchCatalogue(entries: entries, stale: true)
+            }
+            throw error
+        }
+    }
+
     func refresh(account: NativeAudiocinematecaCredentials.Account) async throws -> [NativeAudiocinematecaCatalogueIndex.Entry] {
+        searchSnapshot = nil
+        do {
+            return try await refreshAuthenticated(account: account)
+        } catch NativeAudiocinematecaCatalogueError.denied {
+            if let current = NativeAudiocinematecaCredentials.load(),
+               current.username == account.username, current.password == account.password {
+                searchSnapshot = nil
+                try? Self.clear()
+            }
+            throw NativeAudiocinematecaCatalogueError.denied
+        }
+    }
+
+    private func refreshAuthenticated(account: NativeAudiocinematecaCredentials.Account) async throws -> [NativeAudiocinematecaCatalogueIndex.Entry] {
         let accountID = digest(Data(account.username.utf8))
         let rawVersion = try await NativeAudiocinematecaCatalogueClient.fetch(.version, account: account)
         let versionData = try NativeCinemaDecompression.decode(rawVersion, gzip: true, version: true)
@@ -76,6 +133,7 @@ actor NativeAudiocinematecaCache {
            cache.accountID == accountID, cache.version == version,
            let decoded = try? NativeCinemaDecompression.decode(cache.compressed, gzip: cache.compressed.starts(with: [31,139])),
            let entries = try? NativeAudiocinematecaCatalogueIndex.parse(decoded), !entries.isEmpty {
+            remember(entries, account: account)
             return entries
         }
         let compressed: Data
@@ -95,7 +153,9 @@ actor NativeAudiocinematecaCache {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         let data = try encoder.encode(Snapshot(accountID: accountID, version: version, compressed: compressed))
-        try data.write(to: url, options: [.atomic, .completeFileProtection])
+        // Cache storage is an optimization, not a condition for valid authenticated results.
+        try? data.write(to: url, options: [.atomic, .completeFileProtection])
+        remember(entries, account: account)
         return entries
     }
 }

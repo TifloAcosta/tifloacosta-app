@@ -7,12 +7,15 @@ const root = source.slice(source.indexOf('struct NativeAccessibleCinemaScreen: V
 const platforms = source.slice(source.indexOf('private struct NativeCinemaPlatformsScreen'), source.indexOf('private struct NativeCinemaProviderScreen'));
 
 test('cinema home has single compact entries, not an expanded provider directory or import controls', () => {
-  for (const label of ['Buscar obras','Plataformas','Mi colección personal','Historial de Multicines','Dónde ver una película','Continuar viendo o escuchando'])
+  for (const label of ['Buscar obras','Plataformas','Mi colección personal','Historial de Multicines','Dónde ver una película'])
     assert.ok(root.includes('NavigationLink("' + label + '")'), label);
   for (const token of ['source.detail','AccessibleCinemaDirectory.sources','TextField(','NativeCloudGooglePickerScreen','NativeAdjustableChoice','Importar audio o vídeo'])
     assert.ok(!root.includes(token), token);
   assert.ok(root.includes('personalPlayer.currentID != nil'));
-  assert.ok(root.includes('entries.contains(where: { !$0.finished })'));
+  assert.ok(!root.includes('NavigationLink("Continuar viendo o escuchando")'));
+  const history=read('NativeCinemaHistory.swift');
+  assert.ok(history.includes('Section("Continuar viendo o escuchando")'));
+  assert.ok(history.includes('Section("Obras finalizadas")'));
 });
 
 test('provider folders are grouped by six languages and Audesc has two separate collections', () => {

@@ -9,6 +9,7 @@ test('seek completion is scoped to player and token, with event based ending',()
 test('history records opaque IDs and resolves against current provider catalogue',()=>{
  const s=read('NativeCinemaHistory.swift');
  for(const token of ['SHA256.hash','completeFileProtectionUntilFirstUserAuthentication','NativeTapeTerritoryCatalogue.fetchFilms','NativeMoviesForTheBlindWork.fetchWorks','searchPublished','NativeAudiocinematecaCache.shared.refresh']) assert.ok(s.includes(token),token);
- assert.ok(read('NativeAccessibleCinema.swift').includes('Continuar viendo o escuchando'));
+ assert.ok(s.includes('Section("Continuar viendo o escuchando")'));
+ assert.ok(!read('NativeAccessibleCinema.swift').includes('NavigationLink("Continuar viendo o escuchando")'));
  assert.ok(read('NativeAudiocinematecaAccount.swift').includes('removeSource("audiocinemateca")'));
 });

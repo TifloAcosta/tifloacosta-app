@@ -14,7 +14,8 @@ test('unified result rows start playback with a single activation and expose acc
 });
 test('resume retains all unfinished works and saves actual position on lifecycle changes',()=>{
   assert.doesNotMatch(screen,/entries.filter \{ !\$0.finished \}.prefix\(12\)/);
-  assert.match(screen,/NativeCinemaResumeScreen\(recent: recent, autoResume: true\)/);
+  assert.match(history,/historyRow\(recent, autoResume: true\)/);
+  assert.match(history,/NativeCinemaResumeScreen\(recent: recent, autoResume: autoResume\)/);
   assert.match(history,/if !\$0.finished \{ return true \}/);
   assert.match(history,/NativeCinemaRules.preferredPartIndex/);
   assert.match(history,/if autoResume \{ await play\(selection, fromBeginning: false\) \}/);

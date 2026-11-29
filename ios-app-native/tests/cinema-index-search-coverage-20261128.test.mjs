@@ -13,9 +13,11 @@ test('Audesc uses the same correctly named provider with two independent languag
     assert.match(main, /NavigationLink\("Universo Audesc"\)/);
 });
 
-test('Drive indexes the entire reachable tree, retains checkpoints, handles retries and reports incomplete coverage', () => {
+test('Legacy explicit Drive refresh retains checkpoints, handles retries and reports incomplete coverage without unbounded title searches', () => {
     assert.doesNotMatch(drive, /pages < 40|timeIntervalSince\(started\) < 20|result.hits.count < 100/);
     assert.match(drive, /while state.offset < state.queue.count/);
+    assert.match(drive, /if centralConfigured \|\| !refresh/);
+    assert.match(drive, /state.pages.count - initialPageCount >= 12/);
     assert.match(drive, /state.seenFolders.insert\(entry.id\).inserted/);
     assert.match(drive, /state.pages.contains\(Cursor\(folderID: folder.id, token: next\)\)/);
     assert.match(drive, /snapshots\[sourceID\] = state/);

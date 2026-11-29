@@ -247,25 +247,39 @@ struct NativeCinemaHistoryScreen: View {
     @ObservedObject private var store = NativeCinemaRecentStore.shared
     @State private var confirm = false
     @State private var pendingRemoval: NativeCinemaRecent?
+    private func historyRow(_ recent: NativeCinemaRecent, autoResume: Bool) -> some View {
+        NavigationLink {
+            NativeCinemaResumeScreen(recent: recent, autoResume: autoResume)
+        } label: {
+            VStack(alignment: .leading) {
+                Text(recent.title)
+                Text(MusicLocalized.message(recent.providerName))
+                if recent.finished { Text("Finalizado") }
+                else { Text(MusicLocalized.format("Posición: %@. Duración: %@.", NativeCinemaTransportControls.clock(recent.seconds),
+                    recent.duration > 0 ? NativeCinemaTransportControls.clock(recent.duration) : MusicLocalized.message("Desconocida"))) }
+            }.accessibilityElement(children: .combine)
+        }
+        .swipeActions(allowsFullSwipe: false) { Button("Eliminar", role: .destructive) { pendingRemoval = recent; confirm = true } }
+        .accessibilityAction(named: Text("Eliminar del historial")) { pendingRemoval = recent; confirm = true }
+    }
     var body: some View {
         List {
             if let warning = store.storageWarning {
                 Text(warning).accessibilityAddTraits(.updatesFrequently)
             }
-            ForEach(store.entries) { recent in
-                NavigationLink {
-                    NativeCinemaResumeScreen(recent: recent)
-                } label: {
-                    VStack(alignment: .leading) {
-                        Text(recent.title)
-                        Text(MusicLocalized.message(recent.providerName))
-                        if recent.finished { Text("Finalizado") }
-                        else { Text(MusicLocalized.format("Posición: %@. Duración: %@.", NativeCinemaTransportControls.clock(recent.seconds),
-                            recent.duration > 0 ? NativeCinemaTransportControls.clock(recent.duration) : MusicLocalized.message("Desconocida"))) }
-                    }.accessibilityElement(children: .combine)
+            if store.entries.contains(where: { !$0.finished }) {
+                Section("Continuar viendo o escuchando") {
+                    ForEach(store.entries.filter { !$0.finished }) { recent in
+                        historyRow(recent, autoResume: true)
+                    }
                 }
-                .swipeActions(allowsFullSwipe: false) { Button("Eliminar", role: .destructive) { pendingRemoval = recent; confirm = true } }
-                .accessibilityAction(named: Text("Eliminar del historial")) { pendingRemoval = recent; confirm = true }
+            }
+            if store.entries.contains(where: { $0.finished }) {
+                Section("Obras finalizadas") {
+                    ForEach(store.entries.filter { $0.finished }) { recent in
+                        historyRow(recent, autoResume: false)
+                    }
+                }
             }
             if store.entries.isEmpty { Text("No hay obras en el historial.") }
             if !store.entries.isEmpty { Button("Borrar historial", role: .destructive) { pendingRemoval = nil; confirm = true } }

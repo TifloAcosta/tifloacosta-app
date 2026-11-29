@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const read = n => readFileSync(new URL('../Sources/'+n, import.meta.url),'utf8');
 test('explicit cancellable federated search uses provider parsers and selected filters',()=>{
  const main=read('NativeAccessibleCinema.swift');
- for(const token of ['.task(id: submittedSearch)','NativeTapeTerritoryCatalogue.fetchFilms()','NativeMoviesForTheBlindWork.fetchWorks()','sourceID: sourceID, query: term, kind: selectedKind, refresh: refresh','if spanishFilter &&','submittedSearch == request','NativeAudiocinematecaCache.shared.refresh']) assert.ok(main.includes(token),token);
+ for(const token of ['.task(id: submittedSearch)','NativeTapeTerritoryCatalogue.fetchFilms()','NativeMoviesForTheBlindWork.fetchWorks()','sourceID: sourceID, query: term, kind: selectedKind, refresh: refresh','if spanishFilter &&','submittedSearch == request','NativeAudiocinematecaCache.shared.searchEntries']) assert.ok(main.includes(token),token);
 });
 test('public Drive search stays within configured roots, paginates and reports partial coverage',()=>{
  const source=read('NativeCinemaPublicDrive.swift');

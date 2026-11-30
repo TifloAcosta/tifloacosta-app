@@ -2131,7 +2131,7 @@ struct NativeReaderLibraryScreen: View {
         } else {
             let offset = max(0, min(latest.body.count,
                 latest.lastTextOffset ?? Int(Double(latest.body.count) * Double(latest.lastPercent ?? 0) / 100)))
-            speech.play(String(latest.body.dropFirst(offset)), speed: speed, pitch: pitch,
+            speech.play(String(NativeReaderHeadingDisplay.mask(in: latest.body).dropFirst(offset)), speed: speed, pitch: pitch,
                 language: AVSpeechSynthesisVoice(identifier: chosenVoiceID)?.language ?? "es-ES",
                 voiceIdentifier: chosenVoiceID,
                 baseUTF16: String(latest.body.prefix(offset)).utf16.count,
@@ -4614,10 +4614,14 @@ struct NativeReadingScreen: View {
     private var readerFooterControls: some View {
         VStack(alignment: .leading, spacing: 6) {
             Button("Marcas guardadas") { showSavedMarks = true }
-            Button("Audio") { showAudioSettings = true }
-                .accessibilityHint("Abre velocidad, voz y pausas por puntuación.")
-            Button("Visual") { showVisualSettings = true }
-                .accessibilityHint("Abre tamaño de letra y presentación visual.")
+            if tracks.isEmpty {
+                Button("Audio") { showAudioSettings = true }
+                    .accessibilityHint("Abre velocidad, voz y pausas por puntuación.")
+            }
+            if tracks.isEmpty || !latest.body.isEmpty {
+                Button("Visual") { showVisualSettings = true }
+                    .accessibilityHint("Abre tamaño de letra y presentación visual.")
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)

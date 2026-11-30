@@ -44,9 +44,27 @@ struct TifloAcostaNativeApp: App {
         UNUserNotificationCenter.current().delegate = NativeLocalNotificationDelegate.shared
     }
 
+    private var readerAuditEnabled: Bool {
+        #if TIFLO_READER_AUDIT
+        ProcessInfo.processInfo.arguments.contains("-tiflo-reader-diagnostics")
+        #else
+        false
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
-            if recoveryFailed || backups.requiresRecovery {
+            if readerAuditEnabled {
+                #if TIFLO_READER_AUDIT
+                NativeReaderAuditFixture()
+                    .environmentObject(library)
+                    .environmentObject(readingActivity)
+                    .environment(\.locale, Locale(identifier: "es"))
+                    .tifloVisualPreferences()
+                #else
+                EmptyView()
+                #endif
+            } else if recoveryFailed || backups.requiresRecovery {
                 VStack(spacing: 16) {
                     Text("No se pudo completar la recuperación de la copia de seguridad.")
                         .font(.headline)

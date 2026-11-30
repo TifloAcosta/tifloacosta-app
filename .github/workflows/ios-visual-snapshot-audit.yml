@@ -27,6 +27,7 @@ jobs:
           set -euo pipefail
           brew install xcodegen
           cp ios-app-native/VisualAudit/VisualAuditTests.swift ios-app-native/LocalizationUITests/
+          cp ios-app-native/VisualAudit/NativeReaderAuditFixture.swift ios-app-native/Sources/
           (cd ios-app-native && xcodegen generate --spec localization-audit-project.yml)
       - name: Iniciar simulador
         run: |
@@ -41,7 +42,7 @@ jobs:
             -scheme TifloAcostaLocalizationAudit -configuration Debug \
             -destination "platform=iOS Simulator,id=$AUDIT_DEVICE" \
             -derivedDataPath "$RUNNER_TEMP/visual-audit" \
-            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO build-for-testing
+            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) TIFLO_READER_AUDIT' build-for-testing
       - name: Capturar en claro, oscuro y texto ampliado
         run: |
           set -euo pipefail

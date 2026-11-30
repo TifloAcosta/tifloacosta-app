@@ -14,6 +14,6 @@ test('terminar una frase consolida el cursor absoluto antes de pasar a la siguie
 
 test('reanudar emplea la posición de carácter confirmada y no el inicio del párrafo', () => {
   const resume = source.slice(source.indexOf('    func resume() {'), source.indexOf('    func refresh() {'));
-  assert.match(resume, /NativeReaderHeadingDisplay\.mask\(in: spokenText\)\.dropFirst\(resumeCharacters\)/);
+  assert.match(resume, /spokenText\.dropFirst\(resumeCharacters\)/);
   assert.match(resume, /baseCharacters\s*\+\s*resumeCharacters/);
 });

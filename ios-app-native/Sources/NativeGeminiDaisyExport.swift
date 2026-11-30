@@ -28,24 +28,25 @@ enum NativeGeminiDaisyExport {
 
     /// Only explicit heading lines qualify. Preserve every original character.
     /// Split headings into separate spoken units so NCX points to an exact SMIL par.
-    static func units(_ text: String, engine: NativeGeminiAudioExport.Engine = .gemini) throws -> [TextUnit] {
+    static func units(_ text: String, engine: NativeGeminiAudioExport.Engine = .gemini, sourceFormat: String? = nil) throws -> [TextUnit] {
         _ = try NativeGeminiAudioExport.chunks(text, engine: engine) // Empty check; quota applies only to Gemini
-        let pattern = #"^(?:#{1,6}[ \t]+|(?i:capítulo|capitulo|sección|seccion)[ \t]+[0-9IVXLCDM]+(?:[.: -]|$))"#
+        let pattern = #"^(?i:capítulo|capitulo|sección|seccion)[ \t]+[0-9IVXLCDM]+(?:[.: -]|$)"#
         var result: [TextUnit] = []
         let lines = text.components(separatedBy: "\n")
+        let spokenLines = NativeReaderHeadingDisplay.mask(in: text, format: sourceFormat).components(separatedBy: "\n")
         for (index, line) in lines.enumerated() {
             let suffix = index == lines.count - 1 ? "" : "\n"
-            let unit = line + suffix
+            let spokenLine = spokenLines[index]
+            let unit = spokenLine + suffix
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             let markerCount = trimmed.prefix(while: { $0 == "#" }).count
             let sourceLevel = (1...6).contains(markerCount) ? markerCount : 1
-            let recognized = trimmed
+            let recognized = spokenLine != line || trimmed
                 .range(of: pattern, options: .regularExpression) != nil
             if recognized && !line.trimmingCharacters(in: .whitespaces).isEmpty &&
                 unit.count <= NativeGeminiAudioExport.chunkSize {
                 result.append(TextUnit(text: unit,
-                           heading: NativeReaderHeadingDisplay.mask(in: line.trimmingCharacters(in: .whitespaces))
-                               .trimmingCharacters(in: .whitespaces), level: sourceLevel))
+                           heading: spokenLine.trimmingCharacters(in: .whitespaces), level: sourceLevel))
             } else if !unit.isEmpty {
                 // Group ordinary lines into <=1,200-character text units.
                 if !result.isEmpty && result[result.count - 1].heading == nil &&
@@ -186,12 +187,12 @@ enum NativeGeminiDaisyExport {
                          speed: Double = 1.0, pitch: Float = 1.0,
                          language: String = "es",
                          audioOnly202: Bool = false,
-                         mp3AudiobookZip: Bool = false,
+                         mp3AudiobookZip: Bool = false, sourceFormat: String? = nil,
                          progress: @escaping @MainActor (Int, Int) -> Void) async throws -> URL {
         guard !(audioOnly202 && mp3AudiobookZip) else {
             throw NativeGeminiAudioExport.ExportError.unsupportedFormat
         }
-        let segments = try units(text, engine: engine)
+        let segments = try units(text, engine: engine, sourceFormat: sourceFormat)
         let uuid = UUID().uuidString
         let working = FileManager.default.temporaryDirectory
             .appendingPathComponent("TifloDaisy-" + uuid, isDirectory: true)
@@ -213,7 +214,7 @@ enum NativeGeminiDaisyExport {
             let id = "t\(number)"
             let par = "par\(number)"
             let file = "audio\(String(format: "%04d", number)).mp3"
-            let preparedText = segment.heading ?? NativeReaderHeadingDisplay.mask(in: segment.text)
+            let preparedText = segment.heading ?? segment.text
             let spoken = preparedText.trimmingCharacters(in: .whitespacesAndNewlines)
             // Every text unit must have its own corresponding spoken clip.
             if spoken.isEmpty {

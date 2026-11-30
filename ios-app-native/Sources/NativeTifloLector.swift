@@ -1189,7 +1189,7 @@ final class NativeReadingSpeech: ObservableObject {
     // En la voz sustituimos solo esos marcadores por espacios del mismo tamaño:
     // así ningún cursor, marca o posición de lectura cambia.
     private static func textForSpeech(_ source: String) -> String {
-        var result = NativeReaderHeadingDisplay.mask(in: source)
+        var result = source
         // Keep original punctuation in EPUB/DAISY/braille. Some voices read
         // the opening mark aloud; for synthesized speech the closing ! still
         // signals the exclamation. Replace one character with one space so
@@ -1770,7 +1770,7 @@ final class NativeReadingSpeech: ObservableObject {
            let settings = liveSystemSettings {
             let resumeUTF16 = max(0, min(previousUTF16, spokenOffsets.utf16Length))
             let resumeCharacters = max(0, min(previousCharacterCount, spokenOffsets.length))
-            let remainder = String(NativeReaderHeadingDisplay.mask(in: spokenText).dropFirst(resumeCharacters))
+            let remainder = String(spokenText.dropFirst(resumeCharacters))
             let total = totalUTF16
             let base = baseUTF16 + resumeUTF16
             let characterBase = baseCharacters + resumeCharacters
@@ -2131,7 +2131,7 @@ struct NativeReaderLibraryScreen: View {
         } else {
             let offset = max(0, min(latest.body.count,
                 latest.lastTextOffset ?? Int(Double(latest.body.count) * Double(latest.lastPercent ?? 0) / 100)))
-            speech.play(String(NativeReaderHeadingDisplay.mask(in: latest.body).dropFirst(offset)), speed: speed, pitch: pitch,
+            speech.play(String(NativeReaderHeadingDisplay.mask(in: latest.body, format: latest.fileExtension).dropFirst(offset)), speed: speed, pitch: pitch,
                 language: AVSpeechSynthesisVoice(identifier: chosenVoiceID)?.language ?? "es-ES",
                 voiceIdentifier: chosenVoiceID,
                 baseUTF16: String(latest.body.prefix(offset)).utf16.count,
@@ -2776,20 +2776,41 @@ struct NativeReaderLibraryScreen: View {
 /// spaces in reading surfaces so VoiceOver never speaks "#" and all original
 /// character offsets (bookmarks, links, text selection) remain unchanged.
 enum NativeReaderHeadingDisplay {
-    static func mask(in source: String) -> String {
-        guard let regex = try? NSRegularExpression(
-            pattern: #"(?m)^[ \t]{0,3}#{1,6}(?=[ \t])"#) else { return source }
-        var result = source
-        let range = NSRange(source.startIndex..<source.endIndex, in: source)
-        for match in regex.matches(in: source, range: range).reversed() {
-            guard let part = Range(match.range, in: result) else { continue }
-            result.replaceSubrange(part, with: String(repeating: " ", count: match.range.length))
-        }
-        return result
+    private static let structuredFormats: Set<String> = [
+        "md", "markdown", "html", "htm", "epub", "docx", "odt", "pptx", "ppsx", "pptm", "fb2", "daisy"
+    ]
+
+    static func mask(in source: String, format: String?) -> String {
+        guard let format = format?.lowercased(), structuredFormats.contains(format) else { return source }
+        var fence: (marker: Character, count: Int)?
+        return source.components(separatedBy: "\n").map { line -> String in
+            let indent = line.prefix { $0 == " " }.count
+            guard indent <= 3 else { return line }
+            let content = line.dropFirst(indent)
+            if let first = content.first, first == "`" || first == "~" {
+                let count = content.prefix { $0 == first }.count
+                let tail = content.dropFirst(count)
+                if count >= 3 {
+                    if let open = fence {
+                        if open.marker == first && count >= open.count && tail.allSatisfy(\.isWhitespace) {
+                            fence = nil
+                        }
+                    } else if first != "`" || !tail.contains("`") {
+                        fence = (first, count)
+                    }
+                    return line
+                }
+            }
+            guard fence == nil else { return line }
+            let count = content.prefix { $0 == "#" }.count
+            guard (1...6).contains(count),
+                  let next = content.dropFirst(count).first, next == " " || next == "\t" else { return line }
+            return String(repeating: " ", count: indent + count) + String(content.dropFirst(count))
+        }.joined(separator: "\n")
     }
 
     static func title(_ source: String, limit: Int = 160) -> String {
-        let normalized = mask(in: source)
+        let normalized = source
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return String(normalized.prefix(limit))
@@ -2804,6 +2825,7 @@ struct NativeReaderNavigationPoint: Identifiable, Sendable {
 
 struct NativeReaderTextLayout: Sendable {
     private let fullText: String
+    let speechText: String
     let fragments: [String]
     let fragmentStarts: [Int]
     let paragraphStarts: [Int]
@@ -2817,15 +2839,16 @@ struct NativeReaderTextLayout: Sendable {
     let hasRealPages: Bool
     let totalCharacters: Int
 
-    init(_ body: String) {
+    init(_ body: String, format: String? = nil) {
         fullText = body
+        speechText = NativeReaderHeadingDisplay.mask(in: body, format: format)
         totalCharacters = body.count
         var sections: [String] = []
         var offsets: [Int] = []
         var paragraphs: [Int] = [0]
         var characterOffset = 0
 
-        for paragraph in body.components(separatedBy: "\n\n") {
+        for paragraph in speechText.components(separatedBy: "\n\n") {
             if !paragraph.isEmpty {
                 var cursor = paragraph.startIndex
                 var localOffset = 0
@@ -2859,19 +2882,21 @@ struct NativeReaderTextLayout: Sendable {
         var pageEntries: [NativeReaderNavigationPoint] = []
         var headingEntries: [NativeReaderNavigationPoint] = []
         var lineOffset = 0
-        for line in body.components(separatedBy: "\n") {
+        for (line, spokenLine) in zip(body.components(separatedBy: "\n"), speechText.components(separatedBy: "\n")) {
+            let markerCount = line.trimmingCharacters(in: .whitespaces).prefix { $0 == "#" }.count
+            let markedHeading = line != spokenLine
             let normalized = line.trimmingCharacters(in: .whitespaces).lowercased()
             if normalized.range(of: #"^(página|pagina|diapositiva|hoja)\s+[0-9]+"#,
                                 options: .regularExpression) != nil {
                 pages.append(lineOffset)
                 pageEntries.append(.init(offset: lineOffset, title: line.trimmingCharacters(in: .whitespaces)))
-            } else if normalized.range(
-                of: #"^(#{1,6}\s+|capítulo\s+|capitulo\s+|sección\s+|seccion\s+)"#,
+            } else if markedHeading || normalized.range(
+                of: #"^(capítulo\s+|capitulo\s+|sección\s+|seccion\s+)"#,
                 options: .regularExpression) != nil {
                 headings.append(lineOffset)
                 headingEntries.append(.init(offset: lineOffset,
-                    title: NativeReaderHeadingDisplay.title(line)))
-                if normalized.range(of: #"^(capítulo\s+|capitulo\s+|#{1,2}\s+)"#,
+                    title: NativeReaderHeadingDisplay.title(spokenLine)))
+                if (markedHeading && markerCount <= 2) || normalized.range(of: #"^(capítulo\s+|capitulo\s+)"#,
                                     options: .regularExpression) != nil {
                     chapters.append(lineOffset)
                 }
@@ -3040,7 +3065,7 @@ struct NativeReaderVideoScreen: View {
 }
 
 /// Prepare the navigation index once, away from the interface actor.
-private struct NativeReaderOpeningScreen: View {
+struct NativeReaderOpeningScreen: View {
     let document: NativeReadingDocument
     let speech: NativeReadingSpeech
     var startPercent: Int? = nil
@@ -3070,8 +3095,9 @@ private struct NativeReaderOpeningScreen: View {
         .task(id: document.id) {
             guard prepared == nil else { return }
             let body = document.body
+            let format = document.fileExtension
             let worker = Task.detached(priority: .userInitiated) {
-                Prepared(layout: NativeReaderTextLayout(body),
+                Prepared(layout: NativeReaderTextLayout(body, format: format),
                     wordCount: body.split(whereSeparator: \.isWhitespace).count)
             }
             let result = await withTaskCancellationHandler {
@@ -3205,7 +3231,7 @@ struct NativeReadingScreen: View {
         self.startTrack = startTrack
         self.startWithConversion = startWithConversion
         self.importOCRStatus = importOCRStatus
-        self.textLayout = preparedLayout ?? NativeReaderTextLayout(document.body)
+        self.textLayout = preparedLayout ?? NativeReaderTextLayout(document.body, format: document.fileExtension)
         self.wordCount = preparedWordCount ?? document.body.split(whereSeparator: \.isWhitespace).count
     }
 
@@ -3435,7 +3461,7 @@ struct NativeReadingScreen: View {
         }
         // Mask on the complete document before slicing: resuming inside a
         // heading prefix must never expose the remaining structural markers.
-        let remainder = String(NativeReaderHeadingDisplay.mask(in: document.body).dropFirst(readingOffset))
+        let remainder = String(textLayout.speechText.dropFirst(readingOffset))
         guard !remainder.isEmpty else { return }
         let utf16Offset = String(document.body.prefix(readingOffset)).utf16.count
         if effectiveReadingEngine == 1 {
@@ -4265,6 +4291,7 @@ struct NativeReadingScreen: View {
         audioExportBusy = true
         audioExportProgress = MusicLocalized.message("Preparando exportación…")
         let body = latest.body
+        let sourceFormat = latest.fileExtension
         let title = latest.title
         audioExportTask = Task {
             defer {
@@ -4276,7 +4303,7 @@ struct NativeReadingScreen: View {
                     text: body, title: title, voice: voice,
                     format: format, engine: engine,
                     speed: NativeReaderSpeedOptions.rate(for: effectiveSpeedIndex),
-                    pitch: pitch, language: audioExportLanguage,
+                    pitch: pitch, language: audioExportLanguage, sourceFormat: sourceFormat,
                     progress: { finished, total in
                         audioExportProgress = MusicLocalized.format("Generados %d de %d fragmentos", finished, total)
                     })
@@ -4670,7 +4697,7 @@ struct NativeReadingScreen: View {
     private func visibleReaderFragment(at index: Int) -> String {
         // Mask, rather than remove, heading markers. The offset of each
         // accessible link must still match the original document.
-        NativeReaderHeadingDisplay.mask(in: textLayout.fragments[index])
+        textLayout.fragments[index]
     }
 
     /// Real hyperlinks inside text must be activatable with a VoiceOver double

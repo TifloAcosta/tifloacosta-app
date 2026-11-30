@@ -254,17 +254,17 @@ enum NativeGeminiAudioExport {
 
     static func export(text: String, title: String, voice: String, format: Format,
                        engine: Engine = .system, speed: Double = 1.0, pitch: Float = 1.0,
-                       language: String = "es",
+                       language: String = "es", sourceFormat: String? = nil,
                        progress: @escaping @MainActor (Int, Int) -> Void) async throws -> URL {
         if format == .daisy || format == .daisyVoiceDream || format == .voiceDreamMP3Zip {
             return try await NativeGeminiDaisyExport.generate(
                 text: text, title: title, voice: voice, engine: engine,
                 speed: speed, pitch: pitch, language: language,
                 audioOnly202: format == .daisyVoiceDream,
-                mp3AudiobookZip: format == .voiceDreamMP3Zip,
+                mp3AudiobookZip: format == .voiceDreamMP3Zip, sourceFormat: sourceFormat,
                 progress: progress)
         }
-        let segments = try chunks(NativeReaderHeadingDisplay.mask(in: text), engine: engine)
+        let segments = try chunks(NativeReaderHeadingDisplay.mask(in: text, format: sourceFormat), engine: engine)
         let file = try destination(title: title, fileExtension: "wav")
         FileManager.default.createFile(atPath: file.path, contents: nil)
         let output = try FileHandle(forWritingTo: file)

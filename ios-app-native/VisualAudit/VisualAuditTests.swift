@@ -52,6 +52,35 @@ final class VisualAuditTests: XCTestCase {
         element.tap()
     }
 
+    private func auditReader(_ app: XCUIApplication, textSize: Int) {
+        app.terminate()
+        app.launchArguments = ["-tiflo-reader-diagnostics", "-native-ios-language", "0",
+                               "-native-ios-text-size", String(textSize)]
+        app.launch()
+        let ready = app.staticTexts["tiflo.reader.audit.ready"]
+        let failure = app.staticTexts["tiflo.reader.audit.error"]
+        let completed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            ready.exists || failure.exists
+        }, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [completed], timeout: 220), .completed)
+        XCTAssertFalse(failure.exists, failure.exists ? failure.label : "")
+        XCTAssertTrue(ready.exists)
+        print(ready.label)
+        app.buttons["Abrir PDF grande de prueba"].tap()
+        XCTAssertTrue(app.buttons["Acciones"].waitForExistence(timeout: 20))
+        let back = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(back.exists)
+        back.tap()
+        XCTAssertTrue(app.buttons["Abrir escaneo de prueba"].waitForExistence(timeout: 10))
+        app.buttons["Abrir escaneo de prueba"].tap()
+        let notice = app.staticTexts["Reconocimiento completado. El documento está listo para su lectura."]
+        XCTAssertTrue(app.buttons["Acciones"].waitForExistence(timeout: 20))
+        XCTAssertFalse(notice.exists)
+        app.buttons["Acciones"].tap()
+        XCTAssertTrue(notice.waitForExistence(timeout: 10))
+        capture(app, "36-reader-ocr-actions")
+    }
+
     private func audit(_ textSize: Int) {
         let app = XCUIApplication()
         let sections = [("Actualidad", "news"), ("Recursos", "resources"),
@@ -62,6 +91,7 @@ final class VisualAuditTests: XCTestCase {
         launch(app, textSize: textSize)
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "tiflo.home.Actualidad").firstMatch.waitForExistence(timeout: 30))
         capture(app, "00-home")
+        auditReader(app, textSize: textSize)
         for (index, section) in sections.enumerated() {
             launch(app, textSize: textSize)
             openRoot(app, section.0)

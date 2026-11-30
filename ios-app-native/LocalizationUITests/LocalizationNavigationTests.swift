@@ -729,9 +729,21 @@ final class LocalizationNavigationTests: XCTestCase {
             if item.value as? String == "1" {
                 XCTAssertTrue(item.isEnabled, section)
                 item.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+                let first = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "0"), object: item)
+                if XCTWaiter.wait(for: [first], timeout: 5) != .completed {
+                    // A partially visible List row may report hittable while its
+                    // trailing switch is clipped. Move the row into view and
+                    // retry only if it still reports the original state.
+                    app.swipeUp()
+                    XCTAssertTrue(reveal(app, item), section)
+                    if item.value as? String == "1" {
+                        XCTAssertTrue(item.isEnabled, section)
+                        item.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+                    }
+                }
             }
             let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "0"), object: item)
-            XCTAssertEqual(XCTWaiter.wait(for: [off], timeout: 5), .completed, section)
+            XCTAssertEqual(XCTWaiter.wait(for: [off], timeout: 10), .completed, section + ": " + item.debugDescription)
             XCTAssertEqual(item.value as? String, "0", section)
         }
         let preferences = app.switches.matching(identifier: "tiflo.backup.select.preferences").firstMatch

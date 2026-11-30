@@ -197,7 +197,6 @@ struct NativeHomeScreen: View {
                 .submitLabel(.search)
                 .textInputAutocapitalization(.sentences)
                 .onSubmit(search)
-                .accessibilityLabel(Text("Buscar con TifloAcosta"))
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(

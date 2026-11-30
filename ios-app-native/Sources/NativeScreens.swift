@@ -1300,7 +1300,7 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
         // Subscription pagination changes the list during loading; it must
         // not cancel the very task that requested those pages.
         let local = useYouTubeSubscriptions ? [] : personalVideos.followedChannels.compactMap(NativeYouTubeChannel.init(saved:)).map(\.id)
-        return "\(account.authenticated):" + local.sorted().joined(separator: ",")
+        return "\(account.authenticated):\(account.sessionGeneration):" + local.sorted().joined(separator: ",")
     }
 
     private var hasMore: Bool {
@@ -1352,6 +1352,18 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
             visibleCount = 10
             message = nil
             if account.authenticated {
+                // The subscription screen may already be fetching the first page.
+                // Wait for that request rather than treating its in-flight state as empty.
+                let deadline = ContinuousClock.now.advanced(by: .seconds(25))
+                while account.subscriptionsBusy, ContinuousClock.now < deadline,
+                      generation == loadGeneration, !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(150))
+                }
+                guard generation == loadGeneration, !Task.isCancelled else { return }
+                if account.subscriptionsBusy {
+                    message = MusicLocalized.message("Consultando canales seguidos")
+                    return
+                }
                 if reloadSubscriptions || account.subscriptions.isEmpty {
                     await account.loadSubscriptions()
                 }
@@ -1374,31 +1386,40 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
         if account.authenticated, let subscriptionError = account.subscriptionsMessage {
             failures.append(subscriptionError)
         }
-        for (index, channel) in targets.enumerated() {
+        for offset in stride(from: 0, to: targets.count, by: 3) {
             guard generation == loadGeneration, !Task.isCancelled else { return }
-            channelProgress = "\(index + 1)/\(targets.count)"
-            // Refresh into a new store; a failed refresh must not erase the old page.
-            let store = loadMore ? (searches[channel.id] ?? NativeYouTubeSearchStore()) : NativeYouTubeSearchStore()
-            if loadMore {
-                if !store.nextPageToken.isEmpty {
-                    await store.search("", channelID: channel.id, loadMore: true, recentUploads: true)
-                }
-            } else {
-                await store.search("", channelID: channel.id, recentUploads: true)
-            }
+            let batch = Array(targets[offset..<min(offset + 3, targets.count)])
+            channelProgress = "\(offset + 1)-\(offset + batch.count)/\(targets.count)"
+            async let first = consultChannel(batch[0], loadMore: loadMore, generation: generation)
+            async let second = consultChannel(batch.count > 1 ? batch[1] : nil, loadMore: loadMore, generation: generation)
+            async let third = consultChannel(batch.count > 2 ? batch[2] : nil, loadMore: loadMore, generation: generation)
+            let errors = await [first, second, third]
             guard generation == loadGeneration, !Task.isCancelled else { return }
-            if store.searchFailed {
-                failures.append(channel.title + (store.message.map { ": " + $0 } ?? ""))
-            } else {
-                searches[channel.id] = store
-            }
-            // Show useful results immediately instead of waiting for every channel.
-            gather()
+            failures.append(contentsOf: errors.compactMap { $0 })
         }
         gather()
         if loadMore { visibleCount += 10 }
         message = failures.isEmpty ? nil
             : MusicLocalized.format("No se pudieron consultar algunos canales: %@", failures.joined(separator: ", "))
+    }
+
+    @MainActor
+    private func consultChannel(_ channel: NativeYouTubeChannel?, loadMore: Bool, generation: Int) async -> String? {
+        guard let channel, generation == loadGeneration, !Task.isCancelled else { return nil }
+        let store = loadMore ? (searches[channel.id] ?? NativeYouTubeSearchStore()) : NativeYouTubeSearchStore()
+        if loadMore {
+            guard !store.nextPageToken.isEmpty else { return nil }
+            await store.search("", channelID: channel.id, loadMore: true, recentUploads: true)
+        } else {
+            await store.search("", channelID: channel.id, recentUploads: true)
+        }
+        guard generation == loadGeneration, !Task.isCancelled else { return nil }
+        if store.searchFailed {
+            return channel.title + (store.message.map { ": " + $0 } ?? "")
+        }
+        searches[channel.id] = store
+        gather()
+        return nil
     }
 
     var body: some View {
@@ -1411,7 +1432,7 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
                     if !channelProgress.isEmpty { Text(channelProgress).accessibilityAddTraits(.updatesFrequently) }
                 }
                 if let message { Text(message).accessibilityAddTraits(.updatesFrequently) }
-                if channels.isEmpty {
+                if !loading && !account.subscriptionsBusy && channels.isEmpty && message == nil {
                     Text(MusicLocalized.message(useYouTubeSubscriptions
                         ? "No hay suscripciones disponibles. Comprueba tu sesión y actualiza las suscripciones."
                         : "Sigue un canal desde los resultados de YouTube para ver aquí sus novedades."))
@@ -1421,7 +1442,7 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
                         onPlay: { selectedVideo = $0 },
                         onComment: { commentingOnVideo = $0 })
                 }
-                if !loading && collected.isEmpty && !channels.isEmpty {
+                if !loading && collected.isEmpty && !channels.isEmpty && message == nil {
                     Text("Todavía no se han recibido vídeos de los canales seguidos.")
                 }
                 if !loading && (collected.count > visibleCount || hasMore) {

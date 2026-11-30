@@ -25,11 +25,20 @@ test('refresh preserves valid channel results on failure and discards results ou
   assert.ok(load.includes('if previousChannelSignature != channelSignature'));
   assert.ok(load.includes('searches = searches.filter { targetIDs.contains($0.key) }'));
   assert.ok(load.includes('let store = loadMore ? (searches[channel.id] ?? NativeYouTubeSearchStore()) : NativeYouTubeSearchStore()'));
-  assert.match(load, /if store.searchFailed \{[\s\S]*?\} else \{\s*searches\[channel.id\] = store/);
+  assert.match(load, /if store.searchFailed \{[\s\S]*?return channel.title[\s\S]*?\}\s*searches\[channel.id\] = store/);
 });
 test('news detects official links in both body and summary and deduplicates by video ID', () => {
   const linked = news.split('static func linkedVideos(')[1].split('static func articleText(')[0];
   assert.ok(linked.includes('[item.body, item.summary].compactMap'));
   assert.ok(linked.includes('texts.flatMap'));
   assert.ok(linked.includes('seen.insert(video.id).inserted'));
+});
+
+test('followed updates wait for an in-flight subscription page and bound channel concurrency', () => {
+  assert.ok(screens.includes('while account.subscriptionsBusy, ContinuousClock.now < deadline'));
+  assert.ok(screens.includes('stride(from: 0, to: targets.count, by: 3)'));
+  assert.ok(screens.includes('async let first = consultChannel'));
+  assert.ok(screens.includes('async let third = consultChannel'));
+  assert.ok(screens.includes('account.sessionGeneration'));
+  assert.ok(screens.includes('!loading && !account.subscriptionsBusy && channels.isEmpty && message == nil'));
 });

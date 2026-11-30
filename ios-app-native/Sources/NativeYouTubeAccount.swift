@@ -11,6 +11,7 @@ import UIKit
 @MainActor
 final class NativeYouTubeAccountStore: NSObject, ObservableObject {
     @Published private(set) var authenticated = false
+    @Published private(set) var sessionGeneration = UUID()
     @Published private(set) var busy = false
     @Published private(set) var subscribed: Bool?
     @Published private(set) var rating: String?
@@ -103,6 +104,12 @@ final class NativeYouTubeAccountStore: NSObject, ObservableObject {
         guard SecItemAdd(query as CFDictionary, nil) == errSecSuccess else {
             throw NSError(domain: "TifloYouTube", code: 2)
         }
+        if credential != token {
+            subscriptions = []
+            subscriptionsNextPageToken = ""
+            subscriptionsMessage = nil
+            sessionGeneration = UUID()
+        }
         credential = token
         expiresAt = expiration
         authenticated = true
@@ -182,6 +189,7 @@ final class NativeYouTubeAccountStore: NSObject, ObservableObject {
     private func forget() {
         eraseCredential()
         credential = nil
+        sessionGeneration = UUID()
         expiresAt = 0
         authenticated = false
         subscribed = nil

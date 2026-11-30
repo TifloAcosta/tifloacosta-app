@@ -18,9 +18,12 @@ enum NativeYouTubeTime {
         return String(format: "%d:%02d", value.minutes, value.seconds)
     }
 
-    static func videoClock(_ seconds: Double) -> String {
+    static func videoClock(_ seconds: Double, includeHours: Bool = false) -> String {
         let value = components(seconds)
-        return String(format: "%02d:%02d:%02d", value.hours, value.minutes, value.seconds)
+        if includeHours || value.hours > 0 {
+            return String(format: "%02d:%02d:%02d", value.hours, value.minutes, value.seconds)
+        }
+        return String(format: "%02d:%02d", value.minutes, value.seconds)
     }
 
     static func spoken(_ seconds: Double) -> String {
@@ -46,7 +49,7 @@ struct NativeYouTubeTimeProgress: View {
         let total = duration.isFinite ? max(0, duration) : 0
         let current = elapsed.isFinite ? max(0, elapsed) : 0
         let position = total > 0 ? min(current, total) : current
-        Text(MusicLocalized.format("Tiempo: %@ de %@", NativeYouTubeTime.videoClock(position),
+        Text(MusicLocalized.format("Tiempo: %@ de %@", NativeYouTubeTime.videoClock(position, includeHours: total >= 3600),
                                    NativeYouTubeTime.videoClock(total)))
             .foregroundStyle(TifloVisual.secondaryText)
             .accessibilityLabel(Text(MusicLocalized.format("Tiempo: %@ de %@",

@@ -39,11 +39,12 @@ test('new video actions, details and time phrases are localized in all supported
     }
 });
 
-test('video duration and position always display hours, minutes and seconds including leading zeroes', () => {
+test('video time uses minutes and seconds for short videos, hours for long videos', () => {
     const detail = read('NativeYouTubeVideoDetails.swift');
-    assert.match(detail, /static func videoClock\(_ seconds: Double\) -> String/);
+    assert.ok(detail.includes('if includeHours || value.hours > 0'));
     assert.ok(detail.includes('String(format: "%02d:%02d:%02d", value.hours, value.minutes, value.seconds)'));
-    assert.ok(detail.includes('NativeYouTubeTime.videoClock(position)'));
+    assert.ok(detail.includes('String(format: "%02d:%02d", value.minutes, value.seconds)'));
+    assert.ok(detail.includes('NativeYouTubeTime.videoClock(position, includeHours: total >= 3600)'));
     assert.ok(detail.includes('NativeYouTubeTime.videoClock(total)'));
     assert.ok(detail.includes('NativeYouTubeTime.videoClock(Double(duration))'));
     assert.ok(detail.includes('total > 0 ? min(current, total) : current'));

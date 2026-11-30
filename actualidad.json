@@ -1,5 +1,125 @@
 [
   {
+    "id": "cti-once-b92705c21146461c",
+    "type": "news",
+    "sourceId": "cti-once",
+    "sourceName": "CTI de la ONCE",
+    "sourceUrl": "https://cti.once.es/",
+    "originalUrl": "https://cti.once.es/noticias/disponible-para-su-descarga-el-podcast-de-noviembre-de-arroba-sonora-2",
+    "originalLanguage": "es",
+    "publishedAt": "2026-11-30T12:00:00.000Z",
+    "categories": [
+      "tecnologia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "Arroba Sonora Disponible para su descarga el podcast de noviembre de \"Arroba Sonora\"",
+        "summary": "El último episodio de “Arroba Sonora”, el podcast de tecnología del CTI, ya puede descargarse desde el Gestor ONCE de Libros Digitales y el ClubONCE, así como escucharse a través de las principales plataformas de podcast o desde la Web del CTI .",
+        "body": "El último episodio de “Arroba Sonora”, el podcast de tecnología del CTI, ya puede descargarse desde el Gestor ONCE de Libros Digitales y el ClubONCE, así como escucharse a través de las principales plataformas de podcast o desde la Web del CTI .\n\nEn este número se comienza haciendo un repaso por las evaluaciones de juegos y videojuegos realizadas por Modos-ON a lo largo del año. Se comentarán algunos de los títulos analizados y el trabajo llevado a cabo para conocer su grado de accesibilidad y las posibilidades que ofrecen a las personas con ceguera o deficiencia visual grave. Un recorrido que permitirá acercarse a la evolución de la accesibilidad en el ámbito del ocio y los videojuegos. A continuación, se presenta la última actualización de la aplicación TRAMO , explicando sus principales novedades y mejoras . Durante el episodio se repasarán los cambios incorporados y su repercusión en la utilización de la aplicación. También habrá espacio para conocer Braitact , un proyecto desarrollado por el grupo ACCEDO de la ONCE . Se explicará en qué consiste esta iniciativa, cuáles son sus objetivos y las posibilidades que ofrece uniendo tecnología y braille. Además, se informa de la posibilidad de crear atajos mediante lenguaje natura l. Se mostrará cómo esta posibilidad facilita la creación de automatizaciones utilizando instrucciones expresadas de una forma sencilla y cercana al lenguaje cotidiano, reduciendo la necesidad de conocer previamente el funcionamiento y la estructura de la aplicación Atajos. El contenido íntegro de “Arroba Sonora” en formato texto puede descargarse desde el Gestor ONCE de Libros Digitales o consultarse en la sección correspondiente de “Arroba Sonora” dentro de la Web del CTI . Escúchalo en: • Ivoox: https://go.ivoox.com/rf/184581260 • Spotify: https://open.spotify.com/episode/13NStSOf6TwnFDBLTYts4c • Apple Podcasts: https://podcasts.apple.com/es/podcast/arroba-sonora-numero-51-noviembre-2026/id1532726638?i=1000804842602 • Amazon Music: https://music.amazon.es/podcasts/68bb9a0f-c7a2-45b4-860b-0da3ae0c5d75/episodes/a2e1fa27-90af-46a5-bdff-b46d9f05695f/arroba-sonora-arroba-sonora-numero-51-%E2%80%93-noviembre-2026"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-54c8cfbf4668f87a",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/gadgets/1046222/apple-usbc-earpods-wired-earbuds-cyber-monday-deal-sale",
+    "originalLanguage": "en",
+    "publishedAt": "2026-11-30T11:15:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "apple"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Apple’s trusty USB-C EarPods are half off during Cyber Monday",
+        "summary": "Not all great gifts cost a ton of money. If you know someone constantly plagued by dead (or misplaced) wireless earbuds, snag them a pair of wired USB-C Apple EarPods while they’re down to just $9.99 (originally $19.99) at Best Buy. Already one of the best values in audio thanks to their pretty solid sound […]",
+        "body": "Not all great gifts cost a ton of money. If you know someone constantly plagued by dead (or misplaced) wireless earbuds, snag them a pair of wired USB-C Apple EarPods while they’re down to just $9.99 (originally $19.99) at Best Buy . Already one of the best values in audio thanks to their pretty solid sound quality and fantastic built-in mic, this deal makes them even more of an obvious choice.\n\nIn a more ideal world, Apple would include a set of these with each new iPhone. Alas, that perk ended years ago, but these wired EarPods never stopped being great. They’re the earbuds of choice for several Verge staffers, especially during meetings or phone calls. Mic quality in wireless earbuds has improved drastically in the past couple of years, but these are still the best you can get for a price that most people can easily afford."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-7bddd946a7d84fb6",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/tech/1046182/cyberattack-cook-county-court-paper-only-filings",
+    "originalLanguage": "en",
+    "publishedAt": "2026-11-30T10:35:46.000Z",
+    "categories": [
+      "tecnologia-general",
+      "windows"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "US county court is now paper-only following cybersecurity incident",
+        "summary": "The Cook County Circuit Court clerk's office is temporarily switching to paper-only operations after a cybersecurity incident knocked its case management system offline. The move to manually process \"all case types\" is in effect from Monday November 30th, according to a notice released by the court, and will continue until the database issues are resolved. […]",
+        "body": "The Cook County Circuit Court clerk's office is temporarily switching to paper-only operations after a cybersecurity incident knocked its case management system offline. The move to manually process \"all case types\" is in effect from Monday November 30th, according to a notice released by the court , and will continue until the database issues are resolved.\n\nThe outage stems from a cybersecurity incident that targeted the court's online portal on Thanksgiving Day. According to a statement shared by ABC News , the clerk's office has confirmed that users' personal information wasn't compromised, and that the incident is under investigation. Ther …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "conticgo-c8cdfaa2c2c47776",
+    "type": "news",
+    "sourceId": "conticgo",
+    "sourceName": "Conticgo",
+    "sourceUrl": "https://conticgo.net/",
+    "originalUrl": "https://conticgo.net/gafas-oxsight-crystal-tecnologia-para-ampliar-el-campo-visual-en-personas-con-baja-vision/",
+    "originalLanguage": "es",
+    "publishedAt": "2026-11-30T07:00:31.000Z",
+    "categories": [
+      "tecnologia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "Gafas OXSIGHT Crystal: tecnología para ampliar el campo visual en personas con baja visión",
+        "summary": "a pérdida de visión periférica puede dificultar actividades tan habituales como caminar, reconocer obstáculos o desplazarse por espacios desconocidos. Para responder a estas necesidades existen diferentes soluciones tecnológicas. Entre ellas encontramos las gafas OXSIGHT Crystal, un dispositivo electrónico diseñado para personas que conservan visión central, pero tienen dificultades para percibir lo que ocurre a su […] La entrada Gafas OXSIGHT Crystal: tecnología para ampliar el campo visual en personas con baja visión se publicó primero en Conticgo .",
+        "body": "a pérdida de visión periférica puede dificultar actividades tan habituales como caminar, reconocer obstáculos o desplazarse por espacios desconocidos.\n\nPara responder a estas necesidades existen diferentes soluciones tecnológicas. Entre ellas encontramos las gafas OXSIGHT Crystal, un dispositivo electrónico diseñado para personas que conservan visión central, pero tienen dificultades para percibir lo que ocurre a su alrededor.\n\nEstas gafas utilizan cámaras y tecnología de procesamiento de imágenes para mejorar la información visual que recibe el usuario. Su objetivo es aprovechar el resto visual y facilitar la interpretación del entorno.\n\nEl dispositivo incorpora una cámara que captura imágenes del entorno y las transmite a dos pantallas de vídeo de alta definición situadas frente a los ojos.\n\nA continuación, un sistema de procesamiento digital interpreta y modifica las imágenes para resaltar determinados elementos y mejorar su percepción.\n\nDe esta forma, las gafas buscan facilitar la identificación de personas, objetos y posibles obstáculos dentro del campo visual disponible.\n\nUna de sus características más destacadas es su capacidad para ampliar el campo de visión horizontal hasta aproximadamente 68 grados, según la información publicada sobre el dispositivo.\n\nEstas gafas incorporan diferentes funciones para adaptar la información visual a las necesidades de cada persona.\n\nEntre sus principales características encontramos:\n\nAmpliación del campo visual: puede alcanzar hasta 68 grados en horizontal.\n\nProcesamiento digital de imágenes: mejora la representación visual del entorno.\n\nRealce de contornos y contraste: permite distinguir mejor determinados elementos.\n\nPantallas OLED: muestran las imágenes capturadas por la cámara.\n\nModos de visualización: ofrecen diferentes alternativas de presentación, como imágenes en color, blanco y negro y realce de bordes.\n\nAdaptación a la luz: incorporan una pantalla solar extraíble para reducir las molestias relacionadas con la luminosidad.\n\nAdemás, su diseño está pensado para facilitar el uso cotidiano y permitir que el usuario mantenga el contacto visual con otras personas.\n\nLas OXSIGHT Crystal están especialmente orientadas a personas con pérdida de visión periférica.\n\nEsta dificultad puede aparecer en diferentes patologías oculares, como:\n\nRetinosis pigmentaria.\n\nGlaucoma.\n\nRetinopatía diabética.\n\nAlgunas enfermedades degenerativas de la retina.\n\nCuando la visión periférica está afectada, el campo visual se reduce y pueden aparecer dificultades para detectar obstáculos, orientarse o desplazarse con seguridad.\n\nPor eso, las funciones de procesamiento y ampliación del campo visual de estas gafas buscan facilitar la percepción de los elementos que rodean al usuario.\n\nLas OXSIGHT Crystal son un ejemplo de cómo la tecnología puede ofrecer nuevas alternativas a las personas con discapacidad visual.\n\nSu funcionamiento permite procesar las imágenes del entorno y adaptarlas a las características visuales de cada usuario. Esto puede resultar especialmente interesante para quienes tienen dificultades para detectar elementos situados fuera de su zona central de visión.\n\nSin embargo, es importante recordar que estas gafas no recuperan la visión perdida ni sustituyen el entrenamiento en orientación y movilidad.\n\nComo ocurre con otras ayudas electrónicas, sus beneficios dependen de las características visuales de cada persona. Por ello, es recomendable realizar una valoración especializada antes de adquirirlas.\n\nConocer este tipo de dispositivos permite descubrir nuevas posibilidades dentro de la tiflotecnología y acercar soluciones innovadoras a las personas con baja visión.\n\nSi te ha gustado esta noticia no te pierdas las últimas novedades en tiflotectnología en nuestro apartado de noticias y redes sociales .\n\nFuentes consultadas: Association of Optometrists: OxSight releases new Crystal device , Mindful Vision: información sobre OXSIGHT , DPL News: gafas OXSIGHT y pérdida de visión periférica"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "accessible-android-a142b26ccfe6a2d6",
+    "type": "news",
+    "sourceId": "accessible-android",
+    "sourceName": "Accessible Android",
+    "sourceUrl": "https://accessibleandroid.com/",
+    "originalUrl": "https://accessibleandroid.com/app/beyond-pixels/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-11-30T06:43:50.000Z",
+    "categories": [
+      "android",
+      "apps-accesibles",
+      "tecnologia-accesibilidad",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Beyond Pixels",
+        "summary": "Beyond Pixels is an accessible photo gallery for blind and low-vision users. It lets you browse photos and albums on your device, request AI-generated image…",
+        "body": "Published 30 November 2026 by AtheeTech\n\nBeyond Pixels is an accessible photo gallery for blind and low-vision users. It lets you browse photos and albums on your device, request AI-generated image descriptions, give photos custom names, and listen to descriptions with text-to-speech. It also supports Android screen readers and offers options for theme, font size, animations, haptics, and notifications.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nI am a blind user and the developer of Beyond Pixels. I use it with TalkBack on a OnePlus phone. In my testing, I can navigate the app, request image descriptions, and listen to them. I have not found accessibility issues in my use so far, and no user has reported any to me. This is my own testing, not an independent accessibility audit.\n\nLast Tested App version and Android version:\n\n1.0.4. Android 16\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility."
+      }
+    },
+    "media": null
+  },
+  {
     "id": "engadget-2b80719480b7f3d0",
     "type": "news",
     "sourceId": "engadget",
@@ -907,31 +1027,6 @@
         "title": "From TalkBack to Jieshuo, and Now SandFly: My Journey Through Android Screen Readers",
         "summary": "After years of using TalkBack and Jieshuo, I’ve decided to make SandFly my primary screen reader. For me, this isn’t simply about replacing one application…",
         "body": "Published 18 November 2026 by Salih Kunduz\n\nAfter years of using TalkBack and Jieshuo, I’ve decided to make SandFly my primary screen reader.\n\nFor me, this isn’t simply about replacing one application with another. It’s also an opportunity to look back at how Android accessibility has evolved over the years, what we’ve gained along the way, and what I expect from a screen reader today.\n\nI’ve been using Android for a long time, and I’ve witnessed quite a few changes in its accessibility ecosystem. Some were genuinely exciting, while others reminded us how limited our choices were.\n\nTable of Contents\n\nFor much of the period between 2013 and 2020, TalkBack was practically the only realistic option for many blind Android users.\n\nThere were other attempts and alternatives, of course, but TalkBack dominated the ecosystem. It came with Google’s backing, was integrated into Android, and worked across a wide range of devices.\n\nI don’t want to underestimate what TalkBack meant to us during those years. It made Android usable for millions of blind people, including me. It improved considerably over time, and many features we take for granted today were not available in its earlier versions.\n\nHowever, there was always something that bothered me: performance.\n\nTalkBack often felt heavier and slower than it needed to be. Navigating through interfaces, moving between elements, and performing everyday tasks sometimes required more patience than I thought was reasonable.\n\nAnd when you use a screen reader for practically everything you do on your phone, these small delays add up.\n\nThe problem wasn’t simply that TalkBack was slow. It was that we had very little choice. If something didn’t work the way we wanted, we could report it, wait for an update, or learn to live with it.\n\nFor years, that was simply the reality of Android accessibility.\n\nMy experience with Jieshuo changed the way I thought about screen readers.\n\nFor the first time, I felt that I was getting much closer to the full performance of my Android device.\n\nThe difference wasn’t limited to speech responsiveness. Navigation felt faster, interactions were more immediate, and I had considerably more control over how my screen reader behaved.\n\nJieshuo offered a level of customization that TalkBack had never really provided. I could adjust the experience to suit my habits rather than constantly adapting my habits to the screen reader.\n\nOnce you become accustomed to that level of responsiveness and flexibility, going back isn’t easy.\n\nBut Jieshuo had its own problems.\n\nOne of the biggest challenges was communication with its developer. When something didn’t work properly, reporting an issue and getting meaningful feedback wasn’t always straightforward. For a product that plays such an important role in our daily lives, communication matters enormously.\n\nThere was also the issue of distribution and compatibility.\n\nBecause Jieshuo wasn’t available through Google Play, certain banking applications and other security-sensitive services occasionally created problems. Some applications treated the screen reader as a potential security risk, even though we were simply using it to access our devices.\n\nAs a blind user, I found that particularly frustrating.\n\nA screen reader isn’t an optional convenience. It’s the interface through which we interact with our phones. Having to choose between using the screen reader I prefer and accessing essential services is not a reasonable situation.\n\nAnd then there were the practical complications. Even something as ordinary as paying for a screen reader could involve additional services, intermediaries, or procedures that an average user shouldn’t have to deal with.\n\nThese things might seem relatively minor when considered separately, but together they affect the overall experience.\n\nJieshuo showed me what was possible in terms of performance and customization. At the same time, it made me appreciate certain advantages I had previously taken for granted.\n\nDespite all my criticism of TalkBack’s performance, I never completely abandoned it.\n\nThere was something reassuring about knowing it was there.\n\nTalkBack was officially supported, widely recognized, and generally less likely to create complications with applications that were sensitive to accessibility services.\n\nWhenever I encountered a problem with Jieshuo, I knew I could return to TalkBack.\n\nIt might not have been as fast or as flexible as I wanted, but it provided a familiar and relatively predictable experience.\n\nIn that sense, TalkBack became my safe harbor.\n\nAnd I think that says something important about screen readers. Performance matters, but so do stability, reliability, compatibility, and trust.\n\nThe ideal screen reader shouldn’t force us to sacrifice one for another.\n\nAfter all these years, I think we need to reconsider what we actually expect from an Android screen reader.\n\nOf course, responsiveness and advanced features matter. Nobody wants to use a slow or unnecessarily restrictive screen reader.\n\nBut speed alone isn’t enough.\n\nA screen reader should be stable, reliable, and inclusive. It should be easy to obtain, straightforward to set up, and accessible to people with different levels of technical experience.\n\nYou shouldn’t need a master’s degree, let alone a PhD in technology, just to configure your screen reader and use your phone comfortably.\n\nI enjoy experimenting with technology. I don’t mind exploring advanced settings, testing new features, or finding workarounds when something doesn’t behave as expected.\n\nBut that’s my personal interest. It shouldn’t be a requirement for everyone else.\n\nSomeone who has just started using Android with a screen reader should be able to learn the basics without feeling overwhelmed. Meanwhile, experienced users should have access to the advanced tools and customization they need.\n\nThese two expectations aren’t contradictory.\n\nA well-designed screen reader should be approachable for beginners without becoming restrictive for advanced users.\n\nAccessibility must extend beyond the application’s interface, too. Installation, updates, payments, documentation, and communication with developers are all part of the experience.\n\nIf obtaining or paying for an accessibility tool requires navigating through several third-party services and complicated procedures, then something is wrong with that experience.\n\nThese considerations have become increasingly important to me, and they’re among the reasons I’ve started looking at SandFly more seriously.\n\nWhat initially attracted me to SandFly was its approach.\n\nBecause SandFly builds on TalkBack’s foundation, many aspects of the experience already feel familiar. Its settings, menus, and general structure don’t require me to forget years of accumulated habits and start from scratch.\n\nThat’s a significant advantage.\n\nChanging screen readers isn’t always easy, particularly when you’ve spent years developing your own gestures, routines, and ways of interacting with Android.\n\nWith SandFly, I feel that I’m getting something close to the safety and familiarity of TalkBack, combined with a much more capable and comfortable environment.\n\nIf TalkBack was my safe harbor, SandFly feels like that same harbor opening into a much more luxurious bay.\n\nIt’s a slightly unusual comparison, perhaps, but it describes the feeling quite well.\n\nThe familiar foundation is still there, while the possibilities continue to expand.\n\nSandFly is still a developing project, and I don’t want to pretend that every feature is perfect or that it has already solved every problem. However, its advanced capabilities are progressing, and I’ve been encouraged by the direction of its development.\n\nAnother important advantage is how approachable the experience feels.\n\nI don’t have to spend hours trying to understand an entirely unfamiliar system just to configure the basics. At the same time, there are more advanced possibilities to explore as I become accustomed to it.\n\nThat balance is exactly what I want from a modern screen reader.\n\nThere are also some very practical reasons behind my decision.\n\nFirst, paying for the software doesn’t have to become a separate technical challenge. If I decide to purchase it, I don’t have to deal with numerous intermediary services just to complete the process.\n\nThat might not sound particularly exciting, but simplicity matters.\n\nSecond, SandFly hasn’t caused problems with the banking service I personally use.\n\nI want to be careful about how I describe this. My experience doesn’t mean every banking application will necessarily work without issues for every user. But for me, being able to use my preferred screen reader without compromising access to an essential financial service is a major advantage.\n\nAnd then there’s something that deserves more attention: physical keyboards.\n\nSandFly appears to place considerable importance on physical keyboard support, and it’s clear that thought has gone into this part of the experience.\n\nThis matters to me personally because I don’t use Android exclusively on a phone. I also use a tablet, and physical keyboard interaction is an important part of how I work with it.\n\nA screen reader that treats physical keyboard navigation as a serious part of the user experience, rather than an afterthought, immediately becomes more interesting to me.\n\nI don’t think physical keyboard support receives enough attention in discussions about Android accessibility.\n\nWe often focus on touch gestures, speech responsiveness, and customization. Those are important, of course, but Android is no longer limited to the traditional smartphone experience.\n\nTablets, foldables, keyboards, and different ways of interacting with our devices deserve equal consideration.\n\nThe more I explored SandFly from this perspective, the more I began to feel that it could become a screen reader I would genuinely enjoy using every day.\n\nThere’s another factor that has influenced my decision: communication with the developer.\n\nAfter my experience with Jieshuo, I have come to value this much more than I used to.\n\nBeing able to contact a developer, explain a problem, discuss an idea, and receive feedback makes a real difference.\n\nThis doesn’t mean every suggestion should be accepted or every bug should be fixed immediately. Software development doesn’t work that way.\n\nWhat matters is knowing that communication is possible and that users’ experiences are being considered.\n\nThrough my work with Accessible Android, I’ve spent a considerable amount of time testing applications, reporting accessibility issues, and communicating with developers.\n\nOne thing I’ve learned is that the relationship between developers and users can influence the quality of a product just as much as technical decisions do.\n\nSandFly’s developer has been approachable, and that gives me another reason to follow the project closely.\n\nOf course, good communication alone doesn’t guarantee good software. The product still has to demonstrate its reliability through daily use.\n\nBut when a project combines technical ambition with an approachable developer, I’m much more willing to invest my time in it.\n\nI’m not switching to SandFly because I believe TalkBack has become irrelevant or because I want to dismiss everything Jieshuo has offered me.\n\nQuite the opposite.\n\nI appreciate what both screen readers have contributed to my Android experience.\n\nWithout TalkBack, my early years on Android would have been very different. Without Jieshuo, I might never have realized how much faster and more flexible screen reading could feel.\n\nBut I’m also not particularly interested in remaining loyal to a screen reader simply because I’ve used it for years.\n\nMy loyalty is to accessibility, independence, and the freedom to use technology in the way that suits me best.\n\nSandFly will have to prove itself through everyday use. There will almost certainly be bugs, missing features, and situations where I may need to return to another screen reader.\n\nThat’s perfectly normal for a developing project.\n\nFor now, however, I see enough potential to make the transition.\n\nWhat I find particularly encouraging is that we seem to be moving toward a more diverse Android accessibility ecosystem.\n\nWe no longer have to evaluate screen readers solely in terms of whether they can read an interface. We can discuss performance, usability, reliability, physical keyboard support, distribution, payment accessibility, developer communication, and the overall quality of the experience.\n\nAnd we should.\n\nAfter all, an Android screen reader shouldn’t simply make a device accessible.\n\nIt should make using that device comfortable, efficient, and enjoyable.\n\nThat’s what I’m looking for in SandFly, and that’s why I’ve decided to give it a chance.\n\nPublished in Articles"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "conticgo-67bd8d309c122f96",
-    "type": "news",
-    "sourceId": "conticgo",
-    "sourceName": "Conticgo",
-    "sourceUrl": "https://conticgo.net/",
-    "originalUrl": "https://conticgo.net/proyecto-ability-la-ia-que-permite-tocar-graficos-y-mapas/",
-    "originalLanguage": "es",
-    "publishedAt": "2026-11-18T07:04:31.000Z",
-    "categories": [
-      "tecnologia-accesibilidad",
-      "proyectos-prototipos",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "es": {
-        "title": "Proyecto ABILITY: la IA que permite tocar gráficos y mapas",
-        "summary": "La Unión Europea impulsa una innovadora tecnología que combina pantallas táctiles bidimensionales e inteligencia artificial. Gracias a este avance, las personas ciegas podrán explorar esquemas, mapas y documentos digitales en tiempo real. ¿Qué es exactamente el proyecto ABILITY y por qué importa? El proyecto ABILITY (Accessible Digital Services for Blind and Partially Sighted People) es […] La entrada Proyecto ABILITY: la IA que permite tocar gráficos y mapas se publicó primero en Conticgo .",
-        "body": "La Unión Europea impulsa una innovadora tecnología que combina pantallas táctiles bidimensionales e inteligencia artificial. Gracias a este avance, las personas ciegas podrán explorar esquemas, mapas y documentos digitales en tiempo real.\n\nEl proyecto ABILITY ( Accessible Digital Services for Blind and Partially Sighted People ) es una investigación financiada por la Unión Europea dentro del programa Horizonte Europa. Su objetivo principal es eliminar la brecha visual en el entorno digital.\n\nHasta ahora, las líneas braille convencionales solo muestran una fila de caracteres a la vez. Si un estudiante abre un libro de biología o un informe económico, el software solo puede leer una breve descripción escrita por el autor. Cuando esa descripción no existe, la información se pierde por completo. ABILITY resuelve este obstáculo permitiendo que el usuario sienta la forma real del contenido directamente bajo sus dedos.\n\nPara lograr que una imagen compleja tenga sentido al tacto, no basta con levantar puntos al azar. Una fotografía o un gráfico saturado de líneas resultaría confuso para la yema de los dedos. Por ello, el sistema funciona en tres fases coordinadas:\n\nAnálisis mediante visión por computador: Primero, la inteligencia artificial escanea el archivo digital, web o presentación. El algoritmo identifica qué elementos son relevantes y elimina el ruido visual innecesario.\n\nTraducción a vectores táctiles: A continuación, el software simplifica la imagen y la envía a una tableta gráfica táctil de alta densidad. Esta superficie eleva pequeños pines físicos en tiempo real, dibujando el contorno del mapa o la curva del gráfico.\n\nInteracción multimodal con audio: Finalmente, el sistema combina el tacto con la voz. Cuando la persona desliza su dedo por un punto concreto de la pantalla, el dispositivo lee en voz alta el dato exacto o la etiqueta de esa zona.\n\nEl concepto de las pantallas táctiles gráficas no es nuevo en el sector. Dispositivos comerciales como Graphiti o Canute ya demostraron su utilidad hace años. No obstante, su precio —que oscila entre los 3.000 y los 15.000 euros— los convierte en herramientas inalcanzables para la mayoría de los hogares.\n\nUno de los pilares del proyecto ABILITY es precisamente la democratización económica. El consorcio europeo, en el que participan centros de referencia como la Universidad Johannes Kepler de Linz y empresas especializadas como Inventivio, trabaja con nuevos materiales y actuadores más económicos. De este modo, buscan que esta tecnología llegue tanto a colegios y universidades como a puestos de trabajo cotidianos.\n\nLa llegada de soluciones como ABILITY abre la puerta a una verdadera igualdad de oportunidades en ámbitos académicos y profesionales. Hasta hoy, cursar ingeniería, matemáticas, economía o arquitectura exigía depender de impresoras especiales de relieve (como los hornos Fuser) y esperar semanas para recibir el material adaptado.\n\nCon esta nueva generación de tabletas táctiles inteligentes, cualquier alumno ciego podrá descargar los apuntes en clase y explorar los mismos diagramas que sus compañeros al instante. La tiflotecnología da así un paso gigante hacia una accesibilidad universal real, autónoma y sin esperas.\n\nSi te ha gustado esta noticia no te pierdas las últimas novedades en tiflotectnología en nuestro apartado de noticias y redes sociales .\n\nFuentes: CORDIS EU Research Results – ABILITY Project , ABILITY Project Official Website , Instituto de Informática Integrada de la Universidad Johannes Kepler"
       }
     },
     "media": null
@@ -2435,31 +2530,6 @@
     "media": null
   },
   {
-    "id": "accessible-android-b7f56ec7b221a22a",
-    "type": "news",
-    "sourceId": "accessible-android",
-    "sourceName": "Accessible Android",
-    "sourceUrl": "https://accessibleandroid.com/",
-    "originalUrl": "https://accessibleandroid.com/app/__trashed/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-09-26T08:53:35.000Z",
-    "categories": [
-      "android",
-      "apps-accesibles",
-      "tecnologia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "The Podcast App",
-        "summary": "The Podcast App is a podcast player for audio and video by Magnolia Apps. It lets you play audio and video podcasts in one app,…",
-        "body": "Published 26 September 2026 by The Podcast App\n\nThe Podcast App is a podcast player for audio and video by Magnolia Apps. It lets you play audio and video podcasts in one app, download episodes for offline listening, adjust playback speed, skip silence, jump between chapters, and use a sleep timer.\n\nYou can add a show by RSS or search, follow the shows you want, and import or export subscriptions using OPML. You can start listening without an account and sign in if you want synchronization across devices.\n\nOn supported shows, when you skip forward during a known ad break, one tap can jump to where the show resumes. This is never automatic and can be turned off.\n\nThe app does not insert banner or audio ads. Offline downloads and the core player are free, while some optional AI tools require Premium.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nDeveloper submission. We have not had an independent TalkBack audit, so we are not claiming full screen reader support. We would welcome testing and notes from the community, including unlabeled buttons or missing accessibility actions. Please report issues to support@thepodcastapp.dev.\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "cti-once-601a7702b816fea6",
     "type": "news",
     "sourceId": "cti-once",
@@ -2503,29 +2573,6 @@
         "title": "Evaluaciones de APP Evaluaciones de APP actualizadas o incorporadas en el ClubONCE en el mes de agosto.",
         "summary": "A lo largo del pasado mes de agosto se han evaluado las siguientes APP:",
         "body": "A lo largo del pasado mes de agosto se han evaluado las siguientes APP:\n\nAndroid\n\nLa aplicación ofrece estadísticas, clasificaciones y diferentes modalidades de juego, proporcionando una experiencia de gestión y competición orientada a los aficionados al fútbol.\n\niOS\n\nLa aplicación ofrece estadísticas, clasificaciones y diferentes modalidades de juego, proporcionando una experiencia de gestión y competición orientada a los aficionados al fútbol.\n\nEn esta ocasión se han evaluado Apps categorizadas en: Utilidades y Entretenimiento.\n\nSi tiene problemas para abrir los enlaces, copie las url que se muestran a continuación en su navegador:\n\nAndroid\n\niOS\n\nRecordamos a las personas afiliadas que estén interesados en estos informes, que pueden suscribirse a Valoraciones Accesibilidad de APP, de esta manera recibirán un correo cada vez que se publique una nueva aplicación, permitiéndoles disponer de la información puntualmente.\n\nEsta información y los documentos completos de evaluación de cada una de estas aplicaciones están disponibles en el apartado de Valoraciones de accesibilidad de aplicaciones para móviles o accediendo con el navegador a la ruta ClubONCE / Servicios / Autonomía Personal y Tecnología / Tiflotecnología / Valoraciones de accesibilidad de aplicaciones móviles."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "cti-once-d56459dc69edcd87",
-    "type": "news",
-    "sourceId": "cti-once",
-    "sourceName": "CTI de la ONCE",
-    "sourceUrl": "https://cti.once.es/",
-    "originalUrl": "https://cti.once.es/noticias/vive-el-futbol-accesible-con-movistar-touch-en-el-estadio-riyadh-air-metropolitano",
-    "originalLanguage": "es",
-    "publishedAt": "2026-09-10T12:00:00.000Z",
-    "categories": [
-      "tecnologia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "es": {
-        "title": "Accesibilidad y Tecnología Vive el fútbol accesible con Movistar Touch en el estadio Riyadh Air Metropolitano.",
-        "summary": "Gracias a la colaboración entre la ONCE, Movistar y el Atlético de Madrid, las personas afiliadas podrán disfrutar de una experiencia más accesible e inmersiva durante los partidos de fútbol que se celebren en el estadio Riyadh Air Metropolitano.",
-        "body": "Gracias a la colaboración entre la ONCE, Movistar y el Atlético de Madrid, las personas afiliadas podrán disfrutar de una experiencia más accesible e inmersiva durante los partidos de fútbol que se celebren en el estadio Riyadh Air Metropolitano.\n\nSe trata de Movistar Touch , un servicio gratuito dirigido a aficionados con entrada para el encuentro, que permite seguir el desarrollo del partido mediante audiodescripción y una tableta háptica capaz de reproducir en tiempo real la posición del balón sobre el terreno de juego. Esta tecnología ofrece una nueva forma de vivir la emoción del fútbol y constituye un excelente ejemplo de cómo la innovación puede contribuir a derribar barreras y favorecer la participación de todas las personas.\n\nActualmente, el Riyadh Air Metropolitano es el único estadio de España que ofrece este sistema. Las personas afiliadas interesadas en utilizarlo deberán solicitarlo previamente enviando un correo electrónico a inclusion@atleticodemadrid.com , indicando el partido de LALIGA para el que desean adquirir entradas y hacer uso del servicio.\n\nEs importante tener en cuenta que Movistar Touch dispone de un número limitado de unidades, por lo que se recomienda realizar la solicitud con la mayor antelación posible.\n\nEsta iniciativa se enmarca en la colaboración que el Atlético de Madrid mantiene desde hace años con la ONCE y Fundación ONCE para seguir mejorando la accesibilidad de sus instalaciones y servicios, reforzando así su compromiso con un deporte más inclusivo y accesible para todos."
       }
     },
     "media": null

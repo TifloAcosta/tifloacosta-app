@@ -78,3 +78,13 @@ test('new reader and offline controls have all five additional languages', () =>
         for (const key of keys) assert.ok(strings.includes(JSON.stringify(key) + ' = '), language + ': ' + key);
     }
 });
+
+
+test('resource headings derive from actual HTML tags, not literal hash prefixes', () => {
+    assert.match(docs, /headings\[token\] = Self\(text: title, url: nil, headingLevel: level\)/);
+    assert.match(docs, /if let heading = headings\[paragraph\]/);
+    assert.match(docs, /headingLinks\.joined/);
+    assert.doesNotMatch(docs, /recognizeHeadings/);
+    assert.ok(docs.includes('speech.play(paragraphs.map(\\.text).joined'));
+    assert.match(docs, /accessibilityAddTraits\(\.isHeader\)/);
+});

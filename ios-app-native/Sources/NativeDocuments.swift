@@ -135,14 +135,8 @@ struct NativeResourceReadingBlock: Sendable {
             url.host != nil && url.user == nil && url.password == nil
     }
 
-    private static func plainBlocks(_ text: String, recognizeHeadings: Bool = false) -> [Self] {
+    private static func plainBlocks(_ text: String) -> [Self] {
         guard !text.isEmpty else { return [] }
-        if recognizeHeadings, let expression = try? NSRegularExpression(pattern: #"^(#{1,6})[ \t]+(.+)$"#),
-           let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-           let marker = Range(match.range(at: 1), in: text),
-           let title = Range(match.range(at: 2), in: text) {
-            return [Self(text: String(text[title]), url: nil, headingLevel: text[marker].count)]
-        }
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
         else { return [Self(text: text, url: nil)] }
         var result: [Self] = []
@@ -162,7 +156,7 @@ struct NativeResourceReadingBlock: Sendable {
 
     static func make(data: Data, source: URL, fallback: String) -> [Self] {
         let isMarkup = !["pdf", "txt", "rtf"].contains(source.pathExtension.lowercased())
-        let plain = fallback.components(separatedBy: "\n\n").flatMap { plainBlocks($0, recognizeHeadings: isMarkup) }
+        let plain = fallback.components(separatedBy: "\n\n").flatMap { plainBlocks($0) }
         guard isMarkup else { return plain }
         var html = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
         // Remove non-reading markup before inspecting anchors; nothing is executed.
@@ -179,12 +173,35 @@ struct NativeResourceReadingBlock: Sendable {
               let href = try? NSRegularExpression(
                 pattern: #"(?is)(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+))"#)
         else { return plain }
-        let matches = anchors.matches(in: html, range: NSRange(html.startIndex..., in: html))
-        guard !matches.isEmpty else { return plain }
         let marker = "TIFLOLINK" + UUID().uuidString.replacingOccurrences(of: "-", with: "") + "X"
+        let htmlSource = URL(fileURLWithPath: "/resource.html")
+        var headings: [String: Self] = [:]
+        // Only actual HTML heading elements create heading stops. A complete
+        // heading retains its accessible name even when it contains anchors.
+        // Keep those anchors separately so their destinations remain actionable.
+        if let expression = try? NSRegularExpression(
+            pattern: #"(?is)<h([1-6])\b[^>]*>(.*?)</h\1\s*>"#) {
+            let original = html
+            let matches = expression.matches(in: original, range: NSRange(original.startIndex..., in: original))
+            for (index, match) in matches.enumerated().reversed() {
+                guard let levelRange = Range(match.range(at: 1), in: original),
+                      let innerRange = Range(match.range(at: 2), in: original),
+                      let full = Range(match.range, in: html),
+                      let level = Int(original[levelRange]) else { continue }
+                let inner = String(original[innerRange])
+                let title = NativeDocumentText.extract(Data(inner.utf8), from: htmlSource)
+                    .replacingOccurrences(of: "\n\n", with: " ")
+                guard !title.isEmpty else { continue }
+                let token = marker + "HEADING" + String(index) + "END"
+                headings[token] = Self(text: title, url: nil, headingLevel: level)
+                let headingLinks = anchors.matches(in: inner, range: NSRange(inner.startIndex..., in: inner))
+                    .compactMap { Range($0.range, in: inner).map { String(inner[$0]) } }
+                html.replaceSubrange(full, with: "\n\n" + token + "\n\n" + headingLinks.joined(separator: "\n\n") + "\n\n")
+            }
+        }
+        let matches = anchors.matches(in: html, range: NSRange(html.startIndex..., in: html))
         var links: [String: Self] = [:]
         var tagged = html
-        let htmlSource = URL(fileURLWithPath: "/resource.html")
         for (index, match) in matches.enumerated().reversed() {
             guard let attrsRange = Range(match.range(at: 1), in: html),
                   let labelRange = Range(match.range(at: 2), in: html),
@@ -205,11 +222,11 @@ struct NativeResourceReadingBlock: Sendable {
             links[token] = Self(text: label.isEmpty ? url.absoluteString : label, url: url)
             tagged.replaceSubrange(full, with: "\n\n" + token + "\n\n")
         }
-        guard !links.isEmpty else { return plain }
         let text = NativeDocumentText.extract(Data(tagged.utf8), from: htmlSource)
         return text.components(separatedBy: "\n\n").flatMap { paragraph in
+            if let heading = headings[paragraph] { return [heading] }
             if let link = links[paragraph] { return [link] }
-            return plainBlocks(paragraph, recognizeHeadings: true)
+            return plainBlocks(paragraph)
         }
     }
 }
@@ -255,7 +272,9 @@ struct NativeRemoteResourceScreen: View {
             announce(MusicLocalized.message("El documento aún no está disponible para leer."))
             return
         }
-        speech.play(documentText)
+        // Speak the native reading stops, not the Markdown-style extraction
+        // used for library compatibility. Literal hashes remain untouched.
+        speech.play(paragraphs.map(\.text).joined(separator: "\n\n"))
         announce(MusicLocalized.message("Lectura iniciada."))
     }
 

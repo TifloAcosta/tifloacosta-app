@@ -11,6 +11,13 @@ enum NativeDaisy202AudioLayout {
     struct Chapter {
         let title: String
         let clips: [Clip]
+        let level: Int?
+
+        init(title: String, clips: [Clip], level: Int? = nil) {
+            self.title = title
+            self.clips = clips
+            self.level = level
+        }
     }
     struct Documents {
         let ncc: String
@@ -41,7 +48,7 @@ enum NativeDaisy202AudioLayout {
         let chapters = chapters.filter { !$0.clips.isEmpty }.map { chapter in
             Chapter(title: chapter.title, clips: chapter.clips.map {
                 Clip(file: $0.file, duration: ($0.duration * 1000).rounded() / 1000)
-            })
+            }, level: chapter.level)
         }
         let clips = chapters.flatMap(\.clips)
         guard !chapters.isEmpty, !clips.isEmpty,
@@ -68,8 +75,11 @@ enum NativeDaisy202AudioLayout {
             String(format: "section%04d.smil", chapter + 1)
         }
         let titleXML = xml(title)
+        let levels = chapters.enumerated().map { index, item in
+            index == 0 ? 1 : max(1, min(6, item.level ?? 2))
+        }
         let nav = chapters.enumerated().map { chapter, item in
-            let tag = chapter == 0 ? "h1" : "h2"
+            let tag = "h\(levels[chapter])"
             let semanticClass = chapter == 0 ? "title" : "section"
             return "<\(tag) class=\"\(semanticClass)\" id=\"nav\(chapter + 1)\"><a href=\"\(smilName(chapter))#text\(chapter + 1)\">\(xml(item.title))</a></\(tag)>"
         }.joined(separator: "\n")
@@ -88,7 +98,7 @@ enum NativeDaisy202AudioLayout {
             <meta name="ncc:charset" content="utf-8" />
             <meta name="ncc:generator" content="TifloLector" />
             <meta name="ncc:multimediaType" content="audioNcc" />
-            <meta name="ncc:depth" content="\(chapters.count == 1 ? 1 : 2)" />
+            <meta name="ncc:depth" content="\(levels.max() ?? 1)" />
             <meta name="ncc:tocItems" content="\(chapters.count)" />
             <meta name="ncc:pageNormal" content="0" />
             <meta name="ncc:pageFront" content="0" />

@@ -13,7 +13,7 @@ test('Mi Música prioritizes songs and separates management into explicit pages'
   assert.match(music, /DisclosureGroup\("Opciones de reproducción"/);
   assert.match(music, /private var musicLibrarySection: some View \{\s*Section\("Mi biblioteca"\)/);
   const organize = music.slice(music.indexOf('    private var musicOrganizeSection:'), music.indexOf('    var body: some View {', music.indexOf('    private var musicOrganizeSection:')));
-  assert.match(organize, /Menu\("Organizar mi música"\)/);
+  assert.doesNotMatch(organize, /Menu\("Organizar mi música"\)/);
   assert.match(main, /NavigationLink\("Ajustes"\)/);
   assert.match(music, /private var musicPlatformsSection: some View \{[\s\S]*?NavigationLink\("Plataformas musicales"\)/);
   assert.doesNotMatch(organize, /NavigationLink\("Plataformas musicales"\)/);
@@ -21,8 +21,8 @@ test('Mi Música prioritizes songs and separates management into explicit pages'
   for (const section of ['albums','folders','playlists','smartFolders']) assert.ok(body.includes('case .'+section+':'));
 });
 
-test('organize menu contains import and creation actions without duplicate top level controls', () => {
-  const menu = music.match(/Menu\("Organizar mi música"\) \{([\s\S]*?)\n            \}/)?.[1] ?? '';
+test('organize screen contains import and creation actions without duplicate top level controls', () => {
+  const menu = music.split('private var musicOrganizeSection:')[1].split('var body: some View')[0];
   for (const label of ['Importar canciones','Importar carpeta desde Archivos o nube','Crear carpeta','Crear lista de reproducción','Crear carpeta inteligente']) {
     assert.ok(menu.includes(`Button("${label}")`), label);
   }

@@ -254,7 +254,8 @@ private final class NativeMusicLibrary: ObservableObject {
     func recognizeTrack(_ id: UUID, protectEdits: Bool = false) async throws -> Bool {
         guard let key = NativeMusicRecognition.clientKey,
               let current = files.first(where: { $0.id == id }),
-              !protectEdits || current.hasEditedTrackInformation != true else { return false }
+              !protectEdits || (current.hasEditedTrackInformation != true &&
+                  UserDefaults.standard.bool(forKey: "mi-musica-acoustid-auto")) else { return false }
         guard recognizingTrackIDs.insert(id).inserted else { return false }
         defer { recognizingTrackIDs.remove(id) }
         let url = audioURL(for: current)

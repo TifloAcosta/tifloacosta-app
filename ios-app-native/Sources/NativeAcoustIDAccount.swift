@@ -7,6 +7,7 @@ struct NativeAcoustIDAccount: View {
     @Environment(\.openURL) private var openURL
     @State private var showManualKey = false
     @AppStorage("mi-musica-acoustid-auto") private var automatic = false
+    @AppStorage("mi-musica-acoustid-manual-consent-v1") private var recognitionConsent = false
     @State private var key = ""
     @State private var linked = false
     @State private var approval: NativeMusicRecognition.LinkResponse.User.Link?
@@ -35,7 +36,16 @@ struct NativeAcoustIDAccount: View {
                         Button("Desvincular de este iPhone", role: .destructive) { unlink() }
                             .disabled(operation != nil)
                     }
-                    Toggle("Identificar al importar con AcoustID", isOn: $automatic)
+                    if !authorizationRequired {
+                        Toggle("Identificar al importar con AcoustID", isOn: $automatic)
+                        if recognitionConsent || automatic {
+                            Button("Retirar permiso de identificación con AcoustID", role: .destructive) {
+                                recognitionConsent = false
+                                automatic = false
+                            }
+                            .disabled(operation != nil)
+                        }
+                    }
                     if let message { Text(message).accessibilityAddTraits(.updatesFrequently) }
                 }
                 Section {
@@ -137,6 +147,7 @@ struct NativeAcoustIDAccount: View {
             try NativeAcoustIDKeychain.remove(.active)
             try NativeAcoustIDKeychain.remove(.pending)
             automatic = false
+            recognitionConsent = false
             linked = false
             message = nil
         } catch {

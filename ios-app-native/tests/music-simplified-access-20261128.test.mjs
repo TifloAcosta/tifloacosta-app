@@ -65,3 +65,11 @@ test('music search includes title, artist and album and playback follows visible
     assert.ok(music.includes('[$0.name, $0.artist ?? "", $0.album ?? ""].contains'));
     assert.ok(music.includes('queue: (collection ?? visibleFiles).map'));
 });
+
+
+test('AcoustID consent is revocable independently of account linking and disables automatic recognition', () => {
+    assert.match(account, /@AppStorage\("mi-musica-acoustid-manual-consent-v1"\)/);
+    assert.match(account, /Button\("Retirar permiso de identificación con AcoustID", role: .destructive\) \{\s*recognitionConsent = false\s*automatic = false/);
+    assert.match(account, /automatic = false\s*recognitionConsent = false\s*linked = false/);
+    for (const lang of ['en','de','fr','it','pt']) assert.ok(read(lang+'.lproj/Localizable.strings').includes('"Retirar permiso de identificación con AcoustID" = '), lang);
+});

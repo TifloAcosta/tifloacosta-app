@@ -1043,6 +1043,12 @@ struct NativeMyMusicScreen: View {
     @State private var recognitionBaseMatched = 0
     @State private var recognitionBaseFailed = 0
     @State private var showPlaybackOptions = false
+    private struct TrackDestination: Identifiable {
+        let id = UUID()
+        let trackID: UUID
+        let isPlaylist: Bool
+    }
+    @State private var trackDestination: TrackDestination?
     private enum MusicPage: String {
         case library = "Mi Música", organize = "Organizar mi música", albums = "Álbumes"
         case folders = "Mis carpetas", playlists = "Listas de reproducción", smartFolders = "Carpetas inteligentes"
@@ -1402,12 +1408,14 @@ struct NativeMyMusicScreen: View {
             editingGenreFile = file
             editingGenreValue = file.genre ?? ""
         }
-        ForEach(library.folders) { folder in
-            Button(MusicLocalized.format("Añadir a %@", folder.name)) { library.assign(file.id, to: folder.id) }
+        if !library.folders.isEmpty {
+            Button("Añadir a carpeta") {
+                trackDestination = TrackDestination(trackID: file.id, isPlaylist: false)
+            }
         }
-        ForEach(library.playlists) { playlist in
-            Button(MusicLocalized.format("Añadir a lista %@", playlist.name)) {
-                library.addToPlaylist(file.id, playlistId: playlist.id)
+        if !library.playlists.isEmpty {
+            Button("Añadir a lista de reproducción") {
+                trackDestination = TrackDestination(trackID: file.id, isPlaylist: true)
             }
         }
         Button("Eliminar de la biblioteca", role: .destructive) { pendingRemoval = file }
@@ -1749,7 +1757,41 @@ struct NativeMyMusicScreen: View {
                 }
             }
 
-        let libraryActions = smartFolderSheet
+        let destinationActions = smartFolderSheet
+            .sheet(item: $trackDestination) { destination in
+                NavigationStack {
+                    List {
+                        if destination.isPlaylist {
+                            ForEach(library.playlists) { playlist in
+                                Button(playlist.name) {
+                                    if library.files.contains(where: { $0.id == destination.trackID }) {
+                                        library.addToPlaylist(destination.trackID, playlistId: playlist.id)
+                                    }
+                                    trackDestination = nil
+                                }
+                            }
+                        } else {
+                            ForEach(library.folders) { folder in
+                                Button(folder.name) {
+                                    if library.files.contains(where: { $0.id == destination.trackID }) {
+                                        library.assign(destination.trackID, to: folder.id)
+                                    }
+                                    trackDestination = nil
+                                }
+                            }
+                        }
+                    }
+                    .tifloScreenSurface()
+                    .navigationTitle(destination.isPlaylist ? LocalizedStringKey("Añadir a lista de reproducción") : LocalizedStringKey("Añadir a carpeta"))
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancelar") { trackDestination = nil }
+                        }
+                    }
+                }
+            }
+
+        let libraryActions = destinationActions
             .sheet(isPresented: $showRecognitionAccount, onDismiss: {
                 let pending = pendingRecognitionIDs
                 let authorized = recognitionAuthorized

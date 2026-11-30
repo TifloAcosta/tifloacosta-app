@@ -30,7 +30,7 @@ test('one focus stop per song exposes the same actions as the visual menu', () =
     assert.match(music, /\.accessibilityActions \{ musicTrackActions\(file\) \}/);
     assert.match(music, /Menu\(MusicLocalized.format\("Acciones de %@", file.name\)\) \{ musicTrackActions\(file\) \}\s*\.accessibilityHidden\(voiceOverEnabled\)/);
     const actions = music.split('private func musicTrackActions(')[1].split('private func musicTrackRow(')[0];
-    for (const label of ['Identificar canción','Editar información de la canción','Editar género','Añadir a %@','Añadir a lista %@','Eliminar de la biblioteca']) assert.ok(actions.includes(label), label);
+    for (const label of ['Identificar canción','Editar información de la canción','Editar género','Añadir a carpeta','Añadir a lista de reproducción','Eliminar de la biblioteca']) assert.ok(actions.includes(label), label);
     assert.match(actions, /pendingRemoval = file/);
 });
 test('collection contents are collapsed and new controls translated', () => {
@@ -72,4 +72,14 @@ test('AcoustID consent is revocable independently of account linking and disable
     assert.match(account, /Button\("Retirar permiso de identificación con AcoustID", role: .destructive\) \{\s*recognitionConsent = false\s*automatic = false/);
     assert.match(account, /automatic = false\s*recognitionConsent = false\s*linked = false/);
     for (const lang of ['en','de','fr','it','pt']) assert.ok(read(lang+'.lproj/Localizable.strings').includes('"Retirar permiso de identificación con AcoustID" = '), lang);
+});
+
+ test('track destination actions remain bounded and open a cancelable destination list', () => {
+    const actions = music.split('private func musicTrackActions(')[1].split('private func musicTrackRow(')[0];
+    assert.doesNotMatch(actions, /ForEach/);
+    assert.ok(actions.includes('TrackDestination(trackID: file.id, isPlaylist: false)'));
+    assert.ok(actions.includes('TrackDestination(trackID: file.id, isPlaylist: true)'));
+    const picker = music.split('.sheet(item: $trackDestination)')[1].split('let libraryActions')[0];
+    for (const fragment of ['ForEach(library.playlists)', 'ForEach(library.folders)', 'library.addToPlaylist(destination.trackID', 'library.assign(destination.trackID', 'Button("Cancelar") { trackDestination = nil }']) assert.ok(picker.includes(fragment), fragment);
+    for (const lang of ['en','de','fr','it','pt']) for (const key of ['Añadir a carpeta','Añadir a lista de reproducción']) assert.ok(read(lang+'.lproj/Localizable.strings').includes(JSON.stringify(key)+' = '), lang+': '+key);
 });

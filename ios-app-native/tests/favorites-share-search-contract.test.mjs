@@ -8,7 +8,8 @@ const share = read('NativeShareInbox.swift');
 
 test('Busca desde Inicio anuncia una sola vez el campo editable', () => {
   assert.ok(home.includes('TextField("Buscar con TifloAcosta", text: $searchText)'));
-  assert.ok(home.includes('.accessibilityLabel(Text("Buscar con TifloAcosta"))'));
+  const searchPanel = home.split('private var searchPanel: some View {')[1].split('private var ')[0];
+  assert.doesNotMatch(searchPanel, /\.accessibilityLabel\(Text\("Buscar con TifloAcosta"\)\)/);
   assert.ok(home.includes('if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {'));
 });
 test('Favoritos tiene almacén persistente, pantalla nativa y acciones VoiceOver', () => {

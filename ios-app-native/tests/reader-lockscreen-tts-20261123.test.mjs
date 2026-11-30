@@ -34,7 +34,7 @@ test('system speech pause and exact restart still work with a queued window', ()
   const resume=reader.split('    func resume() {')[1]?.split('    func refresh() {')[0]??'';
   assert.match(pause,/systemSpeechNeedsRestart = !speechQueue[.]isEmpty/);
   assert.match(pause,/synthesizer[.]stopSpeaking\(at: [.]immediate\)/);
-  assert.match(resume,/spokenText[.]dropFirst\(resumeCharacters\)/);
+  assert.match(resume,/NativeReaderHeadingDisplay\.mask\(in: spokenText\)\.dropFirst\(resumeCharacters\)/);
   assert.match(resume,/play\(remainder, speed: settings\.speed/);
   assert.match(reader,/speechEnqueuedThroughIndex = 0/);
 });

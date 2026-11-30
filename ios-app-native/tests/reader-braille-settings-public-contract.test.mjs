@@ -42,6 +42,6 @@ test('opening preference focuses play or text without automatic speech', () => {
   assert.match(reader, /@AccessibilityFocusState private var playbackButtonFocused: Bool/);
   assert.match(reader, /\.accessibilityFocused\(\$playbackButtonFocused\)/);
   assert.match(reader, /guard !Task[.]isCancelled, readerIsVisible,/);
-  assert.match(reader, /presentationMode == 0 && readingMode == 1 else \{ return \}\s*playbackButtonFocused = true/);
+  assert.match(reader, /!tracks\.isEmpty \|\| \(presentationMode == 0 && readingMode == 1\) else \{ return \}\s*playbackButtonFocused = true/);
   assert.doesNotMatch(reader, /startAutomaticReadingAfterOpening\(/);
 });

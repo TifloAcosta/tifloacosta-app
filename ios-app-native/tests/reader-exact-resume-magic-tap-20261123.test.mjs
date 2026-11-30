@@ -31,7 +31,7 @@ test('pause prevents delayed word callbacks from overwriting the last safe check
   assert.ok(setPaused >= 0 && stop > setPaused);
   assert.match(pause, /systemSpeechNeedsRestart = !speechQueue\.isEmpty/);
   const resume = inBetween('    func resume() {', '    func refresh() {');
-  assert.match(resume, /String\(spokenText\.dropFirst\(resumeCharacters\)\)/);
+  assert.match(resume, /String\(NativeReaderHeadingDisplay\.mask\(in: spokenText\)\.dropFirst\(resumeCharacters\)\)/);
   assert.match(resume, /baseCharacters \+ resumeCharacters/);
   assert.match(resume, /play\(remainder, speed:/);
 });

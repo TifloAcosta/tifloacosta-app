@@ -55,6 +55,7 @@ struct NativeReaderAuditFixture: View {
                     "Markdown perdió posiciones o símbolos literales")
         try require(NativeReaderHeadingDisplay.mask(in: "# 42\n## marca literal", format: "txt") ==
                     "# 42\n## marca literal", "TXT perdió símbolos literales")
+        try await verifyResources(folder)
         try await verifyDaisy(folder)
 
         let scan = folder.appendingPathComponent("Escaneo de prueba.pdf")
@@ -120,6 +121,52 @@ struct NativeReaderAuditFixture: View {
                     "PDF grande: \(duration)s, pausa \(largestGap)s, memoria adicional \(growth) bytes")
         largeDocument = document
         result = "DAISY 3 y OCR correctos. PDF: 480 páginas, \(bytes) bytes, \(duration)s, pausa máxima \(largestGap)s, pico residente \(peak) bytes, incremento \(growth) bytes."
+    }
+
+    private func verifyResources(_ folder: URL) async throws {
+        let source = URL(string: "https://tifloacosta.com/docs/audit.html")!
+        let html = """
+        <html><head><title>Metadatos</title></head><body>
+        <h1>Guía de prueba</h1>
+        <p># 42 es texto literal.</p>
+        <h2>Instalar <a href="../atajo.html">Atajo de prueba</a></h2>
+        <p><a href="https://example.com/descarga">Descarga de prueba</a></p>
+        <p><a href="javascript:alert(1)">Destino no permitido</a></p>
+        <h6>Último apartado</h6>
+        </body></html>
+        """
+        let data = Data(html.utf8)
+        let text = NativeDocumentText.extract(data, from: source)
+        let payload = NativeResourcePayload(source: source, data: data, text: text)
+        let online = NativeResourceReadingBlock.make(data: data, source: source, fallback: text)
+        let saved = folder.appendingPathComponent("resource-offline.json")
+        try JSONEncoder().encode(payload).write(to: saved, options: .atomic)
+        let restored = try JSONDecoder().decode(NativeResourcePayload.self, from: Data(contentsOf: saved))
+        let offline = NativeResourceReadingBlock.make(data: restored.data, source: restored.source, fallback: restored.text)
+        try require(restored.data == data && restored.source == source &&
+                    online.count == offline.count && zip(online, offline).allSatisfy { pair in
+                        pair.0.text == pair.1.text && pair.0.url == pair.1.url && pair.0.headingLevel == pair.1.headingLevel
+                    }, "La copia sin conexión cambió los bloques del recurso")
+        try require(online.compactMap(\.headingLevel) == [1, 2, 6] &&
+                    online.contains { $0.text.contains("# 42") && $0.headingLevel == nil } &&
+                    online.contains { $0.headingLevel == 2 && $0.text == "Instalar Atajo de prueba" },
+                    "Encabezados HTML o texto literal incorrectos")
+        let destinations = online.compactMap { $0.url?.absoluteString }
+        try require(destinations == ["https://tifloacosta.com/atajo.html", "https://example.com/descarga"],
+                    "Enlaces de Recursos incorrectos: \(destinations)")
+        let file = folder.appendingPathComponent("resource.html")
+        try data.write(to: file)
+        let imported = try await library.importFile(from: file, preferredTitle: "Recurso de prueba", sourceURL: source)
+        try require(imported.fileExtension == "html" && imported.body.contains("## Instalar") &&
+                    imported.originalRelativePath != nil &&
+                    (imported.textLinks ?? []).map(\.url) == destinations,
+                    "Importación del recurso perdió formato o vínculos")
+        if let original = imported.originalRelativePath,
+           let url = NativeReaderFormats.storedURL(for: original) {
+            let stored = try Data(contentsOf: url)
+            try require(stored == data, "Original HTML modificado al importar")
+        } else { throw AuditError.failure("Original HTML no localizado") }
+        print("Recursos: encabezados, enlaces, original y equivalencia de copia serializada correctos.")
     }
 
     private func verifyDaisy(_ folder: URL) async throws {

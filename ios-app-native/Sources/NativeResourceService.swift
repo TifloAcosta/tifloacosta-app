@@ -21,7 +21,7 @@ enum NativeResourceError: LocalizedError {
     }
 }
 
-private struct NativeResourcePayload: Codable, Sendable {
+struct NativeResourcePayload: Codable, Sendable {
     let source: URL
     let data: Data
     let text: String

@@ -96,8 +96,22 @@ final class NativeResourceService: ObservableObject {
     }
 
     func saveInReader(_ item: NativeCatalogItem, library: NativeReaderLibrary) async throws {
-        let content = try await text(for: item)
-        try library.importSharedText(content, title: item.title)
+        let content = try await payload(for: item)
+        let ext = content.source.pathExtension.lowercased()
+        let supported = ["html", "htm", "txt", "pdf", "rtf"]
+        let format = supported.contains(ext) ? ext : "html"
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let filename = "recurso." + format
+        let file = directory.appendingPathComponent(filename)
+        try await Task.detached(priority: .utility) {
+            try content.data.write(to: file, options: .atomic)
+        }.value
+        try Task.checkCancellation()
+        try await library.importFile(from: file, originalName: filename,
+                                     preferredTitle: item.title, sourceURL: content.source)
     }
 
     func exportToFiles(_ item: NativeCatalogItem) async throws {

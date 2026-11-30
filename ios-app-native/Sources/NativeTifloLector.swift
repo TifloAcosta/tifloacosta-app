@@ -161,6 +161,7 @@ final class NativeReaderLibrary: ObservableObject {
     @discardableResult
     func importFile(from url: URL, sharingID: UUID? = nil,
                     originalName: String? = nil, preferredTitle: String? = nil,
+                    sourceURL: URL? = nil,
                     onOCRStatus: ((String) -> Void)? = nil,
                     onProgress: @escaping (String) -> Void = { _ in }) async throws -> NativeReadingDocument {
         let identifier = sharingID ?? UUID()
@@ -220,7 +221,7 @@ final class NativeReaderLibrary: ObservableObject {
                     throw CocoaError(.fileReadUnsupportedScheme)
                 }
                 let payload = try NativeReaderFormats.read(url, documentID: identifier,
-                    filename: filename, onOCRStart: {
+                    filename: filename, sourceURL: sourceURL, onOCRStart: {
                         ocr.continuation.yield(())
                     }, onOCRPage: { page, total in
                         ocrPages.continuation.yield((page, total))

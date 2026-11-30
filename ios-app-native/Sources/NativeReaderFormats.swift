@@ -60,7 +60,7 @@ enum NativeReaderFormats {
     /// Conserva solo vínculos HTTPS/HTTP cuyo texto visible pueda ubicarse
     /// inequívocamente en el texto extraído. No reconstruye HTML ni altera offsets.
     private static func textLinks(in html: String, extracted text: String,
-                                  includeInternal: Bool = false) -> [NativeReaderTextLink] {
+                                  includeInternal: Bool = false, sourceURL: URL? = nil) -> [NativeReaderTextLink] {
         let pattern = #"<a\b[^>]*href\s*=\s*['\"]([^'\"]+)['\"][^>]*>(.*?)</a>"#
         guard let regex = try? NSRegularExpression(pattern: pattern,
                                                     options: [.caseInsensitive, .dotMatchesLineSeparators])
@@ -74,10 +74,21 @@ enum NativeReaderFormats {
         for match in anchors {
             guard match.range(at: 1).location != NSNotFound,
                   match.range(at: 2).location != NSNotFound else { continue }
-            let destination = ns.substring(with: match.range(at: 1))
-                .replacingOccurrences(of: "&amp;", with: "&")
+            let raw = NativeDocumentText.decodeEntities(ns.substring(with: match.range(at: 1)))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !raw.isEmpty else { continue }
+            let destination: String
+            if let sourceURL {
+                guard let resolved = URL(string: raw, relativeTo: sourceURL)?.absoluteURL,
+                      ["http", "https"].contains(resolved.scheme?.lowercased() ?? ""),
+                      resolved.host != nil, resolved.user == nil, resolved.password == nil else { continue }
+                destination = resolved.absoluteString
+            } else {
+                destination = raw
+            }
             let external = URL(string: destination).map {
                 ["http", "https"].contains($0.scheme?.lowercased() ?? "") && $0.host != nil
+                    && $0.user == nil && $0.password == nil
             } ?? false
             let internalReference = includeInternal && !destination.isEmpty
                 && !destination.hasPrefix("//") && !destination.hasPrefix("/")
@@ -155,7 +166,7 @@ enum NativeReaderFormats {
         "txt", "text", "md", "markdown", "csv", "json", "xml", "log", "srt"
     ]
 
-    static func read(_ url: URL, documentID: UUID, filename: String? = nil, onOCRStart: (() -> Void)? = nil, onOCRPage: ((Int, Int) -> Void)? = nil, onPage: ((Int, Int) -> Void)? = nil) throws -> NativeReaderImportedPayload {
+    static func read(_ url: URL, documentID: UUID, filename: String? = nil, sourceURL: URL? = nil, onOCRStart: (() -> Void)? = nil, onOCRPage: ((Int, Int) -> Void)? = nil, onPage: ((Int, Int) -> Void)? = nil) throws -> NativeReaderImportedPayload {
         try Task.checkCancellation()
         let namedURL = filename.map { URL(fileURLWithPath: $0) } ?? url
         let ext = namedURL.pathExtension.lowercased()
@@ -208,7 +219,7 @@ enum NativeReaderFormats {
         case "html", "htm", "rtf":
             text = NativeDocumentText.extract(data, from: namedURL)
             if ext != "rtf", let html = String(data: data, encoding: .utf8) {
-                textLinks = Self.textLinks(in: html, extracted: text)
+                textLinks = Self.textLinks(in: html, extracted: text, sourceURL: sourceURL)
             }
         case "fb2":
             let source = String(data: data, encoding: .utf8)

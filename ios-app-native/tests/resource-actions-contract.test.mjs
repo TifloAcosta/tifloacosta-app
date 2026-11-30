@@ -32,7 +32,9 @@ test('El documento permite leer en voz alta, guardar y exportar sin capa web', (
   assert.match(text, /Button\("Leer en voz alta"\)/);
   assert.match(text, /Button\("Descargar en Archivos"\)/);
   assert.match(text, /Button\(MusicLocalized\.message\(imported \? "Guardado en TifloLector" : "Guardar en TifloLector"\)\)/);
-  assert.match(service, /library\.importSharedText\(content, title: item\.title\)/);
+  assert.match(service, /library\.importFile\(from: file, originalName: filename,/);
+  assert.match(service, /preferredTitle: item\.title, sourceURL: content\.source/);
+  assert.match(service, /content\.data\.write\(to: file/);
   assert.match(service, /UIDocumentPickerViewController\(forExporting:/);
   assert.match(text, /<head\\\\b/);
   assert.doesNotMatch(text + service, /WKWebView|UIWebView/);
@@ -42,4 +44,16 @@ test('La función de Recursos está disponible tanto en el listado como en la pa
   const app = source('TifloAcostaNativeApp.swift');
   assert.match(app, /@StateObject private var resourceService = NativeResourceService\(\)/);
   assert.match(app, /\.environmentObject\(resourceService\)/);
+});
+
+
+test('Recursos conserva el archivo original y resuelve enlaces relativos en la importación', () => {
+  const service = source('NativeResourceService.swift');
+  const formats = source('NativeReaderFormats.swift');
+  const reader = source('NativeTifloLector.swift');
+  assert.match(service, /defer \{ try\? FileManager.default.removeItem\(at: directory\) \}/);
+  assert.match(reader, /filename: filename, sourceURL: sourceURL, onOCRStart:/);
+  assert.match(formats, /URL\(string: raw, relativeTo: sourceURL\)\?\.absoluteURL/);
+  assert.match(formats, /resolved.user == nil, resolved.password == nil/);
+  assert.match(formats, /textLinks = Self.textLinks\(in: html, extracted: text, sourceURL: sourceURL\)/);
 });

@@ -95,7 +95,7 @@ test('resource system rotors enumerate the entire model, including offscreen hea
     assert.match(docs, /\.accessibilityRotor\(\.links\)/);
     assert.ok(docs.includes('paragraphs.indices.filter { paragraphs[$0].headingLevel != nil }'));
     assert.ok(docs.includes('paragraphs.indices.filter { paragraphs[$0].url != nil }'));
-    assert.match(docs, /AccessibilityRotorEntry\(paragraphs\[index\]\.text, id: index, in: resourceRotorNamespace\)/);
+    assert.match(docs, /AccessibilityRotorEntry\(Text\(paragraphs\[index\]\.text\), id: index, in: resourceRotorNamespace\)/);
     assert.match(docs, /\.accessibilityRotorEntry\(id: index, in: resourceRotorNamespace\)/);
     assert.match(docs, /\.accessibilityHeading\(headingTrait\(level\)\)/);
     assert.match(docs, /LazyVStack/);

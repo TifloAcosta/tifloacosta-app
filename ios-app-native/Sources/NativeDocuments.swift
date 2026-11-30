@@ -443,14 +443,14 @@ struct NativeRemoteResourceScreen: View {
             .padding()
         }
         .accessibilityRotor(.headings) {
-            AccessibilityRotorEntry(item.title, id: -1, in: resourceRotorNamespace)
+            AccessibilityRotorEntry(Text(item.title), id: -1, in: resourceRotorNamespace)
             ForEach(paragraphs.indices.filter { paragraphs[$0].headingLevel != nil }, id: \.self) { index in
-                AccessibilityRotorEntry(paragraphs[index].text, id: index, in: resourceRotorNamespace)
+                AccessibilityRotorEntry(Text(paragraphs[index].text), id: index, in: resourceRotorNamespace)
             }
         }
         .accessibilityRotor(.links) {
             ForEach(paragraphs.indices.filter { paragraphs[$0].url != nil }, id: \.self) { index in
-                AccessibilityRotorEntry(paragraphs[index].text, id: index, in: resourceRotorNamespace)
+                AccessibilityRotorEntry(Text(paragraphs[index].text), id: index, in: resourceRotorNamespace)
             }
         }
         .tifloScreenSurface()

@@ -270,7 +270,7 @@ enum NativeDaisyPackageVerifier {
                           rounded / 3600, (rounded / 60) % 60, rounded % 60)
         }
         let chapterLinks = captures(ncc, pattern: #"<a\b[^>]*href="([^"]+)""#)
-        let navigationIDs = captures(ncc, pattern: #"<(?:h1|h2)\b[^>]*id="([^"]+)""#)
+        let navigationIDs = captures(ncc, pattern: #"<h[1-6]\b[^>]*id="([^"]+)""#)
         let smilNames = Set(files.keys.filter { $0.lowercased().hasSuffix(".smil") })
         guard !chapterLinks.isEmpty, chapterLinks.count == navigationIDs.count,
               Set(navigationIDs).count == navigationIDs.count,

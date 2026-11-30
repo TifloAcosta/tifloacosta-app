@@ -4570,6 +4570,21 @@ struct NativeReadingScreen: View {
     private var quickControls: some View {
         VStack(alignment: .leading, spacing: 6) {
             playbackRow
+            if !tracks.isEmpty {
+                NativeAdjustableChoice(
+                    title: "Velocidad de reproducción",
+                    choices: NativeReaderSpeedOptions.choices,
+                    selectedIndex: Binding(
+                        get: { NativeReaderSpeedOptions.choiceIndex(for: effectiveSpeedIndex) },
+                        set: { choice in
+                            library.updatePreferences(document) {
+                                $0.speedIndex = NativeReaderSpeedOptions.storedIndex(for: choice)
+                            }
+                            refreshLiveReadingSettings()
+                        }
+                    )
+                )
+            }
             NativeAdjustableChoice(
                 title: "Modo de navegación",
                 choices: navigationOptions.map { $0.label },
@@ -5206,12 +5221,12 @@ struct NativeReadingScreen: View {
         .task(id: readerIsVisible) {
             guard readerIsVisible, !didApplyOpeningMode,
                   !startWithConversion, UIAccessibility.isVoiceOverRunning,
-                  presentationMode == 0, readingMode == 1 else { return }
+                  !tracks.isEmpty || (presentationMode == 0 && readingMode == 1) else { return }
             didApplyOpeningMode = true
             do { try await Task.sleep(for: .milliseconds(300)) }
             catch { return }
             guard !Task.isCancelled, readerIsVisible,
-                  presentationMode == 0 && readingMode == 1 else { return }
+                  !tracks.isEmpty || (presentationMode == 0 && readingMode == 1) else { return }
             playbackButtonFocused = true
         }
         .onChange(of: sleepIndex) { _, _ in

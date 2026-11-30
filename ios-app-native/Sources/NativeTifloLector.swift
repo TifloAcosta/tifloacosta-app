@@ -1486,7 +1486,8 @@ final class NativeReadingSpeech: ObservableObject {
         stop()
         // The selected external engine only starts when the user presses Play.
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        geminiSegments = geminiChunks(text)
+        // Apply the same offset-preserving heading preparation as system speech.
+        geminiSegments = geminiChunks(Self.textForSpeech(text))
         geminiVoice = voice
         geminiSegmentIndex = 0
         geminiCursorUTF16 = baseUTF16
@@ -3431,7 +3432,9 @@ struct NativeReadingScreen: View {
             readingOffset = 0
             currentPercent = 0
         }
-        let remainder = String(document.body.dropFirst(readingOffset))
+        // Mask on the complete document before slicing: resuming inside a
+        // heading prefix must never expose the remaining structural markers.
+        let remainder = String(NativeReaderHeadingDisplay.mask(in: document.body).dropFirst(readingOffset))
         guard !remainder.isEmpty else { return }
         let utf16Offset = String(document.body.prefix(readingOffset)).utf16.count
         if effectiveReadingEngine == 1 {

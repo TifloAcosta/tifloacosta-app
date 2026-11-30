@@ -40,7 +40,8 @@ enum NativeGeminiDaisyExport {
             if recognized && !line.trimmingCharacters(in: .whitespaces).isEmpty &&
                 unit.count <= NativeGeminiAudioExport.chunkSize {
                 result.append(TextUnit(text: unit,
-                           heading: line.trimmingCharacters(in: .whitespaces)))
+                           heading: NativeReaderHeadingDisplay.mask(in: line.trimmingCharacters(in: .whitespaces))
+                               .trimmingCharacters(in: .whitespaces)))
             } else if !unit.isEmpty {
                 // Group ordinary lines into <=1,200-character text units.
                 if !result.isEmpty && result[result.count - 1].heading == nil &&
@@ -207,7 +208,8 @@ enum NativeGeminiDaisyExport {
             let id = "t\(number)"
             let par = "par\(number)"
             let file = "audio\(String(format: "%04d", number)).mp3"
-            let spoken = segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let preparedText = segment.heading == nil ? segment.text : NativeReaderHeadingDisplay.mask(in: segment.text)
+            let spoken = preparedText.trimmingCharacters(in: .whitespacesAndNewlines)
             // Every text unit must have its own corresponding spoken clip.
             if spoken.isEmpty {
                 // Preserve non-spoken whitespace in the full-text DTBook.
@@ -235,7 +237,7 @@ enum NativeGeminiDaisyExport {
                 .write(to: working.appendingPathComponent(file), options: .atomic)
             if segment.heading != nil {
                 if sectionOpen { paragraphs.append("</level2>") }
-                paragraphs.append("<level2><h2 id=\"\(id)\" smilref=\"sync.smil#\(par)\">\(escape(segment.text))</h2>")
+                paragraphs.append("<level2><h2 id=\"\(id)\" smilref=\"sync.smil#\(par)\">\(escape(preparedText))</h2>")
                 sectionOpen = true
             } else {
                 paragraphs.append("<p id=\"\(id)\" smilref=\"sync.smil#\(par)\">\(escape(segment.text))</p>")

@@ -1629,17 +1629,15 @@ struct NativeMyMusicScreen: View {
 
     private var musicOrganizeSection: some View {
         Section {
-            Menu("Organizar mi música") {
-                Button("Importar canciones") { isImporting = true }
-                Button("Importar carpeta desde Archivos o nube") { isImportingFolder = true }
-                if NativeMusicRecognition.clientKey != nil {
-                    Button("Identificar canciones visibles") { requestIdentification(visibleFiles.map(\.id)) }
-                        .disabled(recognitionTask != nil || visibleFiles.isEmpty)
-                }
-                Button("Crear carpeta") { showingFolderEditor = true }
-                Button("Crear lista de reproducción") { showingPlaylistEditor = true }
-                Button("Crear carpeta inteligente") { showingSmartFolderEditor = true }
+            Button("Importar canciones") { isImporting = true }
+            Button("Importar carpeta desde Archivos o nube") { isImportingFolder = true }
+            if NativeMusicRecognition.clientKey != nil {
+                Button("Identificar canciones visibles") { requestIdentification(visibleFiles.map(\.id)) }
+                    .disabled(recognitionTask != nil || visibleFiles.isEmpty)
             }
+            Button("Crear carpeta") { showingFolderEditor = true }
+            Button("Crear lista de reproducción") { showingPlaylistEditor = true }
+            Button("Crear carpeta inteligente") { showingSmartFolderEditor = true }
             NavigationLink("Nubes") { musicClouds }
             Button("Álbumes") { musicPage = .albums }
             Button("Mis carpetas") { musicPage = .folders }

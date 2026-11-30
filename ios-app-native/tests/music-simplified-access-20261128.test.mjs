@@ -45,3 +45,10 @@ test('collection contents are collapsed and new controls translated', () => {
         }
     }
 });
+
+
+test('organization screen offers its tasks directly rather than repeating the entry menu', () => {
+    const organize = music.split('private var musicOrganizeSection:')[1].split('var body: some View')[0];
+    assert.doesNotMatch(organize, /Menu\("Organizar mi música"\)/);
+    for (const action of ['Importar canciones','Importar carpeta desde Archivos o nube','Identificar canciones visibles','Crear carpeta','Crear lista de reproducción','Crear carpeta inteligente']) assert.ok(organize.includes('Button("'+action+'")'), action);
+});

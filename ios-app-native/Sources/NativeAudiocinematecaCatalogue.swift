@@ -58,11 +58,25 @@ struct NativeAudiocinematecaCatalogueClient {
         guard http.expectedContentLength <= Int64(limit) else {
             throw NativeAudiocinematecaCatalogueError.tooLarge
         }
+        // Keep the streaming size cap even when Content-Length is absent.
+        // Batch Data appends to avoid a Foundation mutation for every byte.
         var data = Data()
-        for try await byte in bytes {
-            guard data.count < limit else { throw NativeAudiocinematecaCatalogueError.tooLarge }
-            data.append(byte)
+        if http.expectedContentLength > 0 {
+            data.reserveCapacity(Int(http.expectedContentLength))
         }
+        var chunk = [UInt8]()
+        chunk.reserveCapacity(64 * 1024)
+        for try await byte in bytes {
+            guard data.count + chunk.count < limit else { throw NativeAudiocinematecaCatalogueError.tooLarge }
+            chunk.append(byte)
+            if chunk.count == 64 * 1024 {
+                try Task.checkCancellation()
+                data.append(contentsOf: chunk)
+                chunk.removeAll(keepingCapacity: true)
+            }
+        }
+        try Task.checkCancellation()
+        data.append(contentsOf: chunk)
         let magic: [UInt8] = resource == .catalogue ? [66,90,104] : [31,139]
         guard data.starts(with: magic) else { throw NativeAudiocinematecaCatalogueError.invalidResponse }
         return data

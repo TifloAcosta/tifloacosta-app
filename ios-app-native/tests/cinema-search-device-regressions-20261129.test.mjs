@@ -73,3 +73,22 @@ test('unchanged authenticated catalogue version reuses parsed entries without de
   assert.match(refresh,/remember\(snapshot.entries, account: account, version: version\)/);
   assert.ok(refresh.indexOf('current.password == account.password') < reuse);
 });
+
+
+test('provider searches are structured siblings with cancellation and progressive publishing',()=>{
+  const body=main.slice(main.indexOf('private func performRemoteSearch'),main.indexOf('private func searchAudioCatalogue'));
+  for(const name of ['audio','english','french','drive']) assert.ok(body.includes('async let '+name+': Void'));
+  assert.ok(body.includes('await (audio, english, french, drive)'));
+  assert.ok(main.includes('guard !Task.isCancelled, submittedSearch == request else { return }'));
+  assert.ok(main.includes('driveResults.append(contentsOf: partial.hits)'));
+  assert.ok(main.includes('finishSearchCatalogue("audiocinemateca", request: request)'));
+});
+test('authenticated catalogue buffers bounded chunks without removing streaming size checks',()=>{
+  const client=read('NativeAudiocinematecaCatalogue.swift');
+  assert.ok(client.includes('session.bytes(for:'));
+  assert.ok(client.includes('data.count + chunk.count < limit'));
+  assert.ok(client.includes('data.append(contentsOf: chunk)'));
+  assert.ok(client.includes('try Task.checkCancellation()'));
+  assert.ok(client.includes('http.statusCode == 401 || http.statusCode == 403'));
+  assert.ok(client.includes('data.starts(with: magic)'));
+});

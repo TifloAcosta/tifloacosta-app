@@ -618,6 +618,17 @@ private struct NativeCinemaContentScreen: View {
                 announceSearch(MusicLocalized.format(key, rankedSearchRows.count))
             }
         } }
+        // Structured sibling tasks publish results on the main actor as each
+        // provider finishes; cancelling this search cancels every child.
+        async let audio: Void = searchAudioCatalogue(searchSpanish, request: request)
+        async let english: Void = searchEnglishCatalogues(searchEnglish, term: term, request: request)
+        async let french: Void = searchFrenchCatalogue(searchArte, term: term, request: request)
+        async let drive: Void = searchDriveCatalogues(driveSources, term: term, refresh: refresh, request: request)
+        _ = await (audio, english, french, drive)
+    }
+
+    @MainActor private func searchAudioCatalogue(_ searchSpanish: Bool, request: UUID) async {
+        guard !Task.isCancelled, submittedSearch == request else { return }
         if searchSpanish, let account = NativeAudiocinematecaCredentials.load() {
             do {
                 let catalogue = try await NativeAudiocinematecaCache.shared.searchEntries(account: account)
@@ -658,6 +669,10 @@ private struct NativeCinemaContentScreen: View {
         }
         if searchSpanish { finishSearchCatalogue("audiocinemateca", request: request) }
         guard !Task.isCancelled, submittedSearch == request else { return }
+    }
+
+    @MainActor private func searchEnglishCatalogues(_ searchEnglish: Bool, term: String, request: UUID) async {
+        guard !Task.isCancelled, submittedSearch == request else { return }
         if searchEnglish {
             do {
                 let films = try await NativeTapeTerritoryCatalogue.fetchFilms()
@@ -676,6 +691,10 @@ private struct NativeCinemaContentScreen: View {
             finishSearchCatalogue("movies-for-the-blind", request: request)
         }
         guard !Task.isCancelled, submittedSearch == request else { return }
+    }
+
+    @MainActor private func searchFrenchCatalogue(_ searchArte: Bool, term: String, request: UUID) async {
+        guard !Task.isCancelled, submittedSearch == request else { return }
         if searchArte {
             do {
                 let catalogue = try await NativeArteCatalogue.search(query: term, kind: selectedKind)
@@ -689,6 +708,9 @@ private struct NativeCinemaContentScreen: View {
             }
             finishSearchCatalogue("arte", request: request)
         }
+    }
+
+    @MainActor private func searchDriveCatalogues(_ driveSources: [(String, AccessibleCinemaLanguage, String)], term: String, refresh: Bool, request: UUID) async {
         for (sourceID, _, name) in driveSources {
             guard !Task.isCancelled, submittedSearch == request else { return }
             driveSearchProgress = name + ": " + MusicLocalized.message("Consultando catálogos…")

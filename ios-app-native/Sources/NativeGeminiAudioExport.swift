@@ -264,7 +264,7 @@ enum NativeGeminiAudioExport {
                 mp3AudiobookZip: format == .voiceDreamMP3Zip,
                 progress: progress)
         }
-        let segments = try chunks(text, engine: engine)
+        let segments = try chunks(NativeReaderHeadingDisplay.mask(in: text), engine: engine)
         let file = try destination(title: title, fileExtension: "wav")
         FileManager.default.createFile(atPath: file.path, contents: nil)
         let output = try FileHandle(forWritingTo: file)

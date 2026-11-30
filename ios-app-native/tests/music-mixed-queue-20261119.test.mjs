@@ -109,8 +109,11 @@ test('a corrupt local song does not stall the queue and final failures remain vi
 test('editorial media accessibility label uses translated source and publication date outside ViewBuilder', () => {
   const media = source('NativeMedia.swift');
   assert.match(media, /private func mediaAccessibilityLabel\(_ item: NativeMediaItem\) -> String/);
-  assert.match(media, /let format = MusicLocalized\.message\(item\.formatLabel\)/);
-  assert.match(media, /let source = MusicLocalized\.format\("%@\. Fuente: %@", format, item\.sourceName\)/);
+  assert.match(media, /let format = MusicLocalized\.message\(formatLabel\)/);
+  assert.match(media, /let source = MusicLocalized\.format\("%@\. Fuente: %@", format, sourceName\)/);
+  assert.match(media, /var spokenSummary: String/);
+  assert.match(media, /private func mediaAccessibilityLabel\(_ item: NativeMediaItem\) -> String \{\s*item\.spokenSummary/);
+  assert.match(source('NativeMediaInline.swift'), /\.accessibilityLabel\(item\.spokenSummary\)/);
   assert.match(media, /parts\.append\(MusicLocalized\.format\("Publicado: %@", date\)\)/);
   assert.match(media, /\.accessibilityLabel\(Text\(mediaAccessibilityLabel\(item\)\)\)/);
 });

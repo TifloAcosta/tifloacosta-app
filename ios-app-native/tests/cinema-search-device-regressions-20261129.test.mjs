@@ -37,7 +37,7 @@ test('authenticated search reuses the same successfully refreshed account catalo
   assert.ok(browser.includes('NativeAudiocinematecaCache.shared.refresh(account: account)'));
   assert.ok(cache.includes('snapshot.stamp == accountStamp(account)'));
   assert.ok(cache.includes('Date().timeIntervalSince(snapshot.date) < 300'));
-  assert.ok(cache.includes('remember(entries, account: account)'));
+  assert.ok(cache.includes('remember(entries, account: account, version: version)'));
   assert.ok(cache.includes('try? Self.clear()'));
   const search=cache.slice(cache.indexOf('func searchEntries('),cache.indexOf('func refresh(account:'));
   assert.match(search,/catch NativeAudiocinematecaCatalogueError.denied[\s\S]*?throw NativeAudiocinematecaCatalogueError.denied/);
@@ -60,4 +60,16 @@ test('accessibility progress distinguishes successful catalogues from attempts a
   assert.ok(history.includes('historyRow(recent, autoResume: false)'));
   assert.ok(history.includes('Eliminar del historial'));
   for(const lang of ['en','de','fr','it','pt'])for(const key of ['Español','Español latino','Catálogos consultados correctamente: %d','Obras finalizadas','Inicia sesión en Audiocinemateca para buscar en su catálogo.'])assert.ok(read(lang+'.lproj/Localizable.strings').includes(JSON.stringify(key)+' = '),lang+': '+key);
+});
+
+
+test('unchanged authenticated catalogue version reuses parsed entries without decompressing again',()=>{
+  const refresh=cache.slice(cache.indexOf('private func refreshAuthenticated('));
+  const checked=refresh.indexOf('let version = digest(versionData)');
+  const reuse=refresh.indexOf('snapshot.version == version');
+  const disk=refresh.indexOf('let url = try Self.location()');
+  assert.ok(checked >= 0 && reuse > checked && disk > reuse);
+  assert.match(refresh,/snapshot.stamp == accountStamp\(account\),\s*snapshot.version == version/);
+  assert.match(refresh,/remember\(snapshot.entries, account: account, version: version\)/);
+  assert.ok(refresh.indexOf('current.password == account.password') < reuse);
 });

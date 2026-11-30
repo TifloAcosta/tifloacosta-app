@@ -31,7 +31,7 @@ actor NativeAudiocinematecaCache {
         let entries: [NativeAudiocinematecaCatalogueIndex.Entry]
         let stale: Bool
     }
-    private var searchSnapshot: (stamp: String, date: Date, entries: [NativeAudiocinematecaCatalogueIndex.Entry])?
+    private var searchSnapshot: (stamp: String, version: String, date: Date, entries: [NativeAudiocinematecaCatalogueIndex.Entry])?
     private struct Snapshot: Codable {
         let accountID: String
         let version: String
@@ -67,8 +67,8 @@ actor NativeAudiocinematecaCache {
         digest(Data((account.username + "\u{0}" + account.password).utf8))
     }
     private func remember(_ entries: [NativeAudiocinematecaCatalogueIndex.Entry],
-                          account: NativeAudiocinematecaCredentials.Account) {
-        searchSnapshot = (accountStamp(account), Date(), entries)
+                          account: NativeAudiocinematecaCredentials.Account, version: String) {
+        searchSnapshot = (accountStamp(account), version, Date(), entries)
     }
     func searchEntries(account: NativeAudiocinematecaCredentials.Account) async throws -> SearchCatalogue {
         guard let current = NativeAudiocinematecaCredentials.load(),
@@ -102,7 +102,6 @@ actor NativeAudiocinematecaCache {
     }
 
     func refresh(account: NativeAudiocinematecaCredentials.Account) async throws -> [NativeAudiocinematecaCatalogueIndex.Entry] {
-        searchSnapshot = nil
         do {
             return try await refreshAuthenticated(account: account)
         } catch NativeAudiocinematecaCatalogueError.denied {
@@ -125,6 +124,14 @@ actor NativeAudiocinematecaCache {
             throw NativeAudiocinematecaCatalogueError.invalidAccount
         }
         let version = digest(versionData)
+        // A successful authenticated version check makes the already parsed
+        // in-memory catalogue current without decompression or JSON parsing.
+        try Task.checkCancellation()
+        if let snapshot = searchSnapshot, snapshot.stamp == accountStamp(account),
+           snapshot.version == version {
+            remember(snapshot.entries, account: account, version: version)
+            return snapshot.entries
+        }
         let url = try Self.location()
         if let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
            let length = attributes[.size] as? NSNumber, length.int64Value <= 40 * 1024 * 1024,
@@ -133,7 +140,7 @@ actor NativeAudiocinematecaCache {
            cache.accountID == accountID, cache.version == version,
            let decoded = try? NativeCinemaDecompression.decode(cache.compressed, gzip: cache.compressed.starts(with: [31,139])),
            let entries = try? NativeAudiocinematecaCatalogueIndex.parse(decoded), !entries.isEmpty {
-            remember(entries, account: account)
+            remember(entries, account: account, version: version)
             return entries
         }
         let compressed: Data
@@ -155,7 +162,7 @@ actor NativeAudiocinematecaCache {
         let data = try encoder.encode(Snapshot(accountID: accountID, version: version, compressed: compressed))
         // Cache storage is an optimization, not a condition for valid authenticated results.
         try? data.write(to: url, options: [.atomic, .completeFileProtection])
-        remember(entries, account: account)
+        remember(entries, account: account, version: version)
         return entries
     }
 }

@@ -28,7 +28,7 @@ test('time converts total seconds into hours, minutes and seconds; VoiceOver use
     assert.match(detail, /"%d:%02d:%02d"/);
     assert.match(detail, /"%d:%02d"/);
     assert.match(detail, /formatter.unitsStyle = \.full/);
-    assert.match(detail, /NativeYouTubeTime.spoken\(position\), NativeYouTubeTime.spoken\(duration\)/);
+    assert.match(detail, /NativeYouTubeTime.spoken\(position\), NativeYouTubeTime.spoken\(total\)/);
     assert.match(read('NativeScreens.swift'), /Retoma el vídeo desde %@\./);
 });
 test('new video actions, details and time phrases are localized in all supported catalogs', () => {

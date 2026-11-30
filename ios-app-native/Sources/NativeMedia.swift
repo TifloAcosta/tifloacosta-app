@@ -26,6 +26,15 @@ struct NativeMediaItem: Decodable, Identifiable {
     var sourceURL: URL? { verifiedURL(sourceUrl) }
     var directAudioURL: URL? { type == "audio" ? verifiedURL(mediaUrl) : nil }
     var formatLabel: String { type == "audio" ? "Podcast" : "Vídeo de YouTube" }
+    var spokenSummary: String {
+        let format = MusicLocalized.message(formatLabel)
+        let source = MusicLocalized.format("%@. Fuente: %@", format, sourceName)
+        var parts = [title, source]
+        if let date = NativeNewsMetadata.publication(publishedAt) {
+            parts.append(MusicLocalized.format("Publicado: %@", date))
+        }
+        return parts.joined(separator: ". ")
+    }
     var openLabel: String {
         if type == "video" {
             return NativeYouTubeVideo(media: self) == nil
@@ -105,9 +114,9 @@ final class NativeMediaStore: ObservableObject {
             error = nil
         } catch {
             guard !Task.isCancelled else { return }
-            self.error = items.isEmpty
+            self.error = MusicLocalized.message(items.isEmpty
                 ? "No se pudieron cargar los podcasts y canales de YouTube."
-                : "Sin conexión. Se muestran los contenidos multimedia guardados."
+                : "Sin conexión. Se muestran los contenidos multimedia guardados.")
         }
     }
 }
@@ -189,13 +198,7 @@ struct NativeMediaScreen: View {
     }
 
     private func mediaAccessibilityLabel(_ item: NativeMediaItem) -> String {
-        let format = MusicLocalized.message(item.formatLabel)
-        let source = MusicLocalized.format("%@. Fuente: %@", format, item.sourceName)
-        var parts = [item.title, source]
-        if let date = NativeNewsMetadata.publication(item.publishedAt) {
-            parts.append(MusicLocalized.format("Publicado: %@", date))
-        }
-        return parts.joined(separator: ". ")
+        item.spokenSummary
     }
 
     var body: some View {

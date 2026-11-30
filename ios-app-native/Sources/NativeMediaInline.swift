@@ -112,11 +112,7 @@ struct NativeMediaInlineContent: View {
                         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(
-                        "\(item.title). \(item.formatLabel). Fuente: \(item.sourceName). " +
-                        (NativeNewsMetadata.publication(item.publishedAt)
-                            .map { "Publicado: \($0)" } ?? "")
-                    )
+                    .accessibilityLabel(item.spokenSummary)
                     .accessibilityAction(named: Text(item.openLabel)) { open(item) }
                     .accessibilityAction(named: Text("Visitar fuente")) {
                         if let url = item.sourceURL { openURL(url) }

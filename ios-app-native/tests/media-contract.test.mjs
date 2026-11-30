@@ -77,3 +77,12 @@ test('Los contenidos multimedia aparecen directamente en Actualidad con filtros 
   assert.match(inline, /Actualizar contenidos multimedia/);
   assert.match(news, /if mediaKindIndex > 0 \{/);
 });
+
+test('media rows share translated VoiceOver summaries and runtime network errors', () => {
+    assert.ok(media.includes('var spokenSummary: String'));
+    assert.ok(media.includes('MusicLocalized.message(formatLabel)'));
+    assert.ok(media.includes('MusicLocalized.format("%@. Fuente: %@", format, sourceName)'));
+    assert.ok(media.includes('MusicLocalized.format("Publicado: %@", date)'));
+    assert.ok(inline.includes('.accessibilityLabel(item.spokenSummary)'));
+    assert.ok(media.includes('self.error = MusicLocalized.message(items.isEmpty'));
+});

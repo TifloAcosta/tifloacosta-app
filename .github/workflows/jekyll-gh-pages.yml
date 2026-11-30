@@ -40,6 +40,10 @@ jobs:
             git commit -m 'chore: fecha de incorporacion de nuevos recursos'
             git push origin HEAD:main
           fi
+      - name: Preparar controles accesibles de los lectores HTML recuperados
+        run: |
+          node --test test/prepare-resource-readers.test.mjs
+          node scripts/prepare-resource-readers.mjs
       - name: Regenerar catálogo móvil antes de las pruebas de coherencia
         run: node scripts/build-mobile-content.mjs
       - name: Comprobar navegación básica y enlaces de la web

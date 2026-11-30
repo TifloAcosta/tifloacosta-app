@@ -238,6 +238,7 @@ struct NativeRemoteResourceScreen: View {
     @EnvironmentObject private var readingActivity: NativeReadingActivity
     @AppStorage("native-ios-language") private var languageIndex = 0
     @StateObject private var speech = NativeReadingSpeech()
+    @Namespace private var resourceRotorNamespace
     @State private var documentText = ""
     @State private var paragraphs: [NativeResourceReadingBlock] = []
     @State private var offlineSaved = false
@@ -332,12 +333,25 @@ struct NativeRemoteResourceScreen: View {
         }
     }
 
+    private func headingTrait(_ level: Int) -> AccessibilityHeadingLevel {
+        switch level {
+        case 1: return .h1
+        case 2: return .h2
+        case 3: return .h3
+        case 4: return .h4
+        case 5: return .h5
+        default: return .h6
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(item.title)
                     .font(.title2).bold()
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityHeading(.h1)
+                    .accessibilityRotorEntry(id: -1, in: resourceRotorNamespace)
                     .accessibilityAction(named: Text("Leer")) { readAloud() }
                     .accessibilityAction(named: Text("Guardar")) { saveInReader() }
                     .accessibilityAction(named: Text("Descargar")) { download() }
@@ -402,11 +416,14 @@ struct NativeRemoteResourceScreen: View {
                             if let url = paragraphs[index].url {
                                 Link(paragraphs[index].text, destination: url)
                                     .accessibilityAddTraits(.isLink)
+                                    .accessibilityRotorEntry(id: index, in: resourceRotorNamespace)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             } else if let level = paragraphs[index].headingLevel {
                                 Text(paragraphs[index].text)
                                     .font(level == 1 ? .title2 : .headline)
                                     .accessibilityAddTraits(.isHeader)
+                                    .accessibilityHeading(headingTrait(level))
+                                    .accessibilityRotorEntry(id: index, in: resourceRotorNamespace)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .textSelection(.enabled)
                             } else {
@@ -424,6 +441,17 @@ struct NativeRemoteResourceScreen: View {
                 }
             }
             .padding()
+        }
+        .accessibilityRotor(.headings) {
+            AccessibilityRotorEntry(item.title, id: -1, in: resourceRotorNamespace)
+            ForEach(paragraphs.indices.filter { paragraphs[$0].headingLevel != nil }, id: \.self) { index in
+                AccessibilityRotorEntry(paragraphs[index].text, id: index, in: resourceRotorNamespace)
+            }
+        }
+        .accessibilityRotor(.links) {
+            ForEach(paragraphs.indices.filter { paragraphs[$0].url != nil }, id: \.self) { index in
+                AccessibilityRotorEntry(paragraphs[index].text, id: index, in: resourceRotorNamespace)
+            }
         }
         .tifloScreenSurface()
         .navigationTitle(item.title)

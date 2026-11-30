@@ -38,3 +38,13 @@ test('new video actions, details and time phrases are localized in all supported
         for (const key of keys) assert.equal(catalog.split('"' + key + '" = ').length - 1, 1, language + ': ' + key);
     }
 });
+
+test('video duration and position always display hours, minutes and seconds including leading zeroes', () => {
+    const detail = read('NativeYouTubeVideoDetails.swift');
+    assert.match(detail, /static func videoClock\(_ seconds: Double\) -> String/);
+    assert.ok(detail.includes('String(format: "%02d:%02d:%02d", value.hours, value.minutes, value.seconds)'));
+    assert.ok(detail.includes('NativeYouTubeTime.videoClock(position)'));
+    assert.ok(detail.includes('NativeYouTubeTime.videoClock(total)'));
+    assert.ok(detail.includes('NativeYouTubeTime.videoClock(Double(duration))'));
+    assert.ok(detail.includes('total > 0 ? min(current, total) : current'));
+});

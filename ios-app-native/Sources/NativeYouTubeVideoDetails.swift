@@ -18,6 +18,11 @@ enum NativeYouTubeTime {
         return String(format: "%d:%02d", value.minutes, value.seconds)
     }
 
+    static func videoClock(_ seconds: Double) -> String {
+        let value = components(seconds)
+        return String(format: "%02d:%02d:%02d", value.hours, value.minutes, value.seconds)
+    }
+
     static func spoken(_ seconds: Double) -> String {
         let value = components(seconds)
         let formatter = DateComponentsFormatter()
@@ -38,12 +43,14 @@ struct NativeYouTubeTimeProgress: View {
     let duration: Double
 
     var body: some View {
-        let position = min(max(0, elapsed), duration)
-        Text(MusicLocalized.format("Tiempo: %@ de %@", NativeYouTubeTime.clock(position),
-                                   NativeYouTubeTime.clock(duration)))
+        let total = duration.isFinite ? max(0, duration) : 0
+        let current = elapsed.isFinite ? max(0, elapsed) : 0
+        let position = total > 0 ? min(current, total) : current
+        Text(MusicLocalized.format("Tiempo: %@ de %@", NativeYouTubeTime.videoClock(position),
+                                   NativeYouTubeTime.videoClock(total)))
             .foregroundStyle(TifloVisual.secondaryText)
             .accessibilityLabel(Text(MusicLocalized.format("Tiempo: %@ de %@",
-                NativeYouTubeTime.spoken(position), NativeYouTubeTime.spoken(duration))))
+                NativeYouTubeTime.spoken(position), NativeYouTubeTime.spoken(total))))
     }
 }
 
@@ -91,7 +98,7 @@ struct NativeYouTubeVideoDetailsScreen: View {
                     Text(MusicLocalized.format("Publicado: %@", date))
                 }
                 if duration > 0 {
-                    Text(MusicLocalized.format("Duración: %@", NativeYouTubeTime.clock(Double(duration))))
+                    Text(MusicLocalized.format("Duración: %@", NativeYouTubeTime.videoClock(Double(duration))))
                         .accessibilityLabel(Text(MusicLocalized.format("Duración: %@",
                             NativeYouTubeTime.spoken(Double(duration)))))
                 }

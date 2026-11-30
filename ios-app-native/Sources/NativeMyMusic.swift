@@ -251,8 +251,13 @@ private final class NativeMusicLibrary: ObservableObject {
 
     private var recognizingTrackIDs: Set<UUID> = []
 
+    private static func recognitionPermitted(automatic: Bool) -> Bool {
+        UserDefaults.standard.bool(forKey: automatic ? "mi-musica-acoustid-auto" : "mi-musica-acoustid-manual-consent-v1")
+    }
+
     func recognizeTrack(_ id: UUID, protectEdits: Bool = false) async throws -> Bool {
-        guard let key = NativeMusicRecognition.clientKey,
+        guard Self.recognitionPermitted(automatic: protectEdits),
+              let key = NativeMusicRecognition.clientKey,
               let current = files.first(where: { $0.id == id }),
               !protectEdits || (current.hasEditedTrackInformation != true &&
                   UserDefaults.standard.bool(forKey: "mi-musica-acoustid-auto")) else { return false }
@@ -261,6 +266,7 @@ private final class NativeMusicLibrary: ObservableObject {
         let url = audioURL(for: current)
         guard let match = try await NativeMusicRecognition.shared.identify(url, client: key) else { return false }
         try Task.checkCancellation()
+        guard Self.recognitionPermitted(automatic: protectEdits) else { throw CancellationError() }
         guard let index = files.firstIndex(where: { $0.id == id }),
               files[index].fileName == current.fileName, files[index].name == current.name,
               files[index].artist == current.artist,
@@ -1073,7 +1079,7 @@ struct NativeMyMusicScreen: View {
     }
 
     private func identify(_ ids: [UUID], resuming: Bool = false) {
-        guard !ids.isEmpty, recognitionTask == nil else { return }
+        guard !ids.isEmpty, recognitionTask == nil, recognitionConsent else { return }
         if !resuming {
             recognitionBaseCompleted = 0
             recognitionBaseMatched = 0
@@ -1093,7 +1099,10 @@ struct NativeMyMusicScreen: View {
                     recognitionMatched = recognitionBaseMatched + matched
                     recognitionFailed = recognitionBaseFailed + failed
                 }) {
-                    try await library.recognizeTrack($0)
+                    guard UserDefaults.standard.bool(forKey: "mi-musica-acoustid-manual-consent-v1") else {
+                        throw CancellationError()
+                    }
+                    return try await library.recognizeTrack($0)
                 }
             } catch is CancellationError {
                 prefix = MusicLocalized.message("Identificación cancelada.") + " "

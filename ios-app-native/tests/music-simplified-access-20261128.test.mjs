@@ -83,3 +83,12 @@ test('AcoustID consent is revocable independently of account linking and disable
     for (const fragment of ['ForEach(library.playlists)', 'ForEach(library.folders)', 'library.addToPlaylist(destination.trackID', 'library.assign(destination.trackID', 'Button("Cancelar") { trackDestination = nil }']) assert.ok(picker.includes(fragment), fragment);
     for (const lang of ['en','de','fr','it','pt']) for (const key of ['Añadir a carpeta','Añadir a lista de reproducción']) assert.ok(read(lang+'.lproj/Localizable.strings').includes(JSON.stringify(key)+' = '), lang+': '+key);
 });
+
+test('revoked identification permission stops manual batches and prevents applying in-flight matches', () => {
+    const track = music.split('func recognizeTrack(')[1].split('func updateTrackInformation(')[0];
+    assert.match(track, /guard Self.recognitionPermitted\(automatic: protectEdits\),/);
+    assert.match(track, /try Task.checkCancellation\(\)\s*guard Self.recognitionPermitted\(automatic: protectEdits\) else \{ throw CancellationError\(\) \}/);
+    assert.ok(music.includes('automatic ? "mi-musica-acoustid-auto" : "mi-musica-acoustid-manual-consent-v1"'));
+    assert.match(music, /guard UserDefaults.standard.bool\(forKey: "mi-musica-acoustid-manual-consent-v1"\) else \{\s*throw CancellationError\(\)/);
+    assert.ok(music.includes('recognitionTask == nil, recognitionConsent else { return }'));
+});

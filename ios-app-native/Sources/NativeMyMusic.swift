@@ -1047,6 +1047,7 @@ struct NativeMyMusicScreen: View {
         case folders = "Mis carpetas", playlists = "Listas de reproducción", smartFolders = "Carpetas inteligentes"
     }
     @State private var musicPage: MusicPage = .library
+    @AppStorage("mi-musica-acoustid-manual-consent-v1") private var recognitionConsent = false
     @State private var recognitionSelection: [UUID]?
     @State private var recognitionTask: Task<Void, Never>?
     @State private var recognitionResult: String?
@@ -1056,8 +1057,12 @@ struct NativeMyMusicScreen: View {
     @State private var recognitionTotal = 0
 
     private func requestIdentification(_ ids: [UUID]) {
-        guard !ids.isEmpty, recognitionTask == nil else { return }
-        recognitionSelection = ids
+        guard !ids.isEmpty, recognitionTask == nil, !showRecognitionAccount else { return }
+        if recognitionConsent {
+            identify(ids)
+        } else {
+            recognitionSelection = ids
+        }
     }
 
     private func identify(_ ids: [UUID], resuming: Bool = false) {
@@ -1155,7 +1160,9 @@ struct NativeMyMusicScreen: View {
     private var visibleFiles: [MusicLocalFile] {
         let query = searchText.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
         return library.files.filter {
-            query.isEmpty || $0.name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).contains(query)
+            query.isEmpty || [$0.name, $0.artist ?? "", $0.album ?? ""].contains {
+                $0.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).contains(query)
+            }
         }
     }
 
@@ -1409,7 +1416,7 @@ struct NativeMyMusicScreen: View {
         HStack {
             Button(MusicLocalized.format("Reproducir %@", file.name)) {
                 player.play(name: file.name, url: library.audioURL(for: file),
-                    queue: (collection ?? library.files).map { (name: $0.name, url: library.audioURL(for: $0)) },
+                    queue: (collection ?? visibleFiles).map { (name: $0.name, url: library.audioURL(for: $0)) },
                     albumKeysByURL: albumKeysByURL)
             }
             .accessibilityLabel(detailedVoiceOver ?
@@ -1768,7 +1775,10 @@ struct NativeMyMusicScreen: View {
                 get: { recognitionSelection != nil }, set: { if !$0 { recognitionSelection = nil } }
             ), titleVisibility: .visible) {
                 Button("Identificar con AcoustID") {
-                    if let ids = recognitionSelection { identify(ids) }
+                    if let ids = recognitionSelection {
+                        recognitionConsent = true
+                        identify(ids)
+                    }
                     recognitionSelection = nil
                 }
                 Button("Cancelar", role: .cancel) { recognitionSelection = nil }

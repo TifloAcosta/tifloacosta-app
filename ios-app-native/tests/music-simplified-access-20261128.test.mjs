@@ -52,3 +52,16 @@ test('organization screen offers its tasks directly rather than repeating the en
     assert.doesNotMatch(organize, /Menu\("Organizar mi música"\)/);
     for (const action of ['Importar canciones','Importar carpeta desde Archivos o nube','Identificar canciones visibles','Crear carpeta','Crear lista de reproducción','Crear carpeta inteligente']) assert.ok(organize.includes('Button("'+action+'")'), action);
 });
+
+
+test('manual recognition asks for informed consent once and does not restart while authorization is open', () => {
+    assert.match(music, /@AppStorage\("mi-musica-acoustid-manual-consent-v1"\)/);
+    const request = music.split('private func requestIdentification(')[1].split('private func identify(')[0];
+    assert.match(request, /!showRecognitionAccount/);
+    assert.match(request, /if recognitionConsent \{\s*identify\(ids\)/);
+    assert.match(music, /if let ids = recognitionSelection \{\s*recognitionConsent = true\s*identify\(ids\)/);
+});
+test('music search includes title, artist and album and playback follows visible results', () => {
+    assert.ok(music.includes('[$0.name, $0.artist ?? "", $0.album ?? ""].contains'));
+    assert.ok(music.includes('queue: (collection ?? visibleFiles).map'));
+});

@@ -4873,6 +4873,9 @@ struct NativeReadingScreen: View {
 
     @ViewBuilder
     private var documentActions: some View {
+        if let importOCRStatus {
+            Text(importOCRStatus).font(.footnote)
+        }
         Button("Información de la obra") { showDocumentInformation = true }
         if !latest.body.isEmpty {
             if let positionBeforeSearch {
@@ -5059,10 +5062,6 @@ struct NativeReadingScreen: View {
 
     private var readerChrome: some View {
         VStack(spacing: 0) {
-            if let importOCRStatus {
-                Text(importOCRStatus).font(.footnote).padding(.horizontal, 12).padding(.vertical, 4)
-                    .accessibilityAddTraits(.updatesFrequently)
-            }
             quickControls
             Divider().accessibilityHidden(true)
             readerFooterControls

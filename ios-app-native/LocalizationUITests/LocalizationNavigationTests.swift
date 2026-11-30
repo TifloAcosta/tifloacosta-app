@@ -748,13 +748,35 @@ final class LocalizationNavigationTests: XCTestCase {
         }
         let preferences = app.switches.matching(identifier: "tiflo.backup.select.preferences").firstMatch
         XCTAssertTrue(reveal(app, preferences))
+        // The preferences row may be partially visible or its accessibility
+        // value may not yet be populated after scrolling. Only toggle a
+        // confirmed off state; never blindly toggle a selected section.
+        app.swipeUp()
+        XCTAssertTrue(reveal(app, preferences))
+        let readable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value IN %@", ["0", "1"]), object: preferences)
+        XCTAssertEqual(XCTWaiter.wait(for: [readable], timeout: 15), .completed, preferences.debugDescription)
         if preferences.value as? String == "0" {
             XCTAssertTrue(preferences.isEnabled)
             preferences.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+            let first = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "1"), object: preferences)
+            if XCTWaiter.wait(for: [first], timeout: 5) != .completed {
+                app.swipeUp()
+                XCTAssertTrue(reveal(app, preferences))
+                if preferences.value as? String == "0" {
+                    XCTAssertTrue(preferences.isEnabled)
+                    preferences.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+                }
+            }
         }
         let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "1"), object: preferences)
-        XCTAssertEqual(XCTWaiter.wait(for: [on], timeout: 5), .completed)
+        XCTAssertEqual(XCTWaiter.wait(for: [on], timeout: 15), .completed, preferences.debugDescription)
         XCTAssertEqual(preferences.value as? String, "1")
+        // Recheck all excluded sections before creating any backup.
+        for section in ["reader", "music", "cinema", "podcasts", "radio"] {
+            let item = app.switches.matching(identifier: "tiflo.backup.select." + section).firstMatch
+            XCTAssertTrue(reveal(app, item), section)
+            XCTAssertEqual(item.value as? String, "0", section + ": " + item.debugDescription)
+        }
         let local = app.buttons.matching(identifier: "tiflo.backup.create.local").firstMatch
         XCTAssertTrue(reveal(app, local))
         XCTAssertTrue(local.isEnabled)

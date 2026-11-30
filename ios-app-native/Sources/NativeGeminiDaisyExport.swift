@@ -202,9 +202,9 @@ enum NativeGeminiDaisyExport {
         var pars: [String] = []
         var manifest: [String] = []
         var totalSeconds = 0.0
-        var headingPoints: [(title: String, par: String)] = []
+        var headingPoints: [(title: String, par: String, level: Int)] = []
         var firstPar = ""
-        var sectionOpen = false
+        var sectionLevel = 1
         var audioOnlyChapters = [AudioOnlyChapter(title: title, clips: [])]
 
         for (index, segment) in segments.enumerated() {
@@ -213,7 +213,7 @@ enum NativeGeminiDaisyExport {
             let id = "t\(number)"
             let par = "par\(number)"
             let file = "audio\(String(format: "%04d", number)).mp3"
-            let preparedText = segment.heading == nil ? segment.text : NativeReaderHeadingDisplay.mask(in: segment.text)
+            let preparedText = segment.heading ?? NativeReaderHeadingDisplay.mask(in: segment.text)
             let spoken = preparedText.trimmingCharacters(in: .whitespacesAndNewlines)
             // Every text unit must have its own corresponding spoken clip.
             if spoken.isEmpty {
@@ -224,7 +224,10 @@ enum NativeGeminiDaisyExport {
             }
             if firstPar.isEmpty { firstPar = par }
             if let heading = segment.heading {
-                headingPoints.append((heading, par))
+                // Keep the book title at level 1; normalize skipped levels without empty sections.
+                let requested = min(6, max(2, (segment.level ?? 1) + 1))
+                let level = min(requested, sectionLevel + 1)
+                headingPoints.append((heading, par, level))
                 if audioOnlyChapters.last?.clips.isEmpty == true {
                     // An opening chapter heading must not be announced as the
                     // book title in the NCC; the title remains in metadata.
@@ -241,10 +244,13 @@ enum NativeGeminiDaisyExport {
             guard duration > 0 else { throw NativeGeminiAudioExport.ExportError.empty }
             try NativeGeminiAudioExport.mp3(pcm: pcm)
                 .write(to: working.appendingPathComponent(file), options: .atomic)
-            if segment.heading != nil {
-                if sectionOpen { paragraphs.append("</level2>") }
-                paragraphs.append("<level2><h2 id=\"\(id)\" smilref=\"sync.smil#\(par)\">\(escape(preparedText))</h2>")
-                sectionOpen = true
+            if segment.heading != nil, let point = headingPoints.last {
+                while sectionLevel >= point.level {
+                    paragraphs.append("</level\(sectionLevel)>")
+                    sectionLevel -= 1
+                }
+                sectionLevel = point.level
+                paragraphs.append("<level\(sectionLevel)><h\(sectionLevel) id=\"\(id)\" smilref=\"sync.smil#\(par)\">\(escape(preparedText))</h\(sectionLevel)>")
             } else {
                 paragraphs.append("<p id=\"\(id)\" smilref=\"sync.smil#\(par)\">\(escape(segment.text))</p>")
             }
@@ -255,7 +261,10 @@ enum NativeGeminiDaisyExport {
             totalSeconds += duration
             await progress(number, segments.count)
         }
-        if sectionOpen { paragraphs.append("</level2>") }
+        while sectionLevel > 1 {
+            paragraphs.append("</level\(sectionLevel)>")
+            sectionLevel -= 1
+        }
         try Task.checkCancellation()
         guard !pars.isEmpty else { throw NativeGeminiAudioExport.ExportError.empty }
         if mp3AudiobookZip {
@@ -291,20 +300,31 @@ enum NativeGeminiDaisyExport {
           <body><seq id="seq1">\(pars.joined(separator: "\n"))</seq></body>
         </smil>
         """
-        let headingNav = headingPoints.enumerated().map { index, point in
-            """
-            <navPoint id="chapter\(index + 1)" class="h2" playOrder="\(index + 2)">
+        var navParts: [String] = []
+        var navLevel = 1
+        for (index, point) in headingPoints.enumerated() {
+            while navLevel >= point.level {
+                navParts.append("</navPoint>")
+                navLevel -= 1
+            }
+            navParts.append("""
+            <navPoint id="chapter\(index + 1)" class="h\(point.level)" playOrder="\(index + 2)">
               <navLabel><text>\(escape(point.title))</text></navLabel>
               <content src="sync.smil#\(point.par)"/>
-            </navPoint>
-            """
-        }.joined(separator: "\n")
+            """)
+            navLevel = point.level
+        }
+        while navLevel > 1 {
+            navParts.append("</navPoint>")
+            navLevel -= 1
+        }
+        let headingNav = navParts.joined(separator: "\n")
         let ncx = """
         <?xml version="1.0" encoding="utf-8"?>
         <!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd">
         <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1" xml:lang="\(lang)">
         <head><meta name="dtb:uid" content="\(identifier)"/>
-        <meta name="dtb:depth" content="\(headingPoints.isEmpty ? 1 : 2)"/>
+        <meta name="dtb:depth" content="\(headingPoints.map(\.level).max() ?? 1)"/>
         <meta name="dtb:totalPageCount" content="0"/>
         <meta name="dtb:maxPageNumber" content="0"/>
         <meta name="dtb:totalTime" content="\(clock(totalSeconds))"/></head>

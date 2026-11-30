@@ -43,7 +43,7 @@ test('reader prepares text layout away from interface before showing book', () =
     const opening = reader.split('struct NativeReaderOpeningScreen: View {')[1].split('struct NativeReadingScreen: View {')[0];
     assert.match(opening, /ProgressView\("Abriendo documento"\)/);
     assert.match(opening, /Task.detached\(priority: \.userInitiated\)/);
-    assert.match(opening, /NativeReaderTextLayout\(body\)/);
+    assert.match(opening, /NativeReaderTextLayout\(body, format: format\)/);
     assert.match(opening, /guard !Task.isCancelled else \{ return \}/);
     assert.match(opening, /preparedLayout: prepared.layout/);
     assert.match(reader, /self.textLayout = preparedLayout \?\? NativeReaderTextLayout/);

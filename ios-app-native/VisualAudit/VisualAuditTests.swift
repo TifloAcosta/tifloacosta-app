@@ -73,7 +73,8 @@ final class VisualAuditTests: XCTestCase {
         back.tap()
         XCTAssertTrue(app.buttons["Abrir escaneo de prueba"].waitForExistence(timeout: 10))
         app.buttons["Abrir escaneo de prueba"].tap()
-        let notice = app.staticTexts["Reconocimiento completado. El documento está listo para su lectura."]
+        let notice = app.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS %@", "Reconocimiento completado.")).firstMatch
         XCTAssertTrue(app.buttons["Acciones"].waitForExistence(timeout: 20))
         XCTAssertFalse(notice.exists)
         app.buttons["Acciones"].tap()

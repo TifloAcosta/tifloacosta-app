@@ -4900,9 +4900,6 @@ struct NativeReadingScreen: View {
 
     @ViewBuilder
     private var documentActions: some View {
-        if let importOCRStatus {
-            Text(importOCRStatus).font(.footnote)
-        }
         Button("Información de la obra") { showDocumentInformation = true }
         if !latest.body.isEmpty {
             if let positionBeforeSearch {
@@ -5137,6 +5134,10 @@ struct NativeReadingScreen: View {
                             isPresented: $showDocumentActions,
                             titleVisibility: .visible) {
             documentActions
+        } message: {
+            if let importOCRStatus {
+                Text(importOCRStatus)
+            }
         }
     }
 

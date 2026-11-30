@@ -26,7 +26,7 @@ struct NativeReaderSelectableText: UIViewRepresentable {
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.parent = self
         // State updates must not destroy the range currently selected by the user.
-        let accessibleText = NativeReaderHeadingDisplay.mask(in: text)
+        let accessibleText = text
         guard view.text != accessibleText else { return }
         context.coordinator.settingInitialSelection = true
         view.text = accessibleText

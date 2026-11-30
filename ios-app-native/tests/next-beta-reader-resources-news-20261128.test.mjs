@@ -40,7 +40,7 @@ test('native document links are explicitly extracted, safe schemes only, shown i
 });
 
 test('reader prepares text layout away from interface before showing book', () => {
-    const opening = reader.split('private struct NativeReaderOpeningScreen: View {')[1].split('struct NativeReadingScreen: View {')[0];
+    const opening = reader.split('struct NativeReaderOpeningScreen: View {')[1].split('struct NativeReadingScreen: View {')[0];
     assert.match(opening, /ProgressView\("Abriendo documento"\)/);
     assert.match(opening, /Task.detached\(priority: \.userInitiated\)/);
     assert.match(opening, /NativeReaderTextLayout\(body\)/);

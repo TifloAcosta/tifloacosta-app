@@ -147,7 +147,7 @@ struct NativeReaderAuditFixture: View {
         let paragraphs = smil.elements.filter { $0.name == "par" }.compactMap { $0.attributes["id"] }
         let targets = ncx.elements.filter { $0.name == "content" }.compactMap { $0.attributes["src"] }
         let levels = ncx.elements.filter { $0.name == "navPoint" }
-        try require(levels.map(\.depth) == [2, 3, 4] &&
+        try require(levels.map { $0.depth } == [2, 3, 4] &&
                     levels.compactMap { $0.attributes["playOrder"] } == ["1", "2", "3"],
                     "Jerarquía NCX u orden de navegación incorrectos")
         try require(book.elements.contains { $0.name == "h3" && $0.parent == "level3" },

@@ -81,8 +81,8 @@ test('Pausar TTS corta el motor y reanuda desde el cursor almacenado', () => {
 
 test('La voz ignora marcadores estructurales de EPUB conservando las posiciones', () => {
   assert.match(reader, /private static func textForSpeech\(_ source: String\) -> String/);
-  assert.match(reader, /NSRegularExpression\(pattern: #/);
-  assert.match(reader, /String\(repeating: " ", count: match\.range\.length\)/);
+  assert.match(reader, /NativeReaderHeadingDisplay\.mask\(in: body, format: format\)/);
+  assert.match(reader, /String\(repeating: " ", count: indent \+ count\)/);
   assert.match(reader, /NativeReaderPauseProfile\.segments\(Self\.textForSpeech\(text\), voiceIdentifier: voiceIdentifier\)/);
 });
 

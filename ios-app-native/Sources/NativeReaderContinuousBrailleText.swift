@@ -38,7 +38,7 @@ struct NativeReaderContinuousBrailleText: UIViewRepresentable {
         let textChanged = context.coordinator.originalText != text
         if textChanged {
             context.coordinator.originalText = text
-            context.coordinator.visibleText = NativeReaderHeadingDisplay.mask(in: text)
+            context.coordinator.visibleText = text
             context.coordinator.offsets = NativeReaderTextOffsets(context.coordinator.visibleText)
         }
         let explicitPositionChange = context.coordinator.requestedOffset != initialOffset

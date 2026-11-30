@@ -4771,7 +4771,7 @@ struct NativeReadingScreen: View {
     private var readingContent: some View {
         if presentationMode == 2 && !latest.body.isEmpty {
             NativeReaderContinuousBrailleText(
-                text: latest.body,
+                text: textLayout.speechText,
                 initialOffset: max(0, min(latest.body.count, readingOffset)),
                 textSize: effectiveTextSize,
                 strongText: effectiveStrongText,
@@ -5175,7 +5175,7 @@ struct NativeReadingScreen: View {
                     Text("Selecciona el texto que necesites con VoiceOver. Después utiliza el botón Copiar texto seleccionado.")
                         .font(.footnote)
                     NativeReaderSelectableText(
-                        text: latest.body,
+                        text: textLayout.speechText,
                         requestedOffset: readingOffset,
                         selectedText: $selectedTextToCopy
                     )

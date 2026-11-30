@@ -33,14 +33,16 @@ test('options exclude absent chapters, headings and fake virtual pages', () => {
 
 test('Markdown hash prefixes are never read in headings, selectable text, or braille', () => {
   const helper = part('enum NativeReaderHeadingDisplay {', 'struct NativeReaderNavigationPoint:');
-  assert.match(helper, /String\(repeating: " ", count: match\.range\.length\)/);
-  assert.match(helper, /#\{1,6\}/);
-  assert.match(source, /var result = NativeReaderHeadingDisplay\.mask\(in: source\)/);
-  assert.match(source, /NativeReaderHeadingDisplay\.mask\(in: textLayout\.fragments\[index\]\)/);
-  assert.match(source, /title: NativeReaderHeadingDisplay\.title\(line\)/);
-  assert.match(source, /NativeReaderHeadingDisplay\.title\(point\.title/);
-  assert.match(selectable, /NativeReaderHeadingDisplay\.mask\(in: text\)/);
-  assert.match(braille, /NativeReaderHeadingDisplay\.mask\(in: text\)/);
+  assert.match(helper, /String\(repeating: " ", count: indent \+ count\)/);
+  assert.match(helper, /structuredFormats\.contains\(format\)/);
+  assert.match(helper, /guard fence == nil/);
+  assert.match(source, /speechText = NativeReaderHeadingDisplay\.mask\(in: body, format: format\)/);
+  assert.match(source, /for paragraph in speechText\.components/);
+  assert.match(source, /title: NativeReaderHeadingDisplay\.title\(spokenLine\)/);
+  assert.match(source, /NativeReaderSelectableText\(\s*text: textLayout\.speechText/);
+  assert.match(source, /NativeReaderContinuousBrailleText\(\s*text: textLayout\.speechText/);
+  assert.match(selectable, /view\.text = accessibleText/);
+  assert.match(braille, /context\.coordinator\.visibleText = text/);
   const textLayout = part('struct NativeReaderTextLayout: Sendable {', '// Reproductor local de vídeo');
   assert.match(textLayout, /var headings: \[Int\] = \[\]/);
   assert.doesNotMatch(textLayout, /var headings: \[Int\] = \[0\]/);
@@ -49,7 +51,7 @@ test('Markdown hash prefixes are never read in headings, selectable text, or bra
 test('HTML heading levels remain distinct so subheadings are not treated as chapters', () => {
   assert.match(formats, /for level in 1\.\.\.6/);
   assert.match(formats, /String\(repeating: "#", count: level\)/);
-  assert.match(source, /#\{1,2\}/);
+  assert.match(source, /markedHeading && markerCount <= 2/);
 });
 
 test('audio navigation works before Play and bookmark swipes resume only if playing', () => {

@@ -56,6 +56,7 @@ struct NativeReaderAuditFixture: View {
         try require(NativeReaderHeadingDisplay.mask(in: "# 42\n## marca literal", format: "txt") ==
                     "# 42\n## marca literal", "TXT perdió símbolos literales")
         try await verifyResources(folder)
+        try await verifyEditorialResources()
         try await verifyDaisy(folder)
 
         let scan = folder.appendingPathComponent("Escaneo de prueba.pdf")
@@ -167,6 +168,41 @@ struct NativeReaderAuditFixture: View {
             try require(stored == data, "Original HTML modificado al importar")
         } else { throw AuditError.failure("Original HTML no localizado") }
         print("Recursos: encabezados, enlaces, original y equivalencia de copia serializada correctos.")
+    }
+
+    private func verifyEditorialResources() async throws {
+        // Public editorial resources, with exact expectations recorded from
+        // the repository catalogue. Never fetch authenticated material.
+        let cases: [(String, Int, Int)] = [
+            ("reader-19oVnEZYBLwKc6CGF-Oq08KRV7THGM7O5.html", 86, 14),
+            ("reader-1OPnGAzd5ssCPpZXYDPyNROmGfNTDy_6Y.html", 9, 0),
+            ("reader-1eUCkMKilTsuMXNYgSpgdgP2EappRv32g.html", 13, 0),
+            ("reader-1NL-6sW_U3AGomUH7SR7A3LI71SCb3J62.html", 274, 0)
+        ]
+        for (filename, expectedHeadings, expectedShortcuts) in cases {
+            let source = URL(string: "https://tifloacosta.com/docs/es/" + filename)!
+            // Bundled copies are taken from the same commit, not mutable web content.
+            guard let file = Bundle.main.url(forResource: filename, withExtension: nil,
+                                             subdirectory: "ResourceAuditSamples") else {
+                throw AuditError.failure("Falta muestra editorial: " + filename)
+            }
+            let data = try Data(contentsOf: file)
+            let text = NativeDocumentText.extract(data, from: source)
+            let blocks = NativeResourceReadingBlock.make(data: data, source: source, fallback: text)
+            let headings = blocks.compactMap(\.headingLevel).count
+            let links = blocks.compactMap(\.url)
+            let shortcuts = links.filter { $0.host == "www.icloud.com" || $0.host == "icloud.com" }
+                .filter { $0.path.hasPrefix("/shortcuts/") }.count
+            try require(headings == expectedHeadings && shortcuts >= expectedShortcuts,
+                        "Muestra editorial \(filename): \(headings) encabezados, \(shortcuts) atajos")
+            let payload = NativeResourcePayload(source: source, data: data, text: text)
+            let restored = try JSONDecoder().decode(NativeResourcePayload.self, from: JSONEncoder().encode(payload))
+            let offline = NativeResourceReadingBlock.make(data: restored.data, source: restored.source, fallback: restored.text)
+            try require(blocks.count == offline.count && zip(blocks, offline).allSatisfy {
+                $0.0.text == $0.1.text && $0.0.url == $0.1.url && $0.0.headingLevel == $0.1.headingLevel
+            }, "Copia editorial no equivalente: " + filename)
+            print("Recurso editorial \(filename): \(headings) encabezados, \(links.count) enlaces, \(shortcuts) atajos; copia equivalente.")
+        }
     }
 
     private func verifyDaisy(_ folder: URL) async throws {

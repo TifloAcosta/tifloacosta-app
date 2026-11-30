@@ -29,6 +29,13 @@ jobs:
           cp ios-app-native/VisualAudit/VisualAuditTests.swift ios-app-native/LocalizationUITests/
           cp ios-app-native/VisualAudit/NativeReaderAuditFixture.swift ios-app-native/Sources/
           (cd ios-app-native && xcodegen generate --spec localization-audit-project.yml)
+      - name: Preparar muestras editoriales de la misma revisión
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ResourceAuditSamples"
+          for name in reader-19oVnEZYBLwKc6CGF-Oq08KRV7THGM7O5.html reader-1OPnGAzd5ssCPpZXYDPyNROmGfNTDy_6Y.html reader-1eUCkMKilTsuMXNYgSpgdgP2EappRv32g.html reader-1NL-6sW_U3AGomUH7SR7A3LI71SCb3J62.html; do
+            cp "docs/es/$name" "$RUNNER_TEMP/ResourceAuditSamples/"
+          done
       - name: Iniciar simulador
         run: |
           set -euo pipefail
@@ -43,6 +50,12 @@ jobs:
             -destination "platform=iOS Simulator,id=$AUDIT_DEVICE" \
             -derivedDataPath "$RUNNER_TEMP/visual-audit" \
             -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) TIFLO_READER_AUDIT' build-for-testing
+      - name: Incorporar muestras solo al producto de diagnóstico
+        run: |
+          set -euo pipefail
+          APP="$(find "$RUNNER_TEMP/visual-audit/Build/Products" -type d -name 'TifloAcostaNative.app' -print -quit)"
+          test -n "$APP"
+          cp -R "$RUNNER_TEMP/ResourceAuditSamples" "$APP/"
       - name: Capturar en claro, oscuro y texto ampliado
         run: |
           set -euo pipefail

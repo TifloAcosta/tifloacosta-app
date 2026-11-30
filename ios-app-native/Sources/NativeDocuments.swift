@@ -122,14 +122,27 @@ enum NativeDocumentText {
 struct NativeResourceReadingBlock: Sendable {
     let text: String
     let url: URL?
+    let headingLevel: Int?
+
+    init(text: String, url: URL?, headingLevel: Int? = nil) {
+        self.text = text
+        self.url = url
+        self.headingLevel = headingLevel
+    }
 
     private static func safeURL(_ url: URL) -> Bool {
         ["https", "http"].contains(url.scheme?.lowercased() ?? "") &&
             url.host != nil && url.user == nil && url.password == nil
     }
 
-    private static func plainBlocks(_ text: String) -> [Self] {
+    private static func plainBlocks(_ text: String, recognizeHeadings: Bool = false) -> [Self] {
         guard !text.isEmpty else { return [] }
+        if recognizeHeadings, let expression = try? NSRegularExpression(pattern: #"^(#{1,6})[ \t]+(.+)$"#),
+           let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+           let marker = Range(match.range(at: 1), in: text),
+           let title = Range(match.range(at: 2), in: text) {
+            return [Self(text: String(text[title]), url: nil, headingLevel: text[marker].count)]
+        }
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
         else { return [Self(text: text, url: nil)] }
         var result: [Self] = []
@@ -148,8 +161,9 @@ struct NativeResourceReadingBlock: Sendable {
     }
 
     static func make(data: Data, source: URL, fallback: String) -> [Self] {
-        let plain = fallback.components(separatedBy: "\n\n").flatMap(plainBlocks)
-        guard !["pdf", "txt", "rtf"].contains(source.pathExtension.lowercased()) else { return plain }
+        let isMarkup = !["pdf", "txt", "rtf"].contains(source.pathExtension.lowercased())
+        let plain = fallback.components(separatedBy: "\n\n").flatMap { plainBlocks($0, recognizeHeadings: isMarkup) }
+        guard isMarkup else { return plain }
         var html = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
         // Remove non-reading markup before inspecting anchors; nothing is executed.
         for pattern in [
@@ -195,7 +209,7 @@ struct NativeResourceReadingBlock: Sendable {
         let text = NativeDocumentText.extract(Data(tagged.utf8), from: htmlSource)
         return text.components(separatedBy: "\n\n").flatMap { paragraph in
             if let link = links[paragraph] { return [link] }
-            return plainBlocks(paragraph)
+            return plainBlocks(paragraph, recognizeHeadings: true)
         }
     }
 }
@@ -370,6 +384,12 @@ struct NativeRemoteResourceScreen: View {
                                 Link(paragraphs[index].text, destination: url)
                                     .accessibilityAddTraits(.isLink)
                                     .frame(maxWidth: .infinity, alignment: .leading)
+                            } else if let level = paragraphs[index].headingLevel {
+                                Text(paragraphs[index].text)
+                                    .font(level == 1 ? .title2 : .headline)
+                                    .accessibilityAddTraits(.isHeader)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .textSelection(.enabled)
                             } else {
                                 Text(paragraphs[index].text)
                                     .font(.body)

@@ -23,6 +23,7 @@ enum NativeGeminiDaisyExport {
     struct TextUnit {
         let text: String
         let heading: String?
+        var level: Int? = nil
     }
 
     /// Only explicit heading lines qualify. Preserve every original character.
@@ -35,13 +36,16 @@ enum NativeGeminiDaisyExport {
         for (index, line) in lines.enumerated() {
             let suffix = index == lines.count - 1 ? "" : "\n"
             let unit = line + suffix
-            let recognized = line.trimmingCharacters(in: .whitespaces)
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            let markerCount = trimmed.prefix(while: { $0 == "#" }).count
+            let sourceLevel = (1...6).contains(markerCount) ? markerCount : 1
+            let recognized = trimmed
                 .range(of: pattern, options: .regularExpression) != nil
             if recognized && !line.trimmingCharacters(in: .whitespaces).isEmpty &&
                 unit.count <= NativeGeminiAudioExport.chunkSize {
                 result.append(TextUnit(text: unit,
                            heading: NativeReaderHeadingDisplay.mask(in: line.trimmingCharacters(in: .whitespaces))
-                               .trimmingCharacters(in: .whitespaces)))
+                               .trimmingCharacters(in: .whitespaces), level: sourceLevel))
             } else if !unit.isEmpty {
                 // Group ordinary lines into <=1,200-character text units.
                 if !result.isEmpty && result[result.count - 1].heading == nil &&
@@ -66,6 +70,7 @@ enum NativeGeminiDaisyExport {
     private struct AudioOnlyChapter {
         var title: String
         var clips: [(file: String, duration: Double)]
+        var level: Int? = nil
     }
 
     /// A second export profile for DAISY 2.02 audiobook players. It reuses
@@ -86,7 +91,7 @@ enum NativeGeminiDaisyExport {
                 title: chapter.title,
                 clips: chapter.clips.map {
                     NativeDaisy202AudioLayout.Clip(file: $0.file, duration: $0.duration)
-                })
+                }, level: chapter.level)
         }
         guard let layout = NativeDaisy202AudioLayout.render(
             title: title, identifier: identifier, language: language,
@@ -224,8 +229,9 @@ enum NativeGeminiDaisyExport {
                     // An opening chapter heading must not be announced as the
                     // book title in the NCC; the title remains in metadata.
                     audioOnlyChapters[audioOnlyChapters.count - 1].title = heading
+                    audioOnlyChapters[audioOnlyChapters.count - 1].level = segment.level
                 } else {
-                    audioOnlyChapters.append(AudioOnlyChapter(title: heading, clips: []))
+                    audioOnlyChapters.append(AudioOnlyChapter(title: heading, clips: [], level: segment.level))
                 }
             }
             let bytes = try await NativeGeminiAudioExport.synthesize(

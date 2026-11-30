@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T11:41:01.629Z",
+  "generatedAt": "2026-11-30T15:43:42.258Z",
   "resources": [
     {
       "kind": "resource",
@@ -8564,6 +8564,21 @@
   "news": [
     {
       "kind": "news",
+      "id": "cti-once-b92705c21146461c:es",
+      "sourceId": "cti-once-b92705c21146461c",
+      "lang": "es",
+      "title": "Arroba Sonora Disponible para su descarga el podcast de noviembre de \"Arroba Sonora\"",
+      "summary": "El último episodio de “Arroba Sonora”, el podcast de tecnología del CTI, ya puede descargarse desde el Gestor ONCE de Libros Digitales y el ClubONCE, así como escucharse a través de las principales plataformas de podcast o desde la Web del CTI .",
+      "body": "El último episodio de “Arroba Sonora”, el podcast de tecnología del CTI, ya puede descargarse desde el Gestor ONCE de Libros Digitales y el ClubONCE, así como escucharse a través de las principales plataformas de podcast o desde la Web del CTI .\n\nEn este número se comienza haciendo un repaso por las evaluaciones de juegos y videojuegos realizadas por Modos-ON a lo largo del año. Se comentarán algunos de los títulos analizados y el trabajo llevado a cabo para conocer su grado de accesibilidad y las posibilidades que ofrecen a las personas con ceguera o deficiencia visual grave. Un recorrido que permitirá acercarse a la evolución de la accesibilidad en el ámbito del ocio y los videojuegos. A continuación, se presenta la última actualización de la aplicación TRAMO , explicando sus principales novedades y mejoras . Durante el episodio se repasarán los cambios incorporados y su repercusión en la utilización de la aplicación. También habrá espacio para conocer Braitact , un proyecto desarrollado por el grupo ACCEDO de la ONCE . Se explicará en qué consiste esta iniciativa, cuáles son sus objetivos y las posibilidades que ofrece uniendo tecnología y braille. Además, se informa de la posibilidad de crear atajos mediante lenguaje natura l. Se mostrará cómo esta posibilidad facilita la creación de automatizaciones utilizando instrucciones expresadas de una forma sencilla y cercana al lenguaje cotidiano, reduciendo la necesidad de conocer previamente el funcionamiento y la estructura de la aplicación Atajos. El contenido íntegro de “Arroba Sonora” en formato texto puede descargarse desde el Gestor ONCE de Libros Digitales o consultarse en la sección correspondiente de “Arroba Sonora” dentro de la Web del CTI . Escúchalo en: • Ivoox: https://go.ivoox.com/rf/184581260 • Spotify: https://open.spotify.com/episode/13NStSOf6TwnFDBLTYts4c • Apple Podcasts: https://podcasts.apple.com/es/podcast/arroba-sonora-numero-51-noviembre-2026/id1532726638?i=1000804842602 • Amazon Music: https://music.amazon.es/podcasts/68bb9a0f-c7a2-45b4-860b-0da3ae0c5d75/episodes/a2e1fa27-90af-46a5-bdff-b46d9f05695f/arroba-sonora-arroba-sonora-numero-51-%E2%80%93-noviembre-2026",
+      "sourceName": "CTI de la ONCE",
+      "originalUrl": "https://cti.once.es/noticias/disponible-para-su-descarga-el-podcast-de-noviembre-de-arroba-sonora-2",
+      "publishedAt": "2026-11-30T12:00:00.000Z",
+      "categories": [
+        "tecnologia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "the-verge-54c8cfbf4668f87a:en",
       "sourceId": "the-verge-54c8cfbf4668f87a",
       "lang": "en",
@@ -9170,23 +9185,6 @@
       "sourceName": "Accessible Android",
       "originalUrl": "https://accessibleandroid.com/app/fantacycricket/",
       "publishedAt": "2026-11-21T11:35:40.000Z",
-      "categories": [
-        "android",
-        "apps-accesibles",
-        "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "accessible-android-18a0201ee4893344:en",
-      "sourceId": "accessible-android-18a0201ee4893344",
-      "lang": "en",
-      "title": "Sonnounce",
-      "summary": "Sonnounce lets you send spoken announcements from your phone to your Sonos speakers. Hold down a button, say your message, release, and it plays on…",
-      "body": "Published 20 November 2026 by Flightguy0\n\nSonnounce lets you send spoken announcements from your phone to your Sonos speakers. Hold down a button, say your message, release, and it plays on the speakers you choose in your own voice. Perfect for telling the family dinner is ready without shouting through the house. It works with all Sonos speakers, including older S1 systems, and includes noise reduction. Sonnounce also works with Homey and Home Assistant, so you can send announcements to your speakers at home even when you are away. Sonnounce is completely free.\n\nHomey: https://homey.app/a/dk.hoffmeyer-net.sonosannouncements Home Assistant: https://github.com/Flightguy0/sonnounce\n\nFree or paid:\n\nAccessibility and User Comments:\n\nI am the developer, and I am blind myself. Sonnounce was built and tested with a screen reader from day one, and I use it daily with TalkBack. All buttons are labelled, and the main announce button works with a standard TalkBack double tap and hold.\n\nFeedback from other TalkBack users is very welcome at flyveradio@flyveradio.dk\n\nLast Tested App version and Android version:\n\n2.3. Android 17.\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
-      "sourceName": "Accessible Android",
-      "originalUrl": "https://accessibleandroid.com/app/sonnounce/",
-      "publishedAt": "2026-11-20T15:28:02.000Z",
       "categories": [
         "android",
         "apps-accesibles",

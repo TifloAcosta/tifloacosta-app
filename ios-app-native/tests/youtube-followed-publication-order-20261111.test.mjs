@@ -18,3 +18,18 @@ test('VoiceOver recibe fecha publicada desde el título del vídeo', () => {
   assert.match(screens, /Fecha de publicación no disponible/);
   assert.match(screens, /Publicado:/);
 });
+
+const news = readFileSync(new URL('../Sources/NativeNews.swift', import.meta.url), 'utf8');
+test('refresh preserves valid channel results on failure and discards results outside the current channel scope', () => {
+  const load = screens.split('private func load(loadMore: Bool = false, reloadSubscriptions: Bool = false)')[1].split('var body: some View')[0];
+  assert.ok(load.includes('if previousChannelSignature != channelSignature'));
+  assert.ok(load.includes('searches = searches.filter { targetIDs.contains($0.key) }'));
+  assert.ok(load.includes('let store = loadMore ? (searches[channel.id] ?? NativeYouTubeSearchStore()) : NativeYouTubeSearchStore()'));
+  assert.match(load, /if store.searchFailed \{[\s\S]*?\} else \{\s*searches\[channel.id\] = store/);
+});
+test('news detects official links in both body and summary and deduplicates by video ID', () => {
+  const linked = news.split('static func linkedVideos(')[1].split('static func articleText(')[0];
+  assert.ok(linked.includes('[item.body, item.summary].compactMap'));
+  assert.ok(linked.includes('texts.flatMap'));
+  assert.ok(linked.includes('seen.insert(video.id).inserted'));
+});

@@ -56,10 +56,11 @@ enum NativeNewsMetadata {
 
     /// Only official, explicitly present video URLs qualify for playback.
     static func linkedVideos(_ item: NativeCatalogItem) -> [NativeYouTubeVideo] {
-        let text = item.body ?? item.summary ?? ""
+        let texts = [item.body, item.summary].compactMap { $0 }
         let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
-        let matches = detector?.matches(in: text, range: NSRange(text.startIndex..., in: text)) ?? []
-        let urls = [originalURL(item)].compactMap { $0 } + matches.compactMap(\.url)
+        let urls = [originalURL(item)].compactMap { $0 } + texts.flatMap { text in
+            (detector?.matches(in: text, range: NSRange(text.startIndex..., in: text)) ?? []).compactMap(\.url)
+        }
         var seen = Set<String>()
         return urls.compactMap { url in
             let media = NativeMediaItem(id: item.id, type: "video", sourceName: source(item),

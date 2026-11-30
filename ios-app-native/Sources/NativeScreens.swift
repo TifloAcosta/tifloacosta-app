@@ -1279,6 +1279,7 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
     @ObservedObject private var personalVideos = NativeYouTubePersonalLibrary.shared
     @State private var searches: [String: NativeYouTubeSearchStore] = [:]
     @State private var collected: [NativeYouTubeVideo] = []
+    @State private var previousChannelSignature: String?
     @State private var visibleCount = 10
     @State private var loading = false
     @State private var message: String?
@@ -1342,8 +1343,12 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
             }
         }
         if !loadMore {
-            searches.removeAll()
-            collected.removeAll()
+            // Never retain results across a changed session or followed-channel set.
+            if previousChannelSignature != channelSignature {
+                searches.removeAll()
+                collected.removeAll()
+                previousChannelSignature = channelSignature
+            }
             visibleCount = 10
             message = nil
             if account.authenticated {
@@ -1362,6 +1367,9 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
         }
         guard generation == loadGeneration, !Task.isCancelled else { return }
         let targets = channels
+        let targetIDs = Set(targets.map(\.id))
+        searches = searches.filter { targetIDs.contains($0.key) }
+        gather()
         var failures: [String] = []
         if account.authenticated, let subscriptionError = account.subscriptionsMessage {
             failures.append(subscriptionError)
@@ -1369,7 +1377,8 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
         for (index, channel) in targets.enumerated() {
             guard generation == loadGeneration, !Task.isCancelled else { return }
             channelProgress = "\(index + 1)/\(targets.count)"
-            let store = searches[channel.id] ?? NativeYouTubeSearchStore()
+            // Refresh into a new store; a failed refresh must not erase the old page.
+            let store = loadMore ? (searches[channel.id] ?? NativeYouTubeSearchStore()) : NativeYouTubeSearchStore()
             if loadMore {
                 if !store.nextPageToken.isEmpty {
                     await store.search("", channelID: channel.id, loadMore: true, recentUploads: true)
@@ -1378,9 +1387,10 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
                 await store.search("", channelID: channel.id, recentUploads: true)
             }
             guard generation == loadGeneration, !Task.isCancelled else { return }
-            searches[channel.id] = store
             if store.searchFailed {
                 failures.append(channel.title + (store.message.map { ": " + $0 } ?? ""))
+            } else {
+                searches[channel.id] = store
             }
             // Show useful results immediately instead of waiting for every channel.
             gather()

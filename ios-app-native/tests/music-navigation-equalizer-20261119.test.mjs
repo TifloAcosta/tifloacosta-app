@@ -35,3 +35,12 @@ test('equalizer uses one VoiceOver adjustable control per preset and band', () =
   assert.ok(!music.includes('Button("Reducir'));
   assert.ok(!music.includes('Button("Aumentar'));
 });
+
+const player = readFileSync(new URL('../Sources/NativeMusicPlayer.swift', import.meta.url), 'utf8');
+test('enabling shuffle preserves repeated playlist entries and stopping clears the sleep timer', () => {
+  const shuffle = player.split('func toggleShuffle()')[1].split('func setSleep(')[0];
+  assert.ok(shuffle.includes('remaining.remove(at: index)'));
+  assert.ok(shuffle.includes('queue = [current] + remaining.shuffled()'));
+  assert.ok(shuffle.includes('queue = originalQueue'));
+  assert.match(player.split('func stop()')[1], /duration = 0\s*cancelSleep\(\)/);
+});

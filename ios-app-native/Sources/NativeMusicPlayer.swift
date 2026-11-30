@@ -573,9 +573,20 @@ final class NativeMusicPlayer: ObservableObject {
         shuffleEnabled.toggle()
         UserDefaults.standard.set(shuffleEnabled, forKey: "mi-musica-shuffle")
         guard queue.indices.contains(index) else { return }
-        let currentURL = queue[index].url
-        queue = shuffleEnabled ? [queue[index]] + queue.filter { $0.url != currentURL }.shuffled() : originalQueue
-        index = queue.firstIndex(where: { $0.url == currentURL }) ?? 0
+        let current = queue[index]
+        if shuffleEnabled {
+            var remaining = queue
+            remaining.remove(at: index)
+            queue = [current] + remaining.shuffled()
+            index = 0
+        } else {
+            // Preserve the occurrence of a repeated track as far as the
+            // original ordering permits, rather than dropping repetitions.
+            let occurrence = queue.prefix(index).filter { $0.url == current.url }.count
+            queue = originalQueue
+            let matches = queue.indices.filter { queue[$0].url == current.url }
+            index = matches.isEmpty ? 0 : matches[min(occurrence, matches.count - 1)]
+        }
     }
 
     func setSleep(minutes: Int) {
@@ -596,6 +607,7 @@ final class NativeMusicPlayer: ObservableObject {
         isPlaying = false
         position = 0
         duration = 0
+        cancelSleep()
         unregisterRemoteCommands()
         NativeRemotePlaybackOwner.release(.music)
     }

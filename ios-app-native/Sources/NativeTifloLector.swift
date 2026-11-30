@@ -1770,7 +1770,7 @@ final class NativeReadingSpeech: ObservableObject {
            let settings = liveSystemSettings {
             let resumeUTF16 = max(0, min(previousUTF16, spokenOffsets.utf16Length))
             let resumeCharacters = max(0, min(previousCharacterCount, spokenOffsets.length))
-            let remainder = String(spokenText.dropFirst(resumeCharacters))
+            let remainder = String(NativeReaderHeadingDisplay.mask(in: spokenText).dropFirst(resumeCharacters))
             let total = totalUTF16
             let base = baseUTF16 + resumeUTF16
             let characterBase = baseCharacters + resumeCharacters
@@ -3125,6 +3125,7 @@ struct NativeReadingScreen: View {
     @State private var showTranslation = false
     @State private var showStructure = false
     @State private var daisyIndexRepairTask: Task<Void, Never>?
+    @State private var didAttemptAutomaticDaisyRepair = false
     @State private var showWordTools = false
     @State private var showTextSelection = false
     @State private var selectedTextToCopy = ""
@@ -5192,6 +5193,12 @@ struct NativeReadingScreen: View {
         .onAppear {
             readerIsVisible = true
             registerRemotePlaybackCommands()
+            if !didAttemptAutomaticDaisyRepair, !startWithConversion,
+               latest.fileExtension?.lowercased() == "daisy", !tracks.isEmpty,
+               (latest.daisyNavigation ?? []).isEmpty, library.originalURL(for: document) != nil {
+                didAttemptAutomaticDaisyRepair = true
+                recoverDaisyIndex()
+            }
             if startWithConversion { openAudioExport() }
             let initial: Int
             if tracks.isEmpty && startPercent == nil, let offset = latest.lastTextOffset {

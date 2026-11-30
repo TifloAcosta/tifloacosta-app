@@ -1,5 +1,137 @@
 [
   {
+    "id": "buscaapps-5eab07100a447835",
+    "title": "spg_ma",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1254",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Ocho desafíos sonoros para poner a prueba el oído, la memoria y la atención",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-05a73434a44f0671",
+    "title": "Parchis accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1253",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Juega al parchís con la IA o con amigos",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-f84d7c802a02a642",
+    "title": "KEEFORGE",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1252",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Si quieres gestionar tus contraseñas en Iphone o Mac, y quieres que éstas no las tenga nadie en su nube, esta es tu APP.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-55e2d4169e03c286",
+    "title": "SPG BW",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1251",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Sintetizador musical VST para Windows mediante archivo DLL",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-340a79d460e20512",
+    "title": "ImageType | Accessible Editor",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1249",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Editor de imágenes accesible para añadir texto y estilos personalizados a tus fotos de forma perfecta.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-99bef765dd708e48",
+    "title": "Afinador de guitarra Victoria",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1248",
+    "lang": "es",
+    "platform": "Web",
+    "summary": "afinador de guitarra gratuito y accesible desarrollado siguiendo los principios del diseño universal",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-6ecc16af0394397c",
+    "title": "Youtube-downloader",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1247",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Descarga y reproduce vídeos y listas de Youtube",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-21944859a6200ffe",
+    "title": "Reconocedor de Ciudades",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1246",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Explora la ciudad virtualmente, planifica rutas, simula trayectos y crea un mapa mental antes de recorrerla físicamente",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-dd759c58258b4f45",
+    "title": "Foreca Weather",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1245",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "App del tiempo con alertas meteorológicas",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-544e573da359d046",
+    "title": "Foreca Weather",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1244",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "App del tiempo con alertas meteorológicas",
+    "publishedAt": null
+  },
+  {
+    "id": "applevis-apps-a0145bef0fe72986",
+    "title": "Shopwhile",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/games/shopwhile",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "Ding-a-ling — someone just walked in. Your Great-Aunt Mabel has retired to Florida and left you her little wooden general store in Pine Creek, open since 1952. Her stock is still on the shelves. Now you're the one behind the counter. A STORE THAT DOESN'T NEED WATCHING Shopwhile runs in real time. It's a quiet small-town shop, so only a handful of customers stop by each day. You don't need to keep the app open. Go to work, cook dinner, live your life. When someone walks in, your phone rings like a shop bell to call you back. Customers will wait at the counter for a few minutes, and if you miss one, there's no penalty, just a kind little note. FIGURE OUT WHAT THEY NEED Some customers know exactly what they want: \"A jar of pickles, please.\" Others only give you a hint: \"Got anything hot to drink?\" Ask what they mean, turn around and search the shelves, or tell them you don't carry it. Get it right and they'll pay with a smile, maybe with a tip. Get it wrong and they'll shake their head and give you another clue. 17 REGULARS, 17 LITTLE STORIES There's Martha, a retired teacher whose cat will only eat tuna. Hank, the corn farmer. Rosa, who runs the diner across the street. Benny, the rock collector with a hundred questions. At first they're just \"the lady with glasses\" or \"the old man with a cane.\" Keep serving them and they'll tell you their names, their news, and what's going on around town. Everything you learn goes into your Regulars Book. A STORE YOU CAN ALMOST TOUCH • 60 goods, each with its own 3D model: tomato soup cans, bear-shaped honey jars, gable-top milk cartons… • Real-time lighting: early morning, midday, golden hour, and warm lamps at night • Real seasons outside the window: spring green, red autumn leaves, bare winter branches • Songbirds, a ticking clock, a springy door bell, and the cha-ching of the register • An old radio on the counter playing an original folk tune MAKE IT YOUR OWN Call Bert's wholesale truck once a day to restock, and see which goods are on sale today. Spend your savings on upgrades: a porch bench, a neon OPEN sign, a fishing tackle rack, an ice-cream freezer, and a cat bed on the window sill that a ginger cat named Pickles moves into. ABOUT THE PURCHASE Shopwhile is free to download, and your shelves start full, so you can sell for a while. A few days in, Aunt Mabel mails you the business card of Bert, her wholesaler. \"Call Bert\" is the only purchase, and you buy it once. His first truckload is free and fills every shelf, and he brings Mabel's old radio too. After that, you can restock every day and buy store upgrades. No ads, no energy timers, no subscriptions. Even if you never buy it, you can keep the store open and keep chatting with your regulars. You can switch between English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, Brazilian Portuguese, German, French, and Italian in the game settings. Welcome to Pine Creek General Store.",
+    "publishedAt": "2026-11-29T22:16:29.000Z"
+  },
+  {
     "id": "applevis-apps-5fa32d1bfa67464d",
     "title": "XB Link",
     "sourceId": "applevis-apps",
@@ -106,17 +238,5 @@
     "platform": "Apple",
     "summary": "Dozo is a simple reminder for anyone who takes pills, vitamins or injections and doesn't want to miss a dose. Set it up for yourself, or for a parent, in a few minutes. One move from the Lock Screen When a reminder arrives, choose Taken, Skip or Snooze right in the notification, without opening the app. With VoiceOver, these are in the rotor. Every kind of schedule • Set times every day • Every 8 hours and other intervals: pick the first time, the rest follow • Certain weekdays, every few days, or cycles like 21 days on, 7 off • Weekly injections or every few weeks, with site rotation • Fixed-length courses, as-needed medications, tapering doses Hard to forget A missed dose is reminded again at the interval you choose. Today tells you clearly what's next and what's late. With Siri Say \"I took my medicine in Dozo\" or \"What's my next medication in Dozo\". For your doctor Share your history as a PDF or web page, and print your medication list. Privacy Your information stays on your iPhone. No account, no ads, no tracking. Move to a new phone with a backup file. Easy for everyone No cluttered screens; each step asks one question. Dozo also works fully with VoiceOver, large text and Voice Control, and dose actions are available as buttons or menus and in the rotor. Free and Full Package Two active medications and all features are free. For more medications, get the Full Package with a one-time lifetime purchase or a yearly subscription. Dozo does not give medical advice; ask your doctor or pharmacist about your medication. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ Privacy Policy: https://forali.app/dozo-privacy/",
     "publishedAt": "2026-11-23T20:44:11.000Z"
-  },
-  {
-    "id": "applevis-apps-16abac8e61382f79",
-    "title": "DownAudible",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/mac/utilities/downaudible",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "DownAudible is a MacOS app that allows you to download selected books or your entire library in the best possible quality. It also allows you to convert your books to standard M4B files, with chapters and metadata intact, and you can even convert books to M4A or MP3 with a file per chapter. If you have a folder of audible files already, DownAudible will match them to your existing library so you don't have to download them again. You can also convert existing files, freeing them to be played on any device of your choosing where those files are supported.",
-    "publishedAt": "2026-11-23T13:46:10.000Z"
   }
 ]

@@ -256,6 +256,7 @@ enum NativeGeminiAudioExport {
     static func export(text: String, title: String, voice: String, format: Format,
                        engine: Engine = .system, speed: Double = 1.0, pitch: Float = 1.0,
                        language: String = "es", sourceFormat: String? = nil,
+                       headingVoice: String? = nil,
                        progress: @escaping @MainActor (Int, Int) -> Void) async throws -> URL {
         if format == .daisy || format == .daisyVoiceDream || format == .voiceDreamMP3Zip {
             return try await NativeGeminiDaisyExport.generate(
@@ -263,9 +264,17 @@ enum NativeGeminiAudioExport {
                 speed: speed, pitch: pitch, language: language,
                 audioOnly202: format == .daisyVoiceDream,
                 mp3AudiobookZip: format == .voiceDreamMP3Zip, sourceFormat: sourceFormat,
+                headingVoice: headingVoice,
                 progress: progress)
         }
-        let segments = try chunks(NativeReaderHeadingDisplay.mask(in: text, format: sourceFormat), engine: engine)
+        let segments: [(text: String, voice: String)]
+        if let headingVoice, headingVoice != voice {
+            segments = try NativeGeminiDaisyExport.units(text, engine: engine, sourceFormat: sourceFormat).map {
+                ($0.heading ?? $0.text, $0.heading == nil ? voice : headingVoice)
+            }
+        } else {
+            segments = try chunks(NativeReaderHeadingDisplay.mask(in: text, format: sourceFormat), engine: engine).map { ($0, voice) }
+        }
         let file = try destination(title: title, fileExtension: "wav")
         FileManager.default.createFile(atPath: file.path, contents: nil)
         let output = try FileHandle(forWritingTo: file)
@@ -278,8 +287,8 @@ enum NativeGeminiAudioExport {
         var totalBytes: UInt64 = 0
         for (index, segment) in segments.enumerated() {
             try Task.checkCancellation()
-            if !segment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                let wav = try await synthesize(segment, voice: voice, engine: engine,
+            if !segment.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let wav = try await synthesize(segment.text, voice: segment.voice, engine: engine,
                                                speed: speed, pitch: pitch)
                 let bytes = try pcm(wav)
                 totalBytes += UInt64(bytes.count)

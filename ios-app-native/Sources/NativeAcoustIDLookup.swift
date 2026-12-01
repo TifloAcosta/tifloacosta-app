@@ -43,7 +43,12 @@ enum NativeAcoustIDLookup {
                       let artists = recording.artists, !artists.isEmpty else { continue }
                 let artist = artists.map(\.name).joined(separator: ", ").trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !artist.isEmpty else { continue }
-                candidates[(title + "\u{001F}" + artist).lowercased()] = Match(title: title, artist: artist)
+                let key = (title + "\u{001F}" + artist)
+                    .precomposedStringWithCanonicalMapping
+                    .lowercased()
+                    .split(whereSeparator: { $0.isWhitespace })
+                    .joined(separator: " ")
+                if candidates[key] == nil { candidates[key] = Match(title: title, artist: artist) }
             }
         }
         // Keep the user's existing metadata when multiple credits disagree.

@@ -99,6 +99,7 @@ enum NativeGeminiAudioExport {
             result.append(String(rest[..<split]))
             rest = rest[split...]
         }
+        guard result.joined() == text else { throw ExportError.unsupportedFormat }
         return result
     }
 
@@ -116,7 +117,7 @@ enum NativeGeminiAudioExport {
             let begin = offset + 8
             guard Int(length) <= wav.count - begin else { throw ExportError.unsupportedFormat }
             if name == "data" {
-                guard length.isMultiple(of: 2) else { throw ExportError.unsupportedFormat }
+                guard length > 0, length.isMultiple(of: 2) else { throw ExportError.unsupportedFormat }
                 return wav.subdata(in: begin..<begin + Int(length))
             }
             offset = begin + Int(length) + (Int(length) % 2)
@@ -294,9 +295,17 @@ enum NativeGeminiAudioExport {
         if format == .wav { return file }
         let destination = try destination(title: title,
             fileExtension: format == .mp3 ? "mp3" : "m4a")
-        defer { try? FileManager.default.removeItem(at: file) }
+        var verified = false
+        defer {
+            try? FileManager.default.removeItem(at: file)
+            if !verified { try? FileManager.default.removeItem(at: destination) }
+        }
+        let expectedSeconds = Double(totalBytes) / 48_000
         if format == .mp3 {
             try encodeMP3(wavFile: file, destination: destination)
+            try Task.checkCancellation()
+            try verifyDuration(destination, expectedSeconds: expectedSeconds)
+            verified = true
             return destination
         }
         let asset = AVURLAsset(url: file)
@@ -312,7 +321,19 @@ enum NativeGeminiAudioExport {
             try? FileManager.default.removeItem(at: destination)
             throw session.error ?? ExportError.unsupportedFormat
         }
+        try verifyDuration(destination, expectedSeconds: expectedSeconds)
+        verified = true
         return destination
+    }
+
+    private static func verifyDuration(_ url: URL, expectedSeconds: Double) throws {
+        let player = try AVAudioPlayer(contentsOf: url)
+        // Allow encoder padding and small differences in container duration.
+        let tolerance = max(0.25, expectedSeconds * 0.005)
+        guard player.duration.isFinite, player.duration > 0,
+              abs(player.duration - expectedSeconds) <= tolerance else {
+            throw ExportError.unsupportedFormat
+        }
     }
 
 }

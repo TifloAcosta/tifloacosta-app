@@ -21,7 +21,7 @@ test('retains original DAISY 3 full text and offers separate DAISY 2.02 audio pr
 });
 
 test('DAISY 2.02 uses original synthesized voice and reuses the MP3 clips', () => {
-  assert.match(daisy, /NativeGeminiAudioExport\.synthesize\(\s*spoken, voice: voice/);
+  assert.match(daisy, /NativeGeminiAudioExport\.synthesize\(\s*spoken, voice: segment\.heading == nil \? voice : \(headingVoice \?\? voice\)/);
   assert.match(daisy, /audioOnlyChapters\[audioOnlyChapters\.count - 1\]\.clips\.append/);
   assert.match(daisy, /if audioOnly202 \{\s*return try packageAudioOnly202/);
   assert.match(layout, /ncc:multimediaType" content="audioNcc"/);

@@ -7,6 +7,9 @@ on:
     paths:
       - '.github/workflows/ios-visual-snapshot-audit.yml'
       - 'ios-app-native/VisualAudit/**'
+      - 'ios-app-native/Sources/**'
+      - 'ios-app-native/LocalizationUITests/**'
+      - 'ios-app-native/localization-audit-project.yml'
 permissions:
   contents: read
 jobs:

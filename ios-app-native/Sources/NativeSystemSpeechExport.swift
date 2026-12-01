@@ -44,6 +44,18 @@ enum NativeSystemSpeechExport {
             joined.append(try NativeGeminiAudioExport.pcm(right))
             return NativeGeminiSpeech.wav(pcm: joined)
         }
+        do {
+            return try await render(content, selected: selected, speed: speed, pitch: pitch)
+        } catch ExportError.noAudio {
+            try Task.checkCancellation()
+            // Retry once with exactly the same voice; never fall back silently.
+            return try await render(content, selected: selected, speed: speed, pitch: pitch)
+        }
+    }
+
+    private static func render(_ content: String, selected: AVSpeechSynthesisVoice,
+                               speed: Double, pitch: Float) async throws -> Data {
+        try Task.checkCancellation()
         let utterance = AVSpeechUtterance(string: content)
         utterance.voice = selected
         utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate,

@@ -3181,6 +3181,15 @@ struct NativeReadingScreen: View {
     private struct AudioExportVoiceOption: Sendable {
         let id: String
         let label: String
+        let language: String
+        var baseLanguage: String { language.split(separator: "-").first.map(String.init) ?? language }
+    }
+    @State private var audioExportVoiceLanguage = "es"
+    private var audioExportVoiceLanguages: [String] {
+        Array(Set(audioExportSystemVoices.map(\.baseLanguage))).sorted()
+    }
+    private var filteredAudioExportVoices: [AudioExportVoiceOption] {
+        audioExportSystemVoices.filter { $0.baseLanguage == audioExportVoiceLanguage }
     }
     @State private var audioExportSystemVoices: [AudioExportVoiceOption] = []
     @State private var audioExportVoicesLoaded = false
@@ -4230,6 +4239,7 @@ struct NativeReadingScreen: View {
         audioExportEngine = availableExportEngines.contains(where: { $0.engine == preferred })
             ? preferred : .system
         audioExportSystemVoice = effectiveVoiceID
+        audioExportVoiceLanguage = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
         audioExportGeminiVoice = effectiveGeminiVoice
         audioExportPhononVoice = effectivePhononVoice
         audioExportHeadingVoice = ""
@@ -4243,15 +4253,16 @@ struct NativeReadingScreen: View {
         guard audioExportEngine == .system, !audioExportVoicesLoaded else { return }
         // Enumerate the iOS catalogue once, away from SwiftUI's main thread.
         // Return only lightweight Sendable metadata, not AVFoundation objects.
+        let preferredLanguage = audioExportVoiceLanguage
         let loader = Task.detached(priority: .userInitiated) { () -> ([AudioExportVoiceOption], String) in
             let voices = AVSpeechSynthesisVoice.speechVoices()
-            let defaultVoice = AVSpeechSynthesisVoice(language: "es-ES")
+            let defaultVoice = AVSpeechSynthesisVoice(language: preferredLanguage)
             var options = voices.map {
-                AudioExportVoiceOption(id: $0.identifier, label: "\($0.name), \($0.language)")
+                AudioExportVoiceOption(id: $0.identifier, label: "\($0.name), \($0.language)", language: $0.language)
             }
             if let defaultVoice, !options.contains(where: { $0.id == defaultVoice.identifier }) {
                 options.append(.init(id: defaultVoice.identifier,
-                                     label: "\(defaultVoice.name), \(defaultVoice.language)"))
+                                     label: "\(defaultVoice.name), \(defaultVoice.language)", language: defaultVoice.language))
             }
             options.sort { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
             return (options, defaultVoice?.identifier ?? "")
@@ -4264,11 +4275,16 @@ struct NativeReadingScreen: View {
         guard !Task.isCancelled, showAudioExport, audioExportEngine == .system else { return }
         audioExportSystemVoices = options
         if audioExportSystemVoice.isEmpty { audioExportSystemVoice = defaultID }
+        if let selected = options.first(where: { $0.id == audioExportSystemVoice }) {
+            audioExportVoiceLanguage = selected.baseLanguage
+        } else if !audioExportVoiceLanguages.contains(audioExportVoiceLanguage), let first = audioExportVoiceLanguages.first {
+            audioExportVoiceLanguage = first
+        }
         audioExportVoicesLoaded = true
     }
 
     private var audioExportVoiceIsAvailable: Bool {
-        audioExportVoicesLoaded && audioExportSystemVoices.contains { $0.id == audioExportSystemVoice }
+        audioExportVoicesLoaded && filteredAudioExportVoices.contains { $0.id == audioExportSystemVoice }
     }
 
     private func exportGeneratedAudio() {
@@ -4395,27 +4411,45 @@ struct NativeReadingScreen: View {
                         if !audioExportVoicesLoaded {
                             ProgressView("Cargando voces del sistema.")
                         } else {
+                            let languages = audioExportVoiceLanguages
+                            let locale = Locale(identifier: NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)))
+                            if !languages.isEmpty {
+                                NativeAdjustableChoice(
+                                    title: "Idioma de la voz",
+                                    choices: languages.map { locale.localizedString(forLanguageCode: $0) ?? $0 },
+                                    selectedIndex: Binding(
+                                        get: { languages.firstIndex(of: audioExportVoiceLanguage) ?? 0 },
+                                        set: { index in
+                                            guard languages.indices.contains(index) else { return }
+                                            let selected = languages[index]
+                                            guard selected != audioExportVoiceLanguage else { return }
+                                            audioExportVoiceLanguage = selected
+                                            audioExportSystemVoice = ""
+                                            audioExportHeadingVoice = ""
+                                        }
+                                    ))
+                            }
                             // Include a placeholder only if the saved ID is no
                             // longer installed; never silently pick another voice.
                             let missing = !audioExportVoiceIsAvailable
                             let labels = (missing
-                                ? [MusicLocalized.message("La voz seleccionada ya no está disponible en el iPhone.")] : [])
-                                + audioExportSystemVoices.map(\.label)
+                                ? [MusicLocalized.message("Selecciona una voz")] : [])
+                                + filteredAudioExportVoices.map(\.label)
                             NativeAdjustableChoice(
                                 title: "Voz", choices: labels,
                                 selectedIndex: Binding(
                                     get: {
-                                        let index = audioExportSystemVoices.firstIndex { $0.id == audioExportSystemVoice }
+                                        let index = filteredAudioExportVoices.firstIndex { $0.id == audioExportSystemVoice }
                                         return index.map { $0 + (missing ? 1 : 0) } ?? 0
                                     },
                                     set: { index in
                                         let resolved = index - (missing ? 1 : 0)
-                                        guard audioExportSystemVoices.indices.contains(resolved) else { return }
-                                        audioExportSystemVoice = audioExportSystemVoices[resolved].id
+                                        guard filteredAudioExportVoices.indices.contains(resolved) else { return }
+                                        audioExportSystemVoice = filteredAudioExportVoices[resolved].id
                                     }
                                 ))
                             if missing {
-                                Text("La voz seleccionada ya no está disponible en el iPhone.").font(.footnote)
+                                Text("Selecciona una voz").font(.footnote)
                             }
                         }
                     } else if audioExportEngine == .gemini {
@@ -4434,8 +4468,8 @@ struct NativeReadingScreen: View {
                 }
                 Section {
                     if audioExportEngine == .system || audioExportEngine == .gemini {
-                        let ids = audioExportEngine == .system ? audioExportSystemVoices.map(\.id) : NativeGeminiSpeech.voices
-                        let labels = audioExportEngine == .system ? audioExportSystemVoices.map(\.label) : NativeGeminiSpeech.voices
+                        let ids = audioExportEngine == .system ? filteredAudioExportVoices.map(\.id) : NativeGeminiSpeech.voices
+                        let labels = audioExportEngine == .system ? filteredAudioExportVoices.map(\.label) : NativeGeminiSpeech.voices
                         NativeAdjustableChoice(
                             title: "Voz de los encabezados",
                             choices: [MusicLocalized.message("Misma voz que el contenido")] + labels,

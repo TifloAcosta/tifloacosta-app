@@ -3187,6 +3187,7 @@ struct NativeReadingScreen: View {
     @State private var audioExportSystemVoice = ""
     @State private var audioExportGeminiVoice = "Kore"
     @State private var audioExportPhononVoice = ""
+    @State private var audioExportHeadingVoice = ""
     @State private var showDocumentActions = false
     @State private var showDocumentInformation = false
     @State private var showSavedMarks = false
@@ -4231,6 +4232,7 @@ struct NativeReadingScreen: View {
         audioExportSystemVoice = effectiveVoiceID
         audioExportGeminiVoice = effectiveGeminiVoice
         audioExportPhononVoice = effectivePhononVoice
+        audioExportHeadingVoice = ""
         audioExportSystemVoices = []
         audioExportVoicesLoaded = false
         audioExportProgress = ""
@@ -4294,6 +4296,7 @@ struct NativeReadingScreen: View {
         audioExportProgress = MusicLocalized.message("Preparando exportación…")
         let body = latest.body
         let sourceFormat = latest.fileExtension
+        let headingVoice = audioExportHeadingVoice.isEmpty ? nil : audioExportHeadingVoice
         let title = latest.title
         audioExportTask = Task {
             defer {
@@ -4306,6 +4309,7 @@ struct NativeReadingScreen: View {
                     format: format, engine: engine,
                     speed: NativeReaderSpeedOptions.rate(for: effectiveSpeedIndex),
                     pitch: pitch, language: audioExportLanguage, sourceFormat: sourceFormat,
+                    headingVoice: headingVoice,
                     progress: { finished, total in
                         audioExportProgress = MusicLocalized.format("Generados %d de %d fragmentos", finished, total)
                     })
@@ -4384,6 +4388,7 @@ struct NativeReadingScreen: View {
                             set: { index in
                                 guard availableExportEngines.indices.contains(index) else { return }
                                 audioExportEngine = availableExportEngines[index].engine
+                                audioExportHeadingVoice = ""
                             }
                         ))
                     if audioExportEngine == .system {
@@ -4425,6 +4430,24 @@ struct NativeReadingScreen: View {
                     } else {
                         Text("Phonon requiere el motor y sus modelos instalados.")
                         TextField("Nombre de la voz Phonon", text: $audioExportPhononVoice)
+                    }
+                }
+                Section {
+                    if audioExportEngine == .system || audioExportEngine == .gemini {
+                        let ids = audioExportEngine == .system ? audioExportSystemVoices.map(\.id) : NativeGeminiSpeech.voices
+                        let labels = audioExportEngine == .system ? audioExportSystemVoices.map(\.label) : NativeGeminiSpeech.voices
+                        NativeAdjustableChoice(
+                            title: "Voz de los encabezados",
+                            choices: [MusicLocalized.message("Misma voz que el contenido")] + labels,
+                            selectedIndex: Binding(
+                                get: { ids.firstIndex(of: audioExportHeadingVoice).map { $0 + 1 } ?? 0 },
+                                set: { index in
+                                    audioExportHeadingVoice = ids.indices.contains(index - 1) ? ids[index - 1] : ""
+                                }
+                            ))
+                    } else {
+                        TextField("Voz de los encabezados", text: $audioExportHeadingVoice)
+                        Text("Misma voz que el contenido").font(.footnote)
                     }
                 }
                 Section("Estado") {

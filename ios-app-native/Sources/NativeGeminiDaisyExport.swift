@@ -188,6 +188,7 @@ enum NativeGeminiDaisyExport {
                          language: String = "es",
                          audioOnly202: Bool = false,
                          mp3AudiobookZip: Bool = false, sourceFormat: String? = nil,
+                         headingVoice: String? = nil,
                          progress: @escaping @MainActor (Int, Int) -> Void) async throws -> URL {
         guard !(audioOnly202 && mp3AudiobookZip) else {
             throw NativeGeminiAudioExport.ExportError.unsupportedFormat
@@ -239,7 +240,7 @@ enum NativeGeminiDaisyExport {
                 }
             }
             let bytes = try await NativeGeminiAudioExport.synthesize(
-                spoken, voice: voice, engine: engine, speed: speed, pitch: pitch)
+                spoken, voice: segment.heading == nil ? voice : (headingVoice ?? voice), engine: engine, speed: speed, pitch: pitch)
             let pcm = try NativeGeminiAudioExport.pcm(bytes)
             let duration = Double(pcm.count) / 48000.0 // mono 16-bit PCM at 24 kHz
             guard duration > 0 else { throw NativeGeminiAudioExport.ExportError.empty }

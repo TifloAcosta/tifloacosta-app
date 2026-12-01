@@ -190,8 +190,10 @@ final class VisualAuditTests: XCTestCase {
             openRoot(app, "Mi Música")
             openLabel(app, "Organizar mi música")
             openLabel(app, "Nubes")
+            XCTAssertTrue(app.navigationBars["Nubes"].waitForExistence(timeout: 10), "Nubes destination did not open")
             capture(app, "12-cloud-menu-" + name)
             openLabel(app, provider)
+            XCTAssertTrue(app.navigationBars[provider].waitForExistence(timeout: 10), "Cloud destination did not open: " + provider)
             capture(app, "13-cloud-" + name)
             // Do not connect accounts or import files.
         }

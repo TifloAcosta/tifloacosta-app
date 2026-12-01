@@ -1654,6 +1654,7 @@ struct NativeMyMusicScreen: View {
 
     private var musicOrganizeSection: some View {
         Section {
+            NavigationLink("Nubes") { musicClouds }
             Button("Importar canciones") { isImporting = true }
             Button("Importar carpeta desde Archivos o nube") { isImportingFolder = true }
             if NativeMusicRecognition.clientKey != nil {
@@ -1663,7 +1664,6 @@ struct NativeMyMusicScreen: View {
             Button("Crear carpeta") { showingFolderEditor = true }
             Button("Crear lista de reproducción") { showingPlaylistEditor = true }
             Button("Crear carpeta inteligente") { showingSmartFolderEditor = true }
-            NavigationLink("Nubes") { musicClouds }
             Button("Álbumes") { musicPage = .albums }
             Button("Mis carpetas") { musicPage = .folders }
             Button("Listas de reproducción") { musicPage = .playlists }
@@ -1707,7 +1707,7 @@ struct NativeMyMusicScreen: View {
             }
         }
 
-        let searchableList = list
+        let baseList = list
             .tifloScreenSurface()
             .navigationTitle(LocalizedStringKey(musicPage.rawValue))
             .onReceive(network.$path) { _ in stopOnlineIfConnectionIsRestricted() }
@@ -1715,7 +1715,16 @@ struct NativeMyMusicScreen: View {
             .alert("Conexión", isPresented: Binding(
                 get: { connectionWarning != nil }, set: { if !$0 { connectionWarning = nil } }
             )) { Button("Aceptar") { connectionWarning = nil } } message: { Text(connectionWarning ?? "") }
-            .searchable(text: $searchText, prompt: "Buscar canciones")
+
+        // The organization menu contains actions, not searchable songs. Avoid
+        // the system search overlay obscuring those actions at large text sizes.
+        let searchableList = Group {
+            if musicPage == .organize {
+                baseList
+            } else {
+                baseList.searchable(text: $searchText, prompt: "Buscar canciones")
+            }
+        }
 
         let folderAlerts = searchableList
             .alert("Crear carpeta", isPresented: $showingFolderEditor) {

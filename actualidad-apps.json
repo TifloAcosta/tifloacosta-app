@@ -120,6 +120,18 @@
     "publishedAt": null
   },
   {
+    "id": "applevis-apps-12d4480ac52762b8",
+    "title": "Mellow Isle: Nonogram Puzzle",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/games/mellow-isle-nonogram-puzzle",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "Mellow Isle is a relaxing nonogram game where every puzzle restores part of a quiet pixel island. Read the numeric clues, fill the correct cells, mark empty spaces with Xs, and reveal charming pixel art. As you clear puzzles, new scenery and landmarks appear across the island. FEATURES • 125 nonogram puzzles across 5 regions • Landmark puzzles that unlock new scenery • A Puzzle of the Day with hint rewards • Easy controls for Fill, X, Erase, Undo, and Redo • “Where to Look” guidance and logic hints • Convenient Auto X Fill • Optional haptic feedback • Progress tracking for every region • Scores, best records, time, mistakes, and hint results MELLOW ISLE PRO Mellow Isle Pro is an optional one-time purchase. • Removes banner and interstitial ads • Provides 3 basic logic hints per puzzle • Purchases can be restored on your other devices Solve at your own pace, watch the island grow, and complete every region and landscape.",
+    "publishedAt": "2026-11-30T17:50:43.000Z"
+  },
+  {
     "id": "applevis-apps-a0145bef0fe72986",
     "title": "Shopwhile",
     "sourceId": "applevis-apps",
@@ -226,17 +238,5 @@
     "platform": "Apple",
     "summary": "For everyone who loves dogs and cats. A tiny pixel dog or cat lives in a little garden on your iPhone. The sky follows the real time of day and the seasons, and your pet spends its days at its own gentle pace. I love animals more than anything, and I made this calming little app with all my heart, for everyone who loves them too. If you have ever lived with a dog or a cat, you will catch small moments that make you smile and say \"they really do that!\" I won't explain them. Please just give it a try, and find them yourself. - One pet is free. No ads, no subscriptions. - New friends and accessories will keep coming, always free. - Pikomofu Pass, a one-time purchase, adds Apple Watch, widgets and up to 5 pets.",
     "publishedAt": "2026-11-24T15:18:03.000Z"
-  },
-  {
-    "id": "applevis-apps-052139769732f51b",
-    "title": "Dozo: Pill Reminder & Tracker",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/medical/dozo-pill-reminder-tracker",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "Dozo is a simple reminder for anyone who takes pills, vitamins or injections and doesn't want to miss a dose. Set it up for yourself, or for a parent, in a few minutes. One move from the Lock Screen When a reminder arrives, choose Taken, Skip or Snooze right in the notification, without opening the app. With VoiceOver, these are in the rotor. Every kind of schedule • Set times every day • Every 8 hours and other intervals: pick the first time, the rest follow • Certain weekdays, every few days, or cycles like 21 days on, 7 off • Weekly injections or every few weeks, with site rotation • Fixed-length courses, as-needed medications, tapering doses Hard to forget A missed dose is reminded again at the interval you choose. Today tells you clearly what's next and what's late. With Siri Say \"I took my medicine in Dozo\" or \"What's my next medication in Dozo\". For your doctor Share your history as a PDF or web page, and print your medication list. Privacy Your information stays on your iPhone. No account, no ads, no tracking. Move to a new phone with a backup file. Easy for everyone No cluttered screens; each step asks one question. Dozo also works fully with VoiceOver, large text and Voice Control, and dose actions are available as buttons or menus and in the rotor. Free and Full Package Two active medications and all features are free. For more medications, get the Full Package with a one-time lifetime purchase or a yearly subscription. Dozo does not give medical advice; ask your doctor or pharmacist about your medication. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ Privacy Policy: https://forali.app/dozo-privacy/",
-    "publishedAt": "2026-11-23T20:44:11.000Z"
   }
 ]

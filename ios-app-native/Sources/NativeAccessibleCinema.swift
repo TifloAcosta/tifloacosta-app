@@ -406,6 +406,8 @@ private struct NativeCinemaContentScreen: View {
     @State private var remoteSearching = false
     @State private var remoteSearched = false
     @State private var selectedPlayback: NativeCinemaPlaybackRequest?
+    @AccessibilityFocusState(for: .voiceOver) private var focusedPlaybackRow: String?
+    @State private var playbackReturnRow: String?
     @State private var refreshDriveIndex = false
     @State private var driveSearchProgress: String?
     @State private var searchProgress = NativeCinemaSearchProgress()
@@ -756,16 +758,21 @@ private struct NativeCinemaContentScreen: View {
     }
 
     @MainActor private func playbackRow(_ selection: NativeCinemaPlaybackSelection, title: String? = nil) -> some View {
-        Button {
+        let rowID = selection.keys.joined(separator: "|")
+        return Button {
+            playbackReturnRow = rowID
             selectedPlayback = NativeCinemaPlaybackRequest(selection: selection)
         } label: {
             Text(title ?? selection.label)
         }
-        .accessibilityHint(selection.hasSavedPosition ? MusicLocalized.message("Reanudar reproducción") : MusicLocalized.message("Reproducir"))
+        .accessibilityFocused($focusedPlaybackRow, equals: rowID)
+        .accessibilityHint(MusicLocalized.message("Información de la obra"))
         .accessibilityAction(named: Text("Reproducir desde el principio")) {
+            playbackReturnRow = rowID
             selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, fromBeginning: true)
         }
         .accessibilityAction(named: Text("Información de la obra")) {
+            playbackReturnRow = rowID
             selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, informationOnly: true)
         }
         .accessibilityAction(named: Text(MusicLocalized.message(cinemaRecents.isFavorite(selection) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
@@ -1207,7 +1214,15 @@ private struct NativeCinemaContentScreen: View {
         .onChange(of: searchText) { _, _ in resetRemoteSearch() }
         .onChange(of: languageIndex) { _, _ in resetRemoteSearch() }
         .onChange(of: contentIndex) { _, _ in resetRemoteSearch() }
-        .sheet(item: $selectedPlayback) { request in
+        .sheet(item: $selectedPlayback, onDismiss: {
+            guard let rowID = playbackReturnRow else { return }
+            playbackReturnRow = nil
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                guard selectedPlayback == nil else { return }
+                focusedPlaybackRow = rowID
+            }
+        }) { request in
             NavigationStack { NativeCinemaDirectPlaybackScreen(request: request) }
         }
         .task(id: submittedSearch) {

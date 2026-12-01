@@ -84,6 +84,12 @@ enum NativeNewsMetadata {
         return (metadata + [text]).joined(separator: "\n\n")
     }
 
+    static func shareableText(_ item: NativeCatalogItem) -> String {
+        let body = articleText(item)
+        guard let url = originalURL(item) else { return body }
+        return body + "\n\n" + url.absoluteString
+    }
+
     static func accessibilitySummary(_ item: NativeCatalogItem) -> String {
         var labels = [item.title, MusicLocalized.format("Medio: %@", source(item))]
         if let date = publication(item.publishedAt) { labels.append(MusicLocalized.format("Publicado: %@", date)) }
@@ -110,6 +116,8 @@ struct NativeNewsScreen: View {
     @State private var articleToTranslate: NativeCatalogItem?
     @State private var selectedMediaVideo: NativeYouTubeVideo?
     @State private var status: String?
+    @State private var sharedArticleText = ""
+    @State private var showingTextShare = false
 
     private var spanishNews: [NativeCatalogItem] {
         catalog.news.filter { item in
@@ -214,6 +222,11 @@ struct NativeNewsScreen: View {
         }
     }
 
+    private func shareText(_ item: NativeCatalogItem) {
+        sharedArticleText = NativeNewsMetadata.shareableText(item)
+        showingTextShare = true
+    }
+
     private func openOriginal(_ item: NativeCatalogItem) {
         if let url = NativeNewsMetadata.originalURL(item) { openURL(url) }
         else { announce("La fuente original no está disponible.") }
@@ -310,6 +323,7 @@ struct NativeNewsScreen: View {
                             .accessibilityAction(named: Text("Traducir noticia")) { articleToTranslate = item }
                             .accessibilityAction(named: Text("Guardar en TifloLector")) { save(item) }
                             .accessibilityAction(named: Text("Compartir")) { share(item) }
+                            .accessibilityAction(named: Text("Compartir texto")) { shareText(item) }
                             .accessibilityAction(named: Text("Abrir fuente original")) { openOriginal(item) }
                             .accessibilityAction(named: Text(readingActivity.isSaved(.news, item: item)
                                 ? "Quitar de Leer después" : "Guardar para leer después")) {
@@ -342,6 +356,9 @@ struct NativeNewsScreen: View {
             }
         }
         .tifloScreenSurface()
+        .sheet(isPresented: $showingTextShare) {
+            NativeNewsTextShareSheet(text: sharedArticleText)
+        }
         .navigationTitle("Actualidad")
         .sheet(item: $selectedMediaVideo) { video in
             NavigationStack { NativeYouTubePlayerScreen(video: video) }
@@ -385,6 +402,8 @@ struct NativeNewsArticleScreen: View {
     @AppStorage("native-ios-language") private var languageIndex = 0
     @Environment(\.openURL) private var openURL
     @State private var status: String?
+    @State private var sharedArticleText = ""
+    @State private var showingTextShare = false
     @State private var selectedVideo: NativeYouTubeVideo?
     @State private var linkedVideos: [NativeYouTubeVideo] = []
 
@@ -418,6 +437,11 @@ struct NativeNewsArticleScreen: View {
         UIAccessibility.post(notification: .announcement, argument: status)
     }
 
+    private func shareText() {
+        sharedArticleText = NativeNewsMetadata.shareableText(item)
+        showingTextShare = true
+    }
+
     private func share() {
         if let url = NativeNewsMetadata.originalURL(item) {
             NativeShare.present(url: url)
@@ -434,6 +458,7 @@ struct NativeNewsArticleScreen: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityAction(named: Text("Guardar en TifloLector")) { save() }
                     .accessibilityAction(named: Text("Compartir")) { share() }
+                    .accessibilityAction(named: Text("Compartir texto")) { shareText() }
                     .accessibilityAction(named: Text("Abrir fuente original")) {
                         if let url = NativeNewsMetadata.originalURL(item) { openURL(url) }
                     }
@@ -493,6 +518,7 @@ struct NativeNewsArticleScreen: View {
                     }
                 }
                 Button("Guardar en TifloLector") { save() }
+                Button("Compartir texto") { shareText() }
                 Button("Compartir") { share() }
                 if let url = NativeNewsMetadata.originalURL(item) {
                     Button("Abrir fuente original") { openURL(url) }
@@ -505,6 +531,9 @@ struct NativeNewsArticleScreen: View {
             .padding()
         }
         .tifloScreenSurface()
+        .sheet(isPresented: $showingTextShare) {
+            NativeNewsTextShareSheet(text: sharedArticleText)
+        }
         .navigationTitle("Noticia")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selectedVideo) { video in
@@ -515,4 +544,12 @@ struct NativeNewsArticleScreen: View {
             linkedVideos = NativeNewsMetadata.linkedVideos(item)
         }
     }
+}
+
+private struct NativeNewsTextShareSheet: UIViewControllerRepresentable {
+    let text: String
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [text], applicationActivities: nil)
+    }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

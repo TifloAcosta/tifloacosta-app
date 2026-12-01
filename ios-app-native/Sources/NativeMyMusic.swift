@@ -241,7 +241,12 @@ private final class NativeMusicLibrary: ObservableObject {
             let canRename = renameImports && updated.hasEditedTrackInformation != true
             if updated.hasEditedTrackInformation != true { updated.artist = updated.artist ?? artist }
             if canRename, let title { updated.name = title }
-            try? storeTrack(updated, at: index, rename: canRename && title != nil && artist != nil)
+            do {
+                try storeTrack(updated, at: index, rename: canRename && title != nil && artist != nil)
+            } catch {
+                self.error = error.localizedDescription
+                continue
+            }
             if canRename, title == nil || artist == nil,
                UserDefaults.standard.bool(forKey: "mi-musica-acoustid-auto") {
                 do { _ = try await recognizeTrack(id, protectEdits: true) }
@@ -312,7 +317,16 @@ private final class NativeMusicLibrary: ObservableObject {
             if let renamed { try? FileManager.default.removeItem(at: renamed) }
             throw error
         }
-        if renamed != nil { try? FileManager.default.removeItem(at: original) }
+        if let renamed {
+            let defaults = UserDefaults.standard
+            let previousProfile = "mi-musica-eq-song-" + original.lastPathComponent
+            let newProfile = "mi-musica-eq-song-" + renamed.lastPathComponent
+            if let profile = defaults.data(forKey: previousProfile) {
+                defaults.set(profile, forKey: newProfile)
+                defaults.removeObject(forKey: previousProfile)
+            }
+            try? FileManager.default.removeItem(at: original)
+        }
     }
 
     private func linkImportedAudio(_ source: URL, title: String, artist: String) -> URL? {

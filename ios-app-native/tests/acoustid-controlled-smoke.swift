@@ -24,6 +24,11 @@ struct AcoustIDControlledSmoke {
         let matched = try NativeAcoustIDLookup.match(in: successful)
         precondition(matched?.title == "Title" && matched?.artist == "Artist")
 
+        let equivalent = Data(#"{"status":"ok","results":[{"score":0.99,"recordings":[{"title":"Title","artists":[{"name":"Artist Name"}]},{"title":"TITLE","artists":[{"name":"Artist  Name"}]}]}]}"#.utf8)
+        let equivalentMatch = try NativeAcoustIDLookup.match(in: equivalent)
+        precondition(equivalentMatch?.title == "Title" && equivalentMatch?.artist == "Artist Name")
+        let empty = try NativeAcoustIDLookup.match(in: Data(#"{"status":"ok","results":[]}"#.utf8))
+        precondition(empty == nil)
         let ambiguous = Data(#"{"status":"ok","results":[{"score":0.99,"recordings":[{"title":"Title","artists":[{"name":"A"}]},{"title":"Title","artists":[{"name":"B"}]}]}]}"#.utf8)
         let ambiguousMatch = try NativeAcoustIDLookup.match(in: ambiguous)
         precondition(ambiguousMatch == nil)

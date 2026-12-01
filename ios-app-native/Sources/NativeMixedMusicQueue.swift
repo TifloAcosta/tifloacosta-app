@@ -27,6 +27,11 @@ final class NativeMixedMusicQueue: ObservableObject {
         playCurrent()
     }
 
+    func relocateLocalFile(from old: URL, to new: URL) {
+        for id in Array(localURLs.keys) where localURLs[id] == old { localURLs[id] = new }
+        if let album = albumKeysByURL.removeValue(forKey: old) { albumKeysByURL[new] = album }
+    }
+
     func next() {
         guard !entries.isEmpty else { return }
         stopPlaying()

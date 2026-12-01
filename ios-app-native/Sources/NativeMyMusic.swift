@@ -306,7 +306,7 @@ private final class NativeMusicLibrary: ObservableObject {
         let original = audioURL(for: previous)
         var updated = update
         var renamed: URL?
-        if rename, let artist = updated.artist, !NativeMusicPlayer.shared.hasQueuedLocalFile(original) {
+        if rename, let artist = updated.artist {
             renamed = linkImportedAudio(original, title: updated.name, artist: artist)
             if let renamed { updated.fileName = renamed.lastPathComponent }
         }
@@ -325,6 +325,8 @@ private final class NativeMusicLibrary: ObservableObject {
                 defaults.set(profile, forKey: newProfile)
                 defaults.removeObject(forKey: previousProfile)
             }
+            NativeMusicPlayer.shared.relocateLocalFile(from: original, to: renamed, name: updated.name)
+            NativeMixedMusicQueue.shared.relocateLocalFile(from: original, to: renamed)
             try? FileManager.default.removeItem(at: original)
         }
     }
@@ -1079,6 +1081,7 @@ struct NativeMyMusicScreen: View {
     }
     @State private var musicPage: MusicPage = .library
     @AppStorage("mi-musica-acoustid-manual-consent-v1") private var recognitionConsent = false
+    @AppStorage("mi-musica-acoustid-auto") private var automaticRecognition = false
     @State private var recognitionSelection: [UUID]?
     @State private var recognitionTask: Task<Void, Never>?
     @State private var recognitionResult: String?
@@ -1854,6 +1857,14 @@ struct NativeMyMusicScreen: View {
             .confirmationDialog("Identificar con AcoustID", isPresented: Binding(
                 get: { recognitionSelection != nil }, set: { if !$0 { recognitionSelection = nil } }
             ), titleVisibility: .visible) {
+                Button("Identificar al importar con AcoustID") {
+                    if let ids = recognitionSelection {
+                        recognitionConsent = true
+                        automaticRecognition = true
+                        identify(ids)
+                    }
+                    recognitionSelection = nil
+                }
                 Button("Identificar con AcoustID") {
                     if let ids = recognitionSelection {
                         recognitionConsent = true

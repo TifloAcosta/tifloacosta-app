@@ -418,6 +418,19 @@ final class NativeMusicPlayer: ObservableObject {
         equalizer.globalGain = gains.contains(where: { $0 > 0 }) ? -6 : 0
     }
 
+    // The existing AVAudioFile retains its open descriptor; subsequent tracks
+    // and repeat operations must use the new path after the library commits it.
+    func relocateLocalFile(from old: URL, to new: URL, name: String) {
+        let current = queue.indices.contains(index) && queue[index].url == old
+        queue = queue.map { $0.url == old ? (name: name, url: new) : $0 }
+        originalQueue = originalQueue.map { $0.url == old ? (name: name, url: new) : $0 }
+        if let album = albumKeysByURL.removeValue(forKey: old) { albumKeysByURL[new] = album }
+        if current {
+            currentName = name
+            updateNowPlaying()
+        }
+    }
+
     func hasQueuedLocalFile(_ url: URL) -> Bool {
         queue.contains { $0.url == url } || originalQueue.contains { $0.url == url }
     }

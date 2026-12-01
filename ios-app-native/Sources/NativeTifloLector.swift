@@ -2782,10 +2782,11 @@ enum NativeReaderHeadingDisplay {
     ]
 
     static func mask(in source: String, format: String?) -> String {
-        guard let format = format?.lowercased(), structuredFormats.contains(format) else { return source }
+        guard let format = format?.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "."))).lowercased(),
+              structuredFormats.contains(format) else { return source }
         var fence: (marker: Character, count: Int)?
         return source.components(separatedBy: "\n").map { line -> String in
-            let indent = line.prefix { $0 == " " }.count
+            let indent = line.prefix { $0 == " " || $0 == "\u{00a0}" }.count
             guard indent <= 3 else { return line }
             let content = line.dropFirst(indent)
             if let first = content.first, first == "`" || first == "~" {
@@ -2805,7 +2806,7 @@ enum NativeReaderHeadingDisplay {
             guard fence == nil else { return line }
             let count = content.prefix { $0 == "#" }.count
             guard (1...6).contains(count),
-                  let next = content.dropFirst(count).first, next == " " || next == "\t" else { return line }
+                  let next = content.dropFirst(count).first, next.isWhitespace && !next.isNewline else { return line }
             return String(repeating: " ", count: indent + count) + String(content.dropFirst(count))
         }.joined(separator: "\n")
     }

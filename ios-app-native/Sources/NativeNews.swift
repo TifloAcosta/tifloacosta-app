@@ -72,10 +72,15 @@ enum NativeNewsMetadata {
         }
     }
 
+    static func readableBody(_ item: NativeCatalogItem) -> String {
+        for candidate in [item.body, item.summary] {
+            if let text = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty { return text }
+        }
+        return ""
+    }
+
     static func articleText(_ item: NativeCatalogItem) -> String {
-        let text = item.body?.trimmingCharacters(in: .whitespacesAndNewlines)
-            ?? item.summary?.trimmingCharacters(in: .whitespacesAndNewlines)
-            ?? ""
+        let text = readableBody(item)
         let metadata = [
             item.title,
             MusicLocalized.format("Medio: %@", source(item)),
@@ -198,7 +203,7 @@ struct NativeNewsScreen: View {
 
     private func save(_ item: NativeCatalogItem) {
         let contents = NativeNewsMetadata.articleText(item)
-        guard !(item.body ?? item.summary ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard !NativeNewsMetadata.readableBody(item).isEmpty else {
             announce("Esta noticia no contiene texto para guardar.")
             return
         }
@@ -408,7 +413,7 @@ struct NativeNewsArticleScreen: View {
     @State private var linkedVideos: [NativeYouTubeVideo] = []
 
     private var paragraphs: [String] {
-        let text = item.body ?? item.summary ?? ""
+        let text = NativeNewsMetadata.readableBody(item)
         return text.components(separatedBy: "\n\n")
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
@@ -477,6 +482,7 @@ struct NativeNewsArticleScreen: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
 
+                Button("Compartir texto") { shareText() }
                 LazyVStack(alignment: .leading, spacing: 12) {
                     ForEach(paragraphs.indices, id: \.self) { index in
                         Text(paragraphs[index])
@@ -518,7 +524,6 @@ struct NativeNewsArticleScreen: View {
                     }
                 }
                 Button("Guardar en TifloLector") { save() }
-                Button("Compartir texto") { shareText() }
                 Button("Compartir") { share() }
                 if let url = NativeNewsMetadata.originalURL(item) {
                     Button("Abrir fuente original") { openURL(url) }

@@ -4313,6 +4313,9 @@ struct NativeReadingScreen: View {
         let body = latest.body
         let sourceFormat = latest.fileExtension
         let headingVoice = audioExportHeadingVoice.isEmpty ? nil : audioExportHeadingVoice
+        let language = audioExportLanguage
+        let speed = NativeReaderSpeedOptions.rate(for: effectiveSpeedIndex)
+        let exportPitch = pitch
         let title = latest.title
         audioExportTask = Task {
             defer {
@@ -4323,8 +4326,8 @@ struct NativeReadingScreen: View {
                 let url = try await NativeGeminiAudioExport.export(
                     text: body, title: title, voice: voice,
                     format: format, engine: engine,
-                    speed: NativeReaderSpeedOptions.rate(for: effectiveSpeedIndex),
-                    pitch: pitch, language: audioExportLanguage, sourceFormat: sourceFormat,
+                    speed: speed,
+                    pitch: exportPitch, language: language, sourceFormat: sourceFormat,
                     headingVoice: headingVoice,
                     progress: { finished, total in
                         audioExportProgress = MusicLocalized.format("Generados %d de %d fragmentos", finished, total)
@@ -4366,6 +4369,7 @@ struct NativeReadingScreen: View {
     private var audioExportSheet: some View {
         NavigationStack {
             Form {
+                Group {
                 Section {
                     NativeAdjustableChoice(
                         title: "Formato de salida",
@@ -4484,6 +4488,8 @@ struct NativeReadingScreen: View {
                         Text("Misma voz que el contenido").font(.footnote)
                     }
                 }
+                }
+                .disabled(audioExportBusy)
                 Section("Estado") {
                     Text(audioExportProgress.isEmpty ? MusicLocalized.message("Selecciona el formato y el motor.") : audioExportProgress)
                         .accessibilityAddTraits(.updatesFrequently)

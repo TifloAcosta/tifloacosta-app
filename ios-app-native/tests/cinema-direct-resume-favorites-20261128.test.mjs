@@ -5,11 +5,16 @@ const read=n=>readFileSync(new URL('../Sources/'+n,import.meta.url),'utf8');
 const screen=read('NativeAccessibleCinema.swift');
 const history=read('NativeCinemaHistory.swift');
 const player=read('NativeAccessibleCinemaLibrary.swift');
-test('unified result rows start playback with a single activation and expose accessible alternatives',()=>{
+test('unified result rows open the player without autoplay and expose accessible alternatives',()=>{
   for(const token of ['destination: .playback(.tape($0))','destination: .playback(.movie($0))','destination: .playback(.audio($0))','destination: .playback(.personal($0))','destination: .playback(.drive($0))','case .playback(let selection):','playbackRow(selection)','playbackRow(selection, title:', 'ForEach(rows.prefix(cinemaSearchLimit))', 'NativeCinemaRules.ranked(NativeCinemaRules.uniqueResults(rows, id: { $0.id }), query: searchText) { $0.titles }','NativeCinemaPlaybackRequest(selection: selection)','NativeCinemaDirectPlaybackScreen(request: request)','Text("Reproducir desde el principio")','Text("Información de la obra")','cinemaRecents.toggleFavorite(selection)']) assert.ok(screen.includes(token),token);
   assert.match(screen,/\.accessibilityValue\(Text\("Reproductor externo"\)\)/);
-  assert.match(history,/guard !started, !request.informationOnly else \{ return \}/);
-  assert.match(history,/await play\(fromBeginning: request.fromBeginning\)/);
+  const direct = history.slice(history.indexOf('struct NativeCinemaDirectPlaybackScreen'),history.indexOf('struct NativeCinemaResumeScreen'));
+  assert.ok(direct.includes('Button(MusicLocalized.message(primaryTitle)) { activatePlayback() }'));
+  assert.ok(direct.includes('.accessibilityFocused($playbackFocused)'));
+  assert.ok(direct.includes('playbackFocused = true'));
+  assert.ok(direct.includes('.accessibilityAction(.escape) { dismiss() }'));
+  assert.doesNotMatch(direct.slice(direct.indexOf('.task {'),direct.indexOf('private func play(fromBeginning:')),/await play\(/);
+  assert.ok(screen.includes('focusedPlaybackRow = rowID'));
   assert.match(history,/resolveSearchHit\(hit\)/);
 });
 test('resume retains all unfinished works and saves actual position on lifecycle changes',()=>{
@@ -18,7 +23,8 @@ test('resume retains all unfinished works and saves actual position on lifecycle
   assert.match(history,/NativeCinemaResumeScreen\(recent: recent, autoResume: autoResume\)/);
   assert.match(history,/if !\$0.finished \{ return true \}/);
   assert.match(history,/NativeCinemaRules.preferredPartIndex/);
-  assert.match(history,/if autoResume \{ await play\(selection, fromBeginning: false\) \}/);
+  assert.ok(history.includes('NativeCinemaDirectPlaybackScreen(request: NativeCinemaPlaybackRequest('));
+  assert.doesNotMatch(history,/if autoResume \{ await play\(selection, fromBeginning: false\) \}/);
   assert.match(history,/resolvePrivateDrive/);
   for(const token of ['UIApplication.willResignActiveNotification','UIApplication.didEnterBackgroundNotification','save(library: library, force: true)','fromBeginning ? 0 : savedCloudPosition(reference)','audioQueue = remaining','savedCloudPosition(_ reference: String)']) assert.ok(player.includes(token),token);
 });

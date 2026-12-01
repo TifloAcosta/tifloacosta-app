@@ -1,5 +1,27 @@
 window.TIFLO_RESOURCES = [
   {
+    "id": "en-medical-study-diabetes-2026",
+    "lang": "en",
+    "category": "Medical Studies",
+    "title": "How's my blood sugar? You don't need to come and check it for me anymore",
+    "searchText": "Diabetes, technology and independence. Blood glucose, accessibility and independent living.",
+    "url": "https://tifloacosta.com/docs/en/diabetes-technology-and-independence.html",
+    "openUrl": "https://tifloacosta.com/docs/en/diabetes-technology-and-independence.html",
+    "new": true,
+    "newsDate": "2026-12-01T16:00:00Z"
+  },
+  {
+    "id": "es-estudio-medico-diabetes-2026",
+    "lang": "es",
+    "category": "Estudios médicos",
+    "title": "¿Cómo tengo el azúcar? Ya no hace falta que vengas a mirármelo",
+    "searchText": "Diabetes, tecnología y autonomía. Estudio sin bata blanca sobre glucosa, accesibilidad y vida independiente.",
+    "url": "https://tifloacosta.com/docs/es/diabetes-tecnologia-y-autonomia.html",
+    "openUrl": "https://tifloacosta.com/docs/es/diabetes-tecnologia-y-autonomia.html",
+    "new": true,
+    "newsDate": "2026-12-01T16:00:00Z"
+  },
+  {
     "id": "es-pildoras-2026-26",
     "lang": "es",
     "category": "Píldoras",

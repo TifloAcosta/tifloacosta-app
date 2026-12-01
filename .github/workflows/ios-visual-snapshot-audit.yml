@@ -96,3 +96,14 @@ jobs:
           name: ios-visual-audit-evidence
           path: ${{ runner.temp }}/visual-evidence
           if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-visual-audit-screenshots
+          path: |
+            ${{ runner.temp }}/visual-evidence/light/**/*.png
+            ${{ runner.temp }}/visual-evidence/dark/**/*.png
+            ${{ runner.temp }}/visual-evidence/large/**/*.png
+            ${{ runner.temp }}/visual-evidence/**/manifest.json
+          if-no-files-found: warn

@@ -49,7 +49,12 @@ final class VisualAuditTests: XCTestCase {
         let button = app.buttons.matching(predicate).firstMatch
         if reveal(app, button) { button.tap(); return }
         let element = app.descendants(matching: .any).matching(predicate).firstMatch
-        XCTAssertTrue(reveal(app, element), "Control not reachable: " + label)
+        let reachable = reveal(app, element)
+        if !reachable {
+            print("VISUAL AUDIT FAILURE: " + label + "\n" + app.debugDescription)
+            capture(app, "failure-" + label)
+        }
+        XCTAssertTrue(reachable, "Control not reachable: " + label)
         element.tap()
     }
 

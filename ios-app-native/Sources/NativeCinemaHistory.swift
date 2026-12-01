@@ -222,6 +222,7 @@ final class NativeCinemaRecentStore: ObservableObject {
 struct NativeCinemaTransportControls: View {
     @ObservedObject var player: NativeCinemaAudioPlayer
     let library: NativeCinemaLocalLibrary
+    var showsPrimary = true
     static func clock(_ seconds: Double) -> String {
         guard seconds.isFinite, seconds >= 0, seconds < Double(Int.max) else { return "0:00" }
         let total = Int(seconds)
@@ -232,8 +233,10 @@ struct NativeCinemaTransportControls: View {
         if player.buffering { ProgressView("Cargando reproducción") }
         Text(MusicLocalized.format("Posición: %@. Duración: %@.", Self.clock(player.seconds),
             player.duration > 0 ? Self.clock(player.duration) : MusicLocalized.message("Desconocida")))
-        Button(player.playing ? "Pausar reproducción" : "Reanudar reproducción") { player.toggle(library: library) }
-            .disabled(player.playbackError != nil)
+        if showsPrimary {
+            Button(player.playing ? "Pausar reproducción" : "Reanudar reproducción") { player.toggle(library: library) }
+                .disabled(player.playbackError != nil)
+        }
         Button("Retroceder treinta segundos") { player.seek(by: -30, library: library) }
             .disabled(player.playbackError != nil || player.buffering)
         Button("Avanzar treinta segundos") { player.seek(by: 30, library: library) }
@@ -508,24 +511,42 @@ struct NativeCinemaDirectPlaybackScreen: View {
     @ObservedObject private var player = NativeCinemaAudioPlayer.shared
     @ObservedObject private var library = NativeCinemaLocalLibrary.shared
     @ObservedObject private var recents = NativeCinemaRecentStore.shared
-    @State private var started = false
+    @AccessibilityFocusState(for: .voiceOver) private var playbackFocused: Bool
+    @State private var initialFocusSet = false
+    @State private var startAtBeginning = false
     @State private var loading = false
     @State private var failure: String?
     @State private var retryFromBeginning = false
+    private var primaryTitle: String {
+        if request.selection.containsCurrent(player), player.playbackError == nil {
+            return player.playing ? "Pausar reproducción" : "Reanudar reproducción"
+        }
+        return request.selection.hasSavedPosition && !startAtBeginning ? "Reanudar reproducción" : "Reproducir"
+    }
+    private func activatePlayback() {
+        guard !loading else { return }
+        if request.selection.containsCurrent(player), player.playbackError == nil, !startAtBeginning {
+            player.magicToggle(library: library)
+        } else {
+            Task { await play(fromBeginning: startAtBeginning) }
+        }
+    }
     var body: some View {
         List {
             Text(request.selection.label).accessibilityAddTraits(.isHeader)
-            if request.informationOnly {
-                if let details = request.selection.details, !details.isEmpty { Text(details) }
-                Button("Reproducir") { Task { await play(fromBeginning: false) } }
-                Button("Reproducir desde el principio") { Task { await play(fromBeginning: true) } }
-                switch request.selection {
+            Button(MusicLocalized.message(primaryTitle)) { activatePlayback() }
+                .accessibilityFocused($playbackFocused)
+                .accessibilityIdentifier("cinema.primaryPlayback")
+            Button("Cerrar") { dismiss() }
+            Button("Reproducir desde el principio") { Task { await play(fromBeginning: true) } }
+                .disabled(loading)
+            if let details = request.selection.details, !details.isEmpty { Text(details) }
+            switch request.selection {
                 case .audio(let entry):
                     NavigationLink("Ficha de la obra") { NativeAudiocinematecaDetail(entry: entry) }
                 case .personal(let item):
                     Text(MusicLocalized.message(item.kind.rawValue))
                 default: EmptyView()
-                }
             }
             Button(MusicLocalized.message(recents.isFavorite(request.selection) ? "Quitar de favoritos" : "Añadir a favoritos")) {
                 recents.toggleFavorite(request.selection)
@@ -549,21 +570,23 @@ struct NativeCinemaDirectPlaybackScreen: View {
                 if player.currentCloudIsVideo, let video = player.videoPlayer {
                     NativeCinemaVideoSurface(player: video).frame(height: 210).accessibilityHidden(true)
                 }
-                NativeCinemaTransportControls(player: player, library: library)
-                Button("Reproducir desde el principio") { Task { await play(fromBeginning: true) } }
+                NativeCinemaTransportControls(player: player, library: library, showsPrimary: false)
             }
         }
         .tifloScreenSurface()
         .navigationTitle(request.selection.title)
         .accessibilityAction(.magicTap) {
-            guard request.selection.containsCurrent(player) else { return }
-            player.magicToggle(library: library)
+            activatePlayback()
         }
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { dismiss() } } }
+        .accessibilityAction(.escape) { dismiss() }
         .task {
-            guard !started, !request.informationOnly else { return }
-            started = true
-            await play(fromBeginning: request.fromBeginning)
+            guard !initialFocusSet else { return }
+            startAtBeginning = request.fromBeginning
+            initialFocusSet = true
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            playbackFocused = true
         }
     }
     private func play(fromBeginning: Bool) async {
@@ -572,7 +595,10 @@ struct NativeCinemaDirectPlaybackScreen: View {
         failure = nil
         retryFromBeginning = fromBeginning
         defer { loading = false }
-        do { try await request.selection.start(fromBeginning: fromBeginning, library: library, player: player) }
+        do {
+            try await request.selection.start(fromBeginning: fromBeginning, library: library, player: player)
+            startAtBeginning = false
+        }
         catch { if !Task.isCancelled { failure = error.localizedDescription } }
     }
 }

@@ -2198,3 +2198,8 @@
 "Voz de los encabezados" = "Heading voice";
 
 "Misma voz que el contenido" = "Same voice as content";
+
+"Compartir texto" = "Share text";
+"Selecciona una voz" = "Select a voice";
+"Sin identificar: %d." = "Unidentified: %d.";
+"Idioma de la voz" = "Voice language";

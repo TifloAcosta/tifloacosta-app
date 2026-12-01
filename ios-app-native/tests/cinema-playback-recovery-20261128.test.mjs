@@ -7,12 +7,12 @@ const player=read('NativeAccessibleCinemaLibrary.swift');
 const screen=read('NativeAccessibleCinema.swift');
 
 test('resume serializes playback and retries the requested operation rather than resolving again',()=>{
-  assert.match(history,/guard !startingPlayback else \{ return \}/);
-  assert.match(history,/guard !loading, !startingPlayback else \{ return \}/);
-  assert.ok(history.includes('retryFromBeginning = fromBeginning'));
-  assert.ok(history.includes('if let selection, let retryFromBeginning'));
-  assert.ok(history.includes('if autoResume { await play(selection, fromBeginning: false) }'));
-  assert.ok(history.includes('await play(fromBeginning: retryFromBeginning)'));
+  const direct = history.slice(history.indexOf('struct NativeCinemaDirectPlaybackScreen'),history.indexOf('struct NativeCinemaResumeScreen'));
+  assert.ok(direct.includes('guard !loading else { return }'));
+  assert.ok(direct.includes('retryFromBeginning = fromBeginning'));
+  assert.ok(direct.includes('await play(fromBeginning: retryFromBeginning)'));
+  assert.ok(history.includes('NativeCinemaDirectPlaybackScreen(request: NativeCinemaPlaybackRequest('));
+  assert.doesNotMatch(history,/if autoResume \{ await play/);
 });
 test('failed current playback preserves progress and rejects late notifications',()=>{
   assert.ok(player.includes('.AVPlayerItemFailedToPlayToEndTime'));
@@ -34,8 +34,9 @@ test('magic tap and interruption respect media ownership',()=>{
   assert.ok(player.includes('AVAudioSession.interruptionNotification'));
   assert.ok(player.includes('AVAudioSession.InterruptionType.began.rawValue'));
   assert.ok(player.includes('NativeRemotePlaybackOwner.current == .cinema || NativeRemotePlaybackOwner.current == nil'));
-  assert.ok(history.includes('guard request.selection.containsCurrent(player) else { return }'));
-  assert.ok(history.includes('guard let selection, selection.containsCurrent(player) else { return }'));
+  assert.ok(history.includes('request.selection.containsCurrent(player), player.playbackError == nil, !startAtBeginning'));
+  assert.ok(history.includes('player.magicToggle(library: library)'));
+  assert.match(history,/\.accessibilityAction\(\.magicTap\) \{\s*activatePlayback\(\)/);
   assert.ok(screen.includes('.accessibilityAction(.magicTap) { personalPlayer.magicToggle'));
 });
 test('personal favorites and restored positions remain consistent',()=>{

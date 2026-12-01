@@ -103,7 +103,12 @@ test('audio export inherits actual reader engine and voice and loads one off-mai
   assert.match(load,/guard !Task\.isCancelled, showAudioExport/);
   const sheet=reader.split('private var audioExportSheet: some View')[1].split('private func exportText()')[0];
   assert.doesNotMatch(sheet,/AVSpeechSynthesisVoice\.speechVoices/);
-  assert.match(sheet,/audioExportSystemVoices\.map\(\\\.label\)/);
+  assert.match(sheet,/filteredAudioExportVoices\.map\(\\\.label\)/);
+  assert.ok(reader.includes('audioExportSystemVoices.filter { $0.baseLanguage == audioExportVoiceLanguage }'));
+  assert.ok(sheet.includes('audioExportSystemVoice = ""'));
+  assert.ok(sheet.includes('audioExportHeadingVoice = ""'));
+  assert.ok(sheet.includes('.disabled(audioExportBusy)'));
+  assert.ok(sheet.includes('audioExportTask?.cancel()'));
   assert.match(sheet,/\.task\(id: audioExportEngine\)/);
   assert.match(sheet,/Button\("Cerrar"\) \{ showAudioExport = false \}\s*\.disabled\(audioExportBusy\)/);
   assert.match(sheet,/audioExportEngine == \.system && !audioExportVoiceIsAvailable/);

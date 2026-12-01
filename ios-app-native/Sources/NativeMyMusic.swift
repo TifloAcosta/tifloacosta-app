@@ -244,7 +244,11 @@ private final class NativeMusicLibrary: ObservableObject {
             try? storeTrack(updated, at: index, rename: canRename && title != nil && artist != nil)
             if canRename, title == nil || artist == nil,
                UserDefaults.standard.bool(forKey: "mi-musica-acoustid-auto") {
-                _ = try? await recognizeTrack(id, protectEdits: true)
+                do { _ = try await recognizeTrack(id, protectEdits: true) }
+                catch is CancellationError { return }
+                catch {
+                    self.error = MusicLocalized.message("No se pudo completar la identificación.") + " " + error.localizedDescription
+                }
             }
         }
     }
@@ -257,10 +261,10 @@ private final class NativeMusicLibrary: ObservableObject {
 
     func recognizeTrack(_ id: UUID, protectEdits: Bool = false) async throws -> Bool {
         guard Self.recognitionPermitted(automatic: protectEdits),
-              let key = NativeMusicRecognition.clientKey,
               let current = files.first(where: { $0.id == id }),
               !protectEdits || (current.hasEditedTrackInformation != true &&
                   UserDefaults.standard.bool(forKey: "mi-musica-acoustid-auto")) else { return false }
+        guard let key = NativeMusicRecognition.clientKey else { throw URLError(.badServerResponse) }
         guard recognizingTrackIDs.insert(id).inserted else { return false }
         defer { recognizingTrackIDs.remove(id) }
         let url = audioURL(for: current)
@@ -1121,6 +1125,7 @@ struct NativeMyMusicScreen: View {
                 "Identificadas: %d de %d. Errores: %d.",
                 recognitionMatched, recognitionTotal, recognitionFailed)
                 + " " + MusicLocalized.format("Procesadas: %d de %d.", recognitionCompleted, recognitionTotal)
+                + " " + MusicLocalized.format("Sin identificar: %d.", max(0, recognitionCompleted - recognitionMatched - recognitionFailed))
         }
     }
 

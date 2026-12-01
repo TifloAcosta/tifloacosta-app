@@ -27,15 +27,25 @@ enum NativeSystemSpeechExport {
         try Task.checkCancellation()
         let content = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !content.isEmpty else { throw ExportError.noAudio }
-        let utterance = AVSpeechUtterance(string: content)
-        if !voice.isEmpty {
-            guard let selected = AVSpeechSynthesisVoice(identifier: voice) else {
-                throw ExportError.unsupportedVoice
-            }
-            utterance.voice = selected
-        } else {
-            utterance.voice = AVSpeechSynthesisVoice(language: "es-ES")
+        guard !voice.isEmpty,
+              let selected = AVSpeechSynthesisVoice(identifier: voice),
+              selected.identifier == voice else {
+            throw ExportError.unsupportedVoice
         }
+        // Keep requests short for third-party system speech providers.
+        // Split without discarding any non-whitespace content.
+        if content.count > 240 {
+            let limit = content.index(content.startIndex, offsetBy: 240)
+            let boundary = content[..<limit].lastIndex(where: { $0.isWhitespace })
+                .map { content.index(after: $0) } ?? limit
+            let left = try await generate(String(content[..<boundary]), voice: voice, speed: speed, pitch: pitch)
+            let right = try await generate(String(content[boundary...]), voice: voice, speed: speed, pitch: pitch)
+            var joined = try NativeGeminiAudioExport.pcm(left)
+            joined.append(try NativeGeminiAudioExport.pcm(right))
+            return NativeGeminiSpeech.wav(pcm: joined)
+        }
+        let utterance = AVSpeechUtterance(string: content)
+        utterance.voice = selected
         utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate,
             max(AVSpeechUtteranceMinimumSpeechRate,
                 AVSpeechUtteranceDefaultSpeechRate * Float(speed)))
@@ -72,7 +82,15 @@ enum NativeSystemSpeechExport {
         }
         if let callbackError { throw callbackError }
         try Task.checkCancellation()
-        guard !pcm.isEmpty else { throw ExportError.noAudio }
+        // A nonempty buffer is not evidence that the whole request was spoken.
+        // Reject grossly short responses using a deliberately permissive rate
+        // ceiling. This is a safeguard, not a transcription-based guarantee.
+        let words = content.split(whereSeparator: { $0.isWhitespace }).count
+        let seconds = Double(pcm.count) / 48_000
+        let minimumSeconds = Double(words) / (15.0 * max(1.0, speed))
+        guard !pcm.isEmpty, seconds >= minimumSeconds else {
+            throw ExportError.noAudio
+        }
         return NativeGeminiSpeech.wav(pcm: pcm)
     }
 

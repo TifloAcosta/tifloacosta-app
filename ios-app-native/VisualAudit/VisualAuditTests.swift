@@ -1,6 +1,7 @@
 import XCTest
 
 /// Diagnostic captures from an unsigned, disposable simulator installation.
+// Validation trigger for the 2026-12-01 TestFlight candidate; no behavioral change.
 final class VisualAuditTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false

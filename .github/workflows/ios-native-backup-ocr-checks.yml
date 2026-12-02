@@ -9,6 +9,7 @@ on:
       - 'ios-app-native/Sources/NativeReaderFormats.swift'
       - 'ios-app-native/Sources/NativeTifloLector.swift'
       - 'ios-app-native/Sources/NativeMyMusic.swift'
+      - 'ios-app-native/Sources/NativeMusicRecognition.swift'
       - 'ios-app-native/Sources/NativeAccessibleCinemaLibrary.swift'
       - 'ios-app-native/Sources/NativeRadioBrowser.swift'
       - 'ios-app-native/Sources/NativeReaderSettings.swift'

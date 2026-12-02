@@ -252,6 +252,7 @@ private final class NativeMusicLibrary: ObservableObject {
 
     private var recognizingTrackIDs: Set<UUID> = []
 
+    // Recognition reads the local file directly, without starting playback or changing its metadata.
     func recognizeTrack(_ id: UUID) async throws -> NativeShazamRecognition.Match? {
         guard let current = files.first(where: { $0.id == id }) else { return nil }
         guard recognizingTrackIDs.insert(id).inserted else { return nil }

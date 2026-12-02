@@ -1081,9 +1081,11 @@ struct NativeMyMusicScreen: View {
             for id in ids {
                 do {
                     try Task.checkCancellation()
+                    guard recognitionConsent else { throw CancellationError() }
                     if let file = library.files.first(where: { $0.id == id }),
                        let match = try await library.recognizeTrack(id) {
                         try Task.checkCancellation()
+                        guard recognitionConsent else { throw CancellationError() }
                         recognitionMatches.append(RecognitionRow(id: id, fileName: file.name, match: match))
                         recognitionMatched += 1
                     }
@@ -1100,6 +1102,7 @@ struct NativeMyMusicScreen: View {
                     recognitionCompleted += 1
                 }
             }
+            guard recognitionConsent else { recognitionMatches = []; return }
             recognitionResult = prefix + MusicLocalized.format(
                 "Identificadas: %d de %d. Errores: %d.",
                 recognitionMatched, recognitionTotal, recognitionFailed)
@@ -1232,6 +1235,14 @@ struct NativeMyMusicScreen: View {
     private var musicSettings: some View {
         List {
             NavigationLink("Conexión") { musicConnectionSettings }
+            if recognitionConsent {
+                Button("Retirar permiso de identificación con Shazam", role: .destructive) {
+                    recognitionConsent = false
+                    recognitionTask?.cancel()
+                    recognitionMatches = []
+                    recognitionResult = nil
+                }
+            }
             NavigationLink("Información de VoiceOver") { musicVoiceOverSettings }
             NavigationLink("Copias de seguridad") { musicBackupSettings }
             NavigationLink("Ecualizador") { musicEqualizerSettings }

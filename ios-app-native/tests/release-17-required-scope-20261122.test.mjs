@@ -67,6 +67,9 @@ test('public gate cannot be passed by marking code implemented alone', () => {
   m.internalBeta.linguisticAudit={status:'validated',validatedCommit:'a'.repeat(40),integrationRun:1,navigationRun:2,reviewEvidence:['fixture']};
   assert.ok(evaluateReadiness(m,'public',()=>true).blockers.some(x=>x.includes('Pruebas físicas')));
   m.publicRelease={status:'validated',deviceReviewEvidence:['fixture']};
+  assert.ok(evaluateReadiness(m,'public',()=>true).blockers.length>0);
+  const authorization=manifest.publicRelease.authorization;
+  m.publicRelease={status:'validated',deviceReviewEvidence:[authorization],authorization,validatedCommit:m.internalBeta.linguisticAudit.validatedCommit,audits:{integrationRun:1,navigationRun:2,visualRun:3,editorialRun:4,backupRun:5},acceptedLimitations:[]};
   assert.deepEqual(evaluateReadiness(m,'public',()=>true).blockers,[]);
   assert.throws(()=>evaluateReadiness(m,'unknown',()=>true));
 });

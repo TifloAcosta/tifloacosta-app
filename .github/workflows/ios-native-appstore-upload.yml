@@ -82,17 +82,16 @@ jobs:
       - name: Preparar API protegida de App Store Connect
         run: node ios-app-native/scripts/prepare-apple-key.mjs
       - name: Recuperar certificado Apple Distribution existente
+        env:
+          TIFLO_SIGNING_EXISTING_ONLY: '1'
         run: node ios-app-native/scripts/ensure-signing.mjs
-      - name: Conservar P12 protegido si se generó un certificado
-        if: env.NEW_P12 == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: TifloAcosta-P12-protegido
-          path: ${{ runner.temp }}/ios-signing/TifloAcosta.p12
-          retention-days: 90
+      - name: Exigir recuperación sin emisión de certificados
+        run: test "$NEW_P12" = false
       - name: Importar certificado sin exponer claves
         run: bash ios-app-native/scripts/import-distribution-key.sh
       - name: Crear perfiles de app y extensión para App Store
+        env:
+          TIFLO_SIGNING_NO_CAPABILITY_CHANGES: '1'
         run: node ios-app-native/scripts/create-appstore-profiles.mjs
       - name: Preparar versión, identificadores y logo corporativo
         run: |
@@ -109,7 +108,6 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/TifloAcosta.xcarchive" \
-            -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$API_ID" \
             -authenticationKeyIssuerID "$API_ISSUER" \
@@ -134,7 +132,6 @@ jobs:
             -archivePath "$RUNNER_TEMP/TifloAcosta.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/native-export" \
-            -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$API_ID" \
             -authenticationKeyIssuerID "$API_ISSUER"

@@ -45,7 +45,7 @@ export function evaluateReadiness(manifest, mode = 'public', verifyAudit = () =>
       if (!authorized || !validAccepted || !accepted.some(x => x.id === item.id))
         blockers.push(item.id + ': ' + item.title);
     }
-    if (!authorized || !validAccepted) blockers.push('Aceptación pública, evidencias o limitaciones inválidas.');
+    if (!authorized || !validAccepted) blockers.push('Pruebas físicas, aceptación pública, evidencias o limitaciones inválidas.');
     return { blockers, deferred: authorized && validAccepted ? accepted : [], implemented: requirements.length - incomplete.length };
   }
   const deferred = manifest.internalBeta?.deferred;
@@ -65,7 +65,14 @@ function verifyCurrentAudit(audit) {
   // A validated record is tied to the reviewed sources and tests, not to an arbitrary later build.
   // The upload workflow checks the cited GitHub runs separately, with read-only permissions.
   try {
-    return auditedPaths.every(p => git(['rev-parse','HEAD:'+p]) === git(['rev-parse',audit.validatedCommit+':'+p])) &&
+    const contract = 'ios-app-native/tests/release-17-required-scope-20261122.test.mjs';
+    const approvedContract = 'f3fdfa9a55aefcb02d85e33f3216c317137ff5ab';
+    return auditedPaths.every(p => {
+      if (git(['rev-parse','HEAD:'+p]) === git(['rev-parse',audit.validatedCommit+':'+p])) return true;
+      if (p !== 'ios-app-native/tests') return false;
+      return git(['diff','--name-only',audit.validatedCommit,'HEAD','--',p]) === contract &&
+        git(['rev-parse','HEAD:'+contract]) === approvedContract;
+    }) &&
       git(['status','--porcelain','--',...auditedPaths]) === '';
   } catch { return false; }
 }

@@ -13,3 +13,5 @@ test('missing evidence blocks',()=>{const m=load();m.publicRelease.acceptedLimit
 test('unapproved requirement blocks',()=>{const m=load();m.requirements.find(x=>x.id===1).status='partial';assert.ok(check(m).blockers.length)});
 test('missing fifth audit blocks',()=>{const m=load();delete m.publicRelease.audits.backupRun;assert.ok(check(m).blockers.length)});
 test('internal beta gate unchanged',()=>assert.deepEqual(evaluateReadiness(load(),'internal-beta',()=>true).blockers,[]));
+
+test('public signing cannot issue certificates or change capabilities',()=>{const w=fs.readFileSync(new URL('../../.github/workflows/ios-native-appstore-upload.yml',import.meta.url),'utf8');assert.match(w,/TIFLO_SIGNING_EXISTING_ONLY: '1'/);assert.match(w,/test "\$NEW_P12" = false/);assert.match(w,/TIFLO_SIGNING_NO_CAPABILITY_CHANGES: '1'/);assert.doesNotMatch(w,/-allowProvisioningUpdates/);assert.doesNotMatch(w,/Conservar P12 protegido si se generó/);const s=fs.readFileSync(new URL('./ensure-signing.mjs',import.meta.url),'utf8');assert.ok(s.indexOf("process.env.TIFLO_SIGNING_EXISTING_ONLY === '1'")<s.indexOf("certificateType:'DISTRIBUTION'"));});

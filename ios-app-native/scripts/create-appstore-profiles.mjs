@@ -59,7 +59,7 @@ for (const [identifier,envName,slug] of bundles) {
     x => x.attributes?.capabilityType === 'APP_GROUPS'
   );
   if (!hasAppGroups) {
-    if (process.env.TIFLO_SIGNING_PREFLIGHT === '1' || process.env.TIFLO_SIGNING_EXISTING_ONLY === '1') {
+    if (process.env.TIFLO_SIGNING_PREFLIGHT === '1' || process.env.TIFLO_SIGNING_EXISTING_ONLY === '1' || process.env.TIFLO_SIGNING_NO_CAPABILITY_CHANGES === '1') {
       throw Error('Diagnóstico sin cambios de capacidades: falta APP_GROUPS en '+identifier);
     }
     await api('bundleIdCapabilities', {method:'POST',body:JSON.stringify({

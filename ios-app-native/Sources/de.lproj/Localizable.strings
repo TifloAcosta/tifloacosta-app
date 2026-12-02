@@ -2202,3 +2202,5 @@
 "Selecciona una voz" = "Stimme auswählen";
 "Sin identificar: %d." = "Nicht identifiziert: %d.";
 "Idioma de la voz" = "Sprache der Stimme";
+"Identificar con Shazam" = "Mit Shazam identifizieren";
+"Shazam consulta su catálogo mediante una firma acústica. No se modifica el archivo." = "Shazam durchsucht seinen Katalog anhand einer akustischen Signatur. Die Datei wird nicht verändert.";

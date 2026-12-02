@@ -32,12 +32,29 @@ jobs:
       TIFLO_IOS_BUILD_NUMBER: ${{ inputs.build_number }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Verificar rama y número de compilación pública
         run: |
           set -euo pipefail
           test "$GITHUB_REF_NAME" = "development/next-public-1.6-500200-20261121" || { echo "::error::Rama pública incorrecta"; exit 1; }
           [[ "$TIFLO_IOS_BUILD_NUMBER" =~ ^[0-9]+$ ]] || exit 1
           test "$TIFLO_IOS_BUILD_NUMBER" -gt 500200 || { echo "::error::Debe superar la compilación ya distribuida"; exit 1; }
+      - name: Impedir publicación sin inventario y auditoría vigentes
+        run: node ios-app-native/scripts/check-release-readiness.mjs --public
+      - name: Comprobar las cinco auditorías del candidato público
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          AUDIT=ios-app-native/release-readiness-1.7.json
+          SHA="$(jq -er '.internalBeta.linguisticAudit.validatedCommit' "$AUDIT")"
+          for entry in "integrationRun:ios-next-beta-validation.yml" "navigationRun:ios-localization-ui-audit.yml" "visualRun:ios-visual-snapshot-audit.yml" "editorialRun:ios-editorial-voice-audit.yml" "backupRun:ios-native-backup-ocr-checks.yml"; do
+            KEY="${entry%%:*}"
+            FILE="${entry#*:}"
+            ID="$(jq -er --arg key "$KEY" '.publicRelease.audits[$key]' "$AUDIT")"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" | jq -e --arg sha "$SHA" --arg path ".github/workflows/$FILE" --arg branch "$GITHUB_REF_NAME" '.conclusion == "success" and .status == "completed" and .head_sha == $sha and .path == $path and .head_branch == $branch' >/dev/null
+          done
       - name: Validar Actualidad, Recursos y diseño sin HTML
         run: |
           set -euo pipefail

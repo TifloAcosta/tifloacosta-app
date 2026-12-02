@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       build_number:
-        description: "Compilación nueva, superior a 500177, para App Store Connect"
+        description: "Compilación nueva, superior a 500200, para App Store Connect"
         type: string
         required: true
-        default: "500200"
+        default: "500201"
 
 permissions:
   contents: read
@@ -28,16 +28,16 @@ jobs:
       P12_PASSWORD: ${{ secrets.IOS_SIGNING_KEY_PASSPHRASE }}
       GITHUB_TOKEN: ${{ github.token }}
       GITHUB_RUN_NUMBER: ${{ github.run_number }}
-      TIFLO_IOS_MARKETING_VERSION: "1.6"
+      TIFLO_IOS_MARKETING_VERSION: "1.7"
       TIFLO_IOS_BUILD_NUMBER: ${{ inputs.build_number }}
     steps:
       - uses: actions/checkout@v4
       - name: Verificar rama y número de compilación pública
         run: |
           set -euo pipefail
-          test "$GITHUB_REF_NAME" = "feature/mi-musica" || { echo "::error::Rama pública incorrecta"; exit 1; }
+          test "$GITHUB_REF_NAME" = "development/next-public-1.6-500200-20261121" || { echo "::error::Rama pública incorrecta"; exit 1; }
           [[ "$TIFLO_IOS_BUILD_NUMBER" =~ ^[0-9]+$ ]] || exit 1
-          test "$TIFLO_IOS_BUILD_NUMBER" -gt 500177 || { echo "::error::Debe superar la compilación ya distribuida"; exit 1; }
+          test "$TIFLO_IOS_BUILD_NUMBER" -gt 500200 || { echo "::error::Debe superar la compilación ya distribuida"; exit 1; }
       - name: Validar Actualidad, Recursos y diseño sin HTML
         run: |
           set -euo pipefail

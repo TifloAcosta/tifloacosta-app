@@ -4,26 +4,10 @@ import { readFileSync } from 'node:fs';
 const read = name => readFileSync(new URL('../Sources/'+name, import.meta.url), 'utf8');
 const music = read('NativeMyMusic.swift');
 const recognition = read('NativeMusicRecognition.swift');
-const account = read('NativeAcoustIDAccount.swift');
-const lookup = read('NativeAcoustIDLookup.swift');
-test('lookup is allowed without a personal key until service requires it', () => {
-    const identify = recognition.split('func identify(_ audioURL:')[1].split('private func request(')[0];
-    assert.doesNotMatch(identify, /guard let user else/);
-    assert.match(identify, /request\("lookup", client: client, user: user/);
-    assert.match(identify, /NativeAcoustIDKeychain.read\(\.active\) == user/);
-    assert.match(lookup, /code == 4 \|\| code == 21/);
-    assert.match(recognition, /path == "lookup", NativeAcoustIDLookup.requiresUserKey/);
-    assert.doesNotMatch(music, /guard NativeMusicRecognition.hasActiveAccount|if NativeMusicRecognition.hasActiveAccount/);
-});
-test('authorization saves the personal key and resumes only the unfinished tracks', () => {
-    assert.match(account, /openURL\(payload.link.url\)/);
-    assert.match(account, /NativeAcoustIDKeychain.save\(payload.apikey, in: \.active\)/);
-    assert.match(account, /onAuthorized\?\(\)/);
-    assert.match(account, /DisclosureGroup\("Clave personal de AcoustID"/);
-    assert.match(music, /ids.dropFirst\(max\(0, recognitionCompleted - recognitionBaseCompleted\)\)/);
-    assert.match(music, /identify\(pending, resuming: true\)/);
-    assert.match(music, /recognitionBaseCompleted \+ completed/);
-    assert.match(music, /AcoustID recibe la huella acústica y la duración. El audio se queda en el dispositivo./);
+test('Shazam lookup requires no personal account', () => {
+    assert.match(music, /NativeShazamRecognition.identify/);
+    assert.doesNotMatch(music, /NativeAcoustIDAccount|mi-musica-acoustid|NativeMusicRecognition.clientKey/);
+    assert.match(recognition, /SHSession\(/);
 });
 test('one focus stop per song exposes the same actions as the visual menu', () => {
     assert.match(music, /@Environment\(\\\.accessibilityVoiceOverEnabled\)/);
@@ -40,7 +24,7 @@ test('collection contents are collapsed and new controls translated', () => {
     assert.match(music, /case \.smartFolders: musicSmartFoldersSection/);
     for(const lang of ['en','de','fr','it','pt']) {
         const strings = read(lang+'.lproj/Localizable.strings');
-        for (const key of ['Autorizar cuenta en AcoustID','AcoustID requiere que autorices tu cuenta para identificar canciones. Solo tienes que hacerlo una vez, salvo que la autorización caduque o se revoque.','Opciones de reproducción','Volver a Mi Música']) {
+        for (const key of ['Identificar con Shazam','Shazam consulta su catálogo mediante una firma acústica. No se modifica el archivo.','Opciones de reproducción','Volver a Mi Música']) {
             assert.ok(strings.includes(JSON.stringify(key)+' = '),lang+': '+key);
         }
     }
@@ -55,9 +39,9 @@ test('organization screen offers its tasks directly rather than repeating the en
 
 
 test('manual recognition asks for informed consent once and does not restart while authorization is open', () => {
-    assert.match(music, /@AppStorage\("mi-musica-acoustid-manual-consent-v1"\)/);
+    assert.match(music, /@AppStorage\("mi-musica-shazam-consent-v1"\)/);
     const request = music.split('private func requestIdentification(')[1].split('private func identify(')[0];
-    assert.match(request, /!showRecognitionAccount/);
+    assert.match(request, /recognitionTask == nil/);
     assert.match(request, /if recognitionConsent \{\s*identify\(ids\)/);
     assert.match(music, /if let ids = recognitionSelection \{\s*recognitionConsent = true\s*identify\(ids\)/);
 });
@@ -67,13 +51,11 @@ test('music search includes title, artist and album and playback follows visible
 });
 
 
-test('AcoustID consent is revocable independently of account linking and disables automatic recognition', () => {
-    assert.match(account, /@AppStorage\("mi-musica-acoustid-manual-consent-v1"\)/);
-    assert.match(account, /Button\("Retirar permiso de identificación con AcoustID", role: .destructive\) \{\s*recognitionConsent = false\s*automatic = false/);
-    assert.match(account, /automatic = false\s*recognitionConsent = false\s*linked = false/);
-    for (const lang of ['en','de','fr','it','pt']) assert.ok(read(lang+'.lproj/Localizable.strings').includes('"Retirar permiso de identificación con AcoustID" = '), lang);
+test('Shazam consent is revocable and cancels identification', () => {
+    assert.match(music, /Button\("Retirar permiso de identificación con Shazam", role: .destructive\)/);
+    assert.match(music, /recognitionConsent = false\s*recognitionTask\?\.cancel\(\)/);
+    for(const lang of ['en','de','fr','it','pt']) assert.ok(read(lang+'.lproj/Localizable.strings').includes('"Retirar permiso de identificación con Shazam" = '),lang);
 });
-
  test('track destination actions remain bounded and open a cancelable destination list', () => {
     const actions = music.split('private func musicTrackActions(')[1].split('private func musicTrackRow(')[0];
     assert.doesNotMatch(actions, /ForEach/);
@@ -84,11 +66,8 @@ test('AcoustID consent is revocable independently of account linking and disable
     for (const lang of ['en','de','fr','it','pt']) for (const key of ['Añadir a carpeta','Añadir a lista de reproducción']) assert.ok(read(lang+'.lproj/Localizable.strings').includes(JSON.stringify(key)+' = '), lang+': '+key);
 });
 
-test('revoked identification permission stops manual batches and prevents applying in-flight matches', () => {
-    const track = music.split('func recognizeTrack(')[1].split('func updateTrackInformation(')[0];
-    assert.match(track, /guard Self.recognitionPermitted\(automatic: protectEdits\),/);
-    assert.match(track, /try Task.checkCancellation\(\)\s*guard Self.recognitionPermitted\(automatic: protectEdits\) else \{ throw CancellationError\(\) \}/);
-    assert.ok(music.includes('automatic ? "mi-musica-acoustid-auto" : "mi-musica-acoustid-manual-consent-v1"'));
-    assert.match(music, /guard UserDefaults.standard.bool\(forKey: "mi-musica-acoustid-manual-consent-v1"\) else \{\s*throw CancellationError\(\)/);
+test('revoked permission discards in-flight results', () => {
+    assert.match(music, /guard recognitionConsent else \{ throw CancellationError\(\) \}/);
+    assert.match(music, /guard recognitionConsent else \{ recognitionMatches = \[\]; return \}/);
     assert.ok(music.includes('recognitionTask == nil, recognitionConsent else { return }'));
 });

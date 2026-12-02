@@ -247,46 +247,18 @@ private final class NativeMusicLibrary: ObservableObject {
                 self.error = error.localizedDescription
                 continue
             }
-            if canRename, title == nil || artist == nil,
-               UserDefaults.standard.bool(forKey: "mi-musica-acoustid-auto") {
-                do { _ = try await recognizeTrack(id, protectEdits: true) }
-                catch is CancellationError { return }
-                catch {
-                    self.error = MusicLocalized.message("No se pudo completar la identificación.") + " " + error.localizedDescription
-                }
-            }
         }
     }
 
     private var recognizingTrackIDs: Set<UUID> = []
 
-    private static func recognitionPermitted(automatic: Bool) -> Bool {
-        UserDefaults.standard.bool(forKey: automatic ? "mi-musica-acoustid-auto" : "mi-musica-acoustid-manual-consent-v1")
-    }
-
-    func recognizeTrack(_ id: UUID, protectEdits: Bool = false) async throws -> Bool {
-        guard Self.recognitionPermitted(automatic: protectEdits),
-              let current = files.first(where: { $0.id == id }),
-              !protectEdits || (current.hasEditedTrackInformation != true &&
-                  UserDefaults.standard.bool(forKey: "mi-musica-acoustid-auto")) else { return false }
-        guard let key = NativeMusicRecognition.clientKey else { throw URLError(.badServerResponse) }
-        guard recognizingTrackIDs.insert(id).inserted else { return false }
+    func recognizeTrack(_ id: UUID) async throws -> NativeShazamRecognition.Match? {
+        guard let current = files.first(where: { $0.id == id }) else { return nil }
+        guard recognizingTrackIDs.insert(id).inserted else { return nil }
         defer { recognizingTrackIDs.remove(id) }
-        let url = audioURL(for: current)
-        guard let match = try await NativeMusicRecognition.shared.identify(url, client: key) else { return false }
+        let match = try await NativeShazamRecognition.identify(audioURL(for: current))
         try Task.checkCancellation()
-        guard Self.recognitionPermitted(automatic: protectEdits) else { throw CancellationError() }
-        guard let index = files.firstIndex(where: { $0.id == id }),
-              files[index].fileName == current.fileName, files[index].name == current.name,
-              files[index].artist == current.artist,
-              files[index].hasEditedTrackInformation == current.hasEditedTrackInformation,
-              !protectEdits || (files[index].hasEditedTrackInformation != true &&
-                UserDefaults.standard.bool(forKey: "mi-musica-acoustid-auto")) else { return false }
-        var updated = files[index]
-        updated.name = match.title
-        updated.artist = match.artist
-        try storeTrack(updated, at: index, rename: true)
-        return true
+        return match
     }
 
     func updateTrackInformation(_ id: UUID, title: String, artist: String) throws {
@@ -1062,12 +1034,6 @@ struct NativeMyMusicScreen: View {
     @State private var newSmartFolderKeyword = ""
     @State private var selectedSmartRule = MusicSmartRuleKind.title
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
-    @State private var showRecognitionAccount = false
-    @State private var pendingRecognitionIDs: [UUID] = []
-    @State private var recognitionAuthorized = false
-    @State private var recognitionBaseCompleted = 0
-    @State private var recognitionBaseMatched = 0
-    @State private var recognitionBaseFailed = 0
     @State private var showPlaybackOptions = false
     private struct TrackDestination: Identifiable {
         let id = UUID()
@@ -1080,63 +1046,59 @@ struct NativeMyMusicScreen: View {
         case folders = "Mis carpetas", playlists = "Listas de reproducción", smartFolders = "Carpetas inteligentes"
     }
     @State private var musicPage: MusicPage = .library
-    @AppStorage("mi-musica-acoustid-manual-consent-v1") private var recognitionConsent = false
-    @AppStorage("mi-musica-acoustid-auto") private var automaticRecognition = false
+    @AppStorage("mi-musica-shazam-consent-v1") private var recognitionConsent = false
     @State private var recognitionSelection: [UUID]?
     @State private var recognitionTask: Task<Void, Never>?
     @State private var recognitionResult: String?
+    private struct RecognitionRow: Identifiable {
+        let id: UUID
+        let fileName: String
+        let match: NativeShazamRecognition.Match
+    }
+    @State private var recognitionMatches: [RecognitionRow] = []
     @State private var recognitionCompleted = 0
     @State private var recognitionMatched = 0
     @State private var recognitionFailed = 0
     @State private var recognitionTotal = 0
 
     private func requestIdentification(_ ids: [UUID]) {
-        guard !ids.isEmpty, recognitionTask == nil, !showRecognitionAccount else { return }
-        if recognitionConsent {
-            identify(ids)
-        } else {
-            recognitionSelection = ids
-        }
+        guard !ids.isEmpty, recognitionTask == nil else { return }
+        if recognitionConsent { identify(ids) }
+        else { recognitionSelection = ids }
     }
 
-    private func identify(_ ids: [UUID], resuming: Bool = false) {
+    private func identify(_ ids: [UUID]) {
         guard !ids.isEmpty, recognitionTask == nil, recognitionConsent else { return }
-        if !resuming {
-            recognitionBaseCompleted = 0
-            recognitionBaseMatched = 0
-            recognitionBaseFailed = 0
-            recognitionTotal = ids.count
-        }
-        recognitionCompleted = recognitionBaseCompleted
-        recognitionMatched = recognitionBaseMatched
-        recognitionFailed = recognitionBaseFailed
+        recognitionCompleted = 0
+        recognitionMatched = 0
+        recognitionFailed = 0
+        recognitionTotal = ids.count
         recognitionResult = nil
+        recognitionMatches = []
         recognitionTask = Task {
             defer { recognitionTask = nil }
             var prefix = ""
-            do {
-                _ = try await NativeAcoustIDLookup.identifyBatch(ids, onProgress: { completed, matched, failed in
-                    recognitionCompleted = recognitionBaseCompleted + completed
-                    recognitionMatched = recognitionBaseMatched + matched
-                    recognitionFailed = recognitionBaseFailed + failed
-                }) {
-                    guard UserDefaults.standard.bool(forKey: "mi-musica-acoustid-manual-consent-v1") else {
-                        throw CancellationError()
+            for id in ids {
+                do {
+                    try Task.checkCancellation()
+                    if let file = library.files.first(where: { $0.id == id }),
+                       let match = try await library.recognizeTrack(id) {
+                        try Task.checkCancellation()
+                        recognitionMatches.append(RecognitionRow(id: id, fileName: file.name, match: match))
+                        recognitionMatched += 1
                     }
-                    return try await library.recognizeTrack($0)
+                    recognitionCompleted += 1
+                } catch is CancellationError {
+                    prefix = MusicLocalized.message("Identificación cancelada.") + " "
+                    break
+                } catch {
+                    if Task.isCancelled {
+                        prefix = MusicLocalized.message("Identificación cancelada.") + " "
+                        break
+                    }
+                    recognitionFailed += 1
+                    recognitionCompleted += 1
                 }
-            } catch is CancellationError {
-                prefix = MusicLocalized.message("Identificación cancelada.") + " "
-            } catch let error as URLError where error.code == .userAuthenticationRequired {
-                pendingRecognitionIDs = Array(ids.dropFirst(max(0, recognitionCompleted - recognitionBaseCompleted)))
-                recognitionBaseCompleted = recognitionCompleted
-                recognitionBaseMatched = recognitionMatched
-                recognitionBaseFailed = recognitionFailed
-                recognitionAuthorized = false
-                showRecognitionAccount = true
-                return
-            } catch {
-                prefix = MusicLocalized.message("No se pudo completar la identificación.") + " "
             }
             recognitionResult = prefix + MusicLocalized.format(
                 "Identificadas: %d de %d. Errores: %d.",
@@ -1270,7 +1232,6 @@ struct NativeMyMusicScreen: View {
     private var musicSettings: some View {
         List {
             NavigationLink("Conexión") { musicConnectionSettings }
-            NavigationLink("Cuenta AcoustID") { NativeAcoustIDAccount() }
             NavigationLink("Información de VoiceOver") { musicVoiceOverSettings }
             NavigationLink("Copias de seguridad") { musicBackupSettings }
             NavigationLink("Ecualizador") { musicEqualizerSettings }
@@ -1430,10 +1391,8 @@ struct NativeMyMusicScreen: View {
     }
 
     @ViewBuilder private func musicTrackActions(_ file: MusicLocalFile) -> some View {
-        if NativeMusicRecognition.clientKey != nil {
-            Button("Identificar canción") { requestIdentification([file.id]) }
-                .disabled(recognitionTask != nil)
-        }
+        Button("Identificar canción") { requestIdentification([file.id]) }
+            .disabled(recognitionTask != nil)
         Button("Editar información de la canción") { editTrackInformation(file) }
         Button("Editar género") {
             editingGenreFile = file
@@ -1679,10 +1638,8 @@ struct NativeMyMusicScreen: View {
             NavigationLink("Nubes") { musicClouds }
             Button("Importar canciones") { isImporting = true }
             Button("Importar carpeta desde Archivos o nube") { isImportingFolder = true }
-            if NativeMusicRecognition.clientKey != nil {
-                Button("Identificar canciones visibles") { requestIdentification(visibleFiles.map(\.id)) }
-                    .disabled(recognitionTask != nil || visibleFiles.isEmpty)
-            }
+            Button("Identificar canciones visibles") { requestIdentification(visibleFiles.map(\.id)) }
+                .disabled(recognitionTask != nil || visibleFiles.isEmpty)
             Button("Crear carpeta") { showingFolderEditor = true }
             Button("Crear lista de reproducción") { showingPlaylistEditor = true }
             Button("Crear carpeta inteligente") { showingSmartFolderEditor = true }
@@ -1832,40 +1789,10 @@ struct NativeMyMusicScreen: View {
             }
 
         let libraryActions = destinationActions
-            .sheet(isPresented: $showRecognitionAccount, onDismiss: {
-                let pending = pendingRecognitionIDs
-                let authorized = recognitionAuthorized
-                pendingRecognitionIDs = []
-                recognitionAuthorized = false
-                if authorized && !pending.isEmpty {
-                    identify(pending, resuming: true)
-                } else if !pending.isEmpty {
-                    recognitionResult = MusicLocalized.message("Identificación cancelada.") + " " +
-                        MusicLocalized.format("Procesadas: %d de %d.", recognitionCompleted, recognitionTotal)
-                }
-            }) {
-                NavigationStack {
-                    NativeAcoustIDAccount(authorizationRequired: true, onAuthorized: {
-                        recognitionAuthorized = true
-                        showRecognitionAccount = false
-                    })
-                        .toolbar { ToolbarItem(placement: .cancellationAction) {
-                            Button("Cerrar") { showRecognitionAccount = false }
-                        } }
-                }
-            }
-            .confirmationDialog("Identificar con AcoustID", isPresented: Binding(
+            .confirmationDialog("Identificar con Shazam", isPresented: Binding(
                 get: { recognitionSelection != nil }, set: { if !$0 { recognitionSelection = nil } }
             ), titleVisibility: .visible) {
-                Button("Identificar al importar con AcoustID") {
-                    if let ids = recognitionSelection {
-                        recognitionConsent = true
-                        automaticRecognition = true
-                        identify(ids)
-                    }
-                    recognitionSelection = nil
-                }
-                Button("Identificar con AcoustID") {
+                Button("Identificar con Shazam") {
                     if let ids = recognitionSelection {
                         recognitionConsent = true
                         identify(ids)
@@ -1874,13 +1801,33 @@ struct NativeMyMusicScreen: View {
                 }
                 Button("Cancelar", role: .cancel) { recognitionSelection = nil }
             } message: {
-                Text("AcoustID recibe la huella acústica y la duración. El audio se queda en el dispositivo.")
+                Text("Shazam consulta su catálogo mediante una firma acústica. No se modifica el archivo.")
             }
-            .alert("Identificación musical", isPresented: Binding(
-                get: { recognitionResult != nil }, set: { if !$0 { recognitionResult = nil } }
+            .sheet(isPresented: Binding(
+                get: { recognitionResult != nil }, set: { if !$0 { recognitionResult = nil; recognitionMatches = [] } }
             )) {
-                Button("Aceptar", role: .cancel) { recognitionResult = nil }
-            } message: { Text(recognitionResult ?? "") }
+                NavigationStack {
+                    List {
+                        Text(recognitionResult ?? "")
+                        ForEach(recognitionMatches) { result in
+                            Section {
+                                Text(result.fileName)
+                                Text(result.match.title ?? "")
+                                Text(result.match.artist ?? "")
+                                if let url = result.match.appleMusicURL {
+                                    Link("Apple Music", destination: url)
+                                }
+                            }
+                        }
+                    }
+                    .navigationTitle("Identificación musical")
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cerrar") { recognitionResult = nil; recognitionMatches = [] }
+                        }
+                    }
+                }
+            }
             .alert("Editar información de la canción", isPresented: Binding(
                 get: { editingTrackInformation != nil },
                 set: { if !$0 { editingTrackInformation = nil } }

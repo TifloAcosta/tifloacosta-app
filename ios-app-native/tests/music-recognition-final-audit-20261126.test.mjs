@@ -7,7 +7,11 @@ const recognition=read('NativeMusicRecognition.swift');
 test('Shazam identifies local audio without modifying library metadata',()=>{
   const engine=recognition.slice(recognition.indexOf('enum NativeShazamRecognition'));
   assert.match(engine,/SHSession\(/);
-  assert.match(engine,/SHSignatureGenerator\.signature\(from: AVURLAsset\(url: url\)\)/);
+  assert.match(engine,/let generator = SHSignatureGenerator\(\)/);
+  assert.match(engine,/generator\.append\(output, at: nil\)/);
+  assert.match(engine,/let limit = min\(input.length, AVAudioFramePosition\(seconds \* rate\)\)/);
+  assert.doesNotMatch(engine,/\.slices\(/);
+  assert.match(engine,/signature.duration >= minimum, signature.duration <= maximum/);
   assert.match(engine,/session\.result\(from: query\)/);
   assert.match(engine,/appleMusicURL: item\.appleMusicURL/);
   assert.match(engine,/case \.noMatch:/);

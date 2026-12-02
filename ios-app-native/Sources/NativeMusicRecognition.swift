@@ -190,19 +190,11 @@ enum NativeShazamRecognition {
     static func identify(_ url: URL) async throws -> Match? {
         try Task.checkCancellation()
         let session = SHSession()
-        let signature = try await SHSignatureGenerator.signature(from: AVURLAsset(url: url))
-        try Task.checkCancellation()
         let minimum = session.catalog.minimumQuerySignatureDuration
         let maximum = session.catalog.maximumQuerySignatureDuration
-        guard signature.duration >= minimum else { return nil }
-        let query: SHSignature
-        if signature.duration > maximum {
-            let slices = try signature.slices(from: 0, duration: maximum, stride: maximum)
-            guard let first = slices.first(where: { _ in true }) else { return nil }
-            query = first
-        } else {
-            query = signature
-        }
+        let query = try Self.makeQuery(url, minimum: minimum, maximum: maximum)
+        try Task.checkCancellation()
+        guard let query else { return nil }
         let result = await session.result(from: query)
         try Task.checkCancellation()
         switch result {
@@ -217,4 +209,52 @@ enum NativeShazamRecognition {
             throw URLError(.cannotParseResponse)
         }
     }
+    // Read a bounded excerpt using the audio-buffer API available before iOS 18.
+    nonisolated private static func makeQuery(_ url: URL, minimum: TimeInterval, maximum: TimeInterval) throws -> SHSignature? {
+        let input = try AVAudioFile(forReading: url)
+        let rate = input.processingFormat.sampleRate
+        guard rate > 0, maximum > 0, Double(input.length) / rate >= minimum else { return nil }
+        let seconds = min(maximum, max(minimum, 15))
+        let limit = min(input.length, AVAudioFramePosition(seconds * rate))
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1),
+              let converter = AVAudioConverter(from: input.processingFormat, to: format),
+              let chunk = AVAudioPCMBuffer(pcmFormat: input.processingFormat, frameCapacity: 8192),
+              let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 8192) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        let generator = SHSignatureGenerator()
+        var readError: Error?
+        while true {
+            try Task.checkCancellation()
+            var conversionError: NSError?
+            let status = converter.convert(to: output, error: &conversionError) { requested, state in
+                let remaining = limit - input.framePosition
+                guard remaining > 0, readError == nil else {
+                    state.pointee = .endOfStream
+                    return nil
+                }
+                do {
+                    let frames = min(remaining, min(AVAudioFramePosition(requested), AVAudioFramePosition(chunk.frameCapacity)))
+                    try input.read(into: chunk, frameCount: AVAudioFrameCount(frames))
+                    state.pointee = chunk.frameLength == 0 ? .endOfStream : .haveData
+                    return chunk.frameLength == 0 ? nil : chunk
+                } catch {
+                    readError = error
+                    state.pointee = .endOfStream
+                    return nil
+                }
+            }
+            if let readError { throw readError }
+            if let conversionError { throw conversionError }
+            if output.frameLength > 0 { try generator.append(output, at: nil) }
+            if status == .endOfStream { break }
+            if status == .error || (status == .inputRanDry && output.frameLength == 0) {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+        }
+        let signature = generator.signature()
+        guard signature.duration >= minimum, signature.duration <= maximum else { return nil }
+        return signature
+    }
+
 }

@@ -40,6 +40,8 @@ jobs:
           test "$GITHUB_REF_NAME" = "development/next-public-1.6-500200-20261121" || { echo "::error::Rama pública incorrecta"; exit 1; }
           [[ "$TIFLO_IOS_BUILD_NUMBER" =~ ^[0-9]+$ ]] || exit 1
           test "$TIFLO_IOS_BUILD_NUMBER" -gt 500200 || { echo "::error::Debe superar la compilación ya distribuida"; exit 1; }
+      - name: Probar control de aceptación pública
+        run: node --test ios-app-native/scripts/check-release-readiness-public.test.mjs
       - name: Impedir publicación sin inventario y auditoría vigentes
         run: node ios-app-native/scripts/check-release-readiness.mjs --public
       - name: Comprobar las cinco auditorías del candidato público

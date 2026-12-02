@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {evaluateReadiness} from './check-release-readiness.mjs';
+const load=()=>JSON.parse(fs.readFileSync(new URL('../release-readiness-1.7.json',import.meta.url),'utf8'));
+const check=m=>evaluateReadiness(m,'public',()=>true);
+test('accepted candidate passes without changing partial status',()=>{const r=check(load());assert.deepEqual(r.blockers,[]);assert.equal(r.implemented,24);assert.equal(r.deferred.length,9)});
+test('missing authorization blocks',()=>{const m=load();delete m.publicRelease.authorization;assert.ok(check(m).blockers.length)});
+test('missing limitation blocks',()=>{const m=load();m.publicRelease.acceptedLimitations.pop();assert.ok(check(m).blockers.length)});
+test('wrong commit blocks',()=>{const m=load();m.publicRelease.acceptedLimitations[0].validatedCommit='0'.repeat(40);assert.ok(check(m).blockers.length)});
+test('unverified audit blocks',()=>assert.ok(evaluateReadiness(load(),'public',()=>false).blockers.length));
+test('missing evidence blocks',()=>{const m=load();m.publicRelease.acceptedLimitations[0].evidence=[];assert.ok(check(m).blockers.length)});
+test('unapproved requirement blocks',()=>{const m=load();m.requirements.find(x=>x.id===1).status='partial';assert.ok(check(m).blockers.length)});
+test('missing fifth audit blocks',()=>{const m=load();delete m.publicRelease.audits.backupRun;assert.ok(check(m).blockers.length)});
+test('internal beta gate unchanged',()=>assert.deepEqual(evaluateReadiness(load(),'internal-beta',()=>true).blockers,[]));

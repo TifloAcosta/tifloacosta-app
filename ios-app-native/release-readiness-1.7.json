@@ -785,18 +785,145 @@
     ]
   },
   "publicRelease": {
-    "status": "pending",
+    "status": "validated",
     "deviceReviewEvidence": [
       "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
-      "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354309229"
+      "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354309229",
+      "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7362243534"
     ],
-    "note": "Exige cierre de los 33 requisitos, pruebas físicas documentadas y autorización independiente. No habilita publicación automática.\n2-12-2026: titular acepta pruebas 500185 salvo identificación musical y autoriza distribución directa con ShazamKit sin prueba física nueva. Se mantienen pendientes específicos de alcance y aceptación hasta conciliación; no se falsean resultados.",
+    "note": "Exige cierre de los 33 requisitos, pruebas físicas documentadas y autorización independiente. No habilita publicación automática.\n2-12-2026: titular acepta pruebas 500185 salvo identificación musical y autoriza distribución directa con ShazamKit sin prueba física nueva. Se mantienen pendientes específicos de alcance y aceptación hasta conciliación; no se falsean resultados.\n2-12-2026: cierre de aceptación pública con limitaciones explícitas (24 implementados y 9 parciales aceptados para este alcance); no se cambian estados históricos ni se afirma prueba física exhaustiva. Shazam real sin prueba previa por autorización expresa. Revisión 108 capturas registrada. La autorización se vincula al SHA auditado.",
     "audits": {
       "integrationRun": 46982182479,
       "navigationRun": 46982182470,
       "visualRun": 46982182526,
       "editorialRun": 46982182410,
       "backupRun": 46982182459
-    }
+    },
+    "authorization": "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+    "validatedCommit": "fa5be921c58cd5fce10291bfcd3a9405bf16d519",
+    "acceptedLimitations": [
+      {
+        "id": 12,
+        "kind": "platform-limitation",
+        "reason": "Ayuda accesible y ruta manual; no existe API pública para abrir ajustes Braille directamente.",
+        "evidence": [
+          "ios-app-native/Sources/NativeReaderSettings.swift",
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46257788414",
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46257788402",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7362243534"
+        ],
+        "authorization": "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+        "validatedCommit": "fa5be921c58cd5fce10291bfcd3a9405bf16d519"
+      },
+      {
+        "id": 14,
+        "kind": "device-validation",
+        "reason": "Reproductores y coordinación implementados; aceptación general de beta y reproducción Multicines confirmada; no garantía de todas las fuentes y transiciones.",
+        "evidence": [
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46033031560",
+          "ios-app-native/tests/unified-media-playback-coordination-20261122.test.mjs",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7362243534"
+        ],
+        "authorization": "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+        "validatedCommit": "fa5be921c58cd5fce10291bfcd3a9405bf16d519"
+      },
+      {
+        "id": 15,
+        "kind": "device-validation",
+        "reason": "Exportación DAISY implementada y verificada técnicamente; no se garantiza interoperabilidad universal con reproductores externos ni se declara prueba específica adicional.",
+        "evidence": [
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46033031560",
+          "ios-app-native/tests/reader-voice-dream-mp3-zip-20261123.test.mjs",
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46257788414",
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46257788402",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7362243534"
+        ],
+        "authorization": "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+        "validatedCommit": "fa5be921c58cd5fce10291bfcd3a9405bf16d519"
+      },
+      {
+        "id": 19,
+        "kind": "device-validation",
+        "reason": "Reanudación y toque mágico implementados; precisión depende del motor y no se afirma ensayo exhaustivo.",
+        "evidence": [
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46033031560",
+          "ios-app-native/tests/reader-exact-resume-magic-tap-20261123.test.mjs",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7362243534"
+        ],
+        "authorization": "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+        "validatedCommit": "fa5be921c58cd5fce10291bfcd3a9405bf16d519"
+      },
+      {
+        "id": 22,
+        "kind": "device-validation",
+        "reason": "Catálogos, índices y reproducción implementados; disponibilidad y derechos de terceros condicionan acceso.",
+        "evidence": [
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46033031560",
+          "ios-app-native/Sources/NativeAccessibleCinema.swift",
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46257788414",
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46260007523",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7362243534"
+        ],
+        "authorization": "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+        "validatedCommit": "fa5be921c58cd5fce10291bfcd3a9405bf16d519"
+      },
+      {
+        "id": 23,
+        "kind": "device-validation",
+        "reason": "Búsqueda y recuperación implementadas; no se afirma aislamiento causal completo del fallo histórico ni prueba de cada estado OAuth.",
+        "evidence": [
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/45999055646",
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46033031560",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7362243534"
+        ],
+        "authorization": "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+        "validatedCommit": "fa5be921c58cd5fce10291bfcd3a9405bf16d519"
+      },
+      {
+        "id": 25,
+        "kind": "device-validation",
+        "reason": "Continuidad implementada; no se garantiza cada motor, interrupción o sesión larga.",
+        "evidence": [
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46033031560",
+          "ios-app-native/Sources/NativeTifloLector.swift",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7362243534"
+        ],
+        "authorization": "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+        "validatedCommit": "fa5be921c58cd5fce10291bfcd3a9405bf16d519"
+      },
+      {
+        "id": 33,
+        "kind": "device-validation",
+        "reason": "Copia y restauración implementadas técnicamente; restauración real iCloud no certificada, no sincronización destructiva.",
+        "evidence": [
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46041724701",
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46033031744",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7362243534"
+        ],
+        "authorization": "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+        "validatedCommit": "fa5be921c58cd5fce10291bfcd3a9405bf16d519"
+      },
+      {
+        "id": 34,
+        "kind": "external-publication",
+        "reason": "Catálogo recursivo implementado; auditoría visual registra 462 entradas, sin afirmar disponibilidad HTTP universal ni publicación de audios excluidos.",
+        "evidence": [
+          "https://github.com/TifloAcosta/tifloacosta-app/actions/runs/46033031560",
+          "ios-app-native/resource-audit-pills-reconciled-20261127.json",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+          "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7362243534"
+        ],
+        "authorization": "https://github.com/TifloAcosta/tifloacosta-app/issues/352#issuecomment-7354887412",
+        "validatedCommit": "fa5be921c58cd5fce10291bfcd3a9405bf16d519"
+      }
+    ]
   }
 }

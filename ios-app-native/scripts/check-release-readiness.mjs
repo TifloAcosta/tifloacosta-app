@@ -28,11 +28,25 @@ export function evaluateReadiness(manifest, mode = 'public', verifyAudit = () =>
     blockers.push('11: auditoría lingüística integral y evidencia vigente pendientes.');
   }
   if (mode === 'public') {
-    for (const item of incomplete) blockers.push(item.id + ': ' + item.title);
-    if (manifest.publicRelease?.status !== 'validated' || !isEvidence(manifest.publicRelease.deviceReviewEvidence)) {
-      blockers.push('Pruebas físicas y aceptación pública pendientes.');
+    const release = manifest.publicRelease;
+    const accepted = release?.acceptedLimitations ?? [];
+    const validAccepted = Array.isArray(accepted) && new Set(accepted.map(x => x.id)).size === accepted.length &&
+      accepted.every(x => deferredIDs.get(x.id) === x.kind && incomplete.some(i => i.id === x.id) &&
+        typeof x.reason === 'string' && x.reason.trim() && isEvidence(x.evidence) &&
+        x.authorization === release.authorization && x.validatedCommit === audit?.validatedCommit);
+    const authorized = release?.status === 'validated' && isEvidence(release.deviceReviewEvidence) &&
+      typeof release.authorization === 'string' &&
+      /^https:\/\/github\.com\/TifloAcosta\/tifloacosta-app\/issues\/352#issuecomment-\d+$/.test(release.authorization) &&
+      release.deviceReviewEvidence.includes(release.authorization) &&
+      release.validatedCommit === audit?.validatedCommit &&
+      ['integrationRun','navigationRun','visualRun','editorialRun','backupRun'].every(k => validRun(release.audits?.[k])) &&
+      release.audits.integrationRun === audit?.integrationRun && release.audits.navigationRun === audit?.navigationRun;
+    for (const item of incomplete) {
+      if (!authorized || !validAccepted || !accepted.some(x => x.id === item.id))
+        blockers.push(item.id + ': ' + item.title);
     }
-    return { blockers, deferred: [], implemented: requirements.length - incomplete.length };
+    if (!authorized || !validAccepted) blockers.push('Aceptación pública, evidencias o limitaciones inválidas.');
+    return { blockers, deferred: authorized && validAccepted ? accepted : [], implemented: requirements.length - incomplete.length };
   }
   const deferred = manifest.internalBeta?.deferred;
   if (!Array.isArray(deferred) || new Set(deferred.map(x => x.id)).size !== deferred.length ||
@@ -63,7 +77,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const manifest = JSON.parse(fs.readFileSync(new URL('../release-readiness-1.7.json', import.meta.url), 'utf8'));
   const result = evaluateReadiness(manifest, mode, verifyCurrentAudit);
   console.log('TifloAcosta iOS 1.7: ' + result.implemented + ' de ' + mandatoryIDs.length + ' requisitos implementados. Modo: ' + mode);
-  for (const item of result.deferred) console.log('PENDIENTE DE BETA ' + item.id + ': ' + item.reason);
+  for (const item of result.deferred) console.log((mode === 'public' ? 'LIMITACIÓN ACEPTADA ' : 'PENDIENTE DE BETA ') + item.id + ': ' + item.reason);
   for (const blocker of result.blockers) console.error('BLOQUEO ' + blocker);
   if (result.blockers.length) throw Error('Beta 1.7 bloqueada o publicación no autorizable: controles pendientes.');
   console.log('Control de inventario y auditoría superado. No sustituye la firma ni la autorización expresa de distribución.');

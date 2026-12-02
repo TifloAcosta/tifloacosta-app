@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import ShazamKit
 
 actor NativeMusicRecognition {
     static let shared = NativeMusicRecognition()
@@ -174,5 +175,46 @@ actor NativeMusicRecognition {
               let result else { throw CocoaError(.fileReadCorruptFile) }
         defer { chromaprint_dealloc(result) }
         return (String(cString: result), max(1, Int((Double(input.length) / rate).rounded())))
+    }
+}
+
+// Recognition results are transient and never used to update library metadata.
+@MainActor
+enum NativeShazamRecognition {
+    struct Match: Sendable {
+        let title: String?
+        let artist: String?
+        let appleMusicURL: URL?
+    }
+
+    static func identify(_ url: URL) async throws -> Match? {
+        try Task.checkCancellation()
+        let session = SHSession()
+        let signature = try await SHSignatureGenerator.signature(from: AVURLAsset(url: url))
+        try Task.checkCancellation()
+        let minimum = session.catalog.minimumQuerySignatureDuration
+        let maximum = session.catalog.maximumQuerySignatureDuration
+        guard signature.duration >= minimum else { return nil }
+        let query: SHSignature
+        if signature.duration > maximum {
+            let slices = try signature.slices(from: 0, duration: maximum, stride: maximum)
+            guard let first = slices.first(where: { _ in true }) else { return nil }
+            query = first
+        } else {
+            query = signature
+        }
+        let result = await session.result(from: query)
+        try Task.checkCancellation()
+        switch result {
+        case .match(let match):
+            guard let item = match.mediaItems.first else { return nil }
+            return Match(title: item.title, artist: item.artist, appleMusicURL: item.appleMusicURL)
+        case .noMatch:
+            return nil
+        case .error(let error, _):
+            throw error
+        @unknown default:
+            throw URLError(.cannotParseResponse)
+        }
     }
 }

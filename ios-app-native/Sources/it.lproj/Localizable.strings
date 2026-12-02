@@ -2202,3 +2202,5 @@
 "Selecciona una voz" = "Seleziona una voce";
 "Sin identificar: %d." = "Non identificati: %d.";
 "Idioma de la voz" = "Lingua della voce";
+"Identificar con Shazam" = "Identifica con Shazam";
+"Shazam consulta su catálogo mediante una firma acústica. No se modifica el archivo." = "Shazam consulta il proprio catalogo tramite una firma acustica. Il file non viene modificato.";

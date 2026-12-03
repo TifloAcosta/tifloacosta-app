@@ -1,0 +1,59 @@
+name: Android native development verification
+
+on:
+  push:
+    branches:
+      - development/android-native-next
+    paths:
+      - 'android-native-prototype/**'
+      - 'mobile/**'
+      - '.github/workflows/android-native-next-verify.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-native-next-verify
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Repository regression tests
+        run: npm test
+      - name: Mobile regression tests
+        working-directory: mobile
+        run: npm test
+      - name: Prepare integrated Android project
+        working-directory: mobile
+        run: npm run sync:android
+      - name: Integrated Android unit tests and debug build
+        working-directory: mobile/android
+        run: bash gradlew --no-daemon :app:testDebugUnitTest :tifloacosta-native:testDebugUnitTest :app:assembleDebug
+      - name: Upload debug-only diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-native-next-debug
+          path: |
+            mobile/android/app/build/outputs/apk/debug/*.apk
+            mobile/android/app/build/test-results/testDebugUnitTest/*.xml
+            android-native-prototype/library/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: error
+          retention-days: 7

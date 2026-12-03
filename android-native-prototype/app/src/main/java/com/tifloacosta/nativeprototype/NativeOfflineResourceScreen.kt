@@ -25,6 +25,7 @@ internal object OfflineResourceText {
         "error" to listOf("No se pudo completar la operación", "Operation could not be completed", "Não foi possível concluir a operação", "Impossible de terminer l’opération", "Impossibile completare l’operazione", "Vorgang fehlgeschlagen"),
         "cancel" to listOf("Cancelar", "Cancel", "Cancelar", "Annuler", "Annulla", "Abbrechen"),
         "cancelled" to listOf("Descarga cancelada", "Download cancelled", "Transferência cancelada", "Téléchargement annulé", "Download annullato", "Download abgebrochen"),
+        "refresh" to listOf("Actualizar recursos", "Refresh resources", "Atualizar recursos", "Actualiser les ressources", "Aggiorna risorse", "Ressourcen aktualisieren"),
         "onlySaved" to listOf("Solo documentos guardados", "Saved documents only", "Apenas documentos guardados", "Documents enregistrés uniquement", "Solo documenti salvati", "Nur gespeicherte Dokumente"),
         "all" to listOf("Todos los documentos", "All documents", "Todos os documentos", "Tous les documents", "Tutti i documenti", "Alle Dokumente"),
         "notSaved" to listOf("Documento no guardado", "Document not saved", "Documento não guardado", "Document non enregistré", "Documento non salvato", "Dokument nicht gespeichert"),

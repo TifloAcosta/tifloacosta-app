@@ -242,6 +242,9 @@ private fun PrototypeHome(
     val offlineScope = rememberCoroutineScope()
     var offlineJob by remember { mutableStateOf<Job?>(null) }
     var offlineStatus by remember { mutableStateOf("") }
+    var savedUrls by remember { mutableStateOf(emptySet<String>()) }
+    var onlySaved by rememberSaveable { mutableStateOf(false) }
+    var removeOfflineItem by remember { mutableStateOf<CatalogItem?>(null) }
     var offlineReading by remember { mutableStateOf<Pair<CatalogItem, String>?>(null) }
 
     LaunchedEffect(callback) {
@@ -308,13 +311,16 @@ private fun PrototypeHome(
     // interface must not hide publications in another language.
     val news = loaded.catalog.news
     val resources = loaded.catalog.resources
+    LaunchedEffect(resources) {
+        savedUrls = offlineStore.savedUrls(resources.map { it.readerUrl })
+    }
     val videoCatalog = loaded.catalog.videos
     val newsCategories = CatalogLogic.newsCategories(news)
     val resourceLanguageCodes = listOf("", "es", "en", "pt", "fr", "it", "de")
     val resourceLanguageChoices = listOf(NativeNewsResourcesStrings.get(language, "allLanguages")) +
         listOf("Español", "English", "Português", "Français", "Italiano", "Deutsch")
     val selectedResourceLanguage = resourceLanguageCodes.getOrElse(resourceLanguage) { "" }
-    val localizedResources = resources.filter { selectedResourceLanguage.isEmpty() || it.language == selectedResourceLanguage }
+    val localizedResources = resources.filter { (selectedResourceLanguage.isEmpty() || it.language == selectedResourceLanguage) && (!onlySaved || it.readerUrl in savedUrls) }
     val resourceCategories = CatalogLogic.resourceCategories(localizedResources)
 
     val newsChoices = listOf(
@@ -427,6 +433,7 @@ private fun PrototypeHome(
                     offlineStatus = "${index + 1} / ${urls.size}"
                     try {
                         offlineStore.save(url)
+                        savedUrls = savedUrls + url
                         successes++
                     } catch (error: CancellationException) { throw error }
                     catch (_: Exception) { failures++ }
@@ -533,6 +540,9 @@ private fun PrototypeHome(
                     label = NativeNewsResourcesStrings.get(language, "category"),
                     choices = resourceChoices, selected = resourceCategory, english = english
                 ) { resourceCategory = it; resourcePath = arrayListOf(); visibleCount = 10 }
+                TextButton(onClick = {
+                    onlySaved = !onlySaved; resourceCategory = 0; resourcePath = arrayListOf(); visibleCount = 10
+                }) { Text(OfflineResourceText.get(language, if (onlySaved) "all" else "onlySaved")) }
                 val batch = if (resourceQuery.isNotBlank()) filtered else filtered.filter {
                     it.folderPath.take(resourcePath.size) == resourcePath
                 }
@@ -681,8 +691,9 @@ private fun PrototypeHome(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             onClick = { selectedItem = item }
                         ) {
-                            // Single accessible title; no metadata/buttons between rows.
-                            Text(item.title)
+                            // Single accessible title; include saved state in the same focus stop.
+                            Text(item.title + if (section == PrototypeNavigation.RESOURCES && item.readerUrl in savedUrls)
+                                ". " + OfflineResourceText.get(language, "saved") else "")
                         }
                     }
                     if (count > visibleCount) {
@@ -736,6 +747,26 @@ private fun PrototypeHome(
         )
     }
 
+    removeOfflineItem?.let { item ->
+        AlertDialog(onDismissRequest = { removeOfflineItem = null },
+            title = { Text(OfflineResourceText.get(language, "delete")) },
+            text = { Text(item.title) },
+            confirmButton = { TextButton(onClick = {
+                removeOfflineItem = null
+                offlineScope.launch {
+                    try {
+                        offlineStore.remove(item.readerUrl)
+                        savedUrls = savedUrls - item.readerUrl
+                        offlineStatus = OfflineResourceText.get(language, "deleted")
+                    } catch (error: CancellationException) { throw error }
+                    catch (_: Exception) { offlineStatus = OfflineResourceText.get(language, "error") }
+                }
+            }) { Text(OfflineResourceText.get(language, "delete")) } },
+            dismissButton = { TextButton(onClick = { removeOfflineItem = null }) {
+                Text(OfflineResourceText.get(language, "cancel"))
+            } })
+    }
+
     selectedItem?.let { item ->
         AlertDialog(
             onDismissRequest = { selectedItem = null },
@@ -756,11 +787,14 @@ private fun PrototypeHome(
                                 try {
                                     val html = offlineStore.read(item.readerUrl)
                                     if (html != null) offlineReading = item to html
-                                    else offlineStatus = OfflineResourceText.get(language, "error")
+                                    else offlineStatus = OfflineResourceText.get(language, "notSaved")
                                 } catch (error: CancellationException) { throw error }
                                 catch (_: Exception) { offlineStatus = OfflineResourceText.get(language, "error") }
                             }
-                        }) { Text(OfflineResourceText.get(language, "read")) }
+                        }, enabled = item.readerUrl in savedUrls) { Text(OfflineResourceText.get(language, "read")) }
+                        if (item.readerUrl in savedUrls) TextButton(onClick = {
+                            selectedItem = null; removeOfflineItem = item
+                        }, enabled = offlineJob == null) { Text(OfflineResourceText.get(language, "delete")) }
                     }
                 }
             },

@@ -80,11 +80,18 @@ test('every catalog resource has a direct accessible reader with a return contro
   const missing = resources.filter(item => !item.openUrl).map(item => item.title);
   assert.equal(missing.length, 0, `Resources missing openUrl: ${missing.join(', ')}`);
 
+  const failures = [];
   for (const item of resources) {
-    assert.ok(item.openUrl.startsWith(APP_HOME), `Unexpected reader URL for ${item.title}: ${item.openUrl}`);
-    const relative = item.openUrl.slice(APP_HOME.length).split('?')[0];
-    const html = await readFile(new URL(`../${relative}`, import.meta.url), 'utf8');
-    assertReturnControls(html, item.title);
-    assertLocalizedReturnLabel(html, item.lang, item.title);
+    try {
+      assert.ok(item.openUrl.startsWith(APP_HOME), `Unexpected reader URL for ${item.title}: ${item.openUrl}`);
+      const relative = item.openUrl.slice(APP_HOME.length).split('?')[0];
+      const html = await readFile(new URL(`../${relative}`, import.meta.url), 'utf8');
+      assertReturnControls(html, item.title);
+      assertLocalizedReturnLabel(html, item.lang, item.title);
+    } catch (error) {
+      failures.push(`${item.lang} | ${item.openUrl} | ${error.message}`);
+    }
   }
+  assert.equal(failures.length, 0,
+    `Accessible reader audit: ${failures.length} of ${resources.length} resources failed:\n${failures.join('\n')}`);
 });

@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -275,6 +276,8 @@ private fun PrototypeHome(
     var mediaLanguageIndex by rememberSaveable { mutableIntStateOf(0) }
     var newsCategory by rememberSaveable { mutableIntStateOf(0) }
     var resourceCategory by rememberSaveable { mutableIntStateOf(0) }
+    var resourceQuery by rememberSaveable { mutableStateOf("") }
+    var resourceLanguage by rememberSaveable { mutableIntStateOf(0) }
     var resourcePath by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     var visibleCount by rememberSaveable { mutableIntStateOf(10) }
     var selectedItem by remember { mutableStateOf<CatalogItem?>(null) }
@@ -296,7 +299,12 @@ private fun PrototypeHome(
     val resources = loaded.catalog.resources
     val videoCatalog = loaded.catalog.videos
     val newsCategories = CatalogLogic.newsCategories(news)
-    val resourceCategories = CatalogLogic.resourceCategories(resources)
+    val resourceLanguageCodes = listOf("", "es", "en", "pt", "fr", "it", "de")
+    val resourceLanguageChoices = listOf(NativeNewsResourcesStrings.get(language, "allLanguages")) +
+        listOf("Español", "English", "Português", "Français", "Italiano", "Deutsch")
+    val selectedResourceLanguage = resourceLanguageCodes.getOrElse(resourceLanguage) { "" }
+    val localizedResources = resources.filter { selectedResourceLanguage.isEmpty() || it.language == selectedResourceLanguage }
+    val resourceCategories = CatalogLogic.resourceCategories(localizedResources)
 
     val newsChoices = listOf(
         NativeUiText.get(language, "chooseCategory"),
@@ -323,13 +331,14 @@ private fun PrototypeHome(
         if (mediaIndex == 0) CatalogLogic.newsForCategory(news, newsCategories, newsCategory)
         else emptyList()
     } else if (section == PrototypeNavigation.RESOURCES) {
-        CatalogLogic.resourcesForCategory(resources, resourceCategories, resourceCategory)
+        if (resourceQuery.isNotBlank()) localizedResources.filter { CatalogLogic.matchesQuery(it, resourceQuery) }
+        else CatalogLogic.resourceTree(CatalogLogic.resourcesForCategory(localizedResources, resourceCategories, resourceCategory), resources)
     } else emptyList()
 
     val resourceFolders = if (section == PrototypeNavigation.RESOURCES)
-        CatalogLogic.resourceChildren(filtered, resourcePath) else emptyList()
+        if (resourceQuery.isBlank()) CatalogLogic.resourceChildren(filtered, resourcePath) else emptyList() else emptyList()
     val listedDocuments = if (section == PrototypeNavigation.RESOURCES)
-        CatalogLogic.resourceDocuments(filtered, resourcePath) else filtered
+        if (resourceQuery.isBlank()) CatalogLogic.resourceDocuments(filtered, resourcePath) else filtered else filtered
 
     val title = if (context.packageName == "com.tifloacosta.app") "TifloAcosta"
         else NativeHomeAdjustableStrings.get(language, "trial")
@@ -407,7 +416,7 @@ private fun PrototypeHome(
                         Text(NativeUiText.get(language, "newContent"))
                     }
                     Button(onClick = { section = PrototypeNavigation.NEWS; visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(first) }
-                    Button(onClick = { section = PrototypeNavigation.RESOURCES; resourcePath = arrayListOf(); visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(second) }
+                    Button(onClick = { section = PrototypeNavigation.RESOURCES; resourcePath = arrayListOf(); resourceQuery = ""; visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(second) }
                     Button(onClick = { section = PrototypeNavigation.READER }, modifier = Modifier.fillMaxWidth()) { Text(readerLabel) }
                     Button(onClick = { section = NativeDestinations.DOWNLOADS }, modifier = Modifier.fillMaxWidth()) {
                         Text(NativeUiText.get(language, "downloads"))
@@ -470,6 +479,16 @@ private fun PrototypeHome(
                 }
             } else if (section == PrototypeNavigation.RESOURCES) {
                 AdjustableSelector(
+                    label = NativeNewsResourcesStrings.get(language, "language"),
+                    choices = resourceLanguageChoices, selected = resourceLanguage, english = english
+                ) { resourceLanguage = it; resourceCategory = 0; resourcePath = arrayListOf(); visibleCount = 10 }
+                OutlinedTextField(
+                    value = resourceQuery,
+                    onValueChange = { resourceQuery = it.take(160); resourcePath = arrayListOf(); visibleCount = 10 },
+                    label = { Text(NativeSecondaryStrings.get(language, "searchLabel")) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true
+                )
+                if (resourceQuery.isBlank()) AdjustableSelector(
                     label = NativeNewsResourcesStrings.get(language, "category"),
                     choices = resourceChoices, selected = resourceCategory, english = english
                 ) { resourceCategory = it; resourcePath = arrayListOf(); visibleCount = 10 }
@@ -580,14 +599,14 @@ private fun PrototypeHome(
                 if (section != PrototypeNavigation.HOME && loaded.status.isNotEmpty()) Text(loaded.status)
                 if (!loading && section != PrototypeNavigation.HOME && filtered.isEmpty()) {
                 val selectionMade = if (section == PrototypeNavigation.NEWS) newsCategory > 0
-                    else resourceCategory > 0
+                    else resourceCategory > 0 || resourceQuery.isNotBlank()
                 if (selectionMade) {
                     Text(NativeUiText.get(language, "noResults"))
                 }
             } else if (!loading && section != PrototypeNavigation.HOME) {
                 val count = listedDocuments.size
                 Text(
-                    "$count " + NativeNewsResourcesStrings.get(language, "result"),
+                    "${count + resourceFolders.size} " + NativeNewsResourcesStrings.get(language, "result"),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(vertical = 8.dp).semantics { heading() }
                 )

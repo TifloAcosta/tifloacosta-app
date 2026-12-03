@@ -32,4 +32,24 @@ class NativeResourceFoldersTest {
                 CatalogLogic.resourceChildren(items, path).flatMap { walk(path + it) }
         assertEquals(items.map { it.id }.sorted(), walk(emptyList()).map { it.id }.sorted())
     }
+
+    @Test fun searchUsesContentAndIgnoresAccentsAndCase() {
+        val item = document("root", "Información por países").copy(searchText = "Diabetes y autonomía")
+        assertTrue(CatalogLogic.matchesQuery(item, "AUTONOMIA paises"))
+        assertFalse(CatalogLogic.matchesQuery(item, "autonomia inexistente"))
+        assertFalse(CatalogLogic.matchesQuery(item, "   "))
+    }
+
+    @Test fun pillsUseDatedCounterpartOnlyWhenUnambiguous() {
+        val spanish = document("es-pildoras-2026-21").copy(category = "Píldoras", title = "Píldoras 21")
+        val english = document("opaque").copy(category = "Pills", title = "Tech Pills 21")
+        val other = spanish.copy(id = "es-pildoras-2025-21")
+        assertEquals(2026, CatalogLogic.pillYear(english, listOf(spanish, english)))
+        assertNull(CatalogLogic.pillYear(english, listOf(spanish, english, other)))
+        val tree = CatalogLogic.resourceTree(listOf(spanish, english), listOf(spanish, english))
+        assertEquals(listOf("2026"), CatalogLogic.resourceChildren(tree, emptyList()))
+        assertEquals(2, CatalogLogic.resourceDocuments(tree, listOf("2026")).size)
+        assertEquals(listOf("2026", "2025"), CatalogLogic.resourceChildren(
+            CatalogLogic.resourceTree(listOf(other, spanish), listOf(other, spanish)), emptyList()))
+    }
 }

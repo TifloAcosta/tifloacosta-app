@@ -56,6 +56,7 @@ class NativeStreamPlaybackService : Service() {
     private var session: MediaSession? = null
     private var lastSave = 0L
     private var foreground = false
+    private val language: String get() = NativeUiText.normalize(getSharedPreferences("native-app-settings-v1", MODE_PRIVATE).getString("language", "").orEmpty())
     private val lease = NativePlaybackArbiter.Lease(NativePlaybackArbiter.Source.PODCAST) { pause() }
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
         if (change == AudioManager.AUDIOFOCUS_LOSS ||
@@ -182,6 +183,7 @@ class NativeStreamPlaybackService : Service() {
                 if (player === it) {
                     pendingPlay = false
                     state.value = state.value.copy(playing = false, position = 0)
+                    runCatching { it.seekTo(0) }
                     persist()
                     NativePlaybackOwner.arbiter.release(lease)
                     abandonFocus()
@@ -230,7 +232,10 @@ class NativeStreamPlaybackService : Service() {
             runCatching { player?.pause() }
             state.value = state.value.copy(position = position, playing = false)
             persist()
-        } else state.value = state.value.copy(playing = false)
+        } else {
+            if (player != null) releasePlayer()
+            state.value = state.value.copy(playing = false, preparing = false)
+        }
         handler.removeCallbacks(ticker)
         NativePlaybackOwner.arbiter.release(lease)
         abandonFocus()
@@ -299,9 +304,9 @@ class NativeStreamPlaybackService : Service() {
             .setStyle(Notification.MediaStyle().setMediaSession(session?.sessionToken).setShowActionsInCompactView(0, 1))
             .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,
                 if (s.playing || pendingPlay) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play),
-                if (s.playing || pendingPlay) getString(android.R.string.cancel) else "Play", command(TOGGLE, 47081)).build())
+                NativePodcastStrings.get(language, if (s.playing || pendingPlay) "pause" else "play"), command(TOGGLE, 47081)).build())
             .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,
-                android.R.drawable.ic_menu_close_clear_cancel), getString(android.R.string.cancel), command(STOP, 47082)).build())
+                android.R.drawable.ic_menu_close_clear_cancel), NativeStreamLabels.stop(language), command(STOP, 47082)).build())
         if (launch != null) builder.setContentIntent(PendingIntent.getActivity(this, 47083, launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
         return builder.build()
@@ -330,6 +335,7 @@ class NativeStreamPlaybackService : Service() {
         handler.removeCallbacksAndMessages(null)
         runCatching { unregisterReceiver(noisy) }
         session?.release()
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
         state.value = NativeStreamState()
         super.onDestroy()
     }

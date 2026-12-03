@@ -189,8 +189,17 @@ fun NativeSoundSearchScreen(english: Boolean) {
         "games" to label("games")
     )
     var preview by remember { mutableStateOf<MediaPlayer?>(null) }
+    val previewLease = remember {
+        NativePlaybackArbiter.Lease(NativePlaybackArbiter.Source.PREVIEW) {
+            preview?.let { runCatching { it.release() } }
+            preview = null
+        }
+    }
     DisposableEffect(Unit) {
-        onDispose { preview?.let { runCatching { it.stop(); it.release() } } }
+        onDispose {
+            NativePlaybackOwner.arbiter.release(previewLease)
+            preview?.let { runCatching { it.release() } }
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ReaderAdjustableChoice(label("category"),
@@ -235,15 +244,35 @@ fun NativeSoundSearchScreen(english: Boolean) {
             items(results) { sound ->
                 if (MediaLogic.validWebUrl(sound.preview)) {
                     Button(modifier = Modifier.fillMaxWidth(), onClick = {
-                        preview?.let { runCatching { it.stop(); it.release() } }
+                        NativePlaybackOwner.arbiter.claim(previewLease)
+                        preview?.let { runCatching { it.release() } }
                         val player = MediaPlayer()
                         preview = player
                         runCatching {
                             player.setDataSource(sound.preview)
-                            player.setOnPreparedListener { it.start() }
-                            player.setOnErrorListener { _, _, _ -> true }
+                            player.setOnPreparedListener {
+                                if (preview === it && NativePlaybackOwner.arbiter.owns(previewLease)) it.start()
+                            }
+                            player.setOnCompletionListener {
+                                if (preview === it) {
+                                    NativePlaybackOwner.arbiter.release(previewLease)
+                                    preview = null
+                                    it.release()
+                                }
+                            }
+                            player.setOnErrorListener { failed, _, _ ->
+                                if (preview === failed) {
+                                    NativePlaybackOwner.arbiter.release(previewLease)
+                                    preview = null
+                                    failed.release()
+                                }
+                                true
+                            }
                             player.prepareAsync()
-                        }.onFailure { runCatching { player.release() }; preview = null }
+                        }.onFailure {
+                            NativePlaybackOwner.arbiter.release(previewLease)
+                            runCatching { player.release() }; preview = null
+                        }
                     }) { Text(label("listen") + sound.name) }
                 }
                 if (MediaLogic.validWebUrl(sound.page)) {
@@ -321,7 +350,19 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var position by remember { mutableStateOf(0f) }
     var duration by remember { mutableStateOf(0f) }
     val player = remember { MediaPlayer() }
-    DisposableEffect(player) { onDispose { runCatching { player.stop(); player.release() } } }
+    var prepared by remember { mutableStateOf(false) }
+    val podcastLease = remember(player) {
+        NativePlaybackArbiter.Lease(NativePlaybackArbiter.Source.PODCAST) {
+            if (prepared) runCatching { player.pause() }
+            playing = false
+        }
+    }
+    DisposableEffect(player) {
+        onDispose {
+            NativePlaybackOwner.arbiter.release(podcastLease)
+            runCatching { player.release() }
+        }
+    }
     LaunchedEffect(player, chosen, playing) {
         while (playing) {
             position = runCatching { player.currentPosition.coerceAtLeast(0).toFloat() }
@@ -344,7 +385,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         }
     }
     fun playEpisode(episode: NativeEpisode) {
+        NativePlaybackOwner.arbiter.claim(podcastLease)
         chosen = episode
+        prepared = false
         playing = false
         status = label("preparing")
         runCatching {
@@ -354,20 +397,30 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 duration = it.duration.coerceAtLeast(0).toFloat()
                 position = 0f
                 status = ""
-                it.start()
-                playing = true
+                prepared = true
+                if (NativePlaybackOwner.arbiter.owns(podcastLease)) {
+                    it.start()
+                    playing = true
+                }
             }
             player.setOnErrorListener { _, _, _ ->
+                NativePlaybackOwner.arbiter.release(podcastLease)
+                prepared = false
                 status = label("playError")
                 playing = false
                 true
             }
             player.setOnCompletionListener {
+                NativePlaybackOwner.arbiter.release(podcastLease)
                 playing = false
                 position = duration
             }
             player.prepareAsync()
-        }.onFailure { status = label("audioError") }
+        }.onFailure {
+            NativePlaybackOwner.arbiter.release(podcastLease)
+            prepared = false
+            status = label("audioError")
+        }
     }
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
       item {
@@ -440,10 +493,18 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         chosen?.let { current ->
             Text(current.title, style = MaterialTheme.typography.titleMedium)
             androidx.compose.foundation.layout.Row {
-                Button(onClick = {
+                Button(enabled = prepared, onClick = {
                     runCatching {
-                        if (player.isPlaying) { player.pause(); playing = false }
-                        else { player.start(); playing = true }
+                        if (player.isPlaying) {
+                            player.pause(); playing = false
+                            NativePlaybackOwner.arbiter.release(podcastLease)
+                        } else {
+                            NativePlaybackOwner.arbiter.claim(podcastLease)
+                            player.start(); playing = true
+                        }
+                    }.onFailure {
+                        NativePlaybackOwner.arbiter.release(podcastLease)
+                        playing = false
                     }
                 }) { Text(label(if (playing) "pause" else "play")) }
                 TextButton(onClick = {

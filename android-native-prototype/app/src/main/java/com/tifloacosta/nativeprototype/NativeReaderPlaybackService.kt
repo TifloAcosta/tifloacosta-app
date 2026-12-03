@@ -146,6 +146,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
     private var voiceId = ""
     private var playing = false
     private val focusRecovery = NativeReaderAudioFocusRecovery()
+    private val playbackLease = NativePlaybackArbiter.Lease(NativePlaybackArbiter.Source.READER) { pauseReading() }
     private var sleepDeadlineMs = 0L
     private val sleepExpiration = Runnable {
         if (sleepDeadlineMs > 0L && SystemClock.elapsedRealtime() >= sleepDeadlineMs) {
@@ -502,6 +503,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             stopForegroundIfIdle()
             return
         }
+        NativePlaybackOwner.arbiter.claim(playbackLease)
         playing = true
         holdPlaybackWakeLock()
         if (kind == "audio") {
@@ -724,7 +726,10 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun pauseReading(releaseFocus: Boolean = true) {
-        if (releaseFocus) focusRecovery.cancel()
+        if (releaseFocus) {
+            focusRecovery.cancel()
+            NativePlaybackOwner.arbiter.release(playbackLease)
+        }
         handler.removeCallbacks(resumeAfterPunctuation)
         pendingUtterance = ""
         if (playing) {
@@ -961,6 +966,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        NativePlaybackOwner.arbiter.release(playbackLease)
+        focusRecovery.cancel()
         handler.removeCallbacks(ticker)
         handler.removeCallbacks(sleepExpiration)
         handler.removeCallbacks(resumeAfterPunctuation)

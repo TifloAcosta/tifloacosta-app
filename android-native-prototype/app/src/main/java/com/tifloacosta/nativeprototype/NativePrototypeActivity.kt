@@ -289,7 +289,7 @@ private fun PrototypeHome(
     var mediaSourceIndex by rememberSaveable { mutableIntStateOf(0) }
     var mediaLanguageIndex by rememberSaveable { mutableIntStateOf(0) }
     var newsCategory by rememberSaveable { mutableIntStateOf(0) }
-    var resourceCategory by rememberSaveable { mutableIntStateOf(0) }
+    var resourceCategoryKey by rememberSaveable { mutableStateOf("") }
     var resourceQuery by rememberSaveable { mutableStateOf("") }
     var resourceLanguage by rememberSaveable { mutableIntStateOf(0) }
     var resourcePath by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
@@ -298,7 +298,9 @@ private fun PrototypeHome(
     var selectedMediaItem by remember { mutableStateOf<MediaItem?>(null) }
     var playingMediaItem by remember { mutableStateOf<MediaItem?>(null) }
 
-    LaunchedEffect(Unit) {
+    var catalogRefresh by remember { mutableIntStateOf(0) }
+    LaunchedEffect(catalogRefresh) {
+        loading = true
         loaded = CatalogRepository.load(context)
         loading = false
     }
@@ -322,6 +324,7 @@ private fun PrototypeHome(
     val selectedResourceLanguage = resourceLanguageCodes.getOrElse(resourceLanguage) { "" }
     val localizedResources = resources.filter { (selectedResourceLanguage.isEmpty() || it.language == selectedResourceLanguage) && (!onlySaved || it.readerUrl in savedUrls) }
     val resourceCategories = CatalogLogic.resourceCategories(localizedResources)
+    val resourceCategory = resourceCategories.indexOf(resourceCategoryKey) + 1
 
     val newsChoices = listOf(
         NativeUiText.get(language, "chooseCategory"),
@@ -529,7 +532,7 @@ private fun PrototypeHome(
                 AdjustableSelector(
                     label = NativeNewsResourcesStrings.get(language, "language"),
                     choices = resourceLanguageChoices, selected = resourceLanguage, english = english
-                ) { resourceLanguage = it; resourceCategory = 0; resourcePath = arrayListOf(); visibleCount = 10 }
+                ) { resourceLanguage = it; resourceCategoryKey = ""; resourcePath = arrayListOf(); visibleCount = 10 }
                 OutlinedTextField(
                     value = resourceQuery,
                     onValueChange = { resourceQuery = it.take(160); resourcePath = arrayListOf(); visibleCount = 10 },
@@ -539,9 +542,12 @@ private fun PrototypeHome(
                 if (resourceQuery.isBlank()) AdjustableSelector(
                     label = NativeNewsResourcesStrings.get(language, "category"),
                     choices = resourceChoices, selected = resourceCategory, english = english
-                ) { resourceCategory = it; resourcePath = arrayListOf(); visibleCount = 10 }
+                ) { resourceCategoryKey = resourceCategories.getOrNull(it - 1).orEmpty(); resourcePath = arrayListOf(); visibleCount = 10 }
+                TextButton(onClick = { catalogRefresh++ }, enabled = !loading && offlineJob == null) {
+                    Text(OfflineResourceText.get(language, "refresh"))
+                }
                 TextButton(onClick = {
-                    onlySaved = !onlySaved; resourceCategory = 0; resourcePath = arrayListOf(); visibleCount = 10
+                    onlySaved = !onlySaved; resourceCategoryKey = ""; resourcePath = arrayListOf(); visibleCount = 10
                 }) { Text(OfflineResourceText.get(language, if (onlySaved) "all" else "onlySaved")) }
                 val batch = if (resourceQuery.isNotBlank()) filtered else filtered.filter {
                     it.folderPath.take(resourcePath.size) == resourcePath
@@ -799,9 +805,10 @@ private fun PrototypeHome(
                 }
             },
             confirmButton = {
-                if (item.url.isNotEmpty()) {
+                val target = if (section == PrototypeNavigation.RESOURCES) item.readerUrl.ifBlank { item.url } else item.url
+                if (target.isNotEmpty()) {
                     TextButton(onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url)))
+                        nativeExternal(context, target)
                     }) {
                         Text(NativeNewsResourcesStrings.get(language, "original"))
                     }

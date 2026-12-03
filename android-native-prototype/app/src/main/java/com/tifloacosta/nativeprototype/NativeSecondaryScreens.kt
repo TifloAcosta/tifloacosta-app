@@ -179,9 +179,7 @@ fun NativeSecondaryScreen(
             all.filter { (kind, item) -> refs.contains(kind to item.id) }
         }
         NativeDestinations.SEARCH -> all.filter { (_, item) ->
-            query.length >= 2 &&
-                (item.title.contains(query.trim(), ignoreCase = true) ||
-                    item.summary.contains(query.trim(), ignoreCase = true))
+            query.trim().length >= 2 && CatalogLogic.matchesQuery(item, query)
         }
         else -> emptyList()
     }

@@ -45,4 +45,11 @@ class NativePlaybackArbiterTest {
         assertTrue(arbiter.owns(second))
         assertFalse(arbiter.owns(first))
     }
+    @Test fun streamTimeUsesHoursAndNeverNegativeValues() {
+        assertEquals("0:00", streamTime(-1))
+        assertEquals("0:59", streamTime(59000))
+        assertEquals("59:59", streamTime(3599000))
+        assertEquals("1:00:00", streamTime(3600000))
+        assertEquals("2:03:04", streamTime(7384000))
+    }
 }

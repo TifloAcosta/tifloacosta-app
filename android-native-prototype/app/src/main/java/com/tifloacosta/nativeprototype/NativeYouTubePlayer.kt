@@ -97,7 +97,8 @@ private data class YouTubeState(
 
 private fun timeText(value: Double): String {
     val sec = value.coerceAtLeast(0.0).toLong()
-    return (sec / 60).toString() + ":" + (sec % 60).toString().padStart(2, '0')
+    return if (sec >= 3600) (sec / 3600).toString() + ":" + (sec / 60 % 60).toString().padStart(2, '0') + ":" + (sec % 60).toString().padStart(2, '0')
+    else (sec / 60).toString() + ":" + (sec % 60).toString().padStart(2, '0')
 }
 
 @Composable
@@ -120,6 +121,13 @@ fun NativeYouTubePlayer(
     var commentText by remember(videoId) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val actions = NativeYouTubePlayerStrings.actions(uiLanguage)
+    var yielded by remember(videoId) { mutableStateOf(false) }
+    val videoLease = remember(videoId) {
+        NativePlaybackArbiter.Lease(NativePlaybackArbiter.Source.YOUTUBE) {
+            yielded = true
+            view?.evaluateJavascript("if(window.ready && window.yt){yt.pauseVideo();}", null)
+        }
+    }
 
     LaunchedEffect(videoId, account.authenticated) {
         if (videoId != null && account.authenticated) account.loadVideoState(videoId)
@@ -127,6 +135,7 @@ fun NativeYouTubePlayer(
 
     DisposableEffect(videoId) {
         onDispose {
+            NativePlaybackOwner.arbiter.release(videoLease)
             view?.apply {
                 stopLoading()
                 loadUrl("about:blank")
@@ -144,6 +153,7 @@ fun NativeYouTubePlayer(
                 try {
                     val jsonText = JSONTokener(raw).nextValue() as? String ?: "{}"
                     val json = JSONObject(jsonText)
+                    val wasPlaying = state.playing
                     state = YouTubeState(
                         ready = json.optBoolean("ready"),
                         playing = json.optInt("state", -1) == 1,
@@ -151,6 +161,13 @@ fun NativeYouTubePlayer(
                         length = json.optDouble("duration", 0.0),
                         error = json.optInt("error", 0)
                     )
+                    if (state.playing && !wasPlaying) {
+                        if (yielded) view?.evaluateJavascript("if(window.ready && window.yt){yt.pauseVideo();}", null)
+                        else NativePlaybackOwner.arbiter.claim(videoLease)
+                    } else if (!state.playing && wasPlaying) {
+                        NativePlaybackOwner.arbiter.release(videoLease)
+                        yielded = false
+                    }
                 } catch (_: Exception) { }
             }
             delay(950)
@@ -165,7 +182,13 @@ fun NativeYouTubePlayer(
 
     val runAction: (Int) -> Unit = { which ->
         when (which) {
-            0 -> issue(if (state.playing) "yt.pauseVideo();" else "yt.playVideo();")
+            0 -> {
+                if (state.playing) issue("yt.pauseVideo();") else {
+                    yielded = false
+                    NativePlaybackOwner.arbiter.claim(videoLease)
+                    issue("yt.playVideo();")
+                }
+            }
             1 -> issue("yt.seekTo(Math.max(0,yt.getCurrentTime()-30),true);")
             2 -> issue("yt.seekTo(yt.getCurrentTime()+30,true);")
             3, 4, 5 -> {

@@ -7,6 +7,12 @@ on:
     paths:
       - 'android-native-prototype/**'
       - 'mobile/**'
+      - 'docs/**'
+      - 'data.js'
+      - 'mobile-content.json'
+      - 'test/**'
+      - 'scripts/**'
+      - 'package.json'
       - '.github/workflows/android-native-next-verify.yml'
 
 permissions:

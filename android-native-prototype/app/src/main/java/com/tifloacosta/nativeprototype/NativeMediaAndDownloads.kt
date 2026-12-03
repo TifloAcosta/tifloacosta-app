@@ -23,6 +23,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -345,31 +346,11 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var episodes by remember { mutableStateOf<List<NativeEpisode>>(emptyList()) }
     var visibleEpisodes by remember { mutableIntStateOf(10) }
     var status by remember { mutableStateOf("") }
-    var chosen by remember { mutableStateOf<NativeEpisode?>(null) }
-    var playing by remember { mutableStateOf(false) }
-    var position by remember { mutableStateOf(0f) }
-    var duration by remember { mutableStateOf(0f) }
-    val player = remember { MediaPlayer() }
-    var prepared by remember { mutableStateOf(false) }
-    val podcastLease = remember(player) {
-        NativePlaybackArbiter.Lease(NativePlaybackArbiter.Source.PODCAST) {
-            if (prepared) runCatching { player.pause() }
-            playing = false
-        }
-    }
-    DisposableEffect(player) {
-        onDispose {
-            NativePlaybackOwner.arbiter.release(podcastLease)
-            runCatching { player.release() }
-        }
-    }
-    LaunchedEffect(player, chosen, playing) {
-        while (playing) {
-            position = runCatching { player.currentPosition.coerceAtLeast(0).toFloat() }
-                .getOrDefault(position)
-            delay(750)
-        }
-    }
+    val stream by NativeStreamPlaybackService.state.collectAsState()
+    val chosen = stream.url.takeIf { it.isNotBlank() }?.let { NativeEpisode(stream.title, it) }
+    val playing = stream.playing
+    val position = stream.position.toFloat()
+    val duration = stream.duration.toFloat()
     LaunchedEffect(Unit) {
         status = label("loading")
         try {
@@ -385,42 +366,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         }
     }
     fun playEpisode(episode: NativeEpisode) {
-        NativePlaybackOwner.arbiter.claim(podcastLease)
-        chosen = episode
-        prepared = false
-        playing = false
-        status = label("preparing")
-        runCatching {
-            player.reset()
-            player.setDataSource(episode.url)
-            player.setOnPreparedListener {
-                duration = it.duration.coerceAtLeast(0).toFloat()
-                position = 0f
-                status = ""
-                prepared = true
-                if (NativePlaybackOwner.arbiter.owns(podcastLease)) {
-                    it.start()
-                    playing = true
-                }
-            }
-            player.setOnErrorListener { _, _, _ ->
-                NativePlaybackOwner.arbiter.release(podcastLease)
-                prepared = false
-                status = label("playError")
-                playing = false
-                true
-            }
-            player.setOnCompletionListener {
-                NativePlaybackOwner.arbiter.release(podcastLease)
-                playing = false
-                position = duration
-            }
-            player.prepareAsync()
-        }.onFailure {
-            NativePlaybackOwner.arbiter.release(podcastLease)
-            prepared = false
-            status = label("audioError")
-        }
+        NativeStreamPlaybackService.start(context, episode)
     }
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
       item {
@@ -493,34 +439,21 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         chosen?.let { current ->
             Text(current.title, style = MaterialTheme.typography.titleMedium)
             androidx.compose.foundation.layout.Row {
-                Button(enabled = prepared, onClick = {
-                    runCatching {
-                        if (player.isPlaying) {
-                            player.pause(); playing = false
-                            NativePlaybackOwner.arbiter.release(podcastLease)
-                        } else {
-                            NativePlaybackOwner.arbiter.claim(podcastLease)
-                            player.start(); playing = true
-                        }
-                    }.onFailure {
-                        NativePlaybackOwner.arbiter.release(podcastLease)
-                        playing = false
-                    }
-                }) { Text(label(if (playing) "pause" else "play")) }
-                TextButton(onClick = {
-                    runCatching { player.seekTo((player.currentPosition - 30_000).coerceAtLeast(0)) }
+                Button(onClick = { NativeStreamPlaybackService.toggle(context) }) {
+                    Text(label(if (playing || stream.preparing) "pause" else "play"))
+                }
+                TextButton(enabled = duration > 0, onClick = {
+                    NativeStreamPlaybackService.seek(context, (stream.position - 30_000).coerceAtLeast(0))
                 }) { Text(label("skipBack")) }
-                TextButton(onClick = {
-                    runCatching { player.seekTo((player.currentPosition + 30_000)
-                        .coerceAtMost(player.duration.coerceAtLeast(0))) }
+                TextButton(enabled = duration > 0, onClick = {
+                    NativeStreamPlaybackService.seek(context, (stream.position + 30_000).coerceAtMost(stream.duration))
                 }) { Text(label("skipForward")) }
             }
+            if (stream.preparing) Text(label("preparing"))
+            if (stream.failed) Text(label("playError"))
             if (duration > 0f) Slider(
                 value = position.coerceIn(0f, duration),
-                onValueChange = { value ->
-                    position = value
-                    runCatching { player.seekTo(value.toInt()) }
-                },
+                onValueChange = { NativeStreamPlaybackService.seek(context, it.toInt()) },
                 valueRange = 0f..duration,
                 modifier = Modifier.fillMaxWidth())
             TextButton(onClick = { nativeExternal(context, current.url) }) {

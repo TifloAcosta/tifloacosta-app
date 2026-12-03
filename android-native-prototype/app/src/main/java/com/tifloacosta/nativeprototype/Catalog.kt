@@ -1,6 +1,8 @@
 package com.tifloacosta.nativeprototype
 
 import android.content.Context
+import android.util.AtomicFile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -54,8 +56,24 @@ object CatalogLogic {
             .map { it[path.size] }.distinct().sortedWith(compareByDescending<String> { it.matches(Regex("20[0-9]{2}")) }
                 .thenByDescending { it.toIntOrNull() ?: 0 }.thenBy { it }).toList()
 
-    fun resourceDocuments(items: List<CatalogItem>, path: List<String>): List<CatalogItem> =
-        items.filter { it.folderPath == path }
+    fun resourceDocuments(items: List<CatalogItem>, path: List<String>): List<CatalogItem> {
+        val documents = items.filter { it.folderPath == path }
+        val year = path.firstOrNull()?.toIntOrNull()
+        return if (year != null && documents.all(::isPill)) documents.sortedWith(
+            compareByDescending<CatalogItem> { pillOrder(it, year) }.thenBy { it.title }.thenBy { it.id }
+        ) else documents
+    }
+
+    private fun pillOrder(item: CatalogItem, year: Int): Int {
+        val fields = item.id.split("-")
+        val index = fields.indexOf(year.toString())
+        if (index >= 0 && index + 2 < fields.size) {
+            val month = fields[index + 1].toIntOrNull()
+            val day = fields[index + 2].toIntOrNull()
+            if (month != null && day != null && month in 1..12 && day in 1..31) return month * 100 + day
+        }
+        return pillEdition(item) ?: 0
+    }
 
     private fun normalizedSearch(value: String): String =
         java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
@@ -165,12 +183,16 @@ object CatalogRepository {
             val json = bytes.toString(Charsets.UTF_8)
             val catalog = parse(json)
             // Cache only after successful schema validation.
-            context.openFileOutput(CACHE_FILE, Context.MODE_PRIVATE).use { it.write(bytes) }
+            val atomic = AtomicFile(cache)
+            val output = atomic.startWrite()
+            try { output.write(bytes); atomic.finishWrite(output) }
+            catch (error: Exception) { atomic.failWrite(output); throw error }
             CatalogLoad(catalog)
-        } catch (error: Exception) {
-            if (cache.isFile) {
+        } catch (error: CancellationException) { throw error }
+        catch (error: Exception) {
+            if (cache.isFile || java.io.File(cache.path + ".bak").isFile) {
                 try {
-                    CatalogLoad(parse(cache.readText()), "Sin conexión. Se muestra el catálogo guardado.")
+                    CatalogLoad(parse(AtomicFile(cache).openRead().use { it.readBytes().toString(Charsets.UTF_8) }), "Sin conexión. Se muestra el catálogo guardado.")
                 } catch (_: Exception) {
                     CatalogLoad(Catalog(), "No se pudo cargar el catálogo.")
                 }

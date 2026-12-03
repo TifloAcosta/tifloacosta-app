@@ -185,7 +185,7 @@ private fun AdjustableSelector(
             "$label: $value",
             style = MaterialTheme.typography.titleMedium,
             // The native adjustable Slider is the single TalkBack stop.
-            modifier = Modifier.clearAndSetSemantics { }
+            modifier = if (choices.size > 1) Modifier.clearAndSetSemantics { } else Modifier
         )
         if (choices.size > 1) {
             Slider(
@@ -261,7 +261,7 @@ private fun PrototypeHome(
     LaunchedEffect(sharedFiles?.serial) {
         if (sharedFiles != null) section = PrototypeNavigation.READER
     }
-    var initialSharedText by remember { mutableStateOf("") }
+    var initialSharedText by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(sharedText) {
         if (!sharedText.isNullOrBlank()) {
             initialSharedText = sharedText
@@ -390,7 +390,8 @@ private fun PrototypeHome(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(vertical = 14.dp).semantics { heading() }
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { section = NativeDestinations.SEARCH }, modifier = Modifier.fillMaxWidth()) {
                         Text(NativeUiText.get(language, "search"))
                     }

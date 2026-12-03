@@ -43,6 +43,16 @@ internal class NativeOfflineResources(context: Context) {
         }.toSet()
     }
 
+    suspend fun remove(url: String) = withContext(Dispatchers.IO) {
+        require(acceptedUrl(url))
+        synchronized(writeLock) {
+            val target = file(url)
+            AtomicFile(target).delete()
+            if (target.exists() || File(target.path + ".bak").exists() ||
+                File(target.path + ".new").exists()) throw IOException("Cannot remove offline copy")
+        }
+    }
+
     suspend fun read(url: String): String? = withContext(Dispatchers.IO) {
         if (!acceptedUrl(url)) return@withContext null
         val target = file(url)

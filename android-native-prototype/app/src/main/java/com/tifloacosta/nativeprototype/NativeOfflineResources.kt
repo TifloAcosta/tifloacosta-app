@@ -36,15 +36,22 @@ internal class NativeOfflineResources(context: Context) {
 
     private fun file(url: String) = File(directory, cacheKey(url) + ".html")
 
+    suspend fun savedUrls(urls: List<String>): Set<String> = withContext(Dispatchers.IO) {
+        urls.filter { acceptedUrl(it) }.distinct().filter {
+            val target = file(it)
+            target.isFile || File(target.path + ".bak").isFile
+        }.toSet()
+    }
+
     suspend fun read(url: String): String? = withContext(Dispatchers.IO) {
         if (!acceptedUrl(url)) return@withContext null
         val target = file(url)
         if (!target.exists() && !File(target.path + ".bak").exists()) return@withContext null
-        AtomicFile(target).openRead().use { input ->
+        synchronized(writeLock) { AtomicFile(target).openRead().use { input ->
             val bytes = NativeReaderFormats.readBounded(input, MAX_BYTES)
             if (!validHtml(bytes)) throw IOException("Invalid cached HTML")
             bytes.toString(Charsets.UTF_8)
-        }
+        } }
     }
 
     suspend fun save(url: String) = withContext(Dispatchers.IO) {
@@ -73,7 +80,7 @@ internal class NativeOfflineResources(context: Context) {
         } finally { connection.disconnect() }
         if (!validHtml(bytes)) throw IOException("Invalid HTML")
         coroutineContext.ensureActive()
-        if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Cannot create resource cache")
+        if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) throw IOException("Cannot create resource cache")
         synchronized(writeLock) {
             val atomic = AtomicFile(file(url))
             val output = atomic.startWrite()

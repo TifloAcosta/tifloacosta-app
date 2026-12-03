@@ -32,13 +32,14 @@ with zipfile.ZipFile(files[0]) as z:
             raise SystemExit('Falta el catálogo de idioma ' + language + ' dentro de la IPA')
     print('Seis idiomas de TifloAcosta declarados y empaquetados correctamente')
     if os.environ.get('TIFLO_IOS_MARKETING_VERSION') == '1.7':
-        expected_client = os.environ.get('TIFLO_ACOUSTID_CLIENT', '').strip()
-        actual_client = str(app_info.get('TifloAcoustIDClient', '')).strip()
-        if not expected_client or actual_client != expected_client:
-            raise SystemExit('Falta o no coincide el identificador AcoustID en la IPA')
-        if not str(app_info.get('TifloCinemaPublicDriveAPIKey', '')).strip():
-            raise SystemExit('Falta la configuración del catálogo público de Google Drive en la IPA')
-        print('Configuración AcoustID y catálogo público presente, sin revelar valores')
+        # ShazamKit is an App ID service, not a signed entitlement.
+        # The owner verified activation in Apple Developer (issue 352).
+        # Verify the actual packaged Drive configuration without logging its value.
+        expected_drive = os.environ.get('TIFLO_CINEMA_PUBLIC_DRIVE_API_KEY', '').strip()
+        actual_drive = str(app_info.get('TifloCinemaPublicDriveAPIKey', '')).strip()
+        if not expected_drive or actual_drive != expected_drive:
+            raise SystemExit('Falta o no coincide la configuración del catálogo público de Google Drive en la IPA')
+        print('Configuración del catálogo público de Google Drive verificada sin revelar valores')
     ext_info = plistlib.loads(z.read(extension_info_path))
     if os.environ.get('TIFLO_IOS_MARKETING_VERSION') == '1.7':
         if set(ext_info.get('CFBundleLocalizations', [])) != expected_languages:
@@ -90,6 +91,9 @@ with zipfile.ZipFile(files[0]) as z:
             except Exception as error:
                 raise SystemExit('No se pueden inspeccionar los permisos firmados de ' +
                                  identifier + ': ' + str(error))
+            if profile.get('Entitlements', {}).get('application-identifier') != '3A8G8A62YZ.' + identifier or entitlements.get('application-identifier') != '3A8G8A62YZ.' + identifier:
+                raise SystemExit('Identificador firmado o de perfil incorrecto: ' + identifier)
+            subprocess.check_call(['codesign', '--verify', '--strict', str(bundle)])
             signed_groups = entitlements.get('com.apple.security.application-groups', [])
             if group not in signed_groups:
                 raise SystemExit('La firma de ' + identifier +

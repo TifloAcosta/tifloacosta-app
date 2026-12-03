@@ -275,6 +275,7 @@ private fun PrototypeHome(
     var mediaLanguageIndex by rememberSaveable { mutableIntStateOf(0) }
     var newsCategory by rememberSaveable { mutableIntStateOf(0) }
     var resourceCategory by rememberSaveable { mutableIntStateOf(0) }
+    var resourcePath by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     var visibleCount by rememberSaveable { mutableIntStateOf(10) }
     var selectedItem by remember { mutableStateOf<CatalogItem?>(null) }
     var selectedMediaItem by remember { mutableStateOf<MediaItem?>(null) }
@@ -325,6 +326,11 @@ private fun PrototypeHome(
         CatalogLogic.resourcesForCategory(resources, resourceCategories, resourceCategory)
     } else emptyList()
 
+    val resourceFolders = if (section == PrototypeNavigation.RESOURCES)
+        CatalogLogic.resourceChildren(filtered, resourcePath) else emptyList()
+    val listedDocuments = if (section == PrototypeNavigation.RESOURCES)
+        CatalogLogic.resourceDocuments(filtered, resourcePath) else filtered
+
     val title = if (context.packageName == "com.tifloacosta.app") "TifloAcosta"
         else NativeHomeAdjustableStrings.get(language, "trial")
     val first = NativeUiText.get(language, "news")
@@ -338,7 +344,9 @@ private fun PrototypeHome(
         enabled = section != PrototypeNavigation.HOME &&
             selectedItem == null && selectedMediaItem == null && playingMediaItem == null
     ) {
-        section = PrototypeNavigation.parentOf(section)
+        if (section == PrototypeNavigation.RESOURCES && resourcePath.isNotEmpty()) {
+            resourcePath = ArrayList(resourcePath.dropLast(1)); visibleCount = 10
+        } else section = PrototypeNavigation.parentOf(section)
     }
 
     val activeVideo = playingMediaItem
@@ -399,7 +407,7 @@ private fun PrototypeHome(
                         Text(NativeUiText.get(language, "newContent"))
                     }
                     Button(onClick = { section = PrototypeNavigation.NEWS; visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(first) }
-                    Button(onClick = { section = PrototypeNavigation.RESOURCES; visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(second) }
+                    Button(onClick = { section = PrototypeNavigation.RESOURCES; resourcePath = arrayListOf(); visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(second) }
                     Button(onClick = { section = PrototypeNavigation.READER }, modifier = Modifier.fillMaxWidth()) { Text(readerLabel) }
                     Button(onClick = { section = NativeDestinations.DOWNLOADS }, modifier = Modifier.fillMaxWidth()) {
                         Text(NativeUiText.get(language, "downloads"))
@@ -414,7 +422,11 @@ private fun PrototypeHome(
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextButton(
-                        onClick = { section = PrototypeNavigation.parentOf(section) }
+                        onClick = {
+                            if (section == PrototypeNavigation.RESOURCES && resourcePath.isNotEmpty()) {
+                                resourcePath = ArrayList(resourcePath.dropLast(1)); visibleCount = 10
+                            } else section = PrototypeNavigation.parentOf(section)
+                        }
                     ) { Text(NativeUiText.get(language, "back")) }
                     Text(
                         when (section) {
@@ -460,7 +472,11 @@ private fun PrototypeHome(
                 AdjustableSelector(
                     label = NativeNewsResourcesStrings.get(language, "category"),
                     choices = resourceChoices, selected = resourceCategory, english = english
-                ) { resourceCategory = it; visibleCount = 10 }
+                ) { resourceCategory = it; resourcePath = arrayListOf(); visibleCount = 10 }
+                if (resourcePath.isNotEmpty()) {
+                    Text(resourcePath.joinToString(" / "), style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() })
+                }
             }
 
             if (section == PrototypeNavigation.VIDEOS) {
@@ -569,15 +585,23 @@ private fun PrototypeHome(
                     Text(NativeUiText.get(language, "noResults"))
                 }
             } else if (!loading && section != PrototypeNavigation.HOME) {
-                val count = filtered.size
+                val count = listedDocuments.size
                 Text(
                     "$count " + NativeNewsResourcesStrings.get(language, "result"),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(vertical = 8.dp).semantics { heading() }
                 )
                 LazyColumn(modifier = Modifier.weight(1f)) {
+                    resourceFolders.forEach { folder ->
+                        item(key = "resource-folder:" + folder) {
+                            OutlinedButton(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                onClick = { resourcePath = ArrayList(resourcePath + folder); visibleCount = 10 }) {
+                                Text(folder)
+                            }
+                        }
+                    }
                     itemsIndexed(
-                        items = filtered.take(visibleCount),
+                        items = listedDocuments.take(visibleCount),
                         key = { index, item -> "$index-${item.id}" }
                     ) { _, item ->
                         OutlinedButton(

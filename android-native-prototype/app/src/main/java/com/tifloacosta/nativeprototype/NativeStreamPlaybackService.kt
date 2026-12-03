@@ -1,0 +1,337 @@
+package com.tifloacosta.nativeprototype
+
+import android.app.*
+import android.content.*
+import android.media.*
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.*
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.security.MessageDigest
+
+internal data class NativeStreamState(
+    val title: String = "", val url: String = "", val playing: Boolean = false,
+    val preparing: Boolean = false, val position: Int = 0, val duration: Int = 0,
+    val failed: Boolean = false
+)
+
+/** Stream playback lives outside Compose. Explicit play is required after process death. */
+class NativeStreamPlaybackService : Service() {
+    companion object {
+        internal val state = MutableStateFlow(NativeStreamState())
+        private const val CHANNEL = "tiflo-stream-playback"
+        private const val NOTIFICATION = 4708
+        private const val START = "stream.START"
+        private const val TOGGLE = "stream.TOGGLE"
+        private const val PAUSE = "stream.PAUSE"
+        private const val PLAY = "stream.PLAY"
+        private const val SEEK = "stream.SEEK"
+        private const val STOP = "stream.STOP"
+
+        internal fun start(context: Context, episode: NativeEpisode) {
+            if (!MediaLogic.validWebUrl(episode.url)) return
+            ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
+                .setAction(START).putExtra("title", episode.title).putExtra("url", episode.url))
+        }
+        internal fun toggle(context: Context) = send(context, TOGGLE)
+        internal fun seek(context: Context, position: Int) = send(context, SEEK, position)
+        internal fun stop(context: Context) = send(context, STOP)
+        private fun send(context: Context, action: String, position: Int = 0) {
+            if (state.value.url.isNotBlank()) context.startService(Intent(context, NativeStreamPlaybackService::class.java)
+                .setAction(action).putExtra("position", position))
+        }
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val prefs by lazy { getSharedPreferences("native-stream-positions", MODE_PRIVATE) }
+    private val audio by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
+    private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+    private var player: MediaPlayer? = null
+    private var prepared = false
+    private var pendingPlay = false
+    private var focusHeld = false
+    private var focusRequest: AudioFocusRequest? = null
+    private var session: MediaSession? = null
+    private var lastSave = 0L
+    private var foreground = false
+    private val lease = NativePlaybackArbiter.Lease(NativePlaybackArbiter.Source.PODCAST) { pause() }
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        if (change == AudioManager.AUDIOFOCUS_LOSS ||
+            change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
+            change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) handler.post { pause() }
+    }
+    private val noisy = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) { pause() }
+    }
+    private val ticker = object : Runnable {
+        override fun run() {
+            if (prepared) {
+                val position = runCatching { player?.currentPosition ?: 0 }.getOrDefault(state.value.position)
+                state.value = state.value.copy(position = position)
+                if (SystemClock.elapsedRealtime() - lastSave >= 5000) persist()
+                updateSession()
+            }
+            if (state.value.playing) handler.postDelayed(this, 1000)
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        if (Build.VERSION.SDK_INT >= 26) {
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL, "TifloAcosta", NotificationManager.IMPORTANCE_LOW))
+        }
+        ContextCompat.registerReceiver(this, noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+            ContextCompat.RECEIVER_NOT_EXPORTED)
+        session = MediaSession(this, "TifloAcostaPodcast").apply {
+            setCallback(object : MediaSession.Callback() {
+                override fun onPlay() { play() }
+                override fun onPause() { pause() }
+                override fun onStop() { stop() }
+                override fun onSeekTo(pos: Long) { seek(pos.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()) }
+                override fun onFastForward() { seek(state.value.position + 30000) }
+                override fun onRewind() { seek(state.value.position - 30000) }
+            }, handler)
+            isActive = true
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            START -> {
+                val url = intent.getStringExtra("url").orEmpty()
+                val title = intent.getStringExtra("title").orEmpty().take(250)
+                if (!MediaLogic.validWebUrl(url)) { stop(); return START_NOT_STICKY }
+                pause()
+                releasePlayer()
+                state.value = NativeStreamState(title = title, url = url, preparing = true)
+                showForeground()
+                prepare()
+            }
+            TOGGLE -> if (state.value.playing || pendingPlay) pause() else play()
+            PLAY -> play()
+            PAUSE -> pause()
+            SEEK -> seek(intent.getIntExtra("position", 0))
+            STOP -> stop()
+            else -> if (state.value.url.isBlank()) stopSelf()
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun key(url: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
+
+    private fun persist() {
+        val current = state.value
+        if (current.url.isNotBlank()) prefs.edit().putInt(key(current.url), current.position).apply()
+        lastSave = SystemClock.elapsedRealtime()
+    }
+
+    private fun acquireFocus(): Boolean {
+        if (focusHeld) return true
+        val result = if (Build.VERSION.SDK_INT >= 26) {
+            val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(attributes).setWillPauseWhenDucked(true)
+                .setOnAudioFocusChangeListener(focusListener, handler).build()
+            focusRequest = request
+            audio.requestAudioFocus(request)
+        } else {
+            @Suppress("DEPRECATION")
+            audio.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+        }
+        focusHeld = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        return focusHeld
+    }
+
+    private fun abandonFocus() {
+        if (focusHeld) {
+            if (Build.VERSION.SDK_INT >= 26) focusRequest?.let { audio.abandonAudioFocusRequest(it) }
+            else {
+                @Suppress("DEPRECATION")
+                audio.abandonAudioFocus(focusListener)
+            }
+        }
+        focusHeld = false
+        focusRequest = null
+    }
+
+    private fun prepare() {
+        val url = state.value.url
+        if (url.isBlank()) return
+        pendingPlay = true
+        NativePlaybackOwner.arbiter.claim(lease)
+        val candidate = MediaPlayer()
+        player = candidate
+        try {
+            candidate.setAudioAttributes(attributes)
+            candidate.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
+            candidate.setDataSource(url)
+            candidate.setOnPreparedListener {
+                if (player !== it) return@setOnPreparedListener
+                prepared = true
+                val duration = it.duration.coerceAtLeast(0)
+                val position = prefs.getInt(key(url), 0).coerceIn(0, duration)
+                state.value = state.value.copy(preparing = false, duration = duration, position = position, failed = false)
+                if (position > 0) it.seekTo(position)
+                if (pendingPlay && NativePlaybackOwner.arbiter.owns(lease)) play()
+                else updateNotification()
+            }
+            candidate.setOnCompletionListener {
+                if (player === it) {
+                    pendingPlay = false
+                    state.value = state.value.copy(playing = false, position = 0)
+                    persist()
+                    NativePlaybackOwner.arbiter.release(lease)
+                    abandonFocus()
+                    handler.removeCallbacks(ticker)
+                    updateNotification()
+                }
+            }
+            candidate.setOnErrorListener { failed, _, _ ->
+                if (player === failed) fail()
+                true
+            }
+            candidate.prepareAsync()
+        } catch (_: Exception) { fail() }
+    }
+
+    private fun play() {
+        if (state.value.url.isBlank()) return
+        if (!prepared) {
+            if (player == null) {
+                state.value = state.value.copy(preparing = true, failed = false)
+                showForeground()
+                prepare()
+            } else {
+                pendingPlay = true
+                NativePlaybackOwner.arbiter.claim(lease)
+            }
+            return
+        }
+        showForeground()
+        if (!acquireFocus()) { fail(); return }
+        NativePlaybackOwner.arbiter.claim(lease)
+        pendingPlay = false
+        try {
+            player?.start()
+            state.value = state.value.copy(playing = true, failed = false, preparing = false)
+            handler.removeCallbacks(ticker)
+            handler.post(ticker)
+            updateNotification()
+        } catch (_: Exception) { fail() }
+    }
+
+    private fun pause() {
+        pendingPlay = false
+        if (prepared) {
+            val position = runCatching { player?.currentPosition ?: state.value.position }.getOrDefault(state.value.position)
+            runCatching { player?.pause() }
+            state.value = state.value.copy(position = position, playing = false)
+            persist()
+        } else state.value = state.value.copy(playing = false)
+        handler.removeCallbacks(ticker)
+        NativePlaybackOwner.arbiter.release(lease)
+        abandonFocus()
+        updateNotification()
+    }
+
+    private fun seek(position: Int) {
+        if (!prepared) return
+        val target = position.coerceIn(0, state.value.duration)
+        runCatching { player?.seekTo(target) }.onSuccess {
+            state.value = state.value.copy(position = target)
+            persist()
+            updateSession()
+        }
+    }
+
+    private fun releasePlayer() {
+        val old = player
+        player = null
+        prepared = false
+        runCatching { old?.release() }
+    }
+
+    private fun fail() {
+        pause()
+        releasePlayer()
+        state.value = state.value.copy(failed = true, preparing = false, playing = false)
+        updateNotification()
+    }
+
+    private fun stop() {
+        pause()
+        releasePlayer()
+        state.value = NativeStreamState()
+        stopForeground(true)
+        foreground = false
+        stopSelf()
+    }
+
+    private fun command(action: String, code: Int): PendingIntent = PendingIntent.getService(this, code,
+        Intent(this, NativeStreamPlaybackService::class.java).setAction(action),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    private fun updateSession() {
+        val s = state.value
+        session?.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, s.title)
+            .putLong(MediaMetadata.METADATA_KEY_DURATION, s.duration.toLong()).build())
+        session?.setPlaybackState(PlaybackState.Builder()
+            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
+                PlaybackState.ACTION_STOP or PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND)
+            .setState(if (s.preparing) PlaybackState.STATE_BUFFERING else if (s.playing) PlaybackState.STATE_PLAYING
+                else if (s.failed) PlaybackState.STATE_ERROR else PlaybackState.STATE_PAUSED,
+                s.position.toLong(), if (s.playing) 1f else 0f).build())
+    }
+
+    private fun notification(): Notification {
+        val s = state.value
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+        builder.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(s.title)
+            .setContentText("TifloAcosta · Podcast").setOnlyAlertOnce(true).setOngoing(s.playing || s.preparing)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setStyle(Notification.MediaStyle().setMediaSession(session?.sessionToken).setShowActionsInCompactView(0, 1))
+            .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,
+                if (s.playing || pendingPlay) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play),
+                if (s.playing || pendingPlay) getString(android.R.string.cancel) else "Play", command(TOGGLE, 47081)).build())
+            .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,
+                android.R.drawable.ic_menu_close_clear_cancel), getString(android.R.string.cancel), command(STOP, 47082)).build())
+        if (launch != null) builder.setContentIntent(PendingIntent.getActivity(this, 47083, launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        return builder.build()
+    }
+
+    private fun showForeground() {
+        updateSession()
+        startForeground(NOTIFICATION, notification())
+        foreground = true
+    }
+
+    private fun updateNotification() {
+        updateSession()
+        if (foreground && state.value.url.isNotBlank()) {
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
+            if (!state.value.playing && !state.value.preparing) {
+                stopForeground(false)
+                foreground = false
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        pause()
+        releasePlayer()
+        handler.removeCallbacksAndMessages(null)
+        runCatching { unregisterReceiver(noisy) }
+        session?.release()
+        state.value = NativeStreamState()
+        super.onDestroy()
+    }
+    override fun onBind(intent: Intent?): IBinder? = null
+}

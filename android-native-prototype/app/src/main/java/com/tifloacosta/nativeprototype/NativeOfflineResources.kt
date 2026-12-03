@@ -41,7 +41,7 @@ internal class NativeOfflineResources(context: Context) {
         val target = file(url)
         if (!target.exists() && !File(target.path + ".bak").exists()) return@withContext null
         AtomicFile(target).openRead().use { input ->
-            val bytes = NativeReaderFormats.readBounded(input, MAX_BYTES.toLong())
+            val bytes = NativeReaderFormats.readBounded(input, MAX_BYTES)
             if (!validHtml(bytes)) throw IOException("Invalid cached HTML")
             bytes.toString(Charsets.UTF_8)
         }

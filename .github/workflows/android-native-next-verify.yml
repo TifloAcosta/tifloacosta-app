@@ -23,6 +23,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  repository-regression:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Repository regression tests
+        run: npm test
   verify:
     if: github.ref == 'refs/heads/development/android-native-next'
     runs-on: ubuntu-latest
@@ -42,8 +53,6 @@ jobs:
       - name: Install mobile dependencies
         working-directory: mobile
         run: npm ci
-      - name: Repository regression tests
-        run: npm test
       - name: Mobile regression tests
         working-directory: mobile
         run: npm test

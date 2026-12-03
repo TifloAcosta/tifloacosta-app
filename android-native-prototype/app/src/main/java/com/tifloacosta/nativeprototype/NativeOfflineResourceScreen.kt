@@ -25,6 +25,11 @@ internal object OfflineResourceText {
         "error" to listOf("No se pudo completar la operación", "Operation could not be completed", "Não foi possível concluir a operação", "Impossible de terminer l’opération", "Impossibile completare l’operazione", "Vorgang fehlgeschlagen"),
         "cancel" to listOf("Cancelar", "Cancel", "Cancelar", "Annuler", "Annulla", "Abbrechen"),
         "cancelled" to listOf("Descarga cancelada", "Download cancelled", "Transferência cancelada", "Téléchargement annulé", "Download annullato", "Download abgebrochen"),
+        "onlySaved" to listOf("Solo documentos guardados", "Saved documents only", "Apenas documentos guardados", "Documents enregistrés uniquement", "Solo documenti salvati", "Nur gespeicherte Dokumente"),
+        "all" to listOf("Todos los documentos", "All documents", "Todos os documentos", "Tous les documents", "Tutti i documenti", "Alle Dokumente"),
+        "notSaved" to listOf("Documento no guardado", "Document not saved", "Documento não guardado", "Document non enregistré", "Documento non salvato", "Dokument nicht gespeichert"),
+        "delete" to listOf("Eliminar copia sin conexión", "Remove offline copy", "Eliminar cópia offline", "Supprimer la copie hors ligne", "Elimina copia offline", "Offline-Kopie löschen"),
+        "deleted" to listOf("Copia sin conexión eliminada", "Offline copy removed", "Cópia offline eliminada", "Copie hors ligne supprimée", "Copia offline eliminata", "Offline-Kopie gelöscht"),
         "batch" to listOf("Guardar selección sin conexión", "Save selection offline", "Guardar seleção offline", "Enregistrer la sélection hors ligne", "Salva selezione offline", "Auswahl offline speichern")
     )
     fun get(language: String, key: String): String =

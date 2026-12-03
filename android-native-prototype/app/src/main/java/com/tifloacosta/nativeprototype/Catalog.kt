@@ -18,7 +18,8 @@ data class CatalogItem(
     val url: String,
     val isNew: Boolean = false,
     val newsDate: String = "",
-    val folderPath: List<String> = emptyList()
+    val folderPath: List<String> = emptyList(),
+    val searchText: String = ""
 )
 
 data class Catalog(val news: List<CatalogItem> = emptyList(), val resources: List<CatalogItem> = emptyList(), val videos: List<CatalogItem> = emptyList())
@@ -49,10 +50,47 @@ object CatalogLogic {
     fun resourceChildren(items: List<CatalogItem>, path: List<String>): List<String> =
         items.asSequence().map { it.folderPath }
             .filter { it.size > path.size && it.take(path.size) == path }
-            .map { it[path.size] }.distinct().sorted().toList()
+            .map { it[path.size] }.distinct().sortedWith(compareByDescending<String> { it.matches(Regex("20[0-9]{2}")) }
+                .thenByDescending { it.toIntOrNull() ?: 0 }.thenBy { it }).toList()
 
     fun resourceDocuments(items: List<CatalogItem>, path: List<String>): List<CatalogItem> =
         items.filter { it.folderPath == path }
+
+    private fun normalizedSearch(value: String): String =
+        java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT)
+
+    fun matchesQuery(item: CatalogItem, query: String): Boolean {
+        val terms = normalizedSearch(query).trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (terms.isEmpty()) return false
+        val haystack = normalizedSearch(listOf(item.title, item.summary, item.category,
+            item.folderPath.joinToString(" "), item.searchText).joinToString(" "))
+        return terms.all { haystack.contains(it) }
+    }
+
+    private fun isPill(item: CatalogItem) = item.category in setOf("Píldoras", "Pills")
+
+    private fun metadataYear(item: CatalogItem): Int? =
+        listOf(item.id, item.url, item.newsDate).asSequence()
+            .flatMap { Regex("(?<![0-9])20[0-9]{2}(?![0-9])").findAll(it).map { m -> m.value.toInt() } }
+            .firstOrNull()
+
+    private fun pillEdition(item: CatalogItem): Int? =
+        Regex("[0-9]+").findAll(item.title).lastOrNull()?.value
+            ?.takeIf { it.length <= 3 }?.toIntOrNull()
+
+    internal fun pillYear(item: CatalogItem, all: List<CatalogItem>): Int? {
+        metadataYear(item)?.let { return it }
+        val edition = pillEdition(item) ?: return null
+        return all.filter { isPill(it) && pillEdition(it) == edition }
+            .mapNotNull(::metadataYear).distinct().singleOrNull()
+    }
+
+    fun resourceTree(items: List<CatalogItem>, all: List<CatalogItem>): List<CatalogItem> =
+        items.map { item ->
+            if (!isPill(item)) item
+            else pillYear(item, all)?.let { item.copy(folderPath = listOf(it.toString()) + item.folderPath) } ?: item
+        }
 
     fun categoryLabel(key: String): String = when(key) {
         "apple" -> "Apple"
@@ -103,7 +141,8 @@ object CatalogRepository {
                     folderPath = o.optJSONArray("folderPath")?.let { parts ->
                         (0 until parts.length()).map { parts.optString(it).trim() }
                             .filter { it.isNotEmpty() }
-                    }.orEmpty()
+                    }.orEmpty(),
+                    searchText = o.optString("searchText")
                 )
             }
         }

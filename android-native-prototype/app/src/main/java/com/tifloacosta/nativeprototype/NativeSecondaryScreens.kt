@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Environment
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -161,6 +162,9 @@ fun NativeSecondaryScreen(
     }
     var status by remember(destination) { mutableStateOf("") }
     var showSounds by rememberSaveable(destination) { mutableStateOf(false) }
+    BackHandler(enabled = destination == NativeDestinations.DOWNLOADS && showSounds) {
+        showSounds = false
+    }
     val all = catalog.news.map { "news" to it } +
         catalog.resources.map { "resource" to it } +
         catalog.videos.map { "video" to it }
@@ -324,6 +328,7 @@ private fun NativeSettingsScreen(english: Boolean) {
     var theme by remember { mutableStateOf(prefs.getString("theme", "system") ?: "system") }
     var enlarged by remember { mutableStateOf(prefs.getBoolean("enlarged", false)) }
     var details by rememberSaveable { mutableStateOf("") }
+    BackHandler(enabled = details.isNotEmpty()) { details = "" }
     if (details.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             TextButton(onClick = { details = "" }) { Text(NativeUiText.get(uiLanguage, "back")) }

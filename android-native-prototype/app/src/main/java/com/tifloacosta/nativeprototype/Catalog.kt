@@ -19,7 +19,8 @@ data class CatalogItem(
     val isNew: Boolean = false,
     val newsDate: String = "",
     val folderPath: List<String> = emptyList(),
-    val searchText: String = ""
+    val searchText: String = "",
+    val readerUrl: String = ""
 )
 
 data class Catalog(val news: List<CatalogItem> = emptyList(), val resources: List<CatalogItem> = emptyList(), val videos: List<CatalogItem> = emptyList())
@@ -142,7 +143,8 @@ object CatalogRepository {
                         (0 until parts.length()).map { parts.optString(it).trim() }
                             .filter { it.isNotEmpty() }
                     }.orEmpty(),
-                    searchText = o.optString("searchText")
+                    searchText = o.optString("searchText"),
+                    readerUrl = o.optString("openUrl")
                 )
             }
         }

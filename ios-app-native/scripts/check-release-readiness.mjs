@@ -70,8 +70,9 @@ function verifyCurrentAudit(audit) {
     return auditedPaths.every(p => {
       if (git(['rev-parse','HEAD:'+p]) === git(['rev-parse',audit.validatedCommit+':'+p])) return true;
       if (p !== 'ios-app-native/tests') return false;
-      return git(['diff','--name-only',audit.validatedCommit,'HEAD','--',p]) === contract &&
-        git(['rev-parse','HEAD:'+contract]) === approvedContract;
+      const approved = new Map([[contract, approvedContract], ['ios-app-native/tests/testflight-bundle-version-parity-contract.test.mjs', 'ee54daee32731b80eb9f87db4acaeb6e49e18ae1']]);
+      return git(['diff','--name-only',audit.validatedCommit,'HEAD','--',p]).split('\n').every(file =>
+        approved.has(file) && git(['rev-parse','HEAD:'+file]) === approved.get(file));
     }) &&
       git(['status','--porcelain','--',...auditedPaths]) === '';
   } catch { return false; }

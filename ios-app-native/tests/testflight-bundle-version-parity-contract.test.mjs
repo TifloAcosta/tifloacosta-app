@@ -19,12 +19,14 @@ test('IPA verification names the actual mismatched bundle when versions disagree
 });
 
 
-test('1.7 injects and verifies AcoustID without logging its value', () => {
-  assert.ok(workflow.includes('vars.TIFLO_ACOUSTID_CLIENT'));
-  assert.ok(workflow.includes('TIFLO_ACOUSTID_CLIENT="$TIFLO_ACOUSTID_CLIENT"'));
-  assert.ok(verifier.includes("app_info.get('TifloAcoustIDClient'"));
-  assert.ok(verifier.includes('actual_client != expected_client'));
+test('1.7 public distribution injects and verifies Drive without requiring AcoustID', () => {
+  const publicWorkflow = readFileSync(new URL('../../.github/workflows/ios-native-appstore-upload.yml', import.meta.url), 'utf8');
+  assert.ok(publicWorkflow.includes('secrets.TIFLO_CINEMA_PUBLIC_DRIVE_API_KEY'));
+  assert.ok(publicWorkflow.includes('configure-cinema-drive-key.py --require'));
   assert.ok(verifier.includes("app_info.get('TifloCinemaPublicDriveAPIKey'"));
+  assert.ok(verifier.includes('actual_drive != expected_drive'));
+  assert.ok(!verifier.includes('actual_client != expected_client'));
+  assert.ok(!publicWorkflow.includes('TIFLO_ACOUSTID_CLIENT'));
 });
 
 

@@ -17,7 +17,8 @@ data class CatalogItem(
     val summary: String,
     val url: String,
     val isNew: Boolean = false,
-    val newsDate: String = ""
+    val newsDate: String = "",
+    val folderPath: List<String> = emptyList()
 )
 
 data class Catalog(val news: List<CatalogItem> = emptyList(), val resources: List<CatalogItem> = emptyList(), val videos: List<CatalogItem> = emptyList())
@@ -44,6 +45,14 @@ object CatalogLogic {
         val key = categories.getOrNull(selected - 1) ?: return emptyList()
         return items.filter { it.category == key }
     }
+
+    fun resourceChildren(items: List<CatalogItem>, path: List<String>): List<String> =
+        items.asSequence().map { it.folderPath }
+            .filter { it.size > path.size && it.take(path.size) == path }
+            .map { it[path.size] }.distinct().sorted().toList()
+
+    fun resourceDocuments(items: List<CatalogItem>, path: List<String>): List<CatalogItem> =
+        items.filter { it.folderPath == path }
 
     fun categoryLabel(key: String): String = when(key) {
         "apple" -> "Apple"
@@ -90,7 +99,11 @@ object CatalogRepository {
                     url = listOf("originalUrl", "openUrl", "url")
                         .firstNotNullOfOrNull { field -> o.optString(field).takeIf { it.isNotBlank() } }.orEmpty(),
                     isNew = o.optBoolean("isNew", false),
-                    newsDate = o.optString("newsDate").ifBlank { o.optString("publishedAt", "") }
+                    newsDate = o.optString("newsDate").ifBlank { o.optString("publishedAt", "") },
+                    folderPath = o.optJSONArray("folderPath")?.let { parts ->
+                        (0 until parts.length()).map { parts.optString(it).trim() }
+                            .filter { it.isNotEmpty() }
+                    }.orEmpty()
                 )
             }
         }

@@ -53,6 +53,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 
 object PrototypeNavigation {
     const val HOME = -1
@@ -232,6 +238,11 @@ private fun PrototypeHome(
     onSignIn: () -> Unit
 ) {
     val context = LocalContext.current
+    val offlineStore = remember(context) { NativeOfflineResources(context.applicationContext) }
+    val offlineScope = rememberCoroutineScope()
+    var offlineJob by remember { mutableStateOf<Job?>(null) }
+    var offlineStatus by remember { mutableStateOf("") }
+    var offlineReading by remember { mutableStateOf<Pair<CatalogItem, String>?>(null) }
 
     LaunchedEffect(callback) {
         if (callback != null) {
@@ -358,6 +369,11 @@ private fun PrototypeHome(
         } else section = PrototypeNavigation.parentOf(section)
     }
 
+    offlineReading?.let { (item, html) ->
+        NativeOfflineResourceScreen(item, html, language) { offlineReading = null }
+        return
+    }
+
     val activeVideo = playingMediaItem
     if (activeVideo != null) {
         NativeYouTubePlayer(
@@ -397,6 +413,31 @@ private fun PrototypeHome(
             onSearchYouTube = { section = PrototypeNavigation.VIDEOS }
         )
         return
+    }
+
+    fun saveOffline(items: List<CatalogItem>) {
+        if (offlineJob != null) return
+        val urls = items.map { it.readerUrl }.filter(NativeOfflineResources::acceptedUrl).distinct()
+        if (urls.isEmpty()) return
+        offlineJob = offlineScope.launch {
+            var successes = 0
+            var failures = 0
+            try {
+                for ((index, url) in urls.withIndex()) {
+                    offlineStatus = "${index + 1} / ${urls.size}"
+                    try {
+                        offlineStore.save(url)
+                        successes++
+                    } catch (error: CancellationException) { throw error }
+                    catch (_: Exception) { failures++ }
+                }
+                offlineStatus = OfflineResourceText.get(language, "saved") + ": $successes / ${urls.size}" +
+                    if (failures > 0) ". " + OfflineResourceText.get(language, "error") + ": $failures" else ""
+            } catch (error: CancellationException) {
+                offlineStatus = OfflineResourceText.get(language, "cancelled") + ": $successes / ${urls.size}"
+                throw error
+            } finally { offlineJob = null }
+        }
     }
 
     Scaffold(modifier = Modifier.fillMaxSize()) { inner ->
@@ -492,6 +533,19 @@ private fun PrototypeHome(
                     label = NativeNewsResourcesStrings.get(language, "category"),
                     choices = resourceChoices, selected = resourceCategory, english = english
                 ) { resourceCategory = it; resourcePath = arrayListOf(); visibleCount = 10 }
+                val batch = if (resourceQuery.isNotBlank()) filtered else filtered.filter {
+                    it.folderPath.take(resourcePath.size) == resourcePath
+                }
+                if (batch.any { NativeOfflineResources.acceptedUrl(it.readerUrl) }) {
+                    TextButton(onClick = { saveOffline(batch) }, enabled = offlineJob == null) {
+                        Text(OfflineResourceText.get(language, "batch"))
+                    }
+                }
+                if (offlineStatus.isNotEmpty()) Text(offlineStatus,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                if (offlineJob != null) TextButton(onClick = { offlineJob?.cancel() }) {
+                    Text(OfflineResourceText.get(language, "cancel"))
+                }
                 if (resourcePath.isNotEmpty()) {
                     Text(resourcePath.joinToString(" / "), style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.semantics { heading() })
@@ -693,6 +747,21 @@ private fun PrototypeHome(
                     Text(item.summary.ifBlank {
                         NativeNewsResourcesStrings.get(language, "description")
                     })
+                    if (section == PrototypeNavigation.RESOURCES && NativeOfflineResources.acceptedUrl(item.readerUrl)) {
+                        TextButton(onClick = { saveOffline(listOf(item)); selectedItem = null },
+                            enabled = offlineJob == null) { Text(OfflineResourceText.get(language, "save")) }
+                        TextButton(onClick = {
+                            selectedItem = null
+                            offlineScope.launch {
+                                try {
+                                    val html = offlineStore.read(item.readerUrl)
+                                    if (html != null) offlineReading = item to html
+                                    else offlineStatus = OfflineResourceText.get(language, "error")
+                                } catch (error: CancellationException) { throw error }
+                                catch (_: Exception) { offlineStatus = OfflineResourceText.get(language, "error") }
+                            }
+                        }) { Text(OfflineResourceText.get(language, "read")) }
+                    }
                 }
             },
             confirmButton = {

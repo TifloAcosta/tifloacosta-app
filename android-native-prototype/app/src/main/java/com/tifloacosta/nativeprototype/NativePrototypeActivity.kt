@@ -133,6 +133,8 @@ class NativePrototypeActivity : ComponentActivity() {
                 (density.fontScale * if (selectedEnlarged) 1.25f else 1f).coerceAtMost(3.5f)
             )) {
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                Column(Modifier.fillMaxSize()) {
+                    androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth()) {
                 PrototypeHome(
                     languageOverride = selectedLanguage,
                     account = youTubeAccount,
@@ -151,6 +153,9 @@ class NativePrototypeActivity : ComponentActivity() {
                         startActivity(Intent(Intent.ACTION_VIEW, url))
                     }
                 )
+                    }
+                    NativeStreamTransport()
+                }
             }
             }
         }
@@ -728,6 +733,12 @@ private fun PrototypeHome(
                             ". " + NativeNewsResourcesStrings.get(language, "sourcePrefix") + item.sourceName
                     )
                     if (item.summary.isNotBlank()) Text(item.summary)
+                    if (item.type == "audio" && MediaLogic.validWebUrl(item.directMediaUrl)) {
+                        TextButton(onClick = {
+                            NativeStreamPlaybackService.start(context, NativeEpisode(item.title, item.directMediaUrl))
+                            selectedMediaItem = null
+                        }) { Text(NativePodcastStrings.get(language, "play")) }
+                    }
                 }
             },
             confirmButton = {

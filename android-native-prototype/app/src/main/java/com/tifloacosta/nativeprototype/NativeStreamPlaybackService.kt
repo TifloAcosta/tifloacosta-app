@@ -9,11 +9,14 @@ import android.os.*
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.security.MessageDigest
+import android.net.Uri
+import kotlinx.coroutines.*
 
 internal data class NativeStreamState(
     val title: String = "", val url: String = "", val playing: Boolean = false,
     val preparing: Boolean = false, val position: Int = 0, val duration: Int = 0,
-    val failed: Boolean = false
+    val failed: Boolean = false, val musicId: String = "", val queueIndex: Int = 0,
+    val queueSize: Int = 0, val shuffle: Boolean = false, val repeat: NativeMusicRepeat = NativeMusicRepeat.OFF
 )
 
 /** Stream playback lives outside Compose. Explicit play is required after process death. */
@@ -28,6 +31,20 @@ class NativeStreamPlaybackService : Service() {
         private const val PLAY = "stream.PLAY"
         private const val SEEK = "stream.SEEK"
         private const val STOP = "stream.STOP"
+        private const val MUSIC = "stream.MUSIC"
+        private const val NEXT = "stream.NEXT"
+        private const val PREVIOUS = "stream.PREVIOUS"
+        private const val SHUFFLE = "stream.SHUFFLE"
+        private const val REPEAT = "stream.REPEAT"
+        internal fun startMusic(context: Context, ids: List<String>, index: Int) {
+            if (ids.isEmpty() || index !in ids.indices) return
+            ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
+                .setAction(MUSIC).putStringArrayListExtra("ids", ArrayList(ids)).putExtra("position", index))
+        }
+        internal fun next(context: Context) = send(context, NEXT)
+        internal fun previous(context: Context) = send(context, PREVIOUS)
+        internal fun shuffle(context: Context) = send(context, SHUFFLE)
+        internal fun repeat(context: Context) = send(context, REPEAT)
 
         internal fun start(context: Context, episode: NativeEpisode) {
             if (!MediaLogic.validWebUrl(episode.url)) return
@@ -38,7 +55,7 @@ class NativeStreamPlaybackService : Service() {
         internal fun seek(context: Context, position: Int) = send(context, SEEK, position)
         internal fun stop(context: Context) = send(context, STOP)
         private fun send(context: Context, action: String, position: Int = 0) {
-            if (state.value.url.isNotBlank()) context.startService(Intent(context, NativeStreamPlaybackService::class.java)
+            if (state.value.url.isNotBlank() || state.value.musicId.isNotBlank()) context.startService(Intent(context, NativeStreamPlaybackService::class.java)
                 .setAction(action).putExtra("position", position))
         }
     }
@@ -46,8 +63,14 @@ class NativeStreamPlaybackService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("native-stream-positions", MODE_PRIVATE) }
     private val audio by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
-    private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+    private val attributes: AudioAttributes get() = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(if (state.value.musicId.isNotBlank()) AudioAttributes.CONTENT_TYPE_MUSIC else AudioAttributes.CONTENT_TYPE_SPEECH).build()
+    private val musicQueue = NativeMusicQueue()
+    private var musicTracks = emptyMap<String, NativeMusicTrack>()
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var musicLoad: Job? = null
+    private var loadGeneration = 0
+    private var recorded = false
     private var player: MediaPlayer? = null
     private var prepared = false
     private var pendingPlay = false
@@ -96,6 +119,8 @@ class NativeStreamPlaybackService : Service() {
                 override fun onSeekTo(pos: Long) { seek(pos.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()) }
                 override fun onFastForward() { seek(state.value.position + 30000) }
                 override fun onRewind() { seek(state.value.position - 30000) }
+                override fun onSkipToNext() { moveMusic(true) }
+                override fun onSkipToPrevious() { moveMusic(false) }
             }, handler)
             isActive = true
         }
@@ -107,13 +132,47 @@ class NativeStreamPlaybackService : Service() {
                 val url = intent.getStringExtra("url").orEmpty()
                 val title = intent.getStringExtra("title").orEmpty().take(250)
                 if (!MediaLogic.validWebUrl(url)) { stop(); return START_NOT_STICKY }
+                cancelMusicLoad()
                 pause()
                 releasePlayer()
+                musicQueue.clear()
+                musicTracks = emptyMap()
                 state.value = NativeStreamState(title = title, url = url, preparing = true,
                     position = prefs.getInt(key(url), 0).coerceAtLeast(0))
                 showForeground()
                 prepare()
             }
+            MUSIC -> {
+                val ids = intent.getStringArrayListExtra("ids").orEmpty().take(20000)
+                val index = intent.getIntExtra("position", 0)
+                if (ids.isEmpty() || index !in ids.indices) { stop(); return START_NOT_STICKY }
+                cancelMusicLoad()
+                pause()
+                releasePlayer()
+                state.value = NativeStreamState(preparing = true, musicId = ids[index])
+                showForeground()
+                pendingPlay = true
+                NativePlaybackOwner.arbiter.claim(lease)
+                val generation = loadGeneration
+                musicLoad = ioScope.launch {
+                    val result = runCatching { NativeMusicStore(applicationContext).use { it.tracks().associateBy { track -> track.id } } }
+                    withContext(Dispatchers.Main) {
+                        if (generation != loadGeneration) return@withContext
+                        musicLoad = null
+                        val map = result.getOrNull()
+                        if (map == null || ids[index] !in map) { fail(); return@withContext }
+                        musicTracks = map
+                        val valid = ids.filter { it in map }
+                        val start = ids.take(index).count { it in map }
+                        musicQueue.reset(valid, start)
+                        openMusic(musicQueue.current)
+                    }
+                }
+            }
+            NEXT -> moveMusic(true)
+            PREVIOUS -> moveMusic(false)
+            SHUFFLE -> if (state.value.musicId.isNotBlank()) { musicQueue.setShuffle(!musicQueue.shuffle); syncMusicQueue() }
+            REPEAT -> if (state.value.musicId.isNotBlank()) { musicQueue.repeat = NativeMusicRepeat.entries[(musicQueue.repeat.ordinal + 1) % NativeMusicRepeat.entries.size]; syncMusicQueue() }
             TOGGLE -> if (state.value.playing || pendingPlay) pause() else play()
             PLAY -> play()
             PAUSE -> pause()
@@ -124,12 +183,42 @@ class NativeStreamPlaybackService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun cancelMusicLoad() { loadGeneration++; musicLoad?.cancel(); musicLoad = null }
+
+    private fun syncMusicQueue() {
+        state.value = state.value.copy(queueIndex = musicQueue.index, queueSize = musicQueue.size,
+            shuffle = musicQueue.shuffle, repeat = musicQueue.repeat)
+        updateNotification()
+    }
+
+    private fun openMusic(id: String?) {
+        val track = musicTracks[id] ?: return
+        pause()
+        releasePlayer()
+        recorded = false
+        state.value = NativeStreamState(title = track.title, url = track.uri, musicId = track.id,
+            preparing = true, queueIndex = musicQueue.index, queueSize = musicQueue.size,
+            shuffle = musicQueue.shuffle, repeat = musicQueue.repeat)
+        showForeground()
+        prepare()
+    }
+
+    private fun moveMusic(forward: Boolean, completed: Boolean = false) {
+        if (state.value.musicId.isBlank() || musicLoad != null) return
+        val id = if (forward) musicQueue.next(completed) else musicQueue.previous()
+        if (id != null) openMusic(id) else if (completed) {
+            pause(); releasePlayer()
+            state.value = state.value.copy(position = 0, playing = false)
+            updateNotification()
+        }
+    }
+
     private fun key(url: String): String = MessageDigest.getInstance("SHA-256")
         .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
 
     private fun persist() {
         val current = state.value
-        if (current.url.isNotBlank() && current.duration > 0) prefs.edit().putInt(key(current.url), current.position).apply()
+        if (current.musicId.isBlank() && current.url.isNotBlank() && current.duration > 0) prefs.edit().putInt(key(current.url), current.position).apply()
         lastSave = SystemClock.elapsedRealtime()
     }
 
@@ -173,7 +262,8 @@ class NativeStreamPlaybackService : Service() {
         try {
             candidate.setAudioAttributes(attributes)
             candidate.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
-            candidate.setDataSource(url)
+            if (state.value.musicId.isNotBlank()) candidate.setDataSource(applicationContext, Uri.parse(url))
+            else candidate.setDataSource(url)
             candidate.setOnPreparedListener {
                 if (player !== it) return@setOnPreparedListener
                 handler.removeCallbacks(preparationTimeout)
@@ -188,6 +278,7 @@ class NativeStreamPlaybackService : Service() {
             }
             candidate.setOnCompletionListener {
                 if (player === it) {
+                    if (state.value.musicId.isNotBlank()) { moveMusic(true, completed = true); return@setOnCompletionListener }
                     pendingPlay = false
                     state.value = state.value.copy(playing = false, position = 0)
                     if (state.value.duration > 0) {
@@ -240,6 +331,11 @@ class NativeStreamPlaybackService : Service() {
         pendingPlay = false
         try {
             player?.start()
+            val id = state.value.musicId
+            if (id.isNotBlank() && !recorded) {
+                recorded = true
+                ioScope.launch { runCatching { NativeMusicStore(applicationContext).use { it.recordPlayback(id) } } }
+            }
             state.value = state.value.copy(playing = true, failed = false, preparing = false)
             handler.removeCallbacks(ticker)
             handler.post(ticker)
@@ -248,6 +344,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun pause() {
+        cancelMusicLoad()
         pendingPlay = false
         handler.removeCallbacks(preparationTimeout)
         handler.removeCallbacks(bufferingTimeout)
@@ -306,6 +403,8 @@ class NativeStreamPlaybackService : Service() {
         pause()
         releasePlayer()
         state.value = NativeStreamState()
+        musicQueue.clear()
+        musicTracks = emptyMap()
         stopForeground(true)
         foreground = false
         stopSelf()
@@ -321,7 +420,7 @@ class NativeStreamPlaybackService : Service() {
             .putLong(MediaMetadata.METADATA_KEY_DURATION, s.duration.toLong()).build())
         session?.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
-                PlaybackState.ACTION_STOP or (if (s.duration > 0 && prepared) PlaybackState.ACTION_SEEK_TO or
+                PlaybackState.ACTION_STOP or (if (s.musicId.isNotBlank()) PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS else 0L) or (if (s.duration > 0 && prepared) PlaybackState.ACTION_SEEK_TO or
                     PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND else 0L))
             .setState(if (s.preparing) PlaybackState.STATE_BUFFERING else if (s.playing) PlaybackState.STATE_PLAYING
                 else if (s.failed) PlaybackState.STATE_ERROR else PlaybackState.STATE_PAUSED,
@@ -336,7 +435,7 @@ class NativeStreamPlaybackService : Service() {
             Notification.Builder(this)
         }
         builder.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(s.title)
-            .setContentText("TifloAcosta · Podcast").setOnlyAlertOnce(true).setOngoing(s.playing || s.preparing)
+            .setContentText(if (s.musicId.isNotBlank()) NativeMusicText.get(language, "title") else "TifloAcosta · Podcast").setOnlyAlertOnce(true).setOngoing(s.playing || s.preparing)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setStyle(Notification.MediaStyle().setMediaSession(session?.sessionToken).setShowActionsInCompactView(0, 1))
             .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,
@@ -357,7 +456,7 @@ class NativeStreamPlaybackService : Service() {
 
     private fun updateNotification() {
         updateSession()
-        if (state.value.url.isNotBlank()) {
+        if (state.value.url.isNotBlank() || state.value.musicId.isNotBlank()) {
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
             if (foreground && !state.value.playing && !state.value.preparing) {
                 stopForeground(false)
@@ -372,6 +471,7 @@ class NativeStreamPlaybackService : Service() {
         handler.removeCallbacksAndMessages(null)
         runCatching { unregisterReceiver(noisy) }
         session?.release()
+        ioScope.cancel()
         getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
         state.value = NativeStreamState()
         super.onDestroy()

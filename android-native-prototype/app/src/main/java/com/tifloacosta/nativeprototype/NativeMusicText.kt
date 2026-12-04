@@ -49,6 +49,23 @@ internal object NativeMusicText {
         "repeatAll" to listOf("Repetir lista", "Repeat queue", "Répéter la liste", "Liste wiederholen", "Ripeti lista", "Repetir lista"),
         "position" to listOf("Posición de reproducción", "Playback position", "Position de lecture", "Wiedergabeposition", "Posizione di riproduzione", "Posição de reprodução"),
         "stop" to listOf("Detener", "Stop", "Arrêter", "Stoppen", "Interrompi", "Parar"),
+        "eq" to listOf("Ecualizador", "Equalizer", "Égaliseur", "Equalizer", "Equalizzatore", "Equalizador"),
+        "general" to listOf("General", "General", "Général", "Allgemein", "Generale", "Geral"),
+        "profile" to listOf("Perfil de sonido", "Sound profile", "Profil sonore", "Klangprofil", "Profilo audio", "Perfil de som"),
+        "bass" to listOf("Graves profundos", "Deep bass", "Basses profondes", "Tiefbass", "Bassi profondi", "Graves profundos"),
+        "low" to listOf("Graves", "Bass", "Basses", "Bässe", "Bassi", "Graves"),
+        "mid" to listOf("Medios", "Midrange", "Médiums", "Mitten", "Medi", "Médios"),
+        "high" to listOf("Agudos", "Treble", "Aigus", "Höhen", "Alti", "Agudos"),
+        "air" to listOf("Agudos altos", "High treble", "Aigus supérieurs", "Superhochton", "Alti superiori", "Agudos altos"),
+        "flat" to listOf("Restablecer a cero", "Reset to flat", "Remettre à zéro", "Auf null zurücksetzen", "Azzera", "Repor a zero"),
+        "inherit" to listOf("Usar perfil heredado", "Use inherited profile", "Utiliser le profil hérité", "Übergeordnetes Profil verwenden", "Usa profilo ereditato", "Usar perfil herdado"),
+        "eqUnavailable" to listOf("Ecualizador no disponible en esta sesión", "Equalizer unavailable in this session", "Égaliseur indisponible pour cette session", "Equalizer in dieser Sitzung nicht verfügbar", "Equalizzatore non disponibile in questa sessione", "Equalizador indisponível nesta sessão"),
+        "smart" to listOf("Carpetas inteligentes", "Smart folders", "Dossiers intelligents", "Intelligente Ordner", "Cartelle intelligenti", "Pastas inteligentes"),
+        "unplayed" to listOf("Sin reproducir", "Unplayed", "Non écoutés", "Nicht abgespielt", "Non riprodotti", "Não reproduzidas"),
+        "missing" to listOf("Sin álbum o intérprete", "Missing album or artist", "Sans album ou artiste", "Ohne Album oder Interpret", "Senza album o artista", "Sem álbum ou artista"),
+        "sort" to listOf("Ordenar por", "Sort by", "Trier par", "Sortieren nach", "Ordina per", "Ordenar por"),
+        "duration" to listOf("Duración", "Duration", "Durée", "Dauer", "Durata", "Duração"),
+        "fileName" to listOf("Nombre del archivo", "File name", "Nom du fichier", "Dateiname", "Nome file", "Nome do ficheiro"),
         "back" to listOf("Atrás", "Back", "Retour", "Zurück", "Indietro", "Voltar")
     )
     fun get(language: String, key: String): String = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]

@@ -59,6 +59,9 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     var editing by remember { mutableStateOf<NativeMusicTrack?>(null) }
     var renamingFile by remember { mutableStateOf<NativeMusicTrack?>(null) }
     var removing by remember { mutableStateOf<NativeMusicTrack?>(null) }
+    val recognitionSettings = remember { NativeMusicRecognitionSettings(context) }
+    var showAcoustAccount by remember { mutableStateOf(false) }
+    var recognitionReview by remember { mutableStateOf<NativeRecognitionBatch?>(null) }
 
     suspend fun reload() {
         val data = withContext(Dispatchers.IO) {
@@ -87,6 +90,26 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                     job = null
                 }
             }
+        }
+    }
+    fun identifyMusic(selection: List<NativeMusicTrack>) {
+        if (!recognitionSettings.consent() || !recognitionSettings.hasClient()) {
+            showAcoustAccount = true
+            return
+        }
+        runWork {
+            val result = recognizeMusicBatch(selection, recognitionSettings.recognition()) { done, total ->
+                status = t("loading") + ": $done / $total"
+            }
+            status = t("acoustMatched") + ": " + result.matches.size + ". " +
+                t("acoustNoMatch") + ": " + result.unmatched + ". " +
+                t("acoustAmbiguous") + ": " + result.ambiguous + ". " + t("failed") + ": " + result.failed
+            when (result.stopped) {
+                NativeMusicRecognitionResult.AccountRequired, NativeMusicRecognitionResult.ConsentRequired -> showAcoustAccount = true
+                NativeMusicRecognitionResult.Unavailable -> status += ". " + t("acoustMissing")
+                else -> Unit
+            }
+            if (result.matches.isNotEmpty() && recognitionSettings.consent()) recognitionReview = result
         }
     }
     fun importFiles(files: List<Uri>, tree: Uri? = null) {
@@ -188,6 +211,10 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
             if (visible.isNotEmpty() && !(mode in listOf("smart", "lists", "albums", "artists") && group == null)) item {
                 Button(onClick = { startSelection(0) }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("playAll")) }
             }
+            item { OutlinedButton(onClick = { showAcoustAccount = true }, enabled = job == null) { Text(t("acoustAccount")) } }
+            if (visible.isNotEmpty()) item {
+                OutlinedButton(onClick = { identifyMusic(visible) }, enabled = job == null) { Text(t("identifyBatch")) }
+            }
             item { OutlinedButton(onClick = { radioOpen = true }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("radio")) } }
             items(listOf("Jamendo", "Audius", "Internet Archive"), key = { "online:" + it }) { provider ->
                 OutlinedButton(onClick = { onlineProvider = provider }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(provider) }
@@ -284,6 +311,53 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
         }
     }
 
+    if (showAcoustAccount) NativeAcoustAccountDialog(language, recognitionSettings) { showAcoustAccount = false }
+    recognitionReview?.let { result ->
+        var rename by remember(result) { mutableStateOf(false) }
+        AlertDialog(onDismissRequest = { recognitionReview = null }, title = { Text(t("acoustReview")) },
+            text = { Column {
+                LazyColumn(Modifier.heightIn(max = 240.dp)) {
+                    items(result.matches, key = { it.track.id }) { row ->
+                        Text(row.track.fileName + " → " + row.match.artist + " — " + row.match.title)
+                    }
+                }
+                Row {
+                    Checkbox(checked = rename, onCheckedChange = { rename = it },
+                        enabled = playback.musicId.isBlank())
+                    Text(t("acoustRename"))
+                }
+                Text(t("renamePrivate"))
+            } }, confirmButton = { TextButton(enabled = job == null && recognitionSettings.consent(), onClick = {
+                recognitionReview = null
+                val shouldRename = rename && playback.musicId.isBlank()
+                runWork {
+                    var applied = 0
+                    var failed = 0
+                    for (row in result.matches) {
+                        ensureActive()
+                        if (!recognitionSettings.consent()) break
+                        try {
+                            withContext(Dispatchers.IO) {
+                                NativeMusicStore(context).use { store ->
+                                    val current = store.tracks().firstOrNull { it.id == row.track.id }
+                                    require(current == row.track)
+                                    if (shouldRename && NativeStreamPlaybackService.state.value.musicId.isBlank() &&
+                                        NativeMusicOwnedFiles.file(context, row.track) != null) {
+                                        val name = row.match.artist + " - " + row.match.title
+                                        require(NativeMusicOwnedFiles.validBaseName(name))
+                                        NativeMusicOwnedFiles.rename(context, row.track, name)
+                                    }
+                                    check(store.editMetadata(row.track.id, row.match.title, row.match.artist, row.track.album))
+                                }
+                            }
+                            applied++
+                        } catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { failed++ }
+                    }
+                    status = t("acoustMatched") + ": " + applied + ". " + t("failed") + ": " + failed
+                }
+            }) { Text(t("acoustApply")) } }, dismissButton = { TextButton(onClick = { recognitionReview = null }) { Text(t("cancel")) } })
+    }
     if (creatingFolder || renamingFolder != null) {
         val entry = renamingFolder
         var name by remember(entry?.first) { mutableStateOf(entry?.second.orEmpty()) }
@@ -397,6 +471,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                         enabled = playback.musicId.isBlank(),
                         onClick = { selected = null; renamingFile = track }
                     ) { Text(t("renameFile")) }
+                    TextButton(onClick = { selected = null; identifyMusic(listOf(track)) }) { Text(t("identify")) }
                     TextButton(onClick = { selected = null; editing = track }) { Text(t("edit")) }
                     TextButton(onClick = {
                         selected = null

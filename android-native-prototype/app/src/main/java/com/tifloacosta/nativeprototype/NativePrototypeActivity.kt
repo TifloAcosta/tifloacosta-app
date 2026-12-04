@@ -279,8 +279,28 @@ private fun PrototypeHome(
         }
         if (requestedSection != null) onRequestedSectionHandled()
     }
-    LaunchedEffect(sharedFiles?.serial) {
-        if (sharedFiles != null) section = PrototypeNavigation.READER
+    var sharedDestination by remember(sharedFiles?.serial) { mutableStateOf<Int?>(null) }
+    val audioShare = remember(sharedFiles?.serial) {
+        sharedFiles?.uris?.isNotEmpty() == true && sharedFiles.uris.all { uri ->
+            uri.scheme == "content" && runCatching { context.contentResolver.getType(uri)?.startsWith("audio/") == true }.getOrDefault(false)
+        }
+    }
+    LaunchedEffect(sharedFiles?.serial, sharedDestination) {
+        if (sharedFiles != null) {
+            if (!audioShare) section = PrototypeNavigation.READER
+            else sharedDestination?.let { section = it }
+        }
+    }
+    if (audioShare && sharedDestination == null) {
+        AlertDialog(
+            onDismissRequest = onSharedFilesHandled,
+            title = { Text(NativeMusicText.get(language, "sharedDestination")) },
+            text = { Column {
+                TextButton(onClick = { sharedDestination = PrototypeNavigation.MUSIC }) { Text(NativeMusicText.get(language, "title")) }
+                TextButton(onClick = { sharedDestination = PrototypeNavigation.READER }) { Text("TifloLector") }
+            } },
+            confirmButton = { TextButton(onClick = onSharedFilesHandled) { Text(NativeMusicText.get(language, "cancel")) } }
+        )
     }
     var initialSharedText by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(sharedText) {
@@ -402,7 +422,9 @@ private fun PrototypeHome(
     }
 
     if (section == PrototypeNavigation.MUSIC) {
-        NativeMusicScreen(language = language, onBack = { section = PrototypeNavigation.HOME })
+        NativeMusicScreen(language = language, onBack = { section = PrototypeNavigation.HOME },
+            sharedUris = if (sharedDestination == PrototypeNavigation.MUSIC) sharedFiles?.uris.orEmpty() else emptyList(),
+            sharedSerial = sharedFiles?.serial ?: 0, onSharedConsumed = onSharedFilesHandled)
         return
     }
 
@@ -411,7 +433,7 @@ private fun PrototypeHome(
             english = english,
             requestedBookId = requestedReaderBookId,
             onReaderRequestHandled = onReaderRequestHandled,
-            sharedUris = sharedFiles?.uris.orEmpty(),
+            sharedUris = if (!audioShare || sharedDestination == PrototypeNavigation.READER) sharedFiles?.uris.orEmpty() else emptyList(),
             sharedSerial = sharedFiles?.serial ?: 0,
             onSharedUrisConsumed = onSharedFilesHandled,
             onBack = { section = PrototypeNavigation.HOME }

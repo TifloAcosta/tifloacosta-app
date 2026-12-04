@@ -18,7 +18,7 @@ internal data class NativeStreamState(
     val preparing: Boolean = false, val position: Int = 0, val duration: Int = 0,
     val failed: Boolean = false, val musicId: String = "", val queueIndex: Int = 0,
     val queueSize: Int = 0, val shuffle: Boolean = false, val repeat: NativeMusicRepeat = NativeMusicRepeat.OFF,
-    val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false
+    val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false, val onlineMusic: Boolean = false
 )
 
 /** Stream playback lives outside Compose. Explicit play is required after process death. */
@@ -59,10 +59,10 @@ class NativeStreamPlaybackService : Service() {
         internal fun shuffle(context: Context) = send(context, SHUFFLE)
         internal fun repeat(context: Context) = send(context, REPEAT)
 
-        internal fun start(context: Context, episode: NativeEpisode) {
+        internal fun start(context: Context, episode: NativeEpisode, onlineMusic: Boolean = false) {
             if (!MediaLogic.validWebUrl(episode.url)) return
             ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
-                .setAction(START).putExtra("title", episode.title).putExtra("url", episode.url))
+                .setAction(START).putExtra("title", episode.title).putExtra("url", episode.url).putExtra("onlineMusic", onlineMusic))
         }
         internal fun toggle(context: Context) = send(context, TOGGLE)
         internal fun seek(context: Context, position: Int) = send(context, SEEK, position)
@@ -77,7 +77,7 @@ class NativeStreamPlaybackService : Service() {
     private val prefs by lazy { getSharedPreferences("native-stream-positions", MODE_PRIVATE) }
     private val audio by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private val attributes: AudioAttributes get() = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-        .setContentType(if (state.value.musicId.isNotBlank()) AudioAttributes.CONTENT_TYPE_MUSIC else AudioAttributes.CONTENT_TYPE_SPEECH).build()
+        .setContentType(if (state.value.musicId.isNotBlank() || state.value.onlineMusic) AudioAttributes.CONTENT_TYPE_MUSIC else AudioAttributes.CONTENT_TYPE_SPEECH).build()
     private val musicQueue = NativeMusicQueue()
     private var musicTracks = emptyMap<String, NativeMusicTrack>()
     private var playlistId = ""
@@ -153,7 +153,7 @@ class NativeStreamPlaybackService : Service() {
                 musicQueue.clear()
                 musicTracks = emptyMap()
                 state.value = NativeStreamState(title = title, url = url, preparing = true,
-                    position = prefs.getInt(key(url), 0).coerceAtLeast(0))
+                    position = prefs.getInt(key(url), 0).coerceAtLeast(0), onlineMusic = intent.getBooleanExtra("onlineMusic", false))
                 showForeground()
                 prepare()
             }
@@ -487,7 +487,7 @@ class NativeStreamPlaybackService : Service() {
             Notification.Builder(this)
         }
         builder.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(s.title)
-            .setContentText(if (s.musicId.isNotBlank()) NativeMusicText.get(language, "title") else "TifloAcosta · Podcast").setOnlyAlertOnce(true).setOngoing(s.playing || s.preparing)
+            .setContentText(if (s.musicId.isNotBlank() || s.onlineMusic) NativeMusicText.get(language, "title") else "TifloAcosta · Podcast").setOnlyAlertOnce(true).setOngoing(s.playing || s.preparing)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setStyle(Notification.MediaStyle().setMediaSession(session?.sessionToken).setShowActionsInCompactView(0, 1))
             .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,

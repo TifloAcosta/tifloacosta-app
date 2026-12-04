@@ -196,6 +196,10 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                 modifier = Modifier.fillMaxWidth()) { Text(t("files")) } }
             item { Button(onClick = { folderPicker.launch(null) }, enabled = job == null,
                 modifier = Modifier.fillMaxWidth()) { Text(t("folder")) } }
+            item {
+                OutlinedButton(onClick = { filesPicker.launch(arrayOf("audio/*")) }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("cloudImport")) }
+                Text(t("cloudHelp"))
+            }
             if (status.isNotBlank()) item { Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             if (job != null) item { TextButton(onClick = { job?.cancel(); status = t("cancel") }) { Text(t("cancel")) } }
             item { OutlinedTextField(value = query, onValueChange = { query = it },

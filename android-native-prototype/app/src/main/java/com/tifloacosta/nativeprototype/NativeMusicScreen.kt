@@ -1,6 +1,8 @@
 package com.tifloacosta.nativeprototype
 
 import android.net.Uri
+import android.content.Intent
+import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -321,6 +323,20 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
                         selected = null
                         runWork { withContext(Dispatchers.IO) { NativeMusicStore(context).use { it.removeFromFolder(folderId, track.id) } } }
                     }) { Text(t("removeFolderTrack")) }
+                    TextButton(onClick = {
+                        selected = null
+                        try {
+                            val uri = Uri.parse(track.uri)
+                            require(uri.scheme == "content")
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = context.contentResolver.getType(uri)?.takeIf { it.startsWith("audio/") } ?: "audio/*"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                clipData = ClipData.newRawUri(track.fileName, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(intent, t("share")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        } catch (_: Exception) { status = t("error") }
+                    }) { Text(t("share")) }
                     TextButton(onClick = { selected = null; editing = track }) { Text(t("edit")) }
                     TextButton(onClick = {
                         selected = null

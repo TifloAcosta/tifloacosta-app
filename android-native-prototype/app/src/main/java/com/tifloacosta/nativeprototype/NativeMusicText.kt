@@ -74,6 +74,7 @@ internal object NativeMusicText {
         "addFolder" to listOf("Añadir a carpeta", "Add to folder", "Ajouter au dossier", "Zum Ordner hinzufügen", "Aggiungi alla cartella", "Adicionar à pasta"),
         "removeFolderTrack" to listOf("Quitar de la carpeta", "Remove from folder", "Retirer du dossier", "Aus Ordner entfernen", "Rimuovi dalla cartella", "Remover da pasta"),
         "share" to listOf("Compartir archivo", "Share file", "Partager le fichier", "Datei teilen", "Condividi file", "Partilhar ficheiro"),
+        "sharedDestination" to listOf("¿Dónde importar el audio?", "Where to import audio?", "Où importer l’audio ?", "Wohin soll das Audio importiert werden?", "Dove importare l’audio?", "Onde importar o áudio?"),
         "back" to listOf("Atrás", "Back", "Retour", "Zurück", "Indietro", "Voltar")
     )
     fun get(language: String, key: String): String = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]

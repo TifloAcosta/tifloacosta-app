@@ -29,6 +29,7 @@ internal fun NativeRadioScreen(language: String, onBack: () -> Unit) {
     var status by remember { mutableStateOf("") }
     var offset by remember { mutableIntStateOf(0) }
     var searched by remember { mutableStateOf(false) }
+    var canMore by remember { mutableStateOf(true) }
     var filters by remember { mutableStateOf(listOf("", "", "", "")) }
     var job by remember { mutableStateOf<Job?>(null) }
     var activeUrl by rememberSaveable { mutableStateOf(prefs.getString("activeUrl", "").orEmpty()) }
@@ -36,7 +37,7 @@ internal fun NativeRadioScreen(language: String, onBack: () -> Unit) {
     fun search(next: Boolean) {
         if (job != null) return
         if (!next) {
-            filters = listOf(name, country, lang, genre); offset = 0; stations = emptyList(); onlyFavorites = false
+            filters = listOf(name, country, lang, genre); offset = 0; stations = emptyList(); onlyFavorites = false; canMore = true; searched = false
             prefs.edit().putString("name", name).putString("country", country).putString("language", lang).putString("genre", genre).apply()
         }
         val requested = offset
@@ -44,7 +45,9 @@ internal fun NativeRadioScreen(language: String, onBack: () -> Unit) {
             status = t("loading")
             try {
                 val result = NativeRadioDirectory.search(filters[0], filters[1], filters[2], filters[3], requested)
+                val previousSize = stations.size
                 stations = (stations + result).distinctBy { it.id }
+                canMore = result.isNotEmpty() && stations.size > previousSize
                 offset = requested + 50
                 searched = true
                 status = t("radioResults") + ": " + stations.size
@@ -91,6 +94,6 @@ internal fun NativeRadioScreen(language: String, onBack: () -> Unit) {
             }, modifier = Modifier.semantics { contentDescription = t(if (saved) "removeFavorite" else "addFavorite") + ": " + station.name }) { Text(t(if (saved) "removeFavorite" else "addFavorite")) }
             }
         }
-        if (searched && !onlyFavorites) item { TextButton(onClick = { search(true) }, enabled = job == null) { Text(t("radioMore")) } }
+        if (searched && canMore && !onlyFavorites) item { TextButton(onClick = { search(true) }, enabled = job == null) { Text(t("radioMore")) } }
     }
 }

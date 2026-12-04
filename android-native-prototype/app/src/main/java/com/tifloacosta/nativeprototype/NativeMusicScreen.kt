@@ -358,7 +358,12 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                     TextButton(onClick = {
                         selected = null
                         try {
-                            val uri = Uri.parse(track.uri)
+                            val source = Uri.parse(track.uri)
+                            val uri = if (source.scheme == "file") {
+                                val file = java.io.File(requireNotNull(source.path)).canonicalFile
+                                require(file.toPath().startsWith(java.io.File(context.filesDir, "music-imports").canonicalFile.toPath()))
+                                androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".readerprovider", file)
+                            } else source
                             require(uri.scheme == "content")
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = context.contentResolver.getType(uri)?.takeIf { it.startsWith("audio/") } ?: "audio/*"

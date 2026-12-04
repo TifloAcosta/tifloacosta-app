@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
 @Composable
-internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
+internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris: List<Uri> = emptyList(), sharedSerial: Int = 0, onSharedConsumed: () -> Unit = {}) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     fun t(key: String) = NativeMusicText.get(language, key)
@@ -88,6 +88,38 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
             }
             status = t("imported") + ": " + result.imported + ". " + t("existing") + ": " +
                 result.existing + ". " + t("failed") + ": " + result.failed
+        }
+    }
+    LaunchedEffect(sharedSerial) {
+        if (sharedUris.isNotEmpty()) {
+            val incoming = sharedUris.toList()
+            onSharedConsumed()
+            runWork {
+                var imported = 0
+                var existing = 0
+                var failed = 0
+                for ((index, uri) in incoming.withIndex()) {
+                    status = t("loading") + ": " + (index + 1) + " / " + incoming.size
+                    try {
+                        val inserted = withContext(Dispatchers.IO) {
+                            val track = NativeMusicImporter(context).importShared(uri)
+                            val file = java.io.File(requireNotNull(Uri.parse(track.uri).path))
+                            var saved = false
+                            try {
+                                NativeMusicStore(context).use { store ->
+                                    if (NativeMusicLibrary.duplicates(track, store.tracks()).isEmpty()) saved = store.insert(track)
+                                }
+                                saved
+                            } finally {
+                                if (!saved) { file.delete(); file.parentFile?.delete() }
+                            }
+                        }
+                        if (inserted) imported++ else existing++
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { failed++ }
+                }
+                status = t("imported") + ": " + imported + ". " + t("existing") + ": " + existing + ". " + t("failed") + ": " + failed
+            }
         }
     }
     val filesPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {

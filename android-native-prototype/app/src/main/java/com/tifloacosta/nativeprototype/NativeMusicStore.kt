@@ -128,8 +128,8 @@ internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
         val db = writableDatabase
         db.beginTransaction()
         try {
-            db.execSQL("INSERT OR IGNORE INTO history(track_id, played_at, play_count) VALUES (?, ?, 0)", arrayOf(id, playedAt))
-            db.execSQL("UPDATE history SET played_at = ?, play_count = play_count + 1 WHERE track_id = ?", arrayOf(playedAt, id))
+            db.execSQL("INSERT OR IGNORE INTO history(track_id, played_at, play_count) VALUES (?, ?, 0)", arrayOf<Any>(id, playedAt))
+            db.execSQL("UPDATE history SET played_at = ?, play_count = play_count + 1 WHERE track_id = ?", arrayOf<Any>(playedAt, id))
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
     }

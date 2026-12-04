@@ -334,7 +334,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                     var applied = 0
                     var failed = 0
                     for (row in result.matches) {
-                        ensureActive()
+                        currentCoroutineContext().ensureActive()
                         if (!recognitionSettings.consent()) break
                         try {
                             withContext(Dispatchers.IO) {

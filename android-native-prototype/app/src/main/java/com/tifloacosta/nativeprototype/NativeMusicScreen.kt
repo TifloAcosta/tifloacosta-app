@@ -146,7 +146,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
                     OutlinedButton(onClick = { showSort = true }, modifier = Modifier.fillMaxWidth()) { Text(t("sort") + ": " + t(sort)) }
                     DropdownMenu(expanded = showSort, onDismissRequest = { showSort = false }) {
                         listOf("song", "artist", "album", "duration", "fileName").forEach { key ->
-                            DropdownMenuItem(text = { Text(t(key)) }, onClick = { sort = key; showSort = false }, modifier = Modifier.semantics { selected = sort == key })
+                            DropdownMenuItem(text = { Text(t(key)) }, onClick = { sort = key; showSort = false }, modifier = Modifier.semantics { this.selected = sort == key })
                         }
                     }
                 }

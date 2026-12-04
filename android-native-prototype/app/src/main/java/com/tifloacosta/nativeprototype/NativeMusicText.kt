@@ -3,6 +3,14 @@ package com.tifloacosta.nativeprototype
 internal object NativeMusicText {
     private val languages = listOf("es", "en", "fr", "de", "it", "pt")
     private val rows = mapOf(
+        "radio" to listOf("Emisoras de radio", "Radio stations", "Stations de radio", "Radiosender", "Stazioni radio", "Estações de rádio"),
+        "radioName" to listOf("Nombre de la emisora", "Station name", "Nom de la station", "Sendername", "Nome della stazione", "Nome da estação"),
+        "radioCountry" to listOf("País", "Country", "Pays", "Land", "Paese", "País"),
+        "radioLanguage" to listOf("Idioma", "Language", "Langue", "Sprache", "Lingua", "Idioma"),
+        "radioGenre" to listOf("Género", "Genre", "Genre", "Genre", "Genere", "Género"),
+        "radioSearch" to listOf("Buscar emisoras", "Search stations", "Rechercher des stations", "Sender suchen", "Cerca stazioni", "Pesquisar estações"),
+        "radioResults" to listOf("Emisoras encontradas", "Stations found", "Stations trouvées", "Gefundene Sender", "Stazioni trovate", "Estações encontradas"),
+        "radioMore" to listOf("Más resultados", "More results", "Plus de résultats", "Weitere Ergebnisse", "Altri risultati", "Mais resultados"),
         "title" to listOf("Mi música", "My music", "Ma musique", "Meine Musik", "La mia musica", "A minha música"),
         "files" to listOf("Importar canciones", "Import songs", "Importer des titres", "Titel importieren", "Importa brani", "Importar músicas"),
         "folder" to listOf("Importar carpeta", "Import folder", "Importer un dossier", "Ordner importieren", "Importa cartella", "Importar pasta"),

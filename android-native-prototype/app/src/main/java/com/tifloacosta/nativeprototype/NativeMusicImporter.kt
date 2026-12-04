@@ -16,7 +16,7 @@ internal class NativeMusicImporter(context: Context) {
     private val resolver = app.contentResolver
 
     /** For SAF documents selected with ACTION_OPEN_DOCUMENT. No write permission is requested. */
-    suspend fun inspect(uri: Uri): NativeMusicTrack = withContext(Dispatchers.IO) {
+    suspend fun inspect(uri: Uri, tree: Uri? = null): NativeMusicTrack = withContext(Dispatchers.IO) {
         require(uri.scheme == "content") { "Expected a content document" }
         val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
@@ -54,7 +54,8 @@ internal class NativeMusicImporter(context: Context) {
         }
         ensureActive()
         // Fail rather than save an entry that will become inaccessible after process death.
-        resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (tree == null) resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        else require(resolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission }) { "Missing folder permission" }
         track
     }
 }

@@ -30,6 +30,14 @@ internal object NativeMusicText {
         "remove" to listOf("Quitar de la biblioteca", "Remove from library", "Retirer de la bibliothèque", "Aus Bibliothek entfernen", "Rimuovi dalla libreria", "Remover da biblioteca"),
         "confirm" to listOf("El archivo original se conservará.", "The original file will be kept.", "Le fichier original sera conservé.", "Die Originaldatei bleibt erhalten.", "Il file originale sarà conservato.", "O ficheiro original será mantido."),
         "duplicates" to listOf("Posibles duplicados", "Possible duplicates", "Doublons possibles", "Mögliche Duplikate", "Possibili duplicati", "Possíveis duplicados"),
+        "lists" to listOf("Listas de reproducción", "Playlists", "Listes de lecture", "Wiedergabelisten", "Playlist", "Listas de reprodução"),
+        "newList" to listOf("Crear lista", "Create playlist", "Créer une liste", "Liste erstellen", "Crea playlist", "Criar lista"),
+        "listName" to listOf("Nombre de la lista", "Playlist name", "Nom de la liste", "Listenname", "Nome playlist", "Nome da lista"),
+        "addList" to listOf("Añadir a lista", "Add to playlist", "Ajouter à une liste", "Zur Liste hinzufügen", "Aggiungi alla playlist", "Adicionar à lista"),
+        "removeList" to listOf("Eliminar lista", "Delete playlist", "Supprimer la liste", "Liste löschen", "Elimina playlist", "Eliminar lista"),
+        "removeFromList" to listOf("Quitar de la lista", "Remove from playlist", "Retirer de la liste", "Aus Liste entfernen", "Rimuovi dalla playlist", "Remover da lista"),
+        "up" to listOf("Subir posición", "Move up", "Déplacer vers le haut", "Nach oben", "Sposta su", "Mover para cima"),
+        "down" to listOf("Bajar posición", "Move down", "Déplacer vers le bas", "Nach unten", "Sposta giù", "Mover para baixo"),
         "back" to listOf("Atrás", "Back", "Retour", "Zurück", "Indietro", "Voltar")
     )
     fun get(language: String, key: String): String = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]

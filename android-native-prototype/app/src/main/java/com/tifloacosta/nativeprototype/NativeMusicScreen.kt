@@ -47,6 +47,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     var job by remember { mutableStateOf<Job?>(null) }
     var selected by remember { mutableStateOf<NativeMusicTrack?>(null) }
     var editing by remember { mutableStateOf<NativeMusicTrack?>(null) }
+    var renamingFile by remember { mutableStateOf<NativeMusicTrack?>(null) }
     var removing by remember { mutableStateOf<NativeMusicTrack?>(null) }
 
     suspend fun reload() {
@@ -374,6 +375,10 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                             context.startActivity(Intent.createChooser(intent, t("share")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         } catch (_: Exception) { status = t("error") }
                     }) { Text(t("share")) }
+                    if (Uri.parse(track.uri).scheme == "file") TextButton(
+                        enabled = playback.musicId.isBlank(),
+                        onClick = { selected = null; renamingFile = track }
+                    ) { Text(t("renameFile")) }
                     TextButton(onClick = { selected = null; editing = track }) { Text(t("edit")) }
                     TextButton(onClick = {
                         selected = null
@@ -384,6 +389,21 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                     TextButton(onClick = { selected = null; removing = track }) { Text(t("remove")) }
                 }
             }, confirmButton = { TextButton(onClick = { selected = null }) { Text(t("back")) } })
+    }
+    renamingFile?.let { track ->
+        var name by remember(track.id) { mutableStateOf(track.fileName.substringBeforeLast('.', track.fileName)) }
+        AlertDialog(onDismissRequest = { renamingFile = null }, title = { Text(t("renameFile")) },
+            text = { Column {
+                Text(t("renamePrivate"))
+                OutlinedTextField(name, { name = it }, label = { Text(t("fileName")) }, singleLine = true)
+            } },
+            confirmButton = { TextButton(enabled = playback.musicId.isBlank() && NativeMusicOwnedFiles.validBaseName(name), onClick = {
+                renamingFile = null
+                runWork { withContext(Dispatchers.IO + NonCancellable) {
+                    NativeMusicOwnedFiles.rename(context, track, name)
+                } }
+            }) { Text(t("save")) } },
+            dismissButton = { TextButton(onClick = { renamingFile = null }) { Text(t("cancel")) } })
     }
     editing?.let { track ->
         var title by remember(track.id) { mutableStateOf(track.title) }

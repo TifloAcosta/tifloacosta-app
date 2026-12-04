@@ -71,7 +71,7 @@ class NativeStreamPlaybackService : Service() {
     private val ticker = object : Runnable {
         override fun run() {
             if (prepared) {
-                val position = runCatching { player?.currentPosition ?: 0 }.getOrDefault(state.value.position)
+                val position = if (state.value.duration > 0) runCatching { player?.currentPosition ?: state.value.position }.getOrDefault(state.value.position).coerceIn(0, state.value.duration) else 0
                 state.value = state.value.copy(position = position)
                 if (SystemClock.elapsedRealtime() - lastSave >= 5000) persist()
                 updateSession()
@@ -129,7 +129,7 @@ class NativeStreamPlaybackService : Service() {
 
     private fun persist() {
         val current = state.value
-        if (current.url.isNotBlank()) prefs.edit().putInt(key(current.url), current.position).apply()
+        if (current.url.isNotBlank() && current.duration > 0) prefs.edit().putInt(key(current.url), current.position).apply()
         lastSave = SystemClock.elapsedRealtime()
     }
 
@@ -181,7 +181,8 @@ class NativeStreamPlaybackService : Service() {
                 val duration = it.duration.coerceAtLeast(0)
                 val position = if (duration > 0) state.value.position.coerceIn(0, duration) else 0
                 state.value = state.value.copy(preparing = false, duration = duration, position = position, failed = false)
-                if (position > 0) it.seekTo(position)
+                if (duration == 0) prefs.edit().remove(key(url)).apply()
+                if (position > 0 && runCatching { it.seekTo(position) }.isFailure) { fail(); return@setOnPreparedListener }
                 if (pendingPlay && NativePlaybackOwner.arbiter.owns(lease)) play()
                 else updateNotification()
             }
@@ -189,8 +190,10 @@ class NativeStreamPlaybackService : Service() {
                 if (player === it) {
                     pendingPlay = false
                     state.value = state.value.copy(playing = false, position = 0)
-                    runCatching { it.seekTo(0) }
-                    persist()
+                    if (state.value.duration > 0) {
+                        runCatching { it.seekTo(0) }
+                        persist()
+                    } else releasePlayer()
                     NativePlaybackOwner.arbiter.release(lease)
                     abandonFocus()
                     handler.removeCallbacks(ticker)
@@ -249,10 +252,15 @@ class NativeStreamPlaybackService : Service() {
         handler.removeCallbacks(preparationTimeout)
         handler.removeCallbacks(bufferingTimeout)
         if (prepared) {
-            val position = runCatching { player?.currentPosition ?: state.value.position }.getOrDefault(state.value.position)
-            runCatching { player?.pause() }
-            state.value = state.value.copy(position = position, playing = false)
-            persist()
+            if (state.value.duration > 0) {
+                val position = runCatching { player?.currentPosition ?: state.value.position }.getOrDefault(state.value.position).coerceIn(0, state.value.duration)
+                runCatching { player?.pause() }
+                state.value = state.value.copy(position = position, playing = false)
+                persist()
+            } else {
+                releasePlayer()
+                state.value = state.value.copy(position = 0, playing = false)
+            }
         } else {
             if (player != null) releasePlayer()
             state.value = state.value.copy(playing = false, preparing = false)
@@ -264,7 +272,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun seek(position: Int) {
-        if (!prepared) return
+        if (!prepared || state.value.duration <= 0) return
         val target = position.coerceIn(0, state.value.duration)
         runCatching { player?.seekTo(target) }.onSuccess {
             state.value = state.value.copy(position = target)
@@ -313,7 +321,8 @@ class NativeStreamPlaybackService : Service() {
             .putLong(MediaMetadata.METADATA_KEY_DURATION, s.duration.toLong()).build())
         session?.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
-                PlaybackState.ACTION_STOP or PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND)
+                PlaybackState.ACTION_STOP or (if (s.duration > 0 && prepared) PlaybackState.ACTION_SEEK_TO or
+                    PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND else 0L))
             .setState(if (s.preparing) PlaybackState.STATE_BUFFERING else if (s.playing) PlaybackState.STATE_PLAYING
                 else if (s.failed) PlaybackState.STATE_ERROR else PlaybackState.STATE_PAUSED,
                 s.position.toLong(), if (s.playing) 1f else 0f).build())

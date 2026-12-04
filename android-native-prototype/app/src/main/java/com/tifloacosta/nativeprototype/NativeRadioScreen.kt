@@ -79,7 +79,7 @@ internal fun NativeRadioScreen(language: String, onBack: () -> Unit) {
             Column {
             OutlinedButton(onClick = {
                 try {
-                    NativeStreamPlaybackService.start(context, NativeEpisode(station.name, station.url))
+                    NativeStreamPlaybackService.start(context, NativeEpisode(station.name, station.url), onlineMusic = true)
                     activeUrl = station.url
                     prefs.edit().putString("activeUrl", activeUrl).apply()
                     scope.launch { try { NativeRadioDirectory.countClick(station.id) } catch (e: CancellationException) { throw e } catch (_: Exception) {} }

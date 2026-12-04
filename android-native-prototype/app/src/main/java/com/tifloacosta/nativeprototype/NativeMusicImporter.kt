@@ -30,13 +30,12 @@ internal class NativeMusicImporter(context: Context) {
             resolver.openInputStream(uri)?.use { input ->
                 target.outputStream().use { output ->
                     val buffer = ByteArray(65536)
-                    var total = 0L
                     while (true) {
                         ensureActive()
                         val n = input.read(buffer)
                         if (n < 0) break
-                        total += n
-                        require(total <= 2L * 1024 * 1024 * 1024) { "Audio file too large" }
+                        if (n == 0) continue
+                        check(target.parentFile!!.usableSpace >= n.toLong()) { "Insufficient storage for audio" }
                         output.write(buffer, 0, n)
                     }
                 }

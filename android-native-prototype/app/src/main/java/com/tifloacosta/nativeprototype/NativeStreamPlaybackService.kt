@@ -10,13 +10,15 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.security.MessageDigest
 import android.net.Uri
+import android.media.audiofx.Equalizer
 import kotlinx.coroutines.*
 
 internal data class NativeStreamState(
     val title: String = "", val url: String = "", val playing: Boolean = false,
     val preparing: Boolean = false, val position: Int = 0, val duration: Int = 0,
     val failed: Boolean = false, val musicId: String = "", val queueIndex: Int = 0,
-    val queueSize: Int = 0, val shuffle: Boolean = false, val repeat: NativeMusicRepeat = NativeMusicRepeat.OFF
+    val queueSize: Int = 0, val shuffle: Boolean = false, val repeat: NativeMusicRepeat = NativeMusicRepeat.OFF,
+    val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false
 )
 
 /** Stream playback lives outside Compose. Explicit play is required after process death. */
@@ -36,10 +38,12 @@ class NativeStreamPlaybackService : Service() {
         private const val PREVIOUS = "stream.PREVIOUS"
         private const val SHUFFLE = "stream.SHUFFLE"
         private const val REPEAT = "stream.REPEAT"
-        internal fun startMusic(context: Context, ids: List<String>, index: Int) {
+        private const val EQ = "stream.EQ"
+        internal fun refreshEqualizer(context: Context) = send(context, EQ)
+        internal fun startMusic(context: Context, ids: List<String>, index: Int, playlistId: String = "") {
             if (ids.isEmpty() || index !in ids.indices) return
             ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
-                .setAction(MUSIC).putStringArrayListExtra("ids", ArrayList(ids)).putExtra("position", index))
+                .setAction(MUSIC).putStringArrayListExtra("ids", ArrayList(ids.take(20000))).putExtra("position", index).putExtra("playlist", playlistId))
         }
         internal fun next(context: Context) = send(context, NEXT)
         internal fun previous(context: Context) = send(context, PREVIOUS)
@@ -67,6 +71,8 @@ class NativeStreamPlaybackService : Service() {
         .setContentType(if (state.value.musicId.isNotBlank()) AudioAttributes.CONTENT_TYPE_MUSIC else AudioAttributes.CONTENT_TYPE_SPEECH).build()
     private val musicQueue = NativeMusicQueue()
     private var musicTracks = emptyMap<String, NativeMusicTrack>()
+    private var playlistId = ""
+    private var equalizer: Equalizer? = null
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var musicLoad: Job? = null
     private var loadGeneration = 0
@@ -149,7 +155,10 @@ class NativeStreamPlaybackService : Service() {
                 cancelMusicLoad()
                 pause()
                 releasePlayer()
-                state.value = NativeStreamState(preparing = true, musicId = ids[index])
+                playlistId = intent.getStringExtra("playlist").orEmpty()
+                musicQueue.clear()
+                musicTracks = emptyMap()
+                state.value = NativeStreamState(preparing = true, musicId = ids[index], playlistId = playlistId)
                 showForeground()
                 pendingPlay = true
                 NativePlaybackOwner.arbiter.claim(lease)
@@ -169,6 +178,7 @@ class NativeStreamPlaybackService : Service() {
                     }
                 }
             }
+            EQ -> applyEqualizer()
             NEXT -> moveMusic(true)
             PREVIOUS -> moveMusic(false)
             SHUFFLE -> if (state.value.musicId.isNotBlank()) { musicQueue.setShuffle(!musicQueue.shuffle); syncMusicQueue() }
@@ -198,7 +208,8 @@ class NativeStreamPlaybackService : Service() {
         recorded = false
         state.value = NativeStreamState(title = track.title, url = track.uri, musicId = track.id,
             preparing = true, queueIndex = musicQueue.index, queueSize = musicQueue.size,
-            shuffle = musicQueue.shuffle, repeat = musicQueue.repeat)
+            shuffle = musicQueue.shuffle, repeat = musicQueue.repeat, playlistId = playlistId,
+            musicAlbum = track.album, musicArtist = track.artist)
         showForeground()
         prepare()
     }
@@ -271,7 +282,8 @@ class NativeStreamPlaybackService : Service() {
                 val duration = it.duration.coerceAtLeast(0)
                 val position = if (duration > 0) state.value.position.coerceIn(0, duration) else 0
                 state.value = state.value.copy(preparing = false, duration = duration, position = position, failed = false)
-                if (duration == 0) prefs.edit().remove(key(url)).apply()
+                if (state.value.musicId.isNotBlank()) applyEqualizer()
+                if (duration == 0 && state.value.musicId.isBlank()) prefs.edit().remove(key(url)).apply()
                 if (position > 0 && runCatching { it.seekTo(position) }.isFailure) { fail(); return@setOnPreparedListener }
                 if (pendingPlay && NativePlaybackOwner.arbiter.owns(lease)) play()
                 else updateNotification()
@@ -378,7 +390,21 @@ class NativeStreamPlaybackService : Service() {
         }
     }
 
+    private fun applyEqualizer() {
+        if (state.value.musicId.isBlank() || !prepared) return
+        val sessionId = player?.audioSessionId ?: return
+        if (sessionId <= 0) return
+        val success = runCatching {
+            val effect = equalizer ?: Equalizer(0, sessionId).also { equalizer = it }
+            NativeMusicEqualizer.apply(effect, NativeMusicEqualizer.resolve(this, musicTracks[state.value.musicId], playlistId))
+        }.isSuccess
+        if (!success) { runCatching { equalizer?.release() }; equalizer = null }
+        state.value = state.value.copy(eqAvailable = success)
+    }
+
     private fun releasePlayer() {
+        runCatching { equalizer?.release() }
+        equalizer = null
         val old = player
         player = null
         prepared = false
@@ -417,6 +443,7 @@ class NativeStreamPlaybackService : Service() {
     private fun updateSession() {
         val s = state.value
         session?.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, s.title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, s.musicArtist).putString(MediaMetadata.METADATA_KEY_ALBUM, s.musicAlbum)
             .putLong(MediaMetadata.METADATA_KEY_DURATION, s.duration.toLong()).build())
         session?.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or

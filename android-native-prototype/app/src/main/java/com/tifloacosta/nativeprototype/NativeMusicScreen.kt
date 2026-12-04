@@ -23,6 +23,11 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
     fun t(key: String) = NativeMusicText.get(language, key)
     var tracks by remember { mutableStateOf(emptyList<NativeMusicTrack>()) }
     var recent by remember { mutableStateOf(emptyList<String>()) }
+    var playlists by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
+    var membership by remember { mutableStateOf(emptyMap<String, List<String>>()) }
+    var creatingList by remember { mutableStateOf(false) }
+    var addingToList by remember { mutableStateOf<NativeMusicTrack?>(null) }
+    var deletingList by remember { mutableStateOf<Pair<String, String>?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf("all") }
     var group by rememberSaveable { mutableStateOf<String?>(null) }
@@ -34,10 +39,15 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
 
     suspend fun reload() {
         val data = withContext(Dispatchers.IO) {
-            NativeMusicStore(context).use { it.tracks() to it.recentTrackIds() }
+            NativeMusicStore(context).use { store ->
+                val lists = store.playlists()
+                Triple(store.tracks(), store.recentTrackIds(), lists.associateWith { store.playlistTrackIds(it.first) })
+            }
         }
         tracks = data.first
         recent = data.second
+        playlists = data.third.keys.toList()
+        membership = data.third.mapKeys { it.key.first }
     }
     fun runWork(work: suspend () -> Unit) {
         if (job != null) return
@@ -90,6 +100,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
         "favorites" -> filtered.filter { it.favorite }
         "recent" -> recent.mapNotNull { id -> filtered.find { it.id == id } }
         "albums", "artists" -> groups[group].orEmpty()
+        "lists" -> membership[group].orEmpty().mapNotNull { id -> filtered.find { it.id == id } }
         else -> filtered
     }
 
@@ -109,11 +120,43 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
             if (job != null) item { TextButton(onClick = { job?.cancel(); status = t("cancel") }) { Text(t("cancel")) } }
             item { OutlinedTextField(value = query, onValueChange = { query = it },
                 label = { Text(t("search")) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-            items(listOf("all", "favorites", "albums", "artists", "recent")) { key ->
+            items(listOf("all", "favorites", "albums", "artists", "recent", "lists")) { key ->
                 OutlinedButton(onClick = { mode = key; group = null },
                     modifier = Modifier.fillMaxWidth().semantics { this.selected = mode == key }) { Text(t(key)) }
             }
-            if (mode in listOf("albums", "artists") && group == null) {
+            if (mode == "lists" && group == null) {
+                item { Button(onClick = { creatingList = true }, enabled = job == null) { Text(t("newList")) } }
+                items(playlists, key = { it.first }) { entry ->
+                    TextButton(onClick = { group = entry.first }, modifier = Modifier.fillMaxWidth()) {
+                        Text(entry.second + " (" + membership[entry.first].orEmpty().size + ")")
+                    }
+                }
+            } else if (mode == "lists" && group != null) {
+                val listId = group.orEmpty()
+                val entry = playlists.find { it.first == listId }
+                item {
+                    Text(entry?.second.orEmpty(), Modifier.semantics { heading() })
+                    TextButton(onClick = { deletingList = entry }, enabled = job == null && entry != null) { Text(t("removeList")) }
+                }
+                val allIds = membership[listId].orEmpty()
+                items(allIds.size, key = { index -> "$listId:$index" }) { index ->
+                    val track = filtered.find { it.id == allIds[index] }
+                    if (track != null) Column {
+                        OutlinedButton(onClick = { selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {
+                            Text(listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" — "))
+                        }
+                        fun change(delta: Int?) {
+                            val updated = allIds.toMutableList()
+                            val id = updated.removeAt(index)
+                            if (delta != null) updated.add(index + delta, id)
+                            runWork { withContext(Dispatchers.IO) { NativeMusicStore(context).use { it.replacePlaylist(listId, updated) } } }
+                        }
+                        TextButton(onClick = { change(-1) }, enabled = job == null && index > 0) { Text(t("up")) }
+                        TextButton(onClick = { change(1) }, enabled = job == null && index < allIds.lastIndex) { Text(t("down")) }
+                        TextButton(onClick = { change(null) }, enabled = job == null) { Text(t("removeFromList")) }
+                    }
+                }
+            } else if (mode in listOf("albums", "artists") && group == null) {
                 items(groups.keys.sortedBy { it.lowercase() }) { name ->
                     TextButton(onClick = { group = name }, modifier = Modifier.fillMaxWidth()) {
                         Text(name.ifBlank { t("unknown") } + " (" + groups.getValue(name).size + ")")
@@ -131,12 +174,48 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
         }
     }
 
+    if (creatingList) {
+        var name by remember { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { creatingList = false }, title = { Text(t("newList")) },
+            text = { OutlinedTextField(name, { name = it }, label = { Text(t("listName")) }) },
+            confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = {
+                creatingList = false
+                val value = name
+                runWork { withContext(Dispatchers.IO) { NativeMusicStore(context).use { it.createPlaylist(value) } } }
+            }) { Text(t("save")) } },
+            dismissButton = { TextButton(onClick = { creatingList = false }) { Text(t("cancel")) } })
+    }
+    addingToList?.let { track ->
+        AlertDialog(onDismissRequest = { addingToList = null }, title = { Text(t("addList") + ": " + track.title) },
+            text = { LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                items(playlists, key = { it.first }) { entry ->
+                    TextButton(onClick = {
+                        addingToList = null
+                        runWork { withContext(Dispatchers.IO) { NativeMusicStore(context).use { store ->
+                            store.replacePlaylist(entry.first, store.playlistTrackIds(entry.first) + track.id)
+                        } } }
+                    }) { Text(entry.second) }
+                }
+                if (playlists.isEmpty()) item {
+                    TextButton(onClick = { addingToList = null; mode = "lists"; group = null; creatingList = true }) { Text(t("newList")) }
+                }
+            } }, confirmButton = { TextButton(onClick = { addingToList = null }) { Text(t("cancel")) } })
+    }
+    deletingList?.let { entry ->
+        AlertDialog(onDismissRequest = { deletingList = null }, title = { Text(t("removeList") + ": " + entry.second) },
+            text = { Text(t("confirm")) }, confirmButton = { TextButton(onClick = {
+                deletingList = null; group = null
+                runWork { withContext(Dispatchers.IO) { NativeMusicStore(context).use { it.removePlaylist(entry.first) } } }
+            }) { Text(t("removeList")) } },
+            dismissButton = { TextButton(onClick = { deletingList = null }) { Text(t("cancel")) } })
+    }
     selected?.let { track ->
         AlertDialog(onDismissRequest = { selected = null }, title = { Text(track.title) },
             text = {
                 Column {
                     val count = NativeMusicLibrary.duplicates(track, tracks).size
                     if (count > 0) Text(t("duplicates") + ": " + count)
+                    TextButton(onClick = { selected = null; addingToList = track }) { Text(t("addList")) }
                     TextButton(onClick = { selected = null; editing = track }) { Text(t("edit")) }
                     TextButton(onClick = {
                         selected = null

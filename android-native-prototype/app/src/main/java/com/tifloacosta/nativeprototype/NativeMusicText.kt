@@ -38,6 +38,17 @@ internal object NativeMusicText {
         "removeFromList" to listOf("Quitar de la lista", "Remove from playlist", "Retirer de la liste", "Aus Liste entfernen", "Rimuovi dalla playlist", "Remover da lista"),
         "up" to listOf("Subir posición", "Move up", "Déplacer vers le haut", "Nach oben", "Sposta su", "Mover para cima"),
         "down" to listOf("Bajar posición", "Move down", "Déplacer vers le bas", "Nach unten", "Sposta giù", "Mover para baixo"),
+        "play" to listOf("Reproducir", "Play", "Lire", "Wiedergabe", "Riproduci", "Reproduzir"),
+        "playAll" to listOf("Reproducir selección", "Play selection", "Lire la sélection", "Auswahl abspielen", "Riproduci selezione", "Reproduzir seleção"),
+        "pause" to listOf("Pausar", "Pause", "Pause", "Pause", "Pausa", "Pausar"),
+        "next" to listOf("Siguiente canción", "Next track", "Titre suivant", "Nächster Titel", "Brano successivo", "Faixa seguinte"),
+        "previous" to listOf("Canción anterior", "Previous track", "Titre précédent", "Vorheriger Titel", "Brano precedente", "Faixa anterior"),
+        "shuffle" to listOf("Aleatorio", "Shuffle", "Aléatoire", "Zufallswiedergabe", "Casuale", "Aleatório"),
+        "repeatOff" to listOf("Sin repetición", "Repeat off", "Sans répétition", "Keine Wiederholung", "Nessuna ripetizione", "Sem repetição"),
+        "repeatOne" to listOf("Repetir canción", "Repeat track", "Répéter le titre", "Titel wiederholen", "Ripeti brano", "Repetir faixa"),
+        "repeatAll" to listOf("Repetir lista", "Repeat queue", "Répéter la liste", "Liste wiederholen", "Ripeti lista", "Repetir lista"),
+        "position" to listOf("Posición de reproducción", "Playback position", "Position de lecture", "Wiedergabeposition", "Posizione di riproduzione", "Posição de reprodução"),
+        "stop" to listOf("Detener", "Stop", "Arrêter", "Stoppen", "Interrompi", "Parar"),
         "back" to listOf("Atrás", "Back", "Retour", "Zurück", "Indietro", "Voltar")
     )
     fun get(language: String, key: String): String = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]

@@ -32,6 +32,8 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
     var deletingList by remember { mutableStateOf<Pair<String, String>?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf("all") }
+    var sort by rememberSaveable { mutableStateOf("song") }
+    var showSort by remember { mutableStateOf(false) }
     var group by rememberSaveable { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf("") }
     var job by remember { mutableStateOf<Job?>(null) }
@@ -92,7 +94,8 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
     }
     BackHandler { back() }
 
-    val filtered = NativeMusicLibrary.search(tracks, query)
+    val filtered = NativeMusicLibrary.sorted(NativeMusicLibrary.search(tracks, query), sort)
+    val smart = remember(tracks, recent, filtered) { NativeMusicLibrary.smartFolders(tracks, filtered, recent.toSet()) }
     val groups = when (mode) {
         "albums" -> NativeMusicLibrary.albums(filtered)
         "artists" -> NativeMusicLibrary.artists(filtered)
@@ -103,11 +106,12 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
         "recent" -> recent.mapNotNull { id -> filtered.find { it.id == id } }
         "albums", "artists" -> groups[group].orEmpty()
         "lists" -> membership[group].orEmpty().mapNotNull { id -> filtered.find { it.id == id } }
+        "smart" -> smart[group].orEmpty()
         else -> filtered
     }
 
     fun startSelection(index: Int) {
-        if (index in visible.indices) NativeStreamPlaybackService.startMusic(context, visible.map { it.id }, index)
+        if (index in visible.indices) NativeStreamPlaybackService.startMusic(context, visible.map { it.id }, index, if (mode == "lists") group.orEmpty() else "")
     }
     LaunchedEffect(playback.musicId, playback.playing) {
         if (playback.musicId.isNotBlank() && playback.playing) {
@@ -126,7 +130,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
             if (playback.musicId.isNotBlank()) item {
                 NativeMusicTransport(language)
             }
-            if (visible.isNotEmpty()) item {
+            if (visible.isNotEmpty() && !(mode in listOf("smart", "lists", "albums", "artists") && group == null)) item {
                 Button(onClick = { startSelection(0) }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("playAll")) }
             }
             item { Button(onClick = { filesPicker.launch(arrayOf("audio/*")) }, enabled = job == null,
@@ -137,11 +141,25 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
             if (job != null) item { TextButton(onClick = { job?.cancel(); status = t("cancel") }) { Text(t("cancel")) } }
             item { OutlinedTextField(value = query, onValueChange = { query = it },
                 label = { Text(t("search")) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-            items(listOf("all", "favorites", "albums", "artists", "recent", "lists")) { key ->
+            item {
+                Box {
+                    OutlinedButton(onClick = { showSort = true }, modifier = Modifier.fillMaxWidth()) { Text(t("sort") + ": " + t(sort)) }
+                    DropdownMenu(expanded = showSort, onDismissRequest = { showSort = false }) {
+                        listOf("song", "artist", "album", "duration", "fileName").forEach { key ->
+                            DropdownMenuItem(text = { Text(t(key)) }, onClick = { sort = key; showSort = false }, modifier = Modifier.semantics { selected = sort == key })
+                        }
+                    }
+                }
+            }
+            items(listOf("all", "favorites", "albums", "artists", "recent", "lists", "smart")) { key ->
                 OutlinedButton(onClick = { mode = key; group = null },
                     modifier = Modifier.fillMaxWidth().semantics { this.selected = mode == key }) { Text(t(key)) }
             }
-            if (mode == "lists" && group == null) {
+            if (mode == "smart" && group == null) {
+                items(smart.keys.toList()) { key ->
+                    TextButton(onClick = { group = key }, modifier = Modifier.fillMaxWidth()) { Text(t(key) + " (" + smart.getValue(key).size + ")") }
+                }
+            } else if (mode == "lists" && group == null) {
                 item { Button(onClick = { creatingList = true }, enabled = job == null) { Text(t("newList")) } }
                 items(playlists, key = { it.first }) { entry ->
                     TextButton(onClick = { group = entry.first }, modifier = Modifier.fillMaxWidth()) {
@@ -180,7 +198,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
                     }
                 }
             } else {
-                if (group != null) item { Text(group.orEmpty().ifBlank { t("unknown") }, Modifier.semantics { heading() }) }
+                if (group != null) item { Text(if (mode == "smart") t(group.orEmpty()) else group.orEmpty().ifBlank { t("unknown") }, Modifier.semantics { heading() }) }
                 if (visible.isEmpty()) item { Text(t("empty")) }
                 items(visible, key = { it.id }) { track ->
                     OutlinedButton(onClick = { selectedOccurrence = visible.indexOfFirst { it.id == track.id }; selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {

@@ -27,6 +27,12 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
     var recent by remember { mutableStateOf(emptyList<String>()) }
     var playlists by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
     var membership by remember { mutableStateOf(emptyMap<String, List<String>>()) }
+    var folders by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
+    var folderMembership by remember { mutableStateOf(emptyMap<String, List<String>>()) }
+    var creatingFolder by remember { mutableStateOf(false) }
+    var renamingFolder by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var deletingFolder by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var addingToFolder by remember { mutableStateOf<NativeMusicTrack?>(null) }
     var creatingList by remember { mutableStateOf(false) }
     var addingToList by remember { mutableStateOf<NativeMusicTrack?>(null) }
     var deletingList by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -45,13 +51,16 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
         val data = withContext(Dispatchers.IO) {
             NativeMusicStore(context).use { store ->
                 val lists = store.playlists()
-                Triple(store.tracks(), store.recentTrackIds(), lists.associateWith { store.playlistTrackIds(it.first) })
+                val virtualFolders = store.folders()
+                Pair(Triple(store.tracks(), store.recentTrackIds(), lists.associateWith { store.playlistTrackIds(it.first) }), virtualFolders.associateWith { store.folderTrackIds(it.first) })
             }
         }
-        tracks = data.first
-        recent = data.second
-        playlists = data.third.keys.toList()
-        membership = data.third.mapKeys { it.key.first }
+        tracks = data.first.first
+        recent = data.first.second
+        playlists = data.first.third.keys.toList()
+        membership = data.first.third.mapKeys { it.key.first }
+        folders = data.second.keys.toList()
+        folderMembership = data.second.mapKeys { it.key.first }
     }
     fun runWork(work: suspend () -> Unit) {
         if (job != null) return
@@ -107,6 +116,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
         "albums", "artists" -> groups[group].orEmpty()
         "lists" -> membership[group].orEmpty().mapNotNull { id -> filtered.find { it.id == id } }
         "smart" -> smart[group].orEmpty()
+        "folders" -> filtered.filter { it.id in folderMembership[group].orEmpty() }
         else -> filtered
     }
 
@@ -151,11 +161,18 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
                     }
                 }
             }
-            items(listOf("all", "favorites", "albums", "artists", "recent", "lists", "smart")) { key ->
+            items(listOf("all", "favorites", "albums", "artists", "recent", "lists", "smart", "folders")) { key ->
                 OutlinedButton(onClick = { mode = key; group = null },
                     modifier = Modifier.fillMaxWidth().semantics { this.selected = mode == key }) { Text(t(key)) }
             }
-            if (mode == "smart" && group == null) {
+            if (mode == "folders" && group == null) {
+                item { Button(onClick = { creatingFolder = true }, enabled = job == null) { Text(t("newFolder")) } }
+                items(folders, key = { it.first }) { entry ->
+                    TextButton(onClick = { group = entry.first }, modifier = Modifier.fillMaxWidth()) {
+                        Text(entry.second + " (" + folderMembership[entry.first].orEmpty().size + ")")
+                    }
+                }
+            } else if (mode == "smart" && group == null) {
                 items(smart.keys.toList()) { key ->
                     TextButton(onClick = { group = key }, modifier = Modifier.fillMaxWidth()) { Text(t(key) + " (" + smart.getValue(key).size + ")") }
                 }
@@ -198,7 +215,12 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
                     }
                 }
             } else {
-                if (group != null) item { Text(if (mode == "smart") t(group.orEmpty()) else group.orEmpty().ifBlank { t("unknown") }, Modifier.semantics { heading() }) }
+                if (mode == "folders" && group != null) item {
+                    val entry = folders.find { it.first == group }
+                    Text(entry?.second.orEmpty(), Modifier.semantics { heading() })
+                    TextButton(onClick = { renamingFolder = entry }, enabled = job == null && entry != null) { Text(t("renameFolder")) }
+                    TextButton(onClick = { deletingFolder = entry }, enabled = job == null && entry != null) { Text(t("deleteFolder")) }
+                } else if (group != null) item { Text(if (mode == "smart") t(group.orEmpty()) else group.orEmpty().ifBlank { t("unknown") }, Modifier.semantics { heading() }) }
                 if (visible.isEmpty()) item { Text(t("empty")) }
                 items(visible, key = { it.id }) { track ->
                     OutlinedButton(onClick = { selectedOccurrence = visible.indexOfFirst { it.id == track.id }; selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {
@@ -209,6 +231,43 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
         }
     }
 
+    if (creatingFolder || renamingFolder != null) {
+        val entry = renamingFolder
+        var name by remember(entry?.first) { mutableStateOf(entry?.second.orEmpty()) }
+        fun dismiss() { creatingFolder = false; renamingFolder = null }
+        AlertDialog(onDismissRequest = { dismiss() }, title = { Text(t(if (entry == null) "newFolder" else "renameFolder")) },
+            text = { OutlinedTextField(name, { name = it }, label = { Text(t("folderName")) }, singleLine = true) },
+            confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = {
+                val value = name.trim()
+                dismiss()
+                runWork { withContext(Dispatchers.IO) { NativeMusicStore(context).use { store ->
+                    if (entry == null) store.createFolder(value) else store.renameFolder(entry.first, value)
+                } } }
+            }) { Text(t("save")) } },
+            dismissButton = { TextButton(onClick = { dismiss() }) { Text(t("cancel")) } })
+    }
+    deletingFolder?.let { entry ->
+        AlertDialog(onDismissRequest = { deletingFolder = null }, title = { Text(t("deleteFolder") + ": " + entry.second) },
+            text = { Text(t("confirm")) }, confirmButton = { TextButton(onClick = {
+                deletingFolder = null; group = null
+                runWork { withContext(Dispatchers.IO) { NativeMusicStore(context).use { it.removeFolder(entry.first) } } }
+            }) { Text(t("deleteFolder")) } },
+            dismissButton = { TextButton(onClick = { deletingFolder = null }) { Text(t("cancel")) } })
+    }
+    addingToFolder?.let { track ->
+        AlertDialog(onDismissRequest = { addingToFolder = null }, title = { Text(t("addFolder") + ": " + track.title) },
+            text = { LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                items(folders, key = { it.first }) { entry ->
+                    TextButton(enabled = track.id !in folderMembership[entry.first].orEmpty(), onClick = {
+                        addingToFolder = null
+                        runWork { withContext(Dispatchers.IO) { NativeMusicStore(context).use { it.addToFolder(entry.first, track.id) } } }
+                    }) { Text(entry.second) }
+                }
+                if (folders.isEmpty()) item {
+                    TextButton(onClick = { addingToFolder = null; mode = "folders"; group = null; creatingFolder = true }) { Text(t("newFolder")) }
+                }
+            } }, confirmButton = { TextButton(onClick = { addingToFolder = null }) { Text(t("cancel")) } })
+    }
     if (creatingList) {
         var name by remember { mutableStateOf("") }
         AlertDialog(onDismissRequest = { creatingList = false }, title = { Text(t("newList")) },
@@ -256,6 +315,12 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
                         else NativeStreamPlaybackService.startMusic(context, listOf(track.id), 0)
                     }) { Text(t("play")) }
                     TextButton(onClick = { selected = null; addingToList = track }) { Text(t("addList")) }
+                    TextButton(onClick = { selected = null; addingToFolder = track }) { Text(t("addFolder")) }
+                    if (mode == "folders" && group != null) TextButton(onClick = {
+                        val folderId = group.orEmpty()
+                        selected = null
+                        runWork { withContext(Dispatchers.IO) { NativeMusicStore(context).use { it.removeFromFolder(folderId, track.id) } } }
+                    }) { Text(t("removeFolderTrack")) }
                     TextButton(onClick = { selected = null; editing = track }) { Text(t("edit")) }
                     TextButton(onClick = {
                         selected = null

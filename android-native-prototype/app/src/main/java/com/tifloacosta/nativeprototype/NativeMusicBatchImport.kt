@@ -29,7 +29,6 @@ internal class NativeMusicBatchImport(context: Context) {
             ensureActive()
             val parent = pending.removeFirst()
             if (!visited.add(parent)) continue
-            check(visited.size <= 10000) { "Folder limit exceeded" }
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
             val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                 DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_DISPLAY_NAME)
@@ -43,7 +42,6 @@ internal class NativeMusicBatchImport(context: Context) {
                     else if (mime.startsWith("audio/") || name.substringAfterLast('.', "").lowercase() in
                         setOf("mp3","m4a","aac","wav","flac","ogg","opus","aiff","wma","amr","mka")) {
                         files.add(DocumentsContract.buildDocumentUriUsingTree(tree, id))
-                        check(files.size <= 20000) { "Music file limit exceeded" }
                     }
                 }
             } ?: error("Unable to read folder")

@@ -40,10 +40,19 @@ class NativeStreamPlaybackService : Service() {
         private const val REPEAT = "stream.REPEAT"
         private const val EQ = "stream.EQ"
         internal fun refreshEqualizer(context: Context) = send(context, EQ)
+        private data class MusicRequest(val token: String, val ids: List<String>, val index: Int, val playlist: String)
+        private val request = java.util.concurrent.atomic.AtomicReference<MusicRequest?>(null)
         internal fun startMusic(context: Context, ids: List<String>, index: Int, playlistId: String = "") {
             if (ids.isEmpty() || index !in ids.indices) return
-            ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
-                .setAction(MUSIC).putStringArrayListExtra("ids", ArrayList(ids.take(20000))).putExtra("position", index).putExtra("playlist", playlistId))
+            val pending = MusicRequest(java.util.UUID.randomUUID().toString(), ids.toList(), index, playlistId)
+            request.set(pending)
+            try {
+                ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
+                    .setAction(MUSIC).putExtra("request", pending.token))
+            } catch (e: Exception) {
+                request.compareAndSet(pending, null)
+                throw e
+            }
         }
         internal fun next(context: Context) = send(context, NEXT)
         internal fun previous(context: Context) = send(context, PREVIOUS)
@@ -149,13 +158,21 @@ class NativeStreamPlaybackService : Service() {
                 prepare()
             }
             MUSIC -> {
-                val ids = intent.getStringArrayListExtra("ids").orEmpty().take(20000)
-                val index = intent.getIntExtra("position", 0)
-                if (ids.isEmpty() || index !in ids.indices) { stop(); return START_NOT_STICKY }
+                val pending = request.get()
+                if (pending == null || pending.token != intent.getStringExtra("request") || !request.compareAndSet(pending, null)) {
+                    // A newer selection may already be queued; never stop it for a stale command.
+                    if (state.value.url.isBlank() && state.value.musicId.isBlank() && request.get() == null) {
+                        showForeground()
+                        stop()
+                    }
+                    return START_NOT_STICKY
+                }
+                val ids = pending.ids
+                val index = pending.index
                 cancelMusicLoad()
                 pause()
                 releasePlayer()
-                playlistId = intent.getStringExtra("playlist").orEmpty()
+                playlistId = pending.playlist
                 musicQueue.clear()
                 musicTracks = emptyMap()
                 state.value = NativeStreamState(preparing = true, musicId = ids[index], playlistId = playlistId)
@@ -169,7 +186,10 @@ class NativeStreamPlaybackService : Service() {
                         if (generation != loadGeneration) return@withContext
                         musicLoad = null
                         val map = result.getOrNull()
-                        if (map == null || ids[index] !in map) { fail(); return@withContext }
+                        if (map == null || ids[index] !in map) {
+                            state.value = state.value.copy(title = NativeMusicText.get(language, "error"))
+                            fail(); return@withContext
+                        }
                         musicTracks = map
                         val valid = ids.filter { it in map }
                         val start = ids.take(index).count { it in map }
@@ -356,6 +376,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun pause() {
+        val cancelledInitialLoad = musicLoad != null && state.value.url.isBlank()
         cancelMusicLoad()
         pendingPlay = false
         handler.removeCallbacks(preparationTimeout)
@@ -377,7 +398,11 @@ class NativeStreamPlaybackService : Service() {
         handler.removeCallbacks(ticker)
         NativePlaybackOwner.arbiter.release(lease)
         abandonFocus()
-        updateNotification()
+        if (cancelledInitialLoad) {
+            state.value = NativeStreamState()
+            stopForeground(true)
+            foreground = false
+        } else updateNotification()
     }
 
     private fun seek(position: Int) {

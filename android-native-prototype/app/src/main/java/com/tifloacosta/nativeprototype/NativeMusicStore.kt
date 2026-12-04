@@ -114,6 +114,13 @@ internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
         return writableDatabase.insertWithOnConflict("tracks", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1L
     }
 
+    /** Preserve identity and all collection memberships when an owned file moves. */
+    fun relocate(id: String, previousUri: String, newUri: String, newName: String): Boolean =
+        writableDatabase.update("tracks", ContentValues().apply {
+            put("uri", newUri)
+            put("file_name", newName)
+        }, "id = ? AND uri = ?", arrayOf(id, previousUri)) == 1
+
     fun editMetadata(id: String, title: String, artist: String, album: String): Boolean {
         val values = ContentValues().apply {
             put("title", title)

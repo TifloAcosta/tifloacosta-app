@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** Separate from reader data. All operations run on a background dispatcher. */
 internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
-    context.applicationContext, "native-music-v1.db", null, 2
+    context.applicationContext, "native-music-v1.db", null, 3
 ) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""CREATE TABLE tracks (
@@ -17,11 +17,13 @@ internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
             sha256 TEXT NOT NULL, favorite INTEGER NOT NULL
         )""")
         createCollections(db)
+        createFolders(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion == 1 && newVersion == 2) createCollections(db)
-        else error("Unsupported music database migration: $oldVersion to $newVersion")
+        require(oldVersion in 1..2 && newVersion == 3)
+        if (oldVersion == 1) createCollections(db)
+        createFolders(db)
     }
 
     override fun onConfigure(db: SQLiteDatabase) {
@@ -33,6 +35,49 @@ internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
         db.execSQL("CREATE TABLE playlists (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL)")
         db.execSQL("CREATE TABLE playlist_tracks (playlist_id TEXT NOT NULL REFERENCES playlists(id) ON DELETE CASCADE, track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, position INTEGER NOT NULL, PRIMARY KEY (playlist_id, position))")
         db.execSQL("CREATE TABLE history (track_id TEXT PRIMARY KEY NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, played_at INTEGER NOT NULL, play_count INTEGER NOT NULL)")
+    }
+
+    private fun createFolders(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE folders (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE folder_tracks (folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE, track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, PRIMARY KEY(folder_id, track_id))")
+    }
+
+    fun createFolder(name: String): String {
+        require(name.isNotBlank())
+        val id = java.util.UUID.randomUUID().toString()
+        writableDatabase.insertOrThrow("folders", null, ContentValues().apply {
+            put("id", id)
+            put("name", name.trim())
+        })
+        return id
+    }
+
+    fun folders(): List<Pair<String, String>> =
+        readableDatabase.query("folders", arrayOf("id", "name"), null, null, null, null, "name COLLATE NOCASE, id").use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getString(1)) }
+        }
+
+    fun folderTrackIds(id: String): List<String> =
+        readableDatabase.query("folder_tracks", arrayOf("track_id"), "folder_id = ?", arrayOf(id), null, null, "track_id").use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+        }
+
+    fun addToFolder(folderId: String, trackId: String) {
+        writableDatabase.insertWithOnConflict("folder_tracks", null, ContentValues().apply {
+            put("folder_id", folderId)
+            put("track_id", trackId)
+        }, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
+    fun removeFromFolder(folderId: String, trackId: String): Boolean =
+        writableDatabase.delete("folder_tracks", "folder_id = ? AND track_id = ?", arrayOf(folderId, trackId)) == 1
+
+    fun removeFolder(id: String): Boolean =
+        writableDatabase.delete("folders", "id = ?", arrayOf(id)) == 1
+
+    fun renameFolder(id: String, name: String): Boolean {
+        require(name.isNotBlank())
+        return writableDatabase.update("folders", ContentValues().apply { put("name", name.trim()) }, "id = ?", arrayOf(id)) == 1
     }
 
     fun tracks(): List<NativeMusicTrack> = readableDatabase.query(

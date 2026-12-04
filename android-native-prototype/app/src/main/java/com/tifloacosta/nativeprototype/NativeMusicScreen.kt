@@ -93,8 +93,8 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                 result.existing + ". " + t("failed") + ": " + result.failed
         }
     }
-    LaunchedEffect(sharedSerial) {
-        if (sharedUris.isNotEmpty()) {
+    LaunchedEffect(sharedSerial, job == null, sharedUris) {
+        if (sharedUris.isNotEmpty() && job == null) {
             val incoming = sharedUris.toList()
             onSharedConsumed()
             runWork {
@@ -110,7 +110,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                             var saved = false
                             try {
                                 NativeMusicStore(context).use { store ->
-                                    if (NativeMusicLibrary.duplicates(track, store.tracks()).isEmpty()) saved = store.insert(track)
+                                    saved = store.insert(track)
                                 }
                                 saved
                             } finally {

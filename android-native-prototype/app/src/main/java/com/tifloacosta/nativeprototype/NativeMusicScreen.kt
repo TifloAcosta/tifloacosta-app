@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -98,7 +99,8 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
             return
         }
         runWork {
-            val result = recognizeMusicBatch(selection, recognitionSettings.recognition()) { done, total ->
+            val recognition = recognitionSettings.recognition()
+            val result = recognizeMusicBatch(selection, { recognition.identify(Uri.parse(it.uri)) }) { done, total ->
                 status = t("loading") + ": $done / $total"
             }
             status = t("acoustMatched") + ": " + result.matches.size + ". " +
@@ -321,9 +323,10 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                         Text(row.track.fileName + " → " + row.match.artist + " — " + row.match.title)
                     }
                 }
-                Row {
-                    Checkbox(checked = rename, onCheckedChange = { rename = it },
-                        enabled = playback.musicId.isBlank())
+                Row(Modifier.fillMaxWidth().toggleable(rename, enabled = playback.musicId.isBlank(),
+                    role = Role.Checkbox, onValueChange = { rename = it }).padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Checkbox(checked = rename, onCheckedChange = null, enabled = playback.musicId.isBlank())
                     Text(t("acoustRename"))
                 }
                 Text(t("renamePrivate"))
@@ -345,9 +348,10 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                                         NativeMusicOwnedFiles.file(context, row.track) != null) {
                                         val name = row.match.artist + " - " + row.match.title
                                         require(NativeMusicOwnedFiles.validBaseName(name))
-                                        NativeMusicOwnedFiles.rename(context, row.track, name)
+                                        NativeMusicOwnedFiles.rename(context, row.track, name, row.match)
+                                    } else {
+                                        check(store.editMetadata(row.track.id, row.match.title, row.match.artist, row.track.album))
                                     }
-                                    check(store.editMetadata(row.track.id, row.match.title, row.match.artist, row.track.album))
                                 }
                             }
                             applied++

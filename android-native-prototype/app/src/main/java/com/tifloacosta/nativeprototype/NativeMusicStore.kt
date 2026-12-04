@@ -115,10 +115,15 @@ internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
     }
 
     /** Preserve identity and all collection memberships when an owned file moves. */
-    fun relocate(id: String, previousUri: String, newUri: String, newName: String): Boolean =
+    fun relocate(id: String, previousUri: String, newUri: String, newName: String,
+        match: NativeMusicRecognitionResult.Match? = null): Boolean =
         writableDatabase.update("tracks", ContentValues().apply {
             put("uri", newUri)
             put("file_name", newName)
+            if (match != null) {
+                put("title", match.title)
+                put("artist", match.artist)
+            }
         }, "id = ? AND uri = ?", arrayOf(id, previousUri)) == 1
 
     fun editMetadata(id: String, title: String, artist: String, album: String): Boolean {

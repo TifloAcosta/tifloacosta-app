@@ -60,8 +60,12 @@ jobs:
         working-directory: mobile
         run: npm run sync:android
       - name: Integrated Android unit tests and debug build
+        env:
+          TIFLO_ACOUSTID_CLIENT: ${{ vars.TIFLO_ACOUSTID_CLIENT }}
         working-directory: mobile/android
         run: bash gradlew --no-daemon :app:testDebugUnitTest :tifloacosta-native:testDebugUnitTest :app:assembleDebug
+      - name: Verify packaged Chromaprint and 16 KB alignment
+        run: python3 android-native-prototype/chromaprint/check-apk.py mobile/android/app/build/outputs/apk/debug/app-debug.apk
       - name: Upload debug-only diagnostics
         uses: actions/upload-artifact@v4
         with:

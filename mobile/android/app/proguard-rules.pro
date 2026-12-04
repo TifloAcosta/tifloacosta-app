@@ -35,3 +35,6 @@
 # Never ship if any of the HMEF parser survives shrinking or is inlined.
 -keep,allowshrinking class org.apache.poi.hmef.** { *; }
 -checkdiscard class org.apache.poi.hmef.**
+
+# JNA resolves Chromaprint C symbols by the Java interface method names.
+-keep interface com.tifloacosta.nativeprototype.NativeChromaprint$Api { *; }

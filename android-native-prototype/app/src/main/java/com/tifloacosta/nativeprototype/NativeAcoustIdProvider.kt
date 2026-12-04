@@ -75,8 +75,9 @@ internal class NativeAcoustIdProvider(
                     return@withContext NativeMusicRecognitionResult.Unavailable
                 }
                 if (status == 401 || status == 403) return@withContext NativeMusicRecognitionResult.AccountRequired
-                if (status != 200) return@withContext NativeMusicRecognitionResult.Unavailable
-                val response = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                val input = if (status == 200) connection.inputStream else connection.errorStream
+                    ?: return@withContext NativeMusicRecognitionResult.Unavailable
+                val response = input.bufferedReader(Charsets.UTF_8).use { reader ->
                     val text = StringBuilder()
                     val buffer = CharArray(4096)
                     while (true) {
@@ -89,7 +90,7 @@ internal class NativeAcoustIdProvider(
                     JSONObject(text.toString())
                 }
                 ensureActive()
-                if (response.optString("status") != "ok") {
+                if (status != 200 || response.optString("status") != "ok") {
                     return@withContext if (response.optJSONObject("error")?.optInt("code") in listOf(4, 21))
                         NativeMusicRecognitionResult.AccountRequired else NativeMusicRecognitionResult.Unavailable
                 }

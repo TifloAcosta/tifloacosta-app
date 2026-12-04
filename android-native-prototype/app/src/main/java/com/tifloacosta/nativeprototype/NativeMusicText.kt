@@ -101,6 +101,14 @@ internal object NativeMusicText {
         "acoustApply" to listOf("Aplicar datos identificados", "Apply identified details", "Appliquer les données identifiées", "Erkannte Daten übernehmen", "Applica dati identificati", "Aplicar dados identificados"),
         "acoustRename" to listOf("Renombrar copias privadas", "Rename private copies", "Renommer les copies privées", "Private Kopien umbenennen", "Rinomina copie private", "Renomear cópias privadas"),
         "acoustReview" to listOf("Revisar coincidencias", "Review matches", "Vérifier les correspondances", "Treffer prüfen", "Verifica corrispondenze", "Rever correspondências"),
+        "acoustConnect" to listOf("Vincular cuenta", "Link account", "Associer le compte", "Konto verbinden", "Collega account", "Associar conta"),
+        "acoustLinked" to listOf("Cuenta vinculada", "Account linked", "Compte associé", "Konto verbunden", "Account collegato", "Conta associada"),
+        "acoustWaiting" to listOf("Esperando autorización en AcoustID", "Waiting for approval in AcoustID", "En attente de l’autorisation dans AcoustID", "Warte auf die Bestätigung in AcoustID", "In attesa dell’autorizzazione in AcoustID", "A aguardar autorização no AcoustID"),
+        "acoustLinkFailed" to listOf("No se pudo validar la cuenta", "Could not validate the account", "Impossible de valider le compte", "Konto konnte nicht bestätigt werden", "Impossibile convalidare l’account", "Não foi possível validar a conta"),
+        "acoustCode" to listOf("Código de vinculación", "Link code", "Code de liaison", "Verbindungscode", "Codice di collegamento", "Código de associação"),
+        "acoustApprove" to listOf("Autorizar en AcoustID", "Approve in AcoustID", "Autoriser dans AcoustID", "In AcoustID bestätigen", "Autorizza in AcoustID", "Autorizar no AcoustID"),
+        "acoustValidate" to listOf("Validar clave personal", "Validate personal key", "Valider la clé personnelle", "Persönlichen Schlüssel prüfen", "Convalida chiave personale", "Validar chave pessoal"),
+        "acoustClose" to listOf("Cerrar", "Close", "Fermer", "Schließen", "Chiudi", "Fechar"),
         "acoustKeySite" to listOf("Obtener clave personal", "Get personal key", "Obtenir une clé personnelle", "Persönlichen Schlüssel erhalten", "Ottieni chiave personale", "Obter chave pessoal"),
         "back" to listOf("Atrás", "Back", "Retour", "Zurück", "Indietro", "Voltar")
     )

@@ -7,6 +7,13 @@ plugins {
 android {
     namespace = "com.tifloacosta.nativeprototype"
     compileSdk = 36
+    ndkVersion = "28.2.13676358"
+    externalNativeBuild {
+        cmake {
+            path = file("../chromaprint/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
 
     defaultConfig {
         // Never use the installed Google Play application's identifier.
@@ -21,6 +28,9 @@ android {
                 "com.tifloacosta.nativeprototype.screenlock"
             else -> "com.tifloacosta.nativeprototype"
         }
+        val acoustIdClient = providers.environmentVariable("TIFLO_ACOUSTID_CLIENT").orElse("").get().trim()
+        require(acoustIdClient.matches(Regex("[A-Za-z0-9_-]*")))
+        resValue("string", "tiflo_acoustid_client", "\"$acoustIdClient\"")
         minSdk = 26
         targetSdk = 35
         versionCode = if (project.findProperty("tifloReadingNavigationTest") == "true") 25 else 21
@@ -43,6 +53,8 @@ android {
             ndk { abiFilters.add("arm64-v8a") }
         }
     }
+
+    sourceSets.getByName("test").java.srcDir("../chromaprint/tests")
 
     buildTypes {
         release {

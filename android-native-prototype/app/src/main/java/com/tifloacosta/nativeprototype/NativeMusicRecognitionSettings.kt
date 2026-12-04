@@ -1,7 +1,6 @@
 package com.tifloacosta.nativeprototype
 
 import android.content.Context
-import android.net.Uri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
@@ -13,7 +12,10 @@ internal class NativeMusicRecognitionSettings(context: Context) {
     private val keys = NativeVoiceCredentials(app)
     fun consent() = prefs.getBoolean("consent", false)
     fun setConsent(value: Boolean) { check(prefs.edit().putBoolean("consent", value).commit()) }
-    fun hasClient() = keys.hasKey("acoustid-client")
+    fun clientKey(): String? = app.getString(R.string.tiflo_acoustid_client).takeIf { it.isNotBlank() }
+        ?: keys.read("acoustid-client")
+    fun hasClient() = clientKey() != null
+    fun hasConfiguredClient() = app.getString(R.string.tiflo_acoustid_client).isNotBlank()
     fun hasUser() = keys.hasKey("acoustid-user")
     fun save(client: String, user: String) {
         require(client.isBlank() || validKey(client))
@@ -29,7 +31,7 @@ internal class NativeMusicRecognitionSettings(context: Context) {
     fun recognition(): NativeMusicRecognition {
         val provider = if (NativeChromaprint.available() && hasClient())
             NativeAcoustIdProvider(NativeChromaprint(app),
-                { keys.read("acoustid-client") }, { keys.read("acoustid-user") }, ::consent)
+                ::clientKey, { keys.read("acoustid-user") }, ::consent)
         else null
         return NativeMusicRecognition(provider, ::consent)
     }
@@ -43,7 +45,8 @@ internal data class NativeRecognitionBatch(val matches: List<NativeRecognizedTra
     val ambiguous: Int, val failed: Int, val stopped: NativeMusicRecognitionResult?)
 
 /** Sequential requests, no writes, and stop on revoked permission or invalid account. */
-internal suspend fun recognizeMusicBatch(tracks: List<NativeMusicTrack>, recognition: NativeMusicRecognition,
+internal suspend fun recognizeMusicBatch(tracks: List<NativeMusicTrack>,
+    identify: suspend (NativeMusicTrack) -> NativeMusicRecognitionResult,
     progress: (Int, Int) -> Unit): NativeRecognitionBatch {
     val unique = tracks.distinctBy { it.id }
     val matches = mutableListOf<NativeRecognizedTrack>()
@@ -54,7 +57,7 @@ internal suspend fun recognizeMusicBatch(tracks: List<NativeMusicTrack>, recogni
     for ((index, track) in unique.withIndex()) {
         coroutineContext.ensureActive()
         progress(index + 1, unique.size)
-        val result = try { recognition.identify(Uri.parse(track.uri)) }
+        val result = try { identify(track) }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { failed++; continue }
         when (result) {

@@ -1,0 +1,8 @@
+Chromaprint 1.6.2, including KissFFT and the internal FFmpeg audio resampler.
+Corresponding upstream source:
+https://github.com/acoustid/chromaprint/tree/3b38c100022bdfb49be7797c4828a476f1621d55
+Android build configuration:
+https://github.com/TifloAcosta/tifloacosta-app/tree/development/android-native-next/android-native-prototype/chromaprint
+
+Chromaprint is built as a separate shared library. See Chromaprint.md,
+KissFFT-COPYING.txt, KissFFT-BSD-3-Clause.txt and LGPL-2.1.txt.

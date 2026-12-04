@@ -20,18 +20,27 @@ internal object NativeMusicOwnedFiles {
             name.none { it == '/' || it == '\\' || it.isISOControl() }
 
     /** Only app-owned copies; external documents remain read-only. */
-    fun rename(context: Context, track: NativeMusicTrack, baseName: String) {
+    @Synchronized
+    fun rename(context: Context, track: NativeMusicTrack, baseName: String,
+        match: NativeMusicRecognitionResult.Match? = null) {
         require(validBaseName(baseName))
         val old = requireNotNull(file(context, track))
         val ext = old.extension
         val target = File(old.parentFile, if (ext.isBlank()) baseName else "$baseName.$ext")
-        if (old == target) return
-        check(!target.exists())
+        if (old == target) {
+            if (match != null) NativeMusicStore(context).use { store ->
+                check(store.relocate(track.id, track.uri, track.uri, track.fileName, match))
+            }
+            return
+        }
+        check(target.createNewFile())
         // Copy before changing the catalogue: a failed transaction leaves the original intact.
         try {
-            old.copyTo(target, overwrite = false)
+            old.inputStream().use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            }
             NativeMusicStore(context).use { store ->
-                check(store.relocate(track.id, track.uri, Uri.fromFile(target).toString(), target.name))
+                check(store.relocate(track.id, track.uri, Uri.fromFile(target).toString(), target.name, match))
             }
         } catch (e: Exception) {
             target.delete()

@@ -113,7 +113,7 @@ internal fun NativeOnlineMusicScreen(provider: String, language: String, onBack:
                     }
                 } else {
                     try {
-                        NativeStreamPlaybackService.start(context, NativeEpisode(row.title, row.url))
+                        NativeStreamPlaybackService.start(context, NativeEpisode(row.title, row.url), onlineMusic = true)
                         activeUrl = row.url
                     } catch (_: Exception) { status = t("error") }
                 }

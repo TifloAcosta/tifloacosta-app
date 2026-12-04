@@ -21,7 +21,8 @@ import kotlinx.coroutines.*
 @Composable
 internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris: List<Uri> = emptyList(), sharedSerial: Int = 0, onSharedConsumed: () -> Unit = {}) {
     var radioOpen by rememberSaveable { mutableStateOf(false) }
-    if (radioOpen) { NativeRadioScreen(language) { radioOpen = false }; return }
+    LaunchedEffect(sharedSerial) { if (sharedUris.isNotEmpty()) radioOpen = false }
+    if (radioOpen && sharedUris.isEmpty()) { NativeRadioScreen(language) { radioOpen = false }; return }
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     fun t(key: String) = NativeMusicText.get(language, key)

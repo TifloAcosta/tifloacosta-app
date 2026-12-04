@@ -21,6 +21,8 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     fun t(key: String) = NativeMusicText.get(language, key)
+    val playback by NativeStreamPlaybackService.state.collectAsState()
+    var selectedOccurrence by remember { mutableIntStateOf(-1) }
     var tracks by remember { mutableStateOf(emptyList<NativeMusicTrack>()) }
     var recent by remember { mutableStateOf(emptyList<String>()) }
     var playlists by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
@@ -104,6 +106,15 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
         else -> filtered
     }
 
+    fun startSelection(index: Int) {
+        if (index in visible.indices) NativeStreamPlaybackService.startMusic(context, visible.map { it.id }, index)
+    }
+    LaunchedEffect(playback.musicId, playback.playing) {
+        if (playback.musicId.isNotBlank() && playback.playing) {
+            recent = withContext(Dispatchers.IO) { NativeMusicStore(context).use { it.recentTrackIds() } }
+        }
+    }
+
     Scaffold { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -111,6 +122,12 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
                 TextButton(onClick = { back() }) { Text(t("back")) }
                 Text(t("title"), style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.semantics { heading() })
+            }
+            if (playback.musicId.isNotBlank()) item {
+                NativeMusicTransport(language)
+            }
+            if (visible.isNotEmpty()) item {
+                Button(onClick = { startSelection(0) }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("playAll")) }
             }
             item { Button(onClick = { filesPicker.launch(arrayOf("audio/*")) }, enabled = job == null,
                 modifier = Modifier.fillMaxWidth()) { Text(t("files")) } }
@@ -142,7 +159,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
                 items(allIds.size, key = { index -> "$listId:$index" }) { index ->
                     val track = filtered.find { it.id == allIds[index] }
                     if (track != null) Column {
-                        OutlinedButton(onClick = { selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { selectedOccurrence = allIds.take(index).count { id -> filtered.any { it.id == id } }; selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {
                             Text(listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" — "))
                         }
                         fun change(delta: Int?) {
@@ -166,7 +183,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
                 if (group != null) item { Text(group.orEmpty().ifBlank { t("unknown") }, Modifier.semantics { heading() }) }
                 if (visible.isEmpty()) item { Text(t("empty")) }
                 items(visible, key = { it.id }) { track ->
-                    OutlinedButton(onClick = { selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { selectedOccurrence = visible.indexOfFirst { it.id == track.id }; selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {
                         Text(listOf(track.title, track.artist, track.album).filter { it.isNotBlank() }.joinToString(" — "))
                     }
                 }
@@ -215,6 +232,11 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit) {
                 Column {
                     val count = NativeMusicLibrary.duplicates(track, tracks).size
                     if (count > 0) Text(t("duplicates") + ": " + count)
+                    TextButton(onClick = {
+                        selected = null
+                        if (visible.getOrNull(selectedOccurrence)?.id == track.id) startSelection(selectedOccurrence)
+                        else NativeStreamPlaybackService.startMusic(context, listOf(track.id), 0)
+                    }) { Text(t("play")) }
                     TextButton(onClick = { selected = null; addingToList = track }) { Text(t("addList")) }
                     TextButton(onClick = { selected = null; editing = track }) { Text(t("edit")) }
                     TextButton(onClick = {

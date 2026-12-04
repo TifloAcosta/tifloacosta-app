@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** Separate from reader data. All operations run on a background dispatcher. */
 internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
-    context.applicationContext, "native-music-v1.db", null, 1
+    context.applicationContext, "native-music-v1.db", null, 2
 ) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""CREATE TABLE tracks (
@@ -16,10 +16,23 @@ internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
             album TEXT NOT NULL, duration_ms INTEGER NOT NULL,
             sha256 TEXT NOT NULL, favorite INTEGER NOT NULL
         )""")
+        createCollections(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        error("Unsupported music database migration: $oldVersion to $newVersion")
+        if (oldVersion == 1 && newVersion == 2) createCollections(db)
+        else error("Unsupported music database migration: $oldVersion to $newVersion")
+    }
+
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        db.setForeignKeyConstraintsEnabled(true)
+    }
+
+    private fun createCollections(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE playlists (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE playlist_tracks (playlist_id TEXT NOT NULL REFERENCES playlists(id) ON DELETE CASCADE, track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, position INTEGER NOT NULL, PRIMARY KEY (playlist_id, position))")
+        db.execSQL("CREATE TABLE history (track_id TEXT PRIMARY KEY NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, played_at INTEGER NOT NULL, play_count INTEGER NOT NULL)")
     }
 
     fun tracks(): List<NativeMusicTrack> = readableDatabase.query(
@@ -69,6 +82,62 @@ internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
         writableDatabase.update("tracks", ContentValues().apply {
             put("favorite", if (enabled) 1 else 0)
         }, "id = ?", arrayOf(id)) == 1
+
+    fun createPlaylist(name: String): String {
+        require(name.isNotBlank())
+        val id = java.util.UUID.randomUUID().toString()
+        writableDatabase.insertOrThrow("playlists", null, ContentValues().apply {
+            put("id", id)
+            put("name", name.trim())
+        })
+        return id
+    }
+
+    fun playlists(): List<Pair<String, String>> =
+        readableDatabase.query("playlists", arrayOf("id", "name"), null, null, null, null, "name COLLATE NOCASE, id").use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getString(1)) }
+        }
+
+    fun playlistTrackIds(id: String): List<String> =
+        readableDatabase.query("playlist_tracks", arrayOf("track_id"), "playlist_id = ?", arrayOf(id),
+            null, null, "position").use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+        }
+
+    fun replacePlaylist(id: String, trackIds: List<String>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            check(db.query("playlists", arrayOf("id"), "id = ?", arrayOf(id), null, null, null).use { it.moveToFirst() })
+            db.delete("playlist_tracks", "playlist_id = ?", arrayOf(id))
+            trackIds.forEachIndexed { index, track ->
+                db.insertOrThrow("playlist_tracks", null, ContentValues().apply {
+                    put("playlist_id", id)
+                    put("track_id", track)
+                    put("position", index)
+                })
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
+    fun removePlaylist(id: String): Boolean =
+        writableDatabase.delete("playlists", "id = ?", arrayOf(id)) == 1
+
+    fun recordPlayback(id: String, playedAt: Long = System.currentTimeMillis()) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL("INSERT OR IGNORE INTO history(track_id, played_at, play_count) VALUES (?, ?, 0)", arrayOf(id, playedAt))
+            db.execSQL("UPDATE history SET played_at = ?, play_count = play_count + 1 WHERE track_id = ?", arrayOf(playedAt, id))
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
+    fun recentTrackIds(): List<String> =
+        readableDatabase.query("history", arrayOf("track_id"), null, null, null, null, "played_at DESC, track_id").use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+        }
 
     /** Removes the catalogue record only; never deletes the source document. */
     fun remove(id: String): Boolean =

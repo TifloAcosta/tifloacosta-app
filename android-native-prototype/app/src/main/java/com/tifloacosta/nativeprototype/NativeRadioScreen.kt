@@ -18,21 +18,27 @@ internal fun NativeRadioScreen(language: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     fun t(key: String) = NativeMusicText.get(language, key)
-    var name by rememberSaveable { mutableStateOf("") }
-    var country by rememberSaveable { mutableStateOf("") }
-    var lang by rememberSaveable { mutableStateOf("") }
-    var genre by rememberSaveable { mutableStateOf("") }
+    val prefs = remember { context.getSharedPreferences("native-radio-v1", android.content.Context.MODE_PRIVATE) }
+    var favorites by remember { mutableStateOf(NativeRadioFavorites.load(prefs)) }
+    var onlyFavorites by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf(prefs.getString("name", "").orEmpty()) }
+    var country by rememberSaveable { mutableStateOf(prefs.getString("country", "").orEmpty()) }
+    var lang by rememberSaveable { mutableStateOf(prefs.getString("language", "").orEmpty()) }
+    var genre by rememberSaveable { mutableStateOf(prefs.getString("genre", "").orEmpty()) }
     var stations by remember { mutableStateOf(emptyList<NativeRadioStation>()) }
     var status by remember { mutableStateOf("") }
     var offset by remember { mutableIntStateOf(0) }
     var searched by remember { mutableStateOf(false) }
     var filters by remember { mutableStateOf(listOf("", "", "", "")) }
     var job by remember { mutableStateOf<Job?>(null) }
-    var activeUrl by rememberSaveable { mutableStateOf("") }
+    var activeUrl by rememberSaveable { mutableStateOf(prefs.getString("activeUrl", "").orEmpty()) }
     val playback by NativeStreamPlaybackService.state.collectAsState()
     fun search(next: Boolean) {
         if (job != null) return
-        if (!next) { filters = listOf(name, country, lang, genre); offset = 0; stations = emptyList() }
+        if (!next) {
+            filters = listOf(name, country, lang, genre); offset = 0; stations = emptyList(); onlyFavorites = false
+            prefs.edit().putString("name", name).putString("country", country).putString("language", lang).putString("genre", genre).apply()
+        }
         val requested = offset
         job = scope.launch {
             status = t("loading")
@@ -65,17 +71,26 @@ internal fun NativeRadioScreen(language: String, onBack: () -> Unit) {
         item { Button(onClick = { search(false) }, enabled = job == null) { Text(t("radioSearch")) } }
         if (job != null) item { TextButton(onClick = { job?.cancel(); status = t("cancel") }) { Text(t("cancel")) } }
         if (status.isNotBlank()) item { Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-        items(stations, key = { it.id }) { station ->
+        item { FilterChip(selected = onlyFavorites, onClick = { onlyFavorites = !onlyFavorites }, label = { Text(t("favorites")) }) }
+        items(if (onlyFavorites) favorites else stations, key = { it.id }) { station ->
+            Column {
             OutlinedButton(onClick = {
                 try {
                     NativeStreamPlaybackService.start(context, NativeEpisode(station.name, station.url))
                     activeUrl = station.url
+                    prefs.edit().putString("activeUrl", activeUrl).apply()
                     scope.launch { try { NativeRadioDirectory.countClick(station.id) } catch (e: CancellationException) { throw e } catch (_: Exception) {} }
                 } catch (_: Exception) { status = t("error") }
             }, modifier = Modifier.fillMaxWidth()) {
                 Text(listOf(station.name, station.country, station.language).filter { it.isNotBlank() }.joinToString(" — "))
             }
+            val saved = favorites.any { it.id == station.id }
+            TextButton(onClick = {
+                val updated = if (saved) favorites.filterNot { it.id == station.id } else favorites + station
+                if (NativeRadioFavorites.save(prefs, updated)) favorites = updated else status = t("error")
+            }, modifier = Modifier.semantics { contentDescription = t(if (saved) "removeFavorite" else "addFavorite") + ": " + station.name }) { Text(t(if (saved) "removeFavorite" else "addFavorite")) }
+            }
         }
-        if (searched) item { TextButton(onClick = { search(true) }, enabled = job == null) { Text(t("radioMore")) } }
+        if (searched && !onlyFavorites) item { TextButton(onClick = { search(true) }, enabled = job == null) { Text(t("radioMore")) } }
     }
 }

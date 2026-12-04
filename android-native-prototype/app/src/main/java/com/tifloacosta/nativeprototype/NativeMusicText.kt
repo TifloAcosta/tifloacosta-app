@@ -66,6 +66,14 @@ internal object NativeMusicText {
         "sort" to listOf("Ordenar por", "Sort by", "Trier par", "Sortieren nach", "Ordina per", "Ordenar por"),
         "duration" to listOf("Duración", "Duration", "Durée", "Dauer", "Durata", "Duração"),
         "fileName" to listOf("Nombre del archivo", "File name", "Nom du fichier", "Dateiname", "Nome file", "Nome do ficheiro"),
+        "folders" to listOf("Carpetas virtuales", "Virtual folders", "Dossiers virtuels", "Virtuelle Ordner", "Cartelle virtuali", "Pastas virtuais"),
+        "newFolder" to listOf("Crear carpeta", "Create folder", "Créer un dossier", "Ordner erstellen", "Crea cartella", "Criar pasta"),
+        "folderName" to listOf("Nombre de la carpeta", "Folder name", "Nom du dossier", "Ordnername", "Nome cartella", "Nome da pasta"),
+        "renameFolder" to listOf("Renombrar carpeta", "Rename folder", "Renommer le dossier", "Ordner umbenennen", "Rinomina cartella", "Renomear pasta"),
+        "deleteFolder" to listOf("Eliminar carpeta", "Delete folder", "Supprimer le dossier", "Ordner löschen", "Elimina cartella", "Eliminar pasta"),
+        "addFolder" to listOf("Añadir a carpeta", "Add to folder", "Ajouter au dossier", "Zum Ordner hinzufügen", "Aggiungi alla cartella", "Adicionar à pasta"),
+        "removeFolderTrack" to listOf("Quitar de la carpeta", "Remove from folder", "Retirer du dossier", "Aus Ordner entfernen", "Rimuovi dalla cartella", "Remover da pasta"),
+        "share" to listOf("Compartir archivo", "Share file", "Partager le fichier", "Datei teilen", "Condividi file", "Partilhar ficheiro"),
         "back" to listOf("Atrás", "Back", "Retour", "Zurück", "Indietro", "Voltar")
     )
     fun get(language: String, key: String): String = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]

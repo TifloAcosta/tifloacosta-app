@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T18:14:17.414Z",
+  "generatedAt": "2026-12-04T02:00:33.158Z",
   "resources": [
     {
       "kind": "resource",
@@ -5372,6 +5372,17 @@
     }
   ],
   "videos": [
+    {
+      "kind": "video",
+      "id": "XxnGM5oU7s4",
+      "title": "Multicines Accesibles: el cine con audiodescripción en tu móvil | TifloAcosta 1.7",
+      "publishedAt": "2026-12-03T18:36:30Z",
+      "description": "¿Te imaginas poder buscar una película con audiodescripción desde tu móvil sin tener que recorrer diferentes plataformas hasta encontrarla?\nEsta es la gran novedad de TifloAcosta 1.7: Multicines Accesibles. Un espacio que reúne diferentes plataformas de contenidos audiovisuales con audiodescripción, facilitando la búsqueda y reproducción de películas y series desde una misma aplicación.\nQuiero agradecer especialmente a Alfredo Amate, de Universo Audesc, y a José Manuel Delicado, de Audiocinemateca, su colaboración y todo el apoyo que han prestado para hacer realidad este proyecto.\nPero esta actualización trae mucho más.\nTifloLector: nuevas posibilidades para leer documentos, libros y audiolibros, con reconocimiento de texto mediante OCR, diferentes motores de voz y herramientas de conversión de documentos.\nMi música: un espacio para disfrutar de tu biblioteca musical, acceder a emisoras y contenidos musicales e identificar canciones mediante la tecnología de Shazam, incorporada en la versión para iOS.\nVídeos, Actualidad y Recursos: contenidos, tutoriales, documentación y herramientas para sacar un mayor partido a la tecnología accesible.\nLa versión 1.7 llega inicialmente a iOS. Los usuarios de Android también podrán disfrutar de estas novedades en una próxima actualización, adaptada a las particularidades de su sistema operativo y a TalkBack.\nTifloAcosta es un proyecto que sigue creciendo con un propósito: facilitar el acceso a la tecnología, la información, la cultura y el entretenimiento a las personas ciegas o con baja visión.\nCapítulos del vídeo:\n00:00 Presentación de TifloAcosta 1.7\n01:08 Multicines Accesibles\n03:35 Agradecimientos\n04:06 TifloLector\n05:14 Mi música y otras novedades\n06:43 Android y próximos pasos\nDescarga TifloAcosta para iOS:\nEncontrarás más información y acceso a las aplicaciones de TifloAcosta en:\nLa tecnología también se escucha.\nTony Acosta - TifloAcosta",
+      "fullDescription": "¿Te imaginas poder buscar una película con audiodescripción desde tu móvil sin tener que recorrer diferentes plataformas hasta encontrarla?\n\nEsta es la gran novedad de TifloAcosta 1.7: Multicines Accesibles. Un espacio que reúne diferentes plataformas de contenidos audiovisuales con audiodescripción, facilitando la búsqueda y reproducción de películas y series desde una misma aplicación.\n\nQuiero agradecer especialmente a Alfredo Amate, de Universo Audesc, y a José Manuel Delicado, de Audiocinemateca, su colaboración y todo el apoyo que han prestado para hacer realidad este proyecto.\n\nPero esta actualización trae mucho más.\n\nTifloLector: nuevas posibilidades para leer documentos, libros y audiolibros, con reconocimiento de texto mediante OCR, diferentes motores de voz y herramientas de conversión de documentos.\n\nMi música: un espacio para disfrutar de tu biblioteca musical, acceder a emisoras y contenidos musicales e identificar canciones mediante la tecnología de Shazam, incorporada en la versión para iOS.\n\nVídeos, Actualidad y Recursos: contenidos, tutoriales, documentación y herramientas para sacar un mayor partido a la tecnología accesible.\n\nLa versión 1.7 llega inicialmente a iOS. Los usuarios de Android también podrán disfrutar de estas novedades en una próxima actualización, adaptada a las particularidades de su sistema operativo y a TalkBack.\n\nTifloAcosta es un proyecto que sigue creciendo con un propósito: facilitar el acceso a la tecnología, la información, la cultura y el entretenimiento a las personas ciegas o con baja visión.\n\nCapítulos del vídeo:\n\n00:00 Presentación de TifloAcosta 1.7\n01:08 Multicines Accesibles\n03:35 Agradecimientos\n04:06 TifloLector\n05:14 Mi música y otras novedades\n06:43 Android y próximos pasos\n\nDescarga TifloAcosta para iOS:\n\nhttps://apps.apple.com/app/id6820517829\n\nEncontrarás más información y acceso a las aplicaciones de TifloAcosta en:\n\nhttps://tifloacosta.com\n\nLa tecnología también se escucha.\n\nTony Acosta - TifloAcosta\n\n#TifloAcosta #MulticinesAccesibles #Audiodescripción #CineAccesible #Accesibilidad #VoiceOver #TalkBack #Android #iPhone",
+      "excerpt": "Esta es la gran novedad de TifloAcosta 1. 7: Multicines Accesibles. Un espacio que reúne diferentes plataformas de contenidos audiovisuales con audiodescripción, facilitando la búsqueda y reproducción de películas y series desde una misma aplicación.",
+      "thumbnail": "https://i.ytimg.com/vi/XxnGM5oU7s4/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=XxnGM5oU7s4"
+    },
     {
       "kind": "video",
       "id": "vA1q0cMfDsU",

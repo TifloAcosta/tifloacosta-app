@@ -21,8 +21,15 @@ import kotlinx.coroutines.*
 @Composable
 internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris: List<Uri> = emptyList(), sharedSerial: Int = 0, onSharedConsumed: () -> Unit = {}) {
     var radioOpen by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(sharedSerial) { if (sharedUris.isNotEmpty()) radioOpen = false }
+    var onlineProvider by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(sharedSerial) {
+        if (sharedUris.isNotEmpty()) { radioOpen = false; onlineProvider = null }
+    }
     if (radioOpen && sharedUris.isEmpty()) { NativeRadioScreen(language) { radioOpen = false }; return }
+    if (onlineProvider != null && sharedUris.isEmpty()) {
+        NativeOnlineMusicScreen(requireNotNull(onlineProvider), language) { onlineProvider = null }
+        return
+    }
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     fun t(key: String) = NativeMusicText.get(language, key)
@@ -182,6 +189,9 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                 Button(onClick = { startSelection(0) }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("playAll")) }
             }
             item { OutlinedButton(onClick = { radioOpen = true }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("radio")) } }
+            items(listOf("Jamendo", "Audius", "Internet Archive"), key = { "online:" + it }) { provider ->
+                OutlinedButton(onClick = { onlineProvider = provider }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(provider) }
+            }
             item { Button(onClick = { filesPicker.launch(arrayOf("audio/*")) }, enabled = job == null,
                 modifier = Modifier.fillMaxWidth()) { Text(t("files")) } }
             item { Button(onClick = { folderPicker.launch(null) }, enabled = job == null,

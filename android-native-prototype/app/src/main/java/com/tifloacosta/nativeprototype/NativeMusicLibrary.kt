@@ -33,6 +33,28 @@ internal object NativeMusicLibrary {
         }
     }
 
+    fun sorted(tracks: List<NativeMusicTrack>, field: String): List<NativeMusicTrack> {
+        val fallback = compareBy<NativeMusicTrack> { it.title.lowercase(Locale.ROOT) }.thenBy { it.id }
+        val comparator = when (field) {
+            "artist" -> compareBy<NativeMusicTrack> { it.artist.lowercase(Locale.ROOT) }.then(fallback)
+            "album" -> compareBy<NativeMusicTrack> { it.album.lowercase(Locale.ROOT) }.then(fallback)
+            "fileName" -> compareBy<NativeMusicTrack> { it.fileName.lowercase(Locale.ROOT) }.then(fallback)
+            "duration" -> compareBy<NativeMusicTrack> { it.durationMs }.then(fallback)
+            else -> fallback
+        }
+        return tracks.sortedWith(comparator)
+    }
+
+    fun smartFolders(all: List<NativeMusicTrack>, visible: List<NativeMusicTrack>, played: Set<String>): Map<String, List<NativeMusicTrack>> {
+        val hashes = all.filter { it.sha256.isNotBlank() }.groupingBy { it.sha256.lowercase(Locale.ROOT) }.eachCount()
+        return linkedMapOf(
+            "unplayed" to visible.filter { it.id !in played },
+            "missing" to visible.filter { it.artist.isBlank() || it.album.isBlank() },
+            "duplicates" to visible.filter { it.sha256.isNotBlank() && (hashes[it.sha256.lowercase(Locale.ROOT)] ?: 0) > 1 },
+            "favorites" to visible.filter { it.favorite }
+        )
+    }
+
     fun albums(tracks: List<NativeMusicTrack>): Map<String, List<NativeMusicTrack>> =
         tracks.groupBy { it.album.trim() }
 

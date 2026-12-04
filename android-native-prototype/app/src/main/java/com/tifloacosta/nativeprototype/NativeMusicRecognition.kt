@@ -12,6 +12,8 @@ internal interface NativeMusicRecognitionProvider {
 internal sealed interface NativeMusicRecognitionResult {
     data class Match(val title: String, val artist: String) : NativeMusicRecognitionResult
     data object NoMatch : NativeMusicRecognitionResult
+    data object Ambiguous : NativeMusicRecognitionResult
+    data object AccountRequired : NativeMusicRecognitionResult
     data object Unavailable : NativeMusicRecognitionResult
     data object ConsentRequired : NativeMusicRecognitionResult
 }

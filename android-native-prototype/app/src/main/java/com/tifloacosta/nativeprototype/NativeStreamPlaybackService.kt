@@ -56,6 +56,8 @@ class NativeStreamPlaybackService : Service() {
     private var session: MediaSession? = null
     private var lastSave = 0L
     private var foreground = false
+    private val preparationTimeout = Runnable { if (state.value.preparing) fail() }
+    private val bufferingTimeout = Runnable { if (state.value.playing) fail() }
     private val language: String get() = NativeUiText.normalize(getSharedPreferences("native-app-settings-v1", MODE_PRIVATE).getString("language", "").orEmpty())
     private val lease = NativePlaybackArbiter.Lease(NativePlaybackArbiter.Source.PODCAST) { pause() }
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
@@ -107,7 +109,8 @@ class NativeStreamPlaybackService : Service() {
                 if (!MediaLogic.validWebUrl(url)) { stop(); return START_NOT_STICKY }
                 pause()
                 releasePlayer()
-                state.value = NativeStreamState(title = title, url = url, preparing = true)
+                state.value = NativeStreamState(title = title, url = url, preparing = true,
+                    position = prefs.getInt(key(url), 0).coerceAtLeast(0))
                 showForeground()
                 prepare()
             }
@@ -162,6 +165,8 @@ class NativeStreamPlaybackService : Service() {
         val url = state.value.url
         if (url.isBlank()) return
         pendingPlay = true
+        handler.removeCallbacks(preparationTimeout)
+        handler.postDelayed(preparationTimeout, 30000)
         NativePlaybackOwner.arbiter.claim(lease)
         val candidate = MediaPlayer()
         player = candidate
@@ -171,9 +176,10 @@ class NativeStreamPlaybackService : Service() {
             candidate.setDataSource(url)
             candidate.setOnPreparedListener {
                 if (player !== it) return@setOnPreparedListener
+                handler.removeCallbacks(preparationTimeout)
                 prepared = true
                 val duration = it.duration.coerceAtLeast(0)
-                val position = prefs.getInt(key(url), 0).coerceIn(0, duration)
+                val position = if (duration > 0) state.value.position.coerceIn(0, duration) else 0
                 state.value = state.value.copy(preparing = false, duration = duration, position = position, failed = false)
                 if (position > 0) it.seekTo(position)
                 if (pendingPlay && NativePlaybackOwner.arbiter.owns(lease)) play()
@@ -188,8 +194,21 @@ class NativeStreamPlaybackService : Service() {
                     NativePlaybackOwner.arbiter.release(lease)
                     abandonFocus()
                     handler.removeCallbacks(ticker)
+                    handler.removeCallbacks(bufferingTimeout)
                     updateNotification()
                 }
+            }
+            candidate.setOnInfoListener { source, what, _ ->
+                if (player === source) {
+                    when (what) {
+                        MediaPlayer.MEDIA_INFO_BUFFERING_START -> {
+                            handler.removeCallbacks(bufferingTimeout)
+                            handler.postDelayed(bufferingTimeout, 30000)
+                        }
+                        MediaPlayer.MEDIA_INFO_BUFFERING_END -> handler.removeCallbacks(bufferingTimeout)
+                    }
+                }
+                false
             }
             candidate.setOnErrorListener { failed, _, _ ->
                 if (player === failed) fail()
@@ -227,6 +246,8 @@ class NativeStreamPlaybackService : Service() {
 
     private fun pause() {
         pendingPlay = false
+        handler.removeCallbacks(preparationTimeout)
+        handler.removeCallbacks(bufferingTimeout)
         if (prepared) {
             val position = runCatching { player?.currentPosition ?: state.value.position }.getOrDefault(state.value.position)
             runCatching { player?.pause() }
@@ -260,8 +281,15 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun fail() {
-        pause()
+        // MediaPlayer may already be in Error; retain the last valid sampled position.
+        pendingPlay = false
+        handler.removeCallbacks(ticker)
+        handler.removeCallbacks(preparationTimeout)
+        handler.removeCallbacks(bufferingTimeout)
+        persist()
         releasePlayer()
+        NativePlaybackOwner.arbiter.release(lease)
+        abandonFocus()
         state.value = state.value.copy(failed = true, preparing = false, playing = false)
         updateNotification()
     }
@@ -320,9 +348,9 @@ class NativeStreamPlaybackService : Service() {
 
     private fun updateNotification() {
         updateSession()
-        if (foreground && state.value.url.isNotBlank()) {
+        if (state.value.url.isNotBlank()) {
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
-            if (!state.value.playing && !state.value.preparing) {
+            if (foreground && !state.value.playing && !state.value.preparing) {
                 stopForeground(false)
                 foreground = false
             }

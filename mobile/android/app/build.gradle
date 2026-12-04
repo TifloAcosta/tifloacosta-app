@@ -113,3 +113,7 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+// The library compiles against the optional SDK; the application packages its AAR.
+def tifloShazamAar = providers.gradleProperty('tifloShazamAar').orNull
+if (tifloShazamAar) dependencies.add('implementation', files(rootProject.file(tifloShazamAar)))

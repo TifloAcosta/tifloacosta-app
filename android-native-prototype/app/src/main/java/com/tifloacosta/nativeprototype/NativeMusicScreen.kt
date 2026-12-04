@@ -62,6 +62,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     var removing by remember { mutableStateOf<NativeMusicTrack?>(null) }
     val recognitionSettings = remember { NativeMusicRecognitionSettings(context) }
     var showAcoustAccount by remember { mutableStateOf(false) }
+    var showShazam by remember { mutableStateOf(false) }
     var recognitionReview by remember { mutableStateOf<NativeRecognitionBatch?>(null) }
 
     suspend fun reload() {
@@ -213,6 +214,9 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
             if (visible.isNotEmpty() && !(mode in listOf("smart", "lists", "albums", "artists") && group == null)) item {
                 Button(onClick = { startSelection(0) }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("playAll")) }
             }
+            if (NativeShazam.available(context)) item {
+                OutlinedButton(onClick = { showShazam = true }, enabled = job == null) { Text(t("shazamAction")) }
+            }
             item { OutlinedButton(onClick = { showAcoustAccount = true }, enabled = job == null) { Text(t("acoustAccount")) } }
             if (visible.isNotEmpty()) item {
                 OutlinedButton(onClick = { identifyMusic(visible) }, enabled = job == null) { Text(t("identifyBatch")) }
@@ -313,6 +317,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
         }
     }
 
+    if (showShazam) NativeShazamDialog(language) { showShazam = false }
     if (showAcoustAccount) NativeAcoustAccountDialog(language, recognitionSettings) { showAcoustAccount = false }
     recognitionReview?.let { result ->
         var rename by remember(result) { mutableStateOf(false) }

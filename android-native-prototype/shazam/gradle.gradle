@@ -1,0 +1,30 @@
+def sdkPath = providers.gradleProperty('tifloShazamAar').orNull
+def sdk = sdkPath ? rootProject.file(sdkPath) : null
+if (sdk != null && !sdk.isFile()) throw new GradleException('ShazamKit AAR was not found')
+def endpoint = providers.gradleProperty('tifloShazamEndpoint').orElse('').get()
+def projectNumber = providers.gradleProperty('tifloShazamCloudProject').orElse('').get()
+if (!(endpoint ==~ /(?:https:\/\/[A-Za-z0-9.-]+\/v1\/shazam\/token)?/) ||
+    !(projectNumber ==~ /[0-9]*/)) throw new GradleException('Invalid ShazamKit configuration')
+android {
+    defaultConfig {
+        manifestPlaceholders.tifloShazamMicMaxSdk = sdk == null ? '1' : '2147483647'
+        resValue 'string', 'tiflo_shazam_endpoint', '"' + endpoint + '"'
+        resValue 'string', 'tiflo_shazam_project', '"' + projectNumber + '"'
+    }
+    sourceSets.main.java.srcDir(sdk ? '../shazam/enabled' : '../shazam/disabled')
+}
+if (sdk != null) {
+    // Android library modules cannot package a direct local AAR dependency.
+    // The integrated application packages the same file via the shared script below.
+    dependencies {
+        if (project.plugins.hasPlugin('com.android.library')) {
+            compileOnly zipTree(sdk).matching { include 'classes.jar' }
+        } else {
+            implementation files(sdk)
+        }
+        implementation 'com.google.android.play:integrity:1.4.0'
+        implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+        implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+        implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
+    }
+}

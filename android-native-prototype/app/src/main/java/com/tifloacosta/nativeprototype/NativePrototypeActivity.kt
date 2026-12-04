@@ -66,6 +66,7 @@ object PrototypeNavigation {
     const val RESOURCES = 1
     const val VIDEOS = 2
     const val READER = 3
+    const val MUSIC = 1001
     fun parentOf(destination: Int): Int = HOME
 }
 
@@ -400,6 +401,11 @@ private fun PrototypeHome(
         return
     }
 
+    if (section == PrototypeNavigation.MUSIC) {
+        NativeMusicScreen(language = language, onBack = { section = PrototypeNavigation.HOME })
+        return
+    }
+
     if (section == PrototypeNavigation.READER) {
         NativeTifloLector(
             english = english,
@@ -474,6 +480,7 @@ private fun PrototypeHome(
                     Button(onClick = { section = PrototypeNavigation.NEWS; visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(first) }
                     Button(onClick = { section = PrototypeNavigation.RESOURCES; resourcePath = arrayListOf(); resourceQuery = ""; visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(second) }
                     Button(onClick = { section = PrototypeNavigation.READER }, modifier = Modifier.fillMaxWidth()) { Text(readerLabel) }
+                    Button(onClick = { section = PrototypeNavigation.MUSIC }, modifier = Modifier.fillMaxWidth()) { Text(NativeMusicText.get(language, "title")) }
                     Button(onClick = { section = NativeDestinations.DOWNLOADS }, modifier = Modifier.fillMaxWidth()) {
                         Text(NativeUiText.get(language, "downloads"))
                     }

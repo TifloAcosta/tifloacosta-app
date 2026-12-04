@@ -75,6 +75,8 @@ internal object NativeMusicText {
         "removeFolderTrack" to listOf("Quitar de la carpeta", "Remove from folder", "Retirer du dossier", "Aus Ordner entfernen", "Rimuovi dalla cartella", "Remover da pasta"),
         "share" to listOf("Compartir archivo", "Share file", "Partager le fichier", "Datei teilen", "Condividi file", "Partilhar ficheiro"),
         "sharedDestination" to listOf("¿Dónde importar el audio?", "Where to import audio?", "Où importer l’audio ?", "Wohin soll das Audio importiert werden?", "Dove importare l’audio?", "Onde importar o áudio?"),
+        "renameFile" to listOf("Renombrar archivo", "Rename file", "Renommer le fichier", "Datei umbenennen", "Rinomina file", "Renomear ficheiro"),
+        "renamePrivate" to listOf("Se renombra la copia de TifloAcosta, no el archivo de origen. Se conserva la extensión.", "Rename the TifloAcosta copy, not the source file. The extension is kept.", "La copie TifloAcosta est renommée, pas le fichier source. L’extension est conservée.", "Nur die TifloAcosta-Kopie wird umbenannt. Die Dateiendung bleibt erhalten.", "Viene rinominata la copia di TifloAcosta, non il file originale. L’estensione viene mantenuta.", "Renomeia a cópia do TifloAcosta, não o ficheiro original. A extensão é mantida."),
         "back" to listOf("Atrás", "Back", "Retour", "Zurück", "Indietro", "Voltar")
     )
     fun get(language: String, key: String): String = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]

@@ -38,6 +38,7 @@ internal fun NativeOnlineMusicScreen(provider: String, language: String, onBack:
             status = t("loading")
             try { work() }
             catch (e: CancellationException) { status = t("cancel"); throw e }
+            catch (e: NativeOnlineMusicException) { status = t(e.textKey) }
             catch (_: Exception) { status = t("error") }
             finally { job = null }
         }

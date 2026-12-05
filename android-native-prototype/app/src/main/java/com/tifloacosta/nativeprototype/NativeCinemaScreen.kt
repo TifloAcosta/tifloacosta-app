@@ -76,6 +76,13 @@ internal object NativeCinemaText {
         "video" to listOf("Audiodescripción según el título.","Audio description varies by title.","Audiodescription selon le titre.","Audiodeskription je nach Titel.","Audiodescrizione secondo il titolo.","Audiodescrição conforme o título."),
         "pending" to listOf("Catálogo nativo aún no disponible.","Native catalogue not yet available.","Catalogue natif pas encore disponible.","Nativer Katalog noch nicht verfügbar.","Catalogo nativo non ancora disponibile.","Catálogo nativo ainda indisponível."),
         "register" to listOf("Crear cuenta gratuita","Create free account","Créer un compte gratuit","Kostenloses Konto erstellen","Crea account gratuito","Criar conta gratuita"),
+        "titleQuery" to listOf("Título de la obra","Title","Titre de l’œuvre","Titel des Werks","Titolo dell’opera","Título da obra"),
+        "noWorks" to listOf("No se encontraron obras","No titles found","Aucune œuvre trouvée","Keine Titel gefunden","Nessun titolo trovato","Nenhuma obra encontrada"),
+        "refresh" to listOf("Actualizar catálogo","Refresh catalogue","Actualiser le catalogue","Katalog aktualisieren","Aggiorna catalogo","Atualizar catálogo"),
+        "allAudesc" to listOf("Buscar en España y Latino","Search Spain and Latin America","Rechercher en Espagne et Amérique latine","Spanien und Lateinamerika durchsuchen","Cerca in Spagna e America latina","Pesquisar Espanha e América Latina"),
+        "partial" to listOf("Búsqueda incompleta: algún catálogo no está disponible.","Incomplete search: a catalogue is unavailable.","Recherche incomplète : un catalogue est indisponible.","Unvollständige Suche: Ein Katalog ist nicht verfügbar.","Ricerca incompleta: un catalogo non è disponibile.","Pesquisa incompleta: um catálogo não está disponível."),
+        "resultCount" to listOf("Obras encontradas","Titles found","Œuvres trouvées","Gefundene Titel","Titoli trovati","Obras encontradas"),
+        "cancelled" to listOf("Búsqueda cancelada","Search cancelled","Recherche annulée","Suche abgebrochen","Ricerca annullata","Pesquisa cancelada"),
         "searchCatalogue" to listOf("Buscar en el catálogo","Search catalogue","Rechercher dans le catalogue","Katalog durchsuchen","Cerca nel catalogo","Pesquisar no catálogo"),
         "stale" to listOf("Catálogo guardado; no se ha podido actualizar.","Saved catalogue; refresh failed.","Catalogue enregistré ; actualisation impossible.","Gespeicherter Katalog; Aktualisierung fehlgeschlagen.","Catalogo salvato; aggiornamento non riuscito.","Catálogo guardado; atualização falhou."),
         "more" to listOf("Cargar más","Load more","Afficher plus","Mehr laden","Carica altro","Carregar mais"),
@@ -114,7 +121,11 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
     }
     BackHandler { back() }
     if (page == "catalogue" && source != null) {
-        NativeCinemaIndexScreen(source, language) { page = "source" }
+        NativeCinemaIndexScreen(listOf(source), language) { page = "source" }
+        return
+    }
+    if (page == "audescSearch") {
+        NativeCinemaIndexScreen(NativeCinemaDirectory.sources.filter { it.id.startsWith("audesc-") }, language) { page = "audesc" }
         return
     }
     Scaffold { padding ->
@@ -142,8 +153,11 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
                         OutlinedButton(onClick = { selectedSource = row.id; page = "source" }, modifier = Modifier.fillMaxWidth()) { Text(row.name) }
                     }
                 }
-                "audesc" -> items(NativeCinemaDirectory.sources.filter { it.id.startsWith("audesc-") }, key = { it.id }) { row ->
-                    OutlinedButton(onClick = { selectedSource = row.id; page = "source" }, modifier = Modifier.fillMaxWidth()) { Text(t(row.languages.first())) }
+                "audesc" -> {
+                    item { Button(onClick = { page = "audescSearch" }, modifier = Modifier.fillMaxWidth()) { Text(t("allAudesc")) } }
+                    items(NativeCinemaDirectory.sources.filter { it.id.startsWith("audesc-") }, key = { it.id }) { row ->
+                        OutlinedButton(onClick = { selectedSource = row.id; page = "source" }, modifier = Modifier.fillMaxWidth()) { Text(t(row.languages.first())) }
+                    }
                 }
                 "source" -> if (source != null) {
                     item {
@@ -169,28 +183,39 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun NativeCinemaIndexScreen(source: NativeCinemaSource, language: String, onBack: () -> Unit) {
+private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language: String, onBack: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     fun t(key: String) = NativeCinemaText.get(language,key)
     fun m(key: String) = NativeMusicText.get(language,key)
-    var query by rememberSaveable(source.id) { mutableStateOf("") }
+    var query by rememberSaveable(sources.joinToString { it.id }) { mutableStateOf("") }
     var hits by remember { mutableStateOf(emptyList<NativeCinemaHit>()) }
     var count by remember { mutableIntStateOf(30) }
     var status by remember { mutableStateOf("") }
     var stale by remember { mutableStateOf(false) }
+    var partial by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun search(refresh: Boolean) {
         if (job != null || query.isBlank()) return
         val phrase = query
-        hits = emptyList(); count = 30; stale = false; status = m("loading")
+        hits = emptyList(); count = 30; stale = false; partial = false; status = m("loading")
         job = scope.launch {
             try {
-                val snapshot = NativeCinemaIndex.load(context,source.id,refresh)
-                hits = withContext(Dispatchers.Default) { NativeCinemaIndex.search(snapshot,phrase) }
-                stale = snapshot.stale
-                status = if (hits.isEmpty()) m("empty") else hits.size.toString()
-            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                var successes = 0
+                for ((index, source) in sources.withIndex()) {
+                    status = m("loading") + " " + (index + 1) + " / " + sources.size
+                    try {
+                        val snapshot = NativeCinemaIndex.load(context,source.id,refresh)
+                        val found = withContext(Dispatchers.Default) { NativeCinemaIndex.search(snapshot,phrase) }
+                        hits = hits + found
+                        stale = stale || snapshot.stale
+                        successes++
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: Exception) { partial = true }
+                }
+                status = if (successes == 0) m("error") else if (hits.isEmpty()) t("noWorks") else t("resultCount") + ": " + hits.size
+
+            } catch (e: kotlinx.coroutines.CancellationException) { status = t("cancelled"); throw e }
             catch (_: Exception) { status = m("error") }
             finally { job = null }
         }
@@ -200,17 +225,18 @@ private fun NativeCinemaIndexScreen(source: NativeCinemaSource, language: String
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             item {
                 TextButton(onClick=onBack) { Text(NativeUiText.get(language,"back")) }
-                Text(source.name,style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics { heading() })
+                Text(sources.singleOrNull()?.name ?: "Universo Audesc",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics { heading() })
                 Text(t("metadataOnly"))
-                OutlinedTextField(query,{ query=it },label={ Text(m("search")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
-                Button(onClick={ search(false) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(m("search")) }
-                OutlinedButton(onClick={ search(true) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t("searchCatalogue") + " · " + m("search")) }
-                if(job!=null) TextButton(onClick={ job?.cancel(); status=m("cancel") }) { Text(m("cancel")) }
+                OutlinedTextField(query,{ query=it },label={ Text(t("titleQuery")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
+                Button(onClick={ search(false) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t("searchCatalogue")) }
+                OutlinedButton(onClick={ search(true) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t("refresh")) }
+                if(job!=null) TextButton(onClick={ job?.cancel() }) { Text(m("cancel")) }
                 if(status.isNotBlank()) Text(status,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 if(stale) Text(t("stale"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                if(partial) Text(t("partial"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
             }
-            items(hits.take(count),key={it.id}) { hit ->
-                Column { Text(hit.name); Text(hit.folders.joinToString(" / ")) }
+            items(hits.take(count),key={it.source + ":" + it.id}) { hit ->
+                Column { Text(hit.name); Text(sources.first { it.id == hit.source }.name); Text(hit.folders.joinToString(" / ")) }
             }
             if(hits.size>count) item { Button(onClick={count+=30}) { Text(t("more")) } }
         }

@@ -98,6 +98,10 @@ internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    fun containsUri(uri: String): Boolean = readableDatabase.query(
+        "tracks", arrayOf("id"), "uri = ?", arrayOf(uri), null, null, null, "1"
+    ).use { it.moveToFirst() }
+
     /** Reimporting the same URI preserves identity, edited metadata and favorites. */
     fun insert(track: NativeMusicTrack): Boolean {
         val values = ContentValues().apply {

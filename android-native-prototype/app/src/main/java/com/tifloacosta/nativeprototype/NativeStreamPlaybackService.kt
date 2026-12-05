@@ -77,6 +77,10 @@ class NativeStreamPlaybackService : Service() {
         internal fun toggle(context: Context) = send(context, TOGGLE)
         internal fun seek(context: Context, position: Int) = send(context, SEEK, position)
         internal fun stop(context: Context) = send(context, STOP)
+        internal fun stopCinema(context: Context) {
+            cinemaRequest.set(null)
+            if (state.value.cinema) send(context, STOP)
+        }
         private fun send(context: Context, action: String, position: Int = 0) {
             if (state.value.url.isNotBlank() || state.value.musicId.isNotBlank()) context.startService(Intent(context, NativeStreamPlaybackService::class.java)
                 .setAction(action).putExtra("position", position))
@@ -167,6 +171,7 @@ class NativeStreamPlaybackService : Service() {
                 showForeground(); prepare()
             }
             START -> {
+                cinemaRequest.set(null)
                 val url = intent.getStringExtra("url").orEmpty()
                 val title = intent.getStringExtra("title").orEmpty().take(250)
                 if (!MediaLogic.validWebUrl(url)) { stop(); return START_NOT_STICKY }
@@ -183,6 +188,7 @@ class NativeStreamPlaybackService : Service() {
                 prepare()
             }
             MUSIC -> {
+                cinemaRequest.set(null)
                 val pending = request.get()
                 if (pending == null || pending.token != intent.getStringExtra("request") || !request.compareAndSet(pending, null)) {
                     // A newer selection may already be queued; never stop it for a stale command.
@@ -485,6 +491,7 @@ class NativeStreamPlaybackService : Service() {
     private fun stop() {
         pause()
         releasePlayer()
+        cinemaRequest.set(null)
         cinemaAccount = null
         state.value = NativeStreamState()
         musicQueue.clear()
@@ -556,6 +563,8 @@ class NativeStreamPlaybackService : Service() {
         handler.removeCallbacksAndMessages(null)
         runCatching { unregisterReceiver(noisy) }
         session?.release()
+        cinemaAccount = null
+        cinemaRequest.set(null)
         ioScope.cancel()
         getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
         state.value = NativeStreamState()

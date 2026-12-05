@@ -9,7 +9,7 @@ import java.io.IOException
 /** A bounded, origin-locked byte-range reader. Credentials never enter the
  * player URL, Intent extras, notifications or platform redirect handling. */
 internal class NativeCinemaRangeSource(private val url: String, username: String, password: String) : MediaDataSource() {
-    private var authorization = "Basic " + Base64.encodeToString(("$username:$password").toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+    @Volatile private var authorization = "Basic " + Base64.encodeToString(("$username:$password").toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
     @Volatile private var closed = false
     @Volatile private var active: HttpsURLConnection? = null
     private var total = -1L
@@ -49,6 +49,7 @@ internal class NativeCinemaRangeSource(private val url: String, username: String
                 }
                 if(input.read()!=-1) throw IOException("Oversized range")
             }
+            if (closed) throw IOException("Closed")
             total=size
             return bytes
         } finally { active=null; c.disconnect() }
@@ -68,6 +69,7 @@ internal class NativeCinemaRangeSource(private val url: String, username: String
             cached=fetch(position,minOf(262144L,total-position).toInt())
             cachedOffset=position
         }
+        if (closed) throw IOException("Closed")
         val start=(position-cachedOffset).toInt()
         val n=minOf(size,cached.size-start)
         cached.copyInto(buffer,offset,start,start+n)

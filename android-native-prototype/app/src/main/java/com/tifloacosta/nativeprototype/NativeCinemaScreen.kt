@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -120,11 +121,13 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
     var selectedLanguage by rememberSaveable { mutableStateOf("") }
     var selectedSource by rememberSaveable { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    val activeStream by NativeStreamPlaybackService.state.collectAsState()
     val source = NativeCinemaDirectory.sources.firstOrNull { it.id == selectedSource }
     fun back() {
         status = ""
         when (page) {
-            "catalogue" -> page = "source"
+            "catalogue", "audiocinemateca" -> page = "source"
+            "audescSearch" -> page = "audesc"
             "source" -> { selectedSource = ""; page = if (selectedLanguage == "spanish" && source?.id?.startsWith("audesc-") == true) "audesc" else "language" }
             "audesc" -> page = "language"
             "language" -> { selectedLanguage = ""; page = "platforms" }
@@ -202,6 +205,7 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
                     }
                 }
             }
+            if (activeStream.cinema) item { NativeStreamTransport() }
             if (status.isNotBlank()) item { Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         }
     }
@@ -335,12 +339,12 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                 if(works==null) {
                     if(saved) {
                         Button(onClick={login(true)},enabled=job==null,modifier=Modifier.fillMaxWidth()) {Text(t("savedAccount"))}
-                        TextButton(onClick={try { credentials.delete("audiocinemateca-account"); saved=false } catch(_:Exception){status=m("error")}},enabled=job==null) {Text(t("forgetAccount"))}
+                        TextButton(onClick={try { NativeStreamPlaybackService.stopCinema(context); credentials.delete("audiocinemateca-account"); saved=false } catch(_:Exception){status=m("error")}},enabled=job==null) {Text(t("forgetAccount"))}
                     }
                     OutlinedTextField(username,{username=it},label={Text(t("username"))},singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
                     OutlinedTextField(password,{password=it},label={Text(t("password"))},singleLine=true,enabled=job==null,visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        Checkbox(checked=rememberAccount,onCheckedChange={rememberAccount=it},enabled=job==null)
+                    Row(Modifier.fillMaxWidth().heightIn(min=48.dp).toggleable(value=rememberAccount,enabled=job==null,role=androidx.compose.ui.semantics.Role.Checkbox,onValueChange={rememberAccount=it}),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Checkbox(checked=rememberAccount,onCheckedChange=null,enabled=job==null)
                         Text(t("rememberAccount"))
                     }
                     Button(onClick={login()},enabled=job==null && username.isNotBlank() && password.isNotEmpty(),modifier=Modifier.fillMaxWidth()) {Text(t("signInCatalogue"))}
@@ -364,7 +368,7 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                     },confirmButton={TextButton(onClick={filterMenu=""}){Text(m("cancel"))}})
                     TextButton(onClick={
                         try {
-                            if(stream.cinema) NativeStreamPlaybackService.stop(context)
+                            NativeStreamPlaybackService.stopCinema(context)
                             sessionAccount=null
                             credentials.delete("audiocinemateca-account"); saved=false
                             works=null;hits=emptyList();query="";username="";password="";status="";category="";genre=""

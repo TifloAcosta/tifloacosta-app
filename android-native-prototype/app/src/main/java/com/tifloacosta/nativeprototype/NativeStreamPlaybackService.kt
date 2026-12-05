@@ -153,7 +153,8 @@ class NativeStreamPlaybackService : Service() {
                 musicQueue.clear()
                 musicTracks = emptyMap()
                 state.value = NativeStreamState(title = title, url = url, preparing = true,
-                    position = prefs.getInt(key(url), 0).coerceAtLeast(0), onlineMusic = intent.getBooleanExtra("onlineMusic", false))
+                    position = if (intent.getBooleanExtra("onlineMusic", false)) 0 else prefs.getInt(key(url), 0).coerceAtLeast(0),
+                    onlineMusic = intent.getBooleanExtra("onlineMusic", false))
                 showForeground()
                 prepare()
             }
@@ -249,7 +250,7 @@ class NativeStreamPlaybackService : Service() {
 
     private fun persist() {
         val current = state.value
-        if (current.musicId.isBlank() && current.url.isNotBlank() && current.duration > 0) prefs.edit().putInt(key(current.url), current.position).apply()
+        if (current.musicId.isBlank() && !current.onlineMusic && current.url.isNotBlank() && current.duration > 0) prefs.edit().putInt(key(current.url), current.position).apply()
         lastSave = SystemClock.elapsedRealtime()
     }
 
@@ -303,7 +304,7 @@ class NativeStreamPlaybackService : Service() {
                 val position = if (duration > 0) state.value.position.coerceIn(0, duration) else 0
                 state.value = state.value.copy(preparing = false, duration = duration, position = position, failed = false)
                 if (state.value.musicId.isNotBlank()) applyEqualizer()
-                if (duration == 0 && state.value.musicId.isBlank()) prefs.edit().remove(key(url)).apply()
+                if (duration == 0 && state.value.musicId.isBlank() && !state.value.onlineMusic) prefs.edit().remove(key(url)).apply()
                 if (position > 0 && runCatching { it.seekTo(position) }.isFailure) { fail(); return@setOnPreparedListener }
                 if (pendingPlay && NativePlaybackOwner.arbiter.owns(lease)) play()
                 else updateNotification()

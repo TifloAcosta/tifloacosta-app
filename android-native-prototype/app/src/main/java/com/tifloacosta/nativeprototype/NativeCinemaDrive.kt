@@ -38,10 +38,28 @@ internal object NativeCinemaDrive {
         }
         return context.getString(resource).takeIf(::validId)
     }
+    private data class Alias(val parent: String, val id: String, val folder: Boolean, val binding: String)
+    private val latinoAliases = listOf(
+        Alias("1DEmHUN-xBHxhTlfyYVFGvPW9SThjpSiZ","17GZZao6FwH587yIJyUWO5exe0Z73RdEr",true,"888a17cc67457a75ad26b719be1b3cffca7a88c71ed612a91541d0b32ad00632"),
+        Alias("174ImEyuBXGi-vojXkKTZ-xZpD1W_etiO","1VbQc07vPHPZQuy7wzzlK5lUnXOZFCXyX",true,"3f0a11412c85b289bac1236347a6a7d28fee5c3fedda2e643e8a0704f870041c"),
+        Alias("174ImEyuBXGi-vojXkKTZ-xZpD1W_etiO","1ys-vyz4idwHMElbpeADiwyJPRXqz3egN",true,"204fa37a6fc55315814cddabf79ea126beee37b16a210736613cb7f172d13995"),
+        Alias("1Of68gI_DTRW_qnZk2ANEbu5xtV4FlU8Q","1_O-8s6awur8s3-QdjAmFGQiTA5B89oTS",true,"807db62bacbebd8930044218b9a8279a895ab8078a4d6cb0f55444f397daa329"),
+        Alias("1jy2k1_LbEXbyikNpe_lRzABhOj4nqbUP","1EYiOXwRPZSTPNKf0Qj2fKvDTavH_x6Lx",true,"7cdb2974b9c67b92b5bc6db487861a1f911136a6effc3f61c91f877c56c260e0"),
+        Alias("1pgAy6t3BSFpRrNxqu2u_fbVdd7afc-A7","1Fws7_AkPIxLlYVn759ncwTRZFl9o39RR",false,"1ee5bddd75d4a8fcb0782ab1db3b9111d97894bac9840d1091d5adf301012fd1"),
+        Alias("1pgAy6t3BSFpRrNxqu2u_fbVdd7afc-A7","1hDRCaBccXcm1sHjb7GeySjRo5w4ANK92",false,"e79ec320cac57af7eb4a4ce65b8a99af3b904117e7500a7f25dc051e39b10041"),
+        Alias("1SipnhsAP4k91valcRGFjsNoZRBXMS62a","1AzxSTd8iyL7RWcbG_1Qr7IKo9waq3c15",true,"cb45e00cf5dda0334dac947c6265d54a4c9a3b344fbd5fe2ef5086182c396f3b"),
+        Alias("1SipnhsAP4k91valcRGFjsNoZRBXMS62a","1Iy0gyvt5tHGdcKhZHJ45e5NAgRSFunW7",true,"e0ca48ce59d80073e18b1445ad3ebb857c21b340691973c4af6a16e3deb9cbba")
+    )
+    private const val latinoRoot = "1QLdGMKfZBKo7KtCyXGQM4UJUoL7P8id0"
+    private fun digest(value: String) = MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
+    internal fun approvedAlias(source: String, root: String, parent: String, target: String, folder: Boolean): String? {
+        if(source != "audesc-latino" || root != latinoRoot || !validId(target)) return null
+        return latinoAliases.singleOrNull { it.parent == parent && it.folder == folder && digest(it.id+"\n"+target)==it.binding }?.id
+    }
     fun validId(id: String) = idPattern.matches(id)
     fun connection(config: Config, id: String, media: Boolean): HttpsURLConnection {
         require(validId(id) && keyPattern.matches(config.key))
-        val query = if(media) "alt=media" else "fields=id,name,mimeType,parents,trashed,size,capabilities(canDownload),resourceKey"
+        val query = if(media) "alt=media" else "fields=id,name,mimeType,parents,trashed,size,capabilities(canDownload),resourceKey,shortcutDetails(targetId,targetMimeType,targetResourceKey)"
         return (URL("https://www.googleapis.com/drive/v3/files/$id?$query&supportsAllDrives=true").openConnection() as HttpsURLConnection).apply {
             instanceFollowRedirects = false
             useCaches = false
@@ -53,8 +71,8 @@ internal object NativeCinemaDrive {
             setRequestProperty("Accept-Encoding","identity")
         }
     }
-    /** Reject missing parent evidence, changed media, shortcuts and resource-key items.
-     * Approved shortcut traversal needs a separate explicit policy, not a bypass. */
+    /** Validate live metadata; a nonphysical edge must first prove an approved alias.
+     * Resource-key protected entries are still rejected. */
     fun validateNode(id: String, parent: String?, folder: Boolean, meta: JSONObject): Long {
         require(meta.getString("id") == id && !meta.optBoolean("trashed",true) && meta.isNull("resourceKey"))
         val mime = meta.getString("mimeType")
@@ -67,6 +85,25 @@ internal object NativeCinemaDrive {
         require(meta.getJSONObject("capabilities").getBoolean("canDownload"))
         return meta.getString("size").toLong().also { require(it in 1..2_000_000_000L) }
     }
+    private suspend fun metadata(config: Config, id: String): JSONObject = withContext(Dispatchers.IO) {
+        val c = connection(config,id,false)
+        try {
+            check(c.responseCode == 200)
+            val data = c.inputStream.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    require(out.size()+n <= 2_000_000)
+                    out.write(buffer,0,n)
+                }
+                out.toString("UTF-8")
+            }
+            JSONObject(data)
+        } finally { c.disconnect() }
+    }
     suspend fun revalidate(config: Config, hit: NativeCinemaHit, approvedRoot: String): Long = withContext(Dispatchers.IO) {
         require(hit.folderIds.firstOrNull() == approvedRoot && hit.folderIds.size in 1..100)
         require(hit.source in setOf("audesc-es","audesc-latino") && validId(approvedRoot))
@@ -75,23 +112,21 @@ internal object NativeCinemaDrive {
         var size = 0L
         chain.forEachIndexed { index,id ->
             coroutineContext.ensureActive()
-            val c = connection(config,id,false)
-            try {
-                check(c.responseCode == 200)
-                val data = c.inputStream.use { input ->
-                    val out = java.io.ByteArrayOutputStream()
-                    val buffer = ByteArray(4096)
-                    while (true) {
-                        coroutineContext.ensureActive()
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        require(out.size()+n <= 2_000_000)
-                        out.write(buffer,0,n)
-                    }
-                    out.toString("UTF-8")
-                }
-                size = validateNode(id,chain.getOrNull(index-1),index < chain.lastIndex,JSONObject(data))
-            } finally { c.disconnect() }
+            val parent = chain.getOrNull(index-1)
+            val folder = index < chain.lastIndex
+            val meta = metadata(config,id)
+            val direct = parent == null || meta.optJSONArray("parents")?.let { p -> (0 until p.length()).any { p.getString(it)==parent } } == true
+            if (!direct) {
+                val alias = approvedAlias(hit.source,approvedRoot,parent ?: error("Missing parent"),id,folder) ?: error("Unapproved shortcut")
+                val a = metadata(config,alias)
+                require(a.getString("id")==alias && !a.optBoolean("trashed",true) && a.isNull("resourceKey"))
+                require(a.getString("mimeType")=="application/vnd.google-apps.shortcut")
+                val parents = a.getJSONArray("parents")
+                require((0 until parents.length()).any { parents.getString(it)==parent })
+                val detail = a.getJSONObject("shortcutDetails")
+                require(detail.getString("targetId")==id && detail.getString("targetMimeType")==meta.getString("mimeType") && detail.isNull("targetResourceKey"))
+            }
+            size = validateNode(id,if(direct) parent else null,folder,meta)
         }
         size
     }

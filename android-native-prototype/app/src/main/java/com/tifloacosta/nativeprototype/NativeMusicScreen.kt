@@ -7,6 +7,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -445,7 +447,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     selected?.let { track ->
         AlertDialog(onDismissRequest = { selected = null }, title = { Text(track.title) },
             text = {
-                Column {
+                Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
                     val count = NativeMusicLibrary.duplicates(track, tracks).size
                     if (count > 0) Text(t("duplicates") + ": " + count)
                     TextButton(onClick = {

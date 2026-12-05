@@ -119,8 +119,9 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
         runWork {
             status = t("loading")
             val batch = NativeMusicBatchImport(context)
-            val documents = if (tree == null) files else batch.folderDocuments(tree)
-            val result = batch.importDocuments(documents, tree) { done, total ->
+            val result = if (tree != null) batch.importFolder(tree) { done ->
+                withContext(Dispatchers.Main) { status = t("loading") + ": $done" }
+            } else batch.importDocuments(files) { done, total ->
                 withContext(Dispatchers.Main) { status = t("loading") + ": $done / $total" }
             }
             status = t("imported") + ": " + result.imported + ". " + t("existing") + ": " +

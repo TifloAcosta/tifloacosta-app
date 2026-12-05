@@ -6,6 +6,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.net.URL
+import java.io.IOException
 import javax.net.ssl.HttpsURLConnection
 
 internal data class NativeRadioStation(val id: String, val name: String, val url: String, val country: String, val language: String)
@@ -19,7 +20,12 @@ internal object NativeRadioDirectory {
         connection.instanceFollowRedirects = false
         connection.setRequestProperty("User-Agent", "TifloAcosta Android")
         try {
-            check(connection.responseCode == 200)
+            when (connection.responseCode) {
+                200 -> Unit
+                401, 403 -> throw NativeOnlineMusicException("onlineRestricted")
+                429, in 500..599 -> throw NativeOnlineMusicException("onlineBusy")
+                else -> error("Unexpected provider response")
+            }
             connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                 val out = StringBuilder()
                 val buffer = CharArray(4096)
@@ -32,6 +38,10 @@ internal object NativeRadioDirectory {
                 }
                 out.toString()
             }
+        } catch (e: NativeOnlineMusicException) {
+            throw e
+        } catch (e: IOException) {
+            throw NativeOnlineMusicException("onlineNetwork")
         } finally { connection.disconnect() }
     }
 
@@ -46,7 +56,7 @@ internal object NativeRadioDirectory {
                 val id = row.optString("stationuuid")
                 val title = row.optString("name").trim()
                 val url = row.optString("url_resolved").trim()
-                if (id.isNotBlank() && title.isNotBlank() && Uri.parse(url).scheme == "https" && !Uri.parse(url).host.isNullOrBlank()) {
+                if (id.isNotBlank() && title.isNotBlank() && Uri.parse(url).scheme == "https" && !Uri.parse(url).host.isNullOrBlank() && Uri.parse(url).userInfo == null) {
                     add(NativeRadioStation(id, title, url, row.optString("country"), row.optString("language")))
                 }
             }

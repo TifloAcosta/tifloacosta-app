@@ -37,7 +37,17 @@ class NativeStreamPlaybackService : Service() {
         private const val CINEMA = "stream.CINEMA"
         internal fun startPublicCinema(context: Context,title:String,url:String) =
             startCinemaParts(context,listOf(title to url),0)
-        private data class CinemaRequest(val token: String, val parts: List<Pair<String,String>>, val index: Int, val account: Pair<String,String>?) { override fun toString() = "Cinema request" }
+        private data class CinemaRequest(val token: String, val parts: List<Pair<String,String>>, val index: Int, val account: Pair<String,String>?, val drive: DriveRequest? = null) { override fun toString() = "Cinema request" }
+        private data class DriveRequest(val config: NativeCinemaDrive.Config, val hit: NativeCinemaHit, val root: String) {
+            override fun toString() = "Cinema Drive request"
+        }
+        internal fun startDriveCinema(context: Context, config: NativeCinemaDrive.Config, hit: NativeCinemaHit, root: String) {
+            require(NativeCinemaDrive.validId(hit.id) && hit.folderIds.firstOrNull() == root)
+            val pending = CinemaRequest(java.util.UUID.randomUUID().toString(),listOf(hit.name to "drive-cinema:"+hit.source+":"+hit.id),0,null,DriveRequest(config,hit,root))
+            cinemaRequest.set(pending)
+            try { ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java).setAction(CINEMA).putExtra("request",pending.token)) }
+            catch(e: Exception) { cinemaRequest.compareAndSet(pending,null); throw e }
+        }
         private val cinemaRequest = java.util.concurrent.atomic.AtomicReference<CinemaRequest?>(null)
         internal fun startCinema(context: Context, title: String, url: String, user: String, password: String) =
             startCinemaParts(context,listOf(title to url),0,user to password)
@@ -111,6 +121,11 @@ class NativeStreamPlaybackService : Service() {
     private var recorded = false
     private var player: MediaPlayer? = null
     private var cinemaAccount: Pair<String,String>? = null
+    private var driveRequest: DriveRequest? = null
+    private var driveLoad: Job? = null
+    private var driveGeneration = 0
+    private var driveSize = 0L
+    private fun cancelDriveLoad() { driveGeneration++; driveLoad?.cancel(); driveLoad=null; driveSize=0L }
     private var cinemaParts = emptyList<Pair<String,String>>()
     private var cinemaIndex = 0
     private var cinemaSource: NativeCinemaRangeSource? = null
@@ -177,6 +192,7 @@ class NativeStreamPlaybackService : Service() {
                     return START_NOT_STICKY
                 }
                 cancelMusicLoad(); pause(); releasePlayer(); musicQueue.clear(); musicTracks=emptyMap()
+                driveRequest=pending.drive
                 cinemaAccount=pending.account
                 cinemaParts=pending.parts
                 cinemaIndex=pending.index
@@ -190,6 +206,7 @@ class NativeStreamPlaybackService : Service() {
                 cancelMusicLoad()
                 pause()
                 releasePlayer()
+                driveRequest = null
                 cinemaAccount = null
                 cinemaParts = emptyList()
                 musicQueue.clear()
@@ -216,6 +233,7 @@ class NativeStreamPlaybackService : Service() {
                 cancelMusicLoad()
                 pause()
                 releasePlayer()
+                driveRequest = null
                 cinemaAccount = null
                 cinemaParts = emptyList()
                 playlistId = pending.playlist
@@ -295,7 +313,26 @@ class NativeStreamPlaybackService : Service() {
         state.value = NativeStreamState(title=title.take(250),url=url,preparing=true,cinema=true,
             position=if(resume) prefs.getInt(key("cinema:"+url),0).coerceAtLeast(0) else 0)
         showForeground()
-        prepare()
+        if (driveRequest != null) prepareDrive() else prepare()
+    }
+
+    private fun prepareDrive() {
+        val request = driveRequest ?: return
+        cancelDriveLoad()
+        val generation = driveGeneration
+        pendingPlay = true
+        NativePlaybackOwner.arbiter.claim(lease)
+        driveLoad = ioScope.launch {
+            val result = runCatching { NativeCinemaDrive.revalidate(request.config,request.hit,request.root) }
+            withContext(Dispatchers.Main) {
+                if (generation != driveGeneration || driveRequest !== request) return@withContext
+                driveLoad = null
+                val size = result.getOrNull()
+                if (size == null || !pendingPlay || !NativePlaybackOwner.arbiter.owns(lease)) { fail(); return@withContext }
+                driveSize = size
+                prepare()
+            }
+        }
     }
 
     private fun key(url: String): String = MessageDigest.getInstance("SHA-256")
@@ -347,7 +384,13 @@ class NativeStreamPlaybackService : Service() {
         try {
             candidate.setAudioAttributes(attributes)
             candidate.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
-            if (state.value.cinema && cinemaAccount != null) {
+            if (state.value.cinema && driveRequest != null) {
+                val request = driveRequest ?: error("No Drive request")
+                check(driveSize > 0)
+                val source = NativeCinemaRangeSource(request.config,request.hit.id,driveSize)
+                cinemaSource=source
+                candidate.setDataSource(source)
+            } else if (state.value.cinema && cinemaAccount != null) {
                 val account=cinemaAccount ?: error("No cinema session")
                 val source=NativeCinemaRangeSource(url,account.first,account.second)
                 cinemaSource=source
@@ -416,10 +459,11 @@ class NativeStreamPlaybackService : Service() {
     private fun play() {
         if (state.value.url.isBlank()) return
         if (!prepared) {
+            if (driveLoad != null) return
             if (player == null) {
                 state.value = state.value.copy(preparing = true, failed = false)
                 showForeground()
-                prepare()
+                if (driveRequest != null) prepareDrive() else prepare()
             } else {
                 pendingPlay = true
                 NativePlaybackOwner.arbiter.claim(lease)
@@ -445,6 +489,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun pause() {
+        cancelDriveLoad()
         val cancelledInitialLoad = musicLoad != null && state.value.url.isBlank()
         cancelMusicLoad()
         pendingPlay = false
@@ -507,6 +552,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun fail() {
+        cancelDriveLoad()
         // MediaPlayer may already be in Error; retain the last valid sampled position.
         pendingPlay = false
         handler.removeCallbacks(ticker)
@@ -524,6 +570,7 @@ class NativeStreamPlaybackService : Service() {
         pause()
         releasePlayer()
         cinemaRequest.set(null)
+        driveRequest = null
         cinemaAccount = null
         cinemaParts = emptyList()
         state.value = NativeStreamState()
@@ -596,6 +643,7 @@ class NativeStreamPlaybackService : Service() {
         handler.removeCallbacksAndMessages(null)
         runCatching { unregisterReceiver(noisy) }
         session?.release()
+        driveRequest = null
         cinemaAccount = null
         cinemaParts = emptyList()
         cinemaRequest.set(null)

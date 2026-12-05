@@ -50,10 +50,9 @@ internal object NativeCinemaDrive {
         Alias("1SipnhsAP4k91valcRGFjsNoZRBXMS62a","1AzxSTd8iyL7RWcbG_1Qr7IKo9waq3c15",true,"cb45e00cf5dda0334dac947c6265d54a4c9a3b344fbd5fe2ef5086182c396f3b"),
         Alias("1SipnhsAP4k91valcRGFjsNoZRBXMS62a","1Iy0gyvt5tHGdcKhZHJ45e5NAgRSFunW7",true,"e0ca48ce59d80073e18b1445ad3ebb857c21b340691973c4af6a16e3deb9cbba")
     )
-    private const val latinoRoot = "1QLdGMKfZBKo7KtCyXGQM4UJUoL7P8id0"
     private fun digest(value: String) = MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
-    internal fun approvedAlias(source: String, root: String, parent: String, target: String, folder: Boolean): String? {
-        if(source != "audesc-latino" || root != latinoRoot || !validId(target)) return null
+    internal fun approvedAlias(source: String, root: String, approvedRoot: String, parent: String, target: String, folder: Boolean): String? {
+        if(source != "audesc-latino" || root != approvedRoot || !validId(root) || !validId(target)) return null
         return latinoAliases.singleOrNull { it.parent == parent && it.folder == folder && digest(it.id+"\n"+target)==it.binding }?.id
     }
     fun validId(id: String) = idPattern.matches(id)
@@ -169,7 +168,7 @@ internal object NativeCinemaDrive {
             coroutineContext.ensureActive()
             val parent = chain.getOrNull(index-1)
             val folder = index < chain.lastIndex
-            val alias = parent?.let { approvedAlias(hit.source,approvedRoot,it,id,folder) }
+            val alias = parent?.let { approvedAlias(hit.source,chain.first(),approvedRoot,it,id,folder) }
             // An approved shortcut can provide its target resource key before the target lookup.
             var aliasMime: String? = null
             if(alias != null) {

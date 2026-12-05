@@ -175,7 +175,9 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     }
     BackHandler { back() }
 
-    val filtered = NativeMusicLibrary.sorted(NativeMusicLibrary.search(tracks, query), sort)
+    val filtered = remember(tracks, query, sort) { NativeMusicLibrary.sorted(NativeMusicLibrary.search(tracks, query), sort) }
+    val filteredById = remember(filtered) { filtered.associateBy { it.id } }
+    val folderIds = remember(folderMembership, group) { folderMembership[group].orEmpty().toSet() }
     val smart = remember(tracks, recent, filtered) { NativeMusicLibrary.smartFolders(tracks, filtered, recent.toSet()) }
     val groups = when (mode) {
         "albums" -> NativeMusicLibrary.albums(filtered)
@@ -184,11 +186,11 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     }
     val visible = when (mode) {
         "favorites" -> filtered.filter { it.favorite }
-        "recent" -> recent.mapNotNull { id -> filtered.find { it.id == id } }
+        "recent" -> recent.mapNotNull { id -> filteredById[id] }
         "albums", "artists" -> groups[group].orEmpty()
-        "lists" -> membership[group].orEmpty().mapNotNull { id -> filtered.find { it.id == id } }
+        "lists" -> membership[group].orEmpty().mapNotNull { id -> filteredById[id] }
         "smart" -> smart[group].orEmpty()
-        "folders" -> filtered.filter { it.id in folderMembership[group].orEmpty() }
+        "folders" -> filtered.filter { it.id in folderIds }
         else -> filtered
     }
 
@@ -279,9 +281,9 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                 }
                 val allIds = membership[listId].orEmpty()
                 items(allIds.size, key = { index -> "$listId:$index" }) { index ->
-                    val track = filtered.find { it.id == allIds[index] }
+                    val track = filteredById[allIds[index]]
                     if (track != null) Column {
-                        OutlinedButton(onClick = { selectedOccurrence = allIds.take(index).count { id -> filtered.any { it.id == id } }; selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { selectedOccurrence = allIds.take(index).count { id -> id in filteredById }; selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {
                             Text(listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" — "))
                         }
                         fun change(delta: Int?) {
@@ -348,7 +350,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                         try {
                             withContext(Dispatchers.IO) {
                                 NativeMusicStore(context).use { store ->
-                                    val current = store.tracks().firstOrNull { it.id == row.track.id }
+                                    val current = store.tracksByIds(listOf(row.track.id))[row.track.id]
                                     require(current == row.track)
                                     if (shouldRename && NativeStreamPlaybackService.state.value.musicId.isBlank() &&
                                         NativeMusicOwnedFiles.file(context, row.track) != null) {

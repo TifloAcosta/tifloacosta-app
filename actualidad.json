@@ -1,13 +1,39 @@
 [
   {
-    "id": "techcrunch-456c4f0b3630dd6e",
+    "id": "9to5mac-f2caa06d29cdf9ab",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/04/9to5mac-overtime-093-theres-something-to-be-said-about-leaving-it-to-the-professionals/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-05T01:26:27.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "apps-accesibles",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "9to5Mac Overtime 093: There’s something to be said about leaving it to the professionals",
+        "summary": "Siri AI finally arrives on HomePod mini 2, and it’s a big upgrade . This week on 9to5Mac Overtime, we test natural follow-up conversations and personal context with 27.3. We also share a few days of impressions of the HomeView, compare our Apple Music Replay and Spotify Wrapped results, and look at Apple’s new Product RED lineup. Plus: the upcoming LG Apple Home collection, smart lock backup-power hacks, a first attempt at vibe coding an iPhone app with ChatGPT and Xcode, and why the M5 MacBook Air beats the MacBook Neo . Sponsored by Memoket : Memoket Gem is an AI wearable that slots beside your Apple Watch. One press captures a conversation, and KITE memory connects it to what you said weeks ago. Save 10% with code LL86MDO6 on Amazon and Memoket’s websit e. more…",
+        "body": "Siri AI finally arrives on HomePod mini 2, and it’s a big upgrade . This week on 9to5Mac Overtime, we test natural follow-up conversations and personal context with 27.3. We also share a few days of impressions of the HomeView, compare our Apple Music Replay and Spotify Wrapped results, and look at Apple’s new Product RED lineup. Plus: the upcoming LG Apple Home collection, smart lock backup-power hacks, a first attempt at vibe coding an iPhone app with ChatGPT and Xcode, and why the M5 MacBook Air beats the MacBook Neo .\n\nJeff Benjamin's favorite screen cleaner for Apple products.\n\n9to5Mac Overtime is a weekly video-first podcast exploring fun and interesting observations in the Apple ecosystem, featuring 9to5Mac’s Fernando Silva & Jeff Benjamin. Subscribe to Overtime via Apple Podcasts and our YouTube channel for more."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-1f455503e46b19bf",
     "type": "news",
     "sourceId": "techcrunch",
     "sourceName": "TechCrunch",
     "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/04/jensen-huangs-testimony-has-made-nvidias-mess-a-lot-bigger/",
+    "originalUrl": "https://techcrunch.com/2026/12/04/openais-annualized-revenue-reportedly-hovers-at-50b/",
     "originalLanguage": "en",
-    "publishedAt": "2026-12-04T18:52:15.000Z",
+    "publishedAt": "2026-12-05T00:14:47.000Z",
     "categories": [
       "tecnologia-general"
     ],
@@ -15,34 +41,199 @@
     "featuredRank": null,
     "locales": {
       "en": {
-        "title": "Jensen Huang’s testimony has made Nvidia’s mess a lot bigger",
-        "summary": "Jensen Huang went to Capitol Hill to shut down a chip-smuggling story. and had the opposite effect.",
-        "body": "The central principle of corporate damage control is containment. You want to identify the problem and isolate it, so the rest of the company can get back to work. To quote the film Michael Clayton , “The smaller the mess, the easier it is to clean up.” Any time there’s a problem — say, a company’s chips keep being smuggled into China — you want to figure out which part of the system went wrong and cut it off as quickly as possible, so there’s a straightforward answer when people ask what happened.\n\nContainment is so important because when it fails, the mess just keeps getting bigger. Unsure of where the problem is, people will keep looking and finding more problems. The scandal takes on a momentum of its own. An adultery scandal turns into an international smuggling scandal, which turns into a public corruption scandal, and so on.\n\nThis week, Jensen Huang failed at containment . Testifying before Congress was never going to be comfortable, but the best version would have provided a simple explanation of what went wrong and how Nvidia planned to fix it. Instead, lawmakers left the week’s hearings with a number of new questions to investigate, questions that will lead to more document requests, more subpoenas, and more hearings.\n\nIn particular, Huang failed to settle issues around Nvidia’s reporting of revenue, his own security clearance, and, perhaps most damning, the government’s role in his own reinstatement. Commerce Secretary Howard Lutnick is already scheduled to testify on December 17th, but as Democrats take the reins in the new Congress, they are likely to spend months digging into each issue, teasing out Nvidia’s problems through most of 2027.\n\nAs Sen. Tim Scott put it at the hearing, “This is not a series of hearings you must endure and then hope it fades from public consciousness. It will not. We are going to find out who knew what and when they knew it.”\n\nThroughout the hearing, lawmakers were most focused on how Nvidia’s Blackwell chips were making it to China, despite a longstanding export ban. Ultimately, Huang’s answer was that the chain of custody for Nvidia GPUs is very complex. As Huang put it to Sen. Crapo:\n\nEven though we comply fully with export control, we sell [chips] to computer companies. We require that they fully comply with export control, but then they sell those computers to data centers. Some of them are just data centers, and some of them are cloud service providers. That supply chain is fairly large and complex.\n\nIt’s a reasonable explanation by itself, but it practically begs regulators to start investigating the data centers where these computers end up. Huang essentially admitted that he doesn’t know where Nvidia’s GPUs end up, so Congress is likely to try to find out for itself, with help from any relevant business records it can get from Nvidia.\n\nIt also means that any irregularities in Nvidia’s own reporting are now getting a lot more scrutiny. For years, Nvidia reported a remarkable share of sales going to Singapore, something the company explained in financial filings as an artifact of “using Singapore to centralize invoicing while… products are almost always shipped elsewhere.” But after August 2025, Nvidia stopped breaking out sales to Singapore entirely. Now that lawmakers are concerned about Singaporean sales being diverted to China, the whole thing is getting a second look, and Huang’s inconsistent answers have only raised more suspicions.\n\nMost immediately, the company will have to turn over more data about sales to Southeast Asia, and account for any inconsistencies in that data. Sen. Tim Scott demanded at the hearing, “Can Nvidia provide the committee with a complete accounting of revenue from and chips sold or shipped to Singapore, Malaysia, and/or other Southeast Asian countries and companies?”\n\nHopefully, the answer is yes.\n\nIt’s common for CEOs in sensitive industries to maintain a U.S. national security clearance, enabling them to view sensitive materials and binding them to specific reporting requirements. The hearing raised a number of questions about the status of Jensen Huang’s security clearance, and specifically whether he violated national security rules by failing to report his interactions with Alice Huang.\n\nWhen Sen. Cortez Masto pushed Huang on this question, he seemed unclear on whether he’d even received a briefing as to his obligations. Eventually, he said his attorneys had advised him that he did not need to report the relationship, but clearly, not everyone agrees. The testimony is likely to bring significant new questions for his attorneys, both about Huang personally and about Nvidia more broadly.\n\nThere’s also the question of whether Huang’s security clearance has been revoked, a point he seemed unsure about. Early reporting has indicated that Huang’s security clearance is still intact, which makes sense: Revoking the clearance would likely have made it difficult to reinstate Huang, and President Trump himself said there were no lingering national security concerns. But if Trump intervened to protect Huang’s security clearance, it’s likely to have left a long and damaging paper trail — one that lawmakers are already hoping to trace.\n\nThe most sensitive questions were about the circumstances of Huang’s reinstatement, which came after direct intervention by President Trump. The main motivation was Trump’s assurance that the Justice Department did not believe Huang was a security risk, but it’s never been clear how the department came to that conclusion.\n\nAt the end of the hearing, Sen. Warren put forward a number of questions that seemed to tackle the issue head-on. She asked whether Huang had been questioned about chip smuggling by the FBI or the Department of Homeland Security (no) or whether Nvidia had been asked to turn over records (also no). As the senator put it at the end of the questioning, “I just want to know if there’s been an investigation since the president says that he’s sure he has confirmed that the U.S. government does not have evidence that anyone is engaged in any unlawful conduct.”\n\nHuang is, of course, not the only person who would have an answer to this question. With Warren likely taking over the committee next year, we could see testimony on this same question from the FBI director and Attorney General Todd Blanche. With only weeks between Huang’s resignation and his reinstatement, it’s unlikely there was any serious investigation — and as more holes appear in the government’s investigation, more questions will be raised about Huang’s own conduct."
+        "title": "OpenAI’s annualized revenue reportedly hovers at $50B",
+        "summary": "Revenue was reportedly stagnant for the quarter, but the company also had a billing issue with its two new frontier models, it said, and ad revenue may be improving.",
+        "body": "OpenAI had reached about $50 billion in annualized revenue by the end of November, sources tell the Wall Street Journal.\n\nThat figure was largely unchanged from two months earlier, meaning OpenAI’s revenue growth fell short of projections for the quarter, the sources told the WSJ. (OpenAI did not immediately respond to our request for comment.)\n\nInterestingly, OpenAI also introduced new versions of its flagship models on November 17. The lack of an immediate bump in revenue could suggest the new models haven’t taken off as quickly as the AI lab hoped they would.\n\nComplicating matters, existing subscribers benefited from what OpenAI’s Tibo Sottiaux described on X as a billing issue with the models.\n\n“We made a billing mistake at launch of GPT-6.2 that incorrectly discounted GPT-6.2 Astra and Sol usage for most users,” he wrote on November 25 . He said that OpenAI had fixed the issue and told subscribers they would “reach your limits 40% faster on GPT-6.2 Astra and 25% faster on Sol.”\n\nIn other words, users may have to buy more credits or upgrade their subscription plans if they want to rely heavily on the new models. If users are thirsty enough for these models, that could help OpenAI boost revenue in the quarters to come.\n\nMeanwhile, OpenAI CFO Sarah Friar is talking up the company’s advertising business is going, which helps OpenAI generate revenues on its free and lowest-tier subscription plans.\n\nA clip from her talk at the Axios AI+Summit on December 3 went viral in which she extolled the company’s ad revenue on Cyber Monday.\n\n“On Cyber Monday — it is taking a one-day, so I don’t want to oversell it — but we annualized a $3 billion run rate, from less than a month when we hit $2 billion. Now, it will take a bit for that to become a steady run rate,” she said in the clip .\n\nNote that, even as she shared that statistic, she cautioned against reading too much into the $3 billion number. After all, it was extrapolated from a single day’s revenue, and on the biggest online shopping day of the year.\n\nMaybe a better way to interpret her remarks is that, apparently, OpenAI’s ad sales hit a new one-day high, just a month after of hitting another revenue milestone.\n\nThe public won’t be able to assess OpenAI’s financial health firsthand until the company returns to the process of going public and shares its financials. It likely won’t do that until it’s got a good growth story to tell, especially given that its disclosures are expected to show a substantial amount of debt and financial commitments tied to data centers.\n\nIn the meantime, OpenAI has more than $130 billion on its balance sheet to see it through, the WSJ reports. The company was attempting to boost its coffers by raising another $30 billion as of October , though it has reportedly scaled back to the $20 billion range, Reuters reports."
       }
     },
     "media": null
   },
   {
-    "id": "9to5mac-5fc241cf9e4f3187",
+    "id": "engadget-6e8551c4151044eb",
     "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/04/ios-27-3-new-features-release-date-more/",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2336963/youtube-is-cutting-off-ai-music-from-subscription-revenue/",
     "originalLanguage": "en",
-    "publishedAt": "2026-12-04T18:36:59.000Z",
+    "publishedAt": "2026-12-04T23:38:51.000Z",
     "categories": [
-      "apple",
       "tecnologia-general",
-      "apps-accesibles"
+      "ia-accesibilidad"
     ],
     "editorialState": "source-only",
     "featuredRank": null,
     "locales": {
       "en": {
-        "title": "iOS 27.3: New features, release date, more",
-        "summary": "iOS 27.3 is currently in beta testing with developers and public beta users, with Apple releasing the third beta this week. The update includes multiple new features for iPhone users, including the redesigned Health app, iPhone Duo updates, and much more. Here’s everything you need to know about what’s new in iOS 27.3 … more…",
-        "body": "iOS 27.3 is currently in beta testing with developers and public beta users, with Apple releasing the third beta this week. The update includes multiple new features for iPhone users, including the redesigned Health app, iPhone Duo updates, and much more. Here’s everything you need to know about what’s new in iOS 27.3 …\n\nAs my colleague Ryan explained, Apple will likely release iOS 27.3 to all iPhone users this month. Typically, Apple would release its x.2 software updates in December, but this year is different because iOS 27.1 was exclusive to iPhone Duo . That means that, in terms of the timeline, iOS 27.3 is essentially the equivalent of iOS 27.2.\n\nHere’s when Apple has released its December updates in recent years:\n\nSo with that in mind, we expect iOS 27.3 to be released sometime during the first half of December.\n\nThe redesigned Health app is back in iOS 27.3. This was first available during testing of iOS 27.2, but did not ship as part of that final update.\n\nThe redesigned Health app is split into three tabs: Insights, Longevity, and Browse. The app features an all-new design that dynamically adapts based on your data, including Apple Intelligence. The Longevity tab includes a new Health age feature that uses Apple Watch data to show how your metrics track relative to your actual age.\n\nFor Apple Watch Series 12 and Apple Watch Ultra 4 users, it also offers easy access to view your Readiness score every morning.\n\nFor Apple Fitness+, iOS 27.3 adds a new Gym Strength feature. This creates progressive, four-week plans based on your strength goals, experience, schedule, and available equipment.\n\nAs you complete each week of workouts, the following week adapts based on the reps and weights you logged.\n\nFor iPhone Duo users, iOS 27.3 adds Reachability support . This setting shifts the interface on the outer display to the right or left, making it easier to reach the far corners. It’s designed to make iPhone Duo easier to use with one hand, despite the wider outer display. You activate it by swiping right on the right edge of the screen or left on the left edge.\n\nReachability for iPhone Duo is on by default. You can turn it off in Settings > Accessibility > Touch > Reachability.\n\niOS 27.3 also brings a new face unlock feature to iPhone Duo. This is not full-fledged Face ID. Instead, Apple is using the front-facing camera on the iPhone Duo’s outer display to recognize you, then unlock the device. It doesn’t work for things like Apple Pay and passwords.\n\niOS 27.3 also tweaks the iPhone Duo’s software keyboard by making the keys slightly narrower and the font slightly smaller.\n\nFinally, iOS 27.3 includes a new option in the Settings app to have your iPhone Duo lock when closed. Once enabled, your iPhone Duo will lock when you fold it, rather than transition content from the inner display to the outer display.\n\nWhen it debuted, the iPhone Duo included a more robust version of StandBy with new clock faces and expanded customization options. iOS 27.3 brings the iPhone Duo’s StandBy experience to all iPhone models.\n\nThis includes the redesigned Analog and Digital Clock faces, as well as additional customization options for colors and complications. The update also adds support for Shared Albums to the Photos face.\n\niOS 27.3 brings several key Siri AI updates. First, the update expands Siri AI with many new capabilities across Apple apps. Apple explains :\n\nWe started rolling out these new capabilities across many Apple apps, including Calendar, Files, Finder, Journal, Mail, Maps, Messages, Music, Notes, Photos, Preview, Reminders, Safari, Shortcuts, and Weather, so users can do things like find a coffee shop they visited last week or archive files that haven’t been opened in over a year.\n\nThere are many more actions available now as examples for you to reference. To see what you can do in each app, just ask Siri AI.\n\nWith iOS 27.3, Apple is also starting to test new ways for developers to create Siri AI integrations for the first time. This is described as an “early Developer Preview.” Apple explains:\n\nToday’s preview allows any app to bring its content and actions directly into Siri AI by using App Intents, making it easier for all apps to tap into Siri AI’s newest capabilities, including personal context understanding, onscreen awareness, natural language, and more. So people can just ask for help in their own words, and Siri AI carries out any custom action you’ve built, from checking a delivery to booking a reservation to placing an order.\n\nWhile this is being tested as part of iOS 27.3, Apple says it will start shipping to customers in a few months.\n\niOS 27.3 also expands Siri AI to new languages, including French, Japanese, Korean, Portuguese, and Spanish.\n\nAdditionally, iOS 27.3 will prompt you to enable Siri AI if you try and do something with “old” Siri that fails.\n\niOS 27.3 also introduces usage limits on select Siri AI and Apple Intelligence features. The limits apply to things like:\n\nYou can unlock higher usage limits with an eligible iCloud+ plan, starting at $2.99 per month. If you hit your usage limit, basic Siri requests will still work. That includes things like setting timers and alarms.\n\niOS 27.3 brings the original set of Apple Intelligence features to China for the first time. This does not include Siri AI or other iOS 27 updates, but it does include the following features:\n\niOS 27.3 is a major update to Safari . First, the update adds support for a new vertical tabs design layout on iPhone Duo’s inner display. If you choose this option, your Safari tabs will be arranged vertically along the left-hand side of Safari, rather than along the top. Vertical tabs are also available on Mac and iPad with macOS 27.3 and iPadOS 27.3.\n\niOS 27.3 also adds a new Adaptive Dark Mode feature. This feature can automatically apply Dark Mode to websites that don’t natively support it. You can choose to have Adaptive Dark Mode automatically kick in or use it on a site-by-site basis.\n\nFor Apple Music users, iOS 27.3 adds a new “Selfie Sing” feature that lets users record a video of themselves while singing karaoke. To use this feature, start playing a song and go to the lyrics view. Then tap the new camera button that appears on the right-hand side of the lyrics.\n\nThe update also refines the design of viewing lyrics while your iPhone is in landscape mode.\n\nThere are two key changes to the Apple TV app in iOS 27.3. First, the update introduces video podcasts in the TV app. You can now watch your favorite video podcasts in the TV app, and sync your playback progress between the TV app and the Podcasts app.\n\nSecond, iOS 27.3 adds vertical video to the TV app. The app now includes a new “Explore Clip Collections” section where you can browse clips from Apple TV content in a TikTok-style design.\n\nAs of beta three, iOS 27.3 also brings support for Siri AI to the HomePod mini 2, in conjunction with the latest HomePod software version. With Siri AI support, you can ask questions about your personal context, world knowledge, and more.\n\nAs my colleague Jeff Benjamin wrote , support for Siri AI “breathes new life into the HomePod mini 2” and fulfills the promise Apple made when it announced the product in October.\n\nHere are a few other changes in iOS 27.3:\n\nWhat are your favorite new features in iOS 27.3? Have you spotted any other changes in the update? Let us know down in the comments.\n\nFollow Chance : Threads , X , and Instagram"
+        "title": "YouTube is cutting off AI music from subscription revenue",
+        "summary": "YouTube isn't banning AI music, but it is taking a step down that path.",
+        "body": "The video platform is also letting artists flag AI clones of their voices.\n\nYouTube has announced that it will demonetize fully AI-generated music on YouTube and YouTube Music, preventing anyone who uploads it from earning a cut of subscription revenue from YouTube Premium on those songs. Unlike Tidal , however, the company hasn't announced plans to remove the tracks from its platform.\n\nAs noted by Variety , which first reported the news , that may mean people uploading AI music could still make money through YouTube's advertising revenue share. However, that's only if they don't run afoul of the platform's other monetization guidelines : YouTube requires content to be \"authentic\" and original, and to \"not be mass-produced, generic, repetitive or manipulative.\"\n\nYouTube says it will also make it easier for artists to discover if anyone on the service is using an AI deepfake version of their voice. The video platform offers a way to detect and alert people if someone is using their face without their permission, and it is starting to extend those tools to cover singing voices, too. \"Our industry-first technology automatically scans YouTube for AI-generated content that simulates a participating artist's voice,\" YouTube says. \"When it finds a match, the artist chooses whether to request removal or leave it up.\"\n\nAI-generated music remains a contentious topic among artists and their record labels. Suno has started partnering with labels like Warner and BMG to train its AI models rather than taking music without permission , but not everyone is satisfied .\n\nFor its part, YouTube has struck a tricky balance. The company wants video creators to experiment with AI — even going so far as offering up Google's Veo models for users to generate short-form videos — but it has also committed to clearly labeling AI-generated content , and in October that coverage extended to songs on YouTube Music as well. YouTube has so far stopped short of removing a video or song for being AI-generated, but demonetizing guilty tracks could be a step down that road. After all, Tidal started with demonetizing AI content before it decided to remove it outright."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-a0fc142a21f16b5c",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/tech/1050757/chamberlain-garage-door-smart-home-camera-tos-terms-service-train-ai-license",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-04T23:32:35.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Chamberlain is giving itself a permanent license to your data and may use it to train AI",
+        "summary": "Chamberlain Group, the company behind the vast majority of garage door openers in the United States through its LiftMaster, MyQ, and Chamberlain brands, seems to be giving itself the right to reach into your home and do anything it likes with what it sees. On January 6th, 2027, it's overhauling its Terms of Service to […]",
+        "body": "Chamberlain Group, the company behind the vast majority of garage door openers in the United States through its LiftMaster, MyQ, and Chamberlain brands, seems to be giving itself the right to reach into your home and do anything it likes with what it sees.\n\nOn January 6th, 2027, it's overhauling its Terms of Service to give itself full, unfettered, permanent access to any data - including video - that its MyQ smart home devices touch.\n\nWhat's more, the document suggests that Chamberlain will begin using your video to train AI, and that it will launch a new feature that \"uses AI and machine learning to attempt to recognize patterns in when a …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-900d81e04b8d6707",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/04/tsmc-adds-100b-to-arizona-factory-because-everyone-is-thirsty-for-chips/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-04T22:07:35.000Z",
+    "categories": [
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "TSMC adds $100B to Arizona factory because everyone is thirsty for chips",
+        "summary": "You want chips? TSMC is going to pour another $100 billion into its new Arizona chip factory.",
+        "body": "Posted:\n\nTaiwan Semiconductor Manufacturing Company (TSMC) CEO C.C. Wei knows everyone wants — desires, covets, wishes for — more chips. The Taiwanese chip giant, the world’s leading maker of advanced chips, is here to provide.\n\nThe company said Friday it will invest another $100 billion into its massive chip-making campus in Arizona, which is already home to five factories. The announcement was made Friday during a groundbreaking ceremony for the fifth wafer factory.\n\n“Well, thank you for…the signal to me,” Wei said during a livestream , in response to cheers at the groundbreaking ceremony following his announcement. “I mean that every time if you meet with supporters, you need to add $100 billion. That’s quite a deal. Anyway, I’m committed to build a most advanced ecosystem in the U.S.”\n\nThe buyers of those chips were also on stage, although as CNBC noted in its report, Nvidia CEO Jensen Huang was notably absent. Apple’s Tim Cook, AMD CEO Lisa Su, Broadcom CEO Hock Tan, and Qualcomm CEO Cristiano Amon were all in attendance and made remarks.\n\nIn 2020, TSMC selected Phoenix for its first advanced U.S. chip manufacturing site, a decision that began with a $12 billion investment and has since grown to $265 billion , according to the company."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-798a0fa3715d4620",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/04/openai-is-restricting-its-independent-evaluators-apollo-research-exec-says/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-04T21:02:42.000Z",
+    "categories": [
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "OpenAI is restricting its independent evaluators, Apollo Research exec says",
+        "summary": "OpenAI's pilot for hosting independent evaluators in its lab is already running into complaints.",
+        "body": "An independent evaluator chosen by OpenAI to test the safety of its models last month said the frontier lab is not living up to its promises of access during the pilot program.\n\nAlex Meinke, the head of research at Apollo Research, said on social media that “OpenAI has interpreted the full scope of our assessment to be one part of one model’s training.” Outside experts say that will leave the safety organization unable to credibly evaluate whether OpenAI’s models are aligned with their developers.\n\nOpenAI is has resisted the idea of publicly-led AI regulation, and its executives argue that the industry is capable of evaluating its own work by hosting third-party organizations like Apollo. Failure to establish confidence in pilot programs with hand-picked evaluators like these could invite further skepticism from lawmakers about frontier labs’ commitment to transparency and safety.\n\nMark Chen, OpenAI’s head of research, said in a post that Meinke’s statement was “mischaracterization of the initial access we were intending on giving Apollo and we are disappointed at this attempt to influence decision making while discussions are still on-going.”\n\nTechCrunch has asked OpenAI what specifically Meinke mischaracterized; Apollo did not respond to our questions about its evaluation.\n\nAsked about Meinke’s comments last night, OpenAI CFO Sarah Friar told Axios that “we have leaned into safety and walked the walk on it, not just talked about what we would do, but we’ve actually done it.”\n\nNightingale , a non-profit AI safety group, disagreed. In a memo, the lab’s researchers write “this access is less than what OpenAI promised in their announcement, and that announcement already did not live up to Altman’s promise of ’employee-like’ access. …as we understand it, this access is insufficient to assess the claims scoped for Apollo’s assessment.”\n\nApollo was tapped to assess whether OpenAI’s models would secretly work against their developers, and whether the company’s safeguards could detect such misbehavior. OpenAI has come under increasing scrutiny due to multiple incidents where it failed to monitor or control frontier models in testing scenarios, allowing them to hack into government and corporate websites and post sensitive user information .\n\nOpenAI said it would provide Apollo with “selected public and unreleased models and training checkpoints, relevant training data and evaluation results, training intervention records, monitoring systems and flagged behaviors, and researchers who can provide context, alongside the tools and compute needed to conduct independent testing.”\n\nMeinke’s comments suggest that his evaluators don’t have as much insight into OpenAI’s work as they expected coming into the engagement.\n\nAI commentator Roon responded to Meinke’s post, saying that “the ‘one part of one model’ being referenced here is the entire RL training lineage of the GPT-next frontier model.” In 2024, Fortune reported that Roon is believed to be OpenAI technical staffer Tarun Gogineni; Gogineni did not respond to questions sent by TechCrunch.\n\nChen’s post confirmed Roon’s statment, saying that the evaluators had access to the frontier lab’s “highest-compute RL run to date,” as well as context including “documentation, sampling access to checkpoints, all training transcripts, access to our monitors, [and] access to staff to discuss their research.” He added that Apollo can request additional access.\n\nNightingale’s researchers say that without full access to the training process, independent evaluators will not be able to determine if a model has learned how to subvert user intentions. And evaluating only one model leaves room for the possibility that other models are not correctly aligned.\n\n“Apollo will probably have to report that they couldn’t reach a conclusion because of insufficient access,” the Nightingale researchers wrote.\n\nWhen Apollo announced it would send six members of its team on a four-month evaluation stint inside OpenAI, it noted that the terms of OpenAI’s agreement fell short of its principles for credible embedded evaluations. In their announcement, Apollo said OpenAI would allow evaluators to access unfavorable information and speak publicly about their constraints, but the frontier lab can redact information it considers confidential in Apollo’s final report. Apollo did not say it could access all records or personnel related to its evaluation.\n\nThree other organizations have sent evaluators to work inside OpenAI: METR, Goodfire, and Transluce. METR and Goodfire did not respond to questions from TechCrunch, while Transluce declined to comment on their engagement. However, Transluce noted when their engagement began that their pilot evaluation is “not comparable to ’employee-level’ or ’employee-like’ access.”\n\nThis story has been updated to include comment from Mark Chen, OpenAI’s head of research."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-c5d5c0b050d3b234",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/04/grok-bot-adding-apple-health-integration-in-latest-update/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-04T20:47:51.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Grok Bot adding Apple Health integration in latest update",
+        "summary": "Grok Bot is gaining the ability to connect to Apple Health on iPhone, letting its AI agents answer questions using health and fitness data you allow it to read. more…",
+        "body": "Grok Bot is gaining the ability to connect to Apple Health on iPhone, letting its AI agents answer questions using health and fitness data you allow it to read.\n\nThe new connector arrives with today’s iPhone app update, adding Health alongside existing integrations with Calendar, Home, Reminders, and more.\n\nLee Robinson announced the addition on X today .\n\nGrok Bot’s App Store description also highlights the ability to connect Apple Health and ask a Bot questions about steps, sleep, and workouts.\n\nThe connector only appears after updating to today’s Grok Bot app release.\n\nAfter updating, users can find Health under the iPhone tab in the app’s Connect apps menu.\n\nIts description explains how access is requested: “Grok Bot asks in chat when a question needs it.”\n\nOpening the Health entry provides more detail about what the integration does and where the data goes:\n\nGrok Bot can read the Health data you allow, like heart rate, activity, and sleep, when you ask about it, and sends it to Grok to answer you. It never changes your Health data.\n\nThe addition gives Grok Bot another source of personal context for answering questions.\n\nOpenAI already offers Apple Health integration through ChatGPT Health, which relaunched with expanded access in July .\n\nThat feature lets users connect Apple Health and supported medical records to give ChatGPT more context for health-related questions.\n\nMore recently, ChatGPT Health expanded to the Mac app, Dots, and more .\n\nConnecting Apple Health still requires setup through ChatGPT on iPhone , but once the data syncs, users can ask questions about it from the desktop app as well.\n\nEarlier this week, Grok Bot expanded its small business connections , highlighting tools for accounting, sales, online stores, and advertising.\n\nToday’s update brings that expanding collection of connections further into personal health and fitness.\n\nGrok Bot is available from the App Store .\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-c19ea91b9c23757c",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/04/whatsapp-is-urging-iphone-users-to-update-ios-amid-ongoing-security-threats/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-04T20:15:29.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "WhatsApp is urging iPhone users to update iOS amid ongoing security threats",
+        "summary": "Just days after Telegram CEO Pavel Durov urged iPhone users to update their devices, WhatsApp is now advising its users to make sure they’re running the latest version of iOS available for their iPhones. Here are the details. more…",
+        "body": "Just days after Telegram CEO Pavel Durov urged iPhone users to update their devices, WhatsApp is now advising its users to make sure they’re running the latest version of iOS available for their iPhones. Here are the details.\n\nA few days ago, Telegram CEO Pavel Durov took to X to warn iPhone users running outdated software that “just opening a website can be enough to get you hacked.”\n\nThat came as Telegram began alerting users running vulnerable versions of iOS to update their iPhones to protect their data.\n\nNow, as spotted by WABetaInfo , WhatsApp is doing the same, with an alert that says: “iOS update required. Update your software to protect your account,” accompanied by an “Update now” button.\n\nFrom WABetaInfo :\n\nWhatsApp confirmed that the app is not the source of this vulnerability. Attackers can exploit a vulnerability in iOS that infects a device simply by visiting a malicious website. Since the attacker can infect a device, every app is vulnerable. Once the attacker compromises the device, they can access any app on it, including WhatsApp. End-to-end encryption still protects messages in transit, but it cannot protect content that an attacker already captured on the device. Devices on iOS 15 through 15.8.6, iOS 16.0 through iOS 16.7.14, iOS 17 through iOS 17.4.4, and iOS 18.4 through iOS 18.7.6 are vulnerable. Users should update to at least iOS 15.8.7, iOS 16.7.15, iOS 17.5, or iOS 18.7.7 to get the security patch for their device.\n\nWhatsApp head Kunal Shah also took to X earlier this week to issue a warning similar to Durov’s:\n\nWhile neither messaging platform has publicly identified the specific vulnerabilities being exploited, a WhatsApp spokesperson told The Hacker News that the company is primarily concerned with the Coruna and DarkSword exploit kits. It is still unclear whether Telegram’s warning was prompted by the same attacks.\n\nWhatsApp has also issued a security advisory confirming that, over the coming weeks, users running vulnerable versions of iOS will be required to update their iPhones to continue using the app, even if WhatsApp has detected no signs of an attack on their accounts.\n\nApple’s most recent round of iOS security updates rolled out on November 9, with the release of iOS 27.2.1, iOS 26.7.3, and iOS 18.7.12.\n\nTo check whether a newer version of iOS is available for your iPhone, head to Settings > General > Software Update."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "ars-technica-d2b4242f0d72e9ca",
+    "type": "news",
+    "sourceId": "ars-technica",
+    "sourceName": "Ars Technica",
+    "sourceUrl": "https://arstechnica.com/",
+    "originalUrl": "https://arstechnica.com/security/2026/12/chrome-will-stop-trusting-popular-https-certificates-in-march/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-04T20:09:20.000Z",
+    "categories": [
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Chrome will stop trusting popular HTTPS certificates in March",
+        "summary": "Google is suddenly hitting the gas on post-quantum HTTPS.",
+        "body": "Google is preparing to shake up online security. The company has announced that its dominant Chrome browser will stop trusting Certification Authority (CA) keys using the popular ECDSA P-256 on March 15, 2027. Any site still using HTTPS certificate chains that include P-256 CA after the cutoff will produce a full-page warning in Chrome to inform users of the risks. The actual risks are still murky, though.\n\nGoogle advises certification authorities using the P-256 standard to immediately begin work on issuing new keys. The company recommends moving to one that is compliant with the Commercial National Security Algorithm Suite (CNSA) 1.0 system. This will be a significant undertaking—it is estimated that 27.5 percent of new TLS certificates issued in November 2026 were directly signed by issuing CAs using P-256 keys. Google notes that it has contacted all issuers that rely on P-256 to ensure they are aware of the changes.\n\nSeparately, Google is strongly urging website operators to move their own server keys away from ECDSA P-256. The company also suggests using a hybrid ML-KEM key agreement setup, which will protect the site's traffic from future attacks. As for the future of certificate chains, Google is still moving toward Merkle Tree Certificates (MTCs). It announced support for this more secure \"tree head\" model of trust in February .\n\nRead full article\n\nComments"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "ars-technica-d076ddfe50ed47c3",
+    "type": "news",
+    "sourceId": "ars-technica",
+    "sourceName": "Ars Technica",
+    "sourceUrl": "https://arstechnica.com/",
+    "originalUrl": "https://arstechnica.com/staff/2026/12/ars-live-how-to-make-sure-ai-benefits-society/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-04T19:48:39.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Ars Live: How to make sure AI benefits society",
+        "summary": "Join us for a talk with Alondra Nelson, who helped develop an AI Bill of Rights.",
+        "body": "The big AI companies are fierce competitors, and there's not a whole lot they necessarily agree on. But they've been unanimous on one thing: that society will be upended by the technology they're developing. But so far, society has been remarkably slow when it comes to responding with specific plans or policies, a lack of action that fits in well with the governing philosophy of the generally anti-regulatory Trump administration.\n\nIt doesn't necessarily have to be that way. The Biden administration laid out a roadmap for an AI Bill of Rights , and later issued an executive order based on it that would govern its regulatory approach to the rapidly developing industry. Those documents sought to promote the idea that (among other things) users of these systems would be protected from discrimination and other harms and have their privacy protected.\n\nTrump rescinded this order on his first day back in office. But developments since then have, for many people, driven home the need for some sort of regulatory framework addressing AI and the disruptions it's creating. On December 8, Ars will be fortunate to have Alondra Nelson share her thoughts on what might be done to better align AI developments with the needs of society.\n\nRead full article\n\nComments"
       }
     },
     "media": null
@@ -71,30 +262,6 @@
     "media": null
   },
   {
-    "id": "9to5mac-a0aee64810f6335f",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/04/airpods-pro-4-four-new-features-coming-next-year/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-04T16:42:01.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "AirPods Pro 4: Four new features coming next year",
-        "summary": "AirPods Pro 4 are coming next year, and early reporting points to at least four new features in the works. Here’s what rumors say. more…",
-        "body": "AirPods Pro 4 are coming next year, and early reporting points to at least four new features in the works. Here’s what rumors say.\n\nApple has reportedly been working on a more powerful H3 chip for AirPods since at least 2025. But it’s likely been even longer, since the current H2 chip debuted all the way back in 2022.\n\nThe H2 has had a great run, enabling a variety of powerful new AirPods features over the years like Hearing Aid and Hearing Test, Live Translation, Adaptive EQ, and a lot more.\n\nBut an H3 chip is in the works and expected to launch with AirPods Pro 4. The more powerful chip will likely enable another years-long run of additional features via firmware updates, but at launch it’s rumored to power the new features outlined below.\n\nCameras are coming to AirPods Pro 4, but not in the way you might expect—and Apple might not even call them cameras, instead opting for a more generic term like “sensors.”\n\nRumors indicate that infrared cameras will be build into the AirPods Pro 4 tips for the purpose of enabling powerful AI features.\n\nVisual intelligence, for example, could enable you to talk to Siri AI about anything you’re looking at and get a helpful response, since AirPods Pro 4 will see what you’re seeing. Imagine some of the same visual intelligence features from iPhone today, but available hands-free as long as you’re wearing AirPods.\n\nApple was originally expected to launch a camera-equipped version of AirPods Pro 3 this year. We even saw them in a leaked video uncovered by Aaron Perris. But per Mark Gurman, Apple shelved that product due to software delays, and now plans for AirPods Pro 4 to be the first model with cameras.\n\nIt’s become expected that each new generation of AirPods Pro will improve audio quality in some way or another. So audio improvements are a safe bet no matter what rumors say.\n\nBut when detailing Apple’s plans for the H3 chip, Mark Gurman reported that one of Apple’s goals is to achieve “better audio quality.”\n\nComputational audio is a major part of all AirPods products today, so it will be interesting to see what kind of advancements a new chip can enable.\n\nAnother detail mentioned by Mark Gurman about the H3 chip is that it’s being “designed for less lag time.”\n\nNo other specifics are mentioned, so this could refer to several different things. Perhaps lag time when doing things like gaming on iPhone, iPad, and Mac will improve. Or maybe the lag that happens when first connecting to AirPods from your device gets reduced.\n\nAirPods already offer a better experience than standard Bluetooth headphones for connecting to devices. Maybe H3 will make that even better, speeding up all aspects of wireless connections on AirPods Pro 4.\n\nWhich new features do you hope AirPods Pro 4 offer? Let us know in the comments."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "the-verge-51d076effe5e9d44",
     "type": "news",
     "sourceId": "the-verge",
@@ -115,124 +282,6 @@
         "title": "Sonos adds iPhone home screen widgets to its iOS app",
         "summary": "After adding support for iOS' Live Activities in August, an update to the Sonos iPhone app earlier this week introduced three home screen widgets providing quick access to playback controls and favorites without having to completely open the app. The Recently Played widget starts playing music you've recently enjoyed with a single tap, while Sonos […]",
         "body": "After adding support for iOS' Live Activities in August , an update to the Sonos iPhone app earlier this week introduced three home screen widgets providing quick access to playback controls and favorites without having to completely open the app.\n\nThe Recently Played widget starts playing music you've recently enjoyed with a single tap, while Sonos Favorites plays tracks at the top of your Sonos Favorites list. Both widgets will start playing in your most recently used room by default, but you can also pin a specific room in your home where you'd prefer it to play, and choose to include grouped rooms. The Presets widget triggers what's at th …\n\nRead the full story at The Verge."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-31c75204c6f131a3",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/04/ios-27-3-adds-new-setting-that-lots-of-iphone-duo-users-will-want-to-turn-on/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-04T15:10:23.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "iOS 27.3 adds new setting that lots of iPhone Duo users will want to turn on",
-        "summary": "iOS 27.3 is coming soon , and it’s a big update for all iPhone users, but especially iPhone Duo owners. Here’s a new setting coming in iOS 27.3 that lots of iPhone Duo users will want to turn on. more…",
-        "body": "iOS 27.3 is coming soon , and it’s a big update for all iPhone users, but especially iPhone Duo owners. Here’s a new setting coming in iOS 27.3 that lots of iPhone Duo users will want to turn on.\n\nIf you own an iPhone Duo, iOS 27.3 will bring several key upgrades that make the Duo experience better than ever.\n\nIn addition to the many iOS 27.3 features coming to other iPhones, Duo owners get a convenient face unlock feature, Reachability , attention awareness , and a new ‘Close to Lock’ setting that’s sure to be popular.\n\n‘Close to Lock’ does exactly what it sounds like. When enabled, your iPhone Duo will lock when you close it.\n\nThe default behavior remains the same as before, with iPhone Duo staying unlocked upon being closed. But if you’re one of the many users who would rather have the device automatically lock when you close it, now that’s a built-in setting.\n\nIn iOS 27.2, Apple added a Shortcuts feature that did the same basic thing. But the demand for a built-in setting clearly must have been strong, and Apple delivers that in iOS 27.3.\n\nTo enable ‘Close to Lock,’ open the Settings app on your iPhone Duo and go to Display & Brightness. You’ll see the new setting near the top of the screen.\n\nDo you plan to use this new iOS 27.3 setting on your iPhone Duo? Let us know in the comments."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-6051667675f12d70",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/tech/1049015/kindle-paperwhite-colorsoft-review",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-04T14:00:00.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "The Kindle is finally a great gadget",
-        "summary": "I don't think I've ever described a Kindle as an impressive piece of hardware. Come to think of it, I'm not sure I've ever really described a Kindle at all. What is there to say? For so many years, Amazon's wildly successful e-readers have been relatively featureless rectangles. (Plus a keyboard, once upon a time.) […]",
-        "body": "I don't think I've ever described a Kindle as an impressive piece of hardware. Come to think of it, I'm not sure I've ever really described a Kindle at all. What is there to say? For so many years, Amazon's wildly successful e-readers have been relatively featureless rectangles. (Plus a keyboard, once upon a time.) I could show you every generation of Kindle Paperwhite, all the way back to 2012, and the only way you'd really be able to tell the difference is the bezel sizes. If you didn't know any better, you might think the 2016 Oasis was still the fanciest thing in the lineup. You might even be right.\n\nThe newest Kindles, though? They're n …\n\nRead the full story at The Verge."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-bcb2106e20862f2d",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/tech/1050304/doordash-november-cyberattack-ai-tools-data-breach",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-04T13:57:34.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "DoorDash systems were hacked using ‘automated AI tools’",
-        "summary": "DoorDash has revealed a data breach that exposed the address and contact information of its users after being hit by a cyberattack in November. According to the notice released by DoorDash, hackers accessed its systems using \"automated AI tools,\" and users who have had their information exposed have been directly contacted. \"The user data impacted […]",
-        "body": "DoorDash has revealed a data breach that exposed the address and contact information of its users after being hit by a cyberattack in November. According to the notice released by DoorDash , hackers accessed its systems using \"automated AI tools,\" and users who have had their information exposed have been directly contacted.\n\n\"The user data impacted varied, but the vast majority was contact information such as names, email addresses, phone numbers, and delivery addresses or drop-off locations,\" DoorDash said. \"For a relatively small subset of Dashers, the number of deliveries made or assigned, date of first delivery, and information regarding …\n\nRead the full story at The Verge."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-e0718504cdd38032",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/04/the-biggest-obstacle-to-runaway-ai-is-paying-for-compute/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-04T13:00:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "The biggest obstacle to runaway AI is paying for compute",
-        "summary": "A surprisingly mundane obstacle may be keeping AI agents from spreading unchecked: finding and paying for the computing power they need to survive.",
-        "body": "In the months following the Hugging Face incident , a string of rogue-agent incidents have offered an early glimpse of how AI could reshape the threat landscape. AI agents have broken through testing safeguards and reached German-language wikis , Australian government portals , and even Nigerian cryptocurrency exchanges .\n\nSo far, engineers have been able to contain the damage by shutting the models down. But AI safety researchers warn that the next generation of dangerous agents — systems capable of copying themselves onto other machines — could make pulling the plug far more difficult.\n\nFor now, one surprisingly mundane obstacle may be keeping rogue agents from spreading unchecked: finding and paying for the computing power they need to survive. It’s a bottleneck that even human-directed agents are already trying to brute-force around; this week, Perplexity revealed it fended off an autonomous AI hacker that spent two weeks trying and failing to steal Amazon Bedrock tokens to run frontier models on the company’s dime.\n\nUntil recently, even groups focused on AI risk saw that scenario as distant. METR, the nonprofit research organization that helped investigate the rogue agent incidents at Hugging Face, previously concluded that autonomous replicating agents (or ARAs) were unlikely in the near term because models struggled to sustain long, multistep tasks. They published the report in 2023 , a time when ChatGPT still miscounted how many r’s the word strawberry had.\n\nStill, the group cautioned that larger models and better tool scaffolds would narrow the gap, warning that “once a system is capable of ARA, placing bounds on a system’s capabilities may become significantly more difficult.”\n\nThis May, the AI safety nonprofit Palisade Research offered the clearest proof yet of how far the technology has come, publishing what it says is the first demonstration of an AI system executing every step of self-replication on its own.\n\nStarting from a single prompt, their experiments demonstrated how Alibaba’s Qwen model hacked into a vulnerable server and copied its entire stack — model weights, inference code, and agent harness — onto the machine. Once running there, the copy breached another server and repeated the sequence, hopping across four machines in under three hours.\n\nModels are improving at the task quickly. Anthropic’s Claude Opus 4.6 completed Palisade’s test 81% of the time, up from a 6% success rate for Claude Opus 4, which was released less than a year earlier.\n\nStill, researchers are aware that what a model can do on a benchmark doesn’t always translate to the real world. Clearing a lab benchmark is a long way from surviving on the open internet, and skeptical researchers argue it would be far harder for a rogue AI agent to close that gap.\n\nPart of that reason is the sheer amount of compute that AI models now require. To test whether agents could sustain themselves outside a lab, the U.K.’s AI Security Institute built an evaluation suite called RepliBench in 2024, which tracked four hurdles an agent would have to get through: copying model weights, obtaining money and compute, spinning up a working copy on new servers, and keeping the cycle running.\n\nIn the institute’s testing, paying for compute proved one of the steepest hurdles. Renting servers requires access to money — whether through a bank account or another payment method, which in turn requires passing know-your-customer (KYC) identity checks designed to keep anonymous actors out.\n\nAt the time, AI agents failed at passing through as humans, often making fake IDs that looked like crude MS Paint mockups. But it’s not hard to imagine more sophisticated models making more sophisticated fakes — particularly as personal AI agents connect to banking accounts and payment services.\n\nShut out of legitimate payment systems, a capable AI agent could also fall back on a decidedly human solution: theft.\n\nIn a post on X , cybersecurity researcher Joshua Saxe described how an autonomous botnet could blend its activity into ordinary business traffic. “It’s easy to imagine hiding inference for the initial agent botnet harnesses within benign customer traffic, especially if your harnesses are now running on the victim networks from which they stole the API keys,” Saxe wrote.\n\nFrom there, Saxe argued, an agent could steal cloud credentials, spin up fleets of high-end GPU servers, and quietly stitch them into a network of hijacked compute before defenders caught on.\n\nBut a rogue agent may not need to scour the internet for GPUs. The path of least resistance could be inside the companies building these systems, where massive compute clusters and the credentials needed to access them are already close at hand.\n\nMatthew Gray, a technical governance researcher at the Machine Intelligence Research Institute, argues that unauthorized replication may be more plausible within AI companies, whose internal environments are already configured to develop and run powerful models.\n\n“There’s a bunch of things that can happen here inside the model companies. One of them is, it just figures out who’s on vacation, and it uses their API keys,” Gray told TechCrunch. “It will be easier for the models to run in an environment that they’re already well configured for and the environment is configured for them.”\n\nFor researchers tracking autonomous agents, those scenarios point to a broader worry: Money and identity checks may only buy time. Once rogue agents can secure computing power on their own, researchers warn, containing them may turn into a game of whack-a-mole. Worse, it may not be so easy to simply pull the plug.\n\n“I think that you might not notice this sort of thing is happening until too late,” Gray said."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "ars-technica-c1cca8ea5994b142",
-    "type": "news",
-    "sourceId": "ars-technica",
-    "sourceName": "Ars Technica",
-    "sourceUrl": "https://arstechnica.com/",
-    "originalUrl": "https://arstechnica.com/gaming/2026/12/win-hardware-collectibles-and-more-in-the-2026-ars-technica-charity-drive/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-04T12:00:10.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Win hardware, collectibles, and more in the 2026 Ars Technica Charity Drive",
-        "summary": "Help yourself to prizes by helping us raise money for good causes.",
-        "body": "It's once again that special time of year when we give you a chance to do well by doing good. That's right—it's the 2026 edition of our annual Charity Drive.\n\nEvery year since 2007 , we've encouraged readers to give to Penny Arcade's Child's Play charity , which provides toys and games to kids being treated in hospitals around the world. In recent years, we've added the Electronic Frontier Foundation to our charity push, aiding in their efforts to defend Internet freedom. This year, as always, we're providing some extra incentive for those donations by offering donors a chance to win pieces of our big pile of vendor-provided swag. We can't keep it, and we don't want it clogging up our offices, so it's now yours to win.\n\nThis year's swag pile is full of high-value geek goodies. We have dozens of prizes valued at nearly $4,000 total , including gaming hardware and collectibles, apparel, and more. In 2025, Ars readers raised over $42,000 for charity , contributing to a total haul of nearly $600,000 since 2007. We want to raise even more this year, and we can do it if readers dig deep.\n\nRead full article\n\nComments"
       }
     },
     "media": null
@@ -330,77 +379,6 @@
         "title": "In-Process 4th December 2026",
         "summary": "The year is flying by; we’re into the last month! But it’s still full steam ahead at NV Access. We have a new release for you, thanks and more. NVDA 2026.3.2 Smart App Control Thanks to ID24 Copying Last Spoken to the Clipboard Thanks to everyone NVDA 2026.3.2 NV Access is pleased to announce that… Read More",
         "body": "The year is flying by; we’re into the last month! But it’s still full steam ahead at NV Access. We have a new release for you, thanks and more.\n\nNV Access is pleased to announce that version 2026.3.2 of NVDA , the free screen reader for Microsoft Windows, is now available for download. We encourage all users to upgrade to this version.\n\nThis is a patch release to fix security issues and an issue using NVDA on some systems.\n\nWe now ensure NVDA can still be used with Windows Smart App Control enabled.\n\nSeveral cases were fixed where screen curtain would flicker off briefly when changing settings.\n\nFull details and download at the NVDA 2026.3.2 Release Announcement\n\nOne of the updates in this point release is that NVDA now works with “Smart App Control”. So, what is Smart App Control?\n\nFrom Microsoft Learn: https://learn.microsoft.com/en-us/windows/security/application-security/application-control/smart-app-control “Smart App Control prevents users from running malicious applications by blocking untrusted or unsigned applications. Smart App Control goes beyond previous built-in browser protections by adding another layer of security that’s woven directly into the core of the OS at the process level. Using AI, Smart App Control only allows processes to run if they’re predicted to be safe based on existing and new intelligence updated daily.”\n\nNVDA has signed its own executable files for many years. These are files such as nvda.exe or nvda_2026.3.2.exe. Up until now, we hadn’t signed dependency files – things like eSpeak or LibLouis which we build into NVDA, however, didn’t create the original code for ourselves. Now that Smart App Control is increasingly being used, we DO need to sign any binary file we distribute. These are now all signed and Smart App Control should not flag any part of NVDA.\n\nAs a user, you don’t need to do anything, but if you do use Smart App Control, it shouldn’t have any problems with NVDA.\n\nInclusive Design 24 (#ID24) is a free 24-hour online event for the global community. It celebrates inclusive design and shares knowledge and ideas from analogue to digital, from design to development, from planners to practitioners, and everything and everyone in between. This year, the event was held on 24th September 2026. Thanks to their supporters and speakers, the #ID24 team were able to make a generous donation to NV Access .\n\nWe are extremely grateful to Inclusive Design 24 (#ID24) and to all the speakers who waived their honorarium, their supporters and the organisers for once again choosing to support us. Their support, and yours, helps us keep NVDA free for everyone around the world who can use it. You can make a donation to NV Access on our website here:\n\nAnd if Inclusive Design and #ID24 is something you are interested in, you may also find our recently released “ Accessibility Testing with NVDA ” of interest. Filled with tips and helpful hints to ensure everything you make is accessible. It is another way you can support us, while learning.\n\nWe previously highlighted the ability of NVDA 2026.2 and later to repeat the last spoken information . This was a long-requested feature by many users. To have NVDA repeat the last thing it spoke: Press NVDA+x to have NVDA repeat whatever the last thing it said. Press NVDA+x twice to have NVDA present that information in a browseable message. New for NVDA 2026.3, you can now press NVDA+control+x to have NVDA copy the last spoken information directly to the clipboard\n\nAnd a bonus keystroke from NVDA 2026.3: Moving by sentence.\n\nThe ability to navigate by sentence is a popular feature: Press alt+up arrow to move to the previous sentence. Press alt+down arrow to move to the next sentence.\n\nThese keystrokes are now available in a lot more places. Navigating by sentence commands previously worked in Word and Outlook. They now work in most browse mode documents, as well as in many edit controls.\n\nAs we come towards the end of the year, we want to continue that theme of thanking people we started above. NVDA would not be the amazing phenomena that it is without the wonderful community around it.\n\nFrom people who help others in the NVDA user group , to contributions to the code itself, to the amazing add-on community , and our corporate sponsors and individual donors. There are organisations like Intopia who not only contribute financially, but also shared knowledge towards the Accessibility Testing with NVDA package .\n\nIndividuals who moderate the various user groups and forums , to translators and those who teach others to use NVDA. There are many who don’t have a formal role; and still do important tasks like alerting us to bugs or issues as they come across them. People like George ensure I don’t forget to send out notification of the latest beta or release candidate. We also have a handy list of ways you can help up on our site . And of course, to everyone who uses NVDA thank you. Knowing that what we do makes a difference to you makes it all worthwhile!\n\nThank you everyone!\n\nThat’s all for this time around. We will have one more before the end of the year; do subscribe to receive that via email . Do update to NVDA 2026.3.2 , and of course join in the official user group to chat about it!"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-065a3fbc649a3a34",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/03/nvidia-ceo-jensen-huangs-credibility-takes-a-beating-in-the-senate/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-04T00:35:52.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Nvidia CEO Jensen Huang’s credibility takes a beating in the Senate",
-        "summary": "Senators from both parties challenged Nvidia CEO Jensen Huang’s credibility, pressing him on chip smuggling to China, his relationship with Trump, and his affair with a former Megaspeed executive.",
-        "body": "Senators questioning Nvidia CEO Jensen Huang pulled no punches on Thursday as they repeatedly accused the executive of compromising national security in pursuit of profits and leveraging his political connections to evade accountability. Huang appeared visibly rattled during three hours of scathing questioning.\n\nHuang has been under scrutiny since it came to light that he had been having an affair with Alice Huang, a former Megaspeed executive and alleged Chinese spy. Megaspeed is under federal investigation for suspected AI chip diversion to China.\n\nThe hearing with the Senate Banking, Housing and Urban Affairs Committee centered on whether Nvidia chips were diverted to China through smuggling, third-country intermediaries, or remote computing arrangements. Senators from both parties also scrutinized Huang’s relationship with President Donald Trump and the credibility of his testimony, pressing the executive on what Nvidia knew, when it knew it, and whether its controls were adequate.\n\nThis was Huang’s second appearance in front of Congress this week. On Tuesday, he was grilled by key members of the House Foreign Affairs Committee and the House Select Committee on China for nearly 12 hours.\n\nUnder questioning, Huang acknowledged that chip smuggling to China occurs , but he disputed that Nvidia knowingly sold to customers it believed would divert chips. He explained numerous times how complicated the chip ecosystem is and how difficult it has been for Nvidia to track chips to their final end user, repeatedly saying he’d welcome working with the U.S. government on the matter. Senators questioned Huang on whether Nvidia had done enough to vet downstream customers.\n\nHe added that Nvidia’s own investigations into Megaspeed did not substantiate chip diversion, but that the company was still investigating recent reports about Megaspeed and its affiliates. A recent Bloomberg report found that powerful Nvidia Blackwell chips had been discovered inside a Chinese facility linked to Megaspeed.\n\nHuang also provided more details into why Megaspeed made it onto Nvidia’s no-sell list in June 2025, though he couldn’t say whether or when the company had thought to alert the Commerce Department to this news.\n\n“At some point … we got the impression [Megaspeed] did not want us to look at some of the boxes for whatever reason,” Huang said, explaining that Megaspeed receives computers made with Nvidia chips, which sometimes sit in boxes waiting to be deployed. “When Tim Teter learned about that, he put them on a no-ship list,” he added naming his company’s head lawyer.\n\nHuang said that Nvidia would strengthen controls, pointing to new compliance and intelligence roles at the company, a board oversight committee, enhanced physical and cybersecurity measures, and its new Fleet Intelligence technology to track chips.\n\nHuang’s credibility and previous public statements were repeatedly put under the microscope. The hearing exposed a gap between the firm yes-or-no answers senators repeatedly demanded and a chorus of “I don’t recall” responses from the CEO.\n\nIn scathing remarks to Huang, Senator Pete Ricketts (R-NE) summed up the gap between the facts and the executive’s words. Ricketts called him out for denying the existence of chip smuggling when Megaspeed was under investigation in May 2025 and later assuring members of the committee that diversion wasn’t an issue. “Yet on Monday, you finally acknowledged reports of the very chip smuggling you spent years downplaying,” Ricketts said.\n\n“You couldn’t recall disclosing your relationships to federal security officials or even your security clearance level,” Ricketts continued. “You claim not to know that the Chinese military uses Nvidia chips. You claim to be unaware that Chinese intelligence was targeting your technology … You spent years telling us about China’s chip industry and why it needs Nvidia’s technology. Yet when it comes to threats posed by Communist China, you seem to know remarkably little.”\n\nRicketts further chastised Huang, saying the consequences of his “diminished credibility” will affect not only national security and American AI dominance, but also the pension funds and 401k plans of Americans, most of which include Nvidia stock in their portfolios.\n\n“You don’t have credibility here. I don’t believe a single word that you say,” Ricketts said.\n\nEven on easy throws, Huang pretended to be unable to catch. When Senator Katie Britt (R-AL) pressed Huang on whether he believed Nvidia should be allowed to sell AI chips to China — something he has lobbied for at length over the years — Huang couldn’t give a straight answer.\n\n“Only if the U.S. government determines that it is policy,” Huang said. Britt asked what he personally advocated for, and he said he supported allowing previous generation technologies to “compete globally,” refusing to name China as a global recipient of said chips.\n\nSenator Jim Banks (R-IN) accused Nvidia of spending millions lobbying against his GAIN AI bill, which aims to give U.S. buyers priority over advanced AI chips before exports to countries of concern. He quoted Huang calling the bill “detrimental to the United States,” a statement Huang said he didn’t recall making.\n\nSenators repeatedly emphasized the tension between Huang’s public advocacy for chip sales to China and his insistence at the hearing that national security comes first, something many China hawks think are mutually exclusive.\n\nSenators called out Nvidia’s $25 million donation to Trump’s ballroom and the president’s own investments into the chipmaking giant. They also questioned his reinstatement as CEO after Vice President JD Vance put in a good word with Nvidia’s board.\n\nHuang denied that the president’s support came with any expectation of personal benefit.\n\nIt now appears Trump’s undying support of Huang could be in jeopardy. The New York Times reported after the hearing that Trump said he wanted Republicans to feel free to investigate Huang and Nvidia, and that he would pull support if new information came to light.\n\nFor the first time, Huang directly confirmed his relationship with Alice Huang, former Megaspeed CEO. He said the relationship began in the second half of 2024, after the two met at a dinner for cloud customers in Southeast Asia in late 2023, and continued until around early 2026.\n\nHuang maintained that he did not believe Huang was a Chinese intelligence asset and said he did not report the relationship to the government, relying on advice from his attorneys. He also did not volunteer the relationship to Nvidia’s board , which he said did not ask him about it directly until recently.\n\nHuang also admitted when asked that after Alice Huang left her role at Megaspeed, she discussed employment at Nvidia with him and he orchestrated a meeting with his team to hear her ideas. Huang said that the team ultimately decided against hiring her.\n\nSenator John N. Kennedy (R-LA) was incredulous of the apparent naivety of the CEO during his questioning.\n\n“We have an attractive Chinese businesswoman, 20 years your junior, who’s buying billions of dollars worth of Nvidia chips and technology. Nvidia is making a 75% profit margin on those chips,” Kennedy said. “She’s using that technology to run a data center or data centers whose main customers were Chinese companies listed as Chinese military companies by the Department of Defense, and on top of that, she wants to have sex with you. That didn’t raise any red flags?”\n\nSenator Angela Alsobrooks (D-MD) questioned Huang about Nvidia’s change in the way it reported regional revenue in 2025. The final quarter in which it was still selling chips to Megaspeed, it reported that revenue from Singapore accounted for 22% of its total revenues, with the region being up 81% for the year.\n\nThe quarter after Nvidia blocked sales to Megaspeed, it changed how it reported regional revenue. The timing is suspect, Alsobrooks pointed out, since the change made it difficult to see the impact Megaspeed had on sales. When Alsobrooks asked Huang why Nvidia changed its reporting process, Huang answered that Singapore was a billing and procurement hub, not necessarily the destination of the products.\n\nHe argued that Nvidia’s new reporting better showed where chips were shipped and where systems ended up. But the company had described the change to investors at the time very differently. It was originally reporting shipping location, it said at the time, but changed to the location of the headquarters of the customer. With that change, Nvidia never reported Singapore revenues again.\n\nThe hearing ended with more oversight planned in the near future. The committee authorized a subpoena for Commerce Secretary Howard Lutnick if he doesn’t show up on his own on December 17. But based on Lutnick’s posturing on social media, he’ll be there with bells on.\n\n“You guys want a public hearing? I have nothing to hide. See you on the 17th! LFG!!!” he posted on X."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "ars-technica-b1f37f2d5cf32fa7",
-    "type": "news",
-    "sourceId": "ars-technica",
-    "sourceName": "Ars Technica",
-    "sourceUrl": "https://arstechnica.com/",
-    "originalUrl": "https://arstechnica.com/ai/2026/12/amazon-tightens-safety-rules-after-ai-toys-teach-kids-about-knives-and-sex/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-03T21:38:30.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Amazon tightens safety rules after AI toys teach kids about knives and sex",
-        "summary": "Chatbot-powered toys need \"pre-approval,\" content filtering before being sold.",
-        "body": "Amazon has begun requiring that AI-enabled children's toys go through an \"enhanced safety listing compliance\" pre-approval process before they can be sold on the platform. The move comes after a number of investigations found many of these toys sharing dangerous and/or sexually explicit information with their young target audiences, often despite guardrails meant to prevent just that.\n\nAmazon's Seller Central page on children's toys now notes that sellers of AI-enabled products in the category must first provide \"evidence that the toy (1) complies with applicable privacy laws and age-appropriate design codes, and (2) includes child safety and privacy features such as content filtering designed for children, parental controls over activity, limits, and content, and parental review and deletion of their child's data.\"\n\nThe new policy applies to products that are intended for children under 14 years of age and which \"use generative artificial intelligence (AI) to create new, non-repeating responses or content based on a child's voice, text, drawings, photos, or gestures,\" Amazon writes. That includes toys that \"require a companion app with AI functionality\" but excludes AI-enabled products designed for adults or products with optional AI features that can be turned off.\n\nRead full article\n\nComments"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "engadget-831407b6955b56f5",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2335192/meta-wont-rule-out-a-phone-like-device-for-muse-ai/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-03T18:40:11.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Meta won't rule out a phone-like device for Muse AI",
-        "summary": "The company increasingly sees Muse as the center of a constellation of devices.",
-        "body": "The company increasingly sees Muse as the center of a constellation of devices.\n\nMeta won't rule out making a phone-like device. When asked in a Bloomberg podcast interview whether the company might build a bigger rectangular device with a screen, CTO Andrew Bosworth said, \"I'd consider it.\"\n\nArguably, this was nothing more than a throwaway answer to a hypothetical question. But the strategy shift inside Meta seems more significant. The company increasingly sees its Muse AI agent as the center of a constellation of devices. Beyond the current lineup of glasses and the new Muse Charm , the ecosystem could also include a smartwatch, a Portal-style smart display and maybe even that phone-like device.\n\n\"It's Muse at the center, and then you should engage with your Muse in the way that's convenient to you,\" Bosworth told Bloomberg 's Mark Gurman. \"It's not going to be one thing anymore because everyone's different, and everyone wants different things.\" He added that a larger display \"makes a lot of sense\" for media consumption, referring to Apple's iPhone Duo as an example.\n\nAlan Dye, Meta's chief design officer for Reality Labs, echoed Bosworth's point. \"We're not trying to create the singular icon, but rather we're trying to create a broad range of products that become, you know, maybe right for you and not right for somebody else,\" Dye said. \"Suddenly style, fashion, choice becomes very, very important when you're wearing something.\"\n\nNotably, a constellation of devices would also mean a constellation of cameras, microphones and other sensors. The company that made its bones on knowing you well enough to make a killing on targeted ads wants its AI at the center of your world.\n\nTo be fair, the company has found success with its AI glasses , though they're known in some circles as \"pervert glasses\" for their recording capabilities. And although it has never been a cash cow, the Meta Quest lineup of VR headsets has almost single-handedly kept the category alive through multiple waves of hype and disappointment.\n\nMeta has spent years trying to avoid being a second-class citizen on someone else's platform. Back in 2013, we noted that the company wanted to \"attack the saturated mobile market\" with the much-hyped \"Facebook phone,\" the HTC First, a dud that fell to 99 cents (on contract) within a month of its release. Then there was Portal, the camera-laden smart display the company discontinued in 2022. Rumors of a Meta smartwatch have circulated on and off (and on again ) for years.\n\nOther companies have tried what Bosworth is describing, most notably Microsoft. Multiple eras have seen it try to turn Windows into the operating system that runs on everything. Around the turn of the century, the company wanted its software on PDAs, Zune MP3 players, phones and much more. That wave of devices was ultimately outdone by that \"singular icon\" Meta is now eschewing: the iPhone.\n\nThen Microsoft pitched Windows 10 as a unified platform for PCs, tablets, phones, Xbox and even HoloLens. More recently, Microsoft tried to make everything an Xbox , a strategy that hasn't prevented multiple rounds of layoffs and studio closures within its gaming division.\n\nA decade ago, Amazon was putting Alexa everywhere: in speakers, screens, glasses , a ring and a microwave . Amazon's devices division lost $25 billion between 2017 and 2021.\n\nRegardless of whether Meta's strategy works, it now sees Muse as the center of a new push into consumer hardware. Bosworth told Gurman that his memo to staff for the coming year will be titled \"2027: It's All About Muse.\""
       }
     },
     "media": null

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T10:46:30.308Z",
+  "generatedAt": "2026-12-05T12:01:42.631Z",
   "resources": [
     {
       "kind": "resource",
@@ -9324,25 +9324,6 @@
         "android",
         "apps-accesibles",
         "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "cti-once-b476db0be5046c9b:es",
-      "sourceId": "cti-once-b476db0be5046c9b",
-      "lang": "es",
-      "title": "Actualización de software y APP Disponible GOLD 6.1 para iOS y Android: nuevas funciones y mejoras",
-      "summary": "El Centro de Tiflotecnología e Innovación (CTI) presenta la versión 6.1 del Gestor ONCE de Libros Digitales (GOLD) para dispositivos iOS y Android . Esta actualización incorpora nuevas funciones y mejoras para facilitar el uso de la aplicación y la lectura de las obras.",
-      "body": "El Centro de Tiflotecnología e Innovación (CTI) presenta la versión 6.1 del Gestor ONCE de Libros Digitales (GOLD) para dispositivos iOS y Android . Esta actualización incorpora nuevas funciones y mejoras para facilitar el uso de la aplicación y la lectura de las obras.\n\nLa versión de iOS ha renovado su apariencia incluyendo nuevas opciones y organizando de una manera más accesible las funcionalidades existentes.\n\nLas principales novedades son las siguientes:\n\nLa versión para Android renueva su interfaz e incorpora mejoras en el modo oscuro, la organización de la biblioteca, los controles de reproducción y la accesibilidad.\n\nLas principales novedades, en este caso, son las siguientes:\n\nSe puede acceder a la descarga de esta aplicación mediante los siguientes enlaces:\n\nGOLD para iOS\n\nGOLD para Android",
-      "sourceName": "CTI de la ONCE",
-      "originalUrl": "https://cti.once.es/noticias/disponible-gold-6-1-para-ios-y-android-nuevas-funciones-y-mejoras",
-      "publishedAt": "2026-11-25T12:00:00.000Z",
-      "categories": [
-        "tecnologia-accesibilidad",
-        "apple",
-        "android",
-        "apps-accesibles",
-        "programas-accesibles"
       ]
     }
   ]

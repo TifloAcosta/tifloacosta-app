@@ -57,7 +57,17 @@ internal object NativeCinemaDrive {
         return latinoAliases.singleOrNull { it.parent == parent && it.folder == folder && digest(it.id+"\n"+target)==it.binding }?.id
     }
     fun validId(id: String) = idPattern.matches(id)
-    fun connection(config: Config, id: String, media: Boolean): HttpsURLConnection {
+    internal data class ValidatedMedia(val size: Long, val resourceKeys: Map<String,String>) {
+        override fun toString() = "Validated Drive media"
+    }
+    internal fun resourceHeader(keys: Map<String,String>): String {
+        require(keys.size <= 201 && keys.all { (id,key) -> validId(id) && validId(key) })
+        return keys.entries.joinToString(",") { (id,key) -> "$id/$key" }
+    }
+    private fun readKey(meta: JSONObject, field: String): String? =
+        if(meta.isNull(field)) null else meta.getString(field).also { require(validId(it)) }
+
+    fun connection(config: Config, id: String, media: Boolean, keys: Map<String,String> = emptyMap()): HttpsURLConnection {
         require(validId(id) && keyPattern.matches(config.key))
         val query = if(media) "alt=media" else "fields=id,name,mimeType,parents,trashed,size,capabilities(canDownload),resourceKey,shortcutDetails(targetId,targetMimeType,targetResourceKey)"
         return (URL("https://www.googleapis.com/drive/v3/files/$id?$query&supportsAllDrives=true").openConnection() as HttpsURLConnection).apply {
@@ -69,12 +79,13 @@ internal object NativeCinemaDrive {
             setRequestProperty("X-Android-Package",config.packageName)
             setRequestProperty("X-Android-Cert",config.certificate)
             setRequestProperty("Accept-Encoding","identity")
+            if(keys.isNotEmpty()) setRequestProperty("X-Goog-Drive-Resource-Keys",resourceHeader(keys))
         }
     }
     /** Validate live metadata; a nonphysical edge must first prove an approved alias.
-     * Resource-key protected entries are still rejected. */
+     * Resource keys are accepted only from validated live metadata. */
     fun validateNode(id: String, parent: String?, folder: Boolean, meta: JSONObject): Long {
-        require(meta.getString("id") == id && !meta.optBoolean("trashed",true) && meta.isNull("resourceKey"))
+        require(meta.getString("id") == id && !meta.optBoolean("trashed",true))
         val mime = meta.getString("mimeType")
         if (parent != null) {
             val parents = meta.getJSONArray("parents")
@@ -85,8 +96,8 @@ internal object NativeCinemaDrive {
         require(meta.getJSONObject("capabilities").getBoolean("canDownload"))
         return meta.getString("size").toLong().also { require(it in 1..2_000_000_000L) }
     }
-    private suspend fun metadata(config: Config, id: String): JSONObject = withContext(Dispatchers.IO) {
-        val c = connection(config,id,false)
+    private suspend fun metadata(config: Config, id: String, keys: Map<String,String>): JSONObject = withContext(Dispatchers.IO) {
+        val c = connection(config,id,false,keys)
         try {
             check(c.responseCode == 200)
             val data = c.inputStream.use { input ->
@@ -104,30 +115,40 @@ internal object NativeCinemaDrive {
             JSONObject(data)
         } finally { c.disconnect() }
     }
-    suspend fun revalidate(config: Config, hit: NativeCinemaHit, approvedRoot: String): Long = withContext(Dispatchers.IO) {
+    suspend fun revalidate(config: Config, hit: NativeCinemaHit, approvedRoot: String): ValidatedMedia = withContext(Dispatchers.IO) {
         require(hit.folderIds.firstOrNull() == approvedRoot && hit.folderIds.size in 1..100)
         require(hit.source in setOf("audesc-es","audesc-latino") && validId(approvedRoot))
         val chain = hit.folderIds + hit.id
         require(chain.distinct().size == chain.size && chain.all(::validId))
+        val keys = linkedMapOf<String,String>()
         var size = 0L
         chain.forEachIndexed { index,id ->
             coroutineContext.ensureActive()
             val parent = chain.getOrNull(index-1)
             val folder = index < chain.lastIndex
-            val meta = metadata(config,id)
-            val direct = parent == null || meta.optJSONArray("parents")?.let { p -> (0 until p.length()).any { p.getString(it)==parent } } == true
-            if (!direct) {
-                val alias = approvedAlias(hit.source,approvedRoot,parent ?: error("Missing parent"),id,folder) ?: error("Unapproved shortcut")
-                val a = metadata(config,alias)
-                require(a.getString("id")==alias && !a.optBoolean("trashed",true) && a.isNull("resourceKey"))
+            val alias = parent?.let { approvedAlias(hit.source,approvedRoot,it,id,folder) }
+            // An approved shortcut can provide its target resource key before the target lookup.
+            var aliasMime: String? = null
+            if(alias != null) {
+                val a = metadata(config,alias,keys)
+                require(a.getString("id")==alias && !a.optBoolean("trashed",true))
                 require(a.getString("mimeType")=="application/vnd.google-apps.shortcut")
                 val parents = a.getJSONArray("parents")
                 require((0 until parents.length()).any { parents.getString(it)==parent })
                 val detail = a.getJSONObject("shortcutDetails")
-                require(detail.getString("targetId")==id && detail.getString("targetMimeType")==meta.getString("mimeType") && detail.isNull("targetResourceKey"))
+                require(detail.getString("targetId")==id)
+                aliasMime=detail.getString("targetMimeType")
+                readKey(a,"resourceKey")?.let { keys[alias]=it }
+                readKey(detail,"targetResourceKey")?.let { keys[id]=it }
             }
-            size = validateNode(id,if(direct) parent else null,folder,meta)
+            val meta = metadata(config,id,keys)
+            if(aliasMime!=null) require(aliasMime==meta.getString("mimeType"))
+            size = validateNode(id,if(aliasMime!=null) null else parent,folder,meta)
+            readKey(meta,"resourceKey")?.let { key ->
+                require(keys[id]==null || keys[id]==key)
+                keys[id]=key
+            }
         }
-        size
+        ValidatedMedia(size,keys.toMap())
     }
 }

@@ -28,6 +28,37 @@ async function listed(parent,id){
  }
  return false;
 }
+const approvedAliases=[["1DEmHUN-xBHxhTlfyYVFGvPW9SThjpSiZ","17GZZao6FwH587yIJyUWO5exe0Z73RdEr","folder","888a17cc67457a75ad26b719be1b3cffca7a88c71ed612a91541d0b32ad00632"],["174ImEyuBXGi-vojXkKTZ-xZpD1W_etiO","1VbQc07vPHPZQuy7wzzlK5lUnXOZFCXyX","folder","3f0a11412c85b289bac1236347a6a7d28fee5c3fedda2e643e8a0704f870041c"],["174ImEyuBXGi-vojXkKTZ-xZpD1W_etiO","1ys-vyz4idwHMElbpeADiwyJPRXqz3egN","folder","204fa37a6fc55315814cddabf79ea126beee37b16a210736613cb7f172d13995"],["1Of68gI_DTRW_qnZk2ANEbu5xtV4FlU8Q","1_O-8s6awur8s3-QdjAmFGQiTA5B89oTS","folder","807db62bacbebd8930044218b9a8279a895ab8078a4d6cb0f55444f397daa329"],["1jy2k1_LbEXbyikNpe_lRzABhOj4nqbUP","1EYiOXwRPZSTPNKf0Qj2fKvDTavH_x6Lx","folder","7cdb2974b9c67b92b5bc6db487861a1f911136a6effc3f61c91f877c56c260e0"],["1pgAy6t3BSFpRrNxqu2u_fbVdd7afc-A7","1Fws7_AkPIxLlYVn759ncwTRZFl9o39RR","file","1ee5bddd75d4a8fcb0782ab1db3b9111d97894bac9840d1091d5adf301012fd1"],["1pgAy6t3BSFpRrNxqu2u_fbVdd7afc-A7","1hDRCaBccXcm1sHjb7GeySjRo5w4ANK92","file","e79ec320cac57af7eb4a4ce65b8a99af3b904117e7500a7f25dc051e39b10041"],["1SipnhsAP4k91valcRGFjsNoZRBXMS62a","1AzxSTd8iyL7RWcbG_1Qr7IKo9waq3c15","folder","cb45e00cf5dda0334dac947c6265d54a4c9a3b344fbd5fe2ef5086182c396f3b"],["1SipnhsAP4k91valcRGFjsNoZRBXMS62a","1Iy0gyvt5tHGdcKhZHJ45e5NAgRSFunW7","folder","e0ca48ce59d80073e18b1445ad3ebb857c21b340691973c4af6a16e3deb9cbba"]];
+async function auditAliases(index,root){
+ let matched=0, verified=0, absent=0;
+ const edges=new Map();
+ for(const h of index.hits){
+  const chain=[...h.path.map(p=>p.id),h.entry.id];
+  for(let i=1;i<chain.length;i++){
+   const parent=chain[i-1],target=chain[i],folder=i<chain.length-1;
+   if(!approvedAliases.some(a=>a[0]===parent))continue;
+   for(const [p,alias,type,binding] of approvedAliases){
+    if(p===parent && (type==='folder')===folder && createHash('sha256').update(alias+'\n'+target).digest('hex')===binding){
+     edges.set(alias,{parent,target,folder});break;
+    }
+   }
+  }
+ }
+ console.log('Latino alias audit: published root matches legacy policy: '+(root==='1QLdGMKfZBKo7KtCyXGQM4UJUoL7P8id0'));
+ for(const [parent,alias,type,binding] of approvedAliases){
+  const edge=edges.get(alias);
+  if(!edge){absent++;continue;}
+  matched++;
+  const a=await meta(alias);
+  if(a.id!==alias||a.trashed!==false||a.mimeType!=='application/vnd.google-apps.shortcut'||a.shortcutDetails?.targetId!==edge.target||(a.shortcutDetails.targetMimeType==='application/vnd.google-apps.folder')!==edge.folder)throw Error('Alias binding changed');
+  if(!a.parents?.includes(parent)&&!await listed(parent,alias))throw Error('Alias parent unconfirmed');
+  const target=await meta(edge.target);
+  if(target.id!==edge.target||target.trashed!==false||target.mimeType!==a.shortcutDetails.targetMimeType)throw Error('Alias target unavailable');
+  verified++;
+ }
+ console.log('Latino alias audit: matched '+matched+', verified '+verified+', absent from published paths '+absent);
+ if(matched!==verified)throw Error('Alias verification incomplete');
+}
 async function run(source,root){
  if(!idOK(root))throw Error('Missing trusted root');
  const r=await fetch('https://multicines.tifloacosta.com/multicines-indice/'+source+'.json',{redirect:'error',signal:AbortSignal.timeout(30000)});
@@ -63,6 +94,7 @@ async function run(source,root){
   }catch(e){console.log(source+': '+(e instanceof Error && /^(Invalid |Not folder|Metadata HTTP |List HTTP |Incomplete listing|Repeated cursor|Membership not confirmed|Media unavailable|Range rejected HTTP |Range length mismatch)/.test(e.message)?e.message:'Request failed'))}
  }
  if(!successes)throw Error(source+': no verified sample');
+ if(source==='audesc-latino')await auditAliases(index,root);
 }
 let failed=false;
 for(const [s,r] of [['audesc-es',process.env.TIFLO_ANDROID_CINEMA_ROOT_ES],['audesc-latino',process.env.TIFLO_ANDROID_CINEMA_ROOT_LATINO]]){try{await run(s,r)}catch(e){console.log(s+': probe failed');failed=true}}

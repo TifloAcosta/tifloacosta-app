@@ -1,6 +1,9 @@
 package com.tifloacosta.nativeprototype
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -77,11 +80,17 @@ internal fun NativeMusicEqDialog(language: String, playback: NativeStreamState, 
         Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
             if (!playback.eqAvailable && !playback.preparing && playback.musicId.isNotBlank()) Text(t("eqUnavailable"))
             Text(t("profile"), Modifier.semantics { heading() })
+            Column(Modifier.selectableGroup()) {
             choices.forEach { (label, key) ->
-                Row {
-                    RadioButton(selected = profile == key, onClick = { profile = key }, modifier = Modifier.semantics { contentDescription = t(label) })
-                    TextButton(onClick = { profile = key }) { Text(t(label)) }
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(selected = profile == key, onClick = { profile = key }, role = Role.RadioButton),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = profile == key, onClick = null)
+                    Text(t(label), modifier = Modifier.padding(start = 12.dp))
                 }
+            }
             }
             listOf("bass", "low", "mid", "high", "air").forEachIndexed { index, label ->
                 val value = values[index]

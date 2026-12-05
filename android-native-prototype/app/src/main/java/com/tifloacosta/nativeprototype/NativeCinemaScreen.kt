@@ -61,6 +61,13 @@ internal object NativeCinemaDirectory {
 internal object NativeCinemaText {
     private val languages = listOf("es","en","fr","de","it","pt")
     private val rows = mapOf(
+        "history" to listOf("Historial de Multicines","Cinema history","Historique cinéma","Kinoverlauf","Cronologia cinema","Histórico de cinema"),
+        "favorites" to listOf("Favoritos","Favorites","Favoris","Favoriten","Preferiti","Favoritos"),
+        "addFavorite" to listOf("Añadir a favoritos","Add to favorites","Ajouter aux favoris","Zu Favoriten hinzufügen","Aggiungi ai preferiti","Adicionar aos favoritos"),
+        "removeFavorite" to listOf("Quitar de favoritos","Remove favorite","Retirer des favoris","Favorit entfernen","Rimuovi dai preferiti","Remover dos favoritos"),
+        "removeSaved" to listOf("Eliminar del historial","Remove from history","Retirer de l’historique","Aus Verlauf entfernen","Rimuovi dalla cronologia","Remover do histórico"),
+        "resume" to listOf("Reanudar","Resume","Reprendre","Fortsetzen","Riprendi","Retomar"),
+        "emptySaved" to listOf("No hay obras guardadas","No saved titles","Aucune œuvre enregistrée","Keine gespeicherten Titel","Nessun titolo salvato","Sem títulos guardados"),
         "title" to listOf("Multicines accesibles","Accessible cinema","Cinéma accessible","Barrierefreies Kino","Cinema accessibile","Cinema acessível"),
         "platforms" to listOf("Plataformas","Platforms","Plateformes","Plattformen","Piattaforme","Plataformas"),
         "spanish" to listOf("Español","Spanish","Espagnol","Spanisch","Spagnolo","Espanhol"),
@@ -157,7 +164,7 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
             "source" -> { selectedSource = ""; page = if (selectedLanguage == "spanish" && source?.id?.startsWith("audesc-") == true) "audesc" else "language" }
             "audesc" -> page = "language"
             "language" -> { selectedLanguage = ""; page = "platforms" }
-            "platforms" -> page = "home"
+            "platforms", "history", "favorites" -> page = "home"
             else -> onBack()
         }
     }
@@ -185,6 +192,10 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
         NativeCinemaIndexScreen(NativeCinemaDirectory.sources.filter { it.id.startsWith("audesc-") }, language) { page = "audesc" }
         return
     }
+    if(page=="history" || page=="favorites"){
+        NativeCinemaSavedScreen(language,page=="favorites"){page="home"}
+        return
+    }
     Scaffold { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
@@ -198,7 +209,11 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
                 }, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             }
             when(page) {
-                "home" -> item { Button(onClick = { page = "platforms" }, modifier = Modifier.fillMaxWidth()) { Text(t("platforms")) } }
+                "home" -> item {
+                    Button(onClick = { page = "platforms" }, modifier = Modifier.fillMaxWidth()) { Text(t("platforms")) }
+                    OutlinedButton(onClick={page="history"},modifier=Modifier.fillMaxWidth()){Text(t("history"))}
+                    OutlinedButton(onClick={page="favorites"},modifier=Modifier.fillMaxWidth()){Text(t("favorites"))}
+                }
                 "platforms" -> items(NativeCinemaDirectory.languages, key = { it }) { lang ->
                     OutlinedButton(onClick = { selectedLanguage = lang; page = "language" }, modifier = Modifier.fillMaxWidth()) { Text(t(lang)) }
                 }
@@ -251,6 +266,8 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
     var query by rememberSaveable(sources.joinToString { it.id }) { mutableStateOf("") }
     val driveConfig = remember { runCatching { NativeCinemaDrive.config(context) }.getOrNull() }
     val stream by NativeStreamPlaybackService.state.collectAsState()
+    val savedRevision by NativeCinemaSaved.revision.collectAsState()
+    val favoriteKeys=remember(savedRevision){NativeCinemaSaved.entries(context,true).map{it.key}.toSet()}
     var hits by remember { mutableStateOf(emptyList<NativeCinemaHit>()) }
     var searchedQuery by remember { mutableStateOf("") }
     var count by remember { mutableIntStateOf(30) }
@@ -320,6 +337,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                             catch(_:Exception){status=m("error")}
                         },modifier=Modifier.fillMaxWidth()) { Text(NativePodcastStrings.get(language,"play")+": "+hit.name) }
                     } else Text(t("unavailablePlayback"))
+                    OutlinedButton(onClick={NativeCinemaSaved.toggle(context,hit)},modifier=Modifier.fillMaxWidth()) {Text(t(if(NativeCinemaSaved.driveKey(hit) in favoriteKeys)"removeFavorite" else "addFavorite")+": "+hit.name)}
                 }
             }
             if(hits.size>count) item { Button(onClick={count+=30}) { Text(t("more")) } }
@@ -530,6 +548,46 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
                 }
             }
             if(filtered.size>count)item{Button(onClick={count+=30}){Text(t("more"))}}
+        }
+    }
+}
+
+@Composable
+private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()->Unit){
+    val context=LocalContext.current
+    fun t(key:String)=NativeCinemaText.get(language,key)
+    val revision by NativeCinemaSaved.revision.collectAsState()
+    val entries=remember(revision,favorites){NativeCinemaSaved.entries(context,favorites)}
+    val stream by NativeStreamPlaybackService.state.collectAsState()
+    var error by remember{mutableStateOf("")}
+    BackHandler{onBack()}
+    Scaffold{padding->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            item{
+                TextButton(onClick=onBack){Text(NativeUiText.get(language,"back"))}
+                Text(t(if(favorites)"favorites" else "history"),style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})
+                if(entries.isEmpty())Text(t("emptySaved"))
+                if(error.isNotBlank())Text(error,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+                if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport();if(stream.failed)Text(NativeMusicText.get(language,"error"),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})}
+            }
+            items(entries,key={it.key}){entry->
+                Column{
+                    Text(entry.title,modifier=Modifier.semantics{heading()})
+                    Text(NativeCinemaDirectory.sources.firstOrNull{it.id==entry.source}?.name ?: t("title"))
+                    if(entry.duration>0)Text((entry.position.toLong()*100/entry.duration).toString()+" %")
+                    val hit=entry.drive
+                    if(hit!=null)Button(onClick={
+                        try{
+                            val config=NativeCinemaDrive.config(context) ?: error("configuration")
+                            val root=NativeCinemaDrive.approvedRoot(context,hit.source) ?: error("root")
+                            NativeStreamPlaybackService.startDriveCinema(context,config,hit,root)
+                            error=""
+                        }catch(_:Exception){error=NativeMusicText.get(language,"error")}
+                    },modifier=Modifier.fillMaxWidth()){Text(t("resume")+": "+entry.title)}
+                    else Text(t("unavailablePlayback"))
+                    OutlinedButton(onClick={NativeCinemaSaved.remove(context,favorites,entry.key)},modifier=Modifier.fillMaxWidth()){Text(t(if(favorites)"removeFavorite" else "removeSaved")+": "+entry.title)}
+                }
+            }
         }
     }
 }

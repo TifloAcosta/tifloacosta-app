@@ -329,6 +329,7 @@ class NativeStreamPlaybackService : Service() {
 
     private fun openCinemaPart(resume: Boolean) {
         val (title,url) = cinemaParts.getOrNull(cinemaIndex) ?: return
+        NativeCinemaSaved.allow(url)
         state.value = NativeStreamState(title=title.take(250),url=url,preparing=true,cinema=true,
             position=if(resume) prefs.getInt(key("cinema:"+url),0).coerceAtLeast(0) else 0)
         showForeground()
@@ -362,6 +363,7 @@ class NativeStreamPlaybackService : Service() {
     private fun persist() {
         val current = state.value
         if (current.musicId.isBlank() && !current.onlineMusic && current.url.isNotBlank() && current.duration > 0) prefs.edit().putInt(key(if(current.cinema) "cinema:"+current.url else current.url), current.position).apply()
+        if(current.cinema && current.duration>0) NativeCinemaSaved.record(applicationContext,current.url,current.title,current.position,current.duration,driveRequest?.hit)
         lastSave = SystemClock.elapsedRealtime()
     }
 

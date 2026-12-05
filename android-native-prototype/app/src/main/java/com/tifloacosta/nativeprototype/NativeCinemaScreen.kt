@@ -105,6 +105,8 @@ internal object NativeCinemaText {
         "allGenres" to listOf("Todos los géneros","All genres","Tous les genres","Alle Genres","Tutti i generi","Todos os géneros"),
         "season" to listOf("Temporada","Season","Saison","Staffel","Stagione","Temporada"),
         "part" to listOf("Parte","Part","Partie","Teil","Parte","Parte"),
+        "rewind" to listOf("Retroceder 30 segundos","Back 30 seconds","Reculer de 30 secondes","30 Sekunden zurück","Indietro di 30 secondi","Recuar 30 segundos"),
+        "forward" to listOf("Avanzar 30 segundos","Forward 30 seconds","Avancer de 30 secondes","30 Sekunden vor","Avanti di 30 secondi","Avançar 30 segundos"),
         "thanks" to listOf("Agradecimientos","Acknowledgements","Remerciements","Danksagung","Ringraziamenti","Agradecimentos")
     )
     fun get(language: String, key: String) = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]
@@ -278,6 +280,8 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
     var filterMenu by remember { mutableStateOf("") }
     fun t(key: String) = NativeCinemaText.get(language,key)
     fun m(key: String) = NativeMusicText.get(language,key)
+    val stream by NativeStreamPlaybackService.state.collectAsState()
+    var sessionAccount by remember { mutableStateOf<Pair<String,String>?>(null) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var works by remember { mutableStateOf<List<NativeAudiocinematecaWork>?>(null) }
@@ -305,6 +309,7 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                     credentials.save("audiocinemateca-account",org.json.JSONObject().put("user",pair.first).put("password",pair.second).toString())
                 }
                 saved = credentials.hasKey("audiocinemateca-account")
+                sessionAccount = pair
                 works = result; username = ""; status = ""
             }
             catch(e:kotlinx.coroutines.CancellationException) { status=t("cancelled"); throw e }
@@ -341,7 +346,6 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                     Button(onClick={login()},enabled=job==null && username.isNotBlank() && password.isNotEmpty(),modifier=Modifier.fillMaxWidth()) {Text(t("signInCatalogue"))}
                     if(job!=null) TextButton(onClick={job?.cancel()}) {Text(m("cancel"))}
                 } else if(selected==null) {
-                    Text(t("metadataOnly"))
                     OutlinedTextField(query,{query=it},label={Text(t("titleQuery"))},singleLine=true,modifier=Modifier.fillMaxWidth())
                     val categories = listOf("","peliculas","series","documentales","cortometrajes")
                     val genres = remember(works,category) { works.orEmpty().filter { category.isBlank() || it.category==category }.map{it.genre}.filter{it.isNotBlank()}.distinct().sorted() }
@@ -360,6 +364,8 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                     },confirmButton={TextButton(onClick={filterMenu=""}){Text(m("cancel"))}})
                     TextButton(onClick={
                         try {
+                            if(stream.cinema) NativeStreamPlaybackService.stop(context)
+                            sessionAccount=null
                             credentials.delete("audiocinemateca-account"); saved=false
                             works=null;hits=emptyList();query="";username="";password="";status="";category="";genre=""
                         } catch(_:Exception){status=m("error")}
@@ -369,13 +375,25 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                     val work=selected!!
                     Text(listOf(work.year,work.genre,work.language).filter{it.isNotBlank()}.joinToString(" · "))
                     if(work.synopsis.isNotBlank()) Text(work.synopsis)
-                    Text(t("metadataOnly"))
+                    if(work.parts.isEmpty()) Text(t("noWorks"))
+                }
+                if(stream.cinema) {
+                    NativeStreamTransport()
+                    if(stream.failed) Text(m("error"),modifier=Modifier.semantics {liveRegion=LiveRegionMode.Polite})
+                    if(stream.duration>0) {
+                        TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position-30000).coerceAtLeast(0))}) {Text(t("rewind"))}
+                        TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position.toLong()+30000).coerceAtMost(stream.duration.toLong()).toInt())}) {Text(t("forward"))}
+                    }
                 }
                 if(status.isNotBlank()) Text(status,modifier=Modifier.semantics {liveRegion=LiveRegionMode.Polite})
             }
             if(selected!=null) {
                 items(selected!!.parts,key=null) { part ->
-                    Text(listOf(part.season?.let { t("season")+" "+it }.orEmpty(),t("part")+" "+part.number,part.title).filter{it.isNotBlank()}.joinToString(" · "))
+                    val label=listOf(part.season?.let { t("season")+" "+it }.orEmpty(),t("part")+" "+part.number,part.title).filter{it.isNotBlank()}.joinToString(" · ")
+                    Button(onClick={
+                        try { val account=sessionAccount ?: error("account"); NativeStreamPlaybackService.startCinema(context,selected!!.title+" · "+label,part.url,account.first,account.second) }
+                        catch(_:Exception){status=m("error")}
+                    },modifier=Modifier.fillMaxWidth()) {Text(NativePodcastStrings.get(language,"play")+": "+label)}
                 }
             }
             if(works!=null && selected==null) {

@@ -18,7 +18,7 @@ internal data class NativeStreamState(
     val preparing: Boolean = false, val position: Int = 0, val duration: Int = 0,
     val failed: Boolean = false, val musicId: String = "", val queueIndex: Int = 0,
     val queueSize: Int = 0, val shuffle: Boolean = false, val repeat: NativeMusicRepeat = NativeMusicRepeat.OFF,
-    val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false, val onlineMusic: Boolean = false
+    val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false, val onlineMusic: Boolean = false, val cinema: Boolean = false
 )
 
 /** Stream playback lives outside Compose. Explicit play is required after process death. */
@@ -34,6 +34,16 @@ class NativeStreamPlaybackService : Service() {
         private const val SEEK = "stream.SEEK"
         private const val STOP = "stream.STOP"
         private const val MUSIC = "stream.MUSIC"
+        private const val CINEMA = "stream.CINEMA"
+        private data class CinemaRequest(val token: String, val title: String, val url: String, val user: String, val password: String) { override fun toString() = "Cinema request" }
+        private val cinemaRequest = java.util.concurrent.atomic.AtomicReference<CinemaRequest?>(null)
+        internal fun startCinema(context: Context, title: String, url: String, user: String, password: String) {
+            require(NativeAudiocinemateca.mediaUrl(url) == url)
+            val pending = CinemaRequest(java.util.UUID.randomUUID().toString(),title,url,user,password)
+            cinemaRequest.set(pending)
+            try { ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java).setAction(CINEMA).putExtra("request",pending.token)) }
+            catch(e: Exception) { cinemaRequest.compareAndSet(pending,null); throw e }
+        }
         private const val NEXT = "stream.NEXT"
         private const val PREVIOUS = "stream.PREVIOUS"
         private const val SHUFFLE = "stream.SHUFFLE"
@@ -87,6 +97,8 @@ class NativeStreamPlaybackService : Service() {
     private var loadGeneration = 0
     private var recorded = false
     private var player: MediaPlayer? = null
+    private var cinemaAccount: Pair<String,String>? = null
+    private var cinemaSource: NativeCinemaRangeSource? = null
     private var prepared = false
     private var pendingPlay = false
     private var focusHeld = false
@@ -143,6 +155,17 @@ class NativeStreamPlaybackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            CINEMA -> {
+                val pending = cinemaRequest.get()
+                if(pending == null || pending.token != intent.getStringExtra("request") || !cinemaRequest.compareAndSet(pending,null)) {
+                    if(state.value.url.isBlank() && state.value.musicId.isBlank() && cinemaRequest.get()==null) { showForeground(); stop() }
+                    return START_NOT_STICKY
+                }
+                cancelMusicLoad(); pause(); releasePlayer(); musicQueue.clear(); musicTracks=emptyMap()
+                cinemaAccount=pending.user to pending.password
+                state.value=NativeStreamState(title=pending.title.take(250),url=pending.url,preparing=true,cinema=true,position=prefs.getInt(key("cinema:"+pending.url),0).coerceAtLeast(0))
+                showForeground(); prepare()
+            }
             START -> {
                 val url = intent.getStringExtra("url").orEmpty()
                 val title = intent.getStringExtra("title").orEmpty().take(250)
@@ -150,6 +173,7 @@ class NativeStreamPlaybackService : Service() {
                 cancelMusicLoad()
                 pause()
                 releasePlayer()
+                cinemaAccount = null
                 musicQueue.clear()
                 musicTracks = emptyMap()
                 state.value = NativeStreamState(title = title, url = url, preparing = true,
@@ -173,6 +197,7 @@ class NativeStreamPlaybackService : Service() {
                 cancelMusicLoad()
                 pause()
                 releasePlayer()
+                cinemaAccount = null
                 playlistId = pending.playlist
                 musicQueue.clear()
                 musicTracks = emptyMap()
@@ -250,7 +275,7 @@ class NativeStreamPlaybackService : Service() {
 
     private fun persist() {
         val current = state.value
-        if (current.musicId.isBlank() && !current.onlineMusic && current.url.isNotBlank() && current.duration > 0) prefs.edit().putInt(key(current.url), current.position).apply()
+        if (current.musicId.isBlank() && !current.onlineMusic && current.url.isNotBlank() && current.duration > 0) prefs.edit().putInt(key(if(current.cinema) "cinema:"+current.url else current.url), current.position).apply()
         lastSave = SystemClock.elapsedRealtime()
     }
 
@@ -294,7 +319,12 @@ class NativeStreamPlaybackService : Service() {
         try {
             candidate.setAudioAttributes(attributes)
             candidate.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
-            if (state.value.musicId.isNotBlank()) candidate.setDataSource(applicationContext, Uri.parse(url))
+            if (state.value.cinema) {
+                val account=cinemaAccount ?: error("No cinema session")
+                val source=NativeCinemaRangeSource(url,account.first,account.second)
+                cinemaSource=source
+                candidate.setDataSource(source)
+            } else if (state.value.musicId.isNotBlank()) candidate.setDataSource(applicationContext, Uri.parse(url))
             else candidate.setDataSource(url)
             candidate.setOnPreparedListener {
                 if (player !== it) return@setOnPreparedListener
@@ -304,7 +334,7 @@ class NativeStreamPlaybackService : Service() {
                 val position = if (duration > 0) state.value.position.coerceIn(0, duration) else 0
                 state.value = state.value.copy(preparing = false, duration = duration, position = position, failed = false)
                 if (state.value.musicId.isNotBlank()) applyEqualizer()
-                if (duration == 0 && state.value.musicId.isBlank() && !state.value.onlineMusic) prefs.edit().remove(key(url)).apply()
+                if (duration == 0 && state.value.musicId.isBlank() && !state.value.onlineMusic) prefs.edit().remove(key(if(state.value.cinema) "cinema:"+url else url)).apply()
                 if (position > 0 && runCatching { it.seekTo(position) }.isFailure) { fail(); return@setOnPreparedListener }
                 if (pendingPlay && NativePlaybackOwner.arbiter.owns(lease)) play()
                 else updateNotification()
@@ -431,6 +461,7 @@ class NativeStreamPlaybackService : Service() {
     private fun releasePlayer() {
         runCatching { equalizer?.release() }
         equalizer = null
+        cinemaSource?.close(); cinemaSource=null
         val old = player
         player = null
         prepared = false
@@ -454,6 +485,7 @@ class NativeStreamPlaybackService : Service() {
     private fun stop() {
         pause()
         releasePlayer()
+        cinemaAccount = null
         state.value = NativeStreamState()
         musicQueue.clear()
         musicTracks = emptyMap()
@@ -488,7 +520,7 @@ class NativeStreamPlaybackService : Service() {
             Notification.Builder(this)
         }
         builder.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(s.title)
-            .setContentText(if (s.musicId.isNotBlank() || s.onlineMusic) NativeMusicText.get(language, "title") else "TifloAcosta · Podcast").setOnlyAlertOnce(true).setOngoing(s.playing || s.preparing)
+            .setContentText(if (s.musicId.isNotBlank() || s.onlineMusic) NativeMusicText.get(language, "title") else if(s.cinema) NativeCinemaText.get(language,"title") else "TifloAcosta · Podcast").setOnlyAlertOnce(true).setOngoing(s.playing || s.preparing)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setStyle(Notification.MediaStyle().setMediaSession(session?.sessionToken).setShowActionsInCompactView(0, 1))
             .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,

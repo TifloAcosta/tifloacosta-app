@@ -115,6 +115,49 @@ internal object NativeCinemaDrive {
             JSONObject(data)
         } finally { c.disconnect() }
     }
+    // Drive may omit parents for link-shared files. A live listing scoped to
+    // the already verified parent is positive membership evidence; absence
+    // of both forms of evidence remains a hard rejection.
+    private suspend fun listedChild(config: Config, parent: String, id: String, keys: Map<String,String>): Boolean = withContext(Dispatchers.IO) {
+        require(validId(parent) && validId(id))
+        val q = java.net.URLEncoder.encode("'$parent' in parents and trashed = false","UTF-8")
+        var cursor: String? = null
+        val seen = hashSetOf<String>()
+        repeat(200) {
+            coroutineContext.ensureActive()
+            val suffix = cursor?.let { "&pageToken="+java.net.URLEncoder.encode(it,"UTF-8") }.orEmpty()
+            val c = (URL("https://www.googleapis.com/drive/v3/files?q=$q&fields=nextPageToken,incompleteSearch,files(id)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true$suffix").openConnection() as HttpsURLConnection)
+            try {
+                c.instanceFollowRedirects=false
+                c.connectTimeout=10000
+                c.readTimeout=15000
+                c.setRequestProperty("X-Goog-Api-Key",config.key)
+                c.setRequestProperty("X-Android-Package",config.packageName)
+                c.setRequestProperty("X-Android-Cert",config.certificate)
+                if(keys.isNotEmpty()) c.setRequestProperty("X-Goog-Drive-Resource-Keys",resourceHeader(keys))
+                check(c.responseCode==200)
+                val response = c.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                    val buffer = CharArray(4096)
+                    val out = StringBuilder()
+                    while(true) {
+                        coroutineContext.ensureActive()
+                        val n = reader.read(buffer)
+                        if(n<0) break
+                        require(out.length+n <= 2_000_000)
+                        out.append(buffer,0,n)
+                    }
+                    JSONObject(out.toString())
+                }
+                check(!response.optBoolean("incompleteSearch",false))
+                val files=response.getJSONArray("files")
+                if((0 until files.length()).any { files.getJSONObject(it).getString("id")==id }) return@withContext true
+                cursor=response.optString("nextPageToken","").takeIf { it.isNotBlank() }
+                if(cursor==null) return@withContext false
+                require(cursor!!.length<2048 && seen.add(cursor!!))
+            } finally { c.disconnect() }
+        }
+        false
+    }
     suspend fun revalidate(config: Config, hit: NativeCinemaHit, approvedRoot: String): ValidatedMedia = withContext(Dispatchers.IO) {
         require(hit.folderIds.firstOrNull() == approvedRoot && hit.folderIds.size in 1..100)
         require(hit.source in setOf("audesc-es","audesc-latino") && validId(approvedRoot))
@@ -133,8 +176,8 @@ internal object NativeCinemaDrive {
                 val a = metadata(config,alias,keys)
                 require(a.getString("id")==alias && !a.optBoolean("trashed",true))
                 require(a.getString("mimeType")=="application/vnd.google-apps.shortcut")
-                val parents = a.getJSONArray("parents")
-                require((0 until parents.length()).any { parents.getString(it)==parent })
+                val parents = a.optJSONArray("parents")
+                require(parents?.let { p -> (0 until p.length()).any { p.getString(it)==parent } } == true || listedChild(config,parent ?: error("Missing parent"),alias,keys))
                 val detail = a.getJSONObject("shortcutDetails")
                 require(detail.getString("targetId")==id)
                 aliasMime=detail.getString("targetMimeType")
@@ -143,7 +186,11 @@ internal object NativeCinemaDrive {
             }
             val meta = metadata(config,id,keys)
             if(aliasMime!=null) require(aliasMime==meta.getString("mimeType"))
-            size = validateNode(id,if(aliasMime!=null) null else parent,folder,meta)
+            if(aliasMime==null && parent!=null) {
+                val direct=meta.optJSONArray("parents")?.let { p -> (0 until p.length()).any { p.getString(it)==parent } } == true
+                require(direct || listedChild(config,parent,id,keys))
+            }
+            size = validateNode(id,null,folder,meta)
             readKey(meta,"resourceKey")?.let { key ->
                 require(keys[id]==null || keys[id]==key)
                 keys[id]=key

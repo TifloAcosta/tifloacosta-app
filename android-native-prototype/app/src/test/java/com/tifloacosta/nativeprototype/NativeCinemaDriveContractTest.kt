@@ -19,8 +19,9 @@ class NativeCinemaDriveContractTest {
         val root = "1QLdGMKfZBKo7KtCyXGQM4UJUoL7P8id0"
         val parent = "1DEmHUN-xBHxhTlfyYVFGvPW9SThjpSiZ"
         val target = "unapproved_target_1234"
-        assertNull(NativeCinemaDrive.approvedAlias("audesc-latino",root,parent,target,true))
-        assertNull(NativeCinemaDrive.approvedAlias("audesc-es",root,parent,target,true))
-        assertNull(NativeCinemaDrive.approvedAlias("audesc-latino","wrong_root_123",parent,target,true))
+        assertNull(NativeCinemaDrive.approvedAlias("audesc-latino",root,root,parent,target,true))
+        assertNull(NativeCinemaDrive.approvedAlias("audesc-es",root,root,parent,target,true))
+        assertNull(NativeCinemaDrive.approvedAlias("audesc-latino","wrong_root_123",root,parent,target,true))
+        assertNull(NativeCinemaDrive.approvedAlias("audesc-latino","new_configured_root", "new_configured_root",parent,target,true))
     }
 }

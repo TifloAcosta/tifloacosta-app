@@ -115,6 +115,30 @@ internal object NativeCinemaText {
 }
 
 @Composable
+private fun NativeCinemaVideoSurface(stream: NativeStreamState) {
+    if (!stream.cinema || stream.videoWidth <= 0 || stream.videoHeight <= 0) return
+    androidx.compose.ui.viewinterop.AndroidView(
+        factory = { context ->
+            android.view.SurfaceView(context).apply {
+                importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                holder.addCallback(object : android.view.SurfaceHolder.Callback {
+                    override fun surfaceCreated(holder: android.view.SurfaceHolder) {
+                        NativeStreamPlaybackService.attachCinemaSurface(holder.surface)
+                    }
+                    override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, width: Int, height: Int) {
+                        NativeStreamPlaybackService.attachCinemaSurface(holder.surface)
+                    }
+                    override fun surfaceDestroyed(holder: android.view.SurfaceHolder) {
+                        NativeStreamPlaybackService.detachCinemaSurface(holder.surface)
+                    }
+                })
+            }
+        },
+        modifier = Modifier.fillMaxWidth().aspectRatio((stream.videoWidth.toFloat()/stream.videoHeight).coerceIn(0.5f,3f))
+    )
+}
+
+@Composable
 internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
     val context = LocalContext.current
     fun t(key: String) = NativeCinemaText.get(language,key)
@@ -211,7 +235,7 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
                     }
                 }
             }
-            if (activeStream.cinema) item { NativeStreamTransport() }
+            if (activeStream.cinema) item { NativeCinemaVideoSurface(activeStream); NativeStreamTransport() }
             if (status.isNotBlank()) item { Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         }
     }
@@ -265,6 +289,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                 Text(sources.singleOrNull()?.name ?: "Universo Audesc",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics { heading() })
                 if(driveConfig==null) Text(t("metadataOnly"))
                 if(stream.cinema) {
+                    NativeCinemaVideoSurface(stream)
                     NativeStreamTransport()
                     if(stream.failed) Text(m("error"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 }
@@ -405,6 +430,7 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                     if(work.parts.isEmpty()) Text(t("noWorks"))
                 }
                 if(stream.cinema) {
+                    NativeCinemaVideoSurface(stream)
                     NativeStreamTransport()
                     if(stream.failed) Text(m("error"),modifier=Modifier.semantics {liveRegion=LiveRegionMode.Polite})
                     if(stream.duration>0) {
@@ -476,7 +502,7 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
                 if(job!=null)TextButton(onClick={job?.cancel()}){Text(m("cancel"))}
                 if(status.isNotBlank())Text(status,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
                 if(job==null&&status.isBlank())Text(if(filtered.isEmpty())t("noWorks")else t("resultCount")+": "+filtered.size)
-                if(stream.cinema)NativeStreamTransport()
+                if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport()}
             }
             items(filtered.take(count),key={it.id}){work->
                 Column(Modifier.fillMaxWidth()){

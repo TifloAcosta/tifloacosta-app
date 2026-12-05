@@ -88,6 +88,7 @@ internal object NativeCinemaText {
         "searchCatalogue" to listOf("Buscar en el catálogo","Search catalogue","Rechercher dans le catalogue","Katalog durchsuchen","Cerca nel catalogo","Pesquisar no catálogo"),
         "stale" to listOf("Catálogo guardado; no se ha podido actualizar.","Saved catalogue; refresh failed.","Catalogue enregistré ; actualisation impossible.","Gespeicherter Katalog; Aktualisierung fehlgeschlagen.","Catalogo salvato; aggiornamento non riuscito.","Catálogo guardado; atualização falhou."),
         "more" to listOf("Cargar más","Load more","Afficher plus","Mehr laden","Carica altro","Carregar mais"),
+        "unavailablePlayback" to listOf("Reproducción no disponible para esta obra.","Playback unavailable for this title.","Lecture indisponible pour cette œuvre.","Wiedergabe für diesen Titel nicht verfügbar.","Riproduzione non disponibile per questo titolo.","Reprodução indisponível para esta obra."),
         "metadataOnly" to listOf("Consulta de títulos. Reproducción nativa aún no disponible.","Title lookup. Native playback not yet available.","Recherche de titres. Lecture native pas encore disponible.","Titelsuche. Native Wiedergabe noch nicht verfügbar.","Ricerca titoli. Riproduzione nativa non ancora disponibile.","Pesquisa de títulos. Reprodução nativa ainda indisponível."),
         "signInCatalogue" to listOf("Acceder al catálogo","Access catalogue","Accéder au catalogue","Katalog öffnen","Accedi al catalogo","Aceder ao catálogo"),
         "username" to listOf("Usuario","Username","Identifiant","Benutzername","Nome utente","Utilizador"),
@@ -251,6 +252,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
     val driveConfig = remember { runCatching { NativeCinemaDrive.config(context) }.getOrNull() }
     val stream by NativeStreamPlaybackService.state.collectAsState()
     var hits by remember { mutableStateOf(emptyList<NativeCinemaHit>()) }
+    var searchedQuery by remember { mutableStateOf("") }
     var count by remember { mutableIntStateOf(30) }
     var status by remember { mutableStateOf("") }
     var stale by remember { mutableStateOf(false) }
@@ -258,7 +260,8 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun search(refresh: Boolean) {
         if (job != null || query.isBlank()) return
-        val phrase = query
+        val phrase = query.trim()
+        searchedQuery = phrase
         hits = emptyList(); count = 30; stale = false; partial = false; status = m("loading")
         job = scope.launch {
             try {
@@ -292,8 +295,12 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                     NativeCinemaVideoSurface(stream)
                     NativeStreamTransport()
                     if(stream.failed) Text(m("error"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                    if(stream.duration>0) {
+                        TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position-30000).coerceAtLeast(0))}) {Text(t("rewind"))}
+                        TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position.toLong()+30000).coerceAtMost(stream.duration.toLong()).toInt())}) {Text(t("forward"))}
+                    }
                 }
-                OutlinedTextField(query,{ query=it },label={ Text(t("titleQuery")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(query,{ query=it; if(it.trim()!=searchedQuery){hits=emptyList();status="";stale=false;partial=false} },label={ Text(t("titleQuery")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
                 Button(onClick={ search(false) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t("searchCatalogue")) }
                 OutlinedButton(onClick={ search(true) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t("refresh")) }
                 if(job!=null) TextButton(onClick={ job?.cancel() }) { Text(m("cancel")) }
@@ -303,7 +310,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
             }
             items(hits.take(count),key={it.source + ":" + it.id}) { hit ->
                 Column {
-                    Text(hit.name)
+                    Text(hit.name,modifier=Modifier.semantics { heading() })
                     Text(sources.first { it.id == hit.source }.name)
                     Text(hit.folders.joinToString(" / "))
                     val root = NativeCinemaDrive.approvedRoot(context,hit.source)
@@ -312,7 +319,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                             try { NativeStreamPlaybackService.startDriveCinema(context,driveConfig,hit,root) }
                             catch(_:Exception){status=m("error")}
                         },modifier=Modifier.fillMaxWidth()) { Text(NativePodcastStrings.get(language,"play")+": "+hit.name) }
-                    }
+                    } else Text(t("unavailablePlayback"))
                 }
             }
             if(hits.size>count) item { Button(onClick={count+=30}) { Text(t("more")) } }
@@ -502,7 +509,7 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
                 if(job!=null)TextButton(onClick={job?.cancel()}){Text(m("cancel"))}
                 if(status.isNotBlank())Text(status,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
                 if(job==null&&status.isBlank())Text(if(filtered.isEmpty())t("noWorks")else t("resultCount")+": "+filtered.size)
-                if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport()}
+                if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport();if(stream.failed) Text(m("error"),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})}
             }
             items(filtered.take(count),key={it.id}){work->
                 Column(Modifier.fillMaxWidth()){

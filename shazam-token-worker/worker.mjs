@@ -38,8 +38,9 @@ async function googleAccess(env, now) {
     iss: account, aud: audience, scope: 'https://www.googleapis.com/auth/playintegrity', iat: now, exp: now + 300
   }, env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, 'RSASSA-PKCS1-v1_5')
   const response = await fetch(audience, {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(6000),
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion })
+    method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(6000),
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }).toString()
   })
   if (!response.ok) throw new Error('Google authorization failed')
   const { access_token: token, expires_in: expiry } = await response.json()
@@ -51,7 +52,7 @@ async function googleAccess(env, now) {
 async function verifyIntegrity(input, env, now) {
   const token = await googleAccess(env, now)
   const response = await fetch('https://playintegrity.googleapis.com/v1/' + packageName + ':decodeIntegrityToken', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(6000),
+    method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(6000),
     headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
     body: JSON.stringify({ integrityToken: input.integrityToken })
   })

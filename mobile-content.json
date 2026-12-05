@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T03:08:09.828Z",
+  "generatedAt": "2026-12-05T10:46:30.308Z",
   "resources": [
     {
       "kind": "resource",
@@ -8653,7 +8653,7 @@
       "lang": "en",
       "title": "Chamberlain is giving itself a permanent license to your data and may use it to train AI",
       "summary": "Chamberlain Group, the company behind the vast majority of garage door openers in the United States through its LiftMaster, MyQ, and Chamberlain brands, seems to be giving itself the right to reach into your home and do anything it likes with what it sees. On January 6th, 2027, it's overhauling its Terms of Service to […]",
-      "body": "Chamberlain Group, the company behind the vast majority of garage door openers in the United States through its LiftMaster, MyQ, and Chamberlain brands, seems to be giving itself the right to reach into your home and do anything it likes with what it sees.\n\nOn January 6th, 2027, it's overhauling its Terms of Service to give itself full, unfettered, permanent access to any data - including video - that its MyQ smart home devices touch.\n\nWhat's more, the document suggests that Chamberlain will begin using your video to train AI, and that it will launch a new feature that \"uses AI and machine learning to attempt to recognize patterns in when a …\n\nRead the full story at The Verge.",
+      "body": "Chamberlain Group, the company behind the vast majority of garage door openers in the United States through its LiftMaster, MyQ, and Chamberlain brands, seems to be giving itself the right to reach into your home and do anything it likes with what it sees.\n\nOn January 6th, 2027, it's overhauling its Terms of Service to seemingly give itself full, unfettered, permanent access to any data - including video - that its MyQ smart home devices touch.\n\nWhat's more, the document suggests that Chamberlain will begin using your video to train AI, and that it will launch a new feature that \"uses AI and machine learning to attempt to recognize patterns …\n\nRead the full story at The Verge.",
       "sourceName": "The Verge",
       "originalUrl": "https://www.theverge.com/tech/1050757/chamberlain-garage-door-smart-home-camera-tos-terms-service-train-ai-license",
       "publishedAt": "2026-12-04T23:32:35.000Z",
@@ -9343,42 +9343,6 @@
         "android",
         "apps-accesibles",
         "programas-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "accessible-android-cfc599fbebd4e68d:en",
-      "sourceId": "accessible-android-cfc599fbebd4e68d",
-      "lang": "en",
-      "title": "Ariadne GPS",
-      "summary": "Ariadne GPS is an orientation app designed for blind and visually impaired people, available on iPhone since 2011 and now on Android. It tells you…",
-      "body": "Published 25 November 2026 by lciaffoni\n\nAriadne GPS is an orientation app designed for blind and visually impaired people, available on iPhone since 2011 and now on Android. It tells you where you are and what is around you, and lets you explore the map with your finger.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nDesigned from the start for TalkBack: all buttons are labeled, and the main functions also have TalkBack actions (TalkBack menu > Actions), e.g. Repeat, Places list, Sort by direction/distance, Quick save. On the map you explore directly with one finger (no passthrough); double tap opens the map commands (zoom, move, say the address, add favorite, report); two fingers drag the map; shake or the Close button closes it. On Android 11 and earlier, choosing an action by swiping and double tapping may not run it (a TalkBack limitation); TalkBack menu > Actions always works. Also usable without TalkBack, with its own gestures and visual help; follows system font size and dark theme.\n\nLast Tested App version and Android version:\n\n5.0.1, Android 17. Requires Android 8.0 or later\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
-      "sourceName": "Accessible Android",
-      "originalUrl": "https://accessibleandroid.com/app/ariadne-gps/",
-      "publishedAt": "2026-11-25T08:26:15.000Z",
-      "categories": [
-        "android",
-        "apps-accesibles",
-        "tecnologia-accesibilidad",
-        "apple",
-        "movilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "freedom-scientific-blog-b9aef871527a63d2:en",
-      "sourceId": "freedom-scientific-blog-b9aef871527a63d2",
-      "lang": "en",
-      "title": "Vispero Connect: November 2026 – JAWS Power Tips, Exploring ZoomText, And a Quick Trip To Argentina",
-      "summary": "This month, we share a few JAWS power tips from our listeners and take a quick trip to Argentina. Jost Eckhardt gives us an inside look at ZoomText and Fusion, and Elizabeth Whitaker previews upcoming training opportunities. Activate to listen, right-click to download. Read the November 2026 Vispero Connect transcript",
-      "body": "This month, we share a few JAWS power tips from our listeners and take a quick trip to Argentina. Jost Eckhardt gives us an inside look at ZoomText and Fusion, and Elizabeth Whitaker previews upcoming training opportunities. Activate to listen, right-click to download.\n\nRead the November 2026 Vispero Connect transcript",
-      "sourceName": "Freedom Scientific",
-      "originalUrl": "https://training.vispero.com/vispero-connect-november-2026-jaws-power-tips-exploring-zoomtext-and-a-quick-trip-to-argentina/",
-      "publishedAt": "2026-11-25T04:57:41.000Z",
-      "categories": [
-        "windows",
-        "tecnologia-accesibilidad",
-        "jaws"
       ]
     }
   ]

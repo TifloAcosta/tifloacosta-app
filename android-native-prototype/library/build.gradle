@@ -19,6 +19,11 @@ android {
         def cinemaDriveKey = providers.environmentVariable('TIFLO_ANDROID_CINEMA_DRIVE_KEY').orElse('').get().trim()
         if (cinemaDriveKey && !(cinemaDriveKey ==~ /AIza[A-Za-z0-9_-]{26,196}/)) throw new GradleException('Invalid Android cinema Drive key')
         resValue 'string', 'tiflo_cinema_drive_key', '"' + cinemaDriveKey + '"'
+        ['ES','LATINO'].each { region ->
+            def root = providers.environmentVariable("TIFLO_ANDROID_CINEMA_ROOT_${region}").orElse('').get().trim()
+            if (root && !(root ==~ /[A-Za-z0-9_-]{10,200}/)) throw new GradleException('Invalid cinema root')
+            resValue 'string', "tiflo_cinema_root_${region.toLowerCase(java.util.Locale.ROOT)}", '"' + root + '"'
+        }
         minSdk 24
         targetSdk 36
     }

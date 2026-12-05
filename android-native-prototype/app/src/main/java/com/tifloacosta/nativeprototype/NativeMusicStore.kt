@@ -98,6 +98,32 @@ internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /** Load only requested tracks, using bounded SQL parameter batches. */
+    fun tracksByIds(ids: List<String>): Map<String, NativeMusicTrack> {
+        val result = mutableMapOf<String, NativeMusicTrack>()
+        for (batch in ids.distinct().chunked(400)) {
+            val placeholders = batch.joinToString(",") { "?" }
+            readableDatabase.query("tracks", null, "id IN ($placeholders)", batch.toTypedArray(),
+                null, null, null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val track = NativeMusicTrack(
+                        id = cursor.getString(cursor.getColumnIndexOrThrow("id")),
+                        uri = cursor.getString(cursor.getColumnIndexOrThrow("uri")),
+                        fileName = cursor.getString(cursor.getColumnIndexOrThrow("file_name")),
+                        title = cursor.getString(cursor.getColumnIndexOrThrow("title")),
+                        artist = cursor.getString(cursor.getColumnIndexOrThrow("artist")),
+                        album = cursor.getString(cursor.getColumnIndexOrThrow("album")),
+                        durationMs = cursor.getLong(cursor.getColumnIndexOrThrow("duration_ms")),
+                        sha256 = cursor.getString(cursor.getColumnIndexOrThrow("sha256")),
+                        favorite = cursor.getInt(cursor.getColumnIndexOrThrow("favorite")) != 0
+                    )
+                    result[track.id] = track
+                }
+            }
+        }
+        return result
+    }
+
     fun containsUri(uri: String): Boolean = readableDatabase.query(
         "tracks", arrayOf("id"), "uri = ?", arrayOf(uri), null, null, null, "1"
     ).use { it.moveToFirst() }

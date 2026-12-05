@@ -16,6 +16,9 @@ android {
         def acoustIdClient = providers.environmentVariable('TIFLO_ACOUSTID_CLIENT').orElse('').get().trim()
         if (!(acoustIdClient ==~ /[A-Za-z0-9_-]*/)) throw new GradleException('Invalid AcoustID application identifier')
         resValue 'string', 'tiflo_acoustid_client', '"' + acoustIdClient + '"'
+        def cinemaDriveKey = providers.environmentVariable('TIFLO_ANDROID_CINEMA_DRIVE_KEY').orElse('').get().trim()
+        if (cinemaDriveKey && !(cinemaDriveKey ==~ /AIza[A-Za-z0-9_-]{26,196}/)) throw new GradleException('Invalid Android cinema Drive key')
+        resValue 'string', 'tiflo_cinema_drive_key', '"' + cinemaDriveKey + '"'
         minSdk 24
         targetSdk 36
     }

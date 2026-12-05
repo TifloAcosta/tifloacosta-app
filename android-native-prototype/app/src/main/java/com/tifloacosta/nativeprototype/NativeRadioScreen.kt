@@ -52,6 +52,7 @@ internal fun NativeRadioScreen(language: String, onBack: () -> Unit) {
                 searched = true
                 status = t("radioResults") + ": " + stations.size
             } catch (e: CancellationException) { throw e }
+            catch (e: NativeOnlineMusicException) { status = t(e.textKey) }
             catch (_: Exception) { status = t("error") }
             finally { job = null }
         }
@@ -64,7 +65,7 @@ internal fun NativeRadioScreen(language: String, onBack: () -> Unit) {
             Text(playback.title)
             if (playback.failed) Text(t("error"), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (playback.preparing) Text(t("loading"), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Button(onClick = { NativeStreamPlaybackService.toggle(context) }) { Text(t(if (playback.playing) "pause" else "play")) }
+            Button(onClick = { NativeStreamPlaybackService.toggle(context) }) { Text(t(if (playback.playing || playback.preparing) "pause" else "play")) }
             TextButton(onClick = { NativeStreamPlaybackService.stop(context) }) { Text(t("stop")) }
         }
         item { OutlinedTextField(name, { name = it }, label = { Text(t("radioName")) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }

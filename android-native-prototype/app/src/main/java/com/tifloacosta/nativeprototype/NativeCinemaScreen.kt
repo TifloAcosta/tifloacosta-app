@@ -108,6 +108,7 @@ internal object NativeCinemaText {
         "part" to listOf("Parte","Part","Partie","Teil","Parte","Parte"),
         "rewind" to listOf("Retroceder 30 segundos","Back 30 seconds","Reculer de 30 secondes","30 Sekunden zurück","Indietro di 30 secondi","Recuar 30 segundos"),
         "forward" to listOf("Avanzar 30 segundos","Forward 30 seconds","Avancer de 30 secondes","30 Sekunden vor","Avanti di 30 secondi","Avançar 30 segundos"),
+        "externalTitle" to listOf("Abrir obra en plataforma original","Open title on original platform","Ouvrir sur la plateforme originale","Titel auf Originalplattform öffnen","Apri opera sulla piattaforma originale","Abrir obra na plataforma original"),
         "thanks" to listOf("Agradecimientos","Acknowledgements","Remerciements","Danksagung","Ringraziamenti","Agradecimentos")
     )
     fun get(language: String, key: String) = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]
@@ -126,7 +127,7 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
     fun back() {
         status = ""
         when (page) {
-            "catalogue", "audiocinemateca" -> page = "source"
+            "catalogue", "audiocinemateca", "international" -> page = "source"
             "audescSearch" -> page = "audesc"
             "source" -> { selectedSource = ""; page = if (selectedLanguage == "spanish" && source?.id?.startsWith("audesc-") == true) "audesc" else "language" }
             "audesc" -> page = "language"
@@ -145,6 +146,10 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
     BackHandler { back() }
     if (page == "catalogue" && source != null) {
         NativeCinemaIndexScreen(listOf(source), language) { page = "source" }
+        return
+    }
+    if (page == "international" && source != null) {
+        NativeCinemaInternationalScreen(source,language) { page="source" }
         return
     }
     if (page == "audiocinemateca") {
@@ -195,6 +200,7 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
                             Text(t("thanks") + ": Alfredo Amate")
                             Button(onClick = { page = "catalogue" }, modifier = Modifier.fillMaxWidth()) { Text(t("searchCatalogue")) }
                         } else {
+                            if(source.id in setOf("tape-territory","movies-for-the-blind","arte")) Button(onClick={page="international"},modifier=Modifier.fillMaxWidth()) {Text(t("searchCatalogue"))}
                             source.url?.let { url -> Button(onClick = { open(url) }, modifier = Modifier.fillMaxWidth()) { Text(t("open")) } }
                             if (source.id == "audiocinemateca") {
                                 Text(t("thanks") + ": José Manuel Delicado")
@@ -406,6 +412,64 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                 }
                 if(hits.size>count) item {Button(onClick={count+=30}) {Text(t("more"))}}
             }
+        }
+    }
+}
+
+@Composable
+private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:String,onBack:()->Unit){
+    val context=LocalContext.current
+    val scope=rememberCoroutineScope()
+    val stream by NativeStreamPlaybackService.state.collectAsState()
+    fun t(key:String)=NativeCinemaText.get(language,key)
+    fun m(key:String)=NativeMusicText.get(language,key)
+    var works by remember { mutableStateOf(emptyList<NativeInternationalWork>()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var count by remember { mutableIntStateOf(30) }
+    var status by remember { mutableStateOf("") }
+    var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun load(){
+        if(job!=null)return
+        status=m("loading")
+        job=scope.launch{
+            try{works=NativeCinemaInternational.load(source.id);status=""}
+            catch(e:kotlinx.coroutines.CancellationException){status=t("cancelled");throw e}
+            catch(_:Exception){status=m("error")}
+            finally{job=null}
+        }
+    }
+    LaunchedEffect(source.id){load()}
+    val filtered=remember(works,query){works.filter{NativeCinemaInternational.matches(it,query)}}
+    BackHandler{onBack()}
+    Scaffold{padding->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            item{
+                TextButton(onClick=onBack){Text(NativeUiText.get(language,"back"))}
+                Text(source.name,style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})
+                OutlinedTextField(query,{query=it;count=30},label={Text(t("titleQuery"))},singleLine=true,modifier=Modifier.fillMaxWidth())
+                Button(onClick={load()},enabled=job==null){Text(t("refresh"))}
+                if(job!=null)TextButton(onClick={job?.cancel()}){Text(m("cancel"))}
+                if(status.isNotBlank())Text(status,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+                if(job==null&&status.isBlank())Text(if(filtered.isEmpty())t("noWorks")else t("resultCount")+": "+filtered.size)
+                if(stream.cinema)NativeStreamTransport()
+            }
+            items(filtered.take(count),key={it.id}){work->
+                Column(Modifier.fillMaxWidth()){
+                    Text(work.title,modifier=Modifier.semantics{heading()})
+                    if(work.detail.isNotBlank())Text(work.detail)
+                    work.urls.forEachIndexed{index,url->
+                        Button(onClick={
+                            try{
+                                if(work.external)context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))
+                                else NativeStreamPlaybackService.startPublicCinema(context,work.title+if(work.urls.size>1)" · "+t("part")+" "+(index+1)else "",url)
+                            }catch(_:Exception){status=m("error")}
+                        },modifier=Modifier.fillMaxWidth()){
+                            Text(if(work.external)t("externalTitle")else NativePodcastStrings.get(language,"play")+": "+work.title+if(work.urls.size>1)" · "+t("part")+" "+(index+1)else "")
+                        }
+                    }
+                }
+            }
+            if(filtered.size>count)item{Button(onClick={count+=30}){Text(t("more"))}}
         }
     }
 }

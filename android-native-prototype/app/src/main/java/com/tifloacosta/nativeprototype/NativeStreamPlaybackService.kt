@@ -35,6 +35,11 @@ class NativeStreamPlaybackService : Service() {
         private const val STOP = "stream.STOP"
         private const val MUSIC = "stream.MUSIC"
         private const val CINEMA = "stream.CINEMA"
+        internal fun startPublicCinema(context: Context,title:String,url:String) {
+            val uri=java.net.URI(url)
+            require(uri.scheme=="https" && !uri.host.isNullOrBlank() && uri.userInfo==null)
+            ContextCompat.startForegroundService(context,Intent(context,NativeStreamPlaybackService::class.java).setAction(START).putExtra("title",title).putExtra("url",url).putExtra("publicCinema",true))
+        }
         private data class CinemaRequest(val token: String, val title: String, val url: String, val user: String, val password: String) { override fun toString() = "Cinema request" }
         private val cinemaRequest = java.util.concurrent.atomic.AtomicReference<CinemaRequest?>(null)
         internal fun startCinema(context: Context, title: String, url: String, user: String, password: String) {
@@ -182,8 +187,8 @@ class NativeStreamPlaybackService : Service() {
                 musicQueue.clear()
                 musicTracks = emptyMap()
                 state.value = NativeStreamState(title = title, url = url, preparing = true,
-                    position = if (intent.getBooleanExtra("onlineMusic", false)) 0 else prefs.getInt(key(url), 0).coerceAtLeast(0),
-                    onlineMusic = intent.getBooleanExtra("onlineMusic", false))
+                    position = if (intent.getBooleanExtra("onlineMusic", false)) 0 else prefs.getInt(key(if(intent.getBooleanExtra("publicCinema",false)) "cinema:"+url else url), 0).coerceAtLeast(0),
+                    onlineMusic = intent.getBooleanExtra("onlineMusic", false), cinema=intent.getBooleanExtra("publicCinema",false))
                 showForeground()
                 prepare()
             }
@@ -325,7 +330,7 @@ class NativeStreamPlaybackService : Service() {
         try {
             candidate.setAudioAttributes(attributes)
             candidate.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
-            if (state.value.cinema) {
+            if (state.value.cinema && cinemaAccount != null) {
                 val account=cinemaAccount ?: error("No cinema session")
                 val source=NativeCinemaRangeSource(url,account.first,account.second)
                 cinemaSource=source

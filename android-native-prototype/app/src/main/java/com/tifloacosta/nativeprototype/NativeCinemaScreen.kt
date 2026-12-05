@@ -87,6 +87,11 @@ internal object NativeCinemaText {
         "stale" to listOf("Catálogo guardado; no se ha podido actualizar.","Saved catalogue; refresh failed.","Catalogue enregistré ; actualisation impossible.","Gespeicherter Katalog; Aktualisierung fehlgeschlagen.","Catalogo salvato; aggiornamento non riuscito.","Catálogo guardado; atualização falhou."),
         "more" to listOf("Cargar más","Load more","Afficher plus","Mehr laden","Carica altro","Carregar mais"),
         "metadataOnly" to listOf("Consulta de títulos. Reproducción nativa aún no disponible.","Title lookup. Native playback not yet available.","Recherche de titres. Lecture native pas encore disponible.","Titelsuche. Native Wiedergabe noch nicht verfügbar.","Ricerca titoli. Riproduzione nativa non ancora disponibile.","Pesquisa de títulos. Reprodução nativa ainda indisponível."),
+        "signInCatalogue" to listOf("Acceder al catálogo","Access catalogue","Accéder au catalogue","Katalog öffnen","Accedi al catalogo","Aceder ao catálogo"),
+        "username" to listOf("Usuario","Username","Identifiant","Benutzername","Nome utente","Utilizador"),
+        "password" to listOf("Contraseña","Password","Mot de passe","Passwort","Password","Palavra-passe"),
+        "denied" to listOf("Audiocinemateca no ha aceptado las credenciales.","Audiocinemateca rejected the credentials.","Audiocinemateca a refusé les identifiants.","Audiocinemateca hat die Zugangsdaten abgelehnt.","Audiocinemateca ha rifiutato le credenziali.","Audiocinemateca rejeitou as credenciais."),
+        "signOut" to listOf("Cerrar sesión","Sign out","Se déconnecter","Abmelden","Esci","Terminar sessão"),
         "thanks" to listOf("Agradecimientos","Acknowledgements","Remerciements","Danksagung","Ringraziamenti","Agradecimentos")
     )
     fun get(language: String, key: String) = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]
@@ -122,6 +127,10 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
     BackHandler { back() }
     if (page == "catalogue" && source != null) {
         NativeCinemaIndexScreen(listOf(source), language) { page = "source" }
+        return
+    }
+    if (page == "audiocinemateca") {
+        NativeAudiocinematecaScreen(language) { page = "source" }
         return
     }
     if (page == "audescSearch") {
@@ -171,6 +180,7 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
                             source.url?.let { url -> Button(onClick = { open(url) }, modifier = Modifier.fillMaxWidth()) { Text(t("open")) } }
                             if (source.id == "audiocinemateca") {
                                 Text(t("thanks") + ": José Manuel Delicado")
+                                Button(onClick = { page = "audiocinemateca" }, modifier = Modifier.fillMaxWidth()) { Text(t("signInCatalogue")) }
                                 OutlinedButton(onClick = { open("https://audiocinemateca.com/usuario/register") }, modifier = Modifier.fillMaxWidth()) { Text(t("register")) }
                             }
                         }
@@ -239,6 +249,73 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                 Column { Text(hit.name); Text(sources.first { it.id == hit.source }.name); Text(hit.folders.joinToString(" / ")) }
             }
             if(hits.size>count) item { Button(onClick={count+=30}) { Text(t("more")) } }
+        }
+    }
+}
+
+@Composable
+private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    fun t(key: String) = NativeCinemaText.get(language,key)
+    fun m(key: String) = NativeMusicText.get(language,key)
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var works by remember { mutableStateOf<List<NativeAudiocinematecaWork>?>(null) }
+    var hits by remember { mutableStateOf(emptyList<NativeAudiocinematecaWork>()) }
+    var query by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf<NativeAudiocinematecaWork?>(null) }
+    var count by remember { mutableIntStateOf(30) }
+    var status by remember { mutableStateOf("") }
+    var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun back() { if (selected != null) selected = null else onBack() }
+    fun login() {
+        if(job!=null) return
+        val user = username.trim()
+        val pass = password
+        password = ""; status = m("loading")
+        job = scope.launch {
+            try { works = NativeAudiocinemateca.fetch(user,pass); username = ""; status = "" }
+            catch(e:kotlinx.coroutines.CancellationException) { status=t("cancelled"); throw e }
+            catch(_:NativeCinemaAccountDenied) { status=t("denied") }
+            catch(_:Exception) { status=m("error") }
+            finally { job=null }
+        }
+    }
+    LaunchedEffect(query,works) {
+        val data = works ?: return@LaunchedEffect
+        count=30
+        hits=withContext(Dispatchers.Default) { NativeAudiocinemateca.search(data,query) }
+    }
+    BackHandler { back() }
+    Scaffold { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            item {
+                TextButton(onClick={back()}) { Text(NativeUiText.get(language,"back")) }
+                Text(selected?.title ?: "Audiocinemateca",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics { heading() })
+                if(works==null) {
+                    OutlinedTextField(username,{username=it},label={Text(t("username"))},singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
+                    OutlinedTextField(password,{password=it},label={Text(t("password"))},singleLine=true,enabled=job==null,visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+                    Button(onClick={login()},enabled=job==null && username.isNotBlank() && password.isNotEmpty(),modifier=Modifier.fillMaxWidth()) {Text(t("signInCatalogue"))}
+                    if(job!=null) TextButton(onClick={job?.cancel()}) {Text(m("cancel"))}
+                } else if(selected==null) {
+                    Text(t("metadataOnly"))
+                    OutlinedTextField(query,{query=it},label={Text(t("titleQuery"))},singleLine=true,modifier=Modifier.fillMaxWidth())
+                    TextButton(onClick={works=null;hits=emptyList();query="";username="";password="";status=""}) {Text(t("signOut"))}
+                    if(query.isNotBlank()) Text(if(hits.isEmpty()) t("noWorks") else t("resultCount")+": "+hits.size,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                } else {
+                    val work=selected!!
+                    Text(listOf(work.year,work.genre,work.language).filter{it.isNotBlank()}.joinToString(" · "))
+                    if(work.synopsis.isNotBlank()) Text(work.synopsis)
+                    Text(t("metadataOnly"))
+                }
+                if(status.isNotBlank()) Text(status,modifier=Modifier.semantics {liveRegion=LiveRegionMode.Polite})
+            }
+            if(works!=null && selected==null) {
+                items(hits.take(count),key={it.id}) {work ->
+                    OutlinedButton(onClick={selected=work},modifier=Modifier.fillMaxWidth()) {Text(work.title + if(work.year.isNotBlank()) " ("+work.year+")" else "")}
+                }
+                if(hits.size>count) item {Button(onClick={count+=30}) {Text(t("more"))}}
+            }
         }
     }
 }

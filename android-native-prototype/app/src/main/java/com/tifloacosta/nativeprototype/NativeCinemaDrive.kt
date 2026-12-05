@@ -69,6 +69,7 @@ internal object NativeCinemaDrive {
     }
     suspend fun revalidate(config: Config, hit: NativeCinemaHit, approvedRoot: String): Long = withContext(Dispatchers.IO) {
         require(hit.folderIds.firstOrNull() == approvedRoot && hit.folderIds.size in 1..100)
+        require(hit.source in setOf("audesc-es","audesc-latino") && validId(approvedRoot))
         val chain = hit.folderIds + hit.id
         require(chain.distinct().size == chain.size && chain.all(::validId))
         var size = 0L

@@ -30,6 +30,14 @@ internal object NativeCinemaDrive {
         val sha = MessageDigest.getInstance("SHA-1").digest(signature.toByteArray()).joinToString("") { "%02X".format(it.toInt() and 255) }
         return Config(key,context.packageName,sha)
     }
+    fun approvedRoot(context: Context, source: String): String? {
+        val resource = when(source) {
+            "audesc-es" -> R.string.tiflo_cinema_root_es
+            "audesc-latino" -> R.string.tiflo_cinema_root_latino
+            else -> return null
+        }
+        return context.getString(resource).takeIf(::validId)
+    }
     fun validId(id: String) = idPattern.matches(id)
     fun connection(config: Config, id: String, media: Boolean): HttpsURLConnection {
         require(validId(id) && keyPattern.matches(config.key))

@@ -67,6 +67,7 @@ object PrototypeNavigation {
     const val VIDEOS = 2
     const val READER = 3
     const val MUSIC = 1001
+    const val CINEMA = 1002
     fun parentOf(destination: Int): Int = HOME
 }
 
@@ -421,6 +422,11 @@ private fun PrototypeHome(
         return
     }
 
+    if (section == PrototypeNavigation.CINEMA) {
+        NativeCinemaScreen(language = language, onBack = { section = PrototypeNavigation.HOME })
+        return
+    }
+
     if (section == PrototypeNavigation.MUSIC) {
         NativeMusicScreen(language = language, onBack = { section = PrototypeNavigation.HOME },
             sharedUris = if (sharedDestination == PrototypeNavigation.MUSIC) sharedFiles?.uris.orEmpty() else emptyList(),
@@ -503,6 +509,7 @@ private fun PrototypeHome(
                     Button(onClick = { section = PrototypeNavigation.RESOURCES; resourcePath = arrayListOf(); resourceQuery = ""; visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(second) }
                     Button(onClick = { section = PrototypeNavigation.READER }, modifier = Modifier.fillMaxWidth()) { Text(readerLabel) }
                     Button(onClick = { section = PrototypeNavigation.MUSIC }, modifier = Modifier.fillMaxWidth()) { Text(NativeMusicText.get(language, "title")) }
+                    Button(onClick = { section = PrototypeNavigation.CINEMA }, modifier = Modifier.fillMaxWidth()) { Text(NativeCinemaText.get(language, "title")) }
                     Button(onClick = { section = NativeDestinations.DOWNLOADS }, modifier = Modifier.fillMaxWidth()) {
                         Text(NativeUiText.get(language, "downloads"))
                     }

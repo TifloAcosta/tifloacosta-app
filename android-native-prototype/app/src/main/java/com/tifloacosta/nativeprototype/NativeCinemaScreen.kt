@@ -1,0 +1,157 @@
+package com.tifloacosta.nativeprototype
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+
+internal data class NativeCinemaSource(val id: String, val name: String, val languages: Set<String>,
+    val url: String?, val account: Boolean, val territory: Boolean, val audio: Boolean)
+
+internal object NativeCinemaDirectory {
+    val sources = listOf(
+        NativeCinemaSource("audesc-es", "Universo Audesc España", setOf("spain"), null, false, false, true),
+        NativeCinemaSource("audesc-latino", "Universo Audesc Latino", setOf("latino"), null, false, false, true),
+        NativeCinemaSource("audiocinemateca", "Audiocinemateca", setOf("spain", "latino"), "https://audiocinemateca.com/catalogo", true, false, true),
+        NativeCinemaSource("mercosur-pt", "Mercosur Audiovisual", setOf("portuguese"), "https://play.mercosuraudiovisual.org/pt-br/recurso/ad-pt-pt-br/", false, true, false),
+        NativeCinemaSource("tape-territory", "Tape Territory", setOf("english"), "https://tapeterritory.com/audio-described", false, false, false),
+        NativeCinemaSource("movies-for-the-blind", "Movies for the Blind", setOf("english"), "https://moviesfortheblind.com/", false, false, true),
+        NativeCinemaSource("cinema-accessibile", "Cinema Accessibile", setOf("italian"), "https://www.cinemaaccessibile.it/it/", false, false, false),
+        NativeCinemaSource("rai-play-sound", "RaiPlay Sound", setOf("italian"), "https://www.raiplaysound.it/generi/audiodescrizioni-film-fiction-programmi-c31adf5d-25c7-459a-9081-66a669298a39.html", false, true, true),
+        NativeCinemaSource("cineaudioteca", "Cineaudioteca Senza Barriere", setOf("italian"), "https://www.cineaudioteca.it/catalogo_lista.php", true, false, true),
+        NativeCinemaSource("tela-brasil", "Tela Brasil", setOf("portuguese"), "https://telabrasil.cultura.gov.br/", true, true, false),
+        NativeCinemaSource("rtp-play", "RTP Play", setOf("portuguese"), "https://acessibilidades.rtp.pt/audiodescricao/", false, true, false),
+        NativeCinemaSource("nfb", "National Film Board of Canada", setOf("english"), "https://www.nfb.ca/explore-all-films/?accessibility=DV&language=en", false, true, false),
+        NativeCinemaSource("pbs", "PBS", setOf("english"), "https://www.pbs.org/show/american-masters/collections/accessible-episodes/", false, true, false),
+        NativeCinemaSource("abc", "ABC iview", setOf("english"), "https://iview.abc.net.au/shows/ad", false, true, false),
+        NativeCinemaSource("nhb", "Norddeutsche Hörbücherei", setOf("german"), "https://norddeutsche-hoerbuecherei.de/hoerfilme.html", true, true, true),
+        NativeCinemaSource("spcine", "Spcine Play", setOf("portuguese"), "https://www.spcineplay.com.br/", true, true, false),
+        NativeCinemaSource("tubi", "Tubi (EE. UU.)", setOf("english"), "https://tubitv.com/category/audio_description", false, true, false),
+        NativeCinemaSource("bbc-iplayer", "BBC iPlayer", setOf("english"), "https://www.bbc.co.uk/iplayer/categories/audio-described/featured", false, true, false),
+        NativeCinemaSource("pluto", "Pluto TV (EE. UU.)", setOf("english"), "https://pluto.tv/us/category/1a9072ea-901f-415c-aca0-c4ce3264389f/", false, true, false),
+        NativeCinemaSource("plex-ad", "Plex", setOf("english"), "https://watch.plex.tv/on-demand/category/descriptive-audio", false, true, false),
+        NativeCinemaSource("play-suisse-de", "Play Suisse (DE)", setOf("german"), "https://www.playsuisse.ch/de/browse/genre/audio_description?audioDescriptionLanguageFilter=de", false, true, false),
+        NativeCinemaSource("ami", "AMI-tv y AMI+", setOf("english"), "https://www.ami.ca/tv", false, true, false),
+        NativeCinemaSource("ami-fr", "AMI-télé", setOf("french"), "https://www.amitele.ca/", false, true, false),
+        NativeCinemaSource("ard", "ARD Mediathek, audiodescripción", setOf("german"), "https://www.ardmediathek.de/audiodeskription", false, true, false),
+        NativeCinemaSource("arte", "ARTE (francés)", setOf("french"), "https://www.arte.tv/fr/videos/programmes-en-audiodescription/", false, true, false),
+        NativeCinemaSource("arte-de", "ARTE (alemán)", setOf("german"), "https://www.arte.tv/de/videos/programme-mit-audiodeskription/", false, true, false)
+    )
+    val languages = listOf("spanish", "english", "french", "german", "italian", "portuguese")
+    fun forLanguage(language: String) = sources.filter {
+        if (language == "spanish") it.languages.any { l -> l == "spain" || l == "latino" }
+        else language in it.languages
+    }
+}
+
+internal object NativeCinemaText {
+    private val languages = listOf("es","en","fr","de","it","pt")
+    private val rows = mapOf(
+        "title" to listOf("Multicines accesibles","Accessible cinema","Cinéma accessible","Barrierefreies Kino","Cinema accessibile","Cinema acessível"),
+        "platforms" to listOf("Plataformas","Platforms","Plateformes","Plattformen","Piattaforme","Plataformas"),
+        "spanish" to listOf("Español","Spanish","Espagnol","Spanisch","Spagnolo","Espanhol"),
+        "english" to listOf("Inglés","English","Anglais","Englisch","Inglese","Inglês"),
+        "french" to listOf("Francés","French","Français","Französisch","Francese","Francês"),
+        "german" to listOf("Alemán","German","Allemand","Deutsch","Tedesco","Alemão"),
+        "italian" to listOf("Italiano","Italian","Italien","Italienisch","Italiano","Italiano"),
+        "portuguese" to listOf("Portugués","Portuguese","Portugais","Portugiesisch","Portoghese","Português"),
+        "spain" to listOf("Español de España","Spanish (Spain)","Espagnol d’Espagne","Spanisch (Spanien)","Spagnolo (Spagna)","Espanhol de Espanha"),
+        "latino" to listOf("Español latino","Latin American Spanish","Espagnol latino-américain","Lateinamerikanisches Spanisch","Spagnolo latinoamericano","Espanhol latino-americano"),
+        "open" to listOf("Abrir plataforma original","Open original platform","Ouvrir la plateforme d’origine","Originalplattform öffnen","Apri piattaforma originale","Abrir plataforma original"),
+        "account" to listOf("Puede requerir una cuenta.","An account may be required.","Un compte peut être nécessaire.","Ein Konto kann erforderlich sein.","Potrebbe essere necessario un account.","Pode ser necessária uma conta."),
+        "territory" to listOf("Disponibilidad según el país.","Availability depends on country.","Disponibilité selon le pays.","Verfügbarkeit je nach Land.","Disponibilità in base al paese.","Disponibilidade conforme o país."),
+        "audio" to listOf("Contenido en audio.","Audio content.","Contenu audio.","Audioinhalte.","Contenuti audio.","Conteúdo áudio."),
+        "video" to listOf("Audiodescripción según el título.","Audio description varies by title.","Audiodescription selon le titre.","Audiodeskription je nach Titel.","Audiodescrizione secondo il titolo.","Audiodescrição conforme o título."),
+        "pending" to listOf("Catálogo nativo aún no disponible.","Native catalogue not yet available.","Catalogue natif pas encore disponible.","Nativer Katalog noch nicht verfügbar.","Catalogo nativo non ancora disponibile.","Catálogo nativo ainda indisponível."),
+        "register" to listOf("Crear cuenta gratuita","Create free account","Créer un compte gratuit","Kostenloses Konto erstellen","Crea account gratuito","Criar conta gratuita"),
+        "thanks" to listOf("Agradecimientos","Acknowledgements","Remerciements","Danksagung","Ringraziamenti","Agradecimentos")
+    )
+    fun get(language: String, key: String) = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]
+}
+
+@Composable
+internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    fun t(key: String) = NativeCinemaText.get(language,key)
+    var page by rememberSaveable { mutableStateOf("home") }
+    var selectedLanguage by rememberSaveable { mutableStateOf("") }
+    var selectedSource by rememberSaveable { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    val source = NativeCinemaDirectory.sources.firstOrNull { it.id == selectedSource }
+    fun back() {
+        status = ""
+        when (page) {
+            "source" -> { selectedSource = ""; page = if (selectedLanguage == "spanish" && source?.id?.startsWith("audesc-") == true) "audesc" else "language" }
+            "audesc" -> page = "language"
+            "language" -> { selectedLanguage = ""; page = "platforms" }
+            "platforms" -> page = "home"
+            else -> onBack()
+        }
+    }
+    fun open(url: String) {
+        try {
+            val uri = Uri.parse(url)
+            require(uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null)
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (_: Exception) { status = NativeMusicText.get(language,"error") }
+    }
+    BackHandler { back() }
+    Scaffold { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                TextButton(onClick = { back() }) { Text(NativeUiText.get(language,"back")) }
+                Text(when(page) {
+                    "platforms" -> t("platforms")
+                    "language" -> t(selectedLanguage)
+                    "audesc" -> "Universo Audesc"
+                    "source" -> source?.name ?: t("title")
+                    else -> t("title")
+                }, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            }
+            when(page) {
+                "home" -> item { Button(onClick = { page = "platforms" }, modifier = Modifier.fillMaxWidth()) { Text(t("platforms")) } }
+                "platforms" -> items(NativeCinemaDirectory.languages, key = { it }) { lang ->
+                    OutlinedButton(onClick = { selectedLanguage = lang; page = "language" }, modifier = Modifier.fillMaxWidth()) { Text(t(lang)) }
+                }
+                "language" -> {
+                    if (selectedLanguage == "spanish") item {
+                        OutlinedButton(onClick = { page = "audesc" }, modifier = Modifier.fillMaxWidth()) { Text("Universo Audesc") }
+                    }
+                    items(NativeCinemaDirectory.forLanguage(selectedLanguage).filterNot { it.id.startsWith("audesc-") }, key = { it.id }) { row ->
+                        OutlinedButton(onClick = { selectedSource = row.id; page = "source" }, modifier = Modifier.fillMaxWidth()) { Text(row.name) }
+                    }
+                }
+                "audesc" -> items(NativeCinemaDirectory.sources.filter { it.id.startsWith("audesc-") }, key = { it.id }) { row ->
+                    OutlinedButton(onClick = { selectedSource = row.id; page = "source" }, modifier = Modifier.fillMaxWidth()) { Text(t(row.languages.first())) }
+                }
+                "source" -> if (source != null) {
+                    item {
+                        Text(if (source.audio) t("audio") else t("video"))
+                        if (source.account) Text(t("account"))
+                        if (source.territory) Text(t("territory"))
+                        if (source.id.startsWith("audesc-")) {
+                            Text(t("thanks") + ": Alfredo Amate")
+                            Text(t("pending"))
+                        } else {
+                            source.url?.let { url -> Button(onClick = { open(url) }, modifier = Modifier.fillMaxWidth()) { Text(t("open")) } }
+                            if (source.id == "audiocinemateca") {
+                                Text(t("thanks") + ": José Manuel Delicado")
+                                OutlinedButton(onClick = { open("https://audiocinemateca.com/usuario/register") }, modifier = Modifier.fillMaxWidth()) { Text(t("register")) }
+                            }
+                        }
+                    }
+                }
+            }
+            if (status.isNotBlank()) item { Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        }
+    }
+}

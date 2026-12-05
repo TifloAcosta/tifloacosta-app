@@ -31,6 +31,9 @@ android {
         val acoustIdClient = providers.environmentVariable("TIFLO_ACOUSTID_CLIENT").orElse("").get().trim()
         require(acoustIdClient.matches(Regex("[A-Za-z0-9_-]*")))
         resValue("string", "tiflo_acoustid_client", "\"$acoustIdClient\"")
+        val cinemaDriveKey = providers.environmentVariable("TIFLO_ANDROID_CINEMA_DRIVE_KEY").orElse("").get().trim()
+        require(cinemaDriveKey.isEmpty() || cinemaDriveKey.matches(Regex("AIza[A-Za-z0-9_-]{26,196}")))
+        resValue("string", "tiflo_cinema_drive_key", "\"$cinemaDriveKey\"")
         minSdk = 26
         targetSdk = 35
         versionCode = if (project.findProperty("tifloReadingNavigationTest") == "true") 25 else 21

@@ -72,7 +72,7 @@ internal class NativePodcastLibrary(context: Context) {
         return count
     }
 
-    fun follow(title: String, url: String): Boolean {
+    fun follow(title: String, url: String): Boolean = synchronized(subscriptionLock) {
         if (!validFeed(url)) return false
         val previous = subscriptions()
         if (previous.any { it.url == url }) return false
@@ -80,7 +80,7 @@ internal class NativePodcastLibrary(context: Context) {
         return true
     }
 
-    fun unfollow(url: String) {
+    fun unfollow(url: String) = synchronized(subscriptionLock) {
         save(subscriptions().filterNot { it.url == url })
     }
 
@@ -92,38 +92,69 @@ internal class NativePodcastLibrary(context: Context) {
         }
     }
 
+    fun exportOPML(destination: Uri) {
+        val items = subscriptions()
+        val output = app.contentResolver.openOutputStream(destination, "wt")
+            ?: error("No se puede escribir OPML.")
+        output.use {
+            val xml = Xml.newSerializer()
+            xml.setOutput(it, "UTF-8")
+            xml.startDocument("UTF-8", true)
+            xml.startTag(null, "opml").attribute(null, "version", "2.0")
+            xml.startTag(null, "head").startTag(null, "title")
+                .text("TifloAcosta").endTag(null, "title").endTag(null, "head")
+            xml.startTag(null, "body")
+            for (item in items) {
+                xml.startTag(null, "outline")
+                    .attribute(null, "type", "rss")
+                    .attribute(null, "text", item.title)
+                    .attribute(null, "xmlUrl", item.url)
+                    .endTag(null, "outline")
+            }
+            xml.endTag(null, "body").endTag(null, "opml")
+            xml.endDocument()
+        }
+    }
+
     fun importOPML(source: Uri): Int {
         val input = app.contentResolver.openInputStream(source) ?: error("No se puede abrir OPML.")
-        val before = subscriptions().size
+        val imported = linkedMapOf<String, NativeFollowedPodcast>()
         input.use { stream ->
             val bounded = java.io.ByteArrayOutputStream()
             val buffer = ByteArray(8192)
-            var total = 0
             while (true) {
                 val n = stream.read(buffer)
                 if (n < 0) break
-                total += n
-                require(total <= 2_000_000) { "El OPML supera 2 MB." }
+                require(bounded.size() + n <= 2_000_000) { "El OPML supera 2 MB." }
                 bounded.write(buffer, 0, n)
             }
             val parser = Xml.newPullParser()
-            parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-            parser.setInput(bounded.toByteArray().inputStream(), "UTF-8")
-            var event = parser.eventType
-            var count = 0
-            while (event != XmlPullParser.END_DOCUMENT && count < 500) {
+            parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
+            parser.setInput(bounded.toByteArray().inputStream(), null)
+            var event = parser.nextTag()
+            require(parser.name == "opml") { "Formato OPML no válido." }
+            while (event != XmlPullParser.END_DOCUMENT) {
                 if (event == XmlPullParser.START_TAG && parser.name == "outline") {
-                    val feed = parser.getAttributeValue(null, "xmlUrl")
-                    val title = parser.getAttributeValue(null, "title")
-                        ?: parser.getAttributeValue(null, "text") ?: "Pódcast"
-                    if (!feed.isNullOrBlank()) {
-                        follow(title, feed)
-                        count++
+                    val feed = parser.getAttributeValue(null, "xmlUrl")?.trim().orEmpty()
+                    if (validFeed(feed) && feed !in imported) {
+                        val title = parser.getAttributeValue(null, "title")
+                            ?: parser.getAttributeValue(null, "text") ?: feed
+                        imported[feed] = NativeFollowedPodcast(title.take(200), feed)
                     }
                 }
                 event = parser.next()
             }
         }
-        return subscriptions().size - before
+        synchronized(subscriptionLock) {
+            val previous = subscriptions()
+            val existing = previous.mapTo(hashSetOf()) { it.url }
+            val additions = imported.values.filterNot { it.url in existing }
+            if (additions.isNotEmpty()) save(previous + additions)
+            return additions.size
+        }
+    }
+
+    private companion object {
+        val subscriptionLock = Any()
     }
 }

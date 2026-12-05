@@ -325,20 +325,40 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var followedTitle by remember { mutableStateOf("") }
     var followedBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    var opmlImportBusy by remember { mutableStateOf(false) }
+    var opmlBusy by remember { mutableStateOf(false) }
     val importOPML = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && !opmlImportBusy) {
-            opmlImportBusy = true
+        if (uri != null && !opmlBusy) {
+            opmlBusy = true
             libraryNotice = label("importing")
             scope.launch {
                 try {
                     val count = withContext(Dispatchers.IO) { library.importOPML(uri) }
                     followed = library.subscriptions()
                     libraryNotice = label("importSuccess", count)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (_: Exception) {
                     libraryNotice = label("importError")
                 } finally {
-                    opmlImportBusy = false
+                    opmlBusy = false
+                }
+            }
+        }
+    }
+    val exportOPML = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/x-opml")) { uri ->
+        if (uri != null && !opmlBusy) {
+            opmlBusy = true
+            libraryNotice = label("exporting")
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) { library.exportOPML(uri) }
+                    libraryNotice = label("exportSuccess")
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    libraryNotice = label("exportError")
+                } finally {
+                    opmlBusy = false
                 }
             }
         }
@@ -379,9 +399,12 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
             followed = library.subscriptions()
             libraryNotice = label("subscriptionSaved")
         }) { Text(label("follow")) }
-        Button(enabled = !opmlImportBusy, onClick = { importOPML.launch(arrayOf("text/xml", "application/xml", "text/x-opml", "*/*")) }) {
+        Button(enabled = !opmlBusy, onClick = { importOPML.launch(arrayOf("text/xml", "application/xml", "text/x-opml", "*/*")) }) {
             Text(label("import"))
         }
+        Button(enabled = !opmlBusy && followed.isNotEmpty(), onClick = {
+            exportOPML.launch("TifloAcosta-podcasts.opml")
+        }) { Text(label("export")) }
         Text(label("favoritesCount", favorites.size))
         library.savedEpisodes().forEach { saved ->
             TextButton(onClick = { playEpisode(NativeEpisode(saved.title, saved.url)) }) {

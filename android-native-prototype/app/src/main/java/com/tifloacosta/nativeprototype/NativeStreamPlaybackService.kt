@@ -142,8 +142,8 @@ class NativeStreamPlaybackService : Service() {
     private var driveRequest: DriveRequest? = null
     private var driveLoad: Job? = null
     private var driveGeneration = 0
-    private var driveSize = 0L
-    private fun cancelDriveLoad() { driveGeneration++; driveLoad?.cancel(); driveLoad=null; driveSize=0L }
+    private var driveMedia: NativeCinemaDrive.ValidatedMedia? = null
+    private fun cancelDriveLoad() { driveGeneration++; driveLoad?.cancel(); driveLoad=null; driveMedia=null }
     private var cinemaParts = emptyList<Pair<String,String>>()
     private var cinemaIndex = 0
     private var cinemaSource: NativeCinemaRangeSource? = null
@@ -348,7 +348,7 @@ class NativeStreamPlaybackService : Service() {
                 driveLoad = null
                 val size = result.getOrNull()
                 if (size == null || !pendingPlay || !NativePlaybackOwner.arbiter.owns(lease)) { fail(); return@withContext }
-                driveSize = size
+                driveMedia = size
                 prepare()
             }
         }
@@ -405,8 +405,8 @@ class NativeStreamPlaybackService : Service() {
             candidate.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
             if (state.value.cinema && driveRequest != null) {
                 val request = driveRequest ?: error("No Drive request")
-                check(driveSize > 0)
-                val source = NativeCinemaRangeSource(request.config,request.hit.id,driveSize)
+                val media = driveMedia ?: error("Drive media not validated")
+                val source = NativeCinemaRangeSource(request.config,request.hit.id,media)
                 cinemaSource=source
                 candidate.setDataSource(source)
             } else if (state.value.cinema && cinemaAccount != null) {

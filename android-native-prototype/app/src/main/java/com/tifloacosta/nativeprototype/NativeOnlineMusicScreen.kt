@@ -90,10 +90,10 @@ internal fun NativeOnlineMusicScreen(provider: String, language: String, onBack:
             if (provider == "Jamendo") item {
                 var expanded by remember { mutableStateOf(false) }
                 Box {
-                    OutlinedButton(onClick = { expanded = true }) { Text(t("radioGenre") + if (genre.isBlank()) "" else ": " + genre) }
+                    OutlinedButton(onClick = { expanded = true }) { Text(t("radioGenre") + ": " + t(if (genre.isBlank()) "allGenres" else "genre_" + genre)) }
                     DropdownMenu(expanded, { expanded = false }) {
                         listOf("", "rock", "pop", "jazz", "classical", "electronic", "folk", "ambient", "blues").forEach { value ->
-                            DropdownMenuItem(text = { Text(if (value.isBlank()) t("all") else value) }, onClick = { genre = value; expanded = false })
+                            DropdownMenuItem(text = { Text(t(if (value.isBlank()) "allGenres" else "genre_" + value)) }, onClick = { genre = value; expanded = false })
                         }
                     }
                 }

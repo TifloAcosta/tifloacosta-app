@@ -2,6 +2,9 @@ package com.tifloacosta.nativeprototype
 
 import android.content.Context
 import android.net.Uri
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import java.io.File
 
 internal object NativeMusicOwnedFiles {
@@ -33,11 +36,32 @@ internal object NativeMusicOwnedFiles {
             }
             return
         }
-        check(target.createNewFile())
-        // Copy before changing the catalogue: a failed transaction leaves the original intact.
+        // A hard link reserves the new name atomically, without copying audio bytes.
+        // Keep the old name until the catalogue update succeeds.
+        val linked = try {
+            Os.link(old.absolutePath, target.absolutePath)
+            true
+        } catch (e: ErrnoException) {
+            if (e.errno != OsConstants.EOPNOTSUPP && e.errno != OsConstants.ENOSYS &&
+                e.errno != OsConstants.EPERM && e.errno != OsConstants.EXDEV) throw e
+            false
+        }
+        if (!linked) {
+            check(old.length() <= old.parentFile!!.usableSpace) { "Insufficient storage for audio" }
+            check(target.createNewFile())
+        }
         try {
-            old.inputStream().use { input ->
-                target.outputStream().use { output -> input.copyTo(output) }
+            if (!linked) old.inputStream().use { input ->
+                target.outputStream().use { output ->
+                    val buffer = ByteArray(65536)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        if (count == 0) continue
+                        check(target.parentFile!!.usableSpace >= count.toLong()) { "Insufficient storage for audio" }
+                        output.write(buffer, 0, count)
+                    }
+                }
             }
             NativeMusicStore(context).use { store ->
                 check(store.relocate(track.id, track.uri, Uri.fromFile(target).toString(), target.name, match))

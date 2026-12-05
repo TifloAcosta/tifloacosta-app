@@ -118,6 +118,7 @@ internal object NativeCinemaText {
         "rewind" to listOf("Retroceder 30 segundos","Back 30 seconds","Reculer de 30 secondes","30 Sekunden zurück","Indietro di 30 secondi","Recuar 30 segundos"),
         "forward" to listOf("Avanzar 30 segundos","Forward 30 seconds","Avancer de 30 secondes","30 Sekunden vor","Avanti di 30 secondi","Avançar 30 segundos"),
         "externalTitle" to listOf("Abrir obra en plataforma original","Open title on original platform","Ouvrir sur la plateforme originale","Titel auf Originalplattform öffnen","Apri opera sulla piattaforma originale","Abrir obra na plataforma original"),
+        "tapeCredit" to listOf("Audiodescripción de Tape Territory","Audio description by Tape Territory","Audiodescription par Tape Territory","Audiodeskription von Tape Territory","Audiodescrizione di Tape Territory","Audiodescrição de Tape Territory"),
         "thanks" to listOf("Agradecimientos","Acknowledgements","Remerciements","Danksagung","Ringraziamenti","Agradecimentos")
     )
     fun get(language: String, key: String) = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]
@@ -531,6 +532,19 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
 }
 
 @Composable
+private fun TapeTerritoryCredit(language: String) {
+    val context = LocalContext.current
+    TextButton(onClick = {
+        val link = Intent(Intent.ACTION_VIEW, Uri.parse("https://tapeterritory.com/"))
+        try {
+            context.startActivity(link)
+        } catch (_: android.content.ActivityNotFoundException) {
+            // There is no browser available to open the provider's page.
+        }
+    }) { Text(NativeCinemaText.get(language, "tapeCredit")) }
+}
+
+@Composable
 private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:String,onBack:()->Unit){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
@@ -560,6 +574,7 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
             item{
                 TextButton(onClick=onBack){Text(NativeUiText.get(language,"back"))}
                 Text(source.name,style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})
+                if (source.id == "tape-territory") TapeTerritoryCredit(language)
                 OutlinedTextField(query,{query=it;count=30},label={Text(t("titleQuery"))},singleLine=true,modifier=Modifier.fillMaxWidth())
                 Button(onClick={load()},enabled=job==null){Text(t("refresh"))}
                 if(job!=null)TextButton(onClick={job?.cancel()}){Text(m("cancel"))}
@@ -641,6 +656,7 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
                 TextButton(onClick=onBack){Text(NativeUiText.get(language,"back"))}
                 Text(t(if(favorites)"favorites" else "history"),style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})
                 if(entries.isEmpty())Text(t("emptySaved"))
+                if (stream.cinema && stream.url.startsWith("https://tapeterritory.com/")) TapeTerritoryCredit(language)
                 if(error.isNotBlank())Text(error,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
                 if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport();if(stream.failed)Text(NativeMusicText.get(language,"error"),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})}
             }

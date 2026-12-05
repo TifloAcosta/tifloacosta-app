@@ -193,7 +193,7 @@ class NativeStreamPlaybackService : Service() {
                 override fun onPause() { pause() }
                 override fun onStop() { stop() }
                 override fun onSeekTo(pos: Long) { seek(pos.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()) }
-                override fun onFastForward() { seek(state.value.position + 30000) }
+                override fun onFastForward() { seek((state.value.position.toLong() + 30000).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()) }
                 override fun onRewind() { seek(state.value.position - 30000) }
                 override fun onSkipToNext() { moveMusic(true) }
                 override fun onSkipToPrevious() { moveMusic(false) }
@@ -339,6 +339,8 @@ class NativeStreamPlaybackService : Service() {
         val request = driveRequest ?: return
         cancelDriveLoad()
         val generation = driveGeneration
+        handler.removeCallbacks(preparationTimeout)
+        handler.postDelayed(preparationTimeout, 90000)
         pendingPlay = true
         NativePlaybackOwner.arbiter.claim(lease)
         driveLoad = ioScope.launch {
@@ -346,9 +348,9 @@ class NativeStreamPlaybackService : Service() {
             withContext(Dispatchers.Main) {
                 if (generation != driveGeneration || driveRequest !== request) return@withContext
                 driveLoad = null
-                val size = result.getOrNull()
-                if (size == null || !pendingPlay || !NativePlaybackOwner.arbiter.owns(lease)) { fail(); return@withContext }
-                driveMedia = size
+                val media = result.getOrNull()
+                if (media == null || !pendingPlay || !NativePlaybackOwner.arbiter.owns(lease)) { fail(); return@withContext }
+                driveMedia = media
                 prepare()
             }
         }
@@ -547,11 +549,11 @@ class NativeStreamPlaybackService : Service() {
     private fun seek(position: Int) {
         if (!prepared || state.value.duration <= 0) return
         val target = position.coerceIn(0, state.value.duration)
-        runCatching { player?.seekTo(target) }.onSuccess {
+        runCatching { player?.seekTo(target) ?: error("Player unavailable") }.onSuccess {
             state.value = state.value.copy(position = target)
             persist()
             updateSession()
-        }
+        }.onFailure { fail() }
     }
 
     private fun applyEqualizer() {
@@ -587,7 +589,7 @@ class NativeStreamPlaybackService : Service() {
         releasePlayer()
         NativePlaybackOwner.arbiter.release(lease)
         abandonFocus()
-        state.value = state.value.copy(failed = true, preparing = false, playing = false)
+        state.value = state.value.copy(failed = true, preparing = false, playing = false, videoWidth = 0, videoHeight = 0)
         updateNotification()
     }
 

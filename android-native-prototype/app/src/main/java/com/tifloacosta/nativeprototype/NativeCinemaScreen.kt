@@ -224,6 +224,8 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
     fun t(key: String) = NativeCinemaText.get(language,key)
     fun m(key: String) = NativeMusicText.get(language,key)
     var query by rememberSaveable(sources.joinToString { it.id }) { mutableStateOf("") }
+    val driveConfig = remember { runCatching { NativeCinemaDrive.config(context) }.getOrNull() }
+    val stream by NativeStreamPlaybackService.state.collectAsState()
     var hits by remember { mutableStateOf(emptyList<NativeCinemaHit>()) }
     var count by remember { mutableIntStateOf(30) }
     var status by remember { mutableStateOf("") }
@@ -261,7 +263,11 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
             item {
                 TextButton(onClick=onBack) { Text(NativeUiText.get(language,"back")) }
                 Text(sources.singleOrNull()?.name ?: "Universo Audesc",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics { heading() })
-                Text(t("metadataOnly"))
+                if(driveConfig==null) Text(t("metadataOnly"))
+                if(stream.cinema) {
+                    NativeStreamTransport()
+                    if(stream.failed) Text(m("error"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                }
                 OutlinedTextField(query,{ query=it },label={ Text(t("titleQuery")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
                 Button(onClick={ search(false) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t("searchCatalogue")) }
                 OutlinedButton(onClick={ search(true) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t("refresh")) }
@@ -271,7 +277,18 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                 if(partial) Text(t("partial"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
             }
             items(hits.take(count),key={it.source + ":" + it.id}) { hit ->
-                Column { Text(hit.name); Text(sources.first { it.id == hit.source }.name); Text(hit.folders.joinToString(" / ")) }
+                Column {
+                    Text(hit.name)
+                    Text(sources.first { it.id == hit.source }.name)
+                    Text(hit.folders.joinToString(" / "))
+                    val root = NativeCinemaDrive.approvedRoot(context,hit.source)
+                    if(driveConfig!=null && root!=null && hit.folderIds.firstOrNull()==root) {
+                        Button(onClick={
+                            try { NativeStreamPlaybackService.startDriveCinema(context,driveConfig,hit,root) }
+                            catch(_:Exception){status=m("error")}
+                        },modifier=Modifier.fillMaxWidth()) { Text(NativePodcastStrings.get(language,"play")+": "+hit.name) }
+                    }
+                }
             }
             if(hits.size>count) item { Button(onClick={count+=30}) { Text(t("more")) } }
         }

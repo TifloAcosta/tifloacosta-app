@@ -34,6 +34,39 @@ jobs:
           node-version: 22
       - name: Repository regression tests
         run: npm test
+  cinema-live-probe:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Verify live catalogue membership and bounded media ranges
+        env:
+          TIFLO_ANDROID_CINEMA_DRIVE_KEY: ${{ secrets.TIFLO_ANDROID_CINEMA_DRIVE_KEY }}
+          TIFLO_ANDROID_CINEMA_ROOT_ES: ${{ vars.TIFLO_ANDROID_CINEMA_ROOT_ES }}
+          TIFLO_ANDROID_CINEMA_ROOT_LATINO: ${{ vars.TIFLO_ANDROID_CINEMA_ROOT_LATINO }}
+          TIFLO_ANDROID_DIAGNOSTIC_SIGNING: ${{ secrets.TIFLO_ANDROID_DIAGNOSTIC_SIGNING }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$TIFLO_ANDROID_CINEMA_DRIVE_KEY" ]]; then
+            echo "Drive probe not configured"
+            exit 0
+          fi
+          umask 077
+          ks="$(mktemp)"
+          trap 'rm -f -- "$ks"' EXIT
+          jq -er '.keystore' <<< "$TIFLO_ANDROID_DIAGNOSTIC_SIGNING" | base64 --decode > "$ks"
+          export KS_PASSWORD
+          KS_PASSWORD="$(jq -er '.password' <<< "$TIFLO_ANDROID_DIAGNOSTIC_SIGNING")"
+          echo "::add-mask::$KS_PASSWORD"
+          export TIFLO_CINEMA_PROBE_CERT
+          TIFLO_CINEMA_PROBE_CERT="$(keytool -exportcert -alias tifloacosta-diagnostic -keystore "$ks" -storetype PKCS12 -storepass:env KS_PASSWORD | sha1sum | cut -d' ' -f1 | tr '[:lower:]' '[:upper:]')"
+          unset KS_PASSWORD TIFLO_ANDROID_DIAGNOSTIC_SIGNING
+          node scripts/android-cinema-drive-probe.mjs
   verify:
     if: github.ref == 'refs/heads/development/android-native-next'
     runs-on: ubuntu-latest

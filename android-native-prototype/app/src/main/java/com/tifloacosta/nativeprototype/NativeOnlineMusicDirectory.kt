@@ -6,7 +6,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
+import java.io.IOException
 import javax.net.ssl.HttpsURLConnection
+
+internal class NativeOnlineMusicException(val textKey: String) : IOException(textKey)
 
 internal data class NativeOnlineMusicItem(val id: String, val title: String, val artist: String = "", val url: String = "")
 
@@ -26,7 +29,12 @@ internal object NativeOnlineMusicDirectory {
         connection.instanceFollowRedirects = false
         connection.setRequestProperty("User-Agent", "TifloAcosta Android")
         try {
-            check(connection.responseCode == 200)
+            when (connection.responseCode) {
+                200 -> Unit
+                401, 403 -> throw NativeOnlineMusicException("onlineRestricted")
+                429, in 500..599 -> throw NativeOnlineMusicException("onlineBusy")
+                else -> error("Unexpected provider response")
+            }
             connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                 val out = StringBuilder()
                 val buffer = CharArray(8192)
@@ -39,6 +47,10 @@ internal object NativeOnlineMusicDirectory {
                 }
                 JSONObject(out.toString())
             }
+        } catch (e: NativeOnlineMusicException) {
+            throw e
+        } catch (e: IOException) {
+            throw NativeOnlineMusicException("onlineNetwork")
         } finally { connection.disconnect() }
     }
 

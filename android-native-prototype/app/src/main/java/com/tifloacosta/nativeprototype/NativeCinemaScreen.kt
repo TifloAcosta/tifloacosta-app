@@ -401,7 +401,15 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                 items(selected!!.parts,key=null) { part ->
                     val label=listOf(part.season?.let { t("season")+" "+it }.orEmpty(),t("part")+" "+part.number,part.title).filter{it.isNotBlank()}.joinToString(" · ")
                     Button(onClick={
-                        try { val account=sessionAccount ?: error("account"); NativeStreamPlaybackService.startCinema(context,selected!!.title+" · "+label,part.url,account.first,account.second) }
+                        try {
+                            val account=sessionAccount ?: error("account")
+                            val work=selected ?: error("work")
+                            val parts=work.parts.map { p ->
+                                val name=listOf(p.season?.let { t("season")+" "+it }.orEmpty(),t("part")+" "+p.number,p.title).filter{it.isNotBlank()}.joinToString(" · ")
+                                work.title+" · "+name to p.url
+                            }
+                            NativeStreamPlaybackService.startCinemaParts(context,parts,work.parts.indexOf(part),account)
+                        }
                         catch(_:Exception){status=m("error")}
                     },modifier=Modifier.fillMaxWidth()) {Text(NativePodcastStrings.get(language,"play")+": "+label)}
                 }
@@ -461,7 +469,9 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
                         Button(onClick={
                             try{
                                 if(work.external)context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))
-                                else NativeStreamPlaybackService.startPublicCinema(context,work.title+if(work.urls.size>1)" · "+t("part")+" "+(index+1)else "",url)
+                                else NativeStreamPlaybackService.startCinemaParts(context,work.urls.mapIndexed { i, media ->
+                                    (work.title+if(work.urls.size>1)" · "+t("part")+" "+(i+1)else "") to media
+                                },index)
                             }catch(_:Exception){status=m("error")}
                         },modifier=Modifier.fillMaxWidth()){
                             Text(if(work.external)t("externalTitle")else NativePodcastStrings.get(language,"play")+": "+work.title+if(work.urls.size>1)" · "+t("part")+" "+(index+1)else "")

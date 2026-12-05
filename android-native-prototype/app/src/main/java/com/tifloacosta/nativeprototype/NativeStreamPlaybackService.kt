@@ -18,13 +18,20 @@ internal data class NativeStreamState(
     val preparing: Boolean = false, val position: Int = 0, val duration: Int = 0,
     val failed: Boolean = false, val musicId: String = "", val queueIndex: Int = 0,
     val queueSize: Int = 0, val shuffle: Boolean = false, val repeat: NativeMusicRepeat = NativeMusicRepeat.OFF,
-    val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false, val onlineMusic: Boolean = false, val cinema: Boolean = false
+    val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false, val onlineMusic: Boolean = false, val cinema: Boolean = false, val videoWidth: Int = 0, val videoHeight: Int = 0
 )
 
 /** Stream playback lives outside Compose. Explicit play is required after process death. */
 class NativeStreamPlaybackService : Service() {
     companion object {
         internal val state = MutableStateFlow(NativeStreamState())
+        private var activeService: NativeStreamPlaybackService? = null
+        internal fun attachCinemaSurface(surface: android.view.Surface) {
+            activeService?.attachSurface(surface)
+        }
+        internal fun detachCinemaSurface(surface: android.view.Surface) {
+            activeService?.detachSurface(surface)
+        }
         private const val CHANNEL = "tiflo-stream-playback"
         private const val NOTIFICATION = 4708
         private const val START = "stream.START"
@@ -120,6 +127,17 @@ class NativeStreamPlaybackService : Service() {
     private var loadGeneration = 0
     private var recorded = false
     private var player: MediaPlayer? = null
+    private var cinemaSurface: android.view.Surface? = null
+    private fun attachSurface(surface: android.view.Surface) {
+        if (!surface.isValid) return
+        cinemaSurface = surface
+        if (state.value.cinema) runCatching { player?.setSurface(surface) }
+    }
+    private fun detachSurface(surface: android.view.Surface) {
+        if (cinemaSurface !== surface) return
+        if (state.value.cinema) runCatching { player?.setSurface(null) }
+        cinemaSurface = null
+    }
     private var cinemaAccount: Pair<String,String>? = null
     private var driveRequest: DriveRequest? = null
     private var driveLoad: Job? = null
@@ -162,6 +180,7 @@ class NativeStreamPlaybackService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        activeService = this
         if (Build.VERSION.SDK_INT >= 26) {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(CHANNEL, "TifloAcosta", NotificationManager.IMPORTANCE_LOW))
@@ -397,13 +416,19 @@ class NativeStreamPlaybackService : Service() {
                 candidate.setDataSource(source)
             } else if (state.value.musicId.isNotBlank()) candidate.setDataSource(applicationContext, Uri.parse(url))
             else candidate.setDataSource(url)
+            if(state.value.cinema) {
+                cinemaSurface?.takeIf { it.isValid }?.let { candidate.setSurface(it) }
+                candidate.setOnVideoSizeChangedListener { source,width,height ->
+                    if(player === source && state.value.cinema) state.value=state.value.copy(videoWidth=width.coerceAtLeast(0),videoHeight=height.coerceAtLeast(0))
+                }
+            }
             candidate.setOnPreparedListener {
                 if (player !== it) return@setOnPreparedListener
                 handler.removeCallbacks(preparationTimeout)
                 prepared = true
                 val duration = it.duration.coerceAtLeast(0)
                 val position = if (duration > 0) state.value.position.coerceIn(0, duration) else 0
-                state.value = state.value.copy(preparing = false, duration = duration, position = position, failed = false)
+                state.value = state.value.copy(preparing = false, duration = duration, position = position, failed = false, videoWidth = if(state.value.cinema) it.videoWidth else 0, videoHeight = if(state.value.cinema) it.videoHeight else 0)
                 if (state.value.musicId.isNotBlank()) applyEqualizer()
                 if (duration == 0 && state.value.musicId.isBlank() && !state.value.onlineMusic) prefs.edit().remove(key(if(state.value.cinema) "cinema:"+url else url)).apply()
                 if (position > 0 && runCatching { it.seekTo(position) }.isFailure) { fail(); return@setOnPreparedListener }
@@ -650,6 +675,8 @@ class NativeStreamPlaybackService : Service() {
         ioScope.cancel()
         getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
         state.value = NativeStreamState()
+        cinemaSurface = null
+        if(activeService === this) activeService = null
         super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null

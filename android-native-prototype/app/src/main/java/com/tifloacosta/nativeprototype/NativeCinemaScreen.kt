@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -92,6 +93,18 @@ internal object NativeCinemaText {
         "password" to listOf("Contraseña","Password","Mot de passe","Passwort","Password","Palavra-passe"),
         "denied" to listOf("Audiocinemateca no ha aceptado las credenciales.","Audiocinemateca rejected the credentials.","Audiocinemateca a refusé les identifiants.","Audiocinemateca hat die Zugangsdaten abgelehnt.","Audiocinemateca ha rifiutato le credenziali.","Audiocinemateca rejeitou as credenciais."),
         "signOut" to listOf("Cerrar sesión","Sign out","Se déconnecter","Abmelden","Esci","Terminar sessão"),
+        "rememberAccount" to listOf("Recordar cuenta en este dispositivo","Remember account on this device","Mémoriser le compte sur cet appareil","Konto auf diesem Gerät speichern","Ricorda account su questo dispositivo","Guardar conta neste dispositivo"),
+        "savedAccount" to listOf("Usar cuenta guardada","Use saved account","Utiliser le compte enregistré","Gespeichertes Konto verwenden","Usa account salvato","Usar conta guardada"),
+        "forgetAccount" to listOf("Eliminar cuenta guardada","Remove saved account","Supprimer le compte enregistré","Gespeichertes Konto löschen","Elimina account salvato","Eliminar conta guardada"),
+        "allKinds" to listOf("Todos los contenidos","All content","Tous les contenus","Alle Inhalte","Tutti i contenuti","Todos os conteúdos"),
+        "peliculas" to listOf("Películas","Films","Films","Filme","Film","Filmes"),
+        "series" to listOf("Series","Series","Séries","Serien","Serie","Séries"),
+        "documentales" to listOf("Documentales","Documentaries","Documentaires","Dokumentationen","Documentari","Documentários"),
+        "cortometrajes" to listOf("Cortometrajes","Short films","Courts métrages","Kurzfilme","Cortometraggi","Curtas-metragens"),
+        "genre" to listOf("Género","Genre","Genre","Genre","Genere","Género"),
+        "allGenres" to listOf("Todos los géneros","All genres","Tous les genres","Alle Genres","Tutti i generi","Todos os géneros"),
+        "season" to listOf("Temporada","Season","Saison","Staffel","Stagione","Temporada"),
+        "part" to listOf("Parte","Part","Partie","Teil","Parte","Parte"),
         "thanks" to listOf("Agradecimientos","Acknowledgements","Remerciements","Danksagung","Ringraziamenti","Agradecimentos")
     )
     fun get(language: String, key: String) = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]
@@ -256,6 +269,13 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
 @Composable
 private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current.applicationContext
+    val credentials = remember { NativeVoiceCredentials(context) }
+    var saved by remember { mutableStateOf(credentials.hasKey("audiocinemateca-account")) }
+    var rememberAccount by remember { mutableStateOf(false) }
+    var category by remember { mutableStateOf("") }
+    var genre by remember { mutableStateOf("") }
+    var filterMenu by remember { mutableStateOf("") }
     fun t(key: String) = NativeCinemaText.get(language,key)
     fun m(key: String) = NativeMusicText.get(language,key)
     var username by remember { mutableStateOf("") }
@@ -268,23 +288,38 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
     var status by remember { mutableStateOf("") }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun back() { if (selected != null) selected = null else onBack() }
-    fun login() {
+    fun login(useSaved: Boolean = false) {
         if(job!=null) return
         val user = username.trim()
         val pass = password
+        val persist = rememberAccount
         password = ""; status = m("loading")
         job = scope.launch {
-            try { works = NativeAudiocinemateca.fetch(user,pass); username = ""; status = "" }
+            try {
+                val pair = if(useSaved) withContext(Dispatchers.IO) {
+                    val value = org.json.JSONObject(credentials.read("audiocinemateca-account") ?: error("account"))
+                    value.getString("user") to value.getString("password")
+                } else user to pass
+                val result = NativeAudiocinemateca.fetch(pair.first,pair.second)
+                if(!useSaved && persist) withContext(Dispatchers.IO) {
+                    credentials.save("audiocinemateca-account",org.json.JSONObject().put("user",pair.first).put("password",pair.second).toString())
+                }
+                saved = credentials.hasKey("audiocinemateca-account")
+                works = result; username = ""; status = ""
+            }
             catch(e:kotlinx.coroutines.CancellationException) { status=t("cancelled"); throw e }
             catch(_:NativeCinemaAccountDenied) { status=t("denied") }
             catch(_:Exception) { status=m("error") }
             finally { job=null }
         }
     }
-    LaunchedEffect(query,works) {
+    LaunchedEffect(query,works,category,genre) {
         val data = works ?: return@LaunchedEffect
         count=30
-        hits=withContext(Dispatchers.Default) { NativeAudiocinemateca.search(data,query) }
+        hits=withContext(Dispatchers.Default) {
+            val filtered = data.filter { (category.isBlank() || it.category==category) && (genre.isBlank() || it.genre==genre) }
+            if(query.isBlank()) { if(category.isNotBlank() || genre.isNotBlank()) filtered.sortedBy { it.title.lowercase() } else emptyList() } else NativeAudiocinemateca.search(filtered,query)
+        }
     }
     BackHandler { back() }
     Scaffold { padding ->
@@ -293,15 +328,43 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                 TextButton(onClick={back()}) { Text(NativeUiText.get(language,"back")) }
                 Text(selected?.title ?: "Audiocinemateca",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics { heading() })
                 if(works==null) {
+                    if(saved) {
+                        Button(onClick={login(true)},enabled=job==null,modifier=Modifier.fillMaxWidth()) {Text(t("savedAccount"))}
+                        TextButton(onClick={try { credentials.delete("audiocinemateca-account"); saved=false } catch(_:Exception){status=m("error")}},enabled=job==null) {Text(t("forgetAccount"))}
+                    }
                     OutlinedTextField(username,{username=it},label={Text(t("username"))},singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
                     OutlinedTextField(password,{password=it},label={Text(t("password"))},singleLine=true,enabled=job==null,visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Checkbox(checked=rememberAccount,onCheckedChange={rememberAccount=it},enabled=job==null)
+                        Text(t("rememberAccount"))
+                    }
                     Button(onClick={login()},enabled=job==null && username.isNotBlank() && password.isNotEmpty(),modifier=Modifier.fillMaxWidth()) {Text(t("signInCatalogue"))}
                     if(job!=null) TextButton(onClick={job?.cancel()}) {Text(m("cancel"))}
                 } else if(selected==null) {
                     Text(t("metadataOnly"))
                     OutlinedTextField(query,{query=it},label={Text(t("titleQuery"))},singleLine=true,modifier=Modifier.fillMaxWidth())
-                    TextButton(onClick={works=null;hits=emptyList();query="";username="";password="";status=""}) {Text(t("signOut"))}
-                    if(query.isNotBlank()) Text(if(hits.isEmpty()) t("noWorks") else t("resultCount")+": "+hits.size,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                    val categories = listOf("","peliculas","series","documentales","cortometrajes")
+                    val genres = remember(works,category) { works.orEmpty().filter { category.isBlank() || it.category==category }.map{it.genre}.filter{it.isNotBlank()}.distinct().sorted() }
+                    OutlinedButton(onClick={filterMenu="category"},modifier=Modifier.fillMaxWidth()) {Text(t(category.ifBlank{"allKinds"}))}
+                    OutlinedButton(onClick={filterMenu="genre"},modifier=Modifier.fillMaxWidth()) {Text(t("genre")+": "+genre.ifBlank{t("allGenres")})}
+                    if(filterMenu.isNotBlank()) AlertDialog(onDismissRequest={filterMenu=""},title={Text(if(filterMenu=="category") t("allKinds") else t("genre"))},text={
+                        Column(Modifier.heightIn(max=360.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                            val options = if(filterMenu=="category") categories else listOf("")+genres
+                            options.forEach { option ->
+                                TextButton(onClick={
+                                    if(filterMenu=="category"){category=option;genre=""}else genre=option
+                                    filterMenu=""
+                                },modifier=Modifier.fillMaxWidth()) {Text(if(filterMenu=="category") t(option.ifBlank{"allKinds"}) else option.ifBlank{t("allGenres")})}
+                            }
+                        }
+                    },confirmButton={TextButton(onClick={filterMenu=""}){Text(m("cancel"))}})
+                    TextButton(onClick={
+                        try {
+                            credentials.delete("audiocinemateca-account"); saved=false
+                            works=null;hits=emptyList();query="";username="";password="";status="";category="";genre=""
+                        } catch(_:Exception){status=m("error")}
+                    }) {Text(t("signOut"))}
+                    if(query.isNotBlank() || category.isNotBlank() || genre.isNotBlank()) Text(if(hits.isEmpty()) t("noWorks") else t("resultCount")+": "+hits.size,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 } else {
                     val work=selected!!
                     Text(listOf(work.year,work.genre,work.language).filter{it.isNotBlank()}.joinToString(" · "))
@@ -309,6 +372,11 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                     Text(t("metadataOnly"))
                 }
                 if(status.isNotBlank()) Text(status,modifier=Modifier.semantics {liveRegion=LiveRegionMode.Polite})
+            }
+            if(selected!=null) {
+                items(selected!!.parts,key=null) { part ->
+                    Text(listOf(part.season?.let { t("season")+" "+it }.orEmpty(),t("part")+" "+part.number,part.title).filter{it.isNotBlank()}.joinToString(" · "))
+                }
             }
             if(works!=null && selected==null) {
                 items(hits.take(count),key={it.id}) {work ->

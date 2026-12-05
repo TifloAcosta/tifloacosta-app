@@ -181,7 +181,7 @@ class NativeStreamPlaybackService : Service() {
                 NativePlaybackOwner.arbiter.claim(lease)
                 val generation = loadGeneration
                 musicLoad = ioScope.launch {
-                    val result = runCatching { NativeMusicStore(applicationContext).use { it.tracks().associateBy { track -> track.id } } }
+                    val result = runCatching { NativeMusicStore(applicationContext).use { it.tracksByIds(ids) } }
                     withContext(Dispatchers.Main) {
                         if (generation != loadGeneration) return@withContext
                         musicLoad = null

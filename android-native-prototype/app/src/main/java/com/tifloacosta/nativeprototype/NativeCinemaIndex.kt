@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-internal data class NativeCinemaHit(val source: String, val id: String, val name: String, val folders: List<String>, val video: Boolean)
+internal data class NativeCinemaHit(val source: String, val id: String, val name: String, val folders: List<String>, val video: Boolean, val folderIds: List<String> = emptyList())
 internal data class NativeCinemaSnapshot(val generated: Long, val hits: List<NativeCinemaHit>, val stale: Boolean)
 
 internal object NativeCinemaIndex {
@@ -58,13 +58,15 @@ internal object NativeCinemaIndex {
             require(path.length() in 1..100)
             val pathIds = HashSet<String>()
             val names = ArrayList<String>()
+            val orderedIds = ArrayList<String>()
             for (p in 0 until path.length()) {
                 val folder = path.getJSONObject(p)
                 val fid = validate(folder)
                 require(folder.getBoolean("isFolder") && pathIds.add(fid) && (p != 0 || fid == rootId))
                 names.add(folder.getString("name"))
+                orderedIds.add(fid)
             }
-            hits.add(NativeCinemaHit(source,id,name,names,ext in setOf("mp4","m4v","mov")))
+            hits.add(NativeCinemaHit(source,id,name,names,ext in setOf("mp4","m4v","mov"),orderedIds))
         }
         return NativeCinemaSnapshot(generated,hits,now-generated >= 12*3600*1000L)
     }

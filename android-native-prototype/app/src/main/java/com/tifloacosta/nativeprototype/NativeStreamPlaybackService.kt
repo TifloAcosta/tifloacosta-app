@@ -35,16 +35,20 @@ class NativeStreamPlaybackService : Service() {
         private const val STOP = "stream.STOP"
         private const val MUSIC = "stream.MUSIC"
         private const val CINEMA = "stream.CINEMA"
-        internal fun startPublicCinema(context: Context,title:String,url:String) {
-            val uri=java.net.URI(url)
-            require(uri.scheme=="https" && !uri.host.isNullOrBlank() && uri.userInfo==null)
-            ContextCompat.startForegroundService(context,Intent(context,NativeStreamPlaybackService::class.java).setAction(START).putExtra("title",title).putExtra("url",url).putExtra("publicCinema",true))
-        }
-        private data class CinemaRequest(val token: String, val title: String, val url: String, val user: String, val password: String) { override fun toString() = "Cinema request" }
+        internal fun startPublicCinema(context: Context,title:String,url:String) =
+            startCinemaParts(context,listOf(title to url),0)
+        private data class CinemaRequest(val token: String, val parts: List<Pair<String,String>>, val index: Int, val account: Pair<String,String>?) { override fun toString() = "Cinema request" }
         private val cinemaRequest = java.util.concurrent.atomic.AtomicReference<CinemaRequest?>(null)
-        internal fun startCinema(context: Context, title: String, url: String, user: String, password: String) {
-            require(NativeAudiocinemateca.mediaUrl(url) == url)
-            val pending = CinemaRequest(java.util.UUID.randomUUID().toString(),title,url,user,password)
+        internal fun startCinema(context: Context, title: String, url: String, user: String, password: String) =
+            startCinemaParts(context,listOf(title to url),0,user to password)
+        internal fun startCinemaParts(context: Context, parts: List<Pair<String,String>>, index: Int, account: Pair<String,String>? = null) {
+            require(index in parts.indices)
+            val snapshot = parts.toList()
+            require(snapshot.all { (_,url) ->
+                if (account != null) NativeAudiocinemateca.mediaUrl(url) == url
+                else runCatching { java.net.URI(url).let { it.scheme=="https" && !it.host.isNullOrBlank() && it.userInfo==null && it.port==-1 && it.fragment==null } }.getOrDefault(false)
+            })
+            val pending = CinemaRequest(java.util.UUID.randomUUID().toString(),snapshot,index,account)
             cinemaRequest.set(pending)
             try { ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java).setAction(CINEMA).putExtra("request",pending.token)) }
             catch(e: Exception) { cinemaRequest.compareAndSet(pending,null); throw e }
@@ -107,6 +111,8 @@ class NativeStreamPlaybackService : Service() {
     private var recorded = false
     private var player: MediaPlayer? = null
     private var cinemaAccount: Pair<String,String>? = null
+    private var cinemaParts = emptyList<Pair<String,String>>()
+    private var cinemaIndex = 0
     private var cinemaSource: NativeCinemaRangeSource? = null
     private var prepared = false
     private var pendingPlay = false
@@ -171,9 +177,10 @@ class NativeStreamPlaybackService : Service() {
                     return START_NOT_STICKY
                 }
                 cancelMusicLoad(); pause(); releasePlayer(); musicQueue.clear(); musicTracks=emptyMap()
-                cinemaAccount=pending.user to pending.password
-                state.value=NativeStreamState(title=pending.title.take(250),url=pending.url,preparing=true,cinema=true,position=prefs.getInt(key("cinema:"+pending.url),0).coerceAtLeast(0))
-                showForeground(); prepare()
+                cinemaAccount=pending.account
+                cinemaParts=pending.parts
+                cinemaIndex=pending.index
+                openCinemaPart(resume=true)
             }
             START -> {
                 cinemaRequest.set(null)
@@ -184,6 +191,7 @@ class NativeStreamPlaybackService : Service() {
                 pause()
                 releasePlayer()
                 cinemaAccount = null
+                cinemaParts = emptyList()
                 musicQueue.clear()
                 musicTracks = emptyMap()
                 state.value = NativeStreamState(title = title, url = url, preparing = true,
@@ -209,6 +217,7 @@ class NativeStreamPlaybackService : Service() {
                 pause()
                 releasePlayer()
                 cinemaAccount = null
+                cinemaParts = emptyList()
                 playlistId = pending.playlist
                 musicQueue.clear()
                 musicTracks = emptyMap()
@@ -279,6 +288,14 @@ class NativeStreamPlaybackService : Service() {
             state.value = state.value.copy(position = 0, playing = false)
             updateNotification()
         }
+    }
+
+    private fun openCinemaPart(resume: Boolean) {
+        val (title,url) = cinemaParts.getOrNull(cinemaIndex) ?: return
+        state.value = NativeStreamState(title=title.take(250),url=url,preparing=true,cinema=true,
+            position=if(resume) prefs.getInt(key("cinema:"+url),0).coerceAtLeast(0) else 0)
+        showForeground()
+        prepare()
     }
 
     private fun key(url: String): String = MessageDigest.getInstance("SHA-256")
@@ -353,6 +370,16 @@ class NativeStreamPlaybackService : Service() {
             candidate.setOnCompletionListener {
                 if (player === it) {
                     if (state.value.musicId.isNotBlank()) { moveMusic(true, completed = true); return@setOnCompletionListener }
+                    if (state.value.cinema && state.value.playing && NativePlaybackOwner.arbiter.owns(lease) &&
+                        cinemaIndex + 1 in cinemaParts.indices && cinemaRequest.get()==null) {
+                        prefs.edit().remove(key("cinema:"+state.value.url)).apply()
+                        handler.removeCallbacks(ticker)
+                        handler.removeCallbacks(bufferingTimeout)
+                        releasePlayer()
+                        cinemaIndex++
+                        openCinemaPart(resume=false)
+                        return@setOnCompletionListener
+                    }
                     pendingPlay = false
                     state.value = state.value.copy(playing = false, position = 0)
                     if (state.value.duration > 0) {
@@ -498,6 +525,7 @@ class NativeStreamPlaybackService : Service() {
         releasePlayer()
         cinemaRequest.set(null)
         cinemaAccount = null
+        cinemaParts = emptyList()
         state.value = NativeStreamState()
         musicQueue.clear()
         musicTracks = emptyMap()
@@ -569,6 +597,7 @@ class NativeStreamPlaybackService : Service() {
         runCatching { unregisterReceiver(noisy) }
         session?.release()
         cinemaAccount = null
+        cinemaParts = emptyList()
         cinemaRequest.set(null)
         ioScope.cancel()
         getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)

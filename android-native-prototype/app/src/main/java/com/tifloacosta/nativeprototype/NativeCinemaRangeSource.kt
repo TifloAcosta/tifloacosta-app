@@ -8,20 +8,28 @@ import java.io.IOException
 
 /** A bounded, origin-locked byte-range reader. Credentials never enter the
  * player URL, Intent extras, notifications or platform redirect handling. */
-internal class NativeCinemaRangeSource(private val url: String, username: String, password: String) : MediaDataSource() {
-    @Volatile private var authorization = "Basic " + Base64.encodeToString(("$username:$password").toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+internal class NativeCinemaRangeSource private constructor(
+    @Volatile private var connection: (() -> HttpsURLConnection)?,
+    expectedSize: Long
+) : MediaDataSource() {
+    constructor(url: String, username: String, password: String) : this(authenticated(url,username,password),-1)
+    constructor(config: NativeCinemaDrive.Config, id: String, size: Long) : this({ NativeCinemaDrive.connection(config,id,true) },size)
+    companion object {
+        private fun authenticated(url: String, username: String, password: String): () -> HttpsURLConnection {
+            require(NativeAudiocinemateca.mediaUrl(url) == url && username.isNotBlank() && ':' !in username && password.isNotEmpty())
+            val authorization = "Basic " + Base64.encodeToString(("$username:$password").toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            return { (URL(url).openConnection() as HttpsURLConnection).apply { setRequestProperty("Authorization",authorization) } }
+        }
+    }
     @Volatile private var closed = false
     @Volatile private var active: HttpsURLConnection? = null
-    private var total = -1L
+    private var total = expectedSize
     private var cachedOffset = -1L
     private var cached = ByteArray(0)
-    init {
-        require(NativeAudiocinemateca.mediaUrl(url) == url && username.isNotBlank() && ':' !in username && password.isNotEmpty())
-    }
     private fun fetch(offset: Long, length: Int): ByteArray {
         if (closed) throw IOException("Closed")
         require(offset >= 0 && length in 1..262144 && offset <= Long.MAX_VALUE-length)
-        val c = URL(url).openConnection() as HttpsURLConnection
+        val c = connection?.invoke() ?: throw IOException("Closed")
         active = c
         try {
             if (closed) throw IOException("Closed")
@@ -29,7 +37,6 @@ internal class NativeCinemaRangeSource(private val url: String, username: String
             c.useCaches = false
             c.connectTimeout = 10000
             c.readTimeout = 15000
-            c.setRequestProperty("Authorization",authorization)
             c.setRequestProperty("Accept-Encoding","identity")
             c.setRequestProperty("Range","bytes=$offset-${offset+length-1}")
             if (c.responseCode != 206) throw IOException("Media unavailable")
@@ -78,6 +85,6 @@ internal class NativeCinemaRangeSource(private val url: String, username: String
     override fun close() {
         closed=true
         active?.disconnect()
-        authorization=""
+        connection=null
     }
 }

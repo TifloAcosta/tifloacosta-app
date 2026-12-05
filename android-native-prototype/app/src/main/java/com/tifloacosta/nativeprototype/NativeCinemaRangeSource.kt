@@ -13,7 +13,7 @@ internal class NativeCinemaRangeSource private constructor(
     expectedSize: Long
 ) : MediaDataSource() {
     constructor(url: String, username: String, password: String) : this(authenticated(url,username,password),-1)
-    constructor(config: NativeCinemaDrive.Config, id: String, size: Long) : this({ NativeCinemaDrive.connection(config,id,true) },size)
+    constructor(config: NativeCinemaDrive.Config, id: String, media: NativeCinemaDrive.ValidatedMedia) : this({ NativeCinemaDrive.connection(config,id,true,media.resourceKeys) },media.size)
     companion object {
         private fun authenticated(url: String, username: String, password: String): () -> HttpsURLConnection {
             require(NativeAudiocinemateca.mediaUrl(url) == url && username.isNotBlank() && ':' !in username && password.isNotEmpty())

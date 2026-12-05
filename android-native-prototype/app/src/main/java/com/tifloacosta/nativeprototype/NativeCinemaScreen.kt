@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 
 internal data class NativeCinemaSource(val id: String, val name: String, val languages: Set<String>,
     val url: String?, val account: Boolean, val territory: Boolean, val audio: Boolean)
@@ -345,12 +346,40 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
     }
 }
 
+private fun audiocinematecaParts(work: NativeAudiocinematecaWork, language: String): List<Pair<String, String>> =
+    work.parts.map { part ->
+        val season = part.season?.let { NativeCinemaText.get(language, "season") + " " + it }
+        val number = NativeCinemaText.get(language, "part") + " " + part.number
+        val label = listOfNotNull(season, number, part.title).filter(String::isNotBlank).joinToString(" · ")
+        work.title + " · " + label to part.url
+    }
+
+private fun internationalParts(work: NativeInternationalWork, language: String): List<Pair<String, String>> =
+    work.urls.mapIndexed { index, url ->
+        val title = if (work.urls.size == 1) work.title
+        else work.title + " · " + NativeCinemaText.get(language, "part") + " " + (index + 1)
+        title to url
+    }
+
+private suspend fun findSavedPart(
+    key: String,
+    works: Sequence<List<Pair<String, String>>>
+): Pair<List<Pair<String, String>>, Int>? = withContext(Dispatchers.Default) {
+    for (parts in works) {
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        val index = parts.indexOfFirst { (_, url) -> NativeCinemaSaved.key(url) == key }
+        if (index >= 0) return@withContext parts to index
+    }
+    null
+}
+
 @Composable
-private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
+private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = null, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current.applicationContext
     val credentials = remember { NativeVoiceCredentials(context) }
     var saved by remember { mutableStateOf(credentials.hasKey("audiocinemateca-account")) }
+    var pendingResume by remember { mutableStateOf(resumeKey) }
     var rememberAccount by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("") }
     var genre by remember { mutableStateOf("") }
@@ -388,12 +417,24 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                 saved = credentials.hasKey("audiocinemateca-account")
                 sessionAccount = pair
                 works = result; username = ""; status = ""
+                pendingResume?.let { key ->
+                    val match = findSavedPart(key, result.asSequence().map { audiocinematecaParts(it, language) })
+                    if (match == null) {
+                        status = t("unavailablePlayback")
+                    } else {
+                        NativeStreamPlaybackService.startCinemaParts(context, match.first, match.second, pair)
+                    }
+                    pendingResume = null
+                }
             }
             catch(e:kotlinx.coroutines.CancellationException) { status=t("cancelled"); throw e }
             catch(_:NativeCinemaAccountDenied) { status=t("denied") }
             catch(_:Exception) { status=m("error") }
             finally { job=null }
         }
+    }
+    LaunchedEffect(resumeKey) {
+        if (resumeKey != null && saved) login(true)
     }
     LaunchedEffect(query,works,category,genre) {
         val data = works ?: return@LaunchedEffect
@@ -472,10 +513,7 @@ private fun NativeAudiocinematecaScreen(language: String, onBack: () -> Unit) {
                         try {
                             val account=sessionAccount ?: error("account")
                             val work=selected ?: error("work")
-                            val parts=work.parts.map { p ->
-                                val name=listOf(p.season?.let { t("season")+" "+it }.orEmpty(),t("part")+" "+p.number,p.title).filter{it.isNotBlank()}.joinToString(" · ")
-                                work.title+" · "+name to p.url
-                            }
+                            val parts = audiocinematecaParts(work, language)
                             NativeStreamPlaybackService.startCinemaParts(context,parts,work.parts.indexOf(part),account)
                         }
                         catch(_:Exception){status=m("error")}
@@ -537,9 +575,7 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
                         Button(onClick={
                             try{
                                 if(work.external)context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))
-                                else NativeStreamPlaybackService.startCinemaParts(context,work.urls.mapIndexed { i, media ->
-                                    (work.title+if(work.urls.size>1)" · "+t("part")+" "+(i+1)else "") to media
-                                },index)
+                                else NativeStreamPlaybackService.startCinemaParts(context, internationalParts(work, language), index)
                             }catch(_:Exception){status=m("error")}
                         },modifier=Modifier.fillMaxWidth()){
                             Text(if(work.external)t("externalTitle")else NativePodcastStrings.get(language,"play")+": "+work.title+if(work.urls.size>1)" · "+t("part")+" "+(index+1)else "")
@@ -560,6 +596,44 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
     val entries=remember(revision,favorites){NativeCinemaSaved.entries(context,favorites)}
     val stream by NativeStreamPlaybackService.state.collectAsState()
     var error by remember{mutableStateOf("")}
+    val scope = rememberCoroutineScope()
+    var loading by remember { mutableStateOf(false) }
+    var accountKey by remember { mutableStateOf<String?>(null) }
+    accountKey?.let { key ->
+        NativeAudiocinematecaScreen(language, resumeKey = key) { accountKey = null }
+        return
+    }
+
+    fun resumeInternational(entry: NativeCinemaSavedEntry) {
+        loading = true
+        error = NativeMusicText.get(language, "loading")
+        scope.launch {
+            try {
+                for (provider in listOf("movies-for-the-blind", "tape-territory")) {
+                    val works = try {
+                        NativeCinemaInternational.load(provider)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        continue
+                    }
+                    val parts = works.asSequence().filterNot { it.external }.map { internationalParts(it, language) }
+                    val match = findSavedPart(entry.key, parts) ?: continue
+                    NativeStreamPlaybackService.startCinemaParts(context, match.first, match.second)
+                    error = ""
+                    return@launch
+                }
+                error = t("unavailablePlayback")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error = NativeMusicText.get(language, "error")
+            } finally {
+                loading = false
+            }
+        }
+    }
+
     BackHandler{onBack()}
     Scaffold{padding->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -576,7 +650,7 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
                     Text(NativeCinemaDirectory.sources.firstOrNull{it.id==entry.source}?.name ?: t("title"))
                     if(entry.duration>0)Text((entry.position.toLong()*100/entry.duration).toString()+" %")
                     val hit=entry.drive
-                    if(hit!=null)Button(onClick={
+                    if(hit!=null)Button(enabled = !loading, onClick={
                         try{
                             val config=NativeCinemaDrive.config(context) ?: error("configuration")
                             val root=NativeCinemaDrive.approvedRoot(context,hit.source) ?: error("root")
@@ -584,8 +658,15 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
                             error=""
                         }catch(_:Exception){error=NativeMusicText.get(language,"error")}
                     },modifier=Modifier.fillMaxWidth()){Text(t("resume")+": "+entry.title)}
-                    else Text(t("unavailablePlayback"))
-                    OutlinedButton(onClick={NativeCinemaSaved.remove(context,favorites,entry.key)},modifier=Modifier.fillMaxWidth()){Text(t(if(favorites)"removeFavorite" else "removeSaved")+": "+entry.title)}
+                    else Button(
+                        enabled = !loading,
+                        onClick = {
+                            if (entry.source == "audiocinemateca") accountKey = entry.key
+                            else resumeInternational(entry)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(t("resume") + ": " + entry.title) }
+                    OutlinedButton(enabled = !loading, onClick={NativeCinemaSaved.remove(context,favorites,entry.key)},modifier=Modifier.fillMaxWidth()){Text(t(if(favorites)"removeFavorite" else "removeSaved")+": "+entry.title)}
                 }
             }
         }

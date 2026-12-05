@@ -62,19 +62,46 @@ jobs:
       - name: Integrated Android unit tests and debug build
         env:
           TIFLO_ACOUSTID_CLIENT: ${{ vars.TIFLO_ACOUSTID_CLIENT }}
+          TIFLO_ANDROID_DIAGNOSTIC_SIGNING: ${{ secrets.TIFLO_ANDROID_DIAGNOSTIC_SIGNING }}
           TIFLO_ANDROID_CINEMA_DRIVE_KEY: ${{ secrets.TIFLO_ANDROID_CINEMA_DRIVE_KEY }}
           TIFLO_ANDROID_CINEMA_ROOT_ES: ${{ vars.TIFLO_ANDROID_CINEMA_ROOT_ES }}
           TIFLO_ANDROID_CINEMA_ROOT_LATINO: ${{ vars.TIFLO_ANDROID_CINEMA_ROOT_LATINO }}
         working-directory: mobile/android
-        run: bash gradlew --no-daemon :app:testDebugUnitTest :tifloacosta-native:testDebugUnitTest :app:assembleDebug
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$TIFLO_ANDROID_DIAGNOSTIC_SIGNING" ]]; then
+            umask 077
+            export TIFLO_ANDROID_DIAGNOSTIC_KEYSTORE_PATH
+            TIFLO_ANDROID_DIAGNOSTIC_KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/tiflo-diagnostic.XXXXXXXX")"
+            trap 'rm -f -- "$TIFLO_ANDROID_DIAGNOSTIC_KEYSTORE_PATH"' EXIT
+            jq -er '.keystore | strings | select(length > 0)' <<< "$TIFLO_ANDROID_DIAGNOSTIC_SIGNING" |
+              base64 --decode > "$TIFLO_ANDROID_DIAGNOSTIC_KEYSTORE_PATH"
+            export TIFLO_ANDROID_DIAGNOSTIC_KEYSTORE_PASSWORD
+            TIFLO_ANDROID_DIAGNOSTIC_KEYSTORE_PASSWORD="$(jq -er '.password | strings | select(length > 0)' <<< "$TIFLO_ANDROID_DIAGNOSTIC_SIGNING")"
+            echo "::add-mask::$TIFLO_ANDROID_DIAGNOSTIC_KEYSTORE_PASSWORD"
+          elif [[ -n "$TIFLO_ANDROID_CINEMA_DRIVE_KEY" ]]; then
+            echo "::error::Multicines requires the stable Android diagnostic signer"
+            exit 1
+          fi
+          unset TIFLO_ANDROID_DIAGNOSTIC_SIGNING
+          bash gradlew --no-daemon :app:testDebugUnitTest :tifloacosta-native:testDebugUnitTest :app:assembleDebug
       - name: Verify packaged Chromaprint and 16 KB alignment
         run: python3 android-native-prototype/chromaprint/check-apk.py mobile/android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Upload debug-only diagnostics
+      - name: Upload debug APK without Multicines credentials
+        env:
+          HAS_DIAGNOSTIC_SIGNING: ${{ secrets.TIFLO_ANDROID_DIAGNOSTIC_SIGNING != '' }}
+        if: env.HAS_DIAGNOSTIC_SIGNING == 'false'
         uses: actions/upload-artifact@v4
         with:
           name: android-native-next-debug
+          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Upload diagnostic test results
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-native-next-test-results
           path: |
-            mobile/android/app/build/outputs/apk/debug/*.apk
             mobile/android/app/build/test-results/testDebugUnitTest/*.xml
             android-native-prototype/library/build/test-results/testDebugUnitTest/*.xml
           if-no-files-found: error

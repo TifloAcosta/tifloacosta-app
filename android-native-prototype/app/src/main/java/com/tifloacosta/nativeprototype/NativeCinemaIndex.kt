@@ -1,0 +1,125 @@
+package com.tifloacosta.nativeprototype
+
+import android.content.Context
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.Normalizer
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
+import java.util.zip.GZIPInputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+internal data class NativeCinemaHit(val source: String, val id: String, val name: String, val folders: List<String>, val video: Boolean)
+internal data class NativeCinemaSnapshot(val generated: Long, val hits: List<NativeCinemaHit>, val stale: Boolean)
+
+internal object NativeCinemaIndex {
+    private val sources = setOf("audesc-es", "audesc-latino")
+    private val idPattern = Regex("[A-Za-z0-9_-]{10,200}")
+    private val extensions = setOf("mp3","m4a","m4b","aac","wav","aif","aiff","caf","flac","mp4","m4v","mov")
+    private const val maxBytes = 64 * 1024 * 1024
+    private val cache = mutableMapOf<String, Pair<Long, NativeCinemaSnapshot>>()
+    private fun date(value: String): Long {
+        for (pattern in listOf("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'")) {
+            try { return SimpleDateFormat(pattern, Locale.US).apply { isLenient = false; timeZone = TimeZone.getTimeZone("UTC") }.parse(value)?.time ?: error("date") }
+            catch (_: Exception) {}
+        }
+        error("date")
+    }
+    fun decode(source: String, json: String, now: Long): NativeCinemaSnapshot {
+        require(source in sources)
+        val root = JSONObject(json)
+        require(root.getInt("schema") == 1 && root.getBoolean("complete") && root.getString("sourceID") == source)
+        val rootId = root.getString("rootID")
+        require(idPattern.matches(rootId))
+        val generated = date(root.getString("generatedAt"))
+        require(generated <= now)
+        val entries = root.getJSONArray("hits")
+        require(entries.length() in 1..100000)
+        val seen = HashSet<String>()
+        fun validate(item: JSONObject): String {
+            val id = item.getString("id")
+            require(idPattern.matches(id) && item.getString("name").length in 1..499 && item.isNull("resourceKey"))
+            return id
+        }
+        val hits = ArrayList<NativeCinemaHit>(entries.length())
+        for (i in 0 until entries.length()) {
+            val hit = entries.getJSONObject(i)
+            require(hit.getString("sourceID") == source && hit.isNull("pageCursor"))
+            val entry = hit.getJSONObject("entry")
+            val id = validate(entry)
+            val name = entry.getString("name")
+            val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+            require(!entry.getBoolean("isFolder") && ext in extensions && seen.add(id))
+            val path = hit.getJSONArray("path")
+            require(path.length() in 1..100)
+            val pathIds = HashSet<String>()
+            val names = ArrayList<String>()
+            for (p in 0 until path.length()) {
+                val folder = path.getJSONObject(p)
+                val fid = validate(folder)
+                require(folder.getBoolean("isFolder") && pathIds.add(fid) && (p != 0 || fid == rootId))
+                names.add(folder.getString("name"))
+            }
+            hits.add(NativeCinemaHit(source,id,name,names,ext in setOf("mp4","m4v","mov")))
+        }
+        return NativeCinemaSnapshot(generated,hits,now-generated >= 12*3600*1000L)
+    }
+    private fun normalized(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+    fun search(snapshot: NativeCinemaSnapshot, query: String): List<NativeCinemaHit> {
+        val q = normalized(query)
+        if (q.isEmpty()) return emptyList()
+        val words = q.split(' ')
+        return snapshot.hits.mapNotNull { h ->
+            val title = normalized(h.name.substringBeforeLast('.'))
+            if (!words.all { it in title }) null else Triple(h, if (title == q) 0 else if (title.startsWith(q)) 1 else if (q in title) 2 else 3,title)
+        }.sortedWith(compareBy<Triple<NativeCinemaHit,Int,String>> { it.second }.thenBy { it.third }.thenBy { it.first.video }.thenBy { it.first.id }).map { it.first }
+    }
+    suspend fun load(context: Context, source: String, refresh: Boolean = false): NativeCinemaSnapshot = withContext(Dispatchers.IO) {
+        require(source in sources)
+        val now = System.currentTimeMillis()
+        val previous = synchronized(cache) { cache[source] }
+        if (!refresh && previous != null && now - previous.first < 15*60*1000L && !previous.second.stale) return@withContext previous.second
+        val file = java.io.File(context.cacheDir,"cinema-index-v1-$source.json")
+        try {
+            val connection = URL("https://multicines.tifloacosta.com/multicines-indice/$source.json").openConnection() as HttpURLConnection
+            try {
+                connection.instanceFollowRedirects = false
+                connection.connectTimeout = 15000
+                connection.readTimeout = 30000
+                connection.setRequestProperty("Accept","application/json")
+                connection.setRequestProperty("Accept-Encoding","gzip")
+                check(connection.responseCode == 200)
+                val raw = connection.inputStream
+                val stream = if (connection.contentEncoding.equals("gzip",true)) GZIPInputStream(raw) else raw
+                val bytes = stream.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(16384)
+                    while (true) {
+                        coroutineContext.ensureActive()
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        require(out.size() + n <= maxBytes)
+                        out.write(buffer,0,n)
+                    }
+                    out.toByteArray()
+                }
+                val result = decode(source,bytes.toString(Charsets.UTF_8),now)
+                require(!result.stale)
+                val atomic = android.util.AtomicFile(file)
+                val output = atomic.startWrite()
+                try { output.write(bytes); atomic.finishWrite(output) } catch (e: Exception) { atomic.failWrite(output); throw e }
+                synchronized(cache) { cache[source] = now to result }
+                result
+            } finally { connection.disconnect() }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) {
+            coroutineContext.ensureActive()
+            val old = previous?.second ?: if (file.isFile && file.length() <= maxBytes) decode(source,file.readText(),now) else throw e
+            old.copy(stale = true)
+        }
+    }
+}

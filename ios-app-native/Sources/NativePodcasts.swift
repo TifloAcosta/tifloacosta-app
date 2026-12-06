@@ -257,6 +257,51 @@ private struct NativePodcastPlatform: Identifiable {
     var url: URL? { URL(string: address) }
 }
 
+private struct NativePodcastDirectoryResult: Decodable, Identifiable {
+    let collectionName: String?
+    let artistName: String?
+    let feedUrl: URL?
+
+    var id: String { feedUrl?.absoluteString ?? "" }
+}
+
+private enum NativePodcastDirectory {
+    private struct Response: Decodable {
+        let results: [NativePodcastDirectoryResult]
+    }
+
+    static func search(_ term: String, apple: Bool) async -> [NativePodcastDirectoryResult]? {
+        let endpoint = apple ? "https://itunes.apple.com/search" : "https://api.podcastindex.org/search"
+        guard var components = URLComponents(string: endpoint) else { return nil }
+        components.queryItems = [URLQueryItem(name: "term", value: term)]
+        if apple {
+            components.queryItems?.append(contentsOf: [
+                URLQueryItem(name: "media", value: "podcast"),
+                URLQueryItem(name: "entity", value: "podcast"),
+                URLQueryItem(name: "country", value: Locale.current.region?.identifier ?? "ES"),
+                URLQueryItem(name: "limit", value: "25")
+            ])
+        }
+        guard let url = components.url else { return nil }
+        do {
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 15
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard (response as? HTTPURLResponse)?.statusCode == 200,
+                  data.count <= 2_000_000 else { return nil }
+            let results = try JSONDecoder().decode(Response.self, from: data).results
+            return Array(results.prefix(25)).filter { result in
+                guard let feed = result.feedUrl, feed.host?.isEmpty == false,
+                      feed.user == nil, feed.password == nil, feed.fragment == nil,
+                      ["https", "http"].contains(feed.scheme?.lowercased() ?? ""),
+                      result.collectionName?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+                else { return false }
+                return true
+            }
+        } catch { return nil }
+    }
+}
+
 struct NativePodcastScreen: View {
     private let podcastPlatforms = [
         NativePodcastPlatform(name: "Spotify", address: "https://open.spotify.com/show/6z5BbrUhRuMANB5BFJfdfB"),
@@ -279,6 +324,63 @@ struct NativePodcastScreen: View {
     @State private var followedFeedTitle = ""
     @State private var followedFeedStatus = ""
     @State private var followedFeedBusy = false
+    @State private var directoryQuery = ""
+    @State private var directorySearchTerm: String?
+    @State private var directoryResults: [NativePodcastDirectoryResult] = []
+    @State private var directoryStatus: LocalizedStringKey?
+
+    @MainActor
+    private func searchDirectory(_ term: String) async {
+        directoryResults = []
+        directoryStatus = nil
+        async let apple = NativePodcastDirectory.search(term, apple: true)
+        async let index = NativePodcastDirectory.search(term, apple: false)
+        let (appleResults, indexResults) = await (apple, index)
+        guard !Task.isCancelled, directorySearchTerm == term else { return }
+        var seen = Set<String>()
+        directoryResults = ((appleResults ?? []) + (indexResults ?? [])).filter {
+            seen.insert($0.id).inserted
+        }
+        if appleResults == nil && indexResults == nil {
+            directoryStatus = "No se pudo completar la búsqueda."
+        } else if appleResults == nil || indexResults == nil {
+            directoryStatus = "Resultados parciales. Un catálogo no respondió."
+        } else if directoryResults.isEmpty {
+            directoryStatus = "No se han encontrado coincidencias."
+        }
+    }
+
+    private var podcastDirectorySection: some View {
+        Section("Buscar pódcasts") {
+            TextField("Nombre del pódcast", text: $directoryQuery)
+                .submitLabel(.search)
+                .onSubmit { directorySearchTerm = directoryQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
+            Button("Buscar") {
+                directorySearchTerm = directoryQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            .disabled(directoryQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            if let directoryStatus { Text(directoryStatus) }
+            ForEach(directoryResults) { result in
+                if let title = result.collectionName {
+                    let isFollowing = library.followed.contains { $0.url == result.id }
+                    Button {
+                        library.follow(title: title, url: result.id)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(title)
+                            if let artist = result.artistName, !artist.isEmpty { Text(artist) }
+                            if isFollowing { Text("Siguiendo") }
+                        }
+                    }
+                    .disabled(isFollowing)
+                }
+            }
+        }
+        .task(id: directorySearchTerm) {
+            guard let term = directorySearchTerm, !term.isEmpty else { return }
+            await searchDirectory(term)
+        }
+    }
 
     @MainActor
     private func loadFollowed(_ feed: NativeFollowedPodcast) async {
@@ -450,6 +552,7 @@ struct NativePodcastScreen: View {
                     Task { await store.refresh() }
                 }
             }
+            podcastDirectorySection
             Section("Seguir pódcast y favoritos") {
                 Text(MusicLocalized.format("Favoritos guardados: %d", library.favorites.count))
                 ForEach(library.savedEpisodes) { saved in

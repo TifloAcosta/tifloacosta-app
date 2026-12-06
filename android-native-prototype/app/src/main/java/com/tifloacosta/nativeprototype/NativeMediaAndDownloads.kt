@@ -421,6 +421,12 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     val uiLanguage = LocalNativeUiLanguage.current
     fun label(key: String, value: Any? = null) = NativePodcastStrings.get(uiLanguage, key, value)
     val library = remember { NativePodcastLibrary(context) }
+    val downloads = remember { NativePodcastDownloads(context) }
+    var downloadWifiOnly by remember { mutableStateOf(downloads.wifiOnly) }
+    var downloadedEpisodes by remember { mutableStateOf<List<NativePodcastDownload>>(emptyList()) }
+    var downloadRevision by remember { mutableIntStateOf(0) }
+    var showDownloads by remember { mutableStateOf(false) }
+    val downloadingUrls = remember(downloadedEpisodes) { downloadedEpisodes.mapTo(hashSetOf()) { it.episode.url } }
     var favorites by remember { mutableStateOf(library.favorites()) }
     var followed by remember { mutableStateOf(library.subscriptions()) }
     var speed by remember { mutableStateOf(NativeStreamPlaybackService.podcastSpeed(context)) }
@@ -442,6 +448,35 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var followedTitle by remember { mutableStateOf("") }
     var followedBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(downloadRevision) {
+        while (true) {
+            downloadedEpisodes = try {
+                withContext(Dispatchers.IO) { downloads.list() }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                libraryNotice = label("downloadError")
+                break
+            }
+            if (downloadedEpisodes.none {
+                    it.status != DownloadManager.STATUS_SUCCESSFUL && it.status != DownloadManager.STATUS_FAILED
+                }) break
+            delay(1_000)
+        }
+    }
+    fun downloadEpisode(episode: NativeEpisode) {
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { downloads.enqueue(episode) }
+                downloadRevision++
+                libraryNotice = label("downloadStarted")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                libraryNotice = label("downloadError")
+            }
+        }
+    }
     var opmlBusy by remember { mutableStateOf(false) }
     var feedAddress by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var addingFeed by remember { mutableStateOf(false) }
@@ -655,6 +690,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 if (searchEpisodes) {
                     val episode = NativeEpisode(result.title, result.url)
                     TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + result.title) }
+                    TextButton(enabled = episode.url !in downloadingUrls, onClick = { downloadEpisode(episode) }) {
+                        Text(label("downloadEpisode") + result.title)
+                    }
                     TextButton(enabled = result.url !in queuedUrls, onClick = { enqueue(episode) }) {
                         Text(label("enqueueEpisode") + result.title)
                     }
@@ -719,6 +757,40 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 }
             }
         }
+        OutlinedButton(onClick = { showDownloads = !showDownloads }) {
+            Text(label(if (showDownloads) "hideDownloads" else "podcastDownloads"))
+        }
+        if (showDownloads) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Switch(checked = downloadWifiOnly, onCheckedChange = {
+                    downloads.wifiOnly = it
+                    downloadWifiOnly = it
+                }, modifier = Modifier.semantics { contentDescription = label("downloadWifi") })
+                Text(label("downloadWifi"))
+            }
+            if (downloadedEpisodes.isEmpty()) Text(label("noDownloads"))
+            for (record in downloadedEpisodes) {
+                val episode = record.episode
+                Text(episode.title, modifier = Modifier.semantics { heading() })
+                if (record.status == DownloadManager.STATUS_SUCCESSFUL) {
+                    TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
+                } else {
+                    Text(label(if (record.status == DownloadManager.STATUS_FAILED) "downloadError" else "downloadPending"))
+                }
+                TextButton(onClick = {
+                    scope.launch {
+                        try {
+                            withContext(Dispatchers.IO) { downloads.remove(record.id) }
+                            downloadRevision++
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            libraryNotice = label("downloadError")
+                        }
+                    }
+                }) { Text(label("removeDownload") + episode.title) }
+            }
+        }
         Text(label("favoritesCount", favorites.size))
         library.savedEpisodes().forEach { saved ->
             TextButton(onClick = { playEpisode(NativeEpisode(saved.title, saved.url)) }) {
@@ -768,6 +840,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
             followedEpisodes.take(100).forEach { episode ->
                 TextButton(onClick = { playEpisode(episode) }) {
                     Text(label("playEpisode") + episode.title)
+                }
+                TextButton(enabled = episode.url !in downloadingUrls, onClick = { downloadEpisode(episode) }) {
+                    Text(label("downloadEpisode") + episode.title)
                 }
                 TextButton(enabled = episode.url !in queuedUrls, onClick = { enqueue(episode) }) {
                     Text(label("enqueueEpisode") + episode.title)
@@ -857,6 +932,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
                     playEpisode(episode)
                 }) { Text(episode.title) }
+                TextButton(enabled = episode.url !in downloadingUrls, onClick = { downloadEpisode(episode) }) {
+                    Text(label("downloadEpisode") + episode.title)
+                }
                 TextButton(enabled = episode.url !in queuedUrls, onClick = { enqueue(episode) }) {
                     Text(label("enqueueEpisode") + episode.title)
                 }

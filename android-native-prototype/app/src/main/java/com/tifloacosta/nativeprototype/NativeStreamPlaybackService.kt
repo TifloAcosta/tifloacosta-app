@@ -551,7 +551,11 @@ class NativeStreamPlaybackService : Service() {
                 cinemaSource=source
                 candidate.setDataSource(source)
             } else if (state.value.musicId.isNotBlank()) candidate.setDataSource(applicationContext, Uri.parse(url))
-            else candidate.setDataSource(url)
+            else {
+                val local = if (playingPodcast) NativePodcastDownloads(applicationContext).localUri(url) else null
+                if (local != null) candidate.setDataSource(applicationContext, local)
+                else candidate.setDataSource(url)
+            }
             if(state.value.cinema) {
                 cinemaSurface?.takeIf { it.isValid }?.let { candidate.setSurface(it) }
                 candidate.setOnVideoSizeChangedListener { source,width,height ->

@@ -15,7 +15,9 @@ internal object NativePodcastStrings {
         "discover", "closeDiscovery", "discoveryQuery", "searchEpisodes", "searchDirectory",
         "discovering", "noDiscoveryResults", "discoveryError", "followResult", "resumePodcast", "podcastSpeed", "backInterval", "forwardInterval", "seconds",
         "sleepTimer", "sleepActive", "sleepMinutes", "sleepCancel",
-        "addMarker", "showMarkers", "hideMarkers", "goToMarker", "removeMarker", "markerSaved", "markerRemoved", "markerError"
+        "addMarker", "showMarkers", "hideMarkers", "goToMarker", "removeMarker", "markerSaved", "markerRemoved", "markerError",
+        "podcastDownloads", "hideDownloads", "downloadEpisode", "downloadStarted", "downloadPending",
+        "downloadError", "removeDownload", "downloadWifi", "noDownloads"
     )
     private val catalog = mapOf(
         "es" to listOf(
@@ -33,7 +35,8 @@ internal object NativePodcastStrings {
             "Velocidad de reproducción: %s",
             "Intervalo de retroceso: %s segundos", "Intervalo de avance: %s segundos", "%s segundos",
             "Temporizador de apagado", "Temporizador activo", "Pausar en %s minutos", "Cancelar temporizador",
-            "Añadir marcador", "Mostrar marcadores (%s)", "Ocultar marcadores", "Ir al marcador de %s", "Quitar marcador de %s", "Marcador guardado en %s.", "Marcador de %s eliminado.", "No se pudieron actualizar los marcadores."
+            "Añadir marcador", "Mostrar marcadores (%s)", "Ocultar marcadores", "Ir al marcador de %s", "Quitar marcador de %s", "Marcador guardado en %s.", "Marcador de %s eliminado.", "No se pudieron actualizar los marcadores.",
+            "Descargas de pódcasts", "Ocultar descargas", "Descargar episodio: ", "Descarga solicitada.", "Descarga en espera o en curso", "No se pudo completar la descarga.", "Quitar descarga: ", "Solo descargar en redes no medidas", "No hay episodios descargados."
         ),
         "en" to listOf(
             "Podcast library", "Follow TifloAcosta podcast", "Import OPML subscriptions", "Favorite episodes: %s", "Episodes", "Play", "Pause",
@@ -50,7 +53,8 @@ internal object NativePodcastStrings {
             "Playback speed: %s",
             "Rewind interval: %s seconds", "Fast-forward interval: %s seconds", "%s seconds",
             "Sleep timer", "Sleep timer active", "Pause in %s minutes", "Cancel sleep timer",
-            "Add bookmark", "Show bookmarks (%s)", "Hide bookmarks", "Go to bookmark at %s", "Remove bookmark at %s", "Bookmark saved at %s.", "Bookmark at %s removed.", "Could not update bookmarks."
+            "Add bookmark", "Show bookmarks (%s)", "Hide bookmarks", "Go to bookmark at %s", "Remove bookmark at %s", "Bookmark saved at %s.", "Bookmark at %s removed.", "Could not update bookmarks.",
+            "Podcast downloads", "Hide downloads", "Download episode: ", "Download requested.", "Download pending or in progress", "Could not complete the download.", "Remove download: ", "Download only on unmetered networks", "No downloaded episodes."
         ),
         "pt" to listOf(
             "Biblioteca de podcasts", "Seguir o podcast TifloAcosta", "Importar subscrições OPML", "Episódios favoritos: %s", "Episódios", "Reproduzir", "Pausar",
@@ -67,7 +71,8 @@ internal object NativePodcastStrings {
             "Velocidade de reprodução: %s",
             "Intervalo de recuo: %s segundos", "Intervalo de avanço: %s segundos", "%s segundos",
             "Temporizador de suspensão", "Temporizador ativo", "Pausar em %s minutos", "Cancelar temporizador",
-            "Adicionar marcador", "Mostrar marcadores (%s)", "Ocultar marcadores", "Ir para o marcador em %s", "Remover marcador em %s", "Marcador guardado em %s.", "Marcador em %s removido.", "Não foi possível atualizar os marcadores."
+            "Adicionar marcador", "Mostrar marcadores (%s)", "Ocultar marcadores", "Ir para o marcador em %s", "Remover marcador em %s", "Marcador guardado em %s.", "Marcador em %s removido.", "Não foi possível atualizar os marcadores.",
+            "Transferências de podcasts", "Ocultar transferências", "Transferir episódio: ", "Transferência pedida.", "Transferência pendente ou em curso", "Não foi possível concluir a transferência.", "Remover transferência: ", "Transferir apenas em redes sem medição", "Não há episódios transferidos."
         ),
         "fr" to listOf(
             "Bibliothèque de podcasts", "Suivre le podcast TifloAcosta", "Importer les abonnements OPML", "Épisodes favoris : %s", "Épisodes", "Lire", "Pause",
@@ -84,7 +89,8 @@ internal object NativePodcastStrings {
             "Vitesse de lecture : %s",
             "Intervalle de recul : %s secondes", "Intervalle d’avance : %s secondes", "%s secondes",
             "Minuterie de veille", "Minuterie active", "Mettre en pause dans %s minutes", "Annuler la minuterie",
-            "Ajouter un marque-page", "Afficher les marque-pages (%s)", "Masquer les marque-pages", "Aller au marque-page à %s", "Supprimer le marque-page à %s", "Marque-page enregistré à %s.", "Marque-page à %s supprimé.", "Impossible de modifier les marque-pages."
+            "Ajouter un marque-page", "Afficher les marque-pages (%s)", "Masquer les marque-pages", "Aller au marque-page à %s", "Supprimer le marque-page à %s", "Marque-page enregistré à %s.", "Marque-page à %s supprimé.", "Impossible de modifier les marque-pages.",
+            "Téléchargements de podcasts", "Masquer les téléchargements", "Télécharger l’épisode : ", "Téléchargement demandé.", "Téléchargement en attente ou en cours", "Impossible de terminer le téléchargement.", "Supprimer le téléchargement : ", "Télécharger seulement sur les réseaux non limités", "Aucun épisode téléchargé."
         ),
         "it" to listOf(
             "Biblioteca podcast", "Segui il podcast TifloAcosta", "Importa abbonamenti OPML", "Episodi preferiti: %s", "Episodi", "Riproduci", "Pausa",
@@ -101,7 +107,8 @@ internal object NativePodcastStrings {
             "Velocità di riproduzione: %s",
             "Intervallo indietro: %s secondi", "Intervallo avanti: %s secondi", "%s secondi",
             "Timer di spegnimento", "Timer attivo", "Metti in pausa tra %s minuti", "Annulla timer",
-            "Aggiungi segnalibro", "Mostra segnalibri (%s)", "Nascondi segnalibri", "Vai al segnalibro a %s", "Rimuovi segnalibro a %s", "Segnalibro salvato a %s.", "Segnalibro a %s rimosso.", "Impossibile aggiornare i segnalibri."
+            "Aggiungi segnalibro", "Mostra segnalibri (%s)", "Nascondi segnalibri", "Vai al segnalibro a %s", "Rimuovi segnalibro a %s", "Segnalibro salvato a %s.", "Segnalibro a %s rimosso.", "Impossibile aggiornare i segnalibri.",
+            "Download dei podcast", "Nascondi download", "Scarica episodio: ", "Download richiesto.", "Download in attesa o in corso", "Impossibile completare il download.", "Rimuovi download: ", "Scarica solo su reti senza limiti di consumo", "Nessun episodio scaricato."
         ),
         "de" to listOf(
             "Podcast-Bibliothek", "TifloAcosta-Podcast folgen", "OPML-Abonnements importieren", "Lieblingsepisoden: %s", "Episoden", "Wiedergabe", "Pause",
@@ -118,7 +125,8 @@ internal object NativePodcastStrings {
             "Wiedergabegeschwindigkeit: %s",
             "Rücksprungintervall: %s Sekunden", "Vorsprungintervall: %s Sekunden", "%s Sekunden",
             "Einschlaftimer", "Einschlaftimer aktiv", "In %s Minuten pausieren", "Timer abbrechen",
-            "Lesezeichen hinzufügen", "Lesezeichen anzeigen (%s)", "Lesezeichen ausblenden", "Zum Lesezeichen bei %s", "Lesezeichen bei %s entfernen", "Lesezeichen bei %s gespeichert.", "Lesezeichen bei %s entfernt.", "Lesezeichen konnten nicht aktualisiert werden."
+            "Lesezeichen hinzufügen", "Lesezeichen anzeigen (%s)", "Lesezeichen ausblenden", "Zum Lesezeichen bei %s", "Lesezeichen bei %s entfernen", "Lesezeichen bei %s gespeichert.", "Lesezeichen bei %s entfernt.", "Lesezeichen konnten nicht aktualisiert werden.",
+            "Podcast-Downloads", "Downloads ausblenden", "Episode herunterladen: ", "Download angefordert.", "Download ausstehend oder läuft", "Download konnte nicht abgeschlossen werden.", "Download entfernen: ", "Nur in ungetakteten Netzen herunterladen", "Keine heruntergeladenen Episoden."
         )
     )
     init { require(catalog.values.all { it.size == keys.size }) }

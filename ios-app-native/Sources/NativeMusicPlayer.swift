@@ -90,6 +90,26 @@ final class NativeMusicPlayer: ObservableObject {
     @Published private(set) var gains: [Float] = [0, 0, 0, 0, 0]
     @Published private(set) var currentHasOverride = false
 
+    private struct SavedTrack: Codable {
+        let name: String
+        let fileName: String
+        let albumKey: String?
+    }
+
+    private struct SavedPlayback: Codable {
+        let queue: [SavedTrack]
+        let originalQueue: [SavedTrack]
+        let index: Int
+        let seconds: TimeInterval
+        let playlistID: UUID?
+    }
+
+    private static let playbackKey = "mi-musica-local-playback-position"
+    private static var localDirectory: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("MiMusica", isDirectory: true)
+    }
+
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
     private let equalizer = AVAudioUnitEQ(numberOfBands: 5)
@@ -194,6 +214,52 @@ final class NativeMusicPlayer: ObservableObject {
             gains = Self.presets.first(where: { $0.name == selectedPreset })?.gains ?? [0, 0, 0, 0, 0]
         }
         applyEqualizer()
+        restorePlayback()
+    }
+
+    private func restorePlayback() {
+        guard let data = UserDefaults.standard.data(forKey: Self.playbackKey),
+              let saved = try? JSONDecoder().decode(SavedPlayback.self, from: data),
+              saved.queue.indices.contains(saved.index),
+              saved.seconds.isFinite, saved.seconds >= 0 else { return }
+        let directory = Self.localDirectory
+        func availableTrack(_ track: SavedTrack) -> (name: String, url: URL)? {
+            let url = directory.appendingPathComponent(track.fileName)
+            guard url.standardizedFileURL.deletingLastPathComponent().path == directory.standardizedFileURL.path,
+                  FileManager.default.fileExists(atPath: url.path) else { return nil }
+            if let albumKey = track.albumKey { albumKeysByURL[url] = albumKey }
+            return (track.name, url)
+        }
+        let validTracks = saved.queue.enumerated().compactMap { offset, track in
+            availableTrack(track).map { (offset, $0) }
+        }
+        guard let restoredIndex = validTracks.firstIndex(where: { $0.0 == saved.index }) else {
+            UserDefaults.standard.removeObject(forKey: Self.playbackKey)
+            return
+        }
+        queue = validTracks.map { $0.1 }
+        originalQueue = saved.originalQueue.compactMap(availableTrack)
+        if originalQueue.isEmpty { originalQueue = queue }
+        currentPlaylistID = saved.playlistID
+        index = restoredIndex
+        startCurrent(at: saved.seconds, autoplay: false)
+    }
+
+    private func savePlayback() {
+        guard queue.indices.contains(index), position.isFinite, position >= 0 else { return }
+        let localPath = Self.localDirectory.standardizedFileURL.path
+        guard queue.allSatisfy({ $0.url.standardizedFileURL.deletingLastPathComponent().path == localPath }) else { return }
+        let savedQueue = queue.map {
+            SavedTrack(name: $0.name, fileName: $0.url.lastPathComponent, albumKey: albumKeysByURL[$0.url])
+        }
+        let original = originalQueue.map {
+            SavedTrack(name: $0.name, fileName: $0.url.lastPathComponent, albumKey: albumKeysByURL[$0.url])
+        }
+        let snapshot = SavedPlayback(queue: savedQueue, originalQueue: original,
+                                     index: index, seconds: position, playlistID: currentPlaylistID)
+        if let data = try? JSONEncoder().encode(snapshot) {
+            UserDefaults.standard.set(data, forKey: Self.playbackKey)
+        }
     }
 
     func selectPreset(_ name: String) {
@@ -447,16 +513,9 @@ final class NativeMusicPlayer: ObservableObject {
         startCurrent()
     }
 
-    private func startCurrent() {
+    private func startCurrent(at seconds: TimeInterval = 0, autoplay: Bool = true) {
         guard queue.indices.contains(index) else { stop(); return }
         do {
-            NativeJamendoPlayer.shared.pauseForOtherAudio()
-            NativeRadioPlayer.shared.pauseForOtherAudio()
-            NativeAppleMusicPlayer.shared.pauseForOtherAudio()
-            NativeAudiusPlayer.shared.pauseForOtherAudio()
-            NativeReaderPlaybackBridge.pauseActiveReader?()
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-            try AVAudioSession.sharedInstance().setActive(true)
             let item = queue[index]
             loadProfile(for: item.url)
             generation += 1
@@ -467,11 +526,20 @@ final class NativeMusicPlayer: ObservableObject {
             engine.disconnectNodeOutput(equalizer)
             engine.connect(node, to: equalizer, format: audioFile.processingFormat)
             engine.connect(equalizer, to: engine.mainMixerNode, format: audioFile.processingFormat)
-            startFrame = 0
-            duration = Double(audioFile.length) / audioFile.processingFormat.sampleRate
-            position = 0
+            let sampleRate = audioFile.processingFormat.sampleRate
+            duration = Double(audioFile.length) / sampleRate
+            position = min(seconds, max(0, duration - 1 / sampleRate))
+            startFrame = AVAudioFramePosition(position * sampleRate)
             currentName = item.name
-            try schedule(from: 0)
+            try schedule(from: startFrame)
+            guard autoplay else { return }
+            NativeJamendoPlayer.shared.pauseForOtherAudio()
+            NativeRadioPlayer.shared.pauseForOtherAudio()
+            NativeAppleMusicPlayer.shared.pauseForOtherAudio()
+            NativeAudiusPlayer.shared.pauseForOtherAudio()
+            NativeReaderPlaybackBridge.pauseActiveReader?()
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            try AVAudioSession.sharedInstance().setActive(true)
             if !engine.isRunning { try engine.start() }
             node.play()
             isPlaying = true
@@ -525,8 +593,23 @@ final class NativeMusicPlayer: ObservableObject {
     func toggle() {
         guard file != nil else { return }
         if isPlaying {
+            if let audioFile = file, let render = node.lastRenderTime,
+               let played = node.playerTime(forNodeTime: render) {
+                position = min(duration, Double(startFrame) / audioFile.processingFormat.sampleRate +
+                    Double(played.sampleTime) / played.sampleRate)
+            }
             node.pause()
+            savePlayback()
         } else {
+            do {
+                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+                try AVAudioSession.sharedInstance().setActive(true)
+                if !engine.isRunning { try engine.start() }
+            } catch {
+                self.error = MusicLocalized.format("No se pudo reproducir la canción: %@", error.localizedDescription)
+                return
+            }
+            startTimer()
             NativeJamendoPlayer.shared.pauseForOtherAudio()
             NativeRadioPlayer.shared.pauseForOtherAudio()
             NativeAppleMusicPlayer.shared.pauseForOtherAudio()
@@ -571,6 +654,7 @@ final class NativeMusicPlayer: ObservableObject {
             }
             isPlaying = wasPlaying
             position = target
+            if !wasPlaying { savePlayback() }
             updateNowPlaying()
         } catch {
             self.error = error.localizedDescription
@@ -610,6 +694,7 @@ final class NativeMusicPlayer: ObservableObject {
     func cancelSleep() { sleepUntil = nil; sleepRemaining = 0 }
 
     func stop() {
+        UserDefaults.standard.removeObject(forKey: Self.playbackKey)
         generation += 1
         node.stop()
         engine.stop()

@@ -425,7 +425,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
         try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         try AVAudioSession.sharedInstance().setActive(true)
         publicDriveLoader = loader
-        player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+        player = makeStreamingPlayer(asset: asset)
         activeLibrary = library
         playbackError = nil
         currentTitle = title
@@ -481,7 +481,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
         try AVAudioSession.sharedInstance().setActive(true)
         pauseAndSave(library: library)
         audiocinematecaLoader = loader
-        player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+        player = makeStreamingPlayer(asset: asset)
         activeLibrary = library
         playbackError = nil
         currentTitle = title
@@ -702,6 +702,16 @@ final class NativeCinemaAudioPlayer: ObservableObject {
         NativeRemotePlaybackOwner.release(.cinema)
     }
 
+    private static let streamingBufferSeconds: TimeInterval = 30
+
+    private func makeStreamingPlayer(asset: AVURLAsset) -> AVPlayer {
+        let item = AVPlayerItem(asset: asset)
+        item.preferredForwardBufferDuration = Self.streamingBufferSeconds
+        let stream = AVPlayer(playerItem: item)
+        stream.automaticallyWaitsToMinimizeStalling = true
+        return stream
+    }
+
     func refresh(library: NativeCinemaLocalLibrary) {
         NativeCinemaRecentStore.shared.retryPendingStorage()
         guard let player, playbackError == nil else { return }
@@ -715,8 +725,16 @@ final class NativeCinemaAudioPlayer: ObservableObject {
             pendingRestore = nil
             performSeek(duration > 0 ? min(restored, duration) : restored, library: library)
         }
+        let isStreaming = publicDriveLoader != nil || audiocinematecaLoader != nil || !movieWorkTitle.isEmpty
+        if isStreaming, playing, !completed, pendingRestore == nil, seekToken == nil,
+           NativeRemotePlaybackOwner.current == .cinema,
+           player.timeControlStatus == .paused,
+           player.currentItem?.isPlaybackLikelyToKeepUp == true {
+            player.play()
+        }
         buffering = playing && (pendingRestore != nil || seekToken != nil ||
-            player.timeControlStatus == .waitingToPlayAtSpecifiedRate || player.currentItem?.status != .readyToPlay)
+            player.timeControlStatus == .waitingToPlayAtSpecifiedRate || player.currentItem?.status != .readyToPlay ||
+            (isStreaming && player.timeControlStatus == .paused))
         if !completed && pendingRestore == nil && seekToken == nil && player.currentItem?.status == .readyToPlay {
             let elapsed = player.currentTime().seconds
             if elapsed.isFinite && elapsed >= 0 { seconds = elapsed }

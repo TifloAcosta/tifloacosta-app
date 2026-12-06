@@ -167,7 +167,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF_NAME" == 'development/android-native-next' ]]; then
-            test -n "$TIFLO_ANDROID_CINEMA_DRIVE_KEY" && test -n "$TIFLO_ANDROID_CINEMA_ROOT_ES" && test -n "$TIFLO_ANDROID_CINEMA_ROOT_LATINO" && test -n "$TIFLO_ACOUSTID_CLIENT"
+            test -n "$TIFLO_ANDROID_CINEMA_DRIVE_KEY"
+            test -n "$TIFLO_ANDROID_CINEMA_ROOT_ES"
+            test -n "$TIFLO_ANDROID_CINEMA_ROOT_LATINO"
+            test -n "$TIFLO_ACOUSTID_CLIENT"
           fi
           node scripts/release-android.mjs --publish
 

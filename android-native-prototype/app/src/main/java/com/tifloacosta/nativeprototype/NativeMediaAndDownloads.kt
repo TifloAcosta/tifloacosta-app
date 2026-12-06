@@ -422,6 +422,8 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     val queueRevision by NativePodcastLibrary.queueRevision.collectAsState()
     val queued = remember(queueRevision) { library.queuedEpisodes() }
     val queuedUrls = remember(queued) { queued.mapTo(hashSetOf()) { it.url } }
+    val resumeRevision by NativeStreamPlaybackService.podcastResumeRevision.collectAsState()
+    val resume = remember(resumeRevision) { NativeStreamPlaybackService.lastPodcast(context) }
     var libraryNotice by remember { mutableStateOf("") }
     var followedEpisodes by remember { mutableStateOf<List<NativeEpisode>>(emptyList()) }
     var followedTitle by remember { mutableStateOf("") }
@@ -545,7 +547,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         }
     }
     fun playEpisode(episode: NativeEpisode) {
-        NativeStreamPlaybackService.start(context, episode)
+        NativeStreamPlaybackService.start(context, episode, podcast = true)
     }
     fun enqueue(episode: NativeEpisode) {
         libraryNotice = runCatching { library.enqueue(episode) }
@@ -557,6 +559,12 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         if (status.isNotBlank()) Text(status)
         Text(label("library"),
             style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        resume?.let { saved ->
+            Button(onClick = {
+                NativeStreamPlaybackService.start(context, saved.episode, podcast = true,
+                    podcastQueue = saved.queued && queued.firstOrNull()?.url == saved.episode.url)
+            }) { Text(label("resumePodcast") + saved.episode.title) }
+        }
         Button(onClick = {
             library.follow("Canal TifloAcosta", "https://anchor.fm/s/5b48ca28/podcast/rss")
             followed = library.subscriptions()

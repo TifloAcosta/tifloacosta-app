@@ -48,6 +48,15 @@ class NativeStreamPlaybackService : Service() {
             send(context, PODCAST_SLEEP, minutes)
         }
 
+        private const val PODCAST_MARKER = "stream.PODCAST_MARKER"
+
+        internal fun seekPodcastMarker(context: Context, url: String, position: Int) {
+            if (state.value.podcast && state.value.url == url) {
+                context.startService(Intent(context, NativeStreamPlaybackService::class.java)
+                    .setAction(PODCAST_MARKER).putExtra("url", url).putExtra("position", position))
+            }
+        }
+
         private const val PODCAST_JUMP = "stream.PODCAST_JUMP"
         internal val podcastJumpOptions = listOf(10, 15, 30, 45, 60)
 
@@ -374,6 +383,9 @@ class NativeStreamPlaybackService : Service() {
             PAUSE -> pause()
             SEEK -> seek(intent.getIntExtra("position", 0))
             PODCAST_SLEEP -> if (playingPodcast) schedulePodcastSleep(intent.getIntExtra("position", 0))
+            PODCAST_MARKER -> if (playingPodcast && intent.getStringExtra("url") == state.value.url) {
+                seek(intent.getIntExtra("position", 0))
+            }
             PODCAST_JUMP -> if (playingPodcast) jumpStream(intent.getIntExtra("position", 1) > 0)
             PODCAST_SPEED -> if (playingPodcast && prepared && state.value.playing) {
                 applyPodcastSpeed()

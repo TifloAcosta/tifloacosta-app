@@ -544,6 +544,18 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     val sleepDeadline by NativeStreamPlaybackService.podcastSleepDeadline.collectAsState()
     var sleepMenu by remember { mutableStateOf(false) }
     val chosen = stream.url.takeIf { stream.podcast && it.isNotBlank() }?.let { NativeEpisode(stream.title, it) }
+    var markerRevision by remember { mutableIntStateOf(0) }
+    val markers = remember(chosen?.url, markerRevision) {
+        chosen?.let { library.markers(it.url) }.orEmpty()
+    }
+    var showMarkers by remember(chosen?.url) { mutableStateOf(false) }
+    fun markerTime(milliseconds: Int): String {
+        val seconds = milliseconds / 1_000
+        val minutes = seconds / 60
+        val remainder = (seconds % 60).toString().padStart(2, '0')
+        return if (minutes < 60) "$minutes:$remainder"
+        else "${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}:$remainder"
+    }
     val playing = stream.playing
     val position = stream.position.toFloat()
     val duration = stream.duration.toFloat()
@@ -807,6 +819,33 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 modifier = Modifier.fillMaxWidth())
             TextButton(onClick = { nativeExternal(context, current.url) }) {
                 Text(label("source"))
+            }
+            OutlinedButton(enabled = duration > 0 && !stream.failed && !stream.preparing, onClick = {
+                val snapshot = NativeStreamPlaybackService.state.value
+                if (snapshot.podcast && snapshot.url == current.url && snapshot.duration > 0 && !snapshot.failed) {
+                    val point = snapshot.position / 1_000 * 1_000
+                    libraryNotice = runCatching { library.addMarker(current.url, point) }.fold(
+                        { markerRevision++; label("markerSaved", markerTime(point)) },
+                        { label("markerError") }
+                    )
+                }
+            }) { Text(label("addMarker")) }
+            if (markers.isNotEmpty()) {
+                TextButton(onClick = { showMarkers = !showMarkers }) {
+                    Text(label(if (showMarkers) "hideMarkers" else "showMarkers", markers.size))
+                }
+            }
+            if (showMarkers) for (point in markers) {
+                val time = markerTime(point)
+                TextButton(enabled = duration > 0 && !stream.failed && !stream.preparing, onClick = {
+                    NativeStreamPlaybackService.seekPodcastMarker(context, current.url, point)
+                }) { Text(label("goToMarker", time)) }
+                TextButton(onClick = {
+                    libraryNotice = runCatching { library.removeMarker(current.url, point) }.fold(
+                        { markerRevision++; label("markerRemoved", time) },
+                        { label("markerError") }
+                    )
+                }) { Text(label("removeMarker", time)) }
             }
         }
         Text(label("episodes"), style = MaterialTheme.typography.titleMedium,

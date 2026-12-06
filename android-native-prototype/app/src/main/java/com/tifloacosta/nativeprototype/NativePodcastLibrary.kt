@@ -192,7 +192,30 @@ internal class NativePodcastLibrary(context: Context) {
         queueRevision.value++
     }
 
+    fun markers(url: String): List<Int> =
+        prefs.getStringSet("markers:$url", emptySet()).orEmpty()
+            .mapNotNull { it.toIntOrNull()?.takeIf { position -> position >= 0 } }.sorted()
+
+    fun addMarker(url: String, position: Int) = synchronized(markerLock) {
+        require(MediaLogic.validWebUrl(url) && position >= 0)
+        val current = markers(url)
+        if (position !in current) saveMarkers(url, current + position)
+    }
+
+    fun removeMarker(url: String, position: Int) = synchronized(markerLock) {
+        val current = markers(url)
+        if (position in current) saveMarkers(url, current - position)
+    }
+
+    private fun saveMarkers(url: String, positions: List<Int>) {
+        val editor = prefs.edit()
+        if (positions.isEmpty()) editor.remove("markers:$url")
+        else editor.putStringSet("markers:$url", positions.mapTo(hashSetOf()) { it.toString() })
+        check(editor.commit())
+    }
+
     companion object {
+        private val markerLock = Any()
         private val subscriptionLock = Any()
         private val queueLock = Any()
         val queueRevision = MutableStateFlow(0)

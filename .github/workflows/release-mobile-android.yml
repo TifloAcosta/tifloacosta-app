@@ -159,9 +159,30 @@ jobs:
       - name: Prepare and publish Android release
         if: ${{ env.TIFLO_RELEASE_MODE == 'publish' }}
         working-directory: mobile
-        run: node scripts/release-android.mjs --publish
+        env:
+          TIFLO_ANDROID_CINEMA_DRIVE_KEY: ${{ github.ref_name == 'development/android-native-next' && secrets.TIFLO_ANDROID_CINEMA_DRIVE_KEY || '' }}
+          TIFLO_ANDROID_CINEMA_ROOT_ES: ${{ vars.TIFLO_ANDROID_CINEMA_ROOT_ES }}
+          TIFLO_ANDROID_CINEMA_ROOT_LATINO: ${{ vars.TIFLO_ANDROID_CINEMA_ROOT_LATINO }}
+          TIFLO_ACOUSTID_CLIENT: ${{ vars.TIFLO_ACOUSTID_CLIENT }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_NAME" == 'development/android-native-next' ]]; then
+            test -n "$TIFLO_ANDROID_CINEMA_DRIVE_KEY" && test -n "$TIFLO_ANDROID_CINEMA_ROOT_ES" && test -n "$TIFLO_ANDROID_CINEMA_ROOT_LATINO" && test -n "$TIFLO_ACOUSTID_CLIENT"
+          fi
+          node scripts/release-android.mjs --publish
+
+      - name: Upload Play submission report
+        if: ${{ env.TIFLO_RELEASE_MODE == 'publish' && github.ref_name == 'development/android-native-next' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tifloacosta-android-play-report
+          if-no-files-found: error
+          path: |
+            mobile/release/out/*.txt
+            mobile/release/state.next.json
 
       - name: Upload accessible Android release package
+        if: ${{ env.TIFLO_RELEASE_MODE != 'publish' || github.ref_name != 'development/android-native-next' }}
         uses: actions/upload-artifact@v4
         with:
           name: tifloacosta-android-release

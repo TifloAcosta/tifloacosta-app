@@ -20,7 +20,7 @@ internal object NativePodcastStrings {
         "downloadError", "removeDownload", "downloadWifi", "noDownloads",
         "podcastHistory", "hideHistory", "emptyHistory", "allFolders", "uncategorized",
         "moveSubscription", "folderName", "saveFolder", "folderSaved", "folderError",
-        "episodeNotes", "episodeChapters", "episodeTranscript", "detailsError"
+        "episodeNotes", "episodeChapters", "episodeTranscript", "detailsError", "searchBothDirectories", "discoveryPartial"
     )
     private val catalog = mapOf(
         "es" to listOf(
@@ -41,7 +41,8 @@ internal object NativePodcastStrings {
             "Añadir marcador", "Mostrar marcadores (%s)", "Ocultar marcadores", "Ir al marcador de %s", "Quitar marcador de %s", "Marcador guardado en %s.", "Marcador de %s eliminado.", "No se pudieron actualizar los marcadores.",
             "Descargas de pódcasts", "Ocultar descargas", "Descargar episodio: ", "Descarga solicitada.", "Descarga en espera o en curso", "No se pudo completar la descarga.", "Quitar descarga: ", "Solo descargar en redes no medidas", "No hay episodios descargados.",
             "Historial de pódcasts", "Ocultar historial", "Aún no has escuchado episodios.", "Todas las carpetas", "Sin carpeta", "Mover a carpeta: ", "Nombre de la carpeta", "Guardar carpeta", "Carpeta guardada.", "No se pudo guardar la carpeta.",
-            "Notas del episodio", "Capítulos", "Transcripción", "No se pudo cargar este contenido del episodio."
+            "Notas del episodio", "Capítulos", "Transcripción", "No se pudo cargar este contenido del episodio.",
+            "Buscar en Apple Podcasts y Podcast Index", "Solo respondió uno de los dos catálogos."
         ),
         "en" to listOf(
             "Podcast library", "Follow TifloAcosta podcast", "Import OPML subscriptions", "Favorite episodes: %s", "Episodes", "Play", "Pause",
@@ -61,7 +62,8 @@ internal object NativePodcastStrings {
             "Add bookmark", "Show bookmarks (%s)", "Hide bookmarks", "Go to bookmark at %s", "Remove bookmark at %s", "Bookmark saved at %s.", "Bookmark at %s removed.", "Could not update bookmarks.",
             "Podcast downloads", "Hide downloads", "Download episode: ", "Download requested.", "Download pending or in progress", "Could not complete the download.", "Remove download: ", "Download only on unmetered networks", "No downloaded episodes.",
             "Podcast history", "Hide history", "No episodes played yet.", "All folders", "No folder", "Move to folder: ", "Folder name", "Save folder", "Folder saved.", "Could not save folder.",
-            "Episode notes", "Chapters", "Transcript", "Could not load this episode content."
+            "Episode notes", "Chapters", "Transcript", "Could not load this episode content.",
+            "Search Apple Podcasts and Podcast Index", "Only one directory responded."
         ),
         "pt" to listOf(
             "Biblioteca de podcasts", "Seguir o podcast TifloAcosta", "Importar subscrições OPML", "Episódios favoritos: %s", "Episódios", "Reproduzir", "Pausar",
@@ -81,7 +83,8 @@ internal object NativePodcastStrings {
             "Adicionar marcador", "Mostrar marcadores (%s)", "Ocultar marcadores", "Ir para o marcador em %s", "Remover marcador em %s", "Marcador guardado em %s.", "Marcador em %s removido.", "Não foi possível atualizar os marcadores.",
             "Transferências de podcasts", "Ocultar transferências", "Transferir episódio: ", "Transferência pedida.", "Transferência pendente ou em curso", "Não foi possível concluir a transferência.", "Remover transferência: ", "Transferir apenas em redes sem medição", "Não há episódios transferidos.",
             "Histórico de podcasts", "Ocultar histórico", "Ainda não ouviu episódios.", "Todas as pastas", "Sem pasta", "Mover para pasta: ", "Nome da pasta", "Guardar pasta", "Pasta guardada.", "Não foi possível guardar a pasta.",
-            "Notas do episódio", "Capítulos", "Transcrição", "Não foi possível carregar este conteúdo."
+            "Notas do episódio", "Capítulos", "Transcrição", "Não foi possível carregar este conteúdo.",
+            "Pesquisar no Apple Podcasts e no Podcast Index", "Apenas um catálogo respondeu."
         ),
         "fr" to listOf(
             "Bibliothèque de podcasts", "Suivre le podcast TifloAcosta", "Importer les abonnements OPML", "Épisodes favoris : %s", "Épisodes", "Lire", "Pause",
@@ -101,7 +104,8 @@ internal object NativePodcastStrings {
             "Ajouter un marque-page", "Afficher les marque-pages (%s)", "Masquer les marque-pages", "Aller au marque-page à %s", "Supprimer le marque-page à %s", "Marque-page enregistré à %s.", "Marque-page à %s supprimé.", "Impossible de modifier les marque-pages.",
             "Téléchargements de podcasts", "Masquer les téléchargements", "Télécharger l’épisode : ", "Téléchargement demandé.", "Téléchargement en attente ou en cours", "Impossible de terminer le téléchargement.", "Supprimer le téléchargement : ", "Télécharger seulement sur les réseaux non limités", "Aucun épisode téléchargé.",
             "Historique des podcasts", "Masquer l’historique", "Aucun épisode écouté.", "Tous les dossiers", "Sans dossier", "Déplacer vers un dossier : ", "Nom du dossier", "Enregistrer le dossier", "Dossier enregistré.", "Impossible d’enregistrer le dossier.",
-            "Notes de l’épisode", "Chapitres", "Transcription", "Impossible de charger ce contenu."
+            "Notes de l’épisode", "Chapitres", "Transcription", "Impossible de charger ce contenu.",
+            "Rechercher dans Apple Podcasts et Podcast Index", "Un seul catalogue a répondu."
         ),
         "it" to listOf(
             "Biblioteca podcast", "Segui il podcast TifloAcosta", "Importa abbonamenti OPML", "Episodi preferiti: %s", "Episodi", "Riproduci", "Pausa",
@@ -121,7 +125,8 @@ internal object NativePodcastStrings {
             "Aggiungi segnalibro", "Mostra segnalibri (%s)", "Nascondi segnalibri", "Vai al segnalibro a %s", "Rimuovi segnalibro a %s", "Segnalibro salvato a %s.", "Segnalibro a %s rimosso.", "Impossibile aggiornare i segnalibri.",
             "Download dei podcast", "Nascondi download", "Scarica episodio: ", "Download richiesto.", "Download in attesa o in corso", "Impossibile completare il download.", "Rimuovi download: ", "Scarica solo su reti senza limiti di consumo", "Nessun episodio scaricato.",
             "Cronologia podcast", "Nascondi cronologia", "Nessun episodio ascoltato.", "Tutte le cartelle", "Nessuna cartella", "Sposta nella cartella: ", "Nome della cartella", "Salva cartella", "Cartella salvata.", "Impossibile salvare la cartella.",
-            "Note dell’episodio", "Capitoli", "Trascrizione", "Impossibile caricare questo contenuto."
+            "Note dell’episodio", "Capitoli", "Trascrizione", "Impossibile caricare questo contenuto.",
+            "Cerca in Apple Podcasts e Podcast Index", "Ha risposto un solo catalogo."
         ),
         "de" to listOf(
             "Podcast-Bibliothek", "TifloAcosta-Podcast folgen", "OPML-Abonnements importieren", "Lieblingsepisoden: %s", "Episoden", "Wiedergabe", "Pause",
@@ -141,7 +146,8 @@ internal object NativePodcastStrings {
             "Lesezeichen hinzufügen", "Lesezeichen anzeigen (%s)", "Lesezeichen ausblenden", "Zum Lesezeichen bei %s", "Lesezeichen bei %s entfernen", "Lesezeichen bei %s gespeichert.", "Lesezeichen bei %s entfernt.", "Lesezeichen konnten nicht aktualisiert werden.",
             "Podcast-Downloads", "Downloads ausblenden", "Episode herunterladen: ", "Download angefordert.", "Download ausstehend oder läuft", "Download konnte nicht abgeschlossen werden.", "Download entfernen: ", "Nur in ungetakteten Netzen herunterladen", "Keine heruntergeladenen Episoden.",
             "Podcastverlauf", "Verlauf ausblenden", "Noch keine Episoden abgespielt.", "Alle Ordner", "Ohne Ordner", "In Ordner verschieben: ", "Ordnername", "Ordner speichern", "Ordner gespeichert.", "Ordner konnte nicht gespeichert werden.",
-            "Episodennotizen", "Kapitel", "Transkript", "Dieser Inhalt konnte nicht geladen werden."
+            "Episodennotizen", "Kapitel", "Transkript", "Dieser Inhalt konnte nicht geladen werden.",
+            "Apple Podcasts und Podcast Index durchsuchen", "Nur ein Verzeichnis hat geantwortet."
         )
     )
     init { require(catalog.values.all { it.size == keys.size }) }

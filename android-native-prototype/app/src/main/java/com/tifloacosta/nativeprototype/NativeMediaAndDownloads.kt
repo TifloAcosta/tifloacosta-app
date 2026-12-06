@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -451,9 +452,20 @@ private fun searchPodcastDirectory(
         .appendQueryParameter("country", country)
         .appendQueryParameter("limit", "25")
         .build().toString()
-    val results = JSONObject(limitedResponse(endpoint)).getJSONArray("results")
+    return parsePodcastDirectory(limitedResponse(endpoint), episodes)
+}
+
+private fun searchPodcastIndex(query: String): List<NativePodcastSearchResult> {
+    val endpoint = Uri.parse("https://api.podcastindex.org/search").buildUpon()
+        .appendQueryParameter("term", query)
+        .build().toString()
+    return parsePodcastDirectory(limitedResponse(endpoint), episodes = false)
+}
+
+private fun parsePodcastDirectory(json: String, episodes: Boolean): List<NativePodcastSearchResult> {
+    val results = JSONObject(json).getJSONArray("results")
     val seen = hashSetOf<String>()
-    return (0 until results.length()).mapNotNull { index ->
+    return (0 until minOf(results.length(), 25)).mapNotNull { index ->
         val item = results.optJSONObject(index) ?: return@mapNotNull null
         val address = item.optString(if (episodes) "episodeUrl" else "feedUrl").trim()
         val title = item.optString(if (episodes) "trackName" else "collectionName").trim()
@@ -618,8 +630,36 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         discoveryNotice = label("discovering")
         discoveryJob = scope.launch {
             try {
-                discoveryResults = withContext(Dispatchers.IO) { searchPodcastDirectory(query, episodes, country) }
-                discoveryNotice = if (discoveryResults.isEmpty()) label("noDiscoveryResults") else ""
+                val (results, partial) = withContext(Dispatchers.IO) {
+                    if (episodes) searchPodcastDirectory(query, true, country) to false
+                    else kotlinx.coroutines.coroutineScope {
+                        suspend fun fetch(source: () -> List<NativePodcastSearchResult>): List<NativePodcastSearchResult>? =
+                            try {
+                                source()
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                null
+                            }
+                        val apple = async { fetch { searchPodcastDirectory(query, false, country) } }
+                        val index = async { fetch { searchPodcastIndex(query) } }
+                        val appleResults = apple.await()
+                        val indexResults = index.await()
+                        check(appleResults != null || indexResults != null)
+                        val combined = (appleResults.orEmpty() + indexResults.orEmpty()).distinctBy { result ->
+                            val uri = Uri.parse(result.url)
+                            uri.host?.lowercase() + ":" + uri.port + uri.encodedPath.orEmpty() +
+                                "?" + uri.encodedQuery.orEmpty()
+                        }
+                        combined to (appleResults == null || indexResults == null)
+                    }
+                }
+                discoveryResults = results
+                discoveryNotice = when {
+                    partial -> label("discoveryPartial")
+                    results.isEmpty() -> label("noDiscoveryResults")
+                    else -> ""
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -815,7 +855,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 Text(label("searchEpisodes"))
             }
             Button(enabled = discoveryQuery.isNotBlank() && discoveryJob == null, onClick = { discover() }) {
-                Text(label("searchDirectory"))
+                Text(label(if (searchEpisodes) "searchDirectory" else "searchBothDirectories"))
             }
             if (discoveryNotice.isNotBlank()) {
                 Text(discoveryNotice, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

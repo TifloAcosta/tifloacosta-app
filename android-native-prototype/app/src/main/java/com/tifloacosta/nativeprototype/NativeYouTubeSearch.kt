@@ -1,5 +1,6 @@
 package com.tifloacosta.nativeprototype
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,11 +38,18 @@ data class YouTubeNativeSearchPage(
 )
 
 object NativeYouTubeSearchRepository {
-    suspend fun search(query: String, token: String = ""): YouTubeNativeSearchPage =
+    suspend fun search(query: String, token: String = "", filter: String = "video", channelId: String? = null): YouTubeNativeSearchPage =
         withContext(Dispatchers.IO) {
-            require(query.trim().length >= 2 && query.length <= 150)
-            val url = StringBuilder("https://youtube-auth.tifloacosta.com/search?q=")
-                .append(URLEncoder.encode(query.trim(), "UTF-8"))
+            require(filter in setOf("video", "channel", "all"))
+            val base = "https://youtube-auth.tifloacosta.com"
+            val url = if (channelId == null) {
+                require(query.trim().length >= 2 && query.length <= 150)
+                StringBuilder("$base/search?q=").append(URLEncoder.encode(query.trim(), "UTF-8"))
+                    .append("&filter=").append(filter)
+            } else {
+                require(channelId.matches(Regex("UC[A-Za-z0-9_-]{22}")))
+                StringBuilder("$base/channel-videos?channelId=").append(channelId)
+            }
             if (token.isNotBlank()) url.append("&pageToken=")
                 .append(URLEncoder.encode(token, "UTF-8"))
             val connection = (URL(url.toString()).openConnection() as HttpURLConnection)
@@ -62,14 +74,18 @@ object NativeYouTubeSearchRepository {
                 val items = input.optJSONArray("items")
                 val list = (0 until (items?.length() ?: 0)).mapNotNull { i ->
                     val obj = items?.optJSONObject(i) ?: return@mapNotNull null
-                    val id = obj.optString("id")
-                    if (!id.matches(Regex("[A-Za-z0-9_-]{11}"))) return@mapNotNull null
+                    val channel = obj.optString("kind") == "channel"
+                    val id = obj.optString(if (channel) "channelId" else "id")
+                    val valid = if (channel) id.matches(Regex("UC[A-Za-z0-9_-]{22}"))
+                    else id.matches(Regex("[A-Za-z0-9_-]{11}"))
+                    if (!valid) return@mapNotNull null
+                    val path = if (channel) "channel/" else "watch?v="
                     CatalogItem(
                         id = id, title = obj.optString("title"),
-                        language = "es", category = "youtube",
+                        language = "es", category = if (channel) "youtube-channel" else "youtube",
                         categories = listOf("youtube"),
                         summary = obj.optString("description"),
-                        url = "https://www.youtube.com/watch?v=" + id
+                        url = "https://www.youtube.com/" + path + id
                     )
                 }
                 YouTubeNativeSearchPage(list, input.optString("nextPageToken"))
@@ -93,6 +109,39 @@ fun NativeYouTubeSearch(
     var results by remember { mutableStateOf<List<CatalogItem>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("video") }
+    var viewedChannel by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var channelPage by remember { mutableStateOf(YouTubeNativeSearchPage()) }
+    var channelResults by remember { mutableStateOf<List<CatalogItem>>(emptyList()) }
+    var channelStatus by remember { mutableStateOf("") }
+    var channelJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
+    fun leaveChannel() {
+        channelJob?.cancel()
+        channelJob = null
+        viewedChannel = null
+        channelResults = emptyList()
+        channelPage = YouTubeNativeSearchPage()
+        channelStatus = ""
+    }
+
+    fun searchChannel(channel: Pair<String, String>, more: Boolean = false) {
+        if (channelJob != null || (more && channelPage.nextPage.isBlank())) return
+        viewedChannel = channel
+        channelStatus = NativeYouTubeSearchStrings.get(uiLanguage, "searching")
+        channelJob = scope.launch {
+            try {
+                val next = NativeYouTubeSearchRepository.search("", if (more) channelPage.nextPage else "", channelId = channel.first)
+                channelPage = next
+                channelResults = (if (more) channelResults + next.videos else next.videos).distinctBy { it.id }
+                channelStatus = "${channelResults.size} " + NativeYouTubeSearchStrings.get(uiLanguage, "results")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                channelStatus = NativeYouTubeSearchStrings.get(uiLanguage, "unavailable")
+            } finally { if (viewedChannel == channel) channelJob = null }
+        }
+    }
 
     fun search(more: Boolean) {
         val q = if (more) lastQuery else input.trim()
@@ -101,15 +150,40 @@ fun NativeYouTubeSearch(
         status = NativeYouTubeSearchStrings.get(uiLanguage, "searching")
         scope.launch {
             try {
-                val next = NativeYouTubeSearchRepository.search(q, if (more) page.nextPage else "")
+                val next = NativeYouTubeSearchRepository.search(q, if (more) page.nextPage else "", filter)
                 lastQuery = q
                 page = next
-                results = if (more) results + next.videos else next.videos
+                results = (if (more) results + next.videos else next.videos).distinctBy { it.id }
                 status = "${results.size} " + NativeYouTubeSearchStrings.get(uiLanguage, "results")
             } catch (_: Exception) {
                 status = NativeYouTubeSearchStrings.get(uiLanguage, "unavailable")
             } finally { busy = false }
         }
+    }
+
+    BackHandler(enabled = viewedChannel != null) { leaveChannel() }
+    viewedChannel?.let { channel ->
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            TextButton(onClick = { leaveChannel() }) { Text(NativeUiText.get(uiLanguage, "back")) }
+            Text(channel.second, style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = {
+                nativeExternal(accountContext, "https://www.youtube.com/channel/" + channel.first)
+            }) { Text(NativeYouTubeSearchStrings.get(uiLanguage, "openChannel")) }
+            if (channelStatus.isNotBlank()) Text(channelStatus, modifier = Modifier.semantics {
+                liveRegion = LiveRegionMode.Polite
+            })
+            LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
+                items(channelResults, key = { it.id }) { item ->
+                    NativeYouTubeListRow(item, english, account, onAuthorize, onPlay = { onPlay(item) })
+                }
+                if (channelPage.nextPage.isNotBlank()) item {
+                    TextButton(enabled = channelJob == null, onClick = { searchChannel(channel, true) }) {
+                        Text(NativeYouTubeSearchStrings.get(uiLanguage, "tenMore"))
+                    }
+                }
+            }
+        }
+        return
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -121,15 +195,7 @@ fun NativeYouTubeSearch(
                 Text(NativeYouTubeSearchStrings.get(uiLanguage, "channels"))
             }
             account.subscribedChannels.forEach { (id, title) ->
-                TextButton(onClick = {
-                    val channel = "https://www.youtube.com/channel/" + id
-                    // Only open an actual subscribed channel after explicit activation.
-                    try { android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse(channel)).also {
-                        // Channel pages remain on YouTube; no playback is started automatically.
-                        accountContext.startActivity(it)
-                    } } catch (_: Exception) {}
-                }) { Text(title) }
+                TextButton(onClick = { searchChannel(id to title) }) { Text(title) }
             }
             if (account.subscriptionsNextPageToken.isNotBlank()) {
                 TextButton(enabled = !account.subscriptionsBusy,
@@ -146,19 +212,30 @@ fun NativeYouTubeSearch(
                 Text(NativeYouTubeSearchStrings.get(uiLanguage, "signIn"))
             }
         }
-        Text(NativeYouTubeSearchStrings.get(uiLanguage, "publicVideos"),
+        Text(NativeYouTubeSearchStrings.get(uiLanguage, "publicSearch"),
             style = MaterialTheme.typography.titleMedium)
+        for (kind in listOf("video", "channel", "all")) {
+            TextButton(enabled = !busy, onClick = {
+                if (filter != kind) {
+                    filter = kind; results = emptyList(); page = YouTubeNativeSearchPage(); status = ""
+                }
+            }, modifier = Modifier.semantics { selected = filter == kind }) {
+                Text(NativeYouTubeSearchStrings.get(uiLanguage, kind))
+            }
+        }
         OutlinedTextField(input, { input = it.take(150) }, modifier = Modifier.fillMaxWidth(),
             label = { Text(NativeYouTubeSearchStrings.get(uiLanguage, "searchLabel")) },
             singleLine = true)
         Button(enabled = !busy && input.trim().length >= 2, onClick = { search(false) }) {
             Text(NativeYouTubeSearchStrings.get(uiLanguage, "search"))
         }
-        if (status.isNotEmpty()) Text(status)
+        if (status.isNotEmpty()) Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (results.isNotEmpty()) {
             LazyColumn(modifier = Modifier.heightIn(max = 240.dp)) {
                 items(results, key = { it.id }) { item ->
-                    NativeYouTubeListRow(item = item, english = english,
+                    if (item.category == "youtube-channel") {
+                        TextButton(onClick = { searchChannel(item.id to item.title) }) { Text(item.title) }
+                    } else NativeYouTubeListRow(item = item, english = english,
                         account = account, onAuthorize = onAuthorize,
                         onPlay = { onPlay(item) })
                 }

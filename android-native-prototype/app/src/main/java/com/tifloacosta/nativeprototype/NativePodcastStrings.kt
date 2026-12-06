@@ -11,7 +11,9 @@ internal object NativePodcastStrings {
         "removeFavorite", "added", "removed", "playEpisode", "title", "more",
         "export", "exporting", "exportSuccess", "exportError",
         "feedAddress", "addFeed", "addingFeed", "alreadyFollowed",
-        "episodeQueue", "playQueue", "enqueueEpisode", "removeQueued", "queuedEpisode", "queueRemoved", "queueError"
+        "episodeQueue", "playQueue", "enqueueEpisode", "removeQueued", "queuedEpisode", "queueRemoved", "queueError",
+        "discover", "closeDiscovery", "discoveryQuery", "searchEpisodes", "searchDirectory",
+        "discovering", "noDiscoveryResults", "discoveryError", "followResult"
     )
     private val catalog = mapOf(
         "es" to listOf(
@@ -23,7 +25,8 @@ internal object NativePodcastStrings {
             "Quitar de favoritos: ", "Añadido a favoritos.", "Retirado de favoritos.", "Reproducir: ", "Pódcast", "Mostrar diez más",
             "Exportar suscripciones OPML", "Exportando suscripciones…", "Suscripciones exportadas.", "No se pudo exportar el archivo OPML.",
             "Dirección RSS del pódcast", "Añadir pódcast por RSS", "Consultando el canal RSS…", "Ya sigues este pódcast.",
-            "Cola de episodios", "Reproducir cola", "Añadir a la cola: ", "Quitar de la cola: ", "Episodio añadido a la cola.", "Episodio quitado de la cola.", "No se pudo actualizar la cola."
+            "Cola de episodios", "Reproducir cola", "Añadir a la cola: ", "Quitar de la cola: ", "Episodio añadido a la cola.", "Episodio quitado de la cola.", "No se pudo actualizar la cola.",
+            "Buscar pódcasts", "Cerrar buscador", "Título, autor o tema", "Buscar episodios", "Buscar en Apple Podcasts", "Buscando en Apple Podcasts…", "No se encontraron resultados disponibles.", "No se pudo consultar Apple Podcasts.", "Seguir: "
         ),
         "en" to listOf(
             "Podcast library", "Follow TifloAcosta podcast", "Import OPML subscriptions", "Favorite episodes: %s", "Episodes", "Play", "Pause",
@@ -34,7 +37,8 @@ internal object NativePodcastStrings {
             "Remove favorite: ", "Added to favorites.", "Removed from favorites.", "Play: ", "Podcasts", "Show ten more",
             "Export OPML subscriptions", "Exporting subscriptions…", "Subscriptions exported.", "Could not export the OPML file.",
             "Podcast RSS address", "Add podcast by RSS", "Checking the RSS feed…", "You already follow this podcast.",
-            "Episode queue", "Play queue", "Add to queue: ", "Remove from queue: ", "Episode added to the queue.", "Episode removed from the queue.", "Could not update the queue."
+            "Episode queue", "Play queue", "Add to queue: ", "Remove from queue: ", "Episode added to the queue.", "Episode removed from the queue.", "Could not update the queue.",
+            "Find podcasts", "Close search", "Title, creator, or topic", "Search episodes", "Search Apple Podcasts", "Searching Apple Podcasts…", "No available results found.", "Could not search Apple Podcasts.", "Follow: "
         ),
         "pt" to listOf(
             "Biblioteca de podcasts", "Seguir o podcast TifloAcosta", "Importar subscrições OPML", "Episódios favoritos: %s", "Episódios", "Reproduzir", "Pausar",
@@ -45,7 +49,8 @@ internal object NativePodcastStrings {
             "Remover dos favoritos: ", "Adicionado aos favoritos.", "Removido dos favoritos.", "Reproduzir: ", "Podcasts", "Mostrar mais dez",
             "Exportar subscrições OPML", "A exportar subscrições…", "Subscrições exportadas.", "Não foi possível exportar o ficheiro OPML.",
             "Endereço RSS do podcast", "Adicionar podcast por RSS", "A verificar o feed RSS…", "Já segue este podcast.",
-            "Fila de episódios", "Reproduzir fila", "Adicionar à fila: ", "Remover da fila: ", "Episódio adicionado à fila.", "Episódio removido da fila.", "Não foi possível atualizar a fila."
+            "Fila de episódios", "Reproduzir fila", "Adicionar à fila: ", "Remover da fila: ", "Episódio adicionado à fila.", "Episódio removido da fila.", "Não foi possível atualizar a fila.",
+            "Procurar podcasts", "Fechar pesquisa", "Título, autor ou tema", "Pesquisar episódios", "Pesquisar no Apple Podcasts", "A pesquisar no Apple Podcasts…", "Não foram encontrados resultados disponíveis.", "Não foi possível consultar o Apple Podcasts.", "Seguir: "
         ),
         "fr" to listOf(
             "Bibliothèque de podcasts", "Suivre le podcast TifloAcosta", "Importer les abonnements OPML", "Épisodes favoris : %s", "Épisodes", "Lire", "Pause",
@@ -56,7 +61,8 @@ internal object NativePodcastStrings {
             "Retirer des favoris : ", "Ajouté aux favoris.", "Retiré des favoris.", "Lire : ", "Podcasts", "Afficher dix épisodes de plus",
             "Exporter les abonnements OPML", "Exportation des abonnements…", "Abonnements exportés.", "Impossible d’exporter le fichier OPML.",
             "Adresse RSS du podcast", "Ajouter un podcast par RSS", "Vérification du flux RSS…", "Vous suivez déjà ce podcast.",
-            "File des épisodes", "Lire la file", "Ajouter à la file : ", "Retirer de la file : ", "Épisode ajouté à la file.", "Épisode retiré de la file.", "Impossible de modifier la file."
+            "File des épisodes", "Lire la file", "Ajouter à la file : ", "Retirer de la file : ", "Épisode ajouté à la file.", "Épisode retiré de la file.", "Impossible de modifier la file.",
+            "Trouver des podcasts", "Fermer la recherche", "Titre, auteur ou sujet", "Rechercher des épisodes", "Rechercher dans Apple Podcasts", "Recherche dans Apple Podcasts…", "Aucun résultat disponible.", "Impossible d’interroger Apple Podcasts.", "Suivre : "
         ),
         "it" to listOf(
             "Biblioteca podcast", "Segui il podcast TifloAcosta", "Importa abbonamenti OPML", "Episodi preferiti: %s", "Episodi", "Riproduci", "Pausa",
@@ -67,7 +73,8 @@ internal object NativePodcastStrings {
             "Rimuovi dai preferiti: ", "Aggiunto ai preferiti.", "Rimosso dai preferiti.", "Riproduci: ", "Podcast", "Mostra altri dieci",
             "Esporta abbonamenti OPML", "Esportazione degli abbonamenti…", "Abbonamenti esportati.", "Impossibile esportare il file OPML.",
             "Indirizzo RSS del podcast", "Aggiungi podcast tramite RSS", "Verifica del feed RSS…", "Segui già questo podcast.",
-            "Coda degli episodi", "Riproduci coda", "Aggiungi alla coda: ", "Rimuovi dalla coda: ", "Episodio aggiunto alla coda.", "Episodio rimosso dalla coda.", "Impossibile aggiornare la coda."
+            "Coda degli episodi", "Riproduci coda", "Aggiungi alla coda: ", "Rimuovi dalla coda: ", "Episodio aggiunto alla coda.", "Episodio rimosso dalla coda.", "Impossibile aggiornare la coda.",
+            "Cerca podcast", "Chiudi ricerca", "Titolo, autore o argomento", "Cerca episodi", "Cerca in Apple Podcasts", "Ricerca in Apple Podcasts…", "Nessun risultato disponibile.", "Impossibile consultare Apple Podcasts.", "Segui: "
         ),
         "de" to listOf(
             "Podcast-Bibliothek", "TifloAcosta-Podcast folgen", "OPML-Abonnements importieren", "Lieblingsepisoden: %s", "Episoden", "Wiedergabe", "Pause",
@@ -78,7 +85,8 @@ internal object NativePodcastStrings {
             "Aus Favoriten entfernen: ", "Zu Favoriten hinzugefügt.", "Aus Favoriten entfernt.", "Abspielen: ", "Podcasts", "Zehn weitere anzeigen",
             "OPML-Abonnements exportieren", "Abonnements werden exportiert…", "Abonnements exportiert.", "OPML-Datei konnte nicht exportiert werden.",
             "RSS-Adresse des Podcasts", "Podcast per RSS hinzufügen", "RSS-Feed wird geprüft…", "Du folgst diesem Podcast bereits.",
-            "Episodenwarteschlange", "Warteschlange abspielen", "Zur Warteschlange hinzufügen: ", "Aus der Warteschlange entfernen: ", "Episode hinzugefügt.", "Episode entfernt.", "Warteschlange konnte nicht aktualisiert werden."
+            "Episodenwarteschlange", "Warteschlange abspielen", "Zur Warteschlange hinzufügen: ", "Aus der Warteschlange entfernen: ", "Episode hinzugefügt.", "Episode entfernt.", "Warteschlange konnte nicht aktualisiert werden.",
+            "Podcasts suchen", "Suche schließen", "Titel, Autor oder Thema", "Episoden suchen", "In Apple Podcasts suchen", "Apple Podcasts wird durchsucht…", "Keine verfügbaren Ergebnisse gefunden.", "Apple Podcasts konnte nicht durchsucht werden.", "Folgen: "
         )
     )
     init { require(catalog.values.all { it.size == keys.size }) }

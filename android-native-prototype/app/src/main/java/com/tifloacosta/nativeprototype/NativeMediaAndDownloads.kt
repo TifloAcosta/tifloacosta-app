@@ -32,6 +32,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -343,6 +346,33 @@ private fun podcastFeedFromRss(xml: String): NativePodcastFeed {
     return NativePodcastFeed(channelTitle, episodes)
 }
 
+private data class NativePodcastSearchResult(val title: String, val creator: String, val url: String)
+
+private fun searchPodcastDirectory(
+    query: String,
+    episodes: Boolean,
+    country: String
+): List<NativePodcastSearchResult> {
+    val endpoint = Uri.parse("https://itunes.apple.com/search").buildUpon()
+        .appendQueryParameter("term", query)
+        .appendQueryParameter("media", "podcast")
+        .appendQueryParameter("entity", if (episodes) "podcastEpisode" else "podcast")
+        .appendQueryParameter("country", country)
+        .appendQueryParameter("limit", "25")
+        .build().toString()
+    val results = JSONObject(limitedResponse(endpoint)).getJSONArray("results")
+    val seen = hashSetOf<String>()
+    return (0 until results.length()).mapNotNull { index ->
+        val item = results.optJSONObject(index) ?: return@mapNotNull null
+        val address = item.optString(if (episodes) "episodeUrl" else "feedUrl").trim()
+        val title = item.optString(if (episodes) "trackName" else "collectionName").trim()
+        if (!MediaLogic.validWebUrl(address) || title.isBlank() || !seen.add(address)) {
+            return@mapNotNull null
+        }
+        NativePodcastSearchResult(title, item.optString(if (episodes) "collectionName" else "artistName"), address)
+    }
+}
+
 private fun loadPodcastFeed(address: String): NativePodcastFeed {
     var url = java.net.URI(address)
     val secure = url.scheme.equals("https", ignoreCase = true)
@@ -400,8 +430,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var opmlBusy by remember { mutableStateOf(false) }
     var feedAddress by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var addingFeed by remember { mutableStateOf(false) }
-    fun addFeed() {
-        val address = feedAddress.trim()
+    fun addFeed(rawAddress: String = feedAddress) {
+        if (addingFeed) return
+        val address = rawAddress.trim()
         if (followed.any { it.url == address }) {
             libraryNotice = label("alreadyFollowed")
             return
@@ -415,7 +446,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                     library.follow(feed.title.ifBlank { java.net.URI(address).host ?: address }, address)
                 }
                 followed = library.subscriptions()
-                if (added) feedAddress = ""
+                if (added && feedAddress.trim() == address) feedAddress = ""
                 libraryNotice = label(if (added) "subscriptionSaved" else "alreadyFollowed")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -426,6 +457,34 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
             }
         }
     }
+    var showDiscovery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var discoveryQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var searchEpisodes by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var discoveryResults by remember { mutableStateOf<List<NativePodcastSearchResult>>(emptyList()) }
+    var discoveryNotice by remember { mutableStateOf("") }
+    var discoveryJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
+    fun discover() {
+        val query = discoveryQuery.trim()
+        if (query.isBlank() || discoveryJob != null) return
+        val episodes = searchEpisodes
+        val country = java.util.Locale.getDefault().country.takeIf { it.length == 2 } ?: "US"
+        discoveryResults = emptyList()
+        discoveryNotice = label("discovering")
+        discoveryJob = scope.launch {
+            try {
+                discoveryResults = withContext(Dispatchers.IO) { searchPodcastDirectory(query, episodes, country) }
+                discoveryNotice = if (discoveryResults.isEmpty()) label("noDiscoveryResults") else ""
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                discoveryNotice = label("discoveryError")
+            } finally {
+                discoveryJob = null
+            }
+        }
+    }
+
     val importOPML = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !opmlBusy) {
             opmlBusy = true
@@ -519,6 +578,57 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         )
         Button(enabled = feedAddress.isNotBlank() && !addingFeed, onClick = { addFeed() }) {
             Text(label("addFeed"))
+        }
+        OutlinedButton(onClick = {
+            showDiscovery = !showDiscovery
+            if (!showDiscovery) {
+                discoveryJob?.cancel()
+                discoveryNotice = ""
+            }
+        }) { Text(label(if (showDiscovery) "closeDiscovery" else "discover")) }
+        if (showDiscovery) {
+            OutlinedTextField(
+                value = discoveryQuery,
+                onValueChange = { discoveryQuery = it.take(200) },
+                label = { Text(label("discoveryQuery")) },
+                enabled = discoveryJob == null,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Switch(
+                    checked = searchEpisodes,
+                    onCheckedChange = {
+                        searchEpisodes = it
+                        discoveryResults = emptyList()
+                        discoveryNotice = ""
+                    },
+                    enabled = discoveryJob == null,
+                    modifier = Modifier.semantics { contentDescription = label("searchEpisodes") }
+                )
+                Text(label("searchEpisodes"))
+            }
+            Button(enabled = discoveryQuery.isNotBlank() && discoveryJob == null, onClick = { discover() }) {
+                Text(label("searchDirectory"))
+            }
+            if (discoveryNotice.isNotBlank()) {
+                Text(discoveryNotice, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            for (result in discoveryResults) {
+                Text(result.title, modifier = Modifier.semantics { heading() })
+                if (result.creator.isNotBlank()) Text(result.creator)
+                if (searchEpisodes) {
+                    val episode = NativeEpisode(result.title, result.url)
+                    TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + result.title) }
+                    TextButton(enabled = result.url !in queuedUrls, onClick = { enqueue(episode) }) {
+                        Text(label("enqueueEpisode") + result.title)
+                    }
+                } else if (followed.none { it.url == result.url }) {
+                    TextButton(enabled = !addingFeed, onClick = { addFeed(result.url) }) {
+                        Text(label("followResult") + result.title)
+                    }
+                } else Text(label("alreadyFollowed"))
+            }
         }
         if (queued.isNotEmpty()) {
             Text(label("episodeQueue"), style = MaterialTheme.typography.titleMedium,

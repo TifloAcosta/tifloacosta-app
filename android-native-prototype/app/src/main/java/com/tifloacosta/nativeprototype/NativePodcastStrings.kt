@@ -9,7 +9,8 @@ internal object NativePodcastStrings {
         "playError", "audioError", "subscriptionSaved", "favoritePlay", "favoriteRemove",
         "followedLoading", "noPlayable", "browse", "unfollow", "addFavorite",
         "removeFavorite", "added", "removed", "playEpisode", "title", "more",
-        "export", "exporting", "exportSuccess", "exportError"
+        "export", "exporting", "exportSuccess", "exportError",
+        "feedAddress", "addFeed", "addingFeed", "alreadyFollowed"
     )
     private val catalog = mapOf(
         "es" to listOf(
@@ -19,7 +20,8 @@ internal object NativePodcastStrings {
             "No se puede reproducir", "Error de audio", "Suscripción guardada.", "Reproducir favorito: ", "Quitar favorito: ",
             "Consultando episodios seguidos", "Sin episodios compatibles", "Consultar episodios: ", "Dejar de seguir: ", "Añadir a favoritos: ",
             "Quitar de favoritos: ", "Añadido a favoritos.", "Retirado de favoritos.", "Reproducir: ", "Pódcast", "Mostrar diez más",
-            "Exportar suscripciones OPML", "Exportando suscripciones…", "Suscripciones exportadas.", "No se pudo exportar el archivo OPML."
+            "Exportar suscripciones OPML", "Exportando suscripciones…", "Suscripciones exportadas.", "No se pudo exportar el archivo OPML.",
+            "Dirección RSS del pódcast", "Añadir pódcast por RSS", "Consultando el canal RSS…", "Ya sigues este pódcast."
         ),
         "en" to listOf(
             "Podcast library", "Follow TifloAcosta podcast", "Import OPML subscriptions", "Favorite episodes: %s", "Episodes", "Play", "Pause",
@@ -28,7 +30,8 @@ internal object NativePodcastStrings {
             "Cannot play episode", "Audio error", "Subscription saved.", "Play favorite: ", "Remove favorite: ",
             "Loading followed episodes", "No playable episodes", "Browse episodes: ", "Unfollow: ", "Add favorite: ",
             "Remove favorite: ", "Added to favorites.", "Removed from favorites.", "Play: ", "Podcasts", "Show ten more",
-            "Export OPML subscriptions", "Exporting subscriptions…", "Subscriptions exported.", "Could not export the OPML file."
+            "Export OPML subscriptions", "Exporting subscriptions…", "Subscriptions exported.", "Could not export the OPML file.",
+            "Podcast RSS address", "Add podcast by RSS", "Checking the RSS feed…", "You already follow this podcast."
         ),
         "pt" to listOf(
             "Biblioteca de podcasts", "Seguir o podcast TifloAcosta", "Importar subscrições OPML", "Episódios favoritos: %s", "Episódios", "Reproduzir", "Pausar",
@@ -37,7 +40,8 @@ internal object NativePodcastStrings {
             "Não é possível reproduzir o episódio", "Erro de áudio", "Subscrição guardada.", "Reproduzir favorito: ", "Remover favorito: ",
             "A consultar episódios seguidos", "Sem episódios compatíveis", "Consultar episódios: ", "Deixar de seguir: ", "Adicionar aos favoritos: ",
             "Remover dos favoritos: ", "Adicionado aos favoritos.", "Removido dos favoritos.", "Reproduzir: ", "Podcasts", "Mostrar mais dez",
-            "Exportar subscrições OPML", "A exportar subscrições…", "Subscrições exportadas.", "Não foi possível exportar o ficheiro OPML."
+            "Exportar subscrições OPML", "A exportar subscrições…", "Subscrições exportadas.", "Não foi possível exportar o ficheiro OPML.",
+            "Endereço RSS do podcast", "Adicionar podcast por RSS", "A verificar o feed RSS…", "Já segue este podcast."
         ),
         "fr" to listOf(
             "Bibliothèque de podcasts", "Suivre le podcast TifloAcosta", "Importer les abonnements OPML", "Épisodes favoris : %s", "Épisodes", "Lire", "Pause",
@@ -46,7 +50,8 @@ internal object NativePodcastStrings {
             "Impossible de lire cet épisode", "Erreur audio", "Abonnement enregistré.", "Lire le favori : ", "Retirer le favori : ",
             "Chargement des épisodes suivis", "Aucun épisode compatible", "Parcourir les épisodes : ", "Ne plus suivre : ", "Ajouter aux favoris : ",
             "Retirer des favoris : ", "Ajouté aux favoris.", "Retiré des favoris.", "Lire : ", "Podcasts", "Afficher dix épisodes de plus",
-            "Exporter les abonnements OPML", "Exportation des abonnements…", "Abonnements exportés.", "Impossible d’exporter le fichier OPML."
+            "Exporter les abonnements OPML", "Exportation des abonnements…", "Abonnements exportés.", "Impossible d’exporter le fichier OPML.",
+            "Adresse RSS du podcast", "Ajouter un podcast par RSS", "Vérification du flux RSS…", "Vous suivez déjà ce podcast."
         ),
         "it" to listOf(
             "Biblioteca podcast", "Segui il podcast TifloAcosta", "Importa abbonamenti OPML", "Episodi preferiti: %s", "Episodi", "Riproduci", "Pausa",
@@ -55,7 +60,8 @@ internal object NativePodcastStrings {
             "Impossibile riprodurre l’episodio", "Errore audio", "Abbonamento salvato.", "Riproduci preferito: ", "Rimuovi preferito: ",
             "Caricamento episodi seguiti", "Nessun episodio compatibile", "Sfoglia episodi: ", "Non seguire più: ", "Aggiungi ai preferiti: ",
             "Rimuovi dai preferiti: ", "Aggiunto ai preferiti.", "Rimosso dai preferiti.", "Riproduci: ", "Podcast", "Mostra altri dieci",
-            "Esporta abbonamenti OPML", "Esportazione degli abbonamenti…", "Abbonamenti esportati.", "Impossibile esportare il file OPML."
+            "Esporta abbonamenti OPML", "Esportazione degli abbonamenti…", "Abbonamenti esportati.", "Impossibile esportare il file OPML.",
+            "Indirizzo RSS del podcast", "Aggiungi podcast tramite RSS", "Verifica del feed RSS…", "Segui già questo podcast."
         ),
         "de" to listOf(
             "Podcast-Bibliothek", "TifloAcosta-Podcast folgen", "OPML-Abonnements importieren", "Lieblingsepisoden: %s", "Episoden", "Wiedergabe", "Pause",
@@ -64,7 +70,8 @@ internal object NativePodcastStrings {
             "Episode kann nicht abgespielt werden", "Audiofehler", "Abonnement gespeichert.", "Favorit abspielen: ", "Favorit entfernen: ",
             "Abonnierte Episoden werden geladen", "Keine abspielbaren Episoden", "Episoden durchsuchen: ", "Nicht mehr folgen: ", "Zu Favoriten hinzufügen: ",
             "Aus Favoriten entfernen: ", "Zu Favoriten hinzugefügt.", "Aus Favoriten entfernt.", "Abspielen: ", "Podcasts", "Zehn weitere anzeigen",
-            "OPML-Abonnements exportieren", "Abonnements werden exportiert…", "Abonnements exportiert.", "OPML-Datei konnte nicht exportiert werden."
+            "OPML-Abonnements exportieren", "Abonnements werden exportiert…", "Abonnements exportiert.", "OPML-Datei konnte nicht exportiert werden.",
+            "RSS-Adresse des Podcasts", "Podcast per RSS hinzufügen", "RSS-Feed wird geprüft…", "Du folgst diesem Podcast bereits."
         )
     )
     init { require(catalog.values.all { it.size == keys.size }) }

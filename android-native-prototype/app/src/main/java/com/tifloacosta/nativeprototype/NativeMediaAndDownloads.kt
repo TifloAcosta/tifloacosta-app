@@ -34,6 +34,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -289,27 +291,94 @@ fun NativeSoundSearchScreen(english: Boolean) {
 
 data class NativeEpisode(val title: String, val url: String)
 
-private fun episodesFromRss(xml: String): List<NativeEpisode> {
+private data class NativePodcastFeed(val title: String, val episodes: List<NativeEpisode>)
+
+private fun podcastFeedFromRss(xml: String): NativePodcastFeed {
     val parser = Xml.newPullParser()
+    parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
+    parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
     parser.setInput(xml.reader())
-    var inside = false
+    parser.nextTag()
+    require(parser.name == "rss" && parser.namespace.isNullOrEmpty())
+    var channelFound = false
+    var channelDepth = 0
+    var channelTitle = ""
+    var itemDepth = 0
     var title = ""
     var url = ""
-    val result = mutableListOf<NativeEpisode>()
-    var event = parser.eventType
-    while (event != XmlPullParser.END_DOCUMENT && result.size < 150) {
-        if (event == XmlPullParser.START_TAG) when (parser.name) {
-            "item" -> { inside = true; title = ""; url = "" }
-            "title" -> if (inside) title = parser.nextText().trim().take(250)
-            "enclosure" -> if (inside) url = parser.getAttributeValue(null, "url").orEmpty()
-        } else if (event == XmlPullParser.END_TAG && parser.name == "item") {
-            if (title.isNotBlank() && MediaLogic.validWebUrl(url))
-                result.add(NativeEpisode(title, url))
-            inside = false
+    val episodes = mutableListOf<NativeEpisode>()
+    var event = parser.next()
+    while (event != XmlPullParser.END_DOCUMENT) {
+        if (parser.namespace.isNullOrEmpty() && event == XmlPullParser.START_TAG) {
+            when {
+                parser.name == "channel" && parser.depth == 2 -> {
+                    require(!channelFound)
+                    channelFound = true
+                    channelDepth = parser.depth
+                }
+                channelDepth > 0 && parser.depth == channelDepth + 1 -> when (parser.name) {
+                    "title" -> channelTitle = parser.nextText().trim().take(200)
+                    "item" -> {
+                        itemDepth = parser.depth
+                        title = ""
+                        url = ""
+                    }
+                }
+                itemDepth > 0 && parser.depth == itemDepth + 1 -> when (parser.name) {
+                    "title" -> title = parser.nextText().trim().take(250)
+                    "enclosure" -> if (url.isBlank()) url = parser.getAttributeValue(null, "url").orEmpty()
+                }
+            }
+        } else if (event == XmlPullParser.END_TAG && parser.depth == itemDepth) {
+            if (title.isNotBlank() && MediaLogic.validWebUrl(url) && episodes.size < 150) {
+                episodes.add(NativeEpisode(title, url))
+            }
+            itemDepth = 0
+        } else if (event == XmlPullParser.END_TAG && parser.depth == channelDepth) {
+            channelDepth = 0
         }
         event = parser.next()
     }
-    return result
+    require(channelFound)
+    return NativePodcastFeed(channelTitle, episodes)
+}
+
+private fun loadPodcastFeed(address: String): NativePodcastFeed {
+    var url = java.net.URI(address)
+    val secure = url.scheme.equals("https", ignoreCase = true)
+    repeat(6) {
+        require(url.scheme?.lowercase() in setOf("https", "http") &&
+            (!secure || url.scheme.equals("https", ignoreCase = true)) &&
+            !url.host.isNullOrBlank() && url.rawUserInfo == null && url.rawFragment == null)
+        val connection = url.toURL().openConnection() as HttpURLConnection
+        try {
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 12_000
+            connection.readTimeout = 12_000
+            connection.setRequestProperty("Accept", "application/rss+xml, application/xml, text/xml")
+            when (connection.responseCode) {
+                301, 302, 303, 307, 308 -> {
+                    val location = checkNotNull(connection.getHeaderField("Location"))
+                    url = url.resolve(location)
+                }
+                in 200..299 -> return connection.inputStream.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        require(out.size() + count <= 2_000_000)
+                        out.write(buffer, 0, count)
+                    }
+                    podcastFeedFromRss(out.toString("UTF-8"))
+                }
+                else -> error("Podcast feed unavailable")
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+    error("Too many podcast feed redirects")
 }
 
 @Composable
@@ -326,6 +395,34 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var followedBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var opmlBusy by remember { mutableStateOf(false) }
+    var feedAddress by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var addingFeed by remember { mutableStateOf(false) }
+    fun addFeed() {
+        val address = feedAddress.trim()
+        if (followed.any { it.url == address }) {
+            libraryNotice = label("alreadyFollowed")
+            return
+        }
+        addingFeed = true
+        libraryNotice = label("addingFeed")
+        scope.launch {
+            try {
+                val added = withContext(Dispatchers.IO) {
+                    val feed = loadPodcastFeed(address)
+                    library.follow(feed.title.ifBlank { java.net.URI(address).host ?: address }, address)
+                }
+                followed = library.subscriptions()
+                if (added) feedAddress = ""
+                libraryNotice = label(if (added) "subscriptionSaved" else "alreadyFollowed")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                libraryNotice = label("feedError")
+            } finally {
+                addingFeed = false
+            }
+        }
+    }
     val importOPML = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !opmlBusy) {
             opmlBusy = true
@@ -375,7 +472,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         status = label("loading")
         try {
             episodes = withContext(Dispatchers.IO) {
-                episodesFromRss(limitedResponse("https://anchor.fm/s/5b48ca28/podcast/rss"))
+                loadPodcastFeed("https://anchor.fm/s/5b48ca28/podcast/rss").episodes
             }
             status = if (episodes.isEmpty()) label("none")
                 else ""
@@ -405,6 +502,17 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         Button(enabled = !opmlBusy && followed.isNotEmpty(), onClick = {
             exportOPML.launch("TifloAcosta-podcasts.opml")
         }) { Text(label("export")) }
+        OutlinedTextField(
+            value = feedAddress,
+            onValueChange = { feedAddress = it },
+            label = { Text(label("feedAddress")) },
+            enabled = !addingFeed,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(enabled = feedAddress.isNotBlank() && !addingFeed, onClick = { addFeed() }) {
+            Text(label("addFeed"))
+        }
         Text(label("favoritesCount", favorites.size))
         library.savedEpisodes().forEach { saved ->
             TextButton(onClick = { playEpisode(NativeEpisode(saved.title, saved.url)) }) {
@@ -417,7 +525,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 Text(label("favoriteRemove") + saved.title)
             }
         }
-        if (libraryNotice.isNotBlank()) Text(libraryNotice)
+        if (libraryNotice.isNotBlank()) Text(libraryNotice, modifier = Modifier.semantics {
+            liveRegion = LiveRegionMode.Polite
+        })
         followed.forEach { podcast ->
             Text(podcast.title)
             TextButton(enabled = !followedBusy, onClick = {
@@ -427,7 +537,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 scope.launch {
                     try {
                         followedEpisodes = withContext(Dispatchers.IO) {
-                            episodesFromRss(limitedResponse(podcast.url))
+                            loadPodcastFeed(podcast.url).episodes
                         }
                         val newCount = withContext(Dispatchers.IO) {
                             library.recordFeedCheck(podcast.url, followedEpisodes.map { it.url })

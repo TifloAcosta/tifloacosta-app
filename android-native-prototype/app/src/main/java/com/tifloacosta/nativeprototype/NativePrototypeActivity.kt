@@ -152,10 +152,10 @@ class NativePrototypeActivity : ComponentActivity() {
                                 )
                             }
                             NativeStreamTransport()
-                }
                         }
+                    }
                 }
-                }
+            }
         }
     }
 

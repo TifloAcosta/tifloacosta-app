@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -297,7 +298,20 @@ fun NativeSoundSearchScreen(english: Boolean) {
     }
 }
 
-data class NativeEpisode(val title: String, val url: String, val details: NativePodcastDetails? = null)
+data class NativeEpisode(
+    val title: String, val url: String, val details: NativePodcastDetails? = null,
+    val publishedAt: Long = 0
+)
+
+private fun podcastPublishedAt(value: String): Long {
+    for (pattern in listOf("EEE, dd MMM yyyy HH:mm:ss Z", "dd MMM yyyy HH:mm:ss Z")) {
+        val parser = java.text.SimpleDateFormat(pattern, java.util.Locale.US)
+        parser.isLenient = false
+        val parsed = runCatching { parser.parse(value.trim()) }.getOrNull()
+        if (parsed != null) return parsed.time
+    }
+    return 0
+}
 
 data class NativePodcastDetails(val notes: String, val chapters: String, val transcript: String, val transcriptType: String)
 
@@ -366,6 +380,7 @@ private fun podcastFeedFromRss(xml: String): NativePodcastFeed {
     var title = ""
     var url = ""
     var notes = ""
+    var publishedAt = 0L
     var chapters = ""
     var transcript = ""
     var transcriptType = ""
@@ -399,6 +414,7 @@ private fun podcastFeedFromRss(xml: String): NativePodcastFeed {
                         title = ""
                         url = ""
                         notes = ""
+                        publishedAt = 0L
                         chapters = ""
                         transcript = ""
                         transcriptType = ""
@@ -407,6 +423,7 @@ private fun podcastFeedFromRss(xml: String): NativePodcastFeed {
                 itemDepth > 0 && parser.depth == itemDepth + 1 -> when (parser.name) {
                     "title" -> title = parser.nextText().trim().take(250)
                     "enclosure" -> if (url.isBlank()) url = parser.getAttributeValue(null, "url").orEmpty()
+                    "pubDate" -> publishedAt = podcastPublishedAt(parser.nextText())
                     "description" -> {
                         val description = StringBuilder()
                         while (parser.next() != XmlPullParser.END_DOCUMENT) {
@@ -426,7 +443,7 @@ private fun podcastFeedFromRss(xml: String): NativePodcastFeed {
                 val details = if (notes.isNotEmpty() || chapters.isNotEmpty() || transcript.isNotEmpty()) {
                     NativePodcastDetails(notes, chapters, transcript, transcriptType)
                 } else null
-                episodes.add(NativeEpisode(title, url, details))
+                episodes.add(NativeEpisode(title, url, details, publishedAt))
             }
             itemDepth = 0
         } else if (event == XmlPullParser.END_TAG && parser.depth == channelDepth) {
@@ -534,6 +551,14 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var folderName by remember { mutableStateOf("") }
     var showHistory by remember { mutableStateOf(false) }
     var historyLimit by remember { mutableIntStateOf(15) }
+    var showPending by remember { mutableStateOf(false) }
+    val pendingRevision by NativePodcastLibrary.pendingRevision.collectAsState()
+    val pendingEpisodes = remember(pendingRevision) { library.pendingEpisodes() }
+    val pendingUrls = remember(pendingEpisodes) { pendingEpisodes.mapTo(hashSetOf()) { it.url } }
+    var showRecent by remember { mutableStateOf(false) }
+    var recentEpisodes by remember { mutableStateOf<List<NativeEpisode>>(emptyList()) }
+    var recentLimit by remember { mutableIntStateOf(15) }
+    var recentJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val historyRevision by NativePodcastLibrary.historyRevision.collectAsState()
     val playbackHistory = remember(historyRevision) { library.playbackHistory() }
     var speed by remember { mutableStateOf(NativeStreamPlaybackService.podcastSpeed(context)) }
@@ -584,6 +609,44 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
             }
         }
     }
+    fun refreshRecent() {
+        if (recentJob != null || followed.isEmpty()) return
+        val subscriptions = followed.toList()
+        libraryNotice = label("loading")
+        recentJob = scope.launch {
+            try {
+                val (found, errors) = withContext(Dispatchers.IO) {
+                    var errors = 0
+                    val unique = linkedMapOf<String, NativeEpisode>()
+                    for (subscription in subscriptions) {
+                        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                        try {
+                            loadPodcastFeed(subscription.url).episodes.take(20).forEach {
+                                if (it.url !in unique) unique[it.url] = it
+                            }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            errors++
+                        }
+                    }
+                    unique.values.sortedByDescending { it.publishedAt } to errors
+                }
+                if (errors < subscriptions.size) recentEpisodes = found
+                recentLimit = 15
+                libraryNotice = when {
+                    errors == subscriptions.size -> label("feedError")
+                    errors > 0 -> label("recentPartial")
+                    else -> ""
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } finally {
+                recentJob = null
+            }
+        }
+    }
+
     var opmlBusy by remember { mutableStateOf(false) }
     var feedAddress by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var addingFeed by remember { mutableStateOf(false) }
@@ -787,6 +850,14 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         library.saveEpisodeDetails(episode)
         NativeStreamPlaybackService.start(context, episode, podcast = true)
     }
+    fun togglePending(episode: NativeEpisode) {
+        library.saveEpisodeDetails(episode)
+        libraryNotice = runCatching { library.togglePending(episode) }.fold(
+            { label(if (it) "pendingAdded" else "pendingRemoved") },
+            { label("pendingError") }
+        )
+    }
+
     fun enqueue(episode: NativeEpisode) {
         libraryNotice = runCatching { library.saveEpisodeDetails(episode); library.enqueue(episode) }
             .fold({ label("queuedEpisode") }, { label("queueError") })
@@ -866,7 +937,10 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 if (searchEpisodes) {
                     val episode = NativeEpisode(result.title, result.url)
                     TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + result.title) }
-                    TextButton(enabled = episode.url !in downloadingUrls, onClick = { downloadEpisode(episode) }) {
+                    TextButton(onClick = { togglePending(episode) }) {
+                    Text(label(if (episode.url in pendingUrls) "removePending" else "addPending") + episode.title)
+                }
+                TextButton(enabled = episode.url !in downloadingUrls, onClick = { downloadEpisode(episode) }) {
                         Text(label("downloadEpisode") + result.title)
                     }
                     TextButton(enabled = result.url !in queuedUrls, onClick = { enqueue(episode) }) {
@@ -979,6 +1053,40 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 TextButton(onClick = { historyLimit += 10 }) { Text(label("more")) }
             }
         }
+        OutlinedButton(onClick = {
+            showRecent = !showRecent
+            if (showRecent && recentEpisodes.isEmpty()) refreshRecent()
+        }) { Text(label(if (showRecent) "hideRecent" else "podcastRecent")) }
+        if (showRecent) {
+            if (recentJob != null) {
+                TextButton(onClick = {
+                    recentJob?.cancel()
+                    libraryNotice = ""
+                }) { Text(NativeMusicText.get(uiLanguage, "cancel")) }
+            } else {
+                TextButton(enabled = followed.isNotEmpty(), onClick = { refreshRecent() }) { Text(label("refreshRecent")) }
+            }
+            if (recentEpisodes.isEmpty() && recentJob == null) Text(label("noRecent"))
+            recentEpisodes.take(recentLimit).forEach { episode ->
+                TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
+                TextButton(onClick = { togglePending(episode) }) {
+                    Text(label(if (episode.url in pendingUrls) "removePending" else "addPending") + episode.title)
+                }
+            }
+            if (recentEpisodes.size > recentLimit) {
+                TextButton(onClick = { recentLimit += 10 }) { Text(label("more")) }
+            }
+        }
+        OutlinedButton(onClick = { showPending = !showPending }) {
+            Text(label(if (showPending) "hidePending" else "podcastPending"))
+        }
+        if (showPending) {
+            if (pendingEpisodes.isEmpty()) Text(label("noPending"))
+            pendingEpisodes.forEach { episode ->
+                TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
+                TextButton(onClick = { togglePending(episode) }) { Text(label("removePending") + episode.title) }
+            }
+        }
         Text(label("favoritesCount", favorites.size))
         library.savedEpisodes().forEach { saved ->
             TextButton(onClick = { playEpisode(NativeEpisode(saved.title, saved.url)) }) {
@@ -1071,6 +1179,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
             followedEpisodes.take(100).forEach { episode ->
                 TextButton(onClick = { playEpisode(episode) }) {
                     Text(label("playEpisode") + episode.title)
+                }
+                TextButton(onClick = { togglePending(episode) }) {
+                    Text(label(if (episode.url in pendingUrls) "removePending" else "addPending") + episode.title)
                 }
                 TextButton(enabled = episode.url !in downloadingUrls, onClick = { downloadEpisode(episode) }) {
                     Text(label("downloadEpisode") + episode.title)
@@ -1188,6 +1299,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
                     playEpisode(episode)
                 }) { Text(episode.title) }
+                TextButton(onClick = { togglePending(episode) }) {
+                    Text(label(if (episode.url in pendingUrls) "removePending" else "addPending") + episode.title)
+                }
                 TextButton(enabled = episode.url !in downloadingUrls, onClick = { downloadEpisode(episode) }) {
                     Text(label("downloadEpisode") + episode.title)
                 }

@@ -588,7 +588,10 @@ class NativeStreamPlaybackService : Service() {
                         openCinemaPart(resume=false)
                         return@setOnCompletionListener
                     }
-                    if (playingPodcast) clearCompletedPodcast(state.value.url)
+                    if (playingPodcast) {
+                        clearCompletedPodcast(state.value.url)
+                        runCatching { podcastLibrary.removePending(state.value.url) }
+                    }
                     if (playingPodcastQueue && state.value.playing && NativePlaybackOwner.arbiter.owns(lease)) {
                         val finishedUrl = state.value.url
                         val next = runCatching { podcastLibrary.completeQueued(finishedUrl) }.getOrNull()

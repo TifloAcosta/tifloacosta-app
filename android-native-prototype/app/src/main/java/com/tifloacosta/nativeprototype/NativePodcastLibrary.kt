@@ -222,8 +222,29 @@ internal class NativePodcastLibrary(context: Context) {
         }.getOrNull()
     }
 
-    fun playbackHistory(): List<NativeEpisode> {
-        val records = JSONArray(prefs.getString("playback-history", "[]"))
+    fun pendingEpisodes(): List<NativeEpisode> = readEpisodeList("pending-episodes")
+
+    fun togglePending(episode: NativeEpisode): Boolean = synchronized(pendingLock) {
+        val current = pendingEpisodes()
+        val add = current.none { it.url == episode.url }
+        val next = if (add) listOf(episode) + current else current.filterNot { it.url == episode.url }
+        writeEpisodeList("pending-episodes", next)
+        pendingRevision.value++
+        add
+    }
+
+    fun removePending(url: String) = synchronized(pendingLock) {
+        val current = pendingEpisodes()
+        if (current.any { it.url == url }) {
+            writeEpisodeList("pending-episodes", current.filterNot { it.url == url })
+            pendingRevision.value++
+        }
+    }
+
+    fun playbackHistory(): List<NativeEpisode> = readEpisodeList("playback-history")
+
+    private fun readEpisodeList(key: String): List<NativeEpisode> {
+        val records = JSONArray(prefs.getString(key, "[]"))
         return (0 until records.length()).mapNotNull { index ->
             val item = records.optJSONObject(index) ?: return@mapNotNull null
             val url = item.optString("url")
@@ -235,10 +256,14 @@ internal class NativePodcastLibrary(context: Context) {
         val current = playbackHistory()
         if (current.firstOrNull() == episode) return@synchronized
         val entries = (listOf(episode) + current.filterNot { it.url == episode.url }).take(250)
-        val data = JSONArray()
-        entries.forEach { data.put(JSONObject().put("title", it.title).put("url", it.url)) }
-        prefs.edit().putString("playback-history", data.toString()).apply()
+        writeEpisodeList("playback-history", entries)
         historyRevision.value++
+    }
+
+    private fun writeEpisodeList(key: String, episodes: List<NativeEpisode>) {
+        val data = JSONArray()
+        episodes.forEach { data.put(JSONObject().put("title", it.title).put("url", it.url)) }
+        prefs.edit().putString(key, data.toString()).apply()
     }
 
     fun markers(url: String): List<Int> =
@@ -266,6 +291,8 @@ internal class NativePodcastLibrary(context: Context) {
     companion object {
         private val markerLock = Any()
         private val historyLock = Any()
+        private val pendingLock = Any()
+        val pendingRevision = MutableStateFlow(0)
         val historyRevision = MutableStateFlow(0)
         private val subscriptionLock = Any()
         private val queueLock = Any()

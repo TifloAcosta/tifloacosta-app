@@ -78,6 +78,8 @@ struct NativeReadingDocument: Codable, Identifiable, Hashable {
     // Exact elapsed audio seconds; optional for legacy library records.
     var lastAudioSeconds: TimeInterval? = nil
     var audioBookmarks: [NativeAudioBookmark]? = nil
+    var pausedTextBookmark: NativeTextBookmark? = nil
+    var pausedAudioBookmark: NativeAudioBookmark? = nil
     var daisyNavigation: [NativeDaisyNavigationPoint]? = nil
     // Optional so books imported by earlier TestFlight builds still decode.
     var daisyClips: [NativeDaisyAudioClip]? = nil
@@ -89,7 +91,10 @@ struct NativeReadingDocument: Codable, Identifiable, Hashable {
     var bookmarks: [Int] { markedPositions ?? [] }
     var savedTextBookmarks: [NativeTextBookmark] { textBookmarks ?? [] }
     var savedAudioBookmarks: [NativeAudioBookmark] { audioBookmarks ?? [] }
-    var hasBookmarks: Bool { !bookmarks.isEmpty || !savedTextBookmarks.isEmpty || !savedAudioBookmarks.isEmpty }
+    var hasBookmarks: Bool {
+        !bookmarks.isEmpty || !savedTextBookmarks.isEmpty || !savedAudioBookmarks.isEmpty ||
+            pausedTextBookmark != nil || pausedAudioBookmark != nil
+    }
     var formatLabel: String { (fileExtension ?? "txt").uppercased() }
 }
 
@@ -119,6 +124,7 @@ final class NativeReaderLibrary: ObservableObject {
         didSet { documentsRevision &+= 1 }
     }
     private var documentsRevision = 0
+    private var hasUnsavedReadingPosition = false
     private var pendingFileImports: Set<UUID> = []
     var readyForGlobalRestore: Bool { pendingFileImports.isEmpty }
     @Published private(set) var folders: [String] = []
@@ -1078,7 +1084,7 @@ final class NativeReaderLibrary: ObservableObject {
         }
     }
 
-    func saveTextPosition(_ document: NativeReadingDocument, offset: Int) {
+    func saveTextPosition(_ document: NativeReadingDocument, offset: Int, markPause: Bool = false) {
         guard let i = documents.firstIndex(where: { $0.id == document.id }) else { return }
         let textLength = documents[i].body.count
         let value = max(0, min(textLength, offset))
@@ -1087,12 +1093,17 @@ final class NativeReaderLibrary: ObservableObject {
         if documents[i].lastTextOffset != value || documents[i].lastPercent != percent {
             documents[i].lastTextOffset = value
             documents[i].lastPercent = percent
-            try? save()
+            hasUnsavedReadingPosition = true
         }
+        if markPause {
+            documents[i].pausedTextBookmark = NativeTextBookmark(offset: value, percent: percent)
+            hasUnsavedReadingPosition = true
+        }
+        savePendingReadingPosition()
     }
 
     func saveAudioPosition(_ document: NativeReadingDocument, track: Int, percent: Int,
-                           seconds: TimeInterval? = nil) {
+                           seconds: TimeInterval? = nil, markPause: Bool = false) {
         guard let i = documents.firstIndex(where: { $0.id == document.id }), track >= 0 else { return }
         let value = max(0, min(100, percent))
         let position = seconds.flatMap { $0.isFinite ? max(0, $0) : nil }
@@ -1101,8 +1112,18 @@ final class NativeReaderLibrary: ObservableObject {
             documents[i].lastTrackIndex = track
             documents[i].lastPercent = value
             documents[i].lastAudioSeconds = position
-            try? save()
+            hasUnsavedReadingPosition = true
         }
+        if markPause {
+            documents[i].pausedAudioBookmark = NativeAudioBookmark(track: track, percent: value, seconds: position)
+            hasUnsavedReadingPosition = true
+        }
+        savePendingReadingPosition()
+    }
+
+    private func savePendingReadingPosition() {
+        guard hasUnsavedReadingPosition else { return }
+        try? save()
     }
 
     func latest(_ document: NativeReadingDocument) -> NativeReadingDocument {
@@ -1119,6 +1140,7 @@ final class NativeReaderLibrary: ObservableObject {
         )
         try JSONEncoder().encode(documentsForPersistence())
             .write(to: Self.storageURL, options: .atomic)
+        hasUnsavedReadingPosition = false
     }
 }
 
@@ -3407,14 +3429,14 @@ struct NativeReadingScreen: View {
         return textLayout.fragments[textLayout.fragmentIndex(for: readingOffset)]
     }
 
-    private func persistPosition() {
+    private func persistPosition(markPause: Bool = false) {
         if tracks.isEmpty {
-            library.saveTextPosition(document, offset: readingOffset)
+            library.saveTextPosition(document, offset: readingOffset, markPause: markPause)
         } else {
             let storedSeconds = trackIndex == latest.lastTrackIndex ? latest.lastAudioSeconds : nil
             library.saveAudioPosition(document, track: trackIndex, percent: currentPercent,
                                       seconds: speech.hasAudio ? speech.audioElapsed
-                                          : (pendingDaisyAudioSeconds ?? storedSeconds))
+                                          : (pendingDaisyAudioSeconds ?? storedSeconds), markPause: markPause)
         }
         lastSavedPercent = currentPercent
     }
@@ -3720,7 +3742,7 @@ struct NativeReadingScreen: View {
         }
     }
 
-    private func pausePlayback() {
+    private func pausePlayback(markPause: Bool = false) {
         interruptedWhilePlaying = false
         checkpointLiveTextPosition()
         speech.pause()
@@ -3730,7 +3752,7 @@ struct NativeReadingScreen: View {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         }
         sleepDeadline = nil
-        persistPosition()
+        persistPosition(markPause: markPause)
     }
 
     private func registerRemotePlaybackCommands() {
@@ -3752,7 +3774,7 @@ struct NativeReadingScreen: View {
             DispatchQueue.main.async {
                 guard NativeRemotePlaybackOwner.current == .reader else { return }
                 interruptedWhilePlaying = false
-                if speech.isPlaying { pausePlayback() }
+                if speech.isPlaying { pausePlayback(markPause: true) }
             }
             return .success
         }
@@ -4561,7 +4583,7 @@ struct NativeReadingScreen: View {
     /// The regular button and VoiceOver Magic Tap share the exact same
     /// pause/resume decision; neither starts a new paragraph implicitly.
     private func toggleReaderPlayback() {
-        if speech.isPlaying { pausePlayback() }
+        if speech.isPlaying { pausePlayback(markPause: true) }
         else { play() }
     }
 
@@ -5068,6 +5090,34 @@ struct NativeReadingScreen: View {
                 List {
                     if !latest.hasBookmarks {
                         Text("Esta obra todavía no tiene marcas.")
+                    }
+                    if let mark = latest.pausedTextBookmark {
+                        Button {
+                            stopPlayback()
+                            jump(to: mark.offset, focusReader: false)
+                            showSavedMarks = false
+                            play()
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text("Pausa")
+                                Text(bookmarkDescription(atOffset: mark.offset))
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                    if let mark = latest.pausedAudioBookmark {
+                        Button {
+                            selectAudioLocation(track: mark.track, percent: mark.percent,
+                                                seconds: mark.seconds, resumeIfPlaying: false)
+                            showSavedMarks = false
+                            play()
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text("Pausa")
+                                Text(MusicLocalized.format("Ir a pista %d, %d por ciento", mark.track + 1, mark.percent))
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
                     }
                     ForEach(Array(latest.savedTextBookmarks.enumerated()), id: \.element.id) { index, mark in
                         Button("\(index + 1). \(bookmarkDescription(atOffset: mark.offset))") {

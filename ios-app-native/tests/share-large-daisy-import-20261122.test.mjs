@@ -21,7 +21,7 @@ test('data-only providers remain bounded to 100 MiB to avoid allocating huge buf
 });
 
 test('reader checks available space for both ZIP and DAISY', () => {
-  assert.match(formats, /let isAudioArchive = ext == "zip" \|\| ext == "daisy"/);
+  assert.match(formats, /os_proc_available_memory\(\)/);
   assert.match(formats, /try requireStorage\(needed, at: directory\)/);
   assert.ok(formats.includes('total.addingReportingOverflow(entry.uncompressedSize)'));
   assert.match(formats, /guard isDaisy \|\| \(ext == "zip" && !audioFiles\.isEmpty\)/);

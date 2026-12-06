@@ -37,7 +37,7 @@ test('large ZIP and DAISY imports reject duplicate members and prevent size over
   assert.ok(unpack.indexOf('total.addingReportingOverflow(entry.uncompressedSize)') <
             unpack.indexOf('total = newTotal'));
   assert.ok(unpack.includes('try requireStorage(needed, at: directory)'));
-  assert.ok(unpack.includes('if !isAudioArchive && newTotal > 250_000_000'));
+  assert.ok(unpack.includes('textBytes > availableMemory / 8'));
   assert.ok(unpack.includes('entry.type == .file'));
   assert.ok(unpack.includes('!components.contains("..")'));
 });

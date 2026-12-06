@@ -1,3 +1,4 @@
+import os
 import Foundation
 import UIKit
 import PDFKit
@@ -461,7 +462,6 @@ enum NativeReaderFormats {
         var members: [(Entry, String)] = []
         var total: UInt64 = 0
         var extractedPaths: Set<String> = []
-        let isAudioArchive = ext == "zip" || ext == "daisy"
         var textBytes: UInt64 = 0
         let parsedExtensions: Set<String> = ["html", "htm", "xhtml", "xml", "opf", "ncx", "smil"]
         for entry in archive {
@@ -479,16 +479,10 @@ enum NativeReaderFormats {
             }
             let (newTotal, overflow) = total.addingReportingOverflow(entry.uncompressedSize)
             guard !overflow else { throw NativeReaderFormatError.oversizedArchive }
-            // Office and EPUB parsers still assemble documents in memory.
-            if !isAudioArchive && newTotal > 250_000_000 {
-                throw NativeReaderFormatError.oversizedArchive
-            }
             if parsedExtensions.contains(URL(fileURLWithPath: path).pathExtension.lowercased()) {
-                guard entry.uncompressedSize <= 32 * 1024 * 1024,
-                      entry.uncompressedSize <= 128 * 1024 * 1024 - textBytes else {
-                    throw NativeReaderFormatError.oversizedArchive
-                }
-                textBytes += entry.uncompressedSize
+                let (newTextBytes, textOverflow) = textBytes.addingReportingOverflow(entry.uncompressedSize)
+                guard !textOverflow else { throw NativeReaderFormatError.oversizedArchive }
+                textBytes = newTextBytes
             }
             total = newTotal
             members.append((entry, path))
@@ -522,6 +516,12 @@ enum NativeReaderFormats {
                 throw NativeReaderFormatError.invalidArchive
             }
             try output.close()
+        }
+        // Text decoders retain temporary strings, indexes and the resulting text.
+        // Estimate that working set against the memory available to this process now.
+        let availableMemory = UInt64(os_proc_available_memory())
+        if textBytes > 0, availableMemory > 0, textBytes > availableMemory / 8 {
+            throw CocoaError(.fileReadTooLarge)
         }
         let all = members.map { $0.1 }.sorted {
             $0.localizedStandardCompare($1) == .orderedAscending

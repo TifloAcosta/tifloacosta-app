@@ -13,7 +13,7 @@ internal object NativePodcastStrings {
         "feedAddress", "addFeed", "addingFeed", "alreadyFollowed",
         "episodeQueue", "playQueue", "enqueueEpisode", "removeQueued", "queuedEpisode", "queueRemoved", "queueError",
         "discover", "closeDiscovery", "discoveryQuery", "searchEpisodes", "searchDirectory",
-        "discovering", "noDiscoveryResults", "discoveryError", "followResult", "resumePodcast"
+        "discovering", "noDiscoveryResults", "discoveryError", "followResult", "resumePodcast", "podcastSpeed"
     )
     private val catalog = mapOf(
         "es" to listOf(
@@ -27,7 +27,8 @@ internal object NativePodcastStrings {
             "Dirección RSS del pódcast", "Añadir pódcast por RSS", "Consultando el canal RSS…", "Ya sigues este pódcast.",
             "Cola de episodios", "Reproducir cola", "Añadir a la cola: ", "Quitar de la cola: ", "Episodio añadido a la cola.", "Episodio quitado de la cola.", "No se pudo actualizar la cola.",
             "Buscar pódcasts", "Cerrar buscador", "Título, autor o tema", "Buscar episodios", "Buscar en Apple Podcasts", "Buscando en Apple Podcasts…", "No se encontraron resultados disponibles.", "No se pudo consultar Apple Podcasts.", "Seguir: ",
-            "Continuar escuchando: "
+            "Continuar escuchando: ",
+            "Velocidad de reproducción: %s"
         ),
         "en" to listOf(
             "Podcast library", "Follow TifloAcosta podcast", "Import OPML subscriptions", "Favorite episodes: %s", "Episodes", "Play", "Pause",
@@ -40,7 +41,8 @@ internal object NativePodcastStrings {
             "Podcast RSS address", "Add podcast by RSS", "Checking the RSS feed…", "You already follow this podcast.",
             "Episode queue", "Play queue", "Add to queue: ", "Remove from queue: ", "Episode added to the queue.", "Episode removed from the queue.", "Could not update the queue.",
             "Find podcasts", "Close search", "Title, creator, or topic", "Search episodes", "Search Apple Podcasts", "Searching Apple Podcasts…", "No available results found.", "Could not search Apple Podcasts.", "Follow: ",
-            "Continue listening: "
+            "Continue listening: ",
+            "Playback speed: %s"
         ),
         "pt" to listOf(
             "Biblioteca de podcasts", "Seguir o podcast TifloAcosta", "Importar subscrições OPML", "Episódios favoritos: %s", "Episódios", "Reproduzir", "Pausar",
@@ -53,7 +55,8 @@ internal object NativePodcastStrings {
             "Endereço RSS do podcast", "Adicionar podcast por RSS", "A verificar o feed RSS…", "Já segue este podcast.",
             "Fila de episódios", "Reproduzir fila", "Adicionar à fila: ", "Remover da fila: ", "Episódio adicionado à fila.", "Episódio removido da fila.", "Não foi possível atualizar a fila.",
             "Procurar podcasts", "Fechar pesquisa", "Título, autor ou tema", "Pesquisar episódios", "Pesquisar no Apple Podcasts", "A pesquisar no Apple Podcasts…", "Não foram encontrados resultados disponíveis.", "Não foi possível consultar o Apple Podcasts.", "Seguir: ",
-            "Continuar a ouvir: "
+            "Continuar a ouvir: ",
+            "Velocidade de reprodução: %s"
         ),
         "fr" to listOf(
             "Bibliothèque de podcasts", "Suivre le podcast TifloAcosta", "Importer les abonnements OPML", "Épisodes favoris : %s", "Épisodes", "Lire", "Pause",
@@ -66,7 +69,8 @@ internal object NativePodcastStrings {
             "Adresse RSS du podcast", "Ajouter un podcast par RSS", "Vérification du flux RSS…", "Vous suivez déjà ce podcast.",
             "File des épisodes", "Lire la file", "Ajouter à la file : ", "Retirer de la file : ", "Épisode ajouté à la file.", "Épisode retiré de la file.", "Impossible de modifier la file.",
             "Trouver des podcasts", "Fermer la recherche", "Titre, auteur ou sujet", "Rechercher des épisodes", "Rechercher dans Apple Podcasts", "Recherche dans Apple Podcasts…", "Aucun résultat disponible.", "Impossible d’interroger Apple Podcasts.", "Suivre : ",
-            "Reprendre l’écoute : "
+            "Reprendre l’écoute : ",
+            "Vitesse de lecture : %s"
         ),
         "it" to listOf(
             "Biblioteca podcast", "Segui il podcast TifloAcosta", "Importa abbonamenti OPML", "Episodi preferiti: %s", "Episodi", "Riproduci", "Pausa",
@@ -79,7 +83,8 @@ internal object NativePodcastStrings {
             "Indirizzo RSS del podcast", "Aggiungi podcast tramite RSS", "Verifica del feed RSS…", "Segui già questo podcast.",
             "Coda degli episodi", "Riproduci coda", "Aggiungi alla coda: ", "Rimuovi dalla coda: ", "Episodio aggiunto alla coda.", "Episodio rimosso dalla coda.", "Impossibile aggiornare la coda.",
             "Cerca podcast", "Chiudi ricerca", "Titolo, autore o argomento", "Cerca episodi", "Cerca in Apple Podcasts", "Ricerca in Apple Podcasts…", "Nessun risultato disponibile.", "Impossibile consultare Apple Podcasts.", "Segui: ",
-            "Continua ad ascoltare: "
+            "Continua ad ascoltare: ",
+            "Velocità di riproduzione: %s"
         ),
         "de" to listOf(
             "Podcast-Bibliothek", "TifloAcosta-Podcast folgen", "OPML-Abonnements importieren", "Lieblingsepisoden: %s", "Episoden", "Wiedergabe", "Pause",
@@ -92,7 +97,8 @@ internal object NativePodcastStrings {
             "RSS-Adresse des Podcasts", "Podcast per RSS hinzufügen", "RSS-Feed wird geprüft…", "Du folgst diesem Podcast bereits.",
             "Episodenwarteschlange", "Warteschlange abspielen", "Zur Warteschlange hinzufügen: ", "Aus der Warteschlange entfernen: ", "Episode hinzugefügt.", "Episode entfernt.", "Warteschlange konnte nicht aktualisiert werden.",
             "Podcasts suchen", "Suche schließen", "Titel, Autor oder Thema", "Episoden suchen", "In Apple Podcasts suchen", "Apple Podcasts wird durchsucht…", "Keine verfügbaren Ergebnisse gefunden.", "Apple Podcasts konnte nicht durchsucht werden.", "Folgen: ",
-            "Weiterhören: "
+            "Weiterhören: ",
+            "Wiedergabegeschwindigkeit: %s"
         )
     )
     init { require(catalog.values.all { it.size == keys.size }) }

@@ -39,6 +39,20 @@ class NativeStreamPlaybackService : Service() {
         private const val PAUSE = "stream.PAUSE"
         private const val PLAY = "stream.PLAY"
         private const val SEEK = "stream.SEEK"
+        private const val PODCAST_SPEED = "stream.PODCAST_SPEED"
+        internal val podcastSpeeds = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+        private const val PODCAST_SPEED_KEY = "podcast-playback-speed"
+
+        internal fun podcastSpeed(context: Context): Float =
+            context.getSharedPreferences("native-stream-positions", Context.MODE_PRIVATE)
+                .getFloat(PODCAST_SPEED_KEY, 1f).takeIf { it in podcastSpeeds } ?: 1f
+
+        internal fun selectPodcastSpeed(context: Context, speed: Float) {
+            require(speed in podcastSpeeds)
+            context.getSharedPreferences("native-stream-positions", Context.MODE_PRIVATE)
+                .edit().putFloat(PODCAST_SPEED_KEY, speed).apply()
+            if (state.value.playing) send(context, PODCAST_SPEED)
+        }
         private const val STOP = "stream.STOP"
         private const val MUSIC = "stream.MUSIC"
         private const val CINEMA = "stream.CINEMA"
@@ -165,6 +179,7 @@ class NativeStreamPlaybackService : Service() {
     private var pendingPlay = false
     private var playingPodcastQueue = false
     private var playingPodcast = false
+    private var appliedPodcastSpeed = 1f
     private val podcastLibrary by lazy { NativePodcastLibrary(applicationContext) }
     private var focusHeld = false
     private var focusRequest: AudioFocusRequest? = null
@@ -311,6 +326,10 @@ class NativeStreamPlaybackService : Service() {
             PLAY -> play()
             PAUSE -> pause()
             SEEK -> seek(intent.getIntExtra("position", 0))
+            PODCAST_SPEED -> if (playingPodcast && prepared && state.value.playing) {
+                applyPodcastSpeed()
+                updateNotification()
+            }
             STOP -> stop()
             else -> if (state.value.url.isBlank()) stopSelf()
         }
@@ -568,6 +587,7 @@ class NativeStreamPlaybackService : Service() {
         pendingPlay = false
         try {
             player?.start()
+            if (playingPodcast) applyPodcastSpeed()
             val id = state.value.musicId
             if (id.isNotBlank() && !recorded) {
                 recorded = true
@@ -578,6 +598,15 @@ class NativeStreamPlaybackService : Service() {
             handler.post(ticker)
             updateNotification()
         } catch (_: Exception) { fail() }
+    }
+
+    private fun applyPodcastSpeed() {
+        val activePlayer = player ?: return
+        val speed = podcastSpeed(this)
+        appliedPodcastSpeed = runCatching {
+            activePlayer.playbackParams = PlaybackParams().setSpeed(speed).setPitch(1f)
+            speed
+        }.getOrElse { runCatching { activePlayer.playbackParams.speed }.getOrDefault(1f) }
     }
 
     private fun pause() {
@@ -688,7 +717,11 @@ class NativeStreamPlaybackService : Service() {
                     PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND else 0L))
             .setState(if (s.preparing) PlaybackState.STATE_BUFFERING else if (s.playing) PlaybackState.STATE_PLAYING
                 else if (s.failed) PlaybackState.STATE_ERROR else PlaybackState.STATE_PAUSED,
-                s.position.toLong(), if (s.playing) 1f else 0f).build())
+                s.position.toLong(), when {
+                    !s.playing -> 0f
+                    playingPodcast -> appliedPodcastSpeed
+                    else -> 1f
+                }).build())
     }
 
     private fun notification(): Notification {

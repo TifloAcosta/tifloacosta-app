@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -41,6 +44,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -419,6 +423,12 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     val library = remember { NativePodcastLibrary(context) }
     var favorites by remember { mutableStateOf(library.favorites()) }
     var followed by remember { mutableStateOf(library.subscriptions()) }
+    var speed by remember { mutableStateOf(NativeStreamPlaybackService.podcastSpeed(context)) }
+    var speedMenu by remember { mutableStateOf(false) }
+    val speedFormat = remember(uiLanguage) {
+        java.text.NumberFormat.getNumberInstance(java.util.Locale.forLanguageTag(uiLanguage))
+    }
+    fun rate(value: Float) = speedFormat.format(value.toDouble()) + "×"
     val queueRevision by NativePodcastLibrary.queueRevision.collectAsState()
     val queued = remember(queueRevision) { library.queuedEpisodes() }
     val queuedUrls = remember(queued) { queued.mapTo(hashSetOf()) { it.url } }
@@ -649,6 +659,26 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                     libraryNotice = runCatching { library.removeQueued(episode.url) }
                         .fold({ label("queueRemoved") }, { label("queueError") })
                 }) { Text(label("removeQueued") + episode.title) }
+            }
+        }
+        Box {
+            OutlinedButton(onClick = { speedMenu = true }) {
+                Text(label("podcastSpeed", rate(speed)))
+            }
+            DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
+                for (value in NativeStreamPlaybackService.podcastSpeeds) {
+                    DropdownMenuItem(
+                        text = { Text(rate(value)) },
+                        onClick = {
+                            NativeStreamPlaybackService.selectPodcastSpeed(context, value)
+                            speed = value
+                            speedMenu = false
+                        },
+                        modifier = Modifier.semantics {
+                            selected = value == speed
+                        }
+                    )
+                }
             }
         }
         Text(label("favoritesCount", favorites.size))

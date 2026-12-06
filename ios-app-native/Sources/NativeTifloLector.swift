@@ -2992,6 +2992,39 @@ struct NativeReaderTextLayout: Sendable {
 
 // Reproductor local de vídeo con controles y decodificación exclusivos de Apple.
 // Se mantiene separado del TTS y del motor de audiolibros para no alterar DAISY.
+private struct NativeVideoSubtitle {
+    let start: TimeInterval
+    let end: TimeInterval
+    let text: String
+
+    private static func time(_ value: String) -> TimeInterval? {
+        let cleaned = value.trimmingCharacters(in: .whitespaces)
+        guard let clock = cleaned.split(whereSeparator: \.isWhitespace).first else { return nil }
+        let fields = clock.replacingOccurrences(of: ",", with: ".").split(separator: ":")
+        guard (2...3).contains(fields.count) else { return nil }
+        let values = fields.compactMap { Double($0) }
+        guard values.count == fields.count, values.allSatisfy({ $0.isFinite && $0 >= 0 }) else { return nil }
+        return values.reduce(0) { $0 * 60 + $1 }
+    }
+
+    static func parse(_ source: String) -> [Self] {
+        let normalized = source.replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+        return normalized.components(separatedBy: "\n\n").compactMap { block in
+            let lines = block.components(separatedBy: "\n")
+            guard let timing = lines.firstIndex(where: { $0.contains("-->") }) else { return nil }
+            let endpoints = lines[timing].components(separatedBy: "-->")
+            guard endpoints.count == 2, let start = time(endpoints[0]), let end = time(endpoints[1]),
+                  end > start else { return nil }
+            let text = lines.dropFirst(timing + 1).joined(separator: "\n")
+                .replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { return nil }
+            return Self(start: start, end: end, text: text)
+        }
+    }
+}
+
 struct NativeReaderVideoScreen: View {
     let document: NativeReadingDocument
     @EnvironmentObject private var library: NativeReaderLibrary
@@ -2999,6 +3032,11 @@ struct NativeReaderVideoScreen: View {
     @State private var isPlaying = false
     @State private var error: String?
     @State private var lastSavedSecond = -1
+    @State private var choosingSubtitles = false
+    @State private var announceSubtitles = false
+    @State private var subtitles: [NativeVideoSubtitle] = []
+    @State private var activeSubtitle = ""
+    @State private var subtitleStatus: LocalizedStringKey?
 
     var body: some View {
         VStack(spacing: 18) {
@@ -3012,6 +3050,12 @@ struct NativeReaderVideoScreen: View {
                     Button("Avanzar diez segundos") { skip(seconds: 10) }
                 }
                 .buttonStyle(.bordered)
+                Button("Abrir archivo de subtítulos") { choosingSubtitles = true }
+                if !subtitles.isEmpty {
+                    Toggle("Leer subtítulos con VoiceOver", isOn: $announceSubtitles)
+                    if !activeSubtitle.isEmpty { Text(activeSubtitle) }
+                }
+                if let subtitleStatus { Text(subtitleStatus) }
                 if let error { Text(error).foregroundStyle(.secondary) }
             } else {
                 Text(error ?? MusicLocalized.message("Vídeo no disponible."))
@@ -3020,6 +3064,40 @@ struct NativeReaderVideoScreen: View {
         .padding()
         .navigationTitle(document.title)
         .onAppear { prepareVideo() }
+        .fileImporter(isPresented: $choosingSubtitles, allowedContentTypes: [
+            UTType(filenameExtension: "srt") ?? .plainText,
+            UTType(filenameExtension: "vtt") ?? .plainText,
+            .plainText
+        ]) { result in
+            do {
+                let url = try result.get()
+                let accessing = url.startAccessingSecurityScopedResource()
+                defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                let handle = try FileHandle(forReadingFrom: url)
+                defer { try? handle.close() }
+                let data = try handle.read(upToCount: 8 * 1024 * 1024 + 1) ?? Data()
+                guard data.count <= 8 * 1024 * 1024, let text = String(data: data, encoding: .utf8)
+                else { throw CocoaError(.fileReadCorruptFile) }
+                let parsed = NativeVideoSubtitle.parse(text)
+                guard !parsed.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+                subtitles = parsed
+                activeSubtitle = ""
+                subtitleStatus = nil
+            } catch {
+                subtitleStatus = "No se pudo leer el archivo de subtítulos."
+            }
+        }
+        .onReceive(Timer.publish(every: 0.15, on: .main, in: .common).autoconnect()) { _ in
+            guard !subtitles.isEmpty, let seconds = player?.currentTime().seconds,
+                  seconds.isFinite else { return }
+            let text = subtitles.filter { $0.start <= seconds && seconds < $0.end }
+                .map(\.text).joined(separator: "\n")
+            guard text != activeSubtitle else { return }
+            activeSubtitle = text
+            if announceSubtitles && UIAccessibility.isVoiceOverRunning && (player?.rate ?? 0) > 0 && !text.isEmpty {
+                UIAccessibility.post(notification: .announcement, argument: text)
+            }
+        }
         .onDisappear {
             savePosition()
             player?.pause()

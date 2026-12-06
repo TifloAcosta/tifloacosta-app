@@ -64,7 +64,7 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/TifloNativeDerivedData" \
-            CODE_SIGNING_ALLOWED=NO build
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
       - name: Validate compiled .appex metadata used by TestFlight
         run: |
           PLIST="$RUNNER_TEMP/TifloNativeDerivedData/Build/Products/Debug-iphonesimulator/TifloAcostaNative.app/PlugIns/TifloAcostaShare.appex/Info.plist"

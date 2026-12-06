@@ -10,7 +10,7 @@ test('braille has controls for TifloLector and directs system-only options to Vo
   assert.match(settings, /struct NativeReaderBrailleControls: View/);
   assert.match(settings, /Unidad de navegación en braille/);
   assert.match(settings, /Cómo configurar el braille/);
-  assert.match(settings, /@AppStorage\("native-reader-reading-mode"\)/);
+  assert.doesNotMatch(settings, /@AppStorage\("native-reader-reading-mode"\)/);
 });
 
 test('braille settings show the documented path without private Settings schemes', () => {
@@ -21,10 +21,8 @@ test('braille settings show the documented path without private Settings schemes
   assert.doesNotMatch(controls, /prefs:root|UIApplication\.shared\.open|UIApplication\.openSettingsURLString/i);
 });
 
-test('reading mode uses one focus toggle and only displays braille controls in braille mode', () => {
-  assert.match(settings, /Toggle\("Foco inicial en Reproducir", isOn: automaticReadingBinding\)/);
-  assert.match(settings, /get: \{ readingMode == 1 \}/);
-  assert.match(settings, /set: \{ readingMode = \$0 \? 1 : 0 \}/);
+test('braille controls only appear in braille mode', () => {
+  assert.doesNotMatch(settings, /Toggle\("Foco inicial en Reproducir"/);
   const readingModeScreen = settings.slice(settings.indexOf('NavigationLink("Modo de lectura")'));
   assert.match(readingModeScreen, /else\s*\{\s*NativeReaderBrailleControls\(\)/);
   assert.doesNotMatch(readingModeScreen, /NavigationLink\("Lectura con línea braille"\)/);
@@ -37,8 +35,8 @@ test('the actual document title exposes conversion as a VoiceOver action', () =>
   assert.match(reader, /private func shareCurrentDocument\(\)/);
 });
 
-test('opening preference focuses play or text without automatic speech', () => {
-  assert.match(settings, /Toggle\("Foco inicial en Reproducir", isOn: automaticReadingBinding\)/);
+test('opening in Voice focuses playback without automatic speech', () => {
+  assert.doesNotMatch(settings, /Toggle\("Foco inicial en Reproducir"/);
   assert.match(reader, /@AccessibilityFocusState private var playbackButtonFocused: Bool/);
   assert.match(reader, /\.accessibilityFocused\(\$playbackButtonFocused\)/);
   assert.match(reader, /guard !Task[.]isCancelled, readerIsVisible,/);

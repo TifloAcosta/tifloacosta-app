@@ -10,7 +10,7 @@ test('reading mode offers voice visual and braille independently of old focus pr
   const mode = section(settings, 'NavigationLink("Modo de lectura")', 'NavigationLink("Ajustes visuales")');
   assert.match(mode, /choices:\s*\["Voz", "Visual", "Braille"\]/);
   assert.match(settings, /@AppStorage\("native-reader-presentation-mode"\)/);
-  assert.match(settings, /@AppStorage\("native-reader-reading-mode"\)/);
+  assert.doesNotMatch(settings, /@AppStorage\("native-reader-reading-mode"\)/);
   assert.match(reader, /@AppStorage\("native-reader-presentation-mode"\)/);
   assert.match(reader, /presentationMode == 0/);
 });

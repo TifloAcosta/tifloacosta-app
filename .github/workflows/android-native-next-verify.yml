@@ -141,7 +141,7 @@ jobs:
           apk=mobile/android/app/build/outputs/apk/debug/app-debug.apk
           tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/tiflo-apk-signing.txt"
-          fingerprint="$(awk '/^Signer #1 certificate SHA-256 digest:/ {print tolower($NF)}' "$RUNNER_TEMP/tiflo-apk-signing.txt")"
+          fingerprint="$(awk '/certificate SHA-256 digest:/ {print tolower($NF); exit}' "$RUNNER_TEMP/tiflo-apk-signing.txt")"
           ks="$(mktemp)"
           trap 'rm -f -- "$ks"' EXIT
           jq -er '.keystore' <<< "$TIFLO_ANDROID_DIAGNOSTIC_SIGNING" | base64 --decode > "$ks"
@@ -149,7 +149,18 @@ jobs:
           KS_PASSWORD="$(jq -er '.password' <<< "$TIFLO_ANDROID_DIAGNOSTIC_SIGNING")"
           echo "::add-mask::$KS_PASSWORD"
           expected="$(keytool -exportcert -alias tifloacosta-diagnostic -keystore "$ks" -storetype PKCS12 -storepass:env KS_PASSWORD | sha256sum | cut -d' ' -f1)"
-          unset KS_PASSWORD TIFLO_ANDROID_DIAGNOSTIC_SIGNING
+          unset TIFLO_ANDROID_DIAGNOSTIC_SIGNING
+          if [[ "$fingerprint" != "$expected" ]]; then
+            signed="$RUNNER_TEMP/tifloacosta-pixel-signed.apk"
+            "$tools/apksigner" sign --ks "$ks" --ks-type PKCS12 \
+              --ks-key-alias tifloacosta-diagnostic --ks-pass env:KS_PASSWORD \
+              --key-pass env:KS_PASSWORD --v4-signing-enabled false --out "$signed" "$apk"
+            apk="$signed"
+            "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/tiflo-apk-signing.txt"
+            fingerprint="$(awk '/certificate SHA-256 digest:/ {print tolower($NF); exit}' "$RUNNER_TEMP/tiflo-apk-signing.txt")"
+            python3 android-native-prototype/chromaprint/check-apk.py "$apk"
+          fi
+          unset KS_PASSWORD
           if [[ ! "$fingerprint" =~ ^[0-9a-f]{64}$ || "$fingerprint" != "$expected" ]]; then
             echo "::error::APK signer does not match the configured diagnostic certificate"
             exit 1

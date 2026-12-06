@@ -4,7 +4,10 @@ import android.media.MediaDataSource
 import android.util.Base64
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
+import java.io.EOFException
 import java.io.IOException
+import java.net.SocketException
+import java.net.SocketTimeoutException
 
 /** A bounded, origin-locked byte-range reader. Credentials never enter the
  * player URL, Intent extras, notifications or platform redirect handling. */
@@ -15,6 +18,11 @@ internal class NativeCinemaRangeSource private constructor(
     constructor(url: String, username: String, password: String) : this(authenticated(url,username,password),-1)
     constructor(config: NativeCinemaDrive.Config, id: String, media: NativeCinemaDrive.ValidatedMedia) : this({ NativeCinemaDrive.connection(config,id,true,media.resourceKeys) },media.size)
     companion object {
+        private const val READ_AHEAD_BYTES = 1024 * 1024
+        private val TRANSIENT_STATUSES = setOf(408, 500, 502, 503, 504)
+
+        private class TemporaryResponse : IOException("Temporary media response")
+
         private fun authenticated(url: String, username: String, password: String): () -> HttpsURLConnection {
             require(NativeAudiocinemateca.mediaUrl(url) == url && username.isNotBlank() && ':' !in username && password.isNotEmpty())
             val authorization = "Basic " + Base64.encodeToString(("$username:$password").toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
@@ -27,8 +35,19 @@ internal class NativeCinemaRangeSource private constructor(
     private var cachedOffset = -1L
     private var cached = ByteArray(0)
     private fun fetch(offset: Long, length: Int): ByteArray {
+        try {
+            return fetchOnce(offset, length)
+        } catch (error: IOException) {
+            val retryable = error is TemporaryResponse || error is SocketException ||
+                error is SocketTimeoutException || error is EOFException
+            if (closed || !retryable) throw error
+            return fetchOnce(offset, length)
+        }
+    }
+
+    private fun fetchOnce(offset: Long, length: Int): ByteArray {
         if (closed) throw IOException("Closed")
-        require(offset >= 0 && length in 1..262144 && offset <= Long.MAX_VALUE-length)
+        require(offset >= 0 && length in 1..READ_AHEAD_BYTES && offset <= Long.MAX_VALUE - length)
         val c = connection?.invoke() ?: throw IOException("Closed")
         active = c
         try {
@@ -39,7 +58,9 @@ internal class NativeCinemaRangeSource private constructor(
             c.readTimeout = 15000
             c.setRequestProperty("Accept-Encoding","identity")
             c.setRequestProperty("Range","bytes=$offset-${offset+length-1}")
-            if (c.responseCode != 206) throw IOException("Media unavailable")
+            val status = c.responseCode
+            if (status in TRANSIENT_STATUSES) throw TemporaryResponse()
+            if (status != 206) throw IOException("Media unavailable")
             val match = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)").matchEntire(c.getHeaderField("Content-Range").orEmpty()) ?: throw IOException("Invalid range")
             val first = match.groupValues[1].toLong()
             val last = match.groupValues[2].toLong()
@@ -51,7 +72,7 @@ internal class NativeCinemaRangeSource private constructor(
                 while(pos<bytes.size) {
                     if(closed) throw IOException("Closed")
                     val n=input.read(bytes,pos,bytes.size-pos)
-                    if(n<=0) throw IOException("Truncated range")
+                    if (n <= 0) throw EOFException("Truncated range")
                     pos+=n
                 }
                 if(input.read()!=-1) throw IOException("Oversized range")
@@ -73,7 +94,7 @@ internal class NativeCinemaRangeSource private constructor(
         if(total<0) getSize()
         if(position>=total) return -1
         if(cachedOffset<0 || position<cachedOffset || position-cachedOffset>=cached.size) {
-            cached=fetch(position,minOf(262144L,total-position).toInt())
+            cached = fetch(position, minOf(READ_AHEAD_BYTES.toLong(), total - position).toInt())
             cachedOffset=position
         }
         if (closed) throw IOException("Closed")

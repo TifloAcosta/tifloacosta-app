@@ -25,7 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
@@ -43,16 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import java.util.Locale
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
@@ -134,32 +128,34 @@ class NativePrototypeActivity : ComponentActivity() {
                 density.density,
                 (density.fontScale * if (selectedEnlarged) 1.25f else 1f).coerceAtMost(3.5f)
             )) {
-            MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                Column(Modifier.fillMaxSize()) {
-                    androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth()) {
-                PrototypeHome(
-                    languageOverride = selectedLanguage,
-                    account = youTubeAccount,
-                    callback = oauthCallback,
-                    onCallbackHandled = { oauthCallback = null },
-                    requestedReaderBookId = requestedReaderBookId,
-                    onReaderRequestHandled = { requestedReaderBookId = null },
-                    requestedSection = requestedSection,
-                    onRequestedSectionHandled = { requestedSection = null },
-                    sharedFiles = pendingSharedFiles,
-                    onSharedFilesHandled = { pendingSharedFiles = null },
-                    sharedText = pendingSharedText,
-                    onSharedTextHandled = { pendingSharedText = null },
-                    onSignIn = {
-                        val url = youTubeAccount.startAuthorization()
-                        startActivity(Intent(Intent.ACTION_VIEW, url))
-                    }
-                )
-                    }
-                    NativeStreamTransport()
+                MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        Column(Modifier.fillMaxSize()) {
+                            androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth()) {
+                                PrototypeHome(
+                                    languageOverride = selectedLanguage,
+                                    account = youTubeAccount,
+                                    callback = oauthCallback,
+                                    onCallbackHandled = { oauthCallback = null },
+                                    requestedReaderBookId = requestedReaderBookId,
+                                    onReaderRequestHandled = { requestedReaderBookId = null },
+                                    requestedSection = requestedSection,
+                                    onRequestedSectionHandled = { requestedSection = null },
+                                    sharedFiles = pendingSharedFiles,
+                                    onSharedFilesHandled = { pendingSharedFiles = null },
+                                    sharedText = pendingSharedText,
+                                    onSharedTextHandled = { pendingSharedText = null },
+                                    onSignIn = {
+                                        val url = youTubeAccount.startAuthorization()
+                                        startActivity(Intent(Intent.ACTION_VIEW, url))
+                                    }
+                                )
+                            }
+                            NativeStreamTransport()
                 }
-            }
-            }
+                        }
+                }
+                }
         }
     }
 
@@ -187,45 +183,7 @@ private fun AdjustableSelector(
     english: Boolean,
     onSelected: (Int) -> Unit
 ) {
-    val uiLanguage = LocalNativeUiLanguage.current
-    if (choices.isEmpty()) return
-    val index = selected.coerceIn(0, choices.lastIndex)
-    val value = choices[index]
-    val previous = NativeHomeAdjustableStrings.get(uiLanguage, "previous")
-    val next = NativeHomeAdjustableStrings.get(uiLanguage, "next")
-
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(
-            "$label: $value",
-            style = MaterialTheme.typography.titleMedium,
-            // The native adjustable Slider is the single TalkBack stop.
-            modifier = if (choices.size > 1) Modifier.clearAndSetSemantics { } else Modifier
-        )
-        if (choices.size > 1) {
-            Slider(
-                value = index.toFloat(),
-                onValueChange = { onSelected(it.roundToInt().coerceIn(0, choices.lastIndex)) },
-                valueRange = 0f..choices.lastIndex.toFloat(),
-                steps = (choices.size - 2).coerceAtLeast(0),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics {
-                        contentDescription = label
-                        stateDescription = value
-                        customActions = listOf(
-                            CustomAccessibilityAction(previous) {
-                                onSelected((index - 1).coerceAtLeast(0))
-                                true
-                            },
-                            CustomAccessibilityAction(next) {
-                                onSelected((index + 1).coerceAtMost(choices.lastIndex))
-                                true
-                            }
-                        )
-                    }
-            )
-        }
-    }
+    ReaderCompactChoice(label, choices, selected, onSelected = onSelected)
 }
 
 @Composable

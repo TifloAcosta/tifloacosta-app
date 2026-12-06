@@ -3,6 +3,7 @@ package com.tifloacosta.nativeprototype
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +12,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +37,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
+import androidx.compose.ui.semantics.selected
 
 private val SPEEDS = listOf(.75f, .9f, 1f, 1.25f, 1.5f)
 
@@ -48,11 +51,7 @@ fun ReaderAdjustableChoice(
     ReaderCompactChoice(label, choices, selected, onSelected = onSelected)
 }
 
-/**
- * Single visual and TalkBack stop. Swipe up/down changes a discrete choice;
- * tapping cycles for users who do not use a screen reader. No popup or pair
- * of previous/next buttons is needed.
- */
+/** Opens a list of named choices and applies one only when it is selected. */
 @Composable
 fun ReaderCompactChoice(
     label: String,
@@ -61,49 +60,30 @@ fun ReaderCompactChoice(
     english: Boolean = false,
     onSelected: (Int) -> Unit
 ) {
-    val uiLanguage = LocalNativeUiLanguage.current
     if (choices.isEmpty()) return
-    val index = selected.coerceIn(0, choices.lastIndex)
-    TextButton(
-        onClick = { onSelected(NativeReaderGestureSteps.wrapNext(index, choices.size)) },
-        // Replace the button's merged text/click semantics with one clear
-        // TalkBack stop: accessible name, current value and actions.
-        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
-            contentDescription = label
-            stateDescription = choices[index]
-            onClick(label = NativeReaderAccessibilityStrings.get(uiLanguage, "nextValue")) {
-                onSelected(NativeReaderGestureSteps.wrapNext(index, choices.size))
-                true
-            }
-            if (choices.size > 1) {
-                customActions = listOf(
-                    CustomAccessibilityAction(
-                        NativeReaderAccessibilityStrings.get(uiLanguage, "previousOption")
-                    ) {
-                        onSelected((index - 1).coerceAtLeast(0))
-                        true
-                    },
-                    CustomAccessibilityAction(
-                        NativeReaderAccessibilityStrings.get(uiLanguage, "nextOption")
-                    ) {
-                        onSelected((index + 1).coerceAtMost(choices.lastIndex))
-                        true
+    val current = selected.coerceIn(0, choices.lastIndex)
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("$label: ${choices[current]}", modifier = Modifier.weight(1f))
+            Text("▾", modifier = Modifier.clearAndSetSemantics { })
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            choices.forEachIndexed { index, choice ->
+                DropdownMenuItem(
+                    text = { Text(choice) },
+                    modifier = Modifier.semantics { this.selected = index == current },
+                    onClick = {
+                        expanded = false
+                        if (index != current) onSelected(index)
                     }
                 )
             }
-            if (choices.size > 1) {
-                progressBarRangeInfo = ProgressBarRangeInfo(
-                    index.toFloat(), 0f..choices.lastIndex.toFloat(),
-                    (choices.size - 2).coerceAtLeast(0)
-                )
-                setProgress { requested ->
-                    val next = requested.roundToInt().coerceIn(0, choices.lastIndex)
-                    if (next != index) onSelected(next)
-                    next != index
-                }
-            }
         }
-    ) { Text("${label}: ${choices[index]}") }
+    }
 }
 
 /**

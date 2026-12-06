@@ -172,29 +172,29 @@ jobs:
           mkdir -p "$out"
           cat > "$RUNNER_TEMP/tiflo-apk-recipient.pem" <<'PEM'
           -----BEGIN CERTIFICATE-----
-          MIIEKzCCApOgAwIBAgIUfuUUPLRe+Rh4UUYDLg3uJvaNHb4wDQYJKoZIhvcNAQEL
+          MIIEKzCCApOgAwIBAgIUXvvzCYqZbtLAbCm4UoPVhCB7sz8wDQYJKoZIhvcNAQEL
           BQAwJTEjMCEGA1UEAwwaVGlmbG9BY29zdGEgUGl4ZWwgZGVsaXZlcnkwHhcNMjYx
-          MjA2MTQyNDI2WhcNMjYxMjA5MTQyNDI2WjAlMSMwIQYDVQQDDBpUaWZsb0Fjb3N0
+          MjA2MTk0NTE4WhcNMjYxMjA5MTk0NTE4WjAlMSMwIQYDVQQDDBpUaWZsb0Fjb3N0
           YSBQaXhlbCBkZWxpdmVyeTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGB
-          AJ0EebMDi/Nf3QPnxGCp1kH7GIoHtOxWVa/YW/gVkYhmePyUcre3WreXrMsZgHBH
-          +eOdf9H/CwOoMkEhyeZT9dBrrb2ub+h21JmlP/pZGN5rtFSaaISowIKKW0PCHiV5
-          7uDl6YcLBas9JpjcAi2wMsH3R9ii2VmfX15WQIolK961eJNWgAtvJSIcpNSa7ipg
-          59zYByrxtiU0oG0sdB/nYCQmbY9yzVao097Jcn+hszA+YnYd+w1FhsrMfXSRq3Aa
-          cg9RwnEvjbmrXFs03GXx+kjpHqB365JMXKMOPFjo9R5JJRLviSq6oqmlOQthvrhZ
-          8KpJaHTB1pA8wgQq8lHRgQJfhjtxfsPndSv47XUL+4uSztZlb15vB2eKQSelXXS/
-          2m0a+7E9MJZxFX7lXD+gjOjfPiwxw6uNAVDgPs+eYPw1rOdfJzO0pPir6S8I9M5m
-          /is96i2Vt8Gnhup/dGXHgDAcr4ub0okgvY2Ozhmrhji9Lc3Fxr7c19/UkoHSyVC4
-          owIDAQABo1MwUTAdBgNVHQ4EFgQUZtWhQcptUlRGWQAmY4npE5JtPnowHwYDVR0j
-          BBgwFoAUZtWhQcptUlRGWQAmY4npE5JtPnowDwYDVR0TAQH/BAUwAwEB/zANBgkq
-          hkiG9w0BAQsFAAOCAYEAOSq1fpuxrcPy3yELK+NSprZJcqdzyMeTAcgkEQJ+IcV6
-          tesI05r1lc0k9R225Sl0nZ6qXNmIvKp3MOtDBGI6+rt8p6YcNfCnnSDdDZ8F5dC1
-          YG05VmqV1swQBWOo09uttealqpLXS9AyVUXrFE1xYiq9/5IV0qIIqjLj/mQQFR6+
-          M/xZsnD8PNpjHT6pDHU4IWIRx3RYAM+VCi+cAGyzEtia2lQaJKr4ggITV7I47Qok
-          6lxZ9X4KEhvYDcMYoZTq42aCG6TFtbHSgSMa6AOlp0II6LrP1ee9sJy6p5NU/doT
-          Ta9ybpHGzoOy7VsDfc/r0VGRRo2lisoP1/TvAjhrU/43L9CuJwKDG61MXHXeOtJK
-          MbhoISkXDKo6F8zLcl+cp4dnmIN83XGxfcExnovy6MOzrYhHWJDzwYnn7oJCF3zT
-          XBSAv+s296jHFahX3ZkqvwJKQHH8kTnSnxfiOKOdmGt5EKGg6VHRheRak09cDqlt
-          tptDkvCOyXrIJ2E1dnV8
+          AJiePsYjfWGxGdcoRG5pKmzv19Uoj4tpMTDsHig1fljwssbdhYDv488BPm8f6Do2
+          YucpRr0cJWtBFXnL9UHf96tGyn6u9N9bRHWLbqBHDlg0tKcX+y4xYdb6bnV3Tn1+
+          YzNTaZ2USuCV5Ga7Kl4psOLY5d14/AZmlMkUCDAATdlfZUU+A68ZxU1OoLFmP5nN
+          FuXk9NGxETp7sY8ZszHL8IviXcoFOP36ddk+DagqoN4D33AHVIa2YCprXYfEqSKA
+          7pi0n9mj901WNV0EK+GJKg935IGXAyeIPbwbLw5HAfl43OuYtobUIj/gwk3uKx6f
+          XLf+z3m1FRIKh0wzwqABGoyAddMN5n/dG8IheiIoW6TM4MBLqHwyUGgOh2LCsgUk
+          XxYyA4oXCFPS3W7Mv41ue8iDFteP8TXt2+FaaTPZ6CCCmNHeQMOueOixlPMoALUm
+          So3RNHMEV5bR/PUhqM3joowxFxziwuVTtOE6tdA2peIxI7ofZWkWLHlB2XXnUYdb
+          +QIDAQABo1MwUTAdBgNVHQ4EFgQUpg2+DmgfiI332EIviw35AYKngFgwHwYDVR0j
+          BBgwFoAUpg2+DmgfiI332EIviw35AYKngFgwDwYDVR0TAQH/BAUwAwEB/zANBgkq
+          hkiG9w0BAQsFAAOCAYEAaNIYn6x2rL55MnnEC7TytAAZAAAJxt/PW5qQuYMIPP/M
+          ymsV0LXXl3Hvjr6xQAAlq4S+ZyKhdCYvzOo129IGFiAZHcqZh+UZSKL1WwGippdS
+          GusZWLk4jJEphMvnWkam8Ox6PlZTY6MKmYtsAZAOfdP9L1x6WtWXGW92k1XAVkbC
+          ENJehN5in0hLzgrzioatT6RzKl72ziUcSawase5vPmHoLluGk1w6e5I8761jK+rm
+          M5tF1rMbjvjpOWxppP1syoQH9/Sle/MrcEbBM0Rar2HJ1H8eQ+435jjlfFlPRVos
+          Hnbxatfj/6KQfgNtwSG44HXdBQIi2zbXi1JJNblCwDT/cMtHYsaLpjz5+AWed/9O
+          ujIt4TeAgwqHOl33M/sGUmuFIC/xhtZOFWo+1r0vYWiKGu3i4v9y/ATw/tobsh3y
+          vhvvlDo8uUzy8NUqcx0Ou/8GW3SN86GCmryMS4flzi3W6LoeDG6PF0nxD9awMNeW
+          mS+Smg6cpNmcJ4kxvnf5
           -----END CERTIFICATE-----
           PEM
           openssl cms -encrypt -binary -aes-256-gcm -in "$apk" -outform DER \

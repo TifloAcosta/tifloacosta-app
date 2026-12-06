@@ -68,7 +68,7 @@ internal class NativePodcastLibrary(context: Context) {
         val count = if (previous == null) 0 else
             episodeUrls.indexOf(previous).takeIf { it >= 0 } ?: 0
         check(prefs.edit().putString(key, newest).commit()) {
-            "No se pudo guardar el seguimiento del pódcast."
+            "No se pudo guardar el seguimiento del podcast."
         }
         return count
     }

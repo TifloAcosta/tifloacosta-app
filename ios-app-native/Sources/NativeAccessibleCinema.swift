@@ -35,6 +35,87 @@ struct NativeCinemaVideoSurface: UIViewRepresentable {
     }
 }
 
+@MainActor
+private final class NativeVideoCaptionOutput: NSObject, ObservableObject, AVPlayerItemLegibleOutputPushDelegate {
+    @Published private(set) var text = ""
+    var announces = false
+    private weak var item: AVPlayerItem?
+    private weak var player: AVPlayer?
+    private var output: AVPlayerItemLegibleOutput?
+
+    func connect(to player: AVPlayer) {
+        disconnect()
+        guard let item = player.currentItem else { return }
+        let output = AVPlayerItemLegibleOutput()
+        output.setDelegate(self, queue: .main)
+        item.add(output)
+        self.player = player
+        self.item = item
+        self.output = output
+    }
+
+    func disconnect() {
+        if let output { item?.remove(output) }
+        output = nil
+        text = ""
+    }
+
+    nonisolated func legibleOutput(_ output: AVPlayerItemLegibleOutput,
+                                  didOutputAttributedStrings strings: [NSAttributedString],
+                                  nativeSampleBuffers: [Any], forItemTime itemTime: CMTime) {
+        let identifier = ObjectIdentifier(output)
+        let caption = strings.map(\.string).joined(separator: "\n")
+        Task { @MainActor [weak self] in
+            guard let self, let output = self.output,
+                  ObjectIdentifier(output) == identifier, self.text != caption else { return }
+            self.text = caption
+            if self.announces && (self.player?.rate ?? 0) > 0 &&
+                UIAccessibility.isVoiceOverRunning && !caption.isEmpty {
+                UIAccessibility.post(notification: .announcement, argument: caption)
+            }
+        }
+    }
+}
+
+struct NativeVideoCaptionControls: View {
+    let player: AVPlayer
+    @StateObject private var captions = NativeVideoCaptionOutput()
+    @State private var group: AVMediaSelectionGroup?
+    @State private var announces = false
+    @State private var selection = -1
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            if let group, !group.options.isEmpty {
+                Picker("Subtítulos", selection: $selection) {
+                    if group.allowsEmptySelection { Text("Desactivado").tag(-1) }
+                    ForEach(group.options.indices, id: \.self) { index in
+                        Text(group.options[index].displayName).tag(index)
+                    }
+                }
+                Toggle("Leer subtítulos con VoiceOver", isOn: $announces)
+                if !captions.text.isEmpty { Text(captions.text) }
+            }
+        }
+        .task(id: player.currentItem.map { ObjectIdentifier($0) }) {
+            group = nil
+            captions.connect(to: player)
+            guard let item = player.currentItem,
+                  let available = try? await item.asset.loadMediaSelectionGroup(for: .legible),
+                  !Task.isCancelled, player.currentItem === item else { return }
+            let selected = item.currentMediaSelection.selectedMediaOption(in: available)
+            selection = available.options.firstIndex { $0 == selected } ?? -1
+            group = available
+        }
+        .onChange(of: selection) { _, value in
+            guard let group else { return }
+            player.currentItem?.select(group.options.indices.contains(value) ? group.options[value] : nil, in: group)
+        }
+        .onChange(of: announces) { _, value in captions.announces = value }
+        .onDisappear { captions.disconnect() }
+    }
+}
+
 /// Multicines Accesibles: native entry point and verified-source directory.
 /// Only the original provider can deliver third-party works unless distribution
 /// and streaming permissions have been explicitly documented.
@@ -257,6 +338,7 @@ struct NativeAccessibleCinemaScreen: View {
                     Text(personalPlayer.currentTitle).accessibilityAddTraits(.isHeader)
                     if personalPlayer.currentCloudIsVideo, let video = personalPlayer.videoPlayer {
                         NativeCinemaVideoSurface(player: video).frame(height: 210).accessibilityHidden(true)
+                        NativeVideoCaptionControls(player: video)
                     }
                     if let failure = personalPlayer.playbackError { Text(failure) }
                     NativeCinemaTransportControls(player: personalPlayer, library: personalLibrary)
@@ -1283,6 +1365,7 @@ private struct NativeCinemaPersonalDetailScreen: View {
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 210)
                                 .accessibilityHidden(true)
+                            NativeVideoCaptionControls(player: videoPlayer)
                         }
                         NativeCinemaTransportControls(player: personalPlayer, library: personalLibrary)
                     }

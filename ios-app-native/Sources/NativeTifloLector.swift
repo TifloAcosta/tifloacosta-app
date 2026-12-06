@@ -3044,6 +3044,7 @@ struct NativeReaderVideoScreen: View {
                 VideoPlayer(player: player)
                     .frame(minHeight: 240)
                     .accessibilityLabel(document.title)
+                if subtitles.isEmpty { NativeVideoCaptionControls(player: player) }
                 HStack {
                     Button(MusicLocalized.message(isPlaying ? "Pausar" : "Reproducir")) { togglePlayback() }
                     Button("Retroceder diez segundos") { skip(seconds: -10) }

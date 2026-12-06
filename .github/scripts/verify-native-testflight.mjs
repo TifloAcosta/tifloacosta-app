@@ -45,8 +45,8 @@ if (preflight) {
     throw Error('Otro grupo tiene acceso automático a todas las compilaciones. Revisar antes de subir.');
   const candidate = plannedBuild(process.env);
   if (!process.env.GITHUB_ENV) throw Error('Falta entorno protegido de numeración.');
-  if (process.env.TIFLO_IOS_MARKETING_VERSION !== '1.7') throw Error('Versión no autorizada.');
-  const trains = await collectApplePages(api, 'preReleaseVersions?filter%5Bapp%5D='+encodeURIComponent(app.id)+'&filter%5Bversion%5D=1.7&filter%5Bplatform%5D=IOS&limit=200');
+  if (process.env.TIFLO_IOS_MARKETING_VERSION !== '1.7.1') throw Error('Versión no autorizada.');
+  const trains = await collectApplePages(api, 'preReleaseVersions?filter%5Bapp%5D='+encodeURIComponent(app.id)+'&filter%5Bversion%5D='+encodeURIComponent(process.env.TIFLO_IOS_MARKETING_VERSION)+'&filter%5Bplatform%5D=IOS&limit=200');
   const builds = [];
   for (const train of trains) {
     if (typeof train.id !== 'string' || !train.id) throw Error('Versión preliminar no verificable.');
@@ -54,7 +54,7 @@ if (preflight) {
   }
   const highest = assertNewBuild(candidate, builds);
   appendFileSync(process.env.GITHUB_ENV, 'TIFLO_IOS_BUILD_NUMBER='+candidate+'\n');
-  console.log('Comprobación de solo lectura: grupo interno confirmado; compilación 1.7 candidata '+candidate+'; máximo existente '+highest+'; sin duplicados ni otros grupos automáticos.');
+  console.log('Comprobación de solo lectura: grupo interno confirmado; compilación 1.7.1 candidata '+candidate+'; máximo existente '+highest+'; sin duplicados ni otros grupos automáticos.');
   process.exit(0);
 }
 let assigned=false;

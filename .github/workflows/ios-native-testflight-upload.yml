@@ -36,7 +36,7 @@ jobs:
       TIFLO_CINEMA_PUBLIC_DRIVE_API_KEY: ${{ secrets.TIFLO_CINEMA_PUBLIC_DRIVE_API_KEY }}
       GITHUB_TOKEN: ${{ github.token }}
       GITHUB_RUN_NUMBER: ${{ github.run_number }}
-      TIFLO_IOS_MARKETING_VERSION: "1.7"
+      TIFLO_IOS_MARKETING_VERSION: "1.7.1"
       TIFLO_SIGNING_PREFLIGHT: ${{ inputs.mode == 'sign-only' && '1' || '0' }}
       TIFLO_SIGNING_EXISTING_ONLY: '1'
       TIFLO_REUSE_APP_PROFILE: TifloAcosta-App-TestFlight-46032271719

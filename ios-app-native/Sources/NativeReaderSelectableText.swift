@@ -71,7 +71,8 @@ struct NativeReaderSelectableText: UIViewRepresentable {
             } else { return }
             let added = contents.substring(with: addedRange).trimmingCharacters(in: .whitespacesAndNewlines)
             guard !added.isEmpty else { return }
-            UIAccessibility.post(notification: .announcement, argument: added)
+            let announcement = added + ". " + MusicLocalized.message("Seleccionado")
+            UIAccessibility.post(notification: .announcement, argument: announcement)
         }
     }
 }

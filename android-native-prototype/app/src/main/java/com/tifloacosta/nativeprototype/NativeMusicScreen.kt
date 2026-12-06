@@ -359,7 +359,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                     val lastTrack = track.id == resumeTrackId
                     Column {
                         val rowModifier = if (lastTrack && mode == "all") {
-                            Modifier.focusRequester(lastTrackFocus).semantics { selected = true }
+                            Modifier.focusRequester(lastTrackFocus).semantics { this.selected = true }
                         } else Modifier
                         OutlinedButton(onClick = { selectedOccurrence = visible.indexOfFirst { it.id == track.id }; selected = track },
                             enabled = job == null, modifier = Modifier.fillMaxWidth().then(rowModifier)) {

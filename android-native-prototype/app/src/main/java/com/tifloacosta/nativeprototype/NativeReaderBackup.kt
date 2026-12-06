@@ -221,10 +221,13 @@ object NativeReaderBackup {
                         if (dest.exists()) throw IOException("Ya existe un archivo con ese identificador.")
                         dest.parentFile?.mkdirs()
                         copied.add(dest)
-                        staged.inputStream().use { input ->
-                            dest.outputStream().buffered().use { output ->
-                                NativeReaderArchives.copyToDisk(input, output, dest, staged.length(), keepWorking)
+                        if (!staged.renameTo(dest)) {
+                            staged.inputStream().use { input ->
+                                dest.outputStream().buffered().use { output ->
+                                    NativeReaderArchives.copyToDisk(input, output, dest, staged.length(), keepWorking)
+                                }
                             }
+                            staged.delete()
                         }
                     }
                     val indexFile = File(library, "index.json")

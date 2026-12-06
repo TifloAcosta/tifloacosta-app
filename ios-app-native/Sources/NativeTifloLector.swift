@@ -3131,7 +3131,6 @@ struct NativeReadingScreen: View {
     @AppStorage("native-reading-line-spacing-index") private var lineSpacingIndex = 0
     @AppStorage("native-reading-strong-text") private var strongText = false
     @AppStorage("native-reader-navigation-unit") private var navigationUnit = 0
-    @AppStorage("native-reader-reading-mode") private var readingMode = 0
     @AppStorage("native-reader-presentation-mode") private var presentationMode = 0
     @AppStorage("native-reader-braille-initial-text-focus") private var brailleFocusText = true
     @AppStorage("native-reader-reading-engine") private var readingEngine = 0
@@ -4570,7 +4569,7 @@ struct NativeReadingScreen: View {
         toggleReaderPlayback()
         // The label changes from Reproducir to Pausar. Reapply focus after
         // SwiftUI has replaced the accessible label, not to the toolbar.
-        if presentationMode == 0 && readingMode == 1 {
+        if presentationMode == 0 {
             Task { @MainActor in
                 await Task.yield()
                 playbackButtonFocused = true
@@ -4747,7 +4746,7 @@ struct NativeReadingScreen: View {
     /// Restore manual VoiceOver/braille reading without starting audio or
     /// stealing focus from an active speech session.
     private func restoreManualReadingFocus(using proxy: ScrollViewProxy) {
-        guard (presentationMode != 0 || readingMode != 1), !speech.isPlaying,
+        guard presentationMode != 0, !speech.isPlaying,
               (presentationMode != 2 || brailleFocusText),
               !textLayout.fragmentStarts.isEmpty else { return }
         let savedOffset = max(0, min(textLayout.totalCharacters,
@@ -5070,29 +5069,36 @@ struct NativeReadingScreen: View {
                     if !latest.hasBookmarks {
                         Text("Esta obra todavía no tiene marcas.")
                     }
-                    ForEach(latest.savedTextBookmarks) { mark in
-                        Button(bookmarkDescription(atOffset: mark.offset)) {
-                            jump(to: mark.offset)
+                    ForEach(Array(latest.savedTextBookmarks.enumerated()), id: \.element.id) { index, mark in
+                        Button("\(index + 1). \(bookmarkDescription(atOffset: mark.offset))") {
+                            stopPlayback()
+                            jump(to: mark.offset, focusReader: false)
                             showSavedMarks = false
+                            play()
                         }
                         .accessibilityAction(named: Text("Eliminar esta marca")) {
                             requestBookmarkDeletion(.text(mark.offset))
                         }
                     }
-                    ForEach(latest.bookmarks, id: \.self) { percent in
-                        Button(bookmarkDescription(at: percent)) {
+                    ForEach(Array(latest.bookmarks.enumerated()), id: \.element) { index, percent in
+                        Button("\(latest.savedTextBookmarks.count + index + 1). \(bookmarkDescription(at: percent))") {
+                            stopPlayback()
                             move(to: percent)
                             showSavedMarks = false
+                            play()
                         }
                         .accessibilityAction(named: Text("Eliminar esta marca")) {
                             requestBookmarkDeletion(.percent(percent))
                         }
                     }
-                    ForEach(latest.savedAudioBookmarks, id: \.self) { mark in
-                        Button(MusicLocalized.format("Ir a pista %d, %d por ciento", mark.track + 1, mark.percent)) {
+                    ForEach(Array(latest.savedAudioBookmarks.enumerated()), id: \.element) { index, mark in
+                        let number = latest.savedTextBookmarks.count + latest.bookmarks.count + index + 1
+                        let location = MusicLocalized.format("Ir a pista %d, %d por ciento", mark.track + 1, mark.percent)
+                        Button("\(number). \(location)") {
                             selectAudioLocation(track: mark.track, percent: mark.percent,
-                                                seconds: mark.seconds, resumeIfPlaying: true)
+                                                seconds: mark.seconds, resumeIfPlaying: false)
                             showSavedMarks = false
+                            play()
                         }
                         .accessibilityAction(named: Text("Eliminar esta marca")) {
                             requestBookmarkDeletion(.audio(mark))
@@ -5324,12 +5330,12 @@ struct NativeReadingScreen: View {
         .task(id: readerIsVisible) {
             guard readerIsVisible, !didApplyOpeningMode,
                   !startWithConversion, UIAccessibility.isVoiceOverRunning,
-                  !tracks.isEmpty || (presentationMode == 0 && readingMode == 1) else { return }
+                  !tracks.isEmpty || presentationMode == 0 else { return }
             didApplyOpeningMode = true
             do { try await Task.sleep(for: .milliseconds(300)) }
             catch { return }
             guard !Task.isCancelled, readerIsVisible,
-                  !tracks.isEmpty || (presentationMode == 0 && readingMode == 1) else { return }
+                  !tracks.isEmpty || presentationMode == 0 else { return }
             playbackButtonFocused = true
         }
         .onChange(of: sleepIndex) { _, _ in

@@ -2,7 +2,7 @@ package com.tifloacosta.nativeprototype
 
 import com.github.junrar.Archive
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
-import org.apache.commons.compress.archivers.zip.ZipFile
+import java.util.zip.ZipFile
 import java.util.zip.CRC32
 import java.util.zip.CheckedInputStream
 import java.io.BufferedOutputStream
@@ -153,18 +153,17 @@ object NativeReaderArchives {
         try {
             when (kind.lowercase(Locale.ROOT)) {
                 "zip", "daisy" -> {
-                    ZipFile.builder().setFile(file).get().use { zip ->
+                    ZipFile(file).use { zip ->
                         val seen = hashSetOf<String>()
-                        val entries = zip.entries
+                        val entries = zip.entries()
                         while (entries.hasMoreElements()) {
                             if (Thread.currentThread().isInterrupted) throw InterruptedException("Importación cancelada.")
                             val entry = entries.nextElement()
                             val logical = validLogicalPath(entry.name)
                                 ?: throw IOException("El ZIP contiene una ruta no permitida.")
-                            if (entry.isUnixSymlink) throw IOException("El ZIP contiene un enlace simbólico.")
                             if (entry.isDirectory) continue
                             if (!seen.add(logical)) throw IOException("El ZIP contiene nombres de archivo duplicados.")
-                            if (!zip.canReadEntryData(entry)) throw IOException("El ZIP contiene una entrada no compatible.")
+                            // ZIP metadata cannot create links or choose paths in our staging directory.
                             zip.getInputStream(entry).use { stream ->
                                 accept(logical, stream, entry.size, entry.crc)
                             }

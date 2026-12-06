@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Environment
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -23,6 +24,10 @@ internal class NativePodcastDownloads(context: Context) {
     var wifiOnly: Boolean
         get() = prefs.getBoolean("wifi-only", true)
         set(value) { prefs.edit().putBoolean("wifi-only", value).apply() }
+
+    var removeAfterListening: Boolean
+        get() = prefs.getBoolean("remove-after-listening", false)
+        set(value) { prefs.edit().putBoolean("remove-after-listening", value).apply() }
 
     private fun records(): List<NativePodcastDownload> {
         val records = JSONArray(prefs.getString("downloads", "[]"))
@@ -43,6 +48,7 @@ internal class NativePodcastDownloads(context: Context) {
                 .put("url", record.episode.url).put("id", record.id))
         }
         check(prefs.edit().putString("downloads", data.toString()).commit())
+        revision.value++
     }
 
     fun list(): List<NativePodcastDownload> {
@@ -84,12 +90,19 @@ internal class NativePodcastDownloads(context: Context) {
         save(current.filterNot { it.id == id })
     }
 
+    fun removePlayedCopy(url: String) {
+        if (!removeAfterListening) return
+        val match = records().firstOrNull { it.episode.url == url } ?: return
+        if (manager.getUriForDownloadedFile(match.id) != null) remove(match.id)
+    }
+
     fun localUri(url: String): Uri? {
         val match = records().firstOrNull { it.episode.url == url } ?: return null
         return manager.getUriForDownloadedFile(match.id)?.takeIf { it.scheme == "content" }
     }
 
-    private companion object {
-        val lock = Any()
+    companion object {
+        private val lock = Any()
+        val revision = MutableStateFlow(0)
     }
 }

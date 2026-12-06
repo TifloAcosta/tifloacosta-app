@@ -22,7 +22,7 @@ internal object NativePodcastStrings {
         "moveSubscription", "folderName", "saveFolder", "folderSaved", "folderError",
         "episodeNotes", "episodeChapters", "episodeTranscript", "detailsError", "searchBothDirectories", "discoveryPartial",
         "podcastRecent", "hideRecent", "refreshRecent", "noRecent", "recentPartial",
-        "podcastPending", "hidePending", "noPending", "addPending", "removePending", "pendingAdded", "pendingRemoved", "pendingError"
+        "podcastPending", "hidePending", "noPending", "addPending", "removePending", "pendingAdded", "pendingRemoved", "pendingError", "removePlayedDownloads"
     )
     private val catalog = mapOf(
         "es" to listOf(
@@ -45,7 +45,8 @@ internal object NativePodcastStrings {
             "Historial de pódcasts", "Ocultar historial", "Aún no has escuchado episodios.", "Todas las carpetas", "Sin carpeta", "Mover a carpeta: ", "Nombre de la carpeta", "Guardar carpeta", "Carpeta guardada.", "No se pudo guardar la carpeta.",
             "Notas del episodio", "Capítulos", "Transcripción", "No se pudo cargar este contenido del episodio.",
             "Buscar en Apple Podcasts y Podcast Index", "Solo respondió uno de los dos catálogos.",
-            "Novedades de suscripciones", "Ocultar novedades", "Actualizar novedades", "No hay episodios recientes.", "Algunos canales no respondieron.", "Episodios pendientes", "Ocultar pendientes", "No hay episodios pendientes.", "Marcar como pendiente: ", "Quitar de pendientes: ", "Episodio añadido a pendientes.", "Episodio quitado de pendientes.", "No se pudo actualizar la lista de pendientes."
+            "Novedades de suscripciones", "Ocultar novedades", "Actualizar novedades", "No hay episodios recientes.", "Algunos canales no respondieron.", "Episodios pendientes", "Ocultar pendientes", "No hay episodios pendientes.", "Marcar como pendiente: ", "Quitar de pendientes: ", "Episodio añadido a pendientes.", "Episodio quitado de pendientes.", "No se pudo actualizar la lista de pendientes.",
+            "Borrar la descarga al terminar de escuchar"
         ),
         "en" to listOf(
             "Podcast library", "Follow TifloAcosta podcast", "Import OPML subscriptions", "Favorite episodes: %s", "Episodes", "Play", "Pause",
@@ -67,7 +68,8 @@ internal object NativePodcastStrings {
             "Podcast history", "Hide history", "No episodes played yet.", "All folders", "No folder", "Move to folder: ", "Folder name", "Save folder", "Folder saved.", "Could not save folder.",
             "Episode notes", "Chapters", "Transcript", "Could not load this episode content.",
             "Search Apple Podcasts and Podcast Index", "Only one directory responded.",
-            "Latest from subscriptions", "Hide latest episodes", "Refresh latest episodes", "No recent episodes.", "Some feeds did not respond.", "Pending episodes", "Hide pending episodes", "No pending episodes.", "Mark as pending: ", "Remove from pending: ", "Episode marked as pending.", "Episode removed from pending.", "Could not update pending episodes."
+            "Latest from subscriptions", "Hide latest episodes", "Refresh latest episodes", "No recent episodes.", "Some feeds did not respond.", "Pending episodes", "Hide pending episodes", "No pending episodes.", "Mark as pending: ", "Remove from pending: ", "Episode marked as pending.", "Episode removed from pending.", "Could not update pending episodes.",
+            "Delete the download after listening"
         ),
         "pt" to listOf(
             "Biblioteca de podcasts", "Seguir o podcast TifloAcosta", "Importar subscrições OPML", "Episódios favoritos: %s", "Episódios", "Reproduzir", "Pausar",
@@ -89,7 +91,8 @@ internal object NativePodcastStrings {
             "Histórico de podcasts", "Ocultar histórico", "Ainda não ouviu episódios.", "Todas as pastas", "Sem pasta", "Mover para pasta: ", "Nome da pasta", "Guardar pasta", "Pasta guardada.", "Não foi possível guardar a pasta.",
             "Notas do episódio", "Capítulos", "Transcrição", "Não foi possível carregar este conteúdo.",
             "Pesquisar no Apple Podcasts e no Podcast Index", "Apenas um catálogo respondeu.",
-            "Novidades das subscrições", "Ocultar novidades", "Atualizar novidades", "Não há episódios recentes.", "Alguns canais não responderam.", "Episódios pendentes", "Ocultar pendentes", "Não há episódios pendentes.", "Marcar como pendente: ", "Remover de pendentes: ", "Episódio adicionado aos pendentes.", "Episódio removido dos pendentes.", "Não foi possível atualizar a lista de pendentes."
+            "Novidades das subscrições", "Ocultar novidades", "Atualizar novidades", "Não há episódios recentes.", "Alguns canais não responderam.", "Episódios pendentes", "Ocultar pendentes", "Não há episódios pendentes.", "Marcar como pendente: ", "Remover de pendentes: ", "Episódio adicionado aos pendentes.", "Episódio removido dos pendentes.", "Não foi possível atualizar a lista de pendentes.",
+            "Apagar a transferência após ouvir"
         ),
         "fr" to listOf(
             "Bibliothèque de podcasts", "Suivre le podcast TifloAcosta", "Importer les abonnements OPML", "Épisodes favoris : %s", "Épisodes", "Lire", "Pause",
@@ -111,7 +114,8 @@ internal object NativePodcastStrings {
             "Historique des podcasts", "Masquer l’historique", "Aucun épisode écouté.", "Tous les dossiers", "Sans dossier", "Déplacer vers un dossier : ", "Nom du dossier", "Enregistrer le dossier", "Dossier enregistré.", "Impossible d’enregistrer le dossier.",
             "Notes de l’épisode", "Chapitres", "Transcription", "Impossible de charger ce contenu.",
             "Rechercher dans Apple Podcasts et Podcast Index", "Un seul catalogue a répondu.",
-            "Nouveautés des abonnements", "Masquer les nouveautés", "Actualiser les nouveautés", "Aucun épisode récent.", "Certains flux n’ont pas répondu.", "Épisodes à écouter", "Masquer les épisodes à écouter", "Aucun épisode à écouter.", "Marquer comme à écouter : ", "Retirer des épisodes à écouter : ", "Épisode ajouté à écouter.", "Épisode retiré de la liste à écouter.", "Impossible de modifier la liste."
+            "Nouveautés des abonnements", "Masquer les nouveautés", "Actualiser les nouveautés", "Aucun épisode récent.", "Certains flux n’ont pas répondu.", "Épisodes à écouter", "Masquer les épisodes à écouter", "Aucun épisode à écouter.", "Marquer comme à écouter : ", "Retirer des épisodes à écouter : ", "Épisode ajouté à écouter.", "Épisode retiré de la liste à écouter.", "Impossible de modifier la liste.",
+            "Supprimer le téléchargement après l’écoute"
         ),
         "it" to listOf(
             "Biblioteca podcast", "Segui il podcast TifloAcosta", "Importa abbonamenti OPML", "Episodi preferiti: %s", "Episodi", "Riproduci", "Pausa",
@@ -133,7 +137,8 @@ internal object NativePodcastStrings {
             "Cronologia podcast", "Nascondi cronologia", "Nessun episodio ascoltato.", "Tutte le cartelle", "Nessuna cartella", "Sposta nella cartella: ", "Nome della cartella", "Salva cartella", "Cartella salvata.", "Impossibile salvare la cartella.",
             "Note dell’episodio", "Capitoli", "Trascrizione", "Impossibile caricare questo contenuto.",
             "Cerca in Apple Podcasts e Podcast Index", "Ha risposto un solo catalogo.",
-            "Novità dagli abbonamenti", "Nascondi novità", "Aggiorna novità", "Nessun episodio recente.", "Alcuni feed non hanno risposto.", "Episodi da ascoltare", "Nascondi episodi da ascoltare", "Nessun episodio da ascoltare.", "Segna da ascoltare: ", "Rimuovi da ascoltare: ", "Episodio aggiunto da ascoltare.", "Episodio rimosso da ascoltare.", "Impossibile aggiornare la lista."
+            "Novità dagli abbonamenti", "Nascondi novità", "Aggiorna novità", "Nessun episodio recente.", "Alcuni feed non hanno risposto.", "Episodi da ascoltare", "Nascondi episodi da ascoltare", "Nessun episodio da ascoltare.", "Segna da ascoltare: ", "Rimuovi da ascoltare: ", "Episodio aggiunto da ascoltare.", "Episodio rimosso da ascoltare.", "Impossibile aggiornare la lista.",
+            "Elimina il download dopo l’ascolto"
         ),
         "de" to listOf(
             "Podcast-Bibliothek", "TifloAcosta-Podcast folgen", "OPML-Abonnements importieren", "Lieblingsepisoden: %s", "Episoden", "Wiedergabe", "Pause",
@@ -155,7 +160,8 @@ internal object NativePodcastStrings {
             "Podcastverlauf", "Verlauf ausblenden", "Noch keine Episoden abgespielt.", "Alle Ordner", "Ohne Ordner", "In Ordner verschieben: ", "Ordnername", "Ordner speichern", "Ordner gespeichert.", "Ordner konnte nicht gespeichert werden.",
             "Episodennotizen", "Kapitel", "Transkript", "Dieser Inhalt konnte nicht geladen werden.",
             "Apple Podcasts und Podcast Index durchsuchen", "Nur ein Verzeichnis hat geantwortet.",
-            "Neue Folgen aus Abos", "Neue Folgen ausblenden", "Neue Folgen aktualisieren", "Keine neuen Folgen.", "Einige Feeds haben nicht geantwortet.", "Vorgemerkte Folgen", "Vorgemerkte Folgen ausblenden", "Keine vorgemerkten Folgen.", "Folge vormerken: ", "Vormerkung entfernen: ", "Folge vorgemerkt.", "Vormerkung entfernt.", "Vorgemerkte Folgen konnten nicht aktualisiert werden."
+            "Neue Folgen aus Abos", "Neue Folgen ausblenden", "Neue Folgen aktualisieren", "Keine neuen Folgen.", "Einige Feeds haben nicht geantwortet.", "Vorgemerkte Folgen", "Vorgemerkte Folgen ausblenden", "Keine vorgemerkten Folgen.", "Folge vormerken: ", "Vormerkung entfernen: ", "Folge vorgemerkt.", "Vormerkung entfernt.", "Vorgemerkte Folgen konnten nicht aktualisiert werden.",
+            "Download nach dem Anhören löschen"
         )
     )
     init { require(catalog.values.all { it.size == keys.size }) }

@@ -590,7 +590,11 @@ class NativeStreamPlaybackService : Service() {
                     }
                     if (playingPodcast) {
                         clearCompletedPodcast(state.value.url)
-                        runCatching { podcastLibrary.removePending(state.value.url) }
+                        val completedUrl = state.value.url
+                        runCatching { podcastLibrary.removePending(completedUrl) }
+                        ioScope.launch {
+                            runCatching { NativePodcastDownloads(applicationContext).removePlayedCopy(completedUrl) }
+                        }
                     }
                     if (playingPodcastQueue && state.value.playing && NativePlaybackOwner.arbiter.owns(lease)) {
                         val finishedUrl = state.value.url

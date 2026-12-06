@@ -539,10 +539,11 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     val library = remember { NativePodcastLibrary(context) }
     val downloads = remember { NativePodcastDownloads(context) }
     var downloadWifiOnly by remember { mutableStateOf(downloads.wifiOnly) }
+    var removePlayedDownloads by remember { mutableStateOf(downloads.removeAfterListening) }
     var downloadedEpisodes by remember { mutableStateOf<List<NativePodcastDownload>>(emptyList()) }
-    var downloadRevision by remember { mutableIntStateOf(0) }
     var showDownloads by remember { mutableStateOf(false) }
     val downloadingUrls = remember(downloadedEpisodes) { downloadedEpisodes.mapTo(hashSetOf()) { it.episode.url } }
+    val downloadChanges by NativePodcastDownloads.revision.collectAsState()
     var favorites by remember { mutableStateOf(library.favorites()) }
     var followed by remember { mutableStateOf(library.subscriptions()) }
     var folderFilter by remember { mutableStateOf<String?>(null) }
@@ -580,7 +581,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var followedTitle by remember { mutableStateOf("") }
     var followedBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(downloadRevision) {
+    LaunchedEffect(downloadChanges) {
         while (true) {
             downloadedEpisodes = try {
                 withContext(Dispatchers.IO) { downloads.list() }
@@ -600,7 +601,6 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         scope.launch {
             try {
                 withContext(Dispatchers.IO) { library.saveEpisodeDetails(episode); downloads.enqueue(episode) }
-                downloadRevision++
                 libraryNotice = label("downloadStarted")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -1018,6 +1018,13 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 }, modifier = Modifier.semantics { contentDescription = label("downloadWifi") })
                 Text(label("downloadWifi"))
             }
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Switch(checked = removePlayedDownloads, onCheckedChange = {
+                    downloads.removeAfterListening = it
+                    removePlayedDownloads = it
+                }, modifier = Modifier.semantics { contentDescription = label("removePlayedDownloads") })
+                Text(label("removePlayedDownloads"))
+            }
             if (downloadedEpisodes.isEmpty()) Text(label("noDownloads"))
             for (record in downloadedEpisodes) {
                 val episode = record.episode
@@ -1031,7 +1038,6 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                     scope.launch {
                         try {
                             withContext(Dispatchers.IO) { downloads.remove(record.id) }
-                            downloadRevision++
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             throw e
                         } catch (_: Exception) {
@@ -1217,9 +1223,12 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                             NativeStreamPlaybackService.seekPodcastMarker(context, current.url, chapter.millis)
                         }) { Text(markerTime(chapter.millis) + " · " + chapter.title) }
                     }
-                    "transcript" -> if (transcriptText.isNotBlank()) androidx.compose.foundation.text.selection.SelectionContainer {
-                        Text(transcriptText)
+                    "transcript" -> {
+                        if (transcriptText.isNotBlank()) androidx.compose.foundation.text.selection.SelectionContainer {
+                            Text(transcriptText)
+                        }
                     }
+                    else -> Unit
                 }
             }
             Box {

@@ -7,14 +7,11 @@ const ext = load('ShareExtension/ShareViewController.swift');
 const formats = load('Sources/NativeReaderFormats.swift');
 const inbox = load('Sources/NativeShareInbox.swift');
 
-test('DAISY and ZIP use a 750 MB file-transfer ceiling, not the old 100 MB limit', () => {
-  assert.match(ext, /private let maxArchiveBytes: Int64 = 750_000_000/);
-  assert.match(ext, /ext == "zip" \|\| ext == "daisy" \? maxArchiveBytes : maxInMemoryBytes/);
-  assert.match(ext, /let limit = fileTransferLimit\(for: clean\)/);
-  assert.match(ext, /fileSize\.int64Value <= limit/);
+test('files shared into the inbox use available storage', () => {
   assert.match(ext, /provider\.loadFileRepresentation\(forTypeIdentifier: identifier\)/);
+  assert.match(ext, /free\.int64Value - fileSize\.int64Value < 16_000_000/);
   assert.match(ext, /try manager\.copyItem\(at: file, to: destination\)/);
-  assert.doesNotMatch(ext, /Int64\(size\) <= maxBytes/);
+  assert.doesNotMatch(ext, /fileTransferLimit|maxArchiveBytes/);
 });
 
 test('data-only providers remain bounded to 100 MiB to avoid allocating huge buffers', () => {
@@ -23,7 +20,7 @@ test('data-only providers remain bounded to 100 MiB to avoid allocating huge buf
   assert.doesNotMatch(ext, /Int64\(data\.count\) <= self\.maxArchiveBytes/);
 });
 
-test('reader applies the same decompressed safety limit to ZIP and .daisy', () => {
+test('reader checks available space for both ZIP and DAISY', () => {
   assert.match(formats, /let isAudioArchive = ext == "zip" \|\| ext == "daisy"/);
   assert.match(formats, /try requireStorage\(needed, at: directory\)/);
   assert.ok(formats.includes('total.addingReportingOverflow(entry.uncompressedSize)'));

@@ -25,15 +25,8 @@ enum ShareLocale {
 // Receive each selected attachment sequentially into the private App Group inbox.
 final class ShareViewController: UIViewController {
     private let groupId = "group.com.tifloacosta.app"
-    // Keep ordinary files at the existing limit. DAISY/ZIP archives are
-    // transferred as files, never materialized as large Data in the extension.
+    // Only providers that hand us in-memory Data need a separate cap.
     private let maxInMemoryBytes: Int64 = 100 * 1024 * 1024
-    private let maxArchiveBytes: Int64 = 750_000_000
-
-    private func fileTransferLimit(for filename: String) -> Int64 {
-        let ext = URL(fileURLWithPath: filename).pathExtension.lowercased()
-        return ext == "zip" || ext == "daisy" ? maxArchiveBytes : maxInMemoryBytes
-    }
     private let statusLabel = UILabel()
     private let closeButton = UIButton(type: .system)
     private let previewButton = UIButton(type: .system)
@@ -505,13 +498,6 @@ final class ShareViewController: UIViewController {
                 guard let fileSize = attributes[.size] as? NSNumber,
                       fileSize.int64Value > 0 else {
                     reportItem(false, "No se pudo comprobar el tamaño del archivo recibido.")
-                    return
-                }
-                let limit = fileTransferLimit(for: clean)
-                guard fileSize.int64Value <= limit else {
-                    reportItem(false, limit == maxArchiveBytes
-                        ? "El ZIP o DAISY supera el límite de 750 MB. El archivo permanece en la aplicación de origen."
-                        : "El archivo supera el límite de 100 MB.")
                     return
                 }
                 let volume = try manager.attributesOfFileSystem(forPath: inbox.path)

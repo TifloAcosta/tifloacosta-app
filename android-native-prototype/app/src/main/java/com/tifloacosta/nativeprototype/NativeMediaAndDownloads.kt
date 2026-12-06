@@ -429,6 +429,14 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     val downloadingUrls = remember(downloadedEpisodes) { downloadedEpisodes.mapTo(hashSetOf()) { it.episode.url } }
     var favorites by remember { mutableStateOf(library.favorites()) }
     var followed by remember { mutableStateOf(library.subscriptions()) }
+    var folderFilter by remember { mutableStateOf<String?>(null) }
+    var folderMenu by remember { mutableStateOf(false) }
+    var movingSubscription by remember { mutableStateOf<NativeFollowedPodcast?>(null) }
+    var folderName by remember { mutableStateOf("") }
+    var showHistory by remember { mutableStateOf(false) }
+    var historyLimit by remember { mutableIntStateOf(15) }
+    val historyRevision by NativePodcastLibrary.historyRevision.collectAsState()
+    val playbackHistory = remember(historyRevision) { library.playbackHistory() }
     var speed by remember { mutableStateOf(NativeStreamPlaybackService.podcastSpeed(context)) }
     var speedMenu by remember { mutableStateOf(false) }
     var forwardSeconds by remember { mutableIntStateOf(NativeStreamPlaybackService.podcastJumpSeconds(context, true)) }
@@ -791,6 +799,18 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 }) { Text(label("removeDownload") + episode.title) }
             }
         }
+        OutlinedButton(onClick = { showHistory = !showHistory }) {
+            Text(label(if (showHistory) "hideHistory" else "podcastHistory"))
+        }
+        if (showHistory) {
+            if (playbackHistory.isEmpty()) Text(label("emptyHistory"))
+            playbackHistory.take(historyLimit).forEach { episode ->
+                TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
+            }
+            if (playbackHistory.size > historyLimit) {
+                TextButton(onClick = { historyLimit += 10 }) { Text(label("more")) }
+            }
+        }
         Text(label("favoritesCount", favorites.size))
         library.savedEpisodes().forEach { saved ->
             TextButton(onClick = { playEpisode(NativeEpisode(saved.title, saved.url)) }) {
@@ -806,7 +826,44 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         if (libraryNotice.isNotBlank()) Text(libraryNotice, modifier = Modifier.semantics {
             liveRegion = LiveRegionMode.Polite
         })
-        followed.forEach { podcast ->
+        if (followed.isNotEmpty()) {
+            val folders = followed.map { it.folder }.distinct().sorted()
+            Box {
+                OutlinedButton(onClick = { folderMenu = true }) {
+                    Text(folderFilter?.ifBlank { label("uncategorized") } ?: label("allFolders"))
+                }
+                DropdownMenu(expanded = folderMenu, onDismissRequest = { folderMenu = false }) {
+                    DropdownMenuItem(text = { Text(label("allFolders")) }, onClick = {
+                        folderFilter = null
+                        folderMenu = false
+                    })
+                    folders.forEach { folder ->
+                        DropdownMenuItem(text = { Text(folder.ifBlank { label("uncategorized") }) }, onClick = {
+                            folderFilter = folder
+                            folderMenu = false
+                        })
+                    }
+                }
+            }
+        }
+        movingSubscription?.let { subscription ->
+            Text(label("moveSubscription") + subscription.title)
+            OutlinedTextField(
+                value = folderName, onValueChange = { folderName = it.take(80) },
+                label = { Text(label("folderName")) }, singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(onClick = {
+                libraryNotice = runCatching { library.moveSubscription(subscription.url, folderName) }.fold({
+                    followed = library.subscriptions()
+                    if (folderFilter != null && followed.none { it.folder == folderFilter }) folderFilter = null
+                    movingSubscription = null
+                    label("folderSaved")
+                }, { label("folderError") })
+            }) { Text(label("saveFolder")) }
+            TextButton(onClick = { movingSubscription = null }) { Text(NativeMusicText.get(uiLanguage, "cancel")) }
+        }
+        followed.filter { folderFilter == null || it.folder == folderFilter }.forEach { podcast ->
             Text(podcast.title)
             TextButton(enabled = !followedBusy, onClick = {
                 followedTitle = podcast.title
@@ -830,8 +887,14 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 }
             }) { Text(label("browse") + podcast.title) }
             TextButton(onClick = {
+                movingSubscription = podcast
+                folderName = podcast.folder
+            }) { Text(label("moveSubscription") + podcast.title) }
+            TextButton(onClick = {
                 library.unfollow(podcast.url)
                 followed = library.subscriptions()
+                if (movingSubscription?.url == podcast.url) movingSubscription = null
+                if (folderFilter != null && followed.none { it.folder == folderFilter }) folderFilter = null
             }) { Text(label("unfollow") + podcast.title) }
         }
         if (followedBusy) Text(label("loading"))

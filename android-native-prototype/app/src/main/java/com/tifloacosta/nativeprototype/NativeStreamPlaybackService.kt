@@ -665,7 +665,11 @@ class NativeStreamPlaybackService : Service() {
         pendingPlay = false
         try {
             player?.start()
-            if (playingPodcast) applyPodcastSpeed()
+            if (playingPodcast) {
+                applyPodcastSpeed()
+                val episode = state.value
+                runCatching { podcastLibrary.recordPlayback(NativeEpisode(episode.title, episode.url)) }
+            }
             val id = state.value.musicId
             if (id.isNotBlank() && !recorded) {
                 recorded = true

@@ -8,7 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
 
-data class NativeFollowedPodcast(val title: String, val url: String)
+data class NativeFollowedPodcast(val title: String, val url: String, val folder: String = "")
 
 /** Local podcast subscriptions and favorite episodes; no remote account required. */
 internal class NativePodcastLibrary(context: Context) {
@@ -51,7 +51,7 @@ internal class NativePodcastLibrary(context: Context) {
         return (0 until data.length()).mapNotNull { i ->
             val item = data.optJSONObject(i) ?: return@mapNotNull null
             val url = item.optString("url")
-            if (!validFeed(url)) null else NativeFollowedPodcast(item.optString("title"), url)
+            if (!validFeed(url)) null else NativeFollowedPodcast(item.optString("title"), url, item.optString("folder"))
         }
     }
 
@@ -85,9 +85,13 @@ internal class NativePodcastLibrary(context: Context) {
         save(subscriptions().filterNot { it.url == url })
     }
 
+    fun moveSubscription(url: String, folder: String) = synchronized(subscriptionLock) {
+        save(subscriptions().map { if (it.url == url) it.copy(folder = folder.trim().take(80)) else it })
+    }
+
     private fun save(items: List<NativeFollowedPodcast>) {
         val array = JSONArray()
-        items.forEach { array.put(JSONObject().put("title", it.title).put("url", it.url)) }
+        items.forEach { array.put(JSONObject().put("title", it.title).put("url", it.url).put("folder", it.folder)) }
         check(prefs.edit().putString("followed", array.toString()).commit()) {
             "No se guardaron las suscripciones."
         }
@@ -105,12 +109,16 @@ internal class NativePodcastLibrary(context: Context) {
             xml.startTag(null, "head").startTag(null, "title")
                 .text("TifloAcosta").endTag(null, "title").endTag(null, "head")
             xml.startTag(null, "body")
-            for (item in items) {
-                xml.startTag(null, "outline")
-                    .attribute(null, "type", "rss")
-                    .attribute(null, "text", item.title)
-                    .attribute(null, "xmlUrl", item.url)
-                    .endTag(null, "outline")
+            for ((folder, subscriptions) in items.groupBy { it.folder }) {
+                if (folder.isNotEmpty()) xml.startTag(null, "outline").attribute(null, "text", folder)
+                for (item in subscriptions) {
+                    xml.startTag(null, "outline")
+                        .attribute(null, "type", "rss")
+                        .attribute(null, "text", item.title)
+                        .attribute(null, "xmlUrl", item.url)
+                        .endTag(null, "outline")
+                }
+                if (folder.isNotEmpty()) xml.endTag(null, "outline")
             }
             xml.endTag(null, "body").endTag(null, "opml")
             xml.endDocument()
@@ -134,13 +142,19 @@ internal class NativePodcastLibrary(context: Context) {
             parser.setInput(bounded.toByteArray().inputStream(), null)
             var event = parser.nextTag()
             require(parser.name == "opml") { "Formato OPML no válido." }
+            val folders = linkedMapOf<Int, String>()
             while (event != XmlPullParser.END_DOCUMENT) {
+                if (event == XmlPullParser.END_TAG && parser.name == "outline") folders.remove(parser.depth)
                 if (event == XmlPullParser.START_TAG && parser.name == "outline") {
                     val feed = parser.getAttributeValue(null, "xmlUrl")?.trim().orEmpty()
-                    if (validFeed(feed) && feed !in imported) {
-                        val title = parser.getAttributeValue(null, "title")
-                            ?: parser.getAttributeValue(null, "text") ?: feed
-                        imported[feed] = NativeFollowedPodcast(title.take(200), feed)
+                    val title = parser.getAttributeValue(null, "title")
+                        ?: parser.getAttributeValue(null, "text") ?: feed
+                    if (feed.isEmpty() && title.isNotBlank()) {
+                        folders[parser.depth] = title.trim()
+                    } else if (validFeed(feed) && feed !in imported) {
+                        imported[feed] = NativeFollowedPodcast(
+                            title.take(200), feed, folders.values.joinToString(" / ").take(80)
+                        )
                     }
                 }
                 event = parser.next()
@@ -192,6 +206,25 @@ internal class NativePodcastLibrary(context: Context) {
         queueRevision.value++
     }
 
+    fun playbackHistory(): List<NativeEpisode> {
+        val records = JSONArray(prefs.getString("playback-history", "[]"))
+        return (0 until records.length()).mapNotNull { index ->
+            val item = records.optJSONObject(index) ?: return@mapNotNull null
+            val url = item.optString("url")
+            if (MediaLogic.validWebUrl(url)) NativeEpisode(item.optString("title"), url) else null
+        }
+    }
+
+    fun recordPlayback(episode: NativeEpisode) = synchronized(historyLock) {
+        val current = playbackHistory()
+        if (current.firstOrNull() == episode) return@synchronized
+        val entries = (listOf(episode) + current.filterNot { it.url == episode.url }).take(250)
+        val data = JSONArray()
+        entries.forEach { data.put(JSONObject().put("title", it.title).put("url", it.url)) }
+        prefs.edit().putString("playback-history", data.toString()).apply()
+        historyRevision.value++
+    }
+
     fun markers(url: String): List<Int> =
         prefs.getStringSet("markers:$url", emptySet()).orEmpty()
             .mapNotNull { it.toIntOrNull()?.takeIf { position -> position >= 0 } }.sorted()
@@ -216,6 +249,8 @@ internal class NativePodcastLibrary(context: Context) {
 
     companion object {
         private val markerLock = Any()
+        private val historyLock = Any()
+        val historyRevision = MutableStateFlow(0)
         private val subscriptionLock = Any()
         private val queueLock = Any()
         val queueRevision = MutableStateFlow(0)

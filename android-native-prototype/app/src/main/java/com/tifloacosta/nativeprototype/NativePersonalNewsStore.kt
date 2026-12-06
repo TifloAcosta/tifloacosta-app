@@ -10,6 +10,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import org.jsoup.safety.Safelist
 import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -24,7 +27,8 @@ internal data class NativeNewsSource(
 )
 
 internal data class NativeNewsArticle(
-    val id: String, val title: String, val url: String, val body: String, val published: Long
+    val id: String, val title: String, val url: String, val body: String, val published: Long,
+    val html: String = ""
 )
 
 internal data class NativePersonalFeed(val title: String, val articles: List<NativeNewsArticle>)
@@ -101,16 +105,93 @@ private fun newsPublished(value: String): Long {
     return 0
 }
 
+internal data class NativeNewsDirectorySource(val title: String, val url: String, val topics: List<String>)
+
+private fun newsSearchText(value: String): String = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+    .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT)
+
+internal fun searchNewsDirectory(context: Context, query: String): List<NativeNewsDirectorySource> {
+    val terms = newsSearchText(query).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotBlank() }
+    if (terms.isEmpty()) return emptyList()
+    val data = context.assets.open("personal-news-directory.json").bufferedReader().use { JSONArray(it.readText()) }
+    return (0 until data.length()).mapNotNull { index ->
+        val item = data.optJSONObject(index) ?: return@mapNotNull null
+        val title = item.optString("title")
+        val url = item.optString("url")
+        val categories = item.optJSONArray("topics") ?: JSONArray()
+        val topics = (0 until categories.length()).map { categories.optString(it) }
+        val text = newsSearchText((listOf(title, url) + topics).joinToString(" "))
+        if (newsWebUri(url) == null || !terms.all { it in text }) null
+        else NativeNewsDirectorySource(title, url, topics)
+    }.distinctBy { it.url }.take(30)
+}
+
+private fun semanticNewsHtml(html: String, base: String): String {
+    val document = Jsoup.parseBodyFragment(html, base)
+    document.select("script, style, form, iframe, object, embed, video, audio, noscript, nav, [hidden], [aria-hidden=true]").remove()
+    document.select("img").forEach { image ->
+        val alt = image.attr("alt").trim()
+        if (alt.isEmpty()) image.remove()
+        else image.replaceWith(Element("span").text(alt))
+    }
+    val allowed = Safelist.basic().addTags(
+        "article", "section", "main", "h1", "h2", "h3", "h4", "h5", "h6", "figure", "figcaption",
+        "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "dl", "dt", "dd"
+    ).addAttributes(":all", "lang", "dir")
+        .addAttributes("th", "scope", "colspan", "rowspan")
+        .addAttributes("td", "colspan", "rowspan")
+        .addProtocols("a", "href", "https", "http", "mailto")
+    return Jsoup.clean(document.body().html(), base, allowed)
+}
+
+internal fun newsReaderDocument(title: String, language: String, body: String): String {
+    val heading = org.jsoup.nodes.Entities.escape(title)
+    val lang = org.jsoup.nodes.Entities.escape(language)
+    return "<!doctype html><html lang=\"$lang\"><head><meta charset=\"utf-8\">" +
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>$heading</title>" +
+        "</head><body><main>$body</main></body></html>"
+}
+
+internal data class NativeNewsFullArticle(val base: String, val html: String)
+
+internal suspend fun fetchFullNewsArticle(address: String): NativeNewsFullArticle =
+    withContext(Dispatchers.IO) {
+        val response = fetchNewsDocument(checkNotNull(newsWebUri(address)))
+        val base = response.url.toASCIIString()
+        val document = Jsoup.parse(response.body, base)
+        val restricted = document.select("meta[itemprop=isAccessibleForFree], [itemprop=isAccessibleForFree]")
+            .any { it.attr("content").equals("false", ignoreCase = true) ||
+                it.text().trim().equals("false", ignoreCase = true) }
+        val structuredRestriction = Regex(""""isAccessibleForFree"\\s*:\\s*(false|"false")""", RegexOption.IGNORE_CASE)
+        require(!restricted && document.select("script[type=application/ld+json]").none {
+            structuredRestriction.containsMatchIn(it.data())
+        })
+        document.select("nav, aside, footer, form, [role=navigation], [hidden], [aria-hidden=true]").remove()
+        fun readable(selector: String): Element? = document.select(selector).toList().filter {
+            it.select("p").isNotEmpty()
+        }.maxByOrNull { element ->
+            val textLength = element.select("p").sumOf { it.text().length }
+            val linkLength = element.select("a").sumOf { it.text().length }
+            textLength - linkLength
+        }
+        val candidate = readable("[itemprop=articleBody]") ?: readable("article")
+            ?: readable("main, [role=main]") ?: error("No readable article")
+        val html = semanticNewsHtml(candidate.html(), base)
+        require(newsPlainText(html).length >= 120)
+        NativeNewsFullArticle(base, html)
+    }
+
 private fun newsArticle(source: String, base: URI, key: String, title: String, link: String,
                         body: String, published: String): NativeNewsArticle? {
     val name = newsPlainText(title).take(300)
     val address = if (link.isBlank()) "" else newsWebUri(link, base)?.toASCIIString().orEmpty()
     val content = newsPlainText(body).take(24_000)
+    val semantic = if ('<' in body && body.length <= 48_000) semanticNewsHtml(body, base.toASCIIString()) else ""
     if (name.isBlank() && content.isBlank()) return null
     return NativeNewsArticle(newsDigest(source + "\n" + key.ifBlank {
         address.ifBlank { name + "\n" + content }
     }), name.ifBlank { content.lineSequence().first().take(120) },
-        address, content, newsPublished(published))
+        address, content, newsPublished(published), semantic)
 }
 
 private fun parseJsonNews(response: NewsResponse, source: String): NativePersonalFeed {
@@ -285,8 +366,10 @@ internal class NativePersonalNewsStore(context: Context) {
     }
 
     fun remove(source: NativeNewsSource) = synchronized(sourceLock) {
+        val articles = cached(source)
         saveSources(sources().filterNot { it.url == source.url })
         file(source).delete()
+        articles.forEach { articleFile(it).delete() }
     }
 
     fun importOpml(document: Uri): Int {
@@ -378,15 +461,38 @@ internal class NativePersonalNewsStore(context: Context) {
     private fun file(source: NativeNewsSource): AtomicFile =
         AtomicFile(File(app.filesDir, "personal-feed-" + newsDigest(source.url) + ".json"))
 
+    private fun articleFile(article: NativeNewsArticle): AtomicFile =
+        AtomicFile(File(app.filesDir, "personal-article-" + article.id + ".json"))
+
+    fun saveFullArticle(article: NativeNewsArticle, content: NativeNewsFullArticle) {
+        val target = articleFile(article)
+        val output = target.startWrite()
+        try {
+            val payload = JSONObject().put("base", content.base).put("html", content.html)
+            output.write(payload.toString().toByteArray(Charsets.UTF_8))
+            target.finishWrite(output)
+        } catch (error: Exception) {
+            target.failWrite(output)
+            throw error
+        }
+    }
+
+    fun savedFullArticle(article: NativeNewsArticle): NativeNewsFullArticle? = runCatching {
+        val data = JSONObject(articleFile(article).readFully().toString(Charsets.UTF_8))
+        NativeNewsFullArticle(data.getString("base"), data.getString("html"))
+    }.getOrNull()
+
     fun cache(source: NativeNewsSource, feed: NativePersonalFeed) = synchronized(sourceLock) {
         val previous = cached(source)
         val favorites = favoriteIds()
         val latest = feed.articles.associateBy { it.id }
-        val preserved = previous.filter { it.id in favorites && it.id !in latest }
+        val preserved = previous.filter {
+            it.id !in latest && (it.id in favorites || articleFile(it).baseFile.exists())
+        }
         val rows = JSONArray()
         (feed.articles + preserved).forEach {
             rows.put(JSONObject().put("id", it.id).put("title", it.title).put("url", it.url)
-                .put("body", it.body).put("published", it.published))
+                .put("body", it.body).put("published", it.published).put("html", it.html))
         }
         val cacheFile = file(source)
         val stream = cacheFile.startWrite()
@@ -404,7 +510,7 @@ internal class NativePersonalNewsStore(context: Context) {
         (0 until rows.length()).map { index ->
             val row = rows.getJSONObject(index)
             NativeNewsArticle(row.getString("id"), row.getString("title"),
-                row.getString("url"), row.getString("body"), row.optLong("published"))
+                row.getString("url"), row.getString("body"), row.optLong("published"), row.optString("html"))
         }
     }.getOrDefault(emptyList())
 

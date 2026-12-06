@@ -36,6 +36,10 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
     var manage by rememberSaveable { mutableStateOf(false) }
     var sourceFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedArticle by remember { mutableStateOf<NativeNewsArticle?>(null) }
+    var reader by remember { mutableStateOf<Pair<NativeNewsArticle, NativeNewsFullArticle>?>(null) }
+    var directoryQuery by rememberSaveable { mutableStateOf("") }
+    var directoryOpen by rememberSaveable { mutableStateOf(false) }
+    var directoryResults by remember { mutableStateOf<List<NativeNewsDirectorySource>>(emptyList()) }
     var notice by remember { mutableStateOf("") }
     var job by remember { mutableStateOf<Job?>(null) }
     var read by remember { mutableStateOf(store.readIds()) }
@@ -61,6 +65,17 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
         }
     }
 
+    fun addAddress(entered: String, group: String) {
+        runTask {
+            val (source, feed) = resolveNewsSource(entered)
+            val added = withContext(Dispatchers.IO) { store.add(source.copy(folder = group), feed) }
+            notice = label(if (added) "saved" else "duplicate")
+            address = ""; folder = ""; editing = null
+            reload()
+            manage = false
+        }
+    }
+
     val importOpml = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { document ->
         if (document != null) runTask {
             val count = withContext(Dispatchers.IO) { store.importOpml(document) }
@@ -79,12 +94,21 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
 
     fun back() {
         when {
-            selectedArticle != null -> selectedArticle = null
+            selectedArticle != null -> { selectedArticle = null; notice = ""; job?.cancel() }
             manage -> { manage = false; editing = null }
             else -> onBack()
         }
     }
     BackHandler { back() }
+
+    reader?.let { (article, content) ->
+        val item = CatalogItem(article.id, article.title, language, "", emptyList(), "",
+            article.url, readerUrl = content.base)
+        NativeOfflineResourceScreen(item, newsReaderDocument(article.title, language, content.html), language) {
+            reader = null
+        }
+        return
+    }
 
     val active = sources.filter { it.enabled && (sourceFilter == null || it.url == sourceFilter) }
     val articles = remember(active, cached, query, filter, read, favorites) {
@@ -112,8 +136,28 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
         if (article != null) {
             item {
                 if (article.body.isNotBlank()) Text(article.body)
-                if (article.url.isNotBlank()) TextButton(onClick = { nativeExternal(context, article.url) }) {
-                    Text(label("original"))
+                if (article.html.isNotBlank()) TextButton(onClick = {
+                    reader = article to NativeNewsFullArticle(article.url.ifBlank { "https://tifloacosta.com/" }, article.html)
+                }) { Text(label("formattedFeed")) }
+                if (article.url.isNotBlank()) {
+                    Button(enabled = job == null, onClick = {
+                        runTask {
+                            try {
+                                val content = withContext(Dispatchers.IO) {
+                                    store.savedFullArticle(article) ?: fetchFullNewsArticle(article.url).also {
+                                        store.saveFullArticle(article, it)
+                                    }
+                                }
+                                reader = article to content
+                                notice = ""
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                notice = label("fullUnavailable")
+                            }
+                        }
+                    }) { Text(label("fullArticle")) }
+                    TextButton(onClick = { nativeExternal(context, article.url) }) { Text(label("original")) }
                 }
                 TextButton(onClick = {
                     store.setRead(article.id, article.id !in read)
@@ -126,6 +170,27 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
             }
         } else if (manage || sources.isEmpty()) {
             item {
+                OutlinedButton(onClick = { directoryOpen = !directoryOpen }) {
+                    Text(label(if (directoryOpen) "closeDirectory" else "openDirectory"))
+                }
+                if (directoryOpen) {
+                    OutlinedTextField(directoryQuery, { directoryQuery = it.take(160) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        enabled = job == null, label = { Text(label("directoryQuery")) })
+                    Button(enabled = directoryQuery.isNotBlank() && job == null, onClick = {
+                        val terms = directoryQuery
+                        runTask {
+                            directoryResults = withContext(Dispatchers.IO) { searchNewsDirectory(context, terms) }
+                            notice = if (directoryResults.isEmpty()) label("emptyDirectory") else ""
+                        }
+                    }) { Text(label("searchDirectory")) }
+                    directoryResults.forEach { result ->
+                        Text(result.title, modifier = Modifier.semantics { heading() })
+                        TextButton(enabled = job == null && sources.none { it.url == result.url }, onClick = {
+                            addAddress(result.url, folder.trim())
+                        }) { Text(label("addResult") + result.title) }
+                    }
+                }
                 TextButton(enabled = job == null, onClick = {
                     importOpml.launch(arrayOf("text/x-opml", "text/xml", "application/xml", "*/*"))
                 }) { Text(label("import")) }
@@ -140,15 +205,10 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
                     val edit = editing
                     val entered = address.trim()
                     val group = folder.trim()
-                    runTask {
-                        if (edit != null) {
-                            withContext(Dispatchers.IO) { store.update(edit.copy(folder = group)) }
-                            notice = label("saved")
-                        } else {
-                            val (source, feed) = resolveNewsSource(entered)
-                            val added = withContext(Dispatchers.IO) { store.add(source.copy(folder = group), feed) }
-                            notice = label(if (added) "saved" else "duplicate")
-                        }
+                    if (edit == null) addAddress(entered, group)
+                    else runTask {
+                        withContext(Dispatchers.IO) { store.update(edit.copy(folder = group)) }
+                        notice = label("saved")
                         address = ""; folder = ""; editing = null
                         reload()
                         manage = false
@@ -244,6 +304,15 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
 internal object NativePersonalNewsText {
     private val languages = listOf("es", "en", "fr", "de", "it", "pt")
     private val rows = mapOf(
+        "openDirectory" to listOf("Buscar en el catálogo de fuentes", "Search the feed directory", "Rechercher dans le catalogue", "Quellenkatalog durchsuchen", "Cerca nel catalogo delle fonti", "Pesquisar no catálogo de fontes"),
+        "closeDirectory" to listOf("Cerrar búsqueda de fuentes", "Close feed search", "Fermer la recherche de sources", "Quellensuche schließen", "Chiudi ricerca delle fonti", "Fechar pesquisa de fontes"),
+        "directoryQuery" to listOf("Nombre o tema de la fuente", "Feed name or topic", "Nom ou sujet de la source", "Name oder Thema der Quelle", "Nome o argomento della fonte", "Nome ou tema da fonte"),
+        "searchDirectory" to listOf("Buscar fuentes", "Search feeds", "Rechercher des sources", "Quellen suchen", "Cerca fonti", "Pesquisar fontes"),
+        "emptyDirectory" to listOf("No se encontraron fuentes en el catálogo.", "No feeds found in the directory.", "Aucune source trouvée dans le catalogue.", "Keine Quellen im Katalog gefunden.", "Nessuna fonte trovata nel catalogo.", "Nenhuma fonte encontrada no catálogo."),
+        "addResult" to listOf("Añadir fuente: ", "Add feed: ", "Ajouter la source : ", "Quelle hinzufügen: ", "Aggiungi fonte: ", "Adicionar fonte: "),
+        "formattedFeed" to listOf("Leer con encabezados y enlaces", "Read with headings and links", "Lire avec titres et liens", "Mit Überschriften und Links lesen", "Leggi con intestazioni e link", "Ler com cabeçalhos e ligações"),
+        "fullArticle" to listOf("Leer y guardar el artículo completo", "Read and save full article", "Lire et enregistrer l’article complet", "Vollständigen Artikel lesen und speichern", "Leggi e salva l’articolo completo", "Ler e guardar o artigo completo"),
+        "fullUnavailable" to listOf("No se pudo preparar el artículo completo. Puedes abrir el original.", "Could not prepare the full article. You can open the original.", "Impossible de préparer l’article complet. Vous pouvez ouvrir l’original.", "Vollständiger Artikel konnte nicht vorbereitet werden. Das Original kann geöffnet werden.", "Impossibile preparare l’articolo completo. Puoi aprire l’originale.", "Não foi possível preparar o artigo completo. Pode abrir o original."),
         "import" to listOf("Importar fuentes OPML", "Import OPML feeds", "Importer des sources OPML", "OPML-Quellen importieren", "Importa fonti OPML", "Importar fontes OPML"),
         "export" to listOf("Exportar fuentes OPML", "Export OPML feeds", "Exporter les sources OPML", "OPML-Quellen exportieren", "Esporta fonti OPML", "Exportar fontes OPML"),
         "imported" to listOf("Fuentes añadidas: %s.", "Feeds added: %s.", "Sources ajoutées : %s.", "Quellen hinzugefügt: %s.", "Fonti aggiunte: %s.", "Fontes adicionadas: %s."),

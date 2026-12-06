@@ -1,0 +1,158 @@
+[
+  {
+    "title": "AppleVis Apps",
+    "url": "https://www.applevis.com/feed/apps.xml",
+    "topics": [
+      "apple",
+      "apps accesibles",
+      "en"
+    ]
+  },
+  {
+    "title": "AppleVis Blog",
+    "url": "https://www.applevis.com/feed/blog.xml",
+    "topics": [
+      "apple",
+      "tecnologia accesibilidad",
+      "en"
+    ]
+  },
+  {
+    "title": "NV Access",
+    "url": "https://www.nvaccess.org/category/in-process/feed/",
+    "topics": [
+      "windows",
+      "nvda",
+      "en"
+    ]
+  },
+  {
+    "title": "Accessible Android",
+    "url": "https://accessibleandroid.com/feed/",
+    "topics": [
+      "android",
+      "apps accesibles",
+      "tecnologia accesibilidad",
+      "en"
+    ]
+  },
+  {
+    "title": "Freedom Scientific",
+    "url": "https://blog.freedomscientific.com/feed/",
+    "topics": [
+      "windows",
+      "tecnologia accesibilidad",
+      "en"
+    ]
+  },
+  {
+    "title": "Apple Accessibility Newsroom",
+    "url": "https://www.apple.com/newsroom/rss-feed.rss",
+    "topics": [
+      "apple",
+      "tecnologia accesibilidad",
+      "en"
+    ]
+  },
+  {
+    "title": "Apple Accesibilidad Newsroom España",
+    "url": "https://www.apple.com/es/newsroom/rss-feed.rss",
+    "topics": [
+      "apple",
+      "tecnologia accesibilidad",
+      "es"
+    ]
+  },
+  {
+    "title": "Ars Technica",
+    "url": "https://feeds.arstechnica.com/arstechnica/index",
+    "topics": [
+      "tecnologia general",
+      "en"
+    ]
+  },
+  {
+    "title": "The Verge",
+    "url": "https://www.theverge.com/rss/index.xml",
+    "topics": [
+      "tecnologia general",
+      "en"
+    ]
+  },
+  {
+    "title": "Engadget",
+    "url": "https://www.engadget.com/rss.xml",
+    "topics": [
+      "tecnologia general",
+      "en"
+    ]
+  },
+  {
+    "title": "TechCrunch",
+    "url": "https://techcrunch.com/feed/",
+    "topics": [
+      "tecnologia general",
+      "en"
+    ]
+  },
+  {
+    "title": "9to5Mac",
+    "url": "https://9to5mac.com/feed/",
+    "topics": [
+      "apple",
+      "tecnologia general",
+      "en"
+    ]
+  },
+  {
+    "title": "CTI de la ONCE",
+    "url": "https://cti.once.es/noticias",
+    "topics": [
+      "tecnologia accesibilidad",
+      "es"
+    ]
+  },
+  {
+    "title": "Usable y accesible",
+    "url": "https://olgacarreras.blogspot.com/feeds/posts/default",
+    "topics": [
+      "tecnologia accesibilidad",
+      "es"
+    ]
+  },
+  {
+    "title": "Conticgo",
+    "url": "https://conticgo.net/feed/",
+    "topics": [
+      "tecnologia accesibilidad",
+      "es"
+    ]
+  },
+  {
+    "title": "TecnoConocimientoAccesible",
+    "url": "https://tecnoconocimientoaccesible.blogspot.com/feeds/posts/default",
+    "topics": [
+      "tecnologia accesibilidad",
+      "programas accesibles",
+      "es"
+    ]
+  },
+  {
+    "title": "ACCYTEC - Accesibilidad y Tecnología",
+    "url": "https://accesibilidadytecnologia.blogspot.com/feeds/posts/default",
+    "topics": [
+      "tecnologia accesibilidad",
+      "es"
+    ]
+  },
+  {
+    "title": "NVDA en español",
+    "url": "https://nvda.es/feed/",
+    "topics": [
+      "nvda",
+      "windows",
+      "tecnologia accesibilidad",
+      "es"
+    ]
+  }
+]

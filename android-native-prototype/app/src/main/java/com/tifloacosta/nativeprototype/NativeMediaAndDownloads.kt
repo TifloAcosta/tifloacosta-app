@@ -793,7 +793,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var detailsPanel by remember(chosen?.url) { mutableStateOf("") }
     var detailsNotice by remember(chosen?.url) { mutableStateOf("") }
     var chapterList by remember(chosen?.url) { mutableStateOf<List<NativePodcastChapter>>(emptyList()) }
-    var transcriptText by remember(chosen?.url) { mutableStateOf("") }
+    var transcriptPages by remember(chosen?.url) { mutableStateOf<List<String>>(emptyList()) }
+    var transcriptPage by remember(chosen?.url) { mutableIntStateOf(0) }
+    var chapterLimit by remember(chosen?.url) { mutableIntStateOf(25) }
     var detailsJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     LaunchedEffect(chosen?.url) { detailsJob?.cancel(); detailsJob = null }
 
@@ -806,7 +808,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         detailsPanel = panel
         detailsNotice = ""
         if (panel == "notes" || (panel == "chapters" && chapterList.isNotEmpty()) ||
-            (panel == "transcript" && transcriptText.isNotEmpty())) return
+            (panel == "transcript" && transcriptPages.isNotEmpty())) return
         detailsNotice = label("loading")
         detailsJob = scope.launch {
             try {
@@ -814,8 +816,23 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                     chapterList = withContext(Dispatchers.IO) { loadPodcastChapters(details.chapters) }
                     detailsNotice = if (chapterList.isEmpty()) label("detailsError") else ""
                 } else {
-                    transcriptText = withContext(Dispatchers.IO) {
-                        loadPodcastTranscript(details.transcript, details.transcriptType)
+                    transcriptPages = withContext(Dispatchers.IO) {
+                        val transcript = loadPodcastTranscript(details.transcript, details.transcriptType)
+                        buildList {
+                            var start = 0
+                            while (start < transcript.length) {
+                                val limit = minOf(start + 4_000, transcript.length)
+                                val space = if (limit == transcript.length) -1 else
+                                    transcript.lastIndexOf(' ', limit - 1).takeIf { it > start + 3_000 } ?: -1
+                                val end = when {
+                                    space >= 0 -> space + 1
+                                    limit < transcript.length && Character.isHighSurrogate(transcript[limit - 1]) -> limit - 1
+                                    else -> limit
+                                }
+                                add(transcript.substring(start, end).trim())
+                                start = end
+                            }
+                        }
                     }
                     detailsNotice = ""
                 }
@@ -1218,18 +1235,32 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 })
                 when (detailsPanel) {
                     "notes" -> Text(details.notes)
-                    "chapters" -> chapterList.forEach { chapter ->
-                        TextButton(enabled = duration > 0 && !stream.failed, onClick = {
-                            NativeStreamPlaybackService.seekPodcastMarker(context, current.url, chapter.millis)
-                        }) { Text(markerTime(chapter.millis) + " · " + chapter.title) }
+                    "chapters" -> {
+                        chapterList.take(chapterLimit).forEach { chapter ->
+                            TextButton(enabled = duration > 0 && !stream.failed, onClick = {
+                                NativeStreamPlaybackService.seekPodcastMarker(context, current.url, chapter.millis)
+                            }) { Text(markerTime(chapter.millis) + " · " + chapter.title) }
+                        }
+                        if (chapterLimit < chapterList.size) {
+                            TextButton(onClick = { chapterLimit += 10 }) { Text(label("more")) }
+                        }
                     }
                     "transcript" -> {
-                        if (transcriptText.isNotBlank()) androidx.compose.foundation.text.selection.SelectionContainer {
-                            Text(transcriptText)
+                        transcriptPages.getOrNull(transcriptPage)?.let { page ->
+                            if (transcriptPages.size > 1) {
+                                Text(label("transcriptPage", "${transcriptPage + 1}/${transcriptPages.size}"),
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                            }
+                            androidx.compose.foundation.text.selection.SelectionContainer { Text(page) }
+                            if (transcriptPage > 0) TextButton(onClick = { transcriptPage-- }) { Text(label("previousPage")) }
+                            if (transcriptPage + 1 < transcriptPages.size) {
+                                TextButton(onClick = { transcriptPage++ }) { Text(label("nextPage")) }
+                            }
                         }
                     }
                     else -> Unit
                 }
+                Unit
             }
             Box {
                 OutlinedButton(onClick = { sleepMenu = true }) {

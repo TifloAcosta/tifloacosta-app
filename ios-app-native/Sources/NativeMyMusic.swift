@@ -1255,9 +1255,9 @@ struct NativeMyMusicScreen: View {
     private var musicConnectionSettings: some View {
         List {
             Section {
-                NativeAdjustableChoice(title: "Reproducción",
+                NativeChoiceMenu(title: "Reproducción",
                     choices: ["Solo Wi-Fi", "Wi-Fi y datos móviles"], selectedIndex: playbackConnection)
-                NativeAdjustableChoice(title: "Descargas",
+                NativeChoiceMenu(title: "Descargas",
                     choices: ["Solo Wi-Fi", "Wi-Fi y datos móviles"], selectedIndex: downloadConnection)
             }
         }
@@ -1268,7 +1268,7 @@ struct NativeMyMusicScreen: View {
     private var musicVoiceOverSettings: some View {
         List {
             Section {
-                NativeAdjustableChoice(title: "Información de VoiceOver",
+                NativeChoiceMenu(title: "Información de VoiceOver",
                     choices: ["Normal", "Detallada"], selectedIndex: voiceOverInformation)
             }
         }
@@ -1286,7 +1286,7 @@ struct NativeMyMusicScreen: View {
                 Button("Restaurar respaldo de biblioteca") { importingBackup = true }
                 Button("Exportar copia completa con audio") { completeArchiveURL = library.createCompleteArchive() }
                 Button("Restaurar copia completa con audio") { importingCompleteBackup = true }
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Copia automática",
                     choices: ["Desactivada", "Cada 7 días", "Cada 30 días"],
                     selectedIndex: automaticBackupChoice
@@ -1313,17 +1313,16 @@ struct NativeMyMusicScreen: View {
     private var musicEqualizerSettings: some View {
         List {
             Section {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Perfil de ecualización",
                     choices: NativeMusicPlayer.presets.map(\.name) + ["Personalizado"],
                     selectedIndex: equalizerPresetChoice
                 )
                 ForEach(NativeMusicPlayer.frequencies.indices, id: \.self) { index in
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: equalizerBandTitles[index],
                         choices: equalizerBandValues,
-                        selectedIndex: equalizerBandChoice(index),
-                        wrapsAccessibilityAdjustments: false
+                        selectedIndex: equalizerBandChoice(index)
                     )
                 }
                 Button("Guardar como perfil general") { player.saveAsGeneral() }

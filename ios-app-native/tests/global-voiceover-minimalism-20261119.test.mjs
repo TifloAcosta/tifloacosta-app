@@ -19,9 +19,9 @@ test('navigable rows do not recite generic VoiceOver gestures and rotor actions'
   }
 });
 
-test('Mi Música automatic backups use one adjustable setting instead of three buttons and a status row', () => {
+test('Mi Música automatic backups use one menu instead of three buttons and a status row', () => {
   const music = readFileSync(new URL('../Sources/NativeMyMusic.swift', import.meta.url), 'utf8');
-  assert.match(music, /NativeAdjustableChoice\(\s*title: "Copia automática"/);
+  assert.match(music, /NativeChoiceMenu\(\s*title: "Copia automática"/);
   assert.match(music, /library\.setAutomaticBackup\(days: \[0, 7, 30\]\[index\]\)/);
   assert.doesNotMatch(music, /Button\("Desactivar copia automática"\)/);
   assert.doesNotMatch(music, /Button\("Cada 7 días"\)/);

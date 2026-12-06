@@ -28,7 +28,7 @@ test('Vídeos muestra un menú de accesos directos y conserva búsqueda, canal y
   assert.match(subpages, /Button\("Mostrar diez resultados más"\)/);
   assert.match(subpages, /Section\("Vídeos del canal TifloAcosta"\)/);
   assert.match(subpages, /Button\("Mostrar diez más"\)/);
-  assert.match(subpages, /NativeAdjustableChoice\(\s*title: "Orden"/);
+  assert.match(subpages, /NativeChoiceMenu\(\s*title: "Orden"/);
   assert.doesNotMatch(subpages, /\.searchable\(/);
   assert.match(subpages, /\.sheet\(item: \$selectedVideo\)/);
 });

@@ -9,7 +9,7 @@ test('Multicines Accesibles is a native primary destination, not a placeholder',
   assert.match(screens, /case multicines = "Multicines Accesibles"/);
   assert.match(screens, /case \.multicines: NativeAccessibleCinemaScreen\(\)/);
   assert.match(cinema, /struct NativeAccessibleCinemaScreen: View/);
-  assert.match(cinema, /NativeAdjustableChoice/);
+  assert.match(cinema, /NativeChoiceMenu/);
   assert.match(cinema, /Buscar plataformas y contenidos audiodescritos/);
 });
 

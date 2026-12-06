@@ -28,8 +28,8 @@ test('organize screen contains import and creation actions without duplicate top
   }
 });
 
-test('equalizer uses one VoiceOver adjustable control per preset and band', () => {
-  assert.match(music, /NativeAdjustableChoice\(\s*title: "Perfil de ecualización"/);
+test('equalizer uses one menu per preset and band', () => {
+  assert.match(music, /NativeChoiceMenu\(\s*title: "Perfil de ecualización"/);
   assert.match(music, /selectedIndex: equalizerPresetChoice/);
   assert.match(music, /selectedIndex: equalizerBandChoice\(index\)/);
   assert.ok(!music.includes('Button("Reducir'));

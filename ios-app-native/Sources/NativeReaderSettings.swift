@@ -166,26 +166,26 @@ struct NativeReaderVoiceCustomizationControls: View {
     }
 
     var body: some View {
-        NativeAdjustableChoice(title: "Velocidad de voz", choices: NativeReaderSpeedOptions.choices,
+        NativeChoiceMenu(title: "Velocidad de voz", choices: NativeReaderSpeedOptions.choices,
             selectedIndex: Binding(
                 get: { NativeReaderSpeedOptions.choiceIndex(for: draft.speedIndex) },
                 set: { draft.speedIndex = NativeReaderSpeedOptions.storedIndex(for: $0) }))
-        NativeAdjustableChoice(title: "Tono de lectura",
+        NativeChoiceMenu(title: "Tono de lectura",
             choices: ["Más grave", "Grave", "Normal", "Agudo", "Más agudo"],
             selectedIndex: $draft.pitchIndex)
         // Adjust the selected TifloLector voice, never the iPhone or VoiceOver.
-        NativeAdjustableChoice(title: "Volumen de esta voz",
+        NativeChoiceMenu(title: "Volumen de esta voz",
             choices: (0...20).map { MusicLocalized.format("%d por ciento", $0 * 5) },
             selectedIndex: Binding(
                 get: { max(0, min(20, Int(((draft.volume ?? 1) * 20).rounded()))) },
                 set: { draft.volume = Float($0) / 20 }
             ))
-        NativeAdjustableChoice(title: "Pausas por puntuación",
+        NativeChoiceMenu(title: "Pausas por puntuación",
             choices: ["Normal", "Mayor", "Expresiva", "Personalizadas"],
             selectedIndex: $draft.pauseStyle)
         if draft.pauseStyle == 3 {
             ForEach(0..<pauseNames.count, id: \.self) { index in
-                NativeAdjustableChoice(title: pauseNames[index], choices: pauseChoices,
+                NativeChoiceMenu(title: pauseNames[index], choices: pauseChoices,
                     selectedIndex: Binding(
                         get: { max(0, min(30, Int((draft.pauseSeconds[index] / 0.05).rounded()))) },
                         set: { draft.pauseSeconds[index] = Double($0) * 0.05 }))
@@ -361,21 +361,21 @@ struct NativeReaderPunctuationControls: View {
     }
 
     var body: some View {
-        NativeAdjustableChoice(
+        NativeChoiceMenu(
             title: "Pausas por puntuación",
             choices: ["Normal", "Mayor", "Expresiva", "Personalizadas"],
             selectedIndex: $style
         )
         if style == 3 {
-            NativeAdjustableChoice(title: "Pausa después de coma",
+            NativeChoiceMenu(title: "Pausa después de coma",
                                    choices: choices, selectedIndex: selection($comma))
-            NativeAdjustableChoice(title: "Pausa después de punto y coma",
+            NativeChoiceMenu(title: "Pausa después de punto y coma",
                                    choices: choices, selectedIndex: selection($semicolon))
-            NativeAdjustableChoice(title: "Pausa después de dos puntos",
+            NativeChoiceMenu(title: "Pausa después de dos puntos",
                                    choices: choices, selectedIndex: selection($colon))
-            NativeAdjustableChoice(title: "Pausa después de punto, interrogación o exclamación",
+            NativeChoiceMenu(title: "Pausa después de punto, interrogación o exclamación",
                                    choices: choices, selectedIndex: selection($sentence))
-            NativeAdjustableChoice(title: "Pausa después de salto de párrafo",
+            NativeChoiceMenu(title: "Pausa después de salto de párrafo",
                                    choices: choices, selectedIndex: selection($paragraph))
         }
     }
@@ -392,7 +392,7 @@ struct NativeReaderGeneratedVoiceVolumeControls: View {
     }
 
     var body: some View {
-        NativeAdjustableChoice(title: "Volumen de esta voz",
+        NativeChoiceMenu(title: "Volumen de esta voz",
             choices: (0...20).map { MusicLocalized.format("%d por ciento", $0 * 5) },
             selectedIndex: Binding(
                 get: { level },
@@ -522,14 +522,14 @@ struct NativeReaderAudioControls: View {
     }
 
     var body: some View {
-        NativeAdjustableChoice(
+        NativeChoiceMenu(
             title: readingEngineSelection == nil ? "Motor de lectura predeterminado" : "Motor de lectura de esta obra",
             choices: availableEngines.map { $0.title },
             selectedIndex: availableEngineSelection
         )
         if chosenEngine == 1 {
             if NativeVoiceCredentialStore.hasKey("gemini") {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: geminiVoiceSelection == nil ? "Voz Gemini predeterminada" : "Voz Gemini de esta obra",
                     choices: NativeGeminiSpeech.voices,
                     selectedIndex: Binding(
@@ -555,18 +555,18 @@ struct NativeReaderAudioControls: View {
         if speedSelection != nil || pitchSelection != nil {
             // Existing per-book overrides remain available for books that
             // already have their own reading preferences.
-            NativeAdjustableChoice(title: "Velocidad específica del documento",
+            NativeChoiceMenu(title: "Velocidad específica del documento",
                 choices: NativeReaderSpeedOptions.choices, selectedIndex: speedChoiceBinding)
-            NativeAdjustableChoice(title: "Tono específico del documento",
+            NativeChoiceMenu(title: "Tono específico del documento",
                 choices: ["Más grave", "Grave", "Normal", "Agudo", "Más agudo"],
                 selectedIndex: pitchSelection ?? $generalPitch)
         }
-        NativeAdjustableChoice(
+        NativeChoiceMenu(
             title: "Mostrar voces",
             choices: ["Todos los idiomas", "Español", "Inglés"],
             selectedIndex: $filterIndex
         )
-        NativeAdjustableChoice(
+        NativeChoiceMenu(
             title: "Voz del sistema",
             choices: voiceChoices,
             selectedIndex: selectedVoiceIndex
@@ -627,7 +627,7 @@ struct NativeReaderVisualControls: View {
     private var strongTextBinding: Binding<Bool> { strongTextSelection ?? $generalStrongText }
 
     var body: some View {
-        NativeAdjustableChoice(
+        NativeChoiceMenu(
             title: "Tamaño de letra",
             choices: stride(from: 14, through: 40, by: 2).map { "\($0) puntos" },
             selectedIndex: Binding(
@@ -635,12 +635,12 @@ struct NativeReaderVisualControls: View {
                 set: { textSizeBinding.wrappedValue = Double(14 + $0 * 2) }
             )
         )
-        NativeAdjustableChoice(
+        NativeChoiceMenu(
             title: "Espacio entre líneas",
             choices: ["Normal", "Cómodo", "Amplio"],
             selectedIndex: spacingSelection ?? $generalSpacing
         )
-        NativeAdjustableChoice(
+        NativeChoiceMenu(
             title: "Texto reforzado",
             choices: ["Desactivado", "Activado"],
             selectedIndex: Binding(
@@ -832,7 +832,7 @@ struct NativeReaderBrailleControls: View {
         Text("Lectura braille continua activada")
             .font(.footnote)
         Toggle("Foco inicial en el texto", isOn: $brailleFocusText)
-        NativeAdjustableChoice(
+        NativeChoiceMenu(
             title: "Unidad de navegación en braille",
             choices: ["Bloque", "Párrafo", "Frase", "Página", "Encabezado"],
             selectedIndex: $navigationUnit
@@ -859,7 +859,7 @@ struct NativeReaderSettingsScreen: View {
         List {
             NavigationLink("Modo de lectura") {
                 List {
-                        NativeAdjustableChoice(
+                        NativeChoiceMenu(
                             title: "Modo de lectura",
                             choices: ["Voz", "Visual", "Braille"],
                             selectedIndex: $presentationMode
@@ -897,7 +897,7 @@ struct NativeReaderSettingsScreen: View {
             NavigationLink("Navegación y avances") {
                 List {
                     Section {
-                        NativeAdjustableChoice(
+                        NativeChoiceMenu(
                             title: "Unidad de avance",
                             choices: ["Bloque", "Párrafo", "Frase", "Página", "Encabezado"],
                             selectedIndex: $navigationUnit

@@ -204,7 +204,7 @@ struct NativeMediaScreen: View {
     var body: some View {
         List {
             Section {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Formato",
                     choices: formatChoices,
                     selectedIndex: $formatIndex
@@ -214,12 +214,12 @@ struct NativeMediaScreen: View {
 
             if formatIndex != 0 || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Section("Filtrar contenidos") {
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: "Fuente o canal",
                         choices: sourceChoices,
                         selectedIndex: $sourceIndex
                     )
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: "Idioma",
                         choices: languageChoices,
                         selectedIndex: $languageIndex

@@ -389,7 +389,6 @@
 "Copiar informe" = "Copier le rapport";
 "Incidencia de TifloAcosta" = "Problème TifloAcosta";
 "Accesibilidad y VoiceOver" = "Accessibilité et VoiceOver";
-"Pódcast" = "Podcast";
 "Otro" = "Autre";
 "Abre el podcast de TifloAcosta en la plataforma seleccionada." = "Ouvre le podcast TifloAcosta sur la plateforme choisie.";
 "Abre la aplicación de correo para enviar un aviso sobre accesibilidad." = "Ouvre l’application de messagerie pour signaler un problème d’accessibilité.";
@@ -578,8 +577,8 @@
 "Reproducir el siguiente episodio automáticamente" = "Lire automatiquement l’épisode suivant";
 "Cuando termine un episodio, reproduce el siguiente de la misma lista." = "À la fin d’un épisode, lis le suivant de la liste.";
 "Descargar episodio" = "Télécharger l’épisode";
-"Seguir pódcast y favoritos" = "Suivre des podcasts et des favoris";
-"Seguir el pódcast TifloAcosta" = "Suivre le podcast TifloAcosta";
+"Seguir podcast y favoritos" = "Suivre des podcasts et des favoris";
+"Seguir el podcast TifloAcosta" = "Suivre le podcast TifloAcosta";
 "Importar suscripciones OPML" = "Importer les abonnements OPML";
 "Contenidos favoritos" = "Contenus favoris";
 "Todavía no tienes favoritos. Desde Recursos, Actualidad o Vídeos puedes añadir contenidos con las acciones de VoiceOver." = "Tu n’as pas encore de favoris. Ajoute des éléments depuis Ressources, Actualités ou Vidéos avec VoiceOver.";
@@ -1063,7 +1062,7 @@
 "Abrir episodio en la fuente original" = "Ouvrir l’épisode sur le site d’origine";
 "Escuchar episodio en TifloAcosta" = "Écouter l’épisode dans TifloAcosta";
 "Escuchando en TifloAcosta: %@" = "Écoute dans TifloAcosta : %@";
-"Pódcast en reproducción: %@" = "Podcast en cours : %@";
+"Podcast en reproducción: %@" = "Podcast en cours : %@";
 "DAISY 2.02 (audio)" = "DAISY 2.02 (audio)";
 "DAISY 2.02 de audio: conserva la voz grabada y permite la navegación por capítulos. No incluye el texto sincronizado." = "DAISY 2.02 audio : conserve la voix enregistrée et la navigation par chapitres. Ne contient pas de texte synchronisé.";
 "Encabezado: %@. Pulsa Reproducir para escuchar." = "Titre : %@. Touche « Lire » pour écouter.";
@@ -1986,7 +1985,7 @@
 "Copias automáticas activadas." = "Sauvegardes automatiques activées.";
 "Copias automáticas desactivadas. Las copias existentes se conservan." = "Sauvegardes automatiques désactivées. Les sauvegardes existantes sont conservées.";
 "Crear copia de seguridad" = "Créer une sauvegarde";
-"Selecciona los contenidos de la copia. Los pódcast se guardan como referencias; no se copian sus archivos descargados." = "Sélectionne les contenus à sauvegarder. Les podcasts sont enregistrés sous forme de références ; les fichiers téléchargés ne sont pas copiés.";
+"Selecciona los contenidos de la copia. Los podcast se guardan como referencias; no se copian sus archivos descargados." = "Sélectionne les contenus à sauvegarder. Les podcasts sont enregistrés sous forme de références ; les fichiers téléchargés ne sont pas copiés.";
 "Seleccionar todo" = "Tout sélectionner";
 "Crear copia local" = "Créer une sauvegarde locale";
 "Crear copia en iCloud" = "Créer une sauvegarde iCloud";
@@ -2012,12 +2011,12 @@
 "Informe de restauración" = "Rapport de restauration";
 "Todavía no se han modificado tus datos. Los elementos existentes se conservarán." = "Tes données n’ont pas encore été modifiées. Les éléments existants seront conservés.";
 "Elementos existentes que se conservarán" = "Éléments existants à conserver";
-"Referencias de pódcast pendientes de descarga" = "Références de podcasts à télécharger";
+"Referencias de podcast pendientes de descarga" = "Références de podcasts à télécharger";
 "Emisoras pendientes de localizar" = "Stations de radio à retrouver";
 "Ajustes no compatibles o pendientes" = "Réglages incompatibles ou en attente";
 "Perfiles y reglas musicales pendientes" = "Profils et règles musicales en attente";
-"Referencias de pódcast excluidas" = "Références de podcasts exclues";
-"Posiciones de pódcast no incorporadas" = "Positions de podcasts non importées";
+"Referencias de podcast excluidas" = "Références de podcasts exclues";
+"Posiciones de podcast no incorporadas" = "Positions de podcasts non importées";
 "Elementos del historial de lectura no incorporados" = "Éléments de l’historique de lecture non importés";
 "Elementos del historial de cine no incorporados" = "Éléments de l’historique cinéma non importés";
 "No se han detectado omisiones." = "Aucune omission détectée.";
@@ -2215,8 +2214,8 @@
 "No se pudo consultar alguna fuente." = "Certaines sources n’ont pas pu être chargées.";
 "Escribe la dirección de un canal RSS, Atom o JSON Feed." = "Saisis l’adresse d’un flux RSS, Atom ou JSON Feed.";
 "Esta fuente ya está guardada." = "Cette source est déjà enregistrée.";
-"Buscar pódcasts" = "Rechercher des podcasts";
-"Nombre del pódcast" = "Nom du podcast";
+"Buscar podcasts" = "Rechercher des podcasts";
+"Nombre del podcast" = "Nom du podcast";
 "Siguiendo" = "Suivi";
 "No se pudo completar la búsqueda." = "La recherche n’a pas pu aboutir.";
 "Resultados parciales. Un catálogo no respondió." = "Résultats partiels. Un catalogue n’a pas répondu.";

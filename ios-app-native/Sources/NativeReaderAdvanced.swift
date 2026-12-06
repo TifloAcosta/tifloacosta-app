@@ -87,13 +87,13 @@ struct NativeReaderOCRSettingsScreen: View {
     var body: some View {
         List {
             Section("Reconocimiento de texto") {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Idioma del OCR",
                     choices: ["Detectar automáticamente", "Español", "Inglés", "Español e inglés",
                               "Portugués", "Francés", "Italiano", "Alemán"],
                     selectedIndex: $languageIndex
                 )
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Precisión del OCR",
                     choices: ["Mayor precisión", "Más rápido"],
                     selectedIndex: $accuracyIndex

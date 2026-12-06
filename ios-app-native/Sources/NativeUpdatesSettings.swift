@@ -241,7 +241,7 @@ struct NativeSettingsScreen: View {
     var body: some View {
         Form {
             Section {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Idioma",
                     choices: NativeAppLanguage.names,
                     selectedIndex: $languageIndex
@@ -251,12 +251,12 @@ struct NativeSettingsScreen: View {
 
             Section {
                 DisclosureGroup("Ajustes visuales", isExpanded: $showVisualSettings) {
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: "Perfil de contraste",
                         choices: ["Seguir el sistema", "Alto contraste claro", "Alto contraste oscuro"],
                         selectedIndex: $schemeIndex
                     )
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: "Tamaño del texto",
                         choices: ["Predeterminado", "Grande", "Muy grande", "Máximo"],
                         selectedIndex: $textSizeIndex
@@ -264,7 +264,7 @@ struct NativeSettingsScreen: View {
                     Text("El tamaño nunca será inferior al configurado en Accesibilidad de iOS.")
                         .font(.footnote)
                         .foregroundStyle(TifloVisual.secondaryText)
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: "Separación entre líneas",
                         choices: ["Normal", "Cómoda", "Amplia"],
                         selectedIndex: $lineSpacingIndex

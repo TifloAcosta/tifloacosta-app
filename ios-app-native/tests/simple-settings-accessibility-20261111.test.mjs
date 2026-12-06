@@ -7,21 +7,20 @@ const settings = source('NativeUpdatesSettings.swift');
 const controls = source('NativeScreens.swift');
 
 test('Idioma es un único selector directo sin encabezado duplicado ni párrafo', () => {
-  assert.match(settings, /Section \{\s*NativeAdjustableChoice\(\s*title: "Idioma",\s*choices: NativeAppLanguage\.names,/);
+  assert.match(settings, /Section \{\s*NativeChoiceMenu\(\s*title: "Idioma",\s*choices: NativeAppLanguage\.names,/);
   assert.doesNotMatch(settings, /Section\("Idioma"\)/);
   assert.doesNotMatch(settings, /Text\("El idioma elegido se conserva\./);
 });
 
 test('Cada ajustable anuncia etiqueta y valor a VoiceOver en un único elemento', () => {
-  const start = controls.indexOf('struct NativeAdjustableChoice: View');
+  const start = controls.indexOf('struct NativeChoiceMenu: View');
   assert.ok(start > -1);
   const end = controls.indexOf('struct NativeResourcesScreen: View', start);
-  const adjustable = controls.slice(start, end);
-  assert.match(adjustable, /\.accessibilityElement\(children: \.ignore\)/);
-  assert.match(adjustable, /\.accessibilityLabel\(Text\(LocalizedStringKey\(title\)\)\)/);
-  assert.match(adjustable, /\.accessibilityValue\(Text\(LocalizedStringKey\(currentValue\)\)\)/);
-  assert.match(adjustable, /\.accessibilityAdjustableAction/);
-  assert.doesNotMatch(adjustable, /Desliza arriba o abajo para cambiar/);
+  const menu = controls.slice(start, end);
+  assert.match(menu, /\.accessibilityLabel\(Text\(LocalizedStringKey\(title\)\)\)/);
+  assert.match(menu, /\.accessibilityValue\(Text\(LocalizedStringKey\(currentValue\)\)\)/);
+  assert.match(menu, /Menu \{/);
+  assert.doesNotMatch(menu, /Desliza arriba o abajo para cambiar/);
 });
 
 test('Presentación y VoiceOver sin títulos repetidos antes de sus controles', () => {
@@ -41,12 +40,12 @@ test('Los selectores de lectura y exportación no tienen una etiqueta estática 
   assert.match(modeScreen, /\.navigationBarTitleDisplayMode\(\.inline\)/);
   assert.doesNotMatch(modeScreen, /Text\("Modo de lectura"\)|\.navigationTitle\("Modo de lectura"\)|ToolbarItem\(placement: \.principal\)/);
   assert.match(modeScreen, /\.accessibilityIdentifier\("tiflo.reader.presentation.mode"\)/);
-  assert.match(readerSettings, /NativeAdjustableChoice\(\s*title: "Modo de lectura"/);
-  assert.doesNotMatch(readerSettings, /Section\("Desplazamiento"\)\s*\{\s*NativeAdjustableChoice/);
+  assert.match(readerSettings, /NativeChoiceMenu\(\s*title: "Modo de lectura"/);
+  assert.doesNotMatch(readerSettings, /Section\("Desplazamiento"\)\s*\{\s*NativeChoiceMenu/);
   for (const label of ['Formato de salida', 'Idioma del libro DAISY', 'Motor de voz']) {
     assert.ok(reader.includes('title: "' + label + '"'));
-    assert.ok(!reader.includes('Section("' + label + '") {\n' + ' '.repeat(label === 'Idioma del libro DAISY' ? 24 : 20) + 'NativeAdjustableChoice'));
+    assert.ok(!reader.includes('Section("' + label + '") {\n' + ' '.repeat(label === 'Idioma del libro DAISY' ? 24 : 20) + 'NativeChoiceMenu'));
   }
-  assert.match(music, /NativeAdjustableChoice\(title: "Información de VoiceOver"/);
-  assert.doesNotMatch(music, /Section\("Información de VoiceOver"\)\s*\{\s*NativeAdjustableChoice/);
+  assert.match(music, /NativeChoiceMenu\(title: "Información de VoiceOver"/);
+  assert.doesNotMatch(music, /Section\("Información de VoiceOver"\)\s*\{\s*NativeChoiceMenu/);
 });

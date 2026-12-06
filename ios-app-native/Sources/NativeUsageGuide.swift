@@ -58,12 +58,12 @@ private enum NativeGuideContent {
             spanishTitle: "Recursos",
             englishTitle: "Resources",
             spanishParagraphs: [
-                "En Recursos encontrarás guías y materiales agrupados por categorías. Sitúate en Categoría y desliza hacia arriba o abajo con VoiceOver para elegir un apartado. Hasta que selecciones uno, no se muestra un listado de recursos.",
+                "En Recursos encontrarás guías y materiales agrupados por categorías. Abre el menú Categoría y elige un apartado. Con VoiceOver, da un doble toque para abrir el menú, desliza a la derecha para recorrer las opciones y da otro doble toque para seleccionar. Hasta que selecciones uno, no se muestra un listado de recursos.",
                 "Abre el título que te interese para consultar su contenido. Los títulos incluyen acciones de accesibilidad para leer, guardar en TifloLector, descargar o compartir, según la disponibilidad del recurso.",
                 "Si cambias de categoría, se mostrará únicamente el contenido del nuevo apartado. Puedes regresar a la pantalla anterior con el botón Atrás."
             ],
             englishParagraphs: [
-                "Resources contains guides and materials organized by category. Use the Category adjustable control; with VoiceOver, swipe up or down to choose a category. The resource list appears after you make a selection.",
+                "Resources contains guides and materials organized by category. Open the Category menu and choose a category. With VoiceOver, double-tap to open the menu, swipe right through the options and double-tap to select. The resource list appears after you make a selection.",
                 "Open a title to read it. Accessibility actions provide reading, saving to TifloReader, downloading, or sharing as supported by the resource.",
                 "Selecting another category shows only its resources. Use Back to return."
             ]
@@ -104,12 +104,12 @@ private enum NativeGuideContent {
             englishTitle: "Accessible Cinemas",
             spanishParagraphs: [
                 "En Multicines Accesibles se reúnen fuentes de películas, series, documentales y cortometrajes con audiodescripción. Cada ficha identifica la fuente original y las condiciones de acceso.",
-                "Utiliza Buscar para localizar una obra o plataforma, y los selectores ajustables de idioma y tipo de contenido. El español de España y el de Latinoamérica se presentan por separado.",
+                "Utiliza Buscar para localizar una obra o plataforma, y los menús desplegables de idioma y tipo de contenido. El español de España y el de Latinoamérica se presentan por separado.",
                 "Cuando la fuente permite reproducción dentro de TifloAcosta, encontrarás los controles accesibles del reproductor. En los demás casos utiliza el enlace a la plataforma original; algunos servicios exigen registro o están limitados por país."
             ],
             englishParagraphs: [
                 "Accessible Cinemas brings together sources of audio-described films, series, documentaries and short films. Each item identifies its original provider and access requirements.",
-                "Use Search to find a work or platform, and the adjustable language and content-type controls. European Spanish and Latin American Spanish are separate choices.",
+                "Use Search to find a work or platform, and the language and content-type menus. European Spanish and Latin American Spanish are separate choices.",
                 "When the source allows playback within TifloAcosta, accessible player controls are available. Otherwise use the original provider link; some services require registration or are restricted by region."
             ]
         ),
@@ -247,7 +247,7 @@ private enum NativeGuideContent {
                 "En Configuración puedes elegir el idioma de la aplicación mediante un control ajustable. La preferencia se conserva.",
                 "Abre Ajustes visuales solo cuando quieras cambiar la presentación. Dentro encontrarás contraste, tamaño de letra, espaciado entre líneas y texto reforzado. Puedes restablecer estos ajustes.",
                 "En Aplicación se muestra la versión instalada y el enlace a la web oficial. Los ajustes particulares de lectura se gestionan desde Ajustes de TifloLector.",
-                "En Copias de seguridad puedes elegir qué contenidos guardar, crear una copia local o en iCloud y programar copias automáticas. Descarga y revisa una copia antes de confirmar la restauración. Los elementos existentes se conservan; los archivos de pódcast se deben volver a descargar."
+                "En Copias de seguridad puedes elegir qué contenidos guardar, crear una copia local o en iCloud y programar copias automáticas. Descarga y revisa una copia antes de confirmar la restauración. Los elementos existentes se conservan; los archivos de podcast se deben volver a descargar."
             ],
             englishParagraphs: [
                 "In Settings you can choose the app language using an adjustable control. Your preference is saved.",

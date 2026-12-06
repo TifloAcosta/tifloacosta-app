@@ -2342,20 +2342,20 @@ struct NativeReaderLibraryScreen: View {
             // Durante la selección, solo se ofrecen libros y acciones en lote.
             if !selectionMode {
             Section("Filtrar y ordenar") {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Información de cada documento con VoiceOver",
                     choices: ["Título y porcentaje", "Título, porcentaje y formato",
                               "Título, porcentaje, formato y carpeta"],
                     selectedIndex: $voiceOverDetailIndex
                 )
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Filtrar documentos",
                     choices: ["Todos", "Textos", "PDF", "EPUB", "Office", "Audio y DAISY",
                               "Con marcas", "Favoritos", "Importados hoy",
                               "Últimos siete días", "Último mes"],
                     selectedIndex: $filterIndex
                 )
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Ordenar",
                     choices: ["Más recientes", "Más antiguos", "Título A a Z",
                               "Título Z a A", "Formato", "Último abierto"],
@@ -2363,7 +2363,7 @@ struct NativeReaderLibraryScreen: View {
                 )
             }
             Section("Carpetas") {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Vista al entrar en TifloLector",
                     choices: ["Vista general", "Carpetas"],
                     selectedIndex: $folderEntryMode
@@ -4477,7 +4477,7 @@ struct NativeReadingScreen: View {
             Form {
                 Group {
                 Section {
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: "Formato de salida",
                         choices: NativeGeminiAudioExport.Format.allCases.map { $0 == .daisy ? "DAISY 3 (texto y audio)" : $0.rawValue },
                         selectedIndex: Binding(
@@ -4495,7 +4495,7 @@ struct NativeReadingScreen: View {
                 }
                 if audioExportFormat == .daisy || audioExportFormat == .daisyVoiceDream {
                     Section {
-                        NativeAdjustableChoice(
+                        NativeChoiceMenu(
                             title: "Idioma del libro DAISY",
                             choices: ["Español", "Inglés", "Portugués", "Francés", "Alemán", "Italiano"],
                             selectedIndex: Binding(
@@ -4506,7 +4506,7 @@ struct NativeReadingScreen: View {
                     }
                 }
                 Section {
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: "Motor de voz",
                         choices: availableExportEngines.map { $0.title },
                         selectedIndex: Binding(
@@ -4524,7 +4524,7 @@ struct NativeReadingScreen: View {
                             let languages = audioExportVoiceLanguages
                             let locale = Locale(identifier: NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)))
                             if !languages.isEmpty {
-                                NativeAdjustableChoice(
+                                NativeChoiceMenu(
                                     title: "Idioma de la voz",
                                     choices: languages.map { locale.localizedString(forLanguageCode: $0) ?? $0 },
                                     selectedIndex: Binding(
@@ -4545,7 +4545,7 @@ struct NativeReadingScreen: View {
                             let labels = (missing
                                 ? [MusicLocalized.message("Selecciona una voz")] : [])
                                 + filteredAudioExportVoices.map(\.label)
-                            NativeAdjustableChoice(
+                            NativeChoiceMenu(
                                 title: "Voz", choices: labels,
                                 selectedIndex: Binding(
                                     get: {
@@ -4563,7 +4563,7 @@ struct NativeReadingScreen: View {
                             }
                         }
                     } else if audioExportEngine == .gemini {
-                        NativeAdjustableChoice(
+                        NativeChoiceMenu(
                             title: "Voz",
                             choices: NativeGeminiSpeech.voices,
                             selectedIndex: Binding(
@@ -4580,7 +4580,7 @@ struct NativeReadingScreen: View {
                     if audioExportEngine == .system || audioExportEngine == .gemini {
                         let ids = audioExportEngine == .system ? filteredAudioExportVoices.map(\.id) : NativeGeminiSpeech.voices
                         let labels = audioExportEngine == .system ? filteredAudioExportVoices.map(\.label) : NativeGeminiSpeech.voices
-                        NativeAdjustableChoice(
+                        NativeChoiceMenu(
                             title: "Voz de los encabezados",
                             choices: [MusicLocalized.message("Misma voz que el contenido")] + labels,
                             selectedIndex: Binding(
@@ -4750,7 +4750,7 @@ struct NativeReadingScreen: View {
     private var trackButtons: some View {
         if tracks.count > 1 {
             VStack(alignment: .leading, spacing: 4) {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Seleccionar pista",
                     choices: tracks.indices.map { "Pista \($0 + 1) de \(tracks.count)" },
                     selectedIndex: Binding(
@@ -4770,7 +4770,7 @@ struct NativeReadingScreen: View {
         VStack(alignment: .leading, spacing: 6) {
             playbackRow
             if !tracks.isEmpty {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Velocidad de reproducción",
                     choices: NativeReaderSpeedOptions.choices,
                     selectedIndex: Binding(
@@ -4784,7 +4784,7 @@ struct NativeReadingScreen: View {
                     )
                 )
             }
-            NativeAdjustableChoice(
+            NativeChoiceMenu(
                 title: "Modo de navegación",
                 choices: navigationOptions.map { $0.label },
                 selectedIndex: navigationSelection
@@ -4794,12 +4794,12 @@ struct NativeReadingScreen: View {
             if !latest.body.isEmpty {
                 Button("Buscar en el documento") { openDocumentSearch() }
             }
-            NativeAdjustableChoice(
+            NativeChoiceMenu(
                 title: "Apagado automático",
                 choices: Self.sleepChoices,
                 selectedIndex: $sleepIndex
             )
-            NativeAdjustableChoice(
+            NativeChoiceMenu(
                 title: "Ir a posición",
                 choices: Self.percentages,
                 selectedIndex: positionBinding

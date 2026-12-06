@@ -32,7 +32,7 @@ private final class NativeOPMLReader: NSObject, XMLParserDelegate {
               let url = URL(string: raw),
               url.scheme == "https" || url.scheme == "http",
               url.host != nil, results.count < 500 else { return }
-        let title = attributeDict["title"] ?? attributeDict["text"] ?? url.host ?? "Pódcast"
+        let title = attributeDict["title"] ?? attributeDict["text"] ?? url.host ?? "Podcast"
         results.append(.init(title: String(title.prefix(200)), url: url.absoluteString))
     }
 }

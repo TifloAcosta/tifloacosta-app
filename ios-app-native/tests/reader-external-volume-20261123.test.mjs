@@ -10,7 +10,7 @@ const workflow=readFileSync(new URL('../../.github/workflows/ios-next-beta-valid
 
 test('Gemini and Phonon voice volume controls are individually persisted and accessible', () => {
   assert.match(settings,/struct NativeReaderGeneratedVoiceVolumeControls: View/);
-  assert.match(settings,/NativeAdjustableChoice\(title: "Volumen de esta voz"/);
+  assert.match(settings,/NativeChoiceMenu\(title: "Volumen de esta voz"/);
   assert.match(settings,/NativeReaderGeneratedVoiceVolume[.]setLevel/);
   assert.match(settings,/chosenEngine == 1 \|\| chosenEngine == 2/);
   assert.match(settings,/voice: chosenEngine == 1 \? chosenGeminiVoice : chosenPhononVoice/);

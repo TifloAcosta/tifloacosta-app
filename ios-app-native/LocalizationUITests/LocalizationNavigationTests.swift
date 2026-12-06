@@ -525,7 +525,7 @@ final class LocalizationNavigationTests: XCTestCase {
         XCTAssertEqual(mode.label, expected[0])
         // XCTest exposes visual descendants even when VoiceOver treats their
         // parent as one element. Count independent, on-screen repetitions,
-        // rather than static text inside the identified adjustable row.
+        // rather than static text inside the identified menu row.
         let sameLabel = NSPredicate(format: "label == %@", expected[0])
         let texts = app.staticTexts.matching(sameLabel).allElementsBoundByIndex
         let controlFrame = mode.frame
@@ -546,7 +546,8 @@ final class LocalizationNavigationTests: XCTestCase {
         XCTAssertTrue(duplicates.isEmpty, "Independent duplicate reading mode text: \(language)\n\(app.debugDescription)")
         var observed: Set<String> = []
         let startingValue = mode.value as? String
-        for _ in 0..<3 {
+        let options = Array(expected.dropFirst())
+        for _ in options.indices {
             guard let value = mode.value as? String else { XCTFail("Missing reading mode value: \(language)"); return }
             observed.insert(value)
             if value == expected[3] {
@@ -559,7 +560,19 @@ final class LocalizationNavigationTests: XCTestCase {
                 } else { XCTFail("Braille help missing: \(language)") }
                 XCTAssertTrue(reveal(app, mode))
             }
+            guard let value = mode.value as? String, let index = options.firstIndex(of: value) else {
+                XCTFail("Unknown reading mode value")
+                return
+            }
+            let nextValue = options[(index + 1) % options.count]
             mode.tap()
+            let option = app.buttons.matching(NSPredicate(format: "label == %@", nextValue)).firstMatch
+            guard option.waitForExistence(timeout: 10), option.isHittable else {
+                XCTFail("Reading mode option not reachable: \(nextValue)")
+                return
+            }
+            option.tap()
+            XCTAssertEqual(mode.value as? String, nextValue)
         }
         XCTAssertEqual(observed, Set(expected.dropFirst()))
         XCTAssertEqual(mode.value as? String, startingValue)
@@ -665,6 +678,8 @@ final class LocalizationNavigationTests: XCTestCase {
 
         launch(app, index: index)
         openRoot(app, key: "Podcast", language: language)
+        XCTAssertTrue(app.textFields["tiflo.podcast.directory.query"].isHittable,
+                      "Podcast search should be visible on entry: \(language)")
         for key in ["Continuar escuchando", "Episodios descargados",
                     "Actualizar episodios", "Importar suscripciones OPML"] {
             find(app, key: key, language: language)

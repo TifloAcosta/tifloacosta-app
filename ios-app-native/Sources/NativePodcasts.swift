@@ -351,8 +351,9 @@ struct NativePodcastScreen: View {
     }
 
     private var podcastDirectorySection: some View {
-        Section("Buscar pódcasts") {
-            TextField("Nombre del pódcast", text: $directoryQuery)
+        Section("Buscar podcasts") {
+            TextField("Nombre del podcast", text: $directoryQuery)
+                .accessibilityIdentifier("tiflo.podcast.directory.query")
                 .submitLabel(.search)
                 .onSubmit { directorySearchTerm = directoryQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
             Button("Buscar") {
@@ -438,6 +439,7 @@ struct NativePodcastScreen: View {
 
     var body: some View {
         List {
+            podcastDirectorySection
             if let episode = player.episode {
                 Section("Reproductor de Podcast") {
                     Text(episode.title).font(.headline)
@@ -552,8 +554,7 @@ struct NativePodcastScreen: View {
                     Task { await store.refresh() }
                 }
             }
-            podcastDirectorySection
-            Section("Seguir pódcast y favoritos") {
+            Section("Seguir podcast y favoritos") {
                 Text(MusicLocalized.format("Favoritos guardados: %d", library.favorites.count))
                 ForEach(library.savedEpisodes) { saved in
                     if let url = URL(string: saved.audioURL) {
@@ -568,7 +569,7 @@ struct NativePodcastScreen: View {
                     }
                 }
                 Text(library.notice).accessibilityAddTraits(.updatesFrequently)
-                Button("Seguir el pódcast TifloAcosta") {
+                Button("Seguir el podcast TifloAcosta") {
                     library.follow(title: "Canal TifloAcosta", url: "https://anchor.fm/s/5b48ca28/podcast/rss")
                 }
                 Button("Importar suscripciones OPML") { choosingOPML = true }

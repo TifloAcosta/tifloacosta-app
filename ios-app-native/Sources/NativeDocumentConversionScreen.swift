@@ -59,7 +59,7 @@ struct NativeDocumentConversionScreen: View {
     var body: some View {
         NavigationStack {
             Form {
-                NativeAdjustableChoice(title: "Formato de destino",
+                NativeChoiceMenu(title: "Formato de destino",
                     choices: formats.map(\.label), selectedIndex: $formatIndex)
                     .disabled(job != nil || saving)
                 if job == nil && showsLossNotice {

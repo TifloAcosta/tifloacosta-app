@@ -36,7 +36,7 @@ assert.match(resources, /item\.matchesResourceQuery\(resourceQuery\)/);
 const catalogSource = readFileSync(new URL('../Sources/NativeCatalogStore.swift', import.meta.url), 'utf8');
 assert.match(catalogSource, /return terms\.allSatisfy \{ searchable\.contains\(\$0\) \}/);
 assert.doesNotMatch(resources, /"Todas"\] \+ categories/);
-assert.match(screens, /\.accessibilityAdjustableAction \{ direction in/);
+assert.match(screens, /Menu \{/);
 assert.match(resources, /\.accessibilityAction\(named: Text\("Compartir"\)\)/);
 console.log('OK: Resources supports category choice and keyword search');
 

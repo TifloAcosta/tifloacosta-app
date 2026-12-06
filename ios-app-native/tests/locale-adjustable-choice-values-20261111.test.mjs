@@ -33,10 +33,10 @@ test('Cada valor literal de los selectores tiene traducción en los cinco idioma
 
 test('VoiceOver anuncia valor del selector usando la localización elegida', () => {
   const controls = source('NativeScreens.swift');
-  const start = controls.indexOf('struct NativeAdjustableChoice: View');
+  const start = controls.indexOf('struct NativeChoiceMenu: View');
   const end = controls.indexOf('struct NativeResourcesScreen: View', start);
   const control = controls.slice(start, end);
   assert.match(control, /Text\(LocalizedStringKey\(currentValue\)\)/);
   assert.match(control, /\.accessibilityValue\(Text\(LocalizedStringKey\(currentValue\)\)\)/);
-  assert.match(control, /\.accessibilityAdjustableAction/);
+  assert.match(control, /Menu \{/);
 });

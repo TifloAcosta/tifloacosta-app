@@ -9,7 +9,7 @@ test('single-purpose controls do not require repeated static headings', () => {
   const cinema = read('NativeAccessibleCinema.swift');
   assert.match(podcasts, /Section \{\s*Toggle\("Reproducir el siguiente episodio automáticamente",\s*isOn: \$continuousPlayback\)/);
   assert.doesNotMatch(podcasts, /Section\("Reproducción continua"\)/);
-  assert.match(news, /Section \{\s*NativeAdjustableChoice\(\s*title: "Seleccionar contenidos multimedia"/);
+  assert.match(news, /Section \{\s*NativeChoiceMenu\(\s*title: "Seleccionar contenidos multimedia"/);
   assert.doesNotMatch(news, /Section\("Podcasts y canales de YouTube"\)/);
   assert.match(screens, /Section \{\s*TextField\("Buscar vídeos de este canal", text: \$channelQuery\)/);
   assert.match(screens, /Button\("Buscar en este canal"\)/);

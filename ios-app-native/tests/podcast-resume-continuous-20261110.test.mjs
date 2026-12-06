@@ -26,7 +26,7 @@ test('El reproductor reanuda y avanza al terminar mediante notificación nativa'
   assert.match(player, /NotificationCenter\.default\.removeObserver\(endObserver\)/);
 });
 
-test('Pantalla de Pódcast expone continuar escuchando y reproducción continua accesibles', () => {
+test('Pantalla de Podcast expone continuar escuchando y reproducción continua accesibles', () => {
   assert.match(player, /Section\("Continuar escuchando"\)/);
   assert.match(player, /Toggle\("Reproducir el siguiente episodio automáticamente"/);
   assert.match(player, /native-podcast-continuous-playback/);

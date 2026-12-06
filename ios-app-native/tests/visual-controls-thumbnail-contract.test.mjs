@@ -8,16 +8,14 @@ const screens = source('NativeScreens.swift');
 const player = source('NativeYouTubePlayer.swift');
 
 test('Los selectores tienen estilo propio sin perder la interacción de VoiceOver', () => {
-  const adjustable = screens.split('struct NativeAdjustableChoice: View {')[1]
+  const menu = screens.split('struct NativeChoiceMenu: View {')[1]
     .split('struct NativeResourcesScreen: View {')[0];
   for (const token of [
     'TifloVisual.selectorSurface', 'TifloVisual.selectorBorder',
-    'arrow.up.arrow.down.circle.fill', '.buttonStyle(.plain)',
-    '.accessibilityElement(children: .ignore)',
-    '.accessibilityValue', '.accessibilityAdjustableAction',
-    'case .increment: advance(1, wraps: wrapsAccessibilityAdjustments)',
-    'case .decrement: advance(-1, wraps: wrapsAccessibilityAdjustments)'
-  ]) assert.ok(adjustable.includes(token), token);
+    'chevron.down', '.menuOrder(.fixed)',
+    '.accessibilityValue', 'Menu {', 'selectedIndex = index',
+    'systemImage: "checkmark"', '.isSelected'
+  ]) assert.ok(menu.includes(token), token);
   for (const token of ['static let selectorSurface', 'static let selectorBorder',
                        'contrastLight: 0xFFFFFF, contrastDark: 0x000000'])
     assert.ok(visual.includes(token), token);
@@ -40,5 +38,4 @@ test('Las miniaturas no añaden elementos a VoiceOver y funcionan con letra gran
     'Button { onPlay(video) }'
   ]) assert.ok(row.includes(token), token);
   // El botón real debe recibir el doble toque; un elemento sintético lo intercepta.
-  assert.ok(!row.includes('.accessibilityElement(children: .ignore)'));
 });

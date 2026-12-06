@@ -10,13 +10,13 @@ const app = source('TifloAcostaNativeApp.swift');
 const home = source('NativeScreens.swift');
 
 test('Actualidad enlaza Escuchar y ver sin reemplazar el selector de noticias', () => {
-  assert.match(news, /NativeAdjustableChoice\(\s*title: "Seleccionar contenidos multimedia"/);
+  assert.match(news, /NativeChoiceMenu\(\s*title: "Seleccionar contenidos multimedia"/);
   assert.match(news, /selectedIndex: \$mediaKindIndex/);
   assert.match(news, /NativeMediaInlineContent\(selectedVideo: \$selectedMediaVideo, formatIndex: mediaKindIndex\)/);
   assert.doesNotMatch(news, /NativeMediaScreen\(\s*initialFormatIndex:/);
   assert.match(inline, /\.task \{ await store\.refresh\(\) \}/);
   assert.match(inline, /TextField\("Buscar podcasts y vídeos"/);
-  assert.match(news, /NativeAdjustableChoice\(\s*title: "Categoría"/);
+  assert.match(news, /NativeChoiceMenu\(\s*title: "Categoría"/);
   assert.match(news, /accessibilityLabel\(NativeNewsMetadata\.accessibilitySummary\(item\)\)/);
   assert.match(news, /\.accessibilityAction\(named: Text\("Guardar en TifloLector"\)\)/);
 });

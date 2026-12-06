@@ -4,7 +4,7 @@
 "guide.1.paragraph.2" = "Podes alternar entre notícias, podcasts e canais de YouTube. O conteúdo original mantém o seu idioma.";
 "guide.1.paragraph.3" = "Abre uma notícia para a ler. As ações de acessibilidade permitem guardar, partilhar, abrir a fonte original e consultar mais resultados.";
 "guide.2.title" = "Recursos";
-"guide.2.paragraph.1" = "Encontra guias e materiais organizados por categoria. Com o VoiceOver, ajusta a categoria deslizando para cima ou para baixo.";
+"guide.2.paragraph.1" = "Encontra guias e materiais organizados por categoria. Com o VoiceOver, toca duas vezes no menu Categoria, desliza para a direita e toca duas vezes na opção pretendida.";
 "guide.2.paragraph.2" = "Abre um título para ler, guardar no TifloLector, transferir ou partilhar, conforme as opções disponíveis.";
 "guide.2.paragraph.3" = "Ao mudar de categoria, a lista é atualizada. Usa Voltar para regressar.";
 "guide.3.title" = "TifloLector";
@@ -57,6 +57,6 @@
 
 "guide.14.title" = "Cinemas Acessíveis";
 "guide.14.paragraph.1" = "Em Cinemas Acessíveis encontras fontes de filmes, séries, documentários e curtas-metragens com audiodescrição. Cada elemento identifica a fonte original e as condições de acesso.";
-"guide.14.paragraph.2" = "Usa Pesquisar para encontrar uma obra ou plataforma e os controlos ajustáveis de idioma e tipo de conteúdo. O espanhol de Espanha e o da América Latina são opções separadas.";
+"guide.14.paragraph.2" = "Usa Pesquisar para encontrar uma obra ou plataforma e os menus de idioma e tipo de conteúdo. O espanhol de Espanha e o da América Latina são opções separadas.";
 "guide.14.paragraph.3" = "Quando a fonte permite reproduzir dentro do TifloAcosta, encontrarás controlos acessíveis. Nos restantes casos, abre o serviço original; alguns exigem registo ou limitam o acesso por país.";
 "guide.12.paragraph.4" = "Em Cópias de segurança podes escolher os conteúdos a guardar, criar uma cópia local ou no iCloud e programar cópias automáticas. Descarrega e revê uma cópia antes de confirmar o restauro. Os elementos existentes são conservados; os ficheiros de podcasts têm de ser descarregados novamente.";

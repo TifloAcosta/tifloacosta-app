@@ -15,7 +15,7 @@ test('Actualidad espera la selección de categoría y admite búsqueda y paginac
   const news = read('NativeNews.swift');
   assert.match(news, /@State private var categoryIndex = 0/);
   assert.match(news, /"Selecciona una categoría", "Todas las categorías"/);
-  assert.match(news, /NativeAdjustableChoice\(\s*title: "Categoría"/);
+  assert.match(news, /NativeChoiceMenu\(\s*title: "Categoría"/);
   assert.match(news, /guard categoryIndex > 0/);
   assert.match(news, /sourceIndex > 0 else/);
   assert.match(news, /\.searchable\(text: \$query, prompt: "Buscar noticias"\)/);

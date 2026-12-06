@@ -1056,12 +1056,12 @@ private struct NativeCinemaContentScreen: View {
                     .submitLabel(.search)
                     .onSubmit { resetRemoteSearch(); submittedSearch = UUID() }
                     .accessibilityHint("Busca títulos y fuentes.")
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Idioma de audiodescripción",
                     choices: searchLanguageChoices.map { $0 == .latino ? "Español latino" : $0.rawValue },
                     selectedIndex: searchLanguageSelection
                 )
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Tipo de contenido",
                     choices: AccessibleCinemaKind.allCases.map(\.rawValue),
                     selectedIndex: $contentIndex
@@ -1186,7 +1186,7 @@ private struct NativeCinemaContentScreen: View {
                 }
             }
             if mode == .discovery {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Idioma de audiodescripción",
                     choices: AccessibleCinemaLanguage.allCases.map(\.rawValue),
                     selectedIndex: $discoveryLanguageIndex
@@ -1222,13 +1222,13 @@ private struct NativeCinemaContentScreen: View {
                             Section {
                 Text("Añade tus propios archivos de audio o vídeo. Se conservarán en el iPhone para reproducirlos en TifloAcosta, con la última posición de escucha.")
                     .font(.footnote)
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Idioma de los archivos que vas a importar",
                     choices: Array(AccessibleCinemaLanguage.allCases.dropFirst()).map(\.rawValue),
                     selectedIndex: Binding(
                         get: { max(0, importLanguageIndex - 1) },
                         set: { importLanguageIndex = $0 + 1 }))
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Tipo de archivo que vas a importar",
                     choices: Array(AccessibleCinemaKind.allCases.dropFirst()).map(\.rawValue),
                     selectedIndex: Binding(
@@ -1276,12 +1276,12 @@ private struct NativeCinemaContentScreen: View {
                             Task { @MainActor in importPersonalFiles(result) }
                         }
                     }
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: "Idioma de audiodescripción",
                         choices: AccessibleCinemaLanguage.allCases.map(\.rawValue),
                         selectedIndex: $collectionLanguageIndex
                     )
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: "Tipo de contenido",
                         choices: AccessibleCinemaKind.allCases.map(\.rawValue),
                         selectedIndex: $collectionContentIndex

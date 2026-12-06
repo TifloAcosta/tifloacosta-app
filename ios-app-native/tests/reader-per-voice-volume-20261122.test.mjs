@@ -10,7 +10,7 @@ test('per-voice volume remains optional for older saved profiles', () => {
   assert.match(settings, /struct NativeReaderVoiceProfile: Codable, Equatable/);
   assert.match(settings, /var volume: Float\? = nil/);
   assert.match(settings, /NativeReaderVoiceProfileStore\.save\(draft, for: voiceIdentifier\)/);
-  assert.match(settings, /NativeAdjustableChoice\(title: "Volumen de esta voz"/);
+  assert.match(settings, /NativeChoiceMenu\(title: "Volumen de esta voz"/);
   assert.match(settings, /draft\.volume = Float\(\$0\) \/ 20/);
 });
 

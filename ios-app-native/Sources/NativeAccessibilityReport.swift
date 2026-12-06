@@ -53,7 +53,7 @@ struct NativeAccessibilityReportScreen: View {
     private enum Field: Hashable { case description, steps }
     private let categories = [
         "Accesibilidad y VoiceOver", "TifloLector", "Recursos",
-        "Actualidad", "Vídeos", "Pódcast", "Notificaciones", "Otro"
+        "Actualidad", "Vídeos", "Podcast", "Notificaciones", "Otro"
     ]
 
     private var catalogSummary: String {
@@ -90,7 +90,7 @@ struct NativeAccessibilityReportScreen: View {
     var body: some View {
         Form {
             Section("Describe la incidencia") {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Sección de la aplicación",
                     choices: categories,
                     selectedIndex: $categoryIndex

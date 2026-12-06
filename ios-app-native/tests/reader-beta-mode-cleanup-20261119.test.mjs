@@ -78,7 +78,7 @@ test('Gemini readiness verifies real TTS audio, not just access to the model lis
 });
 
 test('VoiceOver library detail lives only in the library', () => {
-  assert.doesNotMatch(general, /NativeAdjustableChoice\(\s*title: "Detalle de VoiceOver"/);
+  assert.doesNotMatch(general, /NativeChoiceMenu\(\s*title: "Detalle de VoiceOver"/);
 });
 
 test('Mi Música is a Siri shortcut and X is in Contacto', () => {

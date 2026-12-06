@@ -4,7 +4,7 @@
 "guide.1.paragraph.2" = "Du kannst Nachrichten, Podcasts und YouTube-Kanäle auswählen. Die Originalinhalte behalten ihre Sprache.";
 "guide.1.paragraph.3" = "Öffne einen Artikel zum Lesen. Über die Bedienungshilfen kannst du ihn speichern, teilen, die Originalquelle öffnen und weitere Ergebnisse anzeigen.";
 "guide.2.title" = "Ressourcen";
-"guide.2.paragraph.1" = "Hier findest du Anleitungen und Materialien nach Kategorien. Mit VoiceOver wechselst du die Kategorie durch Wischen nach oben oder unten.";
+"guide.2.paragraph.1" = "Hier findest du Anleitungen und Materialien nach Kategorien. Tippe mit VoiceOver doppelt auf das Menü Kategorie, wische nach rechts und tippe doppelt auf die gewünschte Option.";
 "guide.2.paragraph.2" = "Öffne einen Titel, um die Ressource zu lesen, in TifloLector zu speichern, herunterzuladen oder zu teilen.";
 "guide.2.paragraph.3" = "Beim Wechsel der Kategorie wird die Liste aktualisiert. Mit Zurück gelangst du zum vorherigen Bildschirm.";
 "guide.3.title" = "TifloLector";
@@ -57,6 +57,6 @@
 
 "guide.14.title" = "Barrierefreie Kinos";
 "guide.14.paragraph.1" = "Barrierefreie Kinos bündelt Quellen für Filme, Serien, Dokumentationen und Kurzfilme mit Audiodeskription. Jeder Eintrag nennt die Originalquelle und die Zugangsbedingungen.";
-"guide.14.paragraph.2" = "Mit Suche findest du Werke oder Plattformen. Über einstellbare Steuerelemente wählst du Sprache und Inhaltsart. Spanisch aus Spanien und Lateinamerika werden getrennt angeboten.";
+"guide.14.paragraph.2" = "Mit Suche findest du Werke oder Plattformen. Über Menüs wählst du Sprache und Inhaltsart. Spanisch aus Spanien und Lateinamerika werden getrennt angeboten.";
 "guide.14.paragraph.3" = "Ist die Wiedergabe in TifloAcosta erlaubt, stehen barrierefreie Player-Steuerelemente bereit. Andernfalls öffnest du die Originalplattform; manche Dienste verlangen ein Konto oder sind regional beschränkt.";
 "guide.12.paragraph.4" = "Unter Sicherungen kannst du die zu sichernden Inhalte auswählen, eine lokale oder iCloud-Sicherung erstellen und automatische Sicherungen planen. Lade eine Sicherung herunter und prüfe sie, bevor du die Wiederherstellung bestätigst. Vorhandene Elemente bleiben erhalten; Podcast-Dateien müssen erneut heruntergeladen werden.";

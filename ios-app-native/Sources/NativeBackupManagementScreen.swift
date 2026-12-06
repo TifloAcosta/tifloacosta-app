@@ -7,7 +7,7 @@ private extension NativeBackupManifest.Section {
         case .reader: return "TifloLector"
         case .music: return "Mi música"
         case .cinema: return "Multicines Accesibles"
-        case .podcasts: return "Pódcast"
+        case .podcasts: return "Podcast"
         case .radio: return "Emisoras favoritas"
         case .preferences: return "Preferencias y favoritos"
         }
@@ -269,7 +269,7 @@ struct NativeBackupManagementScreen: View {
 
     @ViewBuilder private var manualSection: some View {
         Section("Crear copia de seguridad") {
-            Text("Selecciona los contenidos de la copia. Los pódcast se guardan como referencias; no se copian sus archivos descargados.")
+            Text("Selecciona los contenidos de la copia. Los podcast se guardan como referencias; no se copian sus archivos descargados.")
                 .font(.footnote)
             ForEach(NativeBackupManifest.Section.allCases, id: \.self) { section in
                 Toggle(LocalizedStringKey(section.backupLabel), isOn: selectionBinding(section, automatic: false))
@@ -389,12 +389,12 @@ struct NativeBackupManagementScreen: View {
             Text(sectionNames(report.manifest))
             Text("Todavía no se han modificado tus datos. Los elementos existentes se conservarán.")
             countRow("Elementos existentes que se conservarán", report.preservedExisting.count)
-            countRow("Referencias de pódcast pendientes de descarga", report.pendingPodcastDownloads.count)
+            countRow("Referencias de podcast pendientes de descarga", report.pendingPodcastDownloads.count)
             countRow("Emisoras pendientes de localizar", report.unresolvedRadioStations.count)
             countRow("Ajustes no compatibles o pendientes", report.omittedSettings.count)
             countRow("Perfiles y reglas musicales pendientes", report.omittedMusicProfilesAndRules.count)
-            countRow("Referencias de pódcast excluidas", report.excludedPodcastReferences)
-            countRow("Posiciones de pódcast no incorporadas", report.omittedPodcastPositions)
+            countRow("Referencias de podcast excluidas", report.excludedPodcastReferences)
+            countRow("Posiciones de podcast no incorporadas", report.omittedPodcastPositions)
             countRow("Elementos del historial de lectura no incorporados", report.omittedReadingHistory)
             countRow("Elementos del historial de cine no incorporados", report.omittedCinemaHistory)
             if !report.hasOmissions { Text("No se han detectado omisiones.") }

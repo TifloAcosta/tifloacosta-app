@@ -245,7 +245,7 @@ struct NativeNewsScreen: View {
                 }
             }
             Section {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Seleccionar contenidos multimedia",
                     choices: [
                         "Selecciona un formato",
@@ -264,7 +264,7 @@ struct NativeNewsScreen: View {
                 NativeMediaInlineContent(selectedVideo: $selectedMediaVideo, formatIndex: mediaKindIndex)
             } else {
                 Section {
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: "Categoría",
                         choices: categoryChoices,
                         selectedIndex: $categoryIndex
@@ -273,13 +273,13 @@ struct NativeNewsScreen: View {
                 .listRowBackground(TifloVisual.surfaceRaised)
 
                 Section("Filtrar noticias") {
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: "Idioma de las noticias",
                         choices: ["Idioma de la aplicación", "Todos los idiomas", "Español", "Inglés",
                                   "Português", "Français", "Italiano", "Deutsch"],
                         selectedIndex: $languageFilterIndex
                     )
-                    NativeAdjustableChoice(
+                    NativeChoiceMenu(
                         title: "Medio de origen",
                         choices: sourceChoices,
                         selectedIndex: $sourceIndex

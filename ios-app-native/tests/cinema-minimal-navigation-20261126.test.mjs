@@ -9,7 +9,7 @@ const platforms = source.slice(source.indexOf('private struct NativeCinemaPlatfo
 test('cinema home has single compact entries, not an expanded provider directory or import controls', () => {
   for (const label of ['Buscar obras','Plataformas','Mi colección personal','Historial de Multicines','Dónde ver una película'])
     assert.ok(root.includes('NavigationLink("' + label + '")'), label);
-  for (const token of ['source.detail','AccessibleCinemaDirectory.sources','TextField(','NativeCloudGooglePickerScreen','NativeAdjustableChoice','Importar audio o vídeo'])
+  for (const token of ['source.detail','AccessibleCinemaDirectory.sources','TextField(','NativeCloudGooglePickerScreen','NativeChoiceMenu','Importar audio o vídeo'])
     assert.ok(!root.includes(token), token);
   assert.ok(root.includes('personalPlayer.currentID != nil'));
   assert.ok(!root.includes('NavigationLink("Continuar viendo o escuchando")'));

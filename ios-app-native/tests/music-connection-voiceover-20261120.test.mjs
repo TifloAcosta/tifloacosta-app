@@ -12,10 +12,10 @@ test('settings persist separate playback, download and VoiceOver preferences', (
   assert.match(music, /@AppStorage\("music\.cellularPlayback"\)/);
   assert.match(music, /@AppStorage\("music\.cellularDownloads"\)/);
   assert.match(music, /@AppStorage\("music\.detailedVoiceOver"\)/);
-  assert.match(music, /private var musicConnectionSettings: some View \{\s*List \{\s*Section \{\s*NativeAdjustableChoice\(title: "Reproducción"/);
-  assert.match(music, /NativeAdjustableChoice\(title: "Descargas"/);
+  assert.match(music, /private var musicConnectionSettings: some View \{\s*List \{\s*Section \{\s*NativeChoiceMenu\(title: "Reproducción"/);
+  assert.match(music, /NativeChoiceMenu\(title: "Descargas"/);
   assert.match(music, /\.navigationTitle\("Conexión"\)/);
-  assert.match(music, /NativeAdjustableChoice\(title: "Información de VoiceOver"/);
+  assert.match(music, /NativeChoiceMenu\(title: "Información de VoiceOver"/);
 });
 
 test('downloads default to Wi-Fi and block cellular unless the user approves once', () => {

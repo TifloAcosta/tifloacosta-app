@@ -43,8 +43,8 @@ test('un único tema gobierna todas las secciones nativas', () => {
   assert.doesNotMatch(screens, /NativeHomePalette/);
 });
 
-test('Recursos conserva acciones nativas, con contraste y controles ajustables', () => {
-  assert.match(screens, /accessibilityAdjustableAction/);
+test('Recursos conserva acciones nativas, con contraste y menús desplegables', () => {
+  assert.match(screens, /Menu \{/);
   for (const action of ['Leer', 'Guardar', 'Descargar', 'Compartir']) {
     assert.ok(screens.includes('.accessibilityAction(named: Text("' + action + '"))'));
     assert.ok(documents.includes('.accessibilityAction(named: Text("' + action + '"))'));

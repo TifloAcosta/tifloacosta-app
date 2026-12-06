@@ -310,7 +310,7 @@ struct NativeHomeScreen: View {
                 Text(MusicLocalized.format("Escuchando en TifloAcosta: %@", episode.title))
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
-                    .accessibilityLabel(MusicLocalized.format("Pódcast en reproducción: %@", episode.title))
+                    .accessibilityLabel(MusicLocalized.format("Podcast en reproducción: %@", episode.title))
                 HStack(spacing: 12) {
                     Button(MusicLocalized.message(podcastPlayer.isPlaying ? "Pausar" : "Reproducir")) {
                         podcastPlayer.toggle()
@@ -465,27 +465,31 @@ private struct NativePendingSectionScreen: View {
     }
 }
 
-/// A real SwiftUI element with adjustable VoiceOver values. The same button can be
-/// activated without VoiceOver, so the choice has a non-rotor fallback.
-struct NativeAdjustableChoice: View {
+/// A native menu that applies the chosen value as soon as it closes.
+struct NativeChoiceMenu: View {
     let title: String
     let choices: [String]
     @Binding var selectedIndex: Int
-    var wrapsAccessibilityAdjustments = true
 
     private var validIndex: Int { min(max(0, selectedIndex), max(choices.count - 1, 0)) }
     private var currentValue: String { choices.indices.contains(validIndex) ? choices[validIndex] : "" }
 
-    private func advance(_ delta: Int, wraps: Bool = true) {
-        guard !choices.isEmpty else { return }
-        selectedIndex = wraps
-            ? (validIndex + delta + choices.count) % choices.count
-            : min(choices.count - 1, max(0, validIndex + delta))
-    }
-
     var body: some View {
-        Button {
-            advance(1)
+        Menu {
+            ForEach(choices.indices, id: \.self) { index in
+                Button {
+                    if index != selectedIndex {
+                        selectedIndex = index
+                    }
+                } label: {
+                    if index == validIndex {
+                        Label(LocalizedStringKey(choices[index]), systemImage: "checkmark")
+                    } else {
+                        Text(LocalizedStringKey(choices[index]))
+                    }
+                }
+                .accessibilityAddTraits(index == validIndex ? .isSelected : [])
+            }
         } label: {
             HStack(alignment: .center, spacing: 12) {
                 RoundedRectangle(cornerRadius: 3)
@@ -513,7 +517,7 @@ struct NativeAdjustableChoice: View {
                         )
                 }
                 Spacer(minLength: 4)
-                Image(systemName: "arrow.up.arrow.down.circle.fill")
+                Image(systemName: "chevron.down")
                     .font(.title3)
                     .foregroundStyle(TifloVisual.actionTint)
                     .accessibilityHidden(true)
@@ -531,18 +535,10 @@ struct NativeAdjustableChoice: View {
             )
             .contentShape(RoundedRectangle(cornerRadius: TifloVisual.controlCornerRadius))
         }
-        .buttonStyle(.plain)
+        .menuOrder(.fixed)
         .disabled(choices.isEmpty)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(LocalizedStringKey(title)))
         .accessibilityValue(Text(LocalizedStringKey(currentValue)))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: advance(1, wraps: wrapsAccessibilityAdjustments)
-            case .decrement: advance(-1, wraps: wrapsAccessibilityAdjustments)
-            @unknown default: break
-            }
-        }
     }
 }
 
@@ -877,13 +873,13 @@ struct NativeResourcesScreen: View {
                 }
             }
             Section("Filtrar recursos") {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Idioma de los recursos",
                     choices: ["Idioma de la aplicación", "Todos los idiomas", "Español", "Inglés",
                                   "Português", "Français", "Italiano", "Deutsch"],
                     selectedIndex: $languageFilterIndex
                 )
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Categoría",
                     choices: categoryChoices,
                     selectedIndex: categorySelection
@@ -1016,7 +1012,7 @@ private struct NativeYouTubeSearchScreen: View {
                     .submitLabel(.search)
                     .accessibilityIdentifier("tiflo.youtube.search.field")
                     .onSubmit { search() }
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Tipo de resultados",
                     choices: searchFilters,
                     selectedIndex: $filterIndex
@@ -1141,7 +1137,7 @@ private struct NativeTifloAcostaChannelVideosScreen: View {
     var body: some View {
         List {
             Section {
-                NativeAdjustableChoice(
+                NativeChoiceMenu(
                     title: "Orden",
                     choices: ["Más recientes primero", "Más antiguos primero"],
                     selectedIndex: $sortIndex

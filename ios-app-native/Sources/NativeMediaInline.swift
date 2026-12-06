@@ -66,12 +66,12 @@ struct NativeMediaInlineContent: View {
 
     var body: some View {
         Section("Filtrar contenidos multimedia") {
-            NativeAdjustableChoice(
+            NativeChoiceMenu(
                 title: "Fuente o canal",
                 choices: sourceChoices,
                 selectedIndex: $sourceIndex
             )
-            NativeAdjustableChoice(
+            NativeChoiceMenu(
                 title: "Idioma",
                 choices: ["Todos los idiomas", "Español", "Inglés"],
                 selectedIndex: $languageIndex

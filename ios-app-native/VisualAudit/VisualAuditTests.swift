@@ -136,7 +136,8 @@ final class VisualAuditTests: XCTestCase {
         XCTAssertTrue(reveal(app, mode))
         capture(app, "25-reader-mode")
         let initialMode = mode.value as? String
-        for _ in 0..<3 {
+        let options = ["Voz", "Visual", "Braille"]
+        for _ in options.indices {
             if mode.value as? String == "Braille" {
                 capture(app, "26-reader-braille")
                 let help = app.descendants(matching: .any).matching(identifier: "tiflo.reader.braille.help").firstMatch
@@ -147,7 +148,19 @@ final class VisualAuditTests: XCTestCase {
                 app.alerts.buttons["Cerrar"].tap()
                 XCTAssertTrue(reveal(app, mode))
             }
+            guard let value = mode.value as? String, let index = options.firstIndex(of: value) else {
+                XCTFail("Unknown reading mode value")
+                return
+            }
+            let nextValue = options[(index + 1) % options.count]
             mode.tap()
+            let option = app.buttons.matching(NSPredicate(format: "label == %@", nextValue)).firstMatch
+            guard option.waitForExistence(timeout: 10), option.isHittable else {
+                XCTFail("Reading mode option not reachable: \(nextValue)")
+                return
+            }
+            option.tap()
+            XCTAssertEqual(mode.value as? String, nextValue)
         }
         XCTAssertEqual(mode.value as? String, initialMode)
 

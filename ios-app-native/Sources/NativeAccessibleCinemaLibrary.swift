@@ -408,7 +408,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
         try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         try AVAudioSession.sharedInstance().setActive(true)
         publicDriveLoader = loader
-        player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+        player = makeBufferedCinemaPlayer(asset: asset, isVideo: isVideo)
         activeLibrary = library
         playbackError = nil
         currentTitle = title
@@ -433,6 +433,14 @@ final class NativeCinemaAudioPlayer: ObservableObject {
         NativeCinemaRecentStore.shared.allow(key: historyKey)
         save(library: library, force: true)
         updateNowPlaying()
+    }
+
+    private func makeBufferedCinemaPlayer(asset: AVURLAsset, isVideo: Bool) -> AVPlayer {
+        let item = AVPlayerItem(asset: asset)
+        item.preferredForwardBufferDuration = isVideo ? 20 : 30
+        let bufferedPlayer = AVPlayer(playerItem: item)
+        bufferedPlayer.automaticallyWaitsToMinimizeStalling = true
+        return bufferedPlayer
     }
 
     func openAudiocinematecaStream(
@@ -464,7 +472,9 @@ final class NativeCinemaAudioPlayer: ObservableObject {
         try AVAudioSession.sharedInstance().setActive(true)
         pauseAndSave(library: library)
         audiocinematecaLoader = loader
-        player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+        player = loader == nil
+            ? AVPlayer(playerItem: AVPlayerItem(asset: asset))
+            : makeBufferedCinemaPlayer(asset: asset, isVideo: isVideo)
         activeLibrary = library
         playbackError = nil
         currentTitle = title

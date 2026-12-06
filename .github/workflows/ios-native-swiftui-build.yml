@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - feature/mi-musica
+      - development/ios-multicines-buffer-test
     paths:
       - 'ios-app-native/**'
       - '.github/workflows/ios-native-swiftui-build.yml'

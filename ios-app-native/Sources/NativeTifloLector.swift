@@ -2992,7 +2992,7 @@ struct NativeReaderTextLayout: Sendable {
 
 // Reproductor local de vídeo con controles y decodificación exclusivos de Apple.
 // Se mantiene separado del TTS y del motor de audiolibros para no alterar DAISY.
-private struct NativeVideoSubtitle {
+struct NativeVideoSubtitle {
     let start: TimeInterval
     let end: TimeInterval
     let text: String
@@ -3005,6 +3005,24 @@ private struct NativeVideoSubtitle {
         let values = fields.compactMap { Double($0) }
         guard values.count == fields.count, values.allSatisfy({ $0.isFinite && $0 >= 0 }) else { return nil }
         return values.reduce(0) { $0 * 60 + $1 }
+    }
+
+    static var fileTypes: [UTType] {
+        [UTType(filenameExtension: "srt") ?? .plainText,
+         UTType(filenameExtension: "vtt") ?? .plainText, .plainText]
+    }
+
+    static func read(from url: URL) throws -> [Self] {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let data = try handle.read(upToCount: 8 * 1024 * 1024 + 1) ?? Data()
+        guard data.count <= 8 * 1024 * 1024, let text = String(data: data, encoding: .utf8)
+        else { throw CocoaError(.fileReadCorruptFile) }
+        let parsed = NativeVideoSubtitle.parse(text)
+        guard !parsed.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+        return parsed
     }
 
     static func parse(_ source: String) -> [Self] {
@@ -3065,22 +3083,10 @@ struct NativeReaderVideoScreen: View {
         .padding()
         .navigationTitle(document.title)
         .onAppear { prepareVideo() }
-        .fileImporter(isPresented: $choosingSubtitles, allowedContentTypes: [
-            UTType(filenameExtension: "srt") ?? .plainText,
-            UTType(filenameExtension: "vtt") ?? .plainText,
-            .plainText
-        ]) { result in
+        .fileImporter(isPresented: $choosingSubtitles, allowedContentTypes: NativeVideoSubtitle.fileTypes) { result in
             do {
                 let url = try result.get()
-                let accessing = url.startAccessingSecurityScopedResource()
-                defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-                let handle = try FileHandle(forReadingFrom: url)
-                defer { try? handle.close() }
-                let data = try handle.read(upToCount: 8 * 1024 * 1024 + 1) ?? Data()
-                guard data.count <= 8 * 1024 * 1024, let text = String(data: data, encoding: .utf8)
-                else { throw CocoaError(.fileReadCorruptFile) }
-                let parsed = NativeVideoSubtitle.parse(text)
-                guard !parsed.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+                let parsed = try NativeVideoSubtitle.read(from: url)
                 subtitles = parsed
                 activeSubtitle = ""
                 subtitleStatus = nil

@@ -3,6 +3,7 @@ import SwiftUI
 import WebKit
 import UIKit
 import AVFoundation
+import UniformTypeIdentifiers
 
 /// Datos de YouTube: el buscador y toda la interfaz son SwiftUI nativos.
 /// Solo el reproductor oficial necesita un WKWebView, según las condiciones de YouTube.
@@ -612,6 +613,11 @@ struct NativeYouTubePlayerScreen: View {
     @ObservedObject private var personalLibrary = NativeYouTubePersonalLibrary.shared
     @State private var resumeApplied = false
     @State private var detailsVideo: NativeYouTubeVideo?
+    @State private var choosingSubtitles = false
+    @State private var announceSubtitles = false
+    @State private var subtitles: [NativeVideoSubtitle] = []
+    @State private var activeSubtitle = ""
+    @State private var subtitleStatus: LocalizedStringKey?
 
     init(video: NativeYouTubeVideo, playlist: [NativeYouTubeVideo] = [],
          playlistStartIndex: Int? = nil) {
@@ -734,6 +740,14 @@ struct NativeYouTubePlayerScreen: View {
                     NativeYouTubeTimeProgress(elapsed: engine.currentTime, duration: engine.duration)
                 }
 
+                Button("Abrir archivo de subtítulos") { choosingSubtitles = true }
+                    .buttonStyle(TifloSecondaryActionStyle())
+                if !subtitles.isEmpty {
+                    Toggle("Leer subtítulos con VoiceOver", isOn: $announceSubtitles)
+                    if !activeSubtitle.isEmpty { Text(activeSubtitle) }
+                }
+                if let subtitleStatus { Text(subtitleStatus) }
+
                 Button("Detalles del vídeo") { detailsVideo = currentVideo }
                     .buttonStyle(TifloSecondaryActionStyle())
 
@@ -838,6 +852,30 @@ struct NativeYouTubePlayerScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Cerrar") { engine.stop(); dismiss() }
+            }
+        }
+        .fileImporter(isPresented: $choosingSubtitles, allowedContentTypes: NativeVideoSubtitle.fileTypes) { result in
+            do {
+                subtitles = try NativeVideoSubtitle.read(from: result.get())
+                activeSubtitle = ""
+                subtitleStatus = nil
+            } catch {
+                subtitleStatus = "No se pudo leer el archivo de subtítulos."
+            }
+        }
+        .onChange(of: currentVideo.id) { _, _ in
+            subtitles = []
+            activeSubtitle = ""
+            subtitleStatus = nil
+        }
+        .onChange(of: engine.currentTime) { _, time in
+            guard time.isFinite, !subtitles.isEmpty else { return }
+            let caption = subtitles.filter { $0.start <= time && time < $0.end }
+                .map(\.text).joined(separator: "\n")
+            guard caption != activeSubtitle else { return }
+            activeSubtitle = caption
+            if announceSubtitles && engine.playing && UIAccessibility.isVoiceOverRunning && !caption.isEmpty {
+                UIAccessibility.post(notification: .announcement, argument: caption)
             }
         }
         .sheet(item: $detailsVideo) { video in

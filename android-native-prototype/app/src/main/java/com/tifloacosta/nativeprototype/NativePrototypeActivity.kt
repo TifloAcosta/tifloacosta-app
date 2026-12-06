@@ -268,6 +268,7 @@ private fun PrototypeHome(
     var mediaLoad by remember { mutableStateOf(MediaLoad()) }
     var mediaLoading by remember { mutableStateOf(true) }
     var section by rememberSaveable { mutableIntStateOf(PrototypeNavigation.HOME) }
+    var personalNewsOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(requestedReaderBookId) {
         if (requestedReaderBookId != null) section = PrototypeNavigation.READER
     }
@@ -422,6 +423,11 @@ private fun PrototypeHome(
         return
     }
 
+    if (section == PrototypeNavigation.NEWS && personalNewsOpen) {
+        NativePersonalNewsScreen(language) { personalNewsOpen = false }
+        return
+    }
+
     if (section == PrototypeNavigation.CINEMA) {
         NativeCinemaScreen(language = language, onBack = { section = PrototypeNavigation.HOME })
         return
@@ -543,6 +549,9 @@ private fun PrototypeHome(
             }
 
             if (section == PrototypeNavigation.NEWS) {
+                OutlinedButton(onClick = { personalNewsOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(NativePersonalNewsText.get(language, "title"))
+                }
                 AdjustableSelector(
                     label = NativeNewsResourcesStrings.get(language, "contentType"),
                     choices = mediaChoices, selected = mediaIndex, english = english

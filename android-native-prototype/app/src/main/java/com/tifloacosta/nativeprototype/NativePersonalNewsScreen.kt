@@ -1,0 +1,284 @@
+package com.tifloacosta.nativeprototype
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember { NativePersonalNewsStore(context) }
+    val scope = rememberCoroutineScope()
+    fun label(key: String) = NativePersonalNewsText.get(language, key)
+    var sources by remember { mutableStateOf(emptyList<NativeNewsSource>()) }
+    var cached by remember { mutableStateOf(emptyMap<String, List<NativeNewsArticle>>()) }
+    var address by rememberSaveable { mutableStateOf("") }
+    var folder by rememberSaveable { mutableStateOf("") }
+    var editing by remember { mutableStateOf<NativeNewsSource?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf("all") }
+    var manage by rememberSaveable { mutableStateOf(false) }
+    var sourceFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedArticle by remember { mutableStateOf<NativeNewsArticle?>(null) }
+    var notice by remember { mutableStateOf("") }
+    var job by remember { mutableStateOf<Job?>(null) }
+    var read by remember { mutableStateOf(store.readIds()) }
+    var favorites by remember { mutableStateOf(store.favoriteIds()) }
+
+    suspend fun reload() {
+        val snapshot = withContext(Dispatchers.IO) {
+            val current = store.sources()
+            current to current.associate { it.url to store.cached(it) }
+        }
+        sources = snapshot.first
+        cached = snapshot.second
+    }
+
+    fun runTask(progress: Boolean = true, task: suspend () -> Unit) {
+        if (job != null) return
+        if (progress) notice = label("loading")
+        job = scope.launch {
+            try { task() }
+            catch (e: CancellationException) { notice = ""; throw e }
+            catch (_: Exception) { notice = label("error") }
+            finally { job = null }
+        }
+    }
+
+    val importOpml = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { document ->
+        if (document != null) runTask {
+            val count = withContext(Dispatchers.IO) { store.importOpml(document) }
+            reload()
+            notice = label("imported").replace("%s", count.toString())
+        }
+    }
+    val exportOpml = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/x-opml")) { document ->
+        if (document != null) runTask {
+            withContext(Dispatchers.IO) { store.exportOpml(document) }
+            notice = label("exported")
+        }
+    }
+
+    LaunchedEffect(Unit) { reload() }
+
+    fun back() {
+        when {
+            selectedArticle != null -> selectedArticle = null
+            manage -> { manage = false; editing = null }
+            else -> onBack()
+        }
+    }
+    BackHandler { back() }
+
+    val active = sources.filter { it.enabled && (sourceFilter == null || it.url == sourceFilter) }
+    val articles = remember(active, cached, query, filter, read, favorites) {
+        active.flatMap { source -> cached[source.url].orEmpty().map { source to it } }
+            .filter { (_, item) ->
+                (filter != "unread" || item.id !in read) &&
+                    (filter != "favorite" || item.id in favorites) &&
+                    (query.isBlank() || item.title.contains(query.trim(), ignoreCase = true) ||
+                        item.body.contains(query.trim(), ignoreCase = true))
+            }.sortedByDescending { it.second.published }
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            TextButton(onClick = { back() }) { Text(NativeUiText.get(language, "back")) }
+            Text(selectedArticle?.title ?: label("title"), style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() })
+            if (notice.isNotBlank()) Text(notice, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            if (job != null) TextButton(onClick = { job?.cancel() }) { Text(label("cancel")) }
+        }
+        val article = selectedArticle
+        if (article != null) {
+            item {
+                if (article.body.isNotBlank()) Text(article.body)
+                if (article.url.isNotBlank()) TextButton(onClick = { nativeExternal(context, article.url) }) {
+                    Text(label("original"))
+                }
+                TextButton(onClick = {
+                    store.setRead(article.id, article.id !in read)
+                    read = store.readIds()
+                }) { Text(label(if (article.id in read) "markUnread" else "markRead")) }
+                TextButton(onClick = {
+                    store.toggleFavorite(article.id)
+                    favorites = store.favoriteIds()
+                }) { Text(label(if (article.id in favorites) "removeFavorite" else "addFavorite")) }
+            }
+        } else if (manage || sources.isEmpty()) {
+            item {
+                TextButton(enabled = job == null, onClick = {
+                    importOpml.launch(arrayOf("text/x-opml", "text/xml", "application/xml", "*/*"))
+                }) { Text(label("import")) }
+                TextButton(enabled = job == null && sources.isNotEmpty(), onClick = {
+                    exportOpml.launch("TifloAcosta-Actualidad.opml")
+                }) { Text(label("export")) }
+                OutlinedTextField(address, { address = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    enabled = editing == null && job == null, label = { Text(label("address")) })
+                OutlinedTextField(folder, { folder = it.take(80) }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    enabled = job == null, label = { Text(label("folder")) })
+                Button(enabled = (address.isNotBlank() || editing != null) && job == null, onClick = {
+                    val edit = editing
+                    val entered = address.trim()
+                    val group = folder.trim()
+                    runTask {
+                        if (edit != null) {
+                            withContext(Dispatchers.IO) { store.update(edit.copy(folder = group)) }
+                            notice = label("saved")
+                        } else {
+                            val (source, feed) = resolveNewsSource(entered)
+                            val added = withContext(Dispatchers.IO) { store.add(source.copy(folder = group), feed) }
+                            notice = label(if (added) "saved" else "duplicate")
+                        }
+                        address = ""; folder = ""; editing = null
+                        reload()
+                        manage = false
+                    }
+                }) { Text(label(if (editing == null) "add" else "saveFolder")) }
+                if (editing != null) TextButton(onClick = {
+                    editing = null; address = ""; folder = ""
+                }) { Text(label("cancel")) }
+            }
+            sources.groupBy { it.folder }.forEach { (group, subset) ->
+                if (group.isNotBlank()) item {
+                    Text(group, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                }
+                items(subset, key = { it.url }) { source ->
+                    Column {
+                        Text(source.title, modifier = Modifier.semantics { heading() })
+                        TextButton(enabled = job == null && source.enabled, onClick = {
+                            sourceFilter = source.url
+                            manage = false
+                        }) { Text(label("showSource") + source.title) }
+                        TextButton(enabled = job == null, onClick = {
+                            editing = source; address = source.url; folder = source.folder
+                        }) { Text(label("move") + source.title) }
+                        TextButton(enabled = job == null, onClick = {
+                            runTask(false) {
+                                withContext(Dispatchers.IO) { store.update(source.copy(enabled = !source.enabled)) }
+                                if (sourceFilter == source.url && source.enabled) sourceFilter = null
+                                reload()
+                            }
+                        }) { Text(label(if (source.enabled) "disable" else "enable") + source.title) }
+                        TextButton(enabled = job == null, onClick = {
+                            runTask(false) {
+                                withContext(Dispatchers.IO) { store.remove(source) }
+                                if (sourceFilter == source.url) sourceFilter = null
+                                if (editing?.url == source.url) { editing = null; address = ""; folder = "" }
+                                reload()
+                            }
+                        }) { Text(label("remove") + source.title) }
+                    }
+                }
+            }
+        } else {
+            item {
+                OutlinedButton(onClick = { manage = true }) { Text(label("manage")) }
+                if (sourceFilter != null) TextButton(onClick = { sourceFilter = null }) { Text(label("allSources")) }
+                Button(enabled = job == null && active.isNotEmpty(), onClick = {
+                    runTask {
+                        var successful = 0
+                        for (source in active) {
+                            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                            try {
+                                val feed = refreshNewsSource(source)
+                                withContext(Dispatchers.IO) { store.cache(source, feed) }
+                                successful++
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                // Keep the most recent cached articles for unavailable feeds.
+                            }
+                        }
+                        reload()
+                        notice = label(when {
+                            successful == 0 -> "error"
+                            successful < active.size -> "partial"
+                            else -> "refreshed"
+                        })
+                    }
+                }) { Text(label("refresh")) }
+                OutlinedTextField(query, { query = it.take(200) }, modifier = Modifier.fillMaxWidth(),
+                    singleLine = true, label = { Text(label("search")) })
+                for (choice in listOf("all", "unread", "favorite")) {
+                    TextButton(onClick = { filter = choice }, modifier = Modifier.semantics {
+                        selected = filter == choice
+                    }) { Text(label(choice)) }
+                }
+                if (articles.isEmpty()) Text(label("empty"))
+            }
+            items(articles, key = { it.second.id }) { (source, entry) ->
+                Column {
+                    OutlinedButton(onClick = {
+                        store.setRead(entry.id, true)
+                        read = store.readIds()
+                        selectedArticle = entry
+                    }, modifier = Modifier.fillMaxWidth()) { Text(entry.title) }
+                    Text(source.title)
+                    if (entry.id !in read) Text(label("unread"))
+                }
+            }
+        }
+    }
+}
+
+internal object NativePersonalNewsText {
+    private val languages = listOf("es", "en", "fr", "de", "it", "pt")
+    private val rows = mapOf(
+        "import" to listOf("Importar fuentes OPML", "Import OPML feeds", "Importer des sources OPML", "OPML-Quellen importieren", "Importa fonti OPML", "Importar fontes OPML"),
+        "export" to listOf("Exportar fuentes OPML", "Export OPML feeds", "Exporter les sources OPML", "OPML-Quellen exportieren", "Esporta fonti OPML", "Exportar fontes OPML"),
+        "imported" to listOf("Fuentes añadidas: %s.", "Feeds added: %s.", "Sources ajoutées : %s.", "Quellen hinzugefügt: %s.", "Fonti aggiunte: %s.", "Fontes adicionadas: %s."),
+        "exported" to listOf("Fuentes exportadas.", "Feeds exported.", "Sources exportées.", "Quellen exportiert.", "Fonti esportate.", "Fontes exportadas."),
+        "title" to listOf("Fuentes personales", "Personal feeds", "Sources personnelles", "Persönliche Quellen", "Fonti personali", "Fontes pessoais"),
+        "address" to listOf("Dirección del canal o del sitio web", "Feed or website address", "Adresse du flux ou du site", "Feed- oder Website-Adresse", "Indirizzo del feed o del sito", "Endereço do feed ou do site"),
+        "folder" to listOf("Carpeta opcional", "Optional folder", "Dossier facultatif", "Optionaler Ordner", "Cartella facoltativa", "Pasta opcional"),
+        "add" to listOf("Añadir fuente", "Add feed", "Ajouter une source", "Quelle hinzufügen", "Aggiungi fonte", "Adicionar fonte"),
+        "saveFolder" to listOf("Guardar carpeta", "Save folder", "Enregistrer le dossier", "Ordner speichern", "Salva cartella", "Guardar pasta"),
+        "saved" to listOf("Fuente guardada.", "Feed saved.", "Source enregistrée.", "Quelle gespeichert.", "Fonte salvata.", "Fonte guardada."),
+        "duplicate" to listOf("Esta fuente ya está añadida.", "This feed is already added.", "Cette source est déjà ajoutée.", "Diese Quelle ist bereits vorhanden.", "Questa fonte è già stata aggiunta.", "Esta fonte já foi adicionada."),
+        "showSource" to listOf("Ver artículos de ", "Show articles from ", "Voir les articles de ", "Artikel anzeigen von ", "Mostra gli articoli di ", "Ver artigos de "),
+        "move" to listOf("Mover a carpeta: ", "Move to folder: ", "Déplacer vers un dossier : ", "In Ordner verschieben: ", "Sposta nella cartella: ", "Mover para pasta: "),
+        "disable" to listOf("Desactivar: ", "Disable: ", "Désactiver : ", "Deaktivieren: ", "Disattiva: ", "Desativar: "),
+        "enable" to listOf("Activar: ", "Enable: ", "Activer : ", "Aktivieren: ", "Attiva: ", "Ativar: "),
+        "remove" to listOf("Quitar fuente: ", "Remove feed: ", "Supprimer la source : ", "Quelle entfernen: ", "Rimuovi fonte: ", "Remover fonte: "),
+        "manage" to listOf("Gestionar fuentes", "Manage feeds", "Gérer les sources", "Quellen verwalten", "Gestisci fonti", "Gerir fontes"),
+        "allSources" to listOf("Todas las fuentes", "All feeds", "Toutes les sources", "Alle Quellen", "Tutte le fonti", "Todas as fontes"),
+        "refresh" to listOf("Actualizar artículos", "Refresh articles", "Actualiser les articles", "Artikel aktualisieren", "Aggiorna articoli", "Atualizar artigos"),
+        "refreshed" to listOf("Fuentes actualizadas.", "Feeds refreshed.", "Sources actualisées.", "Quellen aktualisiert.", "Fonti aggiornate.", "Fontes atualizadas."),
+        "loading" to listOf("Consultando fuentes…", "Loading feeds…", "Chargement des sources…", "Quellen werden geladen…", "Caricamento delle fonti…", "A consultar as fontes…"),
+        "error" to listOf("No se pudo completar la operación.", "Could not complete the operation.", "Impossible de terminer l’opération.", "Vorgang fehlgeschlagen.", "Impossibile completare l’operazione.", "Não foi possível concluir a operação."),
+        "partial" to listOf("Algunas fuentes no respondieron. Se conserva su última copia.", "Some feeds did not respond. Their last copies were kept.", "Certaines sources ne répondent pas. Leurs copies sont conservées.", "Einige Quellen antworten nicht. Ihre Kopien bleiben erhalten.", "Alcune fonti non hanno risposto. Le copie sono state conservate.", "Algumas fontes não responderam. As cópias foram mantidas."),
+        "cancel" to listOf("Cancelar", "Cancel", "Annuler", "Abbrechen", "Annulla", "Cancelar"),
+        "search" to listOf("Buscar artículos", "Search articles", "Rechercher des articles", "Artikel suchen", "Cerca articoli", "Pesquisar artigos"),
+        "all" to listOf("Todos", "All", "Tous", "Alle", "Tutti", "Todos"),
+        "unread" to listOf("Sin leer", "Unread", "Non lus", "Ungelesen", "Non letti", "Não lidos"),
+        "favorite" to listOf("Favoritos", "Favorites", "Favoris", "Favoriten", "Preferiti", "Favoritos"),
+        "empty" to listOf("No hay artículos para mostrar.", "No articles to show.", "Aucun article à afficher.", "Keine Artikel vorhanden.", "Nessun articolo da mostrare.", "Nenhum artigo para mostrar."),
+        "original" to listOf("Abrir artículo original", "Open original article", "Ouvrir l’article original", "Originalartikel öffnen", "Apri l’articolo originale", "Abrir artigo original"),
+        "markUnread" to listOf("Marcar como no leído", "Mark unread", "Marquer comme non lu", "Als ungelesen markieren", "Segna come non letto", "Marcar como não lido"),
+        "markRead" to listOf("Marcar como leído", "Mark read", "Marquer comme lu", "Als gelesen markieren", "Segna come letto", "Marcar como lido"),
+        "addFavorite" to listOf("Añadir a favoritos", "Add to favorites", "Ajouter aux favoris", "Zu Favoriten hinzufügen", "Aggiungi ai preferiti", "Adicionar aos favoritos"),
+        "removeFavorite" to listOf("Quitar de favoritos", "Remove from favorites", "Retirer des favoris", "Aus Favoriten entfernen", "Rimuovi dai preferiti", "Remover dos favoritos")
+    )
+    fun get(language: String, key: String): String =
+        rows.getValue(key)[languages.indexOf(language).coerceAtLeast(0)]
+}

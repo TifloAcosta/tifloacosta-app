@@ -541,6 +541,8 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var visibleEpisodes by remember { mutableIntStateOf(10) }
     var status by remember { mutableStateOf("") }
     val stream by NativeStreamPlaybackService.state.collectAsState()
+    val sleepDeadline by NativeStreamPlaybackService.podcastSleepDeadline.collectAsState()
+    var sleepMenu by remember { mutableStateOf(false) }
     val chosen = stream.url.takeIf { stream.podcast && it.isNotBlank() }?.let { NativeEpisode(stream.title, it) }
     val playing = stream.playing
     val position = stream.position.toFloat()
@@ -766,6 +768,25 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         }
         chosen?.let { current ->
             Text(current.title, style = MaterialTheme.typography.titleMedium)
+            Box {
+                OutlinedButton(onClick = { sleepMenu = true }) {
+                    Text(label(if (sleepDeadline > 0) "sleepActive" else "sleepTimer"))
+                }
+                DropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
+                    for (minutes in NativeStreamPlaybackService.podcastSleepOptions) {
+                        DropdownMenuItem(text = { Text(label("sleepMinutes", minutes)) }, onClick = {
+                            NativeStreamPlaybackService.setPodcastSleep(context, minutes)
+                            sleepMenu = false
+                        })
+                    }
+                    if (sleepDeadline > 0) {
+                        DropdownMenuItem(text = { Text(label("sleepCancel")) }, onClick = {
+                            NativeStreamPlaybackService.setPodcastSleep(context, 0)
+                            sleepMenu = false
+                        })
+                    }
+                }
+            }
             androidx.compose.foundation.layout.Row {
                 Button(onClick = { NativeStreamPlaybackService.toggle(context) }) {
                     Text(label(if (playing || stream.preparing) "pause" else "play"))

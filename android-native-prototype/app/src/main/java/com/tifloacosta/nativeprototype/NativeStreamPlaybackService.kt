@@ -39,6 +39,15 @@ class NativeStreamPlaybackService : Service() {
         private const val PAUSE = "stream.PAUSE"
         private const val PLAY = "stream.PLAY"
         private const val SEEK = "stream.SEEK"
+        private const val PODCAST_SLEEP = "stream.PODCAST_SLEEP"
+        internal val podcastSleepOptions = listOf(5, 10, 15, 30, 45, 60)
+        internal val podcastSleepDeadline = MutableStateFlow(0L)
+
+        internal fun setPodcastSleep(context: Context, minutes: Int) {
+            require(minutes == 0 || minutes in podcastSleepOptions)
+            send(context, PODCAST_SLEEP, minutes)
+        }
+
         private const val PODCAST_JUMP = "stream.PODCAST_JUMP"
         internal val podcastJumpOptions = listOf(10, 15, 30, 45, 60)
 
@@ -161,6 +170,23 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private val handler = Handler(Looper.getMainLooper())
+    private val podcastSleepTask = Runnable {
+        cancelPodcastSleep()
+        if (playingPodcast) pause()
+    }
+
+    private fun cancelPodcastSleep() {
+        handler.removeCallbacks(podcastSleepTask)
+        podcastSleepDeadline.value = 0L
+    }
+
+    private fun schedulePodcastSleep(minutes: Int) {
+        cancelPodcastSleep()
+        if (minutes !in podcastSleepOptions) return
+        val delayMillis = minutes * 60_000L
+        podcastSleepDeadline.value = SystemClock.elapsedRealtime() + delayMillis
+        handler.postDelayed(podcastSleepTask, delayMillis)
+    }
     private val prefs by lazy { getSharedPreferences("native-stream-positions", MODE_PRIVATE) }
     private val audio by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private val attributes: AudioAttributes get() = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -264,6 +290,7 @@ class NativeStreamPlaybackService : Service() {
                 cancelMusicLoad(); pause(); releasePlayer(); musicQueue.clear(); musicTracks=emptyMap()
                 playingPodcastQueue = false
                 playingPodcast = false
+                cancelPodcastSleep()
                 driveRequest=pending.drive
                 cinemaAccount=pending.account
                 cinemaParts=pending.parts
@@ -285,6 +312,7 @@ class NativeStreamPlaybackService : Service() {
                 musicTracks = emptyMap()
                 playingPodcastQueue = intent.getBooleanExtra("podcastQueue", false)
                 playingPodcast = playingPodcastQueue || intent.getBooleanExtra("podcast", false)
+                if (!playingPodcast) cancelPodcastSleep()
                 state.value = NativeStreamState(title = title, url = url, preparing = true,
                     position = if (intent.getBooleanExtra("onlineMusic", false)) 0 else prefs.getInt(key(if(intent.getBooleanExtra("publicCinema",false)) "cinema:"+url else url), 0).coerceAtLeast(0),
                     onlineMusic = intent.getBooleanExtra("onlineMusic", false), cinema=intent.getBooleanExtra("publicCinema",false), podcast = playingPodcast)
@@ -345,6 +373,7 @@ class NativeStreamPlaybackService : Service() {
             PLAY -> play()
             PAUSE -> pause()
             SEEK -> seek(intent.getIntExtra("position", 0))
+            PODCAST_SLEEP -> if (playingPodcast) schedulePodcastSleep(intent.getIntExtra("position", 0))
             PODCAST_JUMP -> if (playingPodcast) jumpStream(intent.getIntExtra("position", 1) > 0)
             PODCAST_SPEED -> if (playingPodcast && prepared && state.value.playing) {
                 applyPodcastSpeed()
@@ -376,6 +405,7 @@ class NativeStreamPlaybackService : Service() {
         pause()
         playingPodcastQueue = false
         playingPodcast = false
+        cancelPodcastSleep()
         releasePlayer()
         recorded = false
         state.value = NativeStreamState(title = track.title, url = track.uri, musicId = track.id,
@@ -561,6 +591,7 @@ class NativeStreamPlaybackService : Service() {
                         }
                     }
                     playingPodcastQueue = false
+                    cancelPodcastSleep()
                     pendingPlay = false
                     state.value = state.value.copy(playing = false, position = 0)
                     if (state.value.duration > 0) {
@@ -596,6 +627,10 @@ class NativeStreamPlaybackService : Service() {
 
     private fun play() {
         if (state.value.url.isBlank()) return
+        val deadline = podcastSleepDeadline.value
+        if (playingPodcast && deadline != 0L && SystemClock.elapsedRealtime() >= deadline) {
+            cancelPodcastSleep()
+        }
         if (!prepared) {
             if (driveLoad != null) return
             if (player == null) {
@@ -715,6 +750,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun stop() {
+        cancelPodcastSleep()
         pause()
         releasePlayer()
         cinemaRequest.set(null)
@@ -790,6 +826,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     override fun onDestroy() {
+        cancelPodcastSleep()
         pause()
         releasePlayer()
         handler.removeCallbacksAndMessages(null)

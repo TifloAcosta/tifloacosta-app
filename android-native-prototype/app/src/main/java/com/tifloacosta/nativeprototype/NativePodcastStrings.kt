@@ -13,7 +13,8 @@ internal object NativePodcastStrings {
         "feedAddress", "addFeed", "addingFeed", "alreadyFollowed",
         "episodeQueue", "playQueue", "enqueueEpisode", "removeQueued", "queuedEpisode", "queueRemoved", "queueError",
         "discover", "closeDiscovery", "discoveryQuery", "searchEpisodes", "searchDirectory",
-        "discovering", "noDiscoveryResults", "discoveryError", "followResult", "resumePodcast", "podcastSpeed", "backInterval", "forwardInterval", "seconds"
+        "discovering", "noDiscoveryResults", "discoveryError", "followResult", "resumePodcast", "podcastSpeed", "backInterval", "forwardInterval", "seconds",
+        "sleepTimer", "sleepActive", "sleepMinutes", "sleepCancel"
     )
     private val catalog = mapOf(
         "es" to listOf(
@@ -29,7 +30,8 @@ internal object NativePodcastStrings {
             "Buscar pódcasts", "Cerrar buscador", "Título, autor o tema", "Buscar episodios", "Buscar en Apple Podcasts", "Buscando en Apple Podcasts…", "No se encontraron resultados disponibles.", "No se pudo consultar Apple Podcasts.", "Seguir: ",
             "Continuar escuchando: ",
             "Velocidad de reproducción: %s",
-            "Intervalo de retroceso: %s segundos", "Intervalo de avance: %s segundos", "%s segundos"
+            "Intervalo de retroceso: %s segundos", "Intervalo de avance: %s segundos", "%s segundos",
+            "Temporizador de apagado", "Temporizador activo", "Pausar en %s minutos", "Cancelar temporizador"
         ),
         "en" to listOf(
             "Podcast library", "Follow TifloAcosta podcast", "Import OPML subscriptions", "Favorite episodes: %s", "Episodes", "Play", "Pause",
@@ -44,7 +46,8 @@ internal object NativePodcastStrings {
             "Find podcasts", "Close search", "Title, creator, or topic", "Search episodes", "Search Apple Podcasts", "Searching Apple Podcasts…", "No available results found.", "Could not search Apple Podcasts.", "Follow: ",
             "Continue listening: ",
             "Playback speed: %s",
-            "Rewind interval: %s seconds", "Fast-forward interval: %s seconds", "%s seconds"
+            "Rewind interval: %s seconds", "Fast-forward interval: %s seconds", "%s seconds",
+            "Sleep timer", "Sleep timer active", "Pause in %s minutes", "Cancel sleep timer"
         ),
         "pt" to listOf(
             "Biblioteca de podcasts", "Seguir o podcast TifloAcosta", "Importar subscrições OPML", "Episódios favoritos: %s", "Episódios", "Reproduzir", "Pausar",
@@ -59,7 +62,8 @@ internal object NativePodcastStrings {
             "Procurar podcasts", "Fechar pesquisa", "Título, autor ou tema", "Pesquisar episódios", "Pesquisar no Apple Podcasts", "A pesquisar no Apple Podcasts…", "Não foram encontrados resultados disponíveis.", "Não foi possível consultar o Apple Podcasts.", "Seguir: ",
             "Continuar a ouvir: ",
             "Velocidade de reprodução: %s",
-            "Intervalo de recuo: %s segundos", "Intervalo de avanço: %s segundos", "%s segundos"
+            "Intervalo de recuo: %s segundos", "Intervalo de avanço: %s segundos", "%s segundos",
+            "Temporizador de suspensão", "Temporizador ativo", "Pausar em %s minutos", "Cancelar temporizador"
         ),
         "fr" to listOf(
             "Bibliothèque de podcasts", "Suivre le podcast TifloAcosta", "Importer les abonnements OPML", "Épisodes favoris : %s", "Épisodes", "Lire", "Pause",
@@ -74,7 +78,8 @@ internal object NativePodcastStrings {
             "Trouver des podcasts", "Fermer la recherche", "Titre, auteur ou sujet", "Rechercher des épisodes", "Rechercher dans Apple Podcasts", "Recherche dans Apple Podcasts…", "Aucun résultat disponible.", "Impossible d’interroger Apple Podcasts.", "Suivre : ",
             "Reprendre l’écoute : ",
             "Vitesse de lecture : %s",
-            "Intervalle de recul : %s secondes", "Intervalle d’avance : %s secondes", "%s secondes"
+            "Intervalle de recul : %s secondes", "Intervalle d’avance : %s secondes", "%s secondes",
+            "Minuterie de veille", "Minuterie active", "Mettre en pause dans %s minutes", "Annuler la minuterie"
         ),
         "it" to listOf(
             "Biblioteca podcast", "Segui il podcast TifloAcosta", "Importa abbonamenti OPML", "Episodi preferiti: %s", "Episodi", "Riproduci", "Pausa",
@@ -89,7 +94,8 @@ internal object NativePodcastStrings {
             "Cerca podcast", "Chiudi ricerca", "Titolo, autore o argomento", "Cerca episodi", "Cerca in Apple Podcasts", "Ricerca in Apple Podcasts…", "Nessun risultato disponibile.", "Impossibile consultare Apple Podcasts.", "Segui: ",
             "Continua ad ascoltare: ",
             "Velocità di riproduzione: %s",
-            "Intervallo indietro: %s secondi", "Intervallo avanti: %s secondi", "%s secondi"
+            "Intervallo indietro: %s secondi", "Intervallo avanti: %s secondi", "%s secondi",
+            "Timer di spegnimento", "Timer attivo", "Metti in pausa tra %s minuti", "Annulla timer"
         ),
         "de" to listOf(
             "Podcast-Bibliothek", "TifloAcosta-Podcast folgen", "OPML-Abonnements importieren", "Lieblingsepisoden: %s", "Episoden", "Wiedergabe", "Pause",
@@ -104,7 +110,8 @@ internal object NativePodcastStrings {
             "Podcasts suchen", "Suche schließen", "Titel, Autor oder Thema", "Episoden suchen", "In Apple Podcasts suchen", "Apple Podcasts wird durchsucht…", "Keine verfügbaren Ergebnisse gefunden.", "Apple Podcasts konnte nicht durchsucht werden.", "Folgen: ",
             "Weiterhören: ",
             "Wiedergabegeschwindigkeit: %s",
-            "Rücksprungintervall: %s Sekunden", "Vorsprungintervall: %s Sekunden", "%s Sekunden"
+            "Rücksprungintervall: %s Sekunden", "Vorsprungintervall: %s Sekunden", "%s Sekunden",
+            "Einschlaftimer", "Einschlaftimer aktiv", "In %s Minuten pausieren", "Timer abbrechen"
         )
     )
     init { require(catalog.values.all { it.size == keys.size }) }

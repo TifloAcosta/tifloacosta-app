@@ -2,16 +2,16 @@ package com.tifloacosta.nativeprototype
 
 import com.github.junrar.Archive
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
-import java.io.BufferedInputStream
+import org.apache.commons.compress.archivers.zip.ZipFile
+import java.util.zip.CRC32
+import java.util.zip.CheckedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Locale
-import java.util.zip.ZipInputStream
 
 /**
  * Staged archive extraction for audio books: all members are stored under
@@ -52,21 +52,58 @@ object NativeReaderArchives {
         }
     }
 
+    fun copyToDisk(
+        from: InputStream,
+        into: OutputStream,
+        destination: File,
+        expectedSize: Long = -1,
+        keepWorking: () -> Boolean = { !Thread.currentThread().isInterrupted }
+    ): Long {
+        val volume = destination.parentFile ?: destination
+        var space = volume.usableSpace
+        fun verifySpace(required: Long) {
+            if (required > space) throw IOException(
+                "Espacio insuficiente. Se necesitan $required bytes y hay $space disponibles."
+            )
+        }
+        if (expectedSize >= 0) verifySpace(expectedSize)
+        val buffer = ByteArray(64 * 1024)
+        var transferred = 0L
+        var sinceCheck = 0
+        while (true) {
+            if (!keepWorking()) throw InterruptedException("Operación cancelada.")
+            val count = from.read(buffer)
+            if (count < 0) return transferred
+            if (count == 0) continue
+            if (sinceCheck >= 4 * 1024 * 1024 || count > space) {
+                space = volume.usableSpace
+                sinceCheck = 0
+            }
+            verifySpace(count.toLong())
+            if (transferred > Long.MAX_VALUE - count) throw IOException("El archivo es demasiado grande para representarlo.")
+            into.write(buffer, 0, count)
+            transferred += count
+            sinceCheck += count
+            space -= count
+        }
+    }
+
     fun extract(file: File, kind: String, staging: File, status: ((Int) -> Unit)? = null):
         LinkedHashMap<String, File> {
-        if (file.length() <= 0 || file.length() > MAX_SOURCE_BYTES) {
-            throw IOException("El comprimido está vacío o supera 1 GB.")
+        val zipBook = kind.equals("zip", true) || kind.equals("daisy", true)
+        if (file.length() <= 0 || (!zipBook && file.length() > MAX_SOURCE_BYTES)) {
+            throw IOException("El comprimido está vacío o supera el límite de este formato.")
         }
         if (!staging.isDirectory && !staging.mkdirs()) {
             throw IOException("No se pudo preparar la carpeta de extracción.")
         }
         val output = linkedMapOf<String, File>()
         var extracted = 0L
-        var attempted = 0
+        var attempted = 0L
 
-        fun accept(name: String, stream: InputStream) {
+        fun accept(name: String, stream: InputStream, expectedSize: Long = -1, crc: Long = -1) {
             attempted++
-            if (attempted > MAX_ENTRIES) throw IOException("El archivo tiene demasiadas entradas.")
+            if (!zipBook && attempted > MAX_ENTRIES) throw IOException("El archivo tiene demasiadas entradas.")
             val logical = validLogicalPath(name) ?: return
             if (output.containsKey(logical)) return
             // Only import book contents, not executables, metadata caches or nested archives.
@@ -82,6 +119,14 @@ object NativeReaderArchives {
             val temp = File(staging, "member-" + attempted.toString().padStart(5, '0'))
             try {
                 BufferedOutputStream(FileOutputStream(temp)).use { sink ->
+                    if (zipBook) {
+                        val checked = CheckedInputStream(stream, CRC32())
+                        val size = copyToDisk(checked, sink, temp, expectedSize)
+                        if ((expectedSize >= 0 && size != expectedSize) || (crc >= 0 && checked.checksum.value != crc)) {
+                            throw IOException("La entrada del ZIP está incompleta o dañada.")
+                        }
+                        return@use
+                    }
                     var consumed = 0L
                     val buffer = ByteArray(32768)
                     while (true) {
@@ -105,41 +150,24 @@ object NativeReaderArchives {
             }
         }
 
-        fun drainSafely(input: InputStream) {
-            var own = 0L
-            val buffer = ByteArray(32768)
-            while (true) {
-                if (Thread.currentThread().isInterrupted)
-                    throw IOException("Importación interrumpida.")
-                val n = input.read(buffer)
-                if (n < 0) break
-                if (n == 0) continue
-                own += n
-                extracted += n
-                if (own > MAX_MEMBER_BYTES || extracted > MAX_EXPANDED_BYTES) {
-                    throw IOException("El comprimido contiene una entrada demasiado grande.")
-                }
-            }
-        }
-
         try {
             when (kind.lowercase(Locale.ROOT)) {
                 "zip", "daisy" -> {
-                    ZipInputStream(BufferedInputStream(FileInputStream(file))).use { zip ->
-                        var totalEntries = 0
-                        while (true) {
-                            val entry = zip.nextEntry ?: break
-                            totalEntries++
-                            if (totalEntries > MAX_ENTRIES)
-                                throw IOException("Demasiadas entradas en el ZIP.")
-                            if (!entry.isDirectory) {
-                                val before = output.size
-                                accept(entry.name, zip)
-                                // Even skipped files must be consumed under size limits:
-                                // closeEntry() alone may otherwise inflate a ZIP bomb.
-                                if (output.size == before) drainSafely(zip)
+                    ZipFile.builder().setFile(file).get().use { zip ->
+                        val seen = hashSetOf<String>()
+                        val entries = zip.entries
+                        while (entries.hasMoreElements()) {
+                            if (Thread.currentThread().isInterrupted) throw InterruptedException("Importación cancelada.")
+                            val entry = entries.nextElement()
+                            val logical = validLogicalPath(entry.name)
+                                ?: throw IOException("El ZIP contiene una ruta no permitida.")
+                            if (entry.isUnixSymlink) throw IOException("El ZIP contiene un enlace simbólico.")
+                            if (entry.isDirectory) continue
+                            if (!seen.add(logical)) throw IOException("El ZIP contiene nombres de archivo duplicados.")
+                            if (!zip.canReadEntryData(entry)) throw IOException("El ZIP contiene una entrada no compatible.")
+                            zip.getInputStream(entry).use { stream ->
+                                accept(logical, stream, entry.size, entry.crc)
                             }
-                            zip.closeEntry()
                         }
                     }
                 }
@@ -217,7 +245,7 @@ object NativeReaderArchives {
             }
         } catch (e: Exception) {
             staging.listFiles()?.forEach { it.delete() }
-            throw if (e is IOException) e
+            throw if (e is IOException || e is InterruptedException) e
                 else IOException("El comprimido está dañado, protegido o no se puede extraer.", e)
         }
         if (output.isEmpty()) throw IOException("No contiene texto o audio compatibles.")

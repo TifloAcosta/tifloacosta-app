@@ -18,12 +18,9 @@ import java.util.zip.ZipOutputStream
 object NativeReaderBackup {
     const val ARCHIVE_NAME = "Copia TifloLector.zip"
     private const val SIGNATURE = "TIFLOLECTOR-PORTABLE-BACKUP-V1"
-    private const val MAX_ENTRIES = 25000
-    private const val MAX_TOTAL_BYTES = 3L * 1024 * 1024 * 1024
-    private const val MAX_ENTRY_BYTES = 1024L * 1024 * 1024
     private val uuid = Regex("[a-f0-9-]{36}")
     private val source = Regex("[a-f0-9-]{36}\\.source\\.[a-z0-9]{2,8}")
-    private val track = Regex("[a-f0-9-]{36}\\.\\d{3}\\.[A-Za-z0-9]{2,5}")
+    private val track = Regex("[a-f0-9-]{36}\\.\\d{3,}\\.[A-Za-z0-9]{2,5}")
     private val ocrRoot = Regex("[a-f0-9-]{36}\\.ocr-(pdf|images)")
     private val ocrPart = Regex("(total|source)\\.txt|page-\\d{5}\\.txt")
 
@@ -62,10 +59,6 @@ object NativeReaderBackup {
                 relative.takeIf { safeDataPath(it) && bookId(it) in allowed }
                     ?.let { relative to file }
             }.sortedBy { it.first }.toList()
-        if (entries.size > MAX_ENTRIES || entries.sumOf { it.second.length() } > MAX_TOTAL_BYTES)
-            throw IOException("La biblioteca supera el límite de copia de seguridad (3 GB).")
-        if (entries.any { it.second.length() > MAX_ENTRY_BYTES })
-            throw IOException("Un documento supera el límite de copia de 1 GB.")
         val jsonNames = listOf("index.json", "folders.json", "reading-queue.json")
         val metadata = jsonNames.map { name ->
             name to (NativeReaderPersistence.read(File(directory, name)) ?: "[]")
@@ -157,7 +150,6 @@ object NativeReaderBackup {
         }
         val blobs = HashMap<String, File>()
         val headers = HashMap<String, String>()
-        var total = 0L
         var count = 0
         try {
             (context.contentResolver.openInputStream(uri)
@@ -167,7 +159,6 @@ object NativeReaderBackup {
                         if (!keepWorking()) throw InterruptedException("Restauración cancelada.")
                         val entry = zip.nextEntry ?: break
                         count++
-                        if (count > MAX_ENTRIES + 5) throw IOException("Demasiados archivos en la copia.")
                         val name = entry.name
                         if (entry.isDirectory || name.startsWith("/") ||
                             name.contains("\\") || name.split('/').any { it == ".." || it == "." })
@@ -183,19 +174,8 @@ object NativeReaderBackup {
                                 throw IOException("La copia contiene un archivo no permitido.")
                             val target = File(staging, path)
                             target.parentFile?.mkdirs()
-                            target.outputStream().use { output ->
-                                val buffer = ByteArray(32768)
-                                var size = 0L
-                                while (true) {
-                                    if (!keepWorking()) throw InterruptedException("Restauración cancelada.")
-                                    val n = zip.read(buffer)
-                                    if (n < 0) break
-                                    size += n
-                                    total += n
-                                    if (size > MAX_ENTRY_BYTES || total > MAX_TOTAL_BYTES)
-                                        throw IOException("La copia supera el límite de tamaño.")
-                                    output.write(buffer, 0, n)
-                                }
+                            target.outputStream().buffered().use { output ->
+                                NativeReaderArchives.copyToDisk(zip, output, target, entry.size, keepWorking)
                             }
                             blobs[path] = target
                         } else throw IOException("Contenido desconocido en la copia.")
@@ -240,8 +220,12 @@ object NativeReaderBackup {
                         val dest = File(library, name)
                         if (dest.exists()) throw IOException("Ya existe un archivo con ese identificador.")
                         dest.parentFile?.mkdirs()
-                        staged.copyTo(dest, overwrite = false)
                         copied.add(dest)
+                        staged.inputStream().use { input ->
+                            dest.outputStream().buffered().use { output ->
+                                NativeReaderArchives.copyToDisk(input, output, dest, staged.length(), keepWorking)
+                            }
+                        }
                     }
                     val indexFile = File(library, "index.json")
                     val current = JSONArray(NativeReaderPersistence.read(indexFile) ?: "[]")

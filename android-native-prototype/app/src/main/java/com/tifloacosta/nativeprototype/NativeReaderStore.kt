@@ -188,7 +188,7 @@ class NativeReaderStore(private val context: Context) {
                                     p.optInt("segmentIndex", 0).coerceAtLeast(0),
                                     p.optString("target", "").take(250))
                             }
-                        }.take(10000)
+                        }
                     } ?: emptyList(),
                     audioMarks = obj.optJSONArray("audioMarks")?.let { entries ->
                         (0 until entries.length()).mapNotNull { j ->
@@ -430,7 +430,9 @@ class NativeReaderStore(private val context: Context) {
         try {
             source().use { input ->
                 FileOutputStream(sourceFile).use { sink ->
-                    NativeReaderArchives.copyBounded(input, sink, NativeReaderArchives.MAX_SOURCE_BYTES)
+                    if (ext.equals("zip", true) || ext.equals("daisy", true)) {
+                        NativeReaderArchives.copyToDisk(input, sink, sourceFile)
+                    } else NativeReaderArchives.copyBounded(input, sink, NativeReaderArchives.MAX_SOURCE_BYTES)
                 }
             }
             val extracted = NativeReaderArchives.extract(
@@ -479,21 +481,31 @@ class NativeReaderStore(private val context: Context) {
             }
             val original = File(folder, id + ".source." + ext)
             // An atomic move is preferred to copying large book archives.
-            if (!sourceFile.renameTo(original)) sourceFile.copyTo(original, overwrite = false)
-            written.add(original)
+            fun moveStaged(input: File, destination: File) {
+                if (destination.exists()) throw IOException("El archivo de destino ya existe.")
+                written.add(destination)
+                if (!input.renameTo(destination)) {
+                    input.inputStream().use { source ->
+                        destination.outputStream().buffered().use { output ->
+                            NativeReaderArchives.copyToDisk(source, output, destination, input.length())
+                        }
+                    }
+                    input.delete()
+                }
+            }
+            moveStaged(sourceFile, original)
             val copied = mutableListOf<String>()
             for ((i, logical) in plan.audioPaths.withIndex()) {
                 val existing = extracted.getValue(logical)
                 val suffix = logical.substringAfterLast('.').lowercase(Locale.ROOT)
                 val name = id + "." + i.toString().padStart(3, '0') + "." + suffix
                 val destination = File(folder, name)
-                if (!existing.renameTo(destination)) existing.copyTo(destination)
-                written.add(destination)
+                moveStaged(existing, destination)
                 copied.add(name)
             }
             val document = File(folder, id + ".txt")
-            document.writeText(text, Charsets.UTF_8)
             written.add(document)
+            document.writeText(text, Charsets.UTF_8)
             val book = ReaderBook(
                 id = id, title = title.take(180), length = text.length,
                 format = if (plan.daisy) "daisy" else ext,

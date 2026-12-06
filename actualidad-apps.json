@@ -120,6 +120,18 @@
     "publishedAt": null
   },
   {
+    "id": "applevis-apps-52cb47d6c863f659",
+    "title": "offline dictation keyboard: Whispr: Voice to Text Keyboard",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/productivity/offline-dictation-keyboard-whispr-voice-text-keyboard",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "currently lifetime offer reduced from $29 to $2.99: All New Whispr 3.0: speak naturally in any app without switching, clean up messy speech in one tap, and paste from your Smart Clipboard — 100% private &amp; offline. Speak naturally in any app — with zero app switching. Whispr is the private AI voice-to-text keyboard, speech-to-text writer, and smart clipboard for iPhone that turns spoken words into clean, ready-to-send writing right at your cursor. Everything runs 100% on your iPhone: it works completely offline, nothing is ever uploaded, and there is no account to create. ALL NEW WHISPR 3.0 • Live voice typing in any app: tap Speak inside Messages, Mail, WhatsApp, Slack, or Notes and watch clean words appear right where you type — without switching apps. • Faster, sharper offline voice models: improved clarity, quicker response, and natural punctuation across everyday speech, long notes, and voice memos. • Smart Clipboard &amp; Voice Hub on your keys: browse saved clips by Pinned, Links, Codes, and Images, long-press any clip for Paste As… (Clean, Short Summary, Bullets, Formal, Casual, Email, or Notes), or switch voice models right from the keyboard. • Grab text from screenshots offline: copy a screenshot or photo and pull its text directly inside your keyboard — privately on your iPhone. • Smooth 2D spacebar cursor trackpad: press and hold the spacebar to glide across lines effortlessly. • Up to 30-minute recordings &amp; offline translation: capture long meetings, ideas, and voice notes without cutoffs, and translate saved notes offline. SAY IT MESSY. READ IT CLEAN. 1-tap smart cleanup &amp; tone styles Talk the way you think. Whispr drops filler words (\"um\", \"uh\"), removes false starts, keeps your final correction, and fixes grammar and punctuation automatically. • \"Let's meet on Sunday, oh sorry, Monday at three thirty\" becomes \"Let's meet on Monday at 3:30 PM.\" • Switch tone in one tap — Clean, Casual, Formal, Chat, Bullets, Email, or Notes — right on the keyboard, or choose your tone while speaking. Smart cleanup, tone rewrites, and Paste As are tailored for English, run entirely on your iPhone, and toggle on or off with one switch. Boosted phrases &amp; voice shortcuts Teach Whispr the names, brands, and terms you use every day, or say a short trigger like \"my email\" to insert full phrases instantly. 100% PRIVATE &amp; OFFLINE BY DESIGN Voice recognition, smart cleanup, tone rewrites, screenshot text extraction, and translation all run locally on your iPhone. Nothing is sent to a server, there is no sign-up, and Whispr works even in Airplane Mode. FEELS LIKE IPHONE'S OWN KEYBOARD • Familiar key layout, smooth glide typing, one-handed mode, landscape support, and optional character preview. • 15 keyboard layouts: English, Spanish, French (AZERTY and QWERTY), German, Italian, Portuguese, Russian, Arabic, Hindi, Korean, Vietnamese (VNI with optional number row), Latvian, and Chinese Pinyin (Simplified and Traditional). • Three clean styles: Standard with every key, Compact with a large Speak button, or Minimal with no keys. • Action Button, Control Center, Lock Screen, and Apple Shortcuts support for instant hands-free voice notes. SPEAK IN 1,600+ LANGUAGES OFFLINE Pick the offline voice model that fits you best — from fast everyday European and Asian languages to 1,600+ global languages. Download once and dictate anywhere without internet. FREE TO START Start free with 4,000 words every week and 3 voice shortcuts. • Whispr Pro (monthly): unlimited dictation and unlimited voice shortcuts. • Whispr Ultra (one-time purchase): everything in Pro, yours for life — no subscription.",
+    "publishedAt": "2026-12-06T12:36:53.000Z"
+  },
+  {
     "id": "applevis-apps-c55b1f4a442a09a4",
     "title": "Everlog: Daily Journal & Diary",
     "sourceId": "applevis-apps",
@@ -225,18 +237,6 @@
     "lang": "en",
     "platform": "Apple",
     "summary": "AVM lets you install and run Windows 11 on your Mac entirely with VoiceOver, with no sighted help. It also supports Ubuntu 26.04 LTS for ARM. Recent versions add support for USB devices and update themselves automatically. It's free and open source.",
-    "publishedAt": "2026-11-27T02:01:00.000Z"
-  },
-  {
-    "id": "applevis-apps-81eebdef12584918",
-    "title": "TurnOver",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/mac/utilities/turnover",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "TurnOver is a free, open-source screen reader for the Mac that works alongside VoiceOver. It sits in the menu bar and takes over from VoiceOver in the apps you choose, such as Mail, Safari, Terminal, and Microsoft Word. Much of its design comes from NVDA, with browse mode for web pages and email, single-letter quick navigation, find, say all, and an elements list. It also understands VoiceOver's own commands. Switch to any other app and VoiceOver comes straight back.",
     "publishedAt": "2026-11-27T02:01:00.000Z"
   }
 ]

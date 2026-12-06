@@ -389,6 +389,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     val library = remember { NativePodcastLibrary(context) }
     var favorites by remember { mutableStateOf(library.favorites()) }
     var followed by remember { mutableStateOf(library.subscriptions()) }
+    val queueRevision by NativePodcastLibrary.queueRevision.collectAsState()
+    val queued = remember(queueRevision) { library.queuedEpisodes() }
+    val queuedUrls = remember(queued) { queued.mapTo(hashSetOf()) { it.url } }
     var libraryNotice by remember { mutableStateOf("") }
     var followedEpisodes by remember { mutableStateOf<List<NativeEpisode>>(emptyList()) }
     var followedTitle by remember { mutableStateOf("") }
@@ -485,6 +488,10 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     fun playEpisode(episode: NativeEpisode) {
         NativeStreamPlaybackService.start(context, episode)
     }
+    fun enqueue(episode: NativeEpisode) {
+        libraryNotice = runCatching { library.enqueue(episode) }
+            .fold({ label("queuedEpisode") }, { label("queueError") })
+    }
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
       item {
        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -512,6 +519,19 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         )
         Button(enabled = feedAddress.isNotBlank() && !addingFeed, onClick = { addFeed() }) {
             Text(label("addFeed"))
+        }
+        if (queued.isNotEmpty()) {
+            Text(label("episodeQueue"), style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() })
+            Button(onClick = {
+                NativeStreamPlaybackService.start(context, queued.first(), podcastQueue = true)
+            }) { Text(label("playQueue")) }
+            queued.forEach { episode ->
+                TextButton(onClick = {
+                    libraryNotice = runCatching { library.removeQueued(episode.url) }
+                        .fold({ label("queueRemoved") }, { label("queueError") })
+                }) { Text(label("removeQueued") + episode.title) }
+            }
         }
         Text(label("favoritesCount", favorites.size))
         library.savedEpisodes().forEach { saved ->
@@ -563,6 +583,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 TextButton(onClick = { playEpisode(episode) }) {
                     Text(label("playEpisode") + episode.title)
                 }
+                TextButton(enabled = episode.url !in queuedUrls, onClick = { enqueue(episode) }) {
+                    Text(label("enqueueEpisode") + episode.title)
+                }
                 TextButton(onClick = {
                     library.toggleFavoriteEpisode(episode.title, episode.url)
                     favorites = library.favorites()
@@ -602,6 +625,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
                     playEpisode(episode)
                 }) { Text(episode.title) }
+                TextButton(enabled = episode.url !in queuedUrls, onClick = { enqueue(episode) }) {
+                    Text(label("enqueueEpisode") + episode.title)
+                }
                 TextButton(onClick = {
                     val added = library.toggleFavoriteEpisode(episode.title, episode.url)
                     favorites = library.favorites()

@@ -95,10 +95,10 @@ class NativeStreamPlaybackService : Service() {
         internal fun shuffle(context: Context) = send(context, SHUFFLE)
         internal fun repeat(context: Context) = send(context, REPEAT)
 
-        internal fun start(context: Context, episode: NativeEpisode, onlineMusic: Boolean = false) {
+        internal fun start(context: Context, episode: NativeEpisode, onlineMusic: Boolean = false, podcastQueue: Boolean = false) {
             if (!MediaLogic.validWebUrl(episode.url)) return
             ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
-                .setAction(START).putExtra("title", episode.title).putExtra("url", episode.url).putExtra("onlineMusic", onlineMusic))
+                .setAction(START).putExtra("title", episode.title).putExtra("url", episode.url).putExtra("onlineMusic", onlineMusic).putExtra("podcastQueue", podcastQueue))
         }
         internal fun toggle(context: Context) = send(context, TOGGLE)
         internal fun seek(context: Context, position: Int) = send(context, SEEK, position)
@@ -149,6 +149,8 @@ class NativeStreamPlaybackService : Service() {
     private var cinemaSource: NativeCinemaRangeSource? = null
     private var prepared = false
     private var pendingPlay = false
+    private var playingPodcastQueue = false
+    private val podcastLibrary by lazy { NativePodcastLibrary(applicationContext) }
     private var focusHeld = false
     private var focusRequest: AudioFocusRequest? = null
     private var session: MediaSession? = null
@@ -211,6 +213,7 @@ class NativeStreamPlaybackService : Service() {
                     return START_NOT_STICKY
                 }
                 cancelMusicLoad(); pause(); releasePlayer(); musicQueue.clear(); musicTracks=emptyMap()
+                playingPodcastQueue = false
                 driveRequest=pending.drive
                 cinemaAccount=pending.account
                 cinemaParts=pending.parts
@@ -230,6 +233,7 @@ class NativeStreamPlaybackService : Service() {
                 cinemaParts = emptyList()
                 musicQueue.clear()
                 musicTracks = emptyMap()
+                playingPodcastQueue = intent.getBooleanExtra("podcastQueue", false)
                 state.value = NativeStreamState(title = title, url = url, preparing = true,
                     position = if (intent.getBooleanExtra("onlineMusic", false)) 0 else prefs.getInt(key(if(intent.getBooleanExtra("publicCinema",false)) "cinema:"+url else url), 0).coerceAtLeast(0),
                     onlineMusic = intent.getBooleanExtra("onlineMusic", false), cinema=intent.getBooleanExtra("publicCinema",false))
@@ -306,6 +310,7 @@ class NativeStreamPlaybackService : Service() {
 
     private fun openMusic(id: String?) {
         val track = musicTracks[id] ?: return
+        playingPodcastQueue = false
         pause()
         releasePlayer()
         recorded = false
@@ -452,6 +457,24 @@ class NativeStreamPlaybackService : Service() {
                         openCinemaPart(resume=false)
                         return@setOnCompletionListener
                     }
+                    if (playingPodcastQueue && state.value.playing && NativePlaybackOwner.arbiter.owns(lease)) {
+                        val finishedUrl = state.value.url
+                        val next = runCatching { podcastLibrary.completeQueued(finishedUrl) }.getOrNull()
+                        if (next != null) {
+                            prefs.edit().remove(key(finishedUrl)).apply()
+                            handler.removeCallbacks(ticker)
+                            handler.removeCallbacks(bufferingTimeout)
+                            releasePlayer()
+                            state.value = NativeStreamState(
+                                title = next.title.take(250), url = next.url, preparing = true,
+                                position = prefs.getInt(key(next.url), 0).coerceAtLeast(0)
+                            )
+                            showForeground()
+                            prepare()
+                            return@setOnCompletionListener
+                        }
+                    }
+                    playingPodcastQueue = false
                     pendingPlay = false
                     state.value = state.value.copy(playing = false, position = 0)
                     if (state.value.duration > 0) {

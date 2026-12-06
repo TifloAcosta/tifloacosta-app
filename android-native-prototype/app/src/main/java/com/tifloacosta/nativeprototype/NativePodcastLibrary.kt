@@ -3,6 +3,7 @@ package com.tifloacosta.nativeprototype
 import android.content.Context
 import android.net.Uri
 import android.util.Xml
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
@@ -154,7 +155,46 @@ internal class NativePodcastLibrary(context: Context) {
         }
     }
 
-    private companion object {
-        val subscriptionLock = Any()
+    fun queuedEpisodes(): List<NativeEpisode> {
+        val items = JSONArray(prefs.getString("episode-queue", "[]"))
+        return (0 until items.length()).mapNotNull { index ->
+            val item = items.optJSONObject(index) ?: return@mapNotNull null
+            val url = item.optString("url")
+            if (!MediaLogic.validWebUrl(url)) null else NativeEpisode(item.optString("title"), url)
+        }
+    }
+
+    fun enqueue(episode: NativeEpisode) = synchronized(queueLock) {
+        val current = queuedEpisodes()
+        if (MediaLogic.validWebUrl(episode.url) && current.none { it.url == episode.url }) {
+            saveQueue(current + episode)
+        }
+    }
+
+    fun removeQueued(url: String) = synchronized(queueLock) {
+        val current = queuedEpisodes()
+        val remaining = current.filterNot { it.url == url }
+        if (remaining.size != current.size) saveQueue(remaining)
+    }
+
+    fun completeQueued(url: String): NativeEpisode? = synchronized(queueLock) {
+        val current = queuedEpisodes()
+        if (current.firstOrNull()?.url != url) return@synchronized null
+        val remaining = current.drop(1)
+        saveQueue(remaining)
+        remaining.firstOrNull()
+    }
+
+    private fun saveQueue(items: List<NativeEpisode>) {
+        val payload = JSONArray()
+        items.forEach { payload.put(JSONObject().put("title", it.title).put("url", it.url)) }
+        check(prefs.edit().putString("episode-queue", payload.toString()).commit())
+        queueRevision.value++
+    }
+
+    companion object {
+        private val subscriptionLock = Any()
+        private val queueLock = Any()
+        val queueRevision = MutableStateFlow(0)
     }
 }

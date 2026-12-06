@@ -3,6 +3,7 @@ package com.tifloacosta.nativeprototype
 internal object NativeMusicText {
     private val languages = listOf("es", "en", "fr", "de", "it", "pt")
     private val rows = mapOf(
+        "resumeLibrary" to listOf("Continuar escuchando: ", "Continue listening: ", "Reprendre l’écoute : ", "Weiterhören: ", "Continua ad ascoltare: ", "Continuar a ouvir: "),
         "radio" to listOf("Emisoras de radio", "Radio stations", "Stations de radio", "Radiosender", "Stazioni radio", "Estações de rádio"),
         "radioName" to listOf("Nombre de la emisora", "Station name", "Nom de la station", "Sendername", "Nome della stazione", "Nome da estação"),
         "radioCountry" to listOf("País", "Country", "Pays", "Land", "Paese", "País"),

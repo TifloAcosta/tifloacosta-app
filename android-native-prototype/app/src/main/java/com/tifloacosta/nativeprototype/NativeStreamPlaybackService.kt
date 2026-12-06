@@ -127,11 +127,45 @@ class NativeStreamPlaybackService : Service() {
         private const val REPEAT = "stream.REPEAT"
         private const val EQ = "stream.EQ"
         internal fun refreshEqualizer(context: Context) = send(context, EQ)
-        private data class MusicRequest(val token: String, val ids: List<String>, val index: Int, val playlist: String)
+        internal data class MusicResume(
+            val queue: NativeMusicQueue.Snapshot, val position: Int, val title: String, val playlist: String
+        )
+        internal val musicResumeRevision = MutableStateFlow(0)
+        private const val MUSIC_QUEUE_KEY = "local-music-resume-queue"
+
+        internal fun lastMusic(context: Context): MusicResume? {
+            val prefs = context.getSharedPreferences("native-stream-positions", Context.MODE_PRIVATE)
+            return runCatching {
+                val json = org.json.JSONObject(prefs.getString(MUSIC_QUEUE_KEY, null) ?: return null)
+                val items = json.getJSONArray("ids")
+                val order = json.getJSONArray("order")
+                val snapshot = NativeMusicQueue.Snapshot(
+                    (0 until items.length()).map(items::getString),
+                    (0 until order.length()).map(order::getInt),
+                    json.getInt("cursor"), json.optBoolean("shuffle"),
+                    NativeMusicRepeat.valueOf(json.optString("repeat", "OFF"))
+                )
+                if (snapshot.current == null) null else MusicResume(snapshot,
+                    prefs.getInt("local-music-resume-position", 0).coerceAtLeast(0),
+                    prefs.getString("local-music-resume-title", "").orEmpty(),
+                    prefs.getString("local-music-resume-playlist", "").orEmpty())
+            }.getOrNull()
+        }
+
+        internal fun resumeMusic(context: Context) {
+            val resume = lastMusic(context) ?: return
+            val index = resume.queue.order.getOrNull(resume.queue.cursor) ?: return
+            startMusic(context, resume.queue.ids, index, resume.playlist, resume)
+        }
+
+        private data class MusicRequest(
+            val token: String, val ids: List<String>, val index: Int, val playlist: String,
+            val resume: MusicResume?
+        )
         private val request = java.util.concurrent.atomic.AtomicReference<MusicRequest?>(null)
-        internal fun startMusic(context: Context, ids: List<String>, index: Int, playlistId: String = "") {
+        internal fun startMusic(context: Context, ids: List<String>, index: Int, playlistId: String = "", resume: MusicResume? = null) {
             if (ids.isEmpty() || index !in ids.indices) return
-            val pending = MusicRequest(java.util.UUID.randomUUID().toString(), ids.toList(), index, playlistId)
+            val pending = MusicRequest(java.util.UUID.randomUUID().toString(), ids.toList(), index, playlistId, resume)
             request.set(pending)
             try {
                 ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
@@ -201,6 +235,8 @@ class NativeStreamPlaybackService : Service() {
     private val attributes: AudioAttributes get() = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(if (state.value.musicId.isNotBlank() || state.value.onlineMusic) AudioAttributes.CONTENT_TYPE_MUSIC else AudioAttributes.CONTENT_TYPE_SPEECH).build()
     private val musicQueue = NativeMusicQueue()
+    private var persistedMusicQueue: NativeMusicQueue.Snapshot? = null
+    private var persistedMusicTitle: String? = null
     private var musicTracks = emptyMap<String, NativeMusicTrack>()
     private var playlistId = ""
     private var equalizer: Equalizer? = null
@@ -368,8 +404,13 @@ class NativeStreamPlaybackService : Service() {
                         musicTracks = map
                         val valid = ids.filter { it in map }
                         val start = ids.take(index).count { it in map }
-                        musicQueue.reset(valid, start)
-                        openMusic(musicQueue.current)
+                        val resume = pending.resume
+                        if (resume != null && musicQueue.restore(resume.queue, map.keys)) {
+                            openMusic(musicQueue.current, resume.position)
+                        } else {
+                            musicQueue.reset(valid, start)
+                            openMusic(musicQueue.current)
+                        }
                     }
                 }
             }
@@ -409,10 +450,11 @@ class NativeStreamPlaybackService : Service() {
     private fun syncMusicQueue() {
         state.value = state.value.copy(queueIndex = musicQueue.index, queueSize = musicQueue.size,
             shuffle = musicQueue.shuffle, repeat = musicQueue.repeat)
+        persist()
         updateNotification()
     }
 
-    private fun openMusic(id: String?) {
+    private fun openMusic(id: String?, resumePosition: Int = 0) {
         val track = musicTracks[id] ?: return
         pause()
         playingPodcastQueue = false
@@ -421,7 +463,7 @@ class NativeStreamPlaybackService : Service() {
         releasePlayer()
         recorded = false
         state.value = NativeStreamState(title = track.title, url = track.uri, musicId = track.id,
-            preparing = true, queueIndex = musicQueue.index, queueSize = musicQueue.size,
+            preparing = true, position = resumePosition, queueIndex = musicQueue.index, queueSize = musicQueue.size,
             shuffle = musicQueue.shuffle, repeat = musicQueue.repeat, playlistId = playlistId,
             musicAlbum = track.album, musicArtist = track.artist)
         showForeground()
@@ -434,6 +476,7 @@ class NativeStreamPlaybackService : Service() {
         if (id != null) openMusic(id) else if (completed) {
             pause(); releasePlayer()
             state.value = state.value.copy(position = 0, playing = false)
+            persist()
             updateNotification()
         }
     }
@@ -488,8 +531,28 @@ class NativeStreamPlaybackService : Service() {
                 podcastResumeRevision.value++
             }
         }
+        if (current.musicId.isNotBlank() && current.duration > 0) persistMusic(current)
         if(current.cinema && current.duration>0) NativeCinemaSaved.record(applicationContext,current.url,current.title,current.position,current.duration,driveRequest?.hit)
         lastSave = SystemClock.elapsedRealtime()
+    }
+
+    private fun persistMusic(current: NativeStreamState) {
+        val snapshot = musicQueue.snapshot()
+        if (snapshot.current != current.musicId) return
+        val previous = persistedMusicQueue
+        val editor = prefs.edit().putInt("local-music-resume-position", current.position)
+            .putString("local-music-resume-title", current.title)
+            .putString("local-music-resume-playlist", playlistId)
+        if (snapshot != previous) {
+            val queue = org.json.JSONObject().put("ids", org.json.JSONArray(snapshot.ids))
+                .put("order", org.json.JSONArray(snapshot.order)).put("cursor", snapshot.cursor)
+                .put("shuffle", snapshot.shuffle).put("repeat", snapshot.repeat.name)
+            editor.putString(MUSIC_QUEUE_KEY, queue.toString())
+        }
+        editor.apply()
+        if (previous?.current != snapshot.current || persistedMusicTitle != current.title) musicResumeRevision.value++
+        persistedMusicQueue = snapshot
+        persistedMusicTitle = current.title
     }
 
     private fun clearCompletedPodcast(url: String) {
@@ -679,6 +742,7 @@ class NativeStreamPlaybackService : Service() {
             }
             val id = state.value.musicId
             if (id.isNotBlank() && !recorded) {
+                persist()
                 recorded = true
                 ioScope.launch { runCatching { NativeMusicStore(applicationContext).use { it.recordPlayback(id) } } }
             }

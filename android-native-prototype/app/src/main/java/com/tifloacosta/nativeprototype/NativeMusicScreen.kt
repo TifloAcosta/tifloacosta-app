@@ -12,6 +12,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +40,13 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     val scope = rememberCoroutineScope()
     fun t(key: String) = NativeMusicText.get(language, key)
     val playback by NativeStreamPlaybackService.state.collectAsState()
+    val resumeRevision by NativeStreamPlaybackService.musicResumeRevision.collectAsState()
+    val lastMusic = remember(resumeRevision) { NativeStreamPlaybackService.lastMusic(context) }
+    val resumeTrackId = lastMusic?.queue?.current
+    val listState = rememberLazyListState()
+    val lastTrackFocus = remember { FocusRequester() }
+    var restoreOnEntry by remember { mutableStateOf(true) }
+    var focusTrack by remember { mutableStateOf<String?>(null) }
     var selectedOccurrence by remember { mutableIntStateOf(-1) }
     var tracks by remember { mutableStateOf(emptyList<NativeMusicTrack>()) }
     var recent by remember { mutableStateOf(emptyList<String>()) }
@@ -196,6 +206,31 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
         else -> filtered
     }
 
+    LaunchedEffect(visible, resumeTrackId, mode, group, query) {
+        if (restoreOnEntry && tracks.isNotEmpty()) {
+            restoreOnEntry = false
+            if (mode == "all" && group == null && query.isBlank() && visible.any { it.id == resumeTrackId }) {
+                focusTrack = resumeTrackId
+            }
+        }
+    }
+
+    LaunchedEffect(focusTrack, visible, mode, group, query) {
+        val track = focusTrack ?: return@LaunchedEffect
+        if (mode != "all" || group != null || query.isNotBlank()) return@LaunchedEffect
+        val index = visible.indexOfFirst { it.id == track }
+        if (index < 0) { focusTrack = null; return@LaunchedEffect }
+        withFrameNanos { }
+        // In the all-songs view the track rows are the last items in the list.
+        val firstTrack = listState.layoutInfo.totalItemsCount - visible.size
+        if (firstTrack >= 0) {
+            listState.scrollToItem(firstTrack + index)
+            withFrameNanos { }
+            runCatching { lastTrackFocus.requestFocus() }
+        }
+        focusTrack = null
+    }
+
     fun startSelection(index: Int) {
         if (index in visible.indices) NativeStreamPlaybackService.startMusic(context, visible.map { it.id }, index, if (mode == "lists") group.orEmpty() else "")
     }
@@ -207,7 +242,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
 
     Scaffold { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 TextButton(onClick = { back() }) { Text(t("back")) }
                 Text(t("title"), style = MaterialTheme.typography.headlineSmall,
@@ -215,6 +250,13 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
             }
             if (playback.musicId.isNotBlank()) item {
                 NativeMusicTransport(language)
+            }
+            val savedTrack = tracks.firstOrNull { it.id == resumeTrackId }
+            if (savedTrack != null) item {
+                Button(enabled = job == null, onClick = {
+                    NativeStreamPlaybackService.resumeMusic(context)
+                    mode = "all"; group = null; query = ""; focusTrack = savedTrack.id
+                }) { Text(t("resumeLibrary") + savedTrack.title) }
             }
             if (visible.isNotEmpty() && !(mode in listOf("smart", "lists", "albums", "artists") && group == null)) item {
                 Button(onClick = { startSelection(0) }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("playAll")) }
@@ -314,8 +356,20 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                 } else if (group != null) item { Text(if (mode == "smart") t(group.orEmpty()) else group.orEmpty().ifBlank { t("unknown") }, Modifier.semantics { heading() }) }
                 if (visible.isEmpty()) item { Text(t("empty")) }
                 items(visible, key = { it.id }) { track ->
-                    OutlinedButton(onClick = { selectedOccurrence = visible.indexOfFirst { it.id == track.id }; selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {
-                        Text(listOf(track.title, track.artist, track.album).filter { it.isNotBlank() }.joinToString(" — "))
+                    val lastTrack = track.id == resumeTrackId
+                    Column {
+                        val rowModifier = if (lastTrack && mode == "all") {
+                            Modifier.focusRequester(lastTrackFocus).semantics { selected = true }
+                        } else Modifier
+                        OutlinedButton(onClick = { selectedOccurrence = visible.indexOfFirst { it.id == track.id }; selected = track },
+                            enabled = job == null, modifier = Modifier.fillMaxWidth().then(rowModifier)) {
+                            Text(listOf(track.title, track.artist, track.album).filter { it.isNotBlank() }.joinToString(" — "))
+                        }
+                        if (lastTrack) {
+                            TextButton(enabled = job == null, onClick = {
+                                NativeStreamPlaybackService.resumeMusic(context)
+                            }) { Text(t("resumeLibrary") + track.title) }
+                        }
                     }
                 }
             }

@@ -6,6 +6,34 @@ internal enum class NativeMusicRepeat { OFF, ONE, ALL }
 
 /** Queue uses occurrence indexes, so repeated tracks in playlists remain distinct. */
 internal class NativeMusicQueue(private val random: Random = Random.Default) {
+    data class Snapshot(
+        val ids: List<String>, val order: List<Int>, val cursor: Int,
+        val shuffle: Boolean, val repeat: NativeMusicRepeat
+    ) {
+        val current: String? get() = order.getOrNull(cursor)?.let(ids::getOrNull)
+    }
+
+    fun snapshot() = Snapshot(original, order, cursor, shuffle, repeat)
+
+    fun restore(snapshot: Snapshot, available: Set<String>): Boolean {
+        if (snapshot.current !in available || snapshot.order.size != snapshot.ids.size ||
+            snapshot.order.toSet().size != snapshot.ids.size ||
+            snapshot.order.any { it !in snapshot.ids.indices }) return false
+        val remapped = HashMap<Int, Int>()
+        val kept = snapshot.ids.filterIndexed { index, id ->
+            if (id !in available) false else {
+                remapped[index] = remapped.size
+                true
+            }
+        }
+        original = kept
+        order = snapshot.order.mapNotNull(remapped::get)
+        cursor = snapshot.order.take(snapshot.cursor).count { it in remapped }
+        shuffle = snapshot.shuffle
+        repeat = snapshot.repeat
+        return true
+    }
+
     private var original = emptyList<String>()
     private var order = emptyList<Int>()
     private var cursor = 0

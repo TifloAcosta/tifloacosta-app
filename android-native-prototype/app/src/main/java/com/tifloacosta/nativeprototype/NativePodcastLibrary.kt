@@ -206,6 +206,22 @@ internal class NativePodcastLibrary(context: Context) {
         queueRevision.value++
     }
 
+    fun saveEpisodeDetails(episode: NativeEpisode) {
+        val details = episode.details ?: return
+        val data = JSONObject().put("notes", details.notes).put("chapters", details.chapters)
+            .put("transcript", details.transcript).put("transcriptType", details.transcriptType)
+        prefs.edit().putString("details:" + episode.url, data.toString()).apply()
+    }
+
+    fun episodeDetails(url: String): NativePodcastDetails? {
+        val record = prefs.getString("details:$url", null) ?: return null
+        return runCatching {
+            val data = JSONObject(record)
+            NativePodcastDetails(data.optString("notes"), data.optString("chapters"),
+                data.optString("transcript"), data.optString("transcriptType"))
+        }.getOrNull()
+    }
+
     fun playbackHistory(): List<NativeEpisode> {
         val records = JSONArray(prefs.getString("playback-history", "[]"))
         return (0 until records.length()).mapNotNull { index ->

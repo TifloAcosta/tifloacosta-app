@@ -296,7 +296,58 @@ fun NativeSoundSearchScreen(english: Boolean) {
     }
 }
 
-data class NativeEpisode(val title: String, val url: String)
+data class NativeEpisode(val title: String, val url: String, val details: NativePodcastDetails? = null)
+
+data class NativePodcastDetails(val notes: String, val chapters: String, val transcript: String, val transcriptType: String)
+
+private const val PODCAST_NAMESPACE = "https://podcastindex.org/namespace/1.0"
+private const val PODCAST_LEGACY_NAMESPACE = "https://github.com/Podcastindex-org/podcast-namespace/blob/main/docs/1.0.md"
+
+private fun podcastDetailsUrl(value: String?): String {
+    val address = value?.trim().orEmpty()
+    val uri = runCatching { java.net.URI(address) }.getOrNull() ?: return ""
+    return address.takeIf {
+        uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank() &&
+            uri.rawUserInfo == null && uri.rawFragment == null
+    }.orEmpty()
+}
+
+private data class NativePodcastChapter(val millis: Int, val title: String)
+
+private fun loadPodcastChapters(url: String): List<NativePodcastChapter> {
+    require(podcastDetailsUrl(url).isNotEmpty())
+    val entries = JSONObject(limitedResponse(url)).getJSONArray("chapters")
+    return (0 until entries.length()).mapNotNull { index ->
+        val entry = entries.optJSONObject(index) ?: return@mapNotNull null
+        val time = entry.optDouble("startTime", -1.0) * 1_000
+        val title = entry.optString("title").trim()
+        if (!time.isFinite() || time < 0 || time > Int.MAX_VALUE || title.isBlank()) null
+        else NativePodcastChapter(time.toInt(), title)
+    }.distinctBy { it.millis }.sortedBy { it.millis }
+}
+
+private fun loadPodcastTranscript(url: String, type: String): String {
+    require(podcastDetailsUrl(url).isNotEmpty())
+    val raw = limitedResponse(url)
+    return when (type) {
+        "text/plain" -> raw.trim()
+        "text/html" -> androidx.core.text.HtmlCompat.fromHtml(raw, androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim()
+        "text/vtt", "application/x-subrip" -> raw.replace("\r\n", "\n").split(Regex("\\n\\s*\\n"))
+            .mapNotNull { block ->
+                val lines = block.lines()
+                val timing = lines.indexOfFirst { "-->" in it }
+                if (timing < 0) null else lines.drop(timing + 1).joinToString(" ")
+                    .replace(Regex("<[^>]+>"), "").trim().takeIf { it.isNotBlank() }
+            }.joinToString("\n\n")
+        "application/json" -> {
+            val entries = JSONObject(raw).getJSONArray("segments")
+            (0 until entries.length()).mapNotNull { entries.optJSONObject(it)?.optString("body") }
+                .filter { it.isNotBlank() }.joinToString("\n\n")
+        }
+        else -> error("Unsupported podcast transcript format")
+    }.also { require(it.isNotBlank()) }
+}
+
 
 private data class NativePodcastFeed(val title: String, val episodes: List<NativeEpisode>)
 
@@ -313,10 +364,27 @@ private fun podcastFeedFromRss(xml: String): NativePodcastFeed {
     var itemDepth = 0
     var title = ""
     var url = ""
+    var notes = ""
+    var chapters = ""
+    var transcript = ""
+    var transcriptType = ""
     val episodes = mutableListOf<NativeEpisode>()
     var event = parser.next()
     while (event != XmlPullParser.END_DOCUMENT) {
-        if (parser.namespace.isNullOrEmpty() && event == XmlPullParser.START_TAG) {
+        if (event == XmlPullParser.START_TAG && itemDepth > 0 && parser.depth == itemDepth + 1 &&
+            parser.namespace in setOf(PODCAST_NAMESPACE, PODCAST_LEGACY_NAMESPACE)) {
+            val address = podcastDetailsUrl(parser.getAttributeValue(null, "url"))
+            if (address.isNotEmpty()) when (parser.name) {
+                "chapters" -> if (chapters.isEmpty()) chapters = address
+                "transcript" -> {
+                    val type = parser.getAttributeValue(null, "type")?.substringBefore(';')?.lowercase().orEmpty()
+                    if (transcript.isEmpty() && type in setOf("text/plain", "text/html", "text/vtt", "application/x-subrip", "application/json")) {
+                        transcript = address
+                        transcriptType = type
+                    }
+                }
+            }
+        } else if (parser.namespace.isNullOrEmpty() && event == XmlPullParser.START_TAG) {
             when {
                 parser.name == "channel" && parser.depth == 2 -> {
                     require(!channelFound)
@@ -329,16 +397,35 @@ private fun podcastFeedFromRss(xml: String): NativePodcastFeed {
                         itemDepth = parser.depth
                         title = ""
                         url = ""
+                        notes = ""
+                        chapters = ""
+                        transcript = ""
+                        transcriptType = ""
                     }
                 }
                 itemDepth > 0 && parser.depth == itemDepth + 1 -> when (parser.name) {
                     "title" -> title = parser.nextText().trim().take(250)
                     "enclosure" -> if (url.isBlank()) url = parser.getAttributeValue(null, "url").orEmpty()
+                    "description" -> {
+                        val description = StringBuilder()
+                        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+                            if (parser.eventType == XmlPullParser.END_TAG && parser.depth == itemDepth + 1) break
+                            if (parser.eventType == XmlPullParser.TEXT && description.length < 16_000) {
+                                description.append(parser.text.orEmpty().take(16_000 - description.length))
+                            }
+                        }
+                        notes = androidx.core.text.HtmlCompat.fromHtml(
+                            description.toString(), androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT
+                        ).toString().trim()
+                    }
                 }
             }
         } else if (event == XmlPullParser.END_TAG && parser.depth == itemDepth) {
             if (title.isNotBlank() && MediaLogic.validWebUrl(url) && episodes.size < 150) {
-                episodes.add(NativeEpisode(title, url))
+                val details = if (notes.isNotEmpty() || chapters.isNotEmpty() || transcript.isNotEmpty()) {
+                    NativePodcastDetails(notes, chapters, transcript, transcriptType)
+                } else null
+                episodes.add(NativeEpisode(title, url, details))
             }
             itemDepth = 0
         } else if (event == XmlPullParser.END_TAG && parser.depth == channelDepth) {
@@ -475,7 +562,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     fun downloadEpisode(episode: NativeEpisode) {
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { downloads.enqueue(episode) }
+                withContext(Dispatchers.IO) { library.saveEpisodeDetails(episode); downloads.enqueue(episode) }
                 downloadRevision++
                 libraryNotice = label("downloadStarted")
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -599,6 +686,46 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         return if (minutes < 60) "$minutes:$remainder"
         else "${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}:$remainder"
     }
+    val episodeDetails = remember(chosen?.url) { chosen?.let { library.episodeDetails(it.url) } }
+    var detailsPanel by remember(chosen?.url) { mutableStateOf("") }
+    var detailsNotice by remember(chosen?.url) { mutableStateOf("") }
+    var chapterList by remember(chosen?.url) { mutableStateOf<List<NativePodcastChapter>>(emptyList()) }
+    var transcriptText by remember(chosen?.url) { mutableStateOf("") }
+    var detailsJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    LaunchedEffect(chosen?.url) { detailsJob?.cancel(); detailsJob = null }
+
+    fun displayDetails(panel: String, details: NativePodcastDetails) {
+        if (detailsJob != null) return
+        if (detailsPanel == panel) {
+            detailsPanel = ""
+            return
+        }
+        detailsPanel = panel
+        detailsNotice = ""
+        if (panel == "notes" || (panel == "chapters" && chapterList.isNotEmpty()) ||
+            (panel == "transcript" && transcriptText.isNotEmpty())) return
+        detailsNotice = label("loading")
+        detailsJob = scope.launch {
+            try {
+                if (panel == "chapters") {
+                    chapterList = withContext(Dispatchers.IO) { loadPodcastChapters(details.chapters) }
+                    detailsNotice = if (chapterList.isEmpty()) label("detailsError") else ""
+                } else {
+                    transcriptText = withContext(Dispatchers.IO) {
+                        loadPodcastTranscript(details.transcript, details.transcriptType)
+                    }
+                    detailsNotice = ""
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                detailsNotice = label("detailsError")
+            } finally {
+                detailsJob = null
+            }
+        }
+    }
+
     val playing = stream.playing
     val position = stream.position.toFloat()
     val duration = stream.duration.toFloat()
@@ -617,10 +744,11 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         }
     }
     fun playEpisode(episode: NativeEpisode) {
+        library.saveEpisodeDetails(episode)
         NativeStreamPlaybackService.start(context, episode, podcast = true)
     }
     fun enqueue(episode: NativeEpisode) {
-        libraryNotice = runCatching { library.enqueue(episode) }
+        libraryNotice = runCatching { library.saveEpisodeDetails(episode); library.enqueue(episode) }
             .fold({ label("queuedEpisode") }, { label("queueError") })
     }
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
@@ -918,6 +1046,31 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         }
         chosen?.let { current ->
             Text(current.title, style = MaterialTheme.typography.titleMedium)
+            episodeDetails?.let { details ->
+                if (details.notes.isNotBlank()) {
+                    TextButton(onClick = { displayDetails("notes", details) }) { Text(label("episodeNotes")) }
+                }
+                if (details.chapters.isNotBlank()) {
+                    TextButton(onClick = { displayDetails("chapters", details) }) { Text(label("episodeChapters")) }
+                }
+                if (details.transcript.isNotBlank()) {
+                    TextButton(onClick = { displayDetails("transcript", details) }) { Text(label("episodeTranscript")) }
+                }
+                if (detailsNotice.isNotBlank()) Text(detailsNotice, modifier = Modifier.semantics {
+                    liveRegion = LiveRegionMode.Polite
+                })
+                when (detailsPanel) {
+                    "notes" -> Text(details.notes)
+                    "chapters" -> chapterList.forEach { chapter ->
+                        TextButton(enabled = duration > 0 && !stream.failed, onClick = {
+                            NativeStreamPlaybackService.seekPodcastMarker(context, current.url, chapter.millis)
+                        }) { Text(markerTime(chapter.millis) + " · " + chapter.title) }
+                    }
+                    "transcript" -> if (transcriptText.isNotBlank()) androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(transcriptText)
+                    }
+                }
+            }
             Box {
                 OutlinedButton(onClick = { sleepMenu = true }) {
                     Text(label(if (sleepDeadline > 0) "sleepActive" else "sleepTimer"))

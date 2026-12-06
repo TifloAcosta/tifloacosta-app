@@ -852,12 +852,8 @@ struct NativeReaderBrailleControls: View {
 
 struct NativeReaderSettingsScreen: View {
     @AppStorage("native-reader-navigation-unit") private var navigationUnit = 0
-    @AppStorage("native-reader-reading-mode") private var readingMode = 0
     @AppStorage("native-reader-presentation-mode") private var presentationMode = 0
 
-    private var automaticReadingBinding: Binding<Bool> {
-        Binding(get: { readingMode == 1 }, set: { readingMode = $0 ? 1 : 0 })
-    }
 
     var body: some View {
         List {
@@ -870,7 +866,6 @@ struct NativeReaderSettingsScreen: View {
                         )
                         .accessibilityIdentifier("tiflo.reader.presentation.mode")
                     if presentationMode == 0 {
-                        Toggle("Foco inicial en Reproducir", isOn: automaticReadingBinding)
                         NativeReaderAudioControls()
                     } else if presentationMode == 1 {
                         NativeReaderVisualControls()

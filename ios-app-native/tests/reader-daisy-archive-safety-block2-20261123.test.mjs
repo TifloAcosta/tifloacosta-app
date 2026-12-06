@@ -32,12 +32,12 @@ test('large ZIP and DAISY imports reject duplicate members and prevent size over
   const unpack = formats.split('private static func readPackage(')[1]?.split('func extractedText(')[0] ?? '';
   assert.ok(unpack.includes('var extractedPaths: Set<String> = []'));
   assert.ok(unpack.includes('extractedPaths.insert(path.precomposedStringWithCanonicalMapping.lowercased()).inserted'));
-  assert.ok(unpack.includes('entry.uncompressedSize <= UInt64(sizeLimit - total)'));
-  assert.ok(unpack.includes('total += Int64(entry.uncompressedSize)'));
-  assert.ok(unpack.indexOf('entry.uncompressedSize <= UInt64(sizeLimit - total)') <
-            unpack.indexOf('total += Int64(entry.uncompressedSize)'));
-  assert.ok(unpack.includes('entries <= 4000'));
-  assert.ok(unpack.includes('750_000_000'));
+  assert.ok(unpack.includes('total.addingReportingOverflow(entry.uncompressedSize)'));
+  assert.ok(unpack.includes('total = newTotal'));
+  assert.ok(unpack.indexOf('total.addingReportingOverflow(entry.uncompressedSize)') <
+            unpack.indexOf('total = newTotal'));
+  assert.ok(unpack.includes('try requireStorage(needed, at: directory)'));
+  assert.ok(unpack.includes('if !isAudioArchive && newTotal > 250_000_000'));
   assert.ok(unpack.includes('entry.type == .file'));
   assert.ok(unpack.includes('!components.contains("..")'));
 });

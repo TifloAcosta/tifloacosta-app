@@ -40,5 +40,5 @@ test('OpenDocument ODT lee su XML de contenido sin ejecutar macros', () => {
 test('Los ZIP no incorporan pistas falsas de __MACOSX ni archivos AppleDouble', () => {
   assert.ok(formats.includes('"__MACOSX"'));
   assert.ok(formats.includes('hasPrefix("._")'));
-  assert.ok(formats.includes('entries <= 4000'));
+  assert.ok(formats.includes('try requireStorage(needed, at: directory)'));
 });

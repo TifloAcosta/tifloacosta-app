@@ -2205,3 +2205,22 @@
 "Identificar con Shazam" = "Identificar com Shazam";
 "Shazam consulta su catálogo mediante una firma acústica. No se modifica el archivo." = "O Shazam consulta o seu catálogo através de uma assinatura acústica. O ficheiro não é alterado.";
 "Retirar permiso de identificación con Shazam" = "Retirar permissão de identificação com Shazam";
+
+"Mis fuentes" = "As minhas fontes";
+"Añadir fuente" = "Adicionar fonte";
+"Dirección de la fuente" = "Endereço da fonte";
+"Actualizar fuentes" = "Atualizar fontes";
+"Eliminar fuente" = "Remover fonte";
+"No se pudieron guardar las fuentes." = "Não foi possível guardar as fontes.";
+"No se pudo consultar alguna fuente." = "Não foi possível consultar algumas fontes.";
+"Escribe la dirección de un canal RSS, Atom o JSON Feed." = "Introduz o endereço de um canal RSS, Atom ou JSON Feed.";
+"Esta fuente ya está guardada." = "Esta fonte já está guardada.";
+"Buscar pódcasts" = "Pesquisar podcasts";
+"Nombre del pódcast" = "Nome do podcast";
+"Siguiendo" = "A seguir";
+"No se pudo completar la búsqueda." = "Não foi possível concluir a pesquisa.";
+"Resultados parciales. Un catálogo no respondió." = "Resultados parciais. Um catálogo não respondeu.";
+"Abrir archivo de subtítulos" = "Abrir ficheiro de legendas";
+"Leer subtítulos con VoiceOver" = "Ler legendas com o VoiceOver";
+"Pausa" = "Pausa";
+"No se pudo leer el archivo de subtítulos." = "Não foi possível ler o ficheiro de legendas.";

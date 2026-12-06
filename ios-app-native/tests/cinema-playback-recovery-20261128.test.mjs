@@ -32,7 +32,7 @@ test('failed multipart continuation remains recoverable without restoring delete
 });
 test('magic tap and interruption respect media ownership',()=>{
   assert.ok(player.includes('AVAudioSession.interruptionNotification'));
-  assert.ok(player.includes('AVAudioSession.InterruptionType.began.rawValue'));
+  assert.ok(player.includes('case .began:'));
   assert.ok(player.includes('NativeRemotePlaybackOwner.current == .cinema || NativeRemotePlaybackOwner.current == nil'));
   assert.ok(history.includes('request.selection.containsCurrent(player), player.playbackError == nil, !startAtBeginning'));
   assert.ok(history.includes('player.magicToggle(library: library)'));

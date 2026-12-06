@@ -34,5 +34,5 @@ test('Toque mágico pausa, reanuda e inicia la lectura a petición', () => {
   assert.match(chrome, /\.accessibilityAction\(\.magicTap\)/);
   assert.match(chrome, /toggleReaderPlayback\(\)/);
   assert.match(source, /if speech\.isPaused \{\s*if !tracks.isEmpty \{ speech\.updateLiveRecordedAudioSpeed\(speed\) \}\s*speech\.resume\(\)/);
-  assert.match(source, /private func toggleReaderPlayback\(\) \{\s*if speech\.isPlaying \{ pausePlayback\(\) \}\s*else \{ play\(\) \}/);
+  assert.match(source, /private func toggleReaderPlayback\(\) \{\s*if speech\.isPlaying \{ pausePlayback\(markPause: true\) \}\s*else \{ play\(\) \}/);
 });

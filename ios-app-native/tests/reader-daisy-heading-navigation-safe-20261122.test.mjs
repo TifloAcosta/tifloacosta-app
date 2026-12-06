@@ -19,7 +19,7 @@ test('DAISY headings are available even in audio-only books when there are multi
 });
 
 test('DAISY heading jump preserves audio location without starting playback', () => {
-  const jump = part('private func jumpToDaisy(', 'private func pausePlayback()');
+  const jump = part('private func jumpToDaisy(', 'private func pausePlayback(markPause: Bool = false)');
   assert.match(jump, /if speech\.isPlaying \|\| speech\.isPaused \{ stopPlayback\(\) \}/);
   assert.match(jump, /pendingDaisyAudioSeconds = targetSeconds/);
   assert.match(jump, /AVAudioPlayer\(contentsOf: url\)/);
@@ -56,7 +56,7 @@ test('reader resumes DAISY audio from exact point only after Play', () => {
   assert.match(play, /if let targetSeconds = pendingDaisyAudioSeconds, speech\.hasAudio/);
   assert.match(play, /speech\.seek\(toSeconds: targetSeconds\)/);
   assert.match(play, /pendingDaisyAudioSeconds = nil/);
-  const progress = part('private func persistPosition() {', 'private func move(to percent: Int)');
+  const progress = part('private func persistPosition(markPause: Bool = false) {', 'private func move(to percent: Int)');
   assert.match(progress, /pendingDaisyAudioSeconds \?\? storedSeconds/);
 });
 

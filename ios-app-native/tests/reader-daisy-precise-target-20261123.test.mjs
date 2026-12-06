@@ -7,7 +7,7 @@ const swift = source('NativeTifloLector.swift');
 const part = (start,end) => swift.split(start)[1]?.split(end)[0] ?? '';
 
 test('DAISY navigation seeks to a real SMIL offset and saves its track percentage', () => {
-  const jump = part('private func jumpToDaisy(', 'private func pausePlayback()');
+  const jump = part('private func jumpToDaisy(', 'private func pausePlayback(markPause: Bool = false)');
   assert.match(jump, /if speech[.]isPlaying [|][|] speech[.]isPaused [{] stopPlayback[(][)] [}]/);
   assert.match(jump, /let requestedSeconds = point[.]seconds/);
   assert.match(jump, /AVAudioPlayer[(]contentsOf: url[)]/);
@@ -21,7 +21,7 @@ test('DAISY navigation seeks to a real SMIL offset and saves its track percentag
 });
 
 test('the announcement distinguishes DAISY heading, page and reference without autoplay', () => {
-  const jump = part('private func jumpToDaisy(', 'private func pausePlayback()');
+  const jump = part('private func jumpToDaisy(', 'private func pausePlayback(markPause: Bool = false)');
   for (const kind of ['Página','Referencia','Capítulo','Encabezado']) {
     assert.ok(jump.includes('"' + kind + '"'));
   }

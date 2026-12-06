@@ -115,13 +115,13 @@ test('playback button explicitly retains VoiceOver focus after a user activation
 });
 
 test('pausing captures the live spoken character offset before saving the position', () => {
-  const pause = reader.split('private func pausePlayback() {')[1]?.split('private func registerRemotePlaybackCommands')[0] ?? '';
+  const pause = reader.split('private func pausePlayback(markPause: Bool = false) {')[1]?.split('private func registerRemotePlaybackCommands')[0] ?? '';
   const helper = reader.split('private func checkpointLiveTextPosition() {')[1]
-    ?.split('private func pausePlayback()')[0] ?? '';
+    ?.split('private func pausePlayback(markPause: Bool = false)')[0] ?? '';
   assert.match(helper, /speech[.]textCharacterOffset/);
   const liveCheckpoint = pause.indexOf('checkpointLiveTextPosition()');
   const pauseSpeech = pause.indexOf('speech.pause()');
-  const persist = pause.indexOf('persistPosition()');
+  const persist = pause.indexOf('persistPosition(markPause: markPause)');
   assert.ok(liveCheckpoint >= 0 && pauseSpeech > liveCheckpoint && persist > pauseSpeech);
 });
 

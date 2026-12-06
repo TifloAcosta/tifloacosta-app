@@ -85,7 +85,7 @@ test('Toque mágico solo controla la reproducción actual', () => {
 });
 test('Marcas incluyen contexto y borrado anuncia el título exacto', () => {
   assert.match(reader, /private func bookmarkDescription\(at percent: Int\)/);
-  assert.match(reader, /Button\(bookmarkDescription\(at: percent\)\)/);
+  assert.match(reader, /Button\(".*bookmarkDescription\(at: percent\)/);
   assert.match(reader, /MusicLocalized\.format\("¿Quieres eliminar «%@»\?", documentToDelete\?\.title/);
 });
 
@@ -112,8 +112,8 @@ test('el temporizador no se reinicia al pasar a otra pista y se cancela al pausa
 
 test('La posición exacta del texto se guarda y recupera sin romper bibliotecas anteriores', () => {
   assert.match(reader, /var lastTextOffset: Int\? = nil/);
-  assert.match(reader, /func saveTextPosition\(_ document: NativeReadingDocument, offset: Int\)/);
-  assert.match(reader, /library\.saveTextPosition\(document, offset: readingOffset\)/);
+  assert.match(reader, /func saveTextPosition\(_ document: NativeReadingDocument, offset: Int, markPause: Bool = false\)/);
+  assert.match(reader, /library\.saveTextPosition\(document, offset: readingOffset, markPause: markPause\)/);
   assert.match(reader, /latest\.lastTextOffset \?\?/);
   assert.match(reader, /startPercent == nil \? \(latest\.lastTextOffset/);
   // A whole-library JSON write still preserves precise positions, but now
@@ -189,7 +189,7 @@ test('Las marcas de audio guardan segundos exactos con compatibilidad anterior',
   assert.match(reader, /var seconds: TimeInterval\? = nil/);
   assert.match(reader, /func addAudioBookmark\(_ document: NativeReadingDocument, track: Int, percent: Int,/);
   assert.match(reader, /let seconds = speech\.hasAudio \? speech\.audioElapsed\s+: \(pendingDaisyAudioSeconds \?\?/);
-  assert.match(reader, /selectAudioLocation\(track: mark\.track, percent: mark\.percent,\s+seconds: mark\.seconds, resumeIfPlaying: true\)/);
+  assert.match(reader, /selectAudioLocation\(track: mark\.track, percent: mark\.percent,\s+seconds: mark\.seconds, resumeIfPlaying: false\)\s*showSavedMarks = false\s*play\(\)/);
   assert.match(reader, /speech\.seek\(toSeconds: seconds\)/);
 });
 
@@ -207,8 +207,8 @@ test('Las marcas de texto son precisas, persisten y permanecen dentro de cada li
   assert.match(reader, /func addTextBookmark\(_ document: NativeReadingDocument, offset: Int\)/);
   assert.match(reader, /documents\[i\]\.textBookmarks = bookmarks\.sorted/);
   assert.match(reader, /library\.addTextBookmark\(document, offset: readingOffset\)/);
-  assert.match(reader, /ForEach\(latest\.savedTextBookmarks\)/);
-  assert.match(reader, /jump\(to: mark\.offset\)/);
+  assert.match(reader, /ForEach\(Array\(latest\.savedTextBookmarks\.enumerated\(\)\)/);
+  assert.match(reader, /jump\(to: mark\.offset, focusReader: false\)\s*showSavedMarks = false\s*play\(\)/);
   assert.doesNotMatch(reader, /Section\("Marcas"\)\s*\{/);
 });
 

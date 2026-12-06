@@ -11,7 +11,7 @@ test('voice settings never mutate utterances submitted to the synthesizer', () =
 });
 test('interruption does not reclaim audio after user pause or another playback owner', () => {
   assert.match(reader, /readerIsVisible && NativeRemotePlaybackOwner\.current == \.reader/);
-  assert.match(reader, /private func pausePlayback\(\) \{\s+interruptedWhilePlaying = false/);
+  assert.match(reader, /private func pausePlayback\(markPause: Bool = false\) \{\s+interruptedWhilePlaying = false/);
   assert.match(reader, /private func returnToBeginning\(\) \{\s+interruptedWhilePlaying = false/);
 });
 test('typography changes preserve the braille selection under callback suppression', () => {

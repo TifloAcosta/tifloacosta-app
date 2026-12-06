@@ -20,8 +20,8 @@ test('ZIP: audiolibros de varias pistas y DAISY, sin aceptar ZIP arbitrarios', (
   assert.match(formats, /isDaisy \|\| \(ext == "zip" && !audioFiles\.isEmpty\)/);
   assert.match(formats, /localizedStandardCompare/);
   assert.match(formats, /format = isDaisy \? "daisy" : "zip"/);
-  assert.ok(formats.includes('entry.uncompressedSize <= UInt64(sizeLimit - total)'));
-  assert.match(formats, /entries <= 4000/);
+  assert.ok(formats.includes('total.addingReportingOverflow(entry.uncompressedSize)'));
+  assert.match(formats, /try requireStorage\(needed, at: directory\)/);
   assert.match(formats, /!rawPath\.hasPrefix\("\/"\)/);
   assert.match(formats, /NativeReaderFormatError\.invalidArchive/);
 });
@@ -38,7 +38,7 @@ test('reproducción automática continúa de pista en pista, sin saltar al pausa
   assert.match(disappear, /unregisterRemotePlaybackCommands/);
   assert.match(disappear, /NativeReaderPlaybackBridge/);
   const helper = reader.split('private func checkpointLiveTextPosition() {')[1]
-    ?.split('private func pausePlayback()')[0] ?? '';
+    ?.split('private func pausePlayback(markPause: Bool = false)')[0] ?? '';
   assert.match(helper, /speech[.]textCharacterOffset/);
   assert.match(disappear, /checkpointLiveTextPosition[(][)]/);
   assert.ok(disappear.indexOf('checkpointLiveTextPosition()') < disappear.indexOf('persistPosition()'));

@@ -45,7 +45,7 @@ test('button, Magic Tap and remote play-pause use the same toggle', () => {
 });
 
 test('all stop paths save the live text cursor, not the stale reader fragment', () => {
-  const helper = inBetween('    private func checkpointLiveTextPosition() {', '    private func pausePlayback() {');
+  const helper = inBetween('    private func checkpointLiveTextPosition() {', '    private func pausePlayback(markPause: Bool = false) {');
   assert.match(helper, /speech[.]isPlaying [|][|] speech[.]isPaused/);
   assert.match(helper, /speech[.]textCharacterOffset/);
   assert.match(helper, /readingOffset = max[(]0, min[(]textLayout[.]totalCharacters/);
@@ -60,12 +60,12 @@ test('all stop paths save the live text cursor, not the stale reader fragment', 
 });
 
 test('pause and view disappearance persist character offsets, not paragraph or rounded percent', () => {
-  const pause = inBetween('private func pausePlayback() {', 'private func registerRemotePlaybackCommands()');
+  const pause = inBetween('private func pausePlayback(markPause: Bool = false) {', 'private func registerRemotePlaybackCommands()');
   assert.match(pause, /checkpointLiveTextPosition\(\)/);
   assert.match(pause, /speech\.pause\(\)/);
-  assert.match(pause, /persistPosition\(\)/);
+  assert.match(pause, /persistPosition\(markPause: markPause\)/);
   const readerBody = inBetween('    var body: some View {\n        readerWithSheets', '.accessibilityAction(.magicTap)');
-  const helper = inBetween('    private func checkpointLiveTextPosition() {', '    private func pausePlayback() {');
+  const helper = inBetween('    private func checkpointLiveTextPosition() {', '    private func pausePlayback(markPause: Bool = false) {');
   assert.match(helper, /tracks[.]isEmpty && [(]speech[.]isPlaying [|][|] speech[.]isPaused[)]/);
   assert.match(helper, /speech[.]textCharacterOffset/);
   assert.match(readerBody, /checkpointLiveTextPosition[(][)]/);

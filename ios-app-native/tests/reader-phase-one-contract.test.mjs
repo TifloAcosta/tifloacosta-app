@@ -7,14 +7,10 @@ const reader = source('NativeTifloLector.swift');
 const settings = source('NativeReaderSettings.swift');
 const formats = source('NativeReaderFormats.swift');
 
-test('The reading opening focus preference is persistent, opt-in and applied once per opening', () => {
-  assert.match(settings, /@AppStorage\("native-reader-reading-mode"\) private var readingMode = 0/);
-  assert.match(reader, /@AppStorage\("native-reader-reading-mode"\) private var readingMode = 0/);
-  assert.match(settings, /Toggle\("Foco inicial en Reproducir", isOn: automaticReadingBinding\)/);
-  assert.match(settings, /get: \{ readingMode == 1 \}/);
+test('Voice presentation focuses playback once per opening', () => {
   assert.match(reader, /guard readerIsVisible, !didApplyOpeningMode/);
   assert.match(reader, /guard !Task[.]isCancelled, readerIsVisible,/);
-  assert.match(reader, /!tracks\.isEmpty \|\| \(presentationMode == 0 && readingMode == 1\) else \{ return \}\s*playbackButtonFocused = true/);
+  assert.match(reader, /!tracks\.isEmpty \|\| presentationMode == 0 else \{ return \}\s*playbackButtonFocused = true/);
 });
 
 test('General settings are folded into navigable destinations', () => {

@@ -33,12 +33,14 @@ struct NativeReaderSelectableText: UIViewRepresentable {
         let validOffset = max(0, min(text.count, requestedOffset))
         let utf16Offset = String(text.prefix(validOffset)).utf16.count
         view.selectedRange = NSRange(location: utf16Offset, length: 0)
+        context.coordinator.previousRange = view.selectedRange
         context.coordinator.settingInitialSelection = false
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: NativeReaderSelectableText
         var settingInitialSelection = false
+        var previousRange = NSRange(location: NSNotFound, length: 0)
 
         init(_ parent: NativeReaderSelectableText) { self.parent = parent }
 
@@ -46,6 +48,8 @@ struct NativeReaderSelectableText: UIViewRepresentable {
             guard !settingInitialSelection else { return }
             let contents = textView.text as NSString
             let range = textView.selectedRange
+            let previous = previousRange
+            previousRange = range
             guard range.location != NSNotFound,
                   range.length > 0,
                   range.location <= contents.length,
@@ -55,6 +59,19 @@ struct NativeReaderSelectableText: UIViewRepresentable {
             }
             let exact = contents.substring(with: range)
             if parent.selectedText != exact { parent.selectedText = exact }
+
+            guard UIAccessibility.isVoiceOverRunning, range.length > previous.length else { return }
+            let addedRange: NSRange
+            if previous.length == 0 {
+                addedRange = range
+            } else if range.location == previous.location {
+                addedRange = NSRange(location: NSMaxRange(previous), length: range.length - previous.length)
+            } else if NSMaxRange(range) == NSMaxRange(previous) {
+                addedRange = NSRange(location: range.location, length: range.length - previous.length)
+            } else { return }
+            let added = contents.substring(with: addedRange).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !added.isEmpty else { return }
+            UIAccessibility.post(notification: .announcement, argument: added)
         }
     }
 }

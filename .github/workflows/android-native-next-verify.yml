@@ -130,6 +130,60 @@ jobs:
           name: android-native-next-debug
           path: mobile/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - name: Verify and encrypt the Pixel validation APK
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Prepare authorized Pixel APK handoff')
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          apk=mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/tiflo-apk-signing.txt"
+          fingerprint="$(sed -n 's/^Signer #1 certificate SHA-1 digest: //p' "$RUNNER_TEMP/tiflo-apk-signing.txt")"
+          test "$fingerprint" = "0e59809e77ad0415ebcbed9b6c0852d7f6f68d24"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/tiflo-apk-badging.txt"
+          grep -E "^(package:|sdkVersion:|targetSdkVersion:)" "$RUNNER_TEMP/tiflo-apk-badging.txt"
+          grep -q "^package: name='com.tifloacosta.app'" "$RUNNER_TEMP/tiflo-apk-badging.txt"
+          out="$RUNNER_TEMP/tiflo-apk-handoff"
+          mkdir -p "$out"
+          cat > "$RUNNER_TEMP/tiflo-apk-recipient.pem" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEJzCCAo+gAwIBAgIUMsa32109MHsRkGITWqtP4ROHCfQwDQYJKoZIhvcNAQEL
+          BQAwIzEhMB8GA1UEAwwYVGlmbG9BY29zdGEgQVBLIGRlbGl2ZXJ5MB4XDTI2MTIw
+          NjEzMzY0M1oXDTI2MTIwODEzMzY0M1owIzEhMB8GA1UEAwwYVGlmbG9BY29zdGEg
+          QVBLIGRlbGl2ZXJ5MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA0p5j
+          rTjfOt4W+rhB+TVIgnOwzPGQcZOXZQ14u8xeuSQfaTPplU6/MLtIGFL0CfAXoG5I
+          acAh/olP8lycCRZT9/3YUDtOVc6HiLa+prTNMdc2Y/l3B9V+58HuPn6ApYAg24cB
+          Z7ApvzHgM5ulUqdktER0jfJo1xpHiG6kHGOo+8UVBB0flzE66NJ6VIqpdD4AMs7c
+          J23NptZn9xBc2PhY1Vb1w5IyUyOuLgu0AxeSUXKSpEZcxbl+/ye2Uwgwz51DgpQq
+          Fv+iKPQzJAvMjN3dn0kz1mj9s4Wi6kBdfGhP7c8Qgw+rgNwICbbTQq42PjUpTJpb
+          zD1vk/nq4KN3g5HPVK4UfXMEQfSpqM2z1/rnT8kqdTSqhLMMP/apsLPeFG6oyqpq
+          cDeOPMLzEnk+C++2r7oSYralEhH/QM2bOMmvKCffVKkg3yA0ytuhNEth5UTdl3vu
+          bcSIbLAGqfrOgvMvDViEpFSO26MqkYpe+U3nkmOrZv5VOAg72W7RTjqSwQh/AgMB
+          AAGjUzBRMB0GA1UdDgQWBBRq50x2A/Hi9RlexzApo3slkU9uxTAfBgNVHSMEGDAW
+          gBRq50x2A/Hi9RlexzApo3slkU9uxTAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3
+          DQEBCwUAA4IBgQB4I9vZF07oy6JGblQq9ZVrqYPSRDUIoxPaZD+N4TNnGqMcw0Hn
+          37TV7Dds4oYiibqvEbBZh6gmRjmu4KViOBkHczy+JmyQxiovXrEfrRMTOEIvu3K1
+          Nk6xv3bejcvmcJ0UAOFs+6RVW8v3GSuyu+CGqovvx6DOpGXncYJVJNaZe8HHPj/8
+          bddO/psdFqXU+Nra7mz4Jnw+eXT+qoAAiZYzKtPEz9sHbc8ZHklicXlYGsErlQLz
+          Innpn1j6Z5wRxwSL1YPWh5m01CEvOTUJ/VyEjRFnoWIJ5xUctyfHKjd1YVPnAG2Z
+          PM8zsbtsJ2+lTsoZCWO2YGN2D5SM96OXXlc+nroTlEBzgXenao/RIxRpapwbeQV9
+          OA+QMrrj10u5sjY4vdfxsgs2k7vDAHmn2zq9SRIrNZsBUsiTR5EBtrDkVXOvwBJL
+          aNNwtWlK0kzM2zODLV17zlvKX1nBCEOGlwQcO2GmnhwErkTWfo7CA34AcXxe4wfj
+          kB26cgh5febZLc8=
+          -----END CERTIFICATE-----
+          PEM
+          openssl cms -encrypt -binary -aes-256-gcm -in "$apk" -outform DER \
+            -out "$out/TifloAcosta-Pixel.apk.cms" "$RUNNER_TEMP/tiflo-apk-recipient.pem"
+          sha256sum "$apk" | awk '{print $1 "  TifloAcosta-Pixel.apk"}' > "$out/TifloAcosta-Pixel.apk.sha256"
+      - name: Upload encrypted Pixel handoff
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Prepare authorized Pixel APK handoff')
+        uses: actions/upload-artifact@v4
+        with:
+          name: tifloacosta-pixel-encrypted-handoff
+          path: ${{ runner.temp }}/tiflo-apk-handoff/*
+          if-no-files-found: error
+          retention-days: 1
       - name: Upload diagnostic test results
         uses: actions/upload-artifact@v4
         with:

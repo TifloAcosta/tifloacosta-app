@@ -7,7 +7,8 @@ if (!(endpoint ==~ /(?:https:\/\/[A-Za-z0-9.-]+\/v1\/shazam\/token)?/) ||
     !(projectNumber ==~ /[0-9]*/)) throw new GradleException('Invalid ShazamKit configuration')
 android {
     defaultConfig {
-        manifestPlaceholders.tifloShazamMicMaxSdk = sdk == null ? '1' : '2147483647'
+        // Play requires a value of at least 18; the app supports Android API 24 and newer.
+        manifestPlaceholders.tifloShazamMicMaxSdk = sdk == null ? '18' : '2147483647'
         resValue 'string', 'tiflo_shazam_endpoint', '"' + endpoint + '"'
         resValue 'string', 'tiflo_shazam_project', '"' + projectNumber + '"'
     }

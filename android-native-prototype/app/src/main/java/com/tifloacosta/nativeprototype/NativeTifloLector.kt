@@ -62,6 +62,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlin.math.roundToInt
 
 /** Compact TifloLector home: Importar, Ajustes, Filtros y Mi biblioteca. */
@@ -128,6 +131,7 @@ fun NativeTifloLector(
     var confirmMultipleDeletion by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     var importStatus by remember { mutableStateOf("") }
+    var fileImportJob by remember { mutableStateOf<Job?>(null) }
     var importResult by remember { mutableStateOf("") }
     var sharedImportNotice by remember { mutableStateOf("") }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
@@ -202,8 +206,10 @@ fun NativeTifloLector(
                 sharedUris.forEachIndexed { index, uri ->
                     importStatus = NativeReaderLegacyStrings.get(uiLanguage, "sharedProgress", index + 1, sharedUris.size)
                     try {
-                        val importedBook = withContext(Dispatchers.IO) { store.import(uri) }
+                        val importedBook = runInterruptible(Dispatchers.IO) { store.import(uri) }
                         importedSharedBooks.add(importedBook)
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         error += (e.message ?: NativeReaderLegacyStrings.get(uiLanguage, "sharedFailure")) + "\n"
                     }
@@ -297,7 +303,7 @@ fun NativeTifloLector(
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) scope.launch {
+        if (uris.isNotEmpty() && fileImportJob == null) fileImportJob = scope.launch {
             error = ""
             importResult = ""
             var imported = 0
@@ -306,9 +312,10 @@ fun NativeTifloLector(
                 uris.forEachIndexed { index, uri ->
                     importStatus = NativeReaderLegacyStrings.get(uiLanguage, "importProgress", index + 1, uris.size)
                     try {
-                        withContext(Dispatchers.IO) {
+                        runInterruptible(Dispatchers.IO) {
                             store.import(uri) { page, total ->
                                 mainHandler.post {
+                                    if (fileImportJob?.isActive != true) return@post
                                     importStatus = when {
                                         total < 0 -> NativeReaderLegacyStrings.get(uiLanguage, "extracting", page)
                                         else -> NativeReaderLegacyStrings.get(uiLanguage, "recognizing", page, total)
@@ -317,11 +324,14 @@ fun NativeTifloLector(
                             }
                         }
                         imported++
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         failures.add(e.message ?: "No se pudo importar.")
                     }
                 }
             } finally {
+                fileImportJob = null
                 importStatus = ""
                 refresh()
                 importResult = NativeReaderLegacyStrings.get(uiLanguage, "imported", imported) +
@@ -475,6 +485,11 @@ fun NativeTifloLector(
             }
             Text(NativeReaderLegacyStrings.get(uiLanguage, "storageHint"))
             if (importStatus.isNotBlank()) Text(importStatus)
+            if (fileImportJob != null) {
+                TextButton(onClick = { fileImportJob?.cancel() }) {
+                    Text(NativeMusicText.get(uiLanguage, "cancel"))
+                }
+            }
             if (error.isNotBlank()) Text(error)
         }
         return

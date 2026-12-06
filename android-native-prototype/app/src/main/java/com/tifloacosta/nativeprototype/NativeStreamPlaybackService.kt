@@ -18,7 +18,7 @@ internal data class NativeStreamState(
     val preparing: Boolean = false, val position: Int = 0, val duration: Int = 0,
     val failed: Boolean = false, val musicId: String = "", val queueIndex: Int = 0,
     val queueSize: Int = 0, val shuffle: Boolean = false, val repeat: NativeMusicRepeat = NativeMusicRepeat.OFF,
-    val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false, val onlineMusic: Boolean = false, val cinema: Boolean = false, val videoWidth: Int = 0, val videoHeight: Int = 0
+    val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false, val onlineMusic: Boolean = false, val cinema: Boolean = false, val videoWidth: Int = 0, val videoHeight: Int = 0, val podcast: Boolean = false
 )
 
 /** Stream playback lives outside Compose. Explicit play is required after process death. */
@@ -39,6 +39,25 @@ class NativeStreamPlaybackService : Service() {
         private const val PAUSE = "stream.PAUSE"
         private const val PLAY = "stream.PLAY"
         private const val SEEK = "stream.SEEK"
+        private const val PODCAST_JUMP = "stream.PODCAST_JUMP"
+        internal val podcastJumpOptions = listOf(10, 15, 30, 45, 60)
+
+        private fun podcastJumpKey(forward: Boolean) =
+            if (forward) "podcast-jump-forward" else "podcast-jump-back"
+
+        internal fun podcastJumpSeconds(context: Context, forward: Boolean): Int =
+            context.getSharedPreferences("native-stream-positions", Context.MODE_PRIVATE)
+                .getInt(podcastJumpKey(forward), 30).takeIf { it in podcastJumpOptions } ?: 30
+
+        internal fun setPodcastJumpSeconds(context: Context, forward: Boolean, seconds: Int) {
+            require(seconds in podcastJumpOptions)
+            context.getSharedPreferences("native-stream-positions", Context.MODE_PRIVATE)
+                .edit().putInt(podcastJumpKey(forward), seconds).apply()
+        }
+
+        internal fun jumpPodcast(context: Context, forward: Boolean) =
+            send(context, PODCAST_JUMP, if (forward) 1 else -1)
+
         private const val PODCAST_SPEED = "stream.PODCAST_SPEED"
         internal val podcastSpeeds = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
         private const val PODCAST_SPEED_KEY = "podcast-playback-speed"
@@ -225,8 +244,8 @@ class NativeStreamPlaybackService : Service() {
                 override fun onPause() { pause() }
                 override fun onStop() { stop() }
                 override fun onSeekTo(pos: Long) { seek(pos.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()) }
-                override fun onFastForward() { seek((state.value.position.toLong() + 30000).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()) }
-                override fun onRewind() { seek(state.value.position - 30000) }
+                override fun onFastForward() { jumpStream(forward = true) }
+                override fun onRewind() { jumpStream(forward = false) }
                 override fun onSkipToNext() { moveMusic(true) }
                 override fun onSkipToPrevious() { moveMusic(false) }
             }, handler)
@@ -268,7 +287,7 @@ class NativeStreamPlaybackService : Service() {
                 playingPodcast = playingPodcastQueue || intent.getBooleanExtra("podcast", false)
                 state.value = NativeStreamState(title = title, url = url, preparing = true,
                     position = if (intent.getBooleanExtra("onlineMusic", false)) 0 else prefs.getInt(key(if(intent.getBooleanExtra("publicCinema",false)) "cinema:"+url else url), 0).coerceAtLeast(0),
-                    onlineMusic = intent.getBooleanExtra("onlineMusic", false), cinema=intent.getBooleanExtra("publicCinema",false))
+                    onlineMusic = intent.getBooleanExtra("onlineMusic", false), cinema=intent.getBooleanExtra("publicCinema",false), podcast = playingPodcast)
                 showForeground()
                 prepare()
             }
@@ -326,6 +345,7 @@ class NativeStreamPlaybackService : Service() {
             PLAY -> play()
             PAUSE -> pause()
             SEEK -> seek(intent.getIntExtra("position", 0))
+            PODCAST_JUMP -> if (playingPodcast) jumpStream(intent.getIntExtra("position", 1) > 0)
             PODCAST_SPEED -> if (playingPodcast && prepared && state.value.playing) {
                 applyPodcastSpeed()
                 updateNotification()
@@ -334,6 +354,13 @@ class NativeStreamPlaybackService : Service() {
             else -> if (state.value.url.isBlank()) stopSelf()
         }
         return START_NOT_STICKY
+    }
+
+    private fun jumpStream(forward: Boolean) {
+        val seconds = if (playingPodcast) podcastJumpSeconds(this, forward) else 30
+        val delta = seconds * 1_000L * if (forward) 1 else -1
+        val target = (state.value.position + delta).coerceIn(0L, Int.MAX_VALUE.toLong())
+        seek(target.toInt())
     }
 
     private fun cancelMusicLoad() { loadGeneration++; musicLoad?.cancel(); musicLoad = null }
@@ -525,7 +552,7 @@ class NativeStreamPlaybackService : Service() {
                             handler.removeCallbacks(bufferingTimeout)
                             releasePlayer()
                             state.value = NativeStreamState(
-                                title = next.title.take(250), url = next.url, preparing = true,
+                                title = next.title.take(250), url = next.url, preparing = true, podcast = true,
                                 position = prefs.getInt(key(next.url), 0).coerceAtLeast(0)
                             )
                             showForeground()

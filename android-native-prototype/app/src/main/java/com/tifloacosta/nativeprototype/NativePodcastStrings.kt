@@ -13,12 +13,12 @@ internal object NativePodcastStrings {
         "feedAddress", "addFeed", "addingFeed", "alreadyFollowed",
         "episodeQueue", "playQueue", "enqueueEpisode", "removeQueued", "queuedEpisode", "queueRemoved", "queueError",
         "discover", "closeDiscovery", "discoveryQuery", "searchEpisodes", "searchDirectory",
-        "discovering", "noDiscoveryResults", "discoveryError", "followResult", "resumePodcast", "podcastSpeed"
+        "discovering", "noDiscoveryResults", "discoveryError", "followResult", "resumePodcast", "podcastSpeed", "backInterval", "forwardInterval", "seconds"
     )
     private val catalog = mapOf(
         "es" to listOf(
             "Biblioteca de pódcast", "Seguir el pódcast TifloAcosta", "Importar suscripciones OPML", "Episodios favoritos: %s", "Episodios", "Reproducir", "Pausar",
-            "Retroceder 30 segundos", "Avanzar 30 segundos", "Abrir origen del episodio", "Cargando episodios", "No se pudo consultar el canal.", "Suscripciones importadas: %s.",
+            "Retroceder %s segundos", "Avanzar %s segundos", "Abrir origen del episodio", "Cargando episodios", "No se pudo consultar el canal.", "Suscripciones importadas: %s.",
             "%s episodios nuevos desde la consulta anterior.", "Importando suscripciones…", "No se pudo importar el archivo OPML.", "Utilizando la lista de podcasts guardada", "Sin episodios", "Preparando audio",
             "No se puede reproducir", "Error de audio", "Suscripción guardada.", "Reproducir favorito: ", "Quitar favorito: ",
             "Consultando episodios seguidos", "Sin episodios compatibles", "Consultar episodios: ", "Dejar de seguir: ", "Añadir a favoritos: ",
@@ -28,11 +28,12 @@ internal object NativePodcastStrings {
             "Cola de episodios", "Reproducir cola", "Añadir a la cola: ", "Quitar de la cola: ", "Episodio añadido a la cola.", "Episodio quitado de la cola.", "No se pudo actualizar la cola.",
             "Buscar pódcasts", "Cerrar buscador", "Título, autor o tema", "Buscar episodios", "Buscar en Apple Podcasts", "Buscando en Apple Podcasts…", "No se encontraron resultados disponibles.", "No se pudo consultar Apple Podcasts.", "Seguir: ",
             "Continuar escuchando: ",
-            "Velocidad de reproducción: %s"
+            "Velocidad de reproducción: %s",
+            "Intervalo de retroceso: %s segundos", "Intervalo de avance: %s segundos", "%s segundos"
         ),
         "en" to listOf(
             "Podcast library", "Follow TifloAcosta podcast", "Import OPML subscriptions", "Favorite episodes: %s", "Episodes", "Play", "Pause",
-            "Skip back 30 seconds", "Skip forward 30 seconds", "Open episode source", "Loading episodes", "Could not load podcast feed", "Imported %s podcast subscriptions.",
+            "Skip back %s seconds", "Skip forward %s seconds", "Open episode source", "Loading episodes", "Could not load podcast feed", "Imported %s podcast subscriptions.",
             "%s new episodes since the previous check.", "Importing subscriptions…", "Could not import OPML.", "Using the saved podcast list", "No episodes", "Preparing audio",
             "Cannot play episode", "Audio error", "Subscription saved.", "Play favorite: ", "Remove favorite: ",
             "Loading followed episodes", "No playable episodes", "Browse episodes: ", "Unfollow: ", "Add favorite: ",
@@ -42,11 +43,12 @@ internal object NativePodcastStrings {
             "Episode queue", "Play queue", "Add to queue: ", "Remove from queue: ", "Episode added to the queue.", "Episode removed from the queue.", "Could not update the queue.",
             "Find podcasts", "Close search", "Title, creator, or topic", "Search episodes", "Search Apple Podcasts", "Searching Apple Podcasts…", "No available results found.", "Could not search Apple Podcasts.", "Follow: ",
             "Continue listening: ",
-            "Playback speed: %s"
+            "Playback speed: %s",
+            "Rewind interval: %s seconds", "Fast-forward interval: %s seconds", "%s seconds"
         ),
         "pt" to listOf(
             "Biblioteca de podcasts", "Seguir o podcast TifloAcosta", "Importar subscrições OPML", "Episódios favoritos: %s", "Episódios", "Reproduzir", "Pausar",
-            "Recuar 30 segundos", "Avançar 30 segundos", "Abrir a origem do episódio", "A carregar episódios", "Não foi possível carregar o canal.", "Subscrições importadas: %s.",
+            "Recuar %s segundos", "Avançar %s segundos", "Abrir a origem do episódio", "A carregar episódios", "Não foi possível carregar o canal.", "Subscrições importadas: %s.",
             "%s episódios novos desde a última consulta.", "A importar subscrições…", "Não foi possível importar o OPML.", "A usar a lista de podcasts guardada", "Sem episódios", "A preparar áudio",
             "Não é possível reproduzir o episódio", "Erro de áudio", "Subscrição guardada.", "Reproduzir favorito: ", "Remover favorito: ",
             "A consultar episódios seguidos", "Sem episódios compatíveis", "Consultar episódios: ", "Deixar de seguir: ", "Adicionar aos favoritos: ",
@@ -56,11 +58,12 @@ internal object NativePodcastStrings {
             "Fila de episódios", "Reproduzir fila", "Adicionar à fila: ", "Remover da fila: ", "Episódio adicionado à fila.", "Episódio removido da fila.", "Não foi possível atualizar a fila.",
             "Procurar podcasts", "Fechar pesquisa", "Título, autor ou tema", "Pesquisar episódios", "Pesquisar no Apple Podcasts", "A pesquisar no Apple Podcasts…", "Não foram encontrados resultados disponíveis.", "Não foi possível consultar o Apple Podcasts.", "Seguir: ",
             "Continuar a ouvir: ",
-            "Velocidade de reprodução: %s"
+            "Velocidade de reprodução: %s",
+            "Intervalo de recuo: %s segundos", "Intervalo de avanço: %s segundos", "%s segundos"
         ),
         "fr" to listOf(
             "Bibliothèque de podcasts", "Suivre le podcast TifloAcosta", "Importer les abonnements OPML", "Épisodes favoris : %s", "Épisodes", "Lire", "Pause",
-            "Reculer de 30 secondes", "Avancer de 30 secondes", "Ouvrir la source de l’épisode", "Chargement des épisodes", "Impossible de charger le flux du podcast.", "%s abonnements importés.",
+            "Reculer de %s secondes", "Avancer de %s secondes", "Ouvrir la source de l’épisode", "Chargement des épisodes", "Impossible de charger le flux du podcast.", "%s abonnements importés.",
             "%s nouveaux épisodes depuis la dernière consultation.", "Importation des abonnements…", "Impossible d’importer le fichier OPML.", "Utilisation de la liste enregistrée", "Aucun épisode", "Préparation de l’audio",
             "Impossible de lire cet épisode", "Erreur audio", "Abonnement enregistré.", "Lire le favori : ", "Retirer le favori : ",
             "Chargement des épisodes suivis", "Aucun épisode compatible", "Parcourir les épisodes : ", "Ne plus suivre : ", "Ajouter aux favoris : ",
@@ -70,11 +73,12 @@ internal object NativePodcastStrings {
             "File des épisodes", "Lire la file", "Ajouter à la file : ", "Retirer de la file : ", "Épisode ajouté à la file.", "Épisode retiré de la file.", "Impossible de modifier la file.",
             "Trouver des podcasts", "Fermer la recherche", "Titre, auteur ou sujet", "Rechercher des épisodes", "Rechercher dans Apple Podcasts", "Recherche dans Apple Podcasts…", "Aucun résultat disponible.", "Impossible d’interroger Apple Podcasts.", "Suivre : ",
             "Reprendre l’écoute : ",
-            "Vitesse de lecture : %s"
+            "Vitesse de lecture : %s",
+            "Intervalle de recul : %s secondes", "Intervalle d’avance : %s secondes", "%s secondes"
         ),
         "it" to listOf(
             "Biblioteca podcast", "Segui il podcast TifloAcosta", "Importa abbonamenti OPML", "Episodi preferiti: %s", "Episodi", "Riproduci", "Pausa",
-            "Indietro di 30 secondi", "Avanti di 30 secondi", "Apri la fonte dell’episodio", "Caricamento episodi", "Impossibile caricare il feed podcast.", "Abbonamenti importati: %s.",
+            "Indietro di %s secondi", "Avanti di %s secondi", "Apri la fonte dell’episodio", "Caricamento episodi", "Impossibile caricare il feed podcast.", "Abbonamenti importati: %s.",
             "%s nuovi episodi dall’ultimo controllo.", "Importazione abbonamenti…", "Impossibile importare il file OPML.", "Uso dell’elenco podcast salvato", "Nessun episodio", "Preparazione audio",
             "Impossibile riprodurre l’episodio", "Errore audio", "Abbonamento salvato.", "Riproduci preferito: ", "Rimuovi preferito: ",
             "Caricamento episodi seguiti", "Nessun episodio compatibile", "Sfoglia episodi: ", "Non seguire più: ", "Aggiungi ai preferiti: ",
@@ -84,11 +88,12 @@ internal object NativePodcastStrings {
             "Coda degli episodi", "Riproduci coda", "Aggiungi alla coda: ", "Rimuovi dalla coda: ", "Episodio aggiunto alla coda.", "Episodio rimosso dalla coda.", "Impossibile aggiornare la coda.",
             "Cerca podcast", "Chiudi ricerca", "Titolo, autore o argomento", "Cerca episodi", "Cerca in Apple Podcasts", "Ricerca in Apple Podcasts…", "Nessun risultato disponibile.", "Impossibile consultare Apple Podcasts.", "Segui: ",
             "Continua ad ascoltare: ",
-            "Velocità di riproduzione: %s"
+            "Velocità di riproduzione: %s",
+            "Intervallo indietro: %s secondi", "Intervallo avanti: %s secondi", "%s secondi"
         ),
         "de" to listOf(
             "Podcast-Bibliothek", "TifloAcosta-Podcast folgen", "OPML-Abonnements importieren", "Lieblingsepisoden: %s", "Episoden", "Wiedergabe", "Pause",
-            "30 Sekunden zurück", "30 Sekunden vor", "Episodenquelle öffnen", "Episoden werden geladen", "Podcast-Feed konnte nicht geladen werden.", "%s Podcast-Abonnements importiert.",
+            "%s Sekunden zurück", "%s Sekunden vor", "Episodenquelle öffnen", "Episoden werden geladen", "Podcast-Feed konnte nicht geladen werden.", "%s Podcast-Abonnements importiert.",
             "%s neue Episoden seit der letzten Prüfung.", "Abonnements werden importiert…", "OPML-Datei konnte nicht importiert werden.", "Gespeicherte Podcast-Liste wird verwendet", "Keine Episoden", "Audio wird vorbereitet",
             "Episode kann nicht abgespielt werden", "Audiofehler", "Abonnement gespeichert.", "Favorit abspielen: ", "Favorit entfernen: ",
             "Abonnierte Episoden werden geladen", "Keine abspielbaren Episoden", "Episoden durchsuchen: ", "Nicht mehr folgen: ", "Zu Favoriten hinzufügen: ",
@@ -98,7 +103,8 @@ internal object NativePodcastStrings {
             "Episodenwarteschlange", "Warteschlange abspielen", "Zur Warteschlange hinzufügen: ", "Aus der Warteschlange entfernen: ", "Episode hinzugefügt.", "Episode entfernt.", "Warteschlange konnte nicht aktualisiert werden.",
             "Podcasts suchen", "Suche schließen", "Titel, Autor oder Thema", "Episoden suchen", "In Apple Podcasts suchen", "Apple Podcasts wird durchsucht…", "Keine verfügbaren Ergebnisse gefunden.", "Apple Podcasts konnte nicht durchsucht werden.", "Folgen: ",
             "Weiterhören: ",
-            "Wiedergabegeschwindigkeit: %s"
+            "Wiedergabegeschwindigkeit: %s",
+            "Rücksprungintervall: %s Sekunden", "Vorsprungintervall: %s Sekunden", "%s Sekunden"
         )
     )
     init { require(catalog.values.all { it.size == keys.size }) }

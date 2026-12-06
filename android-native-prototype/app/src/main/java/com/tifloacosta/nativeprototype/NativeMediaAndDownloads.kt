@@ -425,6 +425,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var followed by remember { mutableStateOf(library.subscriptions()) }
     var speed by remember { mutableStateOf(NativeStreamPlaybackService.podcastSpeed(context)) }
     var speedMenu by remember { mutableStateOf(false) }
+    var forwardSeconds by remember { mutableIntStateOf(NativeStreamPlaybackService.podcastJumpSeconds(context, true)) }
+    var backSeconds by remember { mutableIntStateOf(NativeStreamPlaybackService.podcastJumpSeconds(context, false)) }
+    var jumpMenu by remember { mutableStateOf<Boolean?>(null) }
     val speedFormat = remember(uiLanguage) {
         java.text.NumberFormat.getNumberInstance(java.util.Locale.forLanguageTag(uiLanguage))
     }
@@ -538,7 +541,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var visibleEpisodes by remember { mutableIntStateOf(10) }
     var status by remember { mutableStateOf("") }
     val stream by NativeStreamPlaybackService.state.collectAsState()
-    val chosen = stream.url.takeIf { it.isNotBlank() }?.let { NativeEpisode(stream.title, it) }
+    val chosen = stream.url.takeIf { stream.podcast && it.isNotBlank() }?.let { NativeEpisode(stream.title, it) }
     val playing = stream.playing
     val position = stream.position.toFloat()
     val duration = stream.duration.toFloat()
@@ -681,6 +684,27 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 }
             }
         }
+        for (forward in listOf(false, true)) {
+            val seconds = if (forward) forwardSeconds else backSeconds
+            Box {
+                OutlinedButton(onClick = { jumpMenu = forward }) {
+                    Text(label(if (forward) "forwardInterval" else "backInterval", seconds))
+                }
+                DropdownMenu(expanded = jumpMenu == forward, onDismissRequest = { jumpMenu = null }) {
+                    for (option in NativeStreamPlaybackService.podcastJumpOptions) {
+                        DropdownMenuItem(
+                            text = { Text(label("seconds", option)) },
+                            onClick = {
+                                NativeStreamPlaybackService.setPodcastJumpSeconds(context, forward, option)
+                                if (forward) forwardSeconds = option else backSeconds = option
+                                jumpMenu = null
+                            },
+                            modifier = Modifier.semantics { selected = option == seconds }
+                        )
+                    }
+                }
+            }
+        }
         Text(label("favoritesCount", favorites.size))
         library.savedEpisodes().forEach { saved ->
             TextButton(onClick = { playEpisode(NativeEpisode(saved.title, saved.url)) }) {
@@ -747,11 +771,11 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                     Text(label(if (playing || stream.preparing) "pause" else "play"))
                 }
                 TextButton(enabled = duration > 0, onClick = {
-                    NativeStreamPlaybackService.seek(context, (stream.position - 30_000).coerceAtLeast(0))
-                }) { Text(label("skipBack")) }
+                    NativeStreamPlaybackService.jumpPodcast(context, forward = false)
+                }) { Text(label("skipBack", backSeconds)) }
                 TextButton(enabled = duration > 0, onClick = {
-                    NativeStreamPlaybackService.seek(context, (stream.position + 30_000).coerceAtMost(stream.duration))
-                }) { Text(label("skipForward")) }
+                    NativeStreamPlaybackService.jumpPodcast(context, forward = true)
+                }) { Text(label("skipForward", forwardSeconds)) }
             }
             if (stream.preparing) Text(label("preparing"))
             if (stream.failed) Text(label("playError"))

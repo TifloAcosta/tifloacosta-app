@@ -568,6 +568,7 @@ private struct NativePersonalNewsArticle: Codable, Identifiable {
     let body: String
     let url: URL?
     let key: String
+    var published: Date? = nil
     var id: String { key }
 }
 
@@ -587,6 +588,7 @@ private enum NativePersonalNewsFeed {
             let content_text: String?
             let content_html: String?
             let summary: String?
+            let date_published: String?
         }
         let version: String
         let title: String
@@ -606,7 +608,42 @@ private enum NativePersonalNewsFeed {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    static func load(_ source: URL) async throws -> NativePersonalNewsSource {
+    static func publicationDate(_ raw: String?) -> Date? {
+        guard let raw, !raw.isEmpty else { return nil }
+        if let date = ISO8601DateFormatter().date(from: raw) { return date }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        for format in ["EEE, dd MMM yyyy HH:mm:ss Z", "dd MMM yyyy HH:mm:ss Z"] {
+            formatter.dateFormat = format
+            if let date = formatter.date(from: raw) { return date }
+        }
+        return nil
+    }
+
+    private static func advertisedFeeds(_ data: Data, base: URL) -> [URL] {
+        let html = String(decoding: data, as: UTF8.self)
+        let linkPattern = /(?i)<link\b[^>]*>/
+        let attrPattern = /(?i)\b(href|type|rel)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/
+        var seen = Set<URL>()
+        return html.matches(of: linkPattern).compactMap { match in
+            var attributes: [String: String] = [:]
+            for attribute in String(match.output).matches(of: attrPattern) {
+                let (_, name, doubleQuoted, singleQuoted, unquoted) = attribute.output
+                attributes[name.lowercased()] = String(doubleQuoted ?? singleQuoted ?? unquoted ?? "")
+            }
+            guard attributes["rel"]?.lowercased().split(separator: " ").contains("alternate") == true,
+                  let type = attributes["type"]?.lowercased(),
+                  ["application/rss+xml", "application/atom+xml", "application/feed+json"].contains(type),
+                  let href = attributes["href"],
+                  let url = webURL(href.replacingOccurrences(of: "&amp;", with: "&"), relativeTo: base),
+                  base.scheme != "https" || url.scheme == "https",
+                  seen.insert(url).inserted else { return nil }
+            return url
+        }
+    }
+
+    static func load(_ source: URL, discover: Bool = false) async throws -> NativePersonalNewsSource {
         var request = URLRequest(url: source)
         request.timeoutInterval = 20
         let (bytes, response) = try await URLSession.shared.bytes(for: request)
@@ -627,14 +664,23 @@ private enum NativePersonalNewsFeed {
             articles = json.items.map { item in
                 NativePersonalNewsArticle(title: item.title ?? item.summary ?? "",
                     body: item.content_text ?? plainText(item.content_html ?? item.summary ?? ""),
-                    url: item.url.flatMap { webURL($0, relativeTo: resolvedURL) }, key: item.id)
+                    url: item.url.flatMap { webURL($0, relativeTo: resolvedURL) }, key: item.id,
+                    published: publicationDate(item.date_published))
             }
         } else {
             let delegate = NativePersonalNewsXML(base: resolvedURL)
             let parser = XMLParser(data: data)
             parser.shouldResolveExternalEntities = false
             parser.delegate = delegate
-            guard parser.parse(), delegate.isFeed else { throw URLError(.cannotParseResponse) }
+            guard parser.parse(), delegate.isFeed else {
+                if discover {
+                    for feed in advertisedFeeds(data, base: resolvedURL) {
+                        try Task.checkCancellation()
+                        if let found = try? await load(feed) { return found }
+                    }
+                }
+                throw URLError(.cannotParseResponse)
+            }
             title = delegate.title
             articles = delegate.articles
         }
@@ -667,7 +713,7 @@ private final class NativePersonalNewsXML: NSObject, XMLParserDelegate {
             currentEntry = true
             fields = [:]
         } else if field == nil && (currentEntry || name == "title") &&
-                    ["title", "summary", "description", "content", "content:encoded", "link", "id", "guid"].contains(name) {
+                    ["title", "summary", "description", "content", "content:encoded", "link", "id", "guid", "pubdate", "published", "updated", "dc:date"].contains(name) {
             if currentEntry, name == "link", let href = attributeDict["href"] {
                 if attributeDict["rel"] == nil || attributeDict["rel"] == "alternate" { fields["link"] = href }
             } else {
@@ -700,7 +746,9 @@ private final class NativePersonalNewsXML: NSObject, XMLParserDelegate {
             let body = fields["content:encoded"] ?? fields["content"] ?? fields["description"] ?? fields["summary"] ?? ""
             let key = fields["id"] ?? fields["guid"] ?? url?.absoluteString ?? title
             articles.append(NativePersonalNewsArticle(title: title, body: NativePersonalNewsFeed.plainText(body),
-                                                      url: url, key: key))
+                                                      url: url, key: key,
+                published: NativePersonalNewsFeed.publicationDate(fields["pubdate"] ?? fields["published"] ??
+                                                                  fields["updated"] ?? fields["dc:date"])))
             currentEntry = false
         }
         if !stack.isEmpty { stack.removeLast() }
@@ -732,16 +780,39 @@ private struct NativePersonalNewsScreen: View {
             defer { work = nil }
             for url in urls {
                 do {
-                    let source = try await NativePersonalNewsFeed.load(url)
+                    let source = try await NativePersonalNewsFeed.load(url, discover: adding)
                     try Task.checkCancellation()
                     var updated = sources
-                    if let index = updated.firstIndex(where: { $0.id == url }) { updated[index] = source }
+                    if let index = updated.firstIndex(where: { $0.id == source.id }) { updated[index] = source }
                     else { updated.append(source) }
                     persist(updated)
-                    if adding && sources.contains(where: { $0.id == url }) { address = "" }
+                    if adding && sources.contains(where: { $0.id == source.id }) { address = "" }
                 } catch is CancellationError { return }
                 catch { status = "No se pudo consultar alguna fuente." }
             }
+        }
+    }
+
+    private var allArticles: [NativePersonalNewsArticle] {
+        var seen = Set<String>()
+        return sources.flatMap(\.articles).filter {
+            seen.insert($0.url?.absoluteString ?? $0.title + "\u{0}" + $0.id).inserted
+        }.sorted {
+            ($0.published ?? .distantPast) > ($1.published ?? .distantPast)
+        }
+    }
+
+    private func articleLink(_ article: NativePersonalNewsArticle) -> some View {
+        NavigationLink(article.title) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(article.title).accessibilityAddTraits(.isHeader)
+                    if !article.body.isEmpty { Text(article.body).textSelection(.enabled) }
+                    if let url = article.url { Link("Abrir fuente original", destination: url) }
+                }
+                .padding()
+            }
+            .navigationTitle(article.title)
         }
     }
 
@@ -771,23 +842,20 @@ private struct NativePersonalNewsScreen: View {
             if !sources.isEmpty {
                 Button("Actualizar fuentes") { update(sources.map(\.url), adding: false) }
                     .disabled(work != nil)
+                NavigationLink("Todas las noticias") {
+                    List {
+                        ForEach(Array(allArticles.enumerated()), id: \.offset) { _, article in
+                            articleLink(article)
+                        }
+                    }
+                    .navigationTitle("Todas las noticias")
+                    .tifloScreenSurface()
+                }
             }
             ForEach(sources) { source in
                 NavigationLink(source.title) {
                     List {
-                        ForEach(source.articles) { article in
-                            NavigationLink(article.title) {
-                                ScrollView {
-                                    VStack(alignment: .leading, spacing: 16) {
-                                        Text(article.title).accessibilityAddTraits(.isHeader)
-                                        if !article.body.isEmpty { Text(article.body).textSelection(.enabled) }
-                                        if let url = article.url { Link("Abrir fuente original", destination: url) }
-                                    }
-                                    .padding()
-                                }
-                                .navigationTitle(article.title)
-                            }
-                        }
+                        ForEach(source.articles) { articleLink($0) }
                     }
                     .navigationTitle(source.title)
                     .tifloScreenSurface()

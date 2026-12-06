@@ -126,7 +126,7 @@ internal fun searchNewsDirectory(context: Context, query: String): List<NativeNe
     }.distinctBy { it.url }.take(30)
 }
 
-private fun semanticNewsHtml(html: String, base: String): String {
+internal fun semanticNewsHtml(html: String, base: String): String {
     val document = Jsoup.parseBodyFragment(html, base)
     document.select("script, style, form, iframe, object, embed, video, audio, noscript, nav, [hidden], [aria-hidden=true]").remove()
     document.select("img").forEach { image ->

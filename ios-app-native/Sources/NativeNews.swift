@@ -364,6 +364,9 @@ struct NativeNewsScreen: View {
         .sheet(isPresented: $showingTextShare) {
             NativeNewsTextShareSheet(text: sharedArticleText)
         }
+        .toolbar {
+            NavigationLink("Mis fuentes") { NativePersonalNewsScreen() }
+        }
         .navigationTitle("Actualidad")
         .sheet(item: $selectedMediaVideo) { video in
             NavigationStack { NativeYouTubePlayerScreen(video: video) }
@@ -557,4 +560,257 @@ private struct NativeNewsTextShareSheet: UIViewControllerRepresentable {
         UIActivityViewController(activityItems: [text], applicationActivities: nil)
     }
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+
+private struct NativePersonalNewsArticle: Codable, Identifiable {
+    let title: String
+    let body: String
+    let url: URL?
+    let key: String
+    var id: String { key }
+}
+
+private struct NativePersonalNewsSource: Codable, Identifiable {
+    let url: URL
+    let title: String
+    let articles: [NativePersonalNewsArticle]
+    var id: URL { url }
+}
+
+private enum NativePersonalNewsFeed {
+    private struct JSONFeed: Decodable {
+        struct Item: Decodable {
+            let id: String
+            let title: String?
+            let url: String?
+            let content_text: String?
+            let content_html: String?
+            let summary: String?
+        }
+        let version: String
+        let title: String
+        let items: [Item]
+    }
+
+    static func webURL(_ address: String, relativeTo base: URL? = nil) -> URL? {
+        guard let url = URL(string: address, relativeTo: base)?.absoluteURL,
+              ["https", "http"].contains(url.scheme?.lowercased() ?? ""),
+              url.host?.isEmpty == false, url.user == nil, url.password == nil else { return nil }
+        return url
+    }
+
+    static func plainText(_ text: String) -> String {
+        guard text.contains("<") || text.contains("&") else { return text }
+        return NativeDocumentText.extract(Data(text.utf8), from: URL(fileURLWithPath: "feed.html"))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static func load(_ source: URL) async throws -> NativePersonalNewsSource {
+        var request = URLRequest(url: source)
+        request.timeoutInterval = 20
+        let (bytes, response) = try await URLSession.shared.bytes(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let resolvedURL = response.url.flatMap({ webURL($0.absoluteString) }),
+              source.scheme != "https" || resolvedURL.scheme == "https"
+        else { throw URLError(.badServerResponse) }
+        var data = Data()
+        for try await byte in bytes {
+            guard data.count < 8 * 1024 * 1024 else { throw URLError(.dataLengthExceedsMaximum) }
+            data.append(byte)
+        }
+        var title: String
+        var articles: [NativePersonalNewsArticle]
+        if let json = try? JSONDecoder().decode(JSONFeed.self, from: data),
+           json.version.hasPrefix("https://jsonfeed.org/version/") {
+            title = json.title
+            articles = json.items.map { item in
+                NativePersonalNewsArticle(title: item.title ?? item.summary ?? "",
+                    body: item.content_text ?? plainText(item.content_html ?? item.summary ?? ""),
+                    url: item.url.flatMap { webURL($0, relativeTo: resolvedURL) }, key: item.id)
+            }
+        } else {
+            let delegate = NativePersonalNewsXML(base: resolvedURL)
+            let parser = XMLParser(data: data)
+            parser.shouldResolveExternalEntities = false
+            parser.delegate = delegate
+            guard parser.parse(), delegate.isFeed else { throw URLError(.cannotParseResponse) }
+            title = delegate.title
+            articles = delegate.articles
+        }
+        var seen = Set<String>()
+        articles = articles.filter { !$0.title.isEmpty && seen.insert($0.id).inserted }
+        if title.isEmpty { title = source.host ?? source.absoluteString }
+        return NativePersonalNewsSource(url: source, title: title, articles: articles)
+    }
+}
+
+private final class NativePersonalNewsXML: NSObject, XMLParserDelegate {
+    let base: URL
+    var title = ""
+    var articles: [NativePersonalNewsArticle] = []
+    var isFeed = false
+    private var stack: [String] = []
+    private var currentEntry = false
+    private var fields: [String: String] = [:]
+    private var field: String?
+    private var fieldDepth = 0
+
+    init(base: URL) { self.base = base }
+
+    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
+                qualifiedName qName: String?, attributes attributeDict: [String: String]) {
+        let name = elementName.lowercased()
+        if stack.isEmpty { isFeed = ["rss", "rdf:rdf", "feed"].contains(name) }
+        stack.append(name)
+        if name == "item" || name == "entry" {
+            currentEntry = true
+            fields = [:]
+        } else if field == nil && (currentEntry || name == "title") &&
+                    ["title", "summary", "description", "content", "content:encoded", "link", "id", "guid"].contains(name) {
+            if currentEntry, name == "link", let href = attributeDict["href"] {
+                if attributeDict["rel"] == nil || attributeDict["rel"] == "alternate" { fields["link"] = href }
+            } else {
+                field = name
+                fieldDepth = stack.count
+                fields[name] = ""
+            }
+        }
+    }
+
+    func parser(_ parser: XMLParser, foundCharacters string: String) {
+        if let field { fields[field, default: ""] += string }
+    }
+
+    func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) {
+        if let value = String(data: CDATABlock, encoding: .utf8) { self.parser(parser, foundCharacters: value) }
+    }
+
+    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?,
+                qualifiedName qName: String?) {
+        let name = elementName.lowercased()
+        if fieldDepth == stack.count, field == name {
+            fields[name] = fields[name]?.trimmingCharacters(in: .whitespacesAndNewlines)
+            field = nil
+            if !currentEntry && name == "title" && title.isEmpty { title = fields[name] ?? "" }
+        }
+        if (name == "item" || name == "entry") && currentEntry {
+            let title = NativePersonalNewsFeed.plainText(fields["title"] ?? "")
+            let url = fields["link"].flatMap { NativePersonalNewsFeed.webURL($0, relativeTo: base) }
+            let body = fields["content:encoded"] ?? fields["content"] ?? fields["description"] ?? fields["summary"] ?? ""
+            let key = fields["id"] ?? fields["guid"] ?? url?.absoluteString ?? title
+            articles.append(NativePersonalNewsArticle(title: title, body: NativePersonalNewsFeed.plainText(body),
+                                                      url: url, key: key))
+            currentEntry = false
+        }
+        if !stack.isEmpty { stack.removeLast() }
+    }
+}
+
+private struct NativePersonalNewsScreen: View {
+    @State private var address = ""
+    @State private var sources: [NativePersonalNewsSource] = []
+    @State private var status: LocalizedStringKey?
+    @State private var work: Task<Void, Never>?
+
+    private var storage: URL {
+        URL.applicationSupportDirectory.appendingPathComponent("personal-news-sources.json")
+    }
+
+    private func persist(_ updated: [NativePersonalNewsSource]) {
+        do {
+            try FileManager.default.createDirectory(at: storage.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(updated).write(to: storage, options: .atomic)
+            sources = updated
+        } catch { status = "No se pudieron guardar las fuentes." }
+    }
+
+    private func update(_ urls: [URL], adding: Bool) {
+        guard work == nil else { return }
+        status = nil
+        work = Task { @MainActor in
+            defer { work = nil }
+            for url in urls {
+                do {
+                    let source = try await NativePersonalNewsFeed.load(url)
+                    try Task.checkCancellation()
+                    var updated = sources
+                    if let index = updated.firstIndex(where: { $0.id == url }) { updated[index] = source }
+                    else { updated.append(source) }
+                    persist(updated)
+                    if adding && sources.contains(where: { $0.id == url }) { address = "" }
+                } catch is CancellationError { return }
+                catch { status = "No se pudo consultar alguna fuente." }
+            }
+        }
+    }
+
+    var body: some View {
+        List {
+            Section("Añadir fuente") {
+                TextField("Dirección de la fuente", text: $address)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Añadir fuente") {
+                    let value = address.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard let url = NativePersonalNewsFeed.webURL(value) else {
+                        status = "Escribe la dirección de un canal RSS, Atom o JSON Feed."
+                        return
+                    }
+                    guard !sources.contains(where: { $0.id == url }) else {
+                        status = "Esta fuente ya está guardada."
+                        return
+                    }
+                    update([url], adding: true)
+                }
+                .disabled(work != nil || address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let status { Text(status) }
+                if work != nil { ProgressView() }
+            }
+            if !sources.isEmpty {
+                Button("Actualizar fuentes") { update(sources.map(\.url), adding: false) }
+                    .disabled(work != nil)
+            }
+            ForEach(sources) { source in
+                NavigationLink(source.title) {
+                    List {
+                        ForEach(source.articles) { article in
+                            NavigationLink(article.title) {
+                                ScrollView {
+                                    VStack(alignment: .leading, spacing: 16) {
+                                        Text(article.title).accessibilityAddTraits(.isHeader)
+                                        if !article.body.isEmpty { Text(article.body).textSelection(.enabled) }
+                                        if let url = article.url { Link("Abrir fuente original", destination: url) }
+                                    }
+                                    .padding()
+                                }
+                                .navigationTitle(article.title)
+                            }
+                        }
+                    }
+                    .navigationTitle(source.title)
+                    .tifloScreenSurface()
+                }
+                .accessibilityAction(named: Text("Eliminar fuente")) {
+                    if work == nil { persist(sources.filter { $0.id != source.id }) }
+                }
+            }
+            .onDelete { offsets in
+                if work == nil {
+                    var updated = sources
+                    updated.remove(atOffsets: offsets)
+                    persist(updated)
+                }
+            }
+        }
+        .navigationTitle("Mis fuentes")
+        .tifloScreenSurface()
+        .onAppear {
+            if let data = try? Data(contentsOf: storage),
+               let saved = try? JSONDecoder().decode([NativePersonalNewsSource].self, from: data) {
+                sources = saved
+            }
+        }
+    }
 }

@@ -10,6 +10,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -130,7 +132,8 @@ class NativePrototypeActivity : ComponentActivity() {
             )) {
                 MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        Column(Modifier.fillMaxSize()) {
+                        // Apply and consume the top inset before any section draws its own toolbar.
+                        Column(Modifier.fillMaxSize().statusBarsPadding()) {
                             androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth()) {
                                 PrototypeHome(
                                     languageOverride = selectedLanguage,
@@ -454,7 +457,7 @@ private fun PrototypeHome(
     }
 
     Scaffold(modifier = Modifier.fillMaxSize()) { inner ->
-        Column(modifier = Modifier.fillMaxSize().padding(inner).padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(inner).consumeWindowInsets(inner).padding(horizontal = 16.dp)) {
             if (section == PrototypeNavigation.HOME) {
                 Text(
                     title,

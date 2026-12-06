@@ -885,34 +885,6 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         if (status.isNotBlank()) Text(status)
         Text(label("library"),
             style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-        resume?.let { saved ->
-            Button(onClick = {
-                NativeStreamPlaybackService.start(context, saved.episode, podcast = true,
-                    podcastQueue = saved.queued && queued.firstOrNull()?.url == saved.episode.url)
-            }) { Text(label("resumePodcast") + saved.episode.title) }
-        }
-        Button(onClick = {
-            library.follow("Canal TifloAcosta", "https://anchor.fm/s/5b48ca28/podcast/rss")
-            followed = library.subscriptions()
-            libraryNotice = label("subscriptionSaved")
-        }) { Text(label("follow")) }
-        Button(enabled = !opmlBusy, onClick = { importOPML.launch(arrayOf("text/xml", "application/xml", "text/x-opml", "*/*")) }) {
-            Text(label("import"))
-        }
-        Button(enabled = !opmlBusy && followed.isNotEmpty(), onClick = {
-            exportOPML.launch("TifloAcosta-podcasts.opml")
-        }) { Text(label("export")) }
-        OutlinedTextField(
-            value = feedAddress,
-            onValueChange = { feedAddress = it },
-            label = { Text(label("feedAddress")) },
-            enabled = !addingFeed,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Button(enabled = feedAddress.isNotBlank() && !addingFeed, onClick = { addFeed() }) {
-            Text(label("addFeed"))
-        }
         OutlinedButton(onClick = {
             showDiscovery = !showDiscovery
             if (!showDiscovery) {
@@ -969,6 +941,34 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                     }
                 } else Text(label("alreadyFollowed"))
             }
+        }
+        resume?.let { saved ->
+            Button(onClick = {
+                NativeStreamPlaybackService.start(context, saved.episode, podcast = true,
+                    podcastQueue = saved.queued && queued.firstOrNull()?.url == saved.episode.url)
+            }) { Text(label("resumePodcast") + saved.episode.title) }
+        }
+        Button(onClick = {
+            library.follow("Canal TifloAcosta", "https://anchor.fm/s/5b48ca28/podcast/rss")
+            followed = library.subscriptions()
+            libraryNotice = label("subscriptionSaved")
+        }) { Text(label("follow")) }
+        Button(enabled = !opmlBusy, onClick = { importOPML.launch(arrayOf("text/xml", "application/xml", "text/x-opml", "*/*")) }) {
+            Text(label("import"))
+        }
+        Button(enabled = !opmlBusy && followed.isNotEmpty(), onClick = {
+            exportOPML.launch("TifloAcosta-podcasts.opml")
+        }) { Text(label("export")) }
+        OutlinedTextField(
+            value = feedAddress,
+            onValueChange = { feedAddress = it },
+            label = { Text(label("feedAddress")) },
+            enabled = !addingFeed,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(enabled = feedAddress.isNotBlank() && !addingFeed, onClick = { addFeed() }) {
+            Text(label("addFeed"))
         }
         if (queued.isNotEmpty()) {
             Text(label("episodeQueue"), style = MaterialTheme.typography.titleMedium,

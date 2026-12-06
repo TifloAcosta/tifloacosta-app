@@ -271,6 +271,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
     private var remoteCommandTokens: [Any] = []
     private var progressTimer: Timer?
     private var lifecycleObservers: [NSObjectProtocol] = []
+    private weak var interruptedPlayer: AVPlayer?
 
     private init() {
         for name in [UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification,
@@ -289,10 +290,26 @@ final class NativeCinemaAudioPlayer: ObservableObject {
             forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(), queue: .main
         ) { [weak self] notification in
             let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            let options = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
             MainActor.assumeIsolated {
-                guard let self, raw == AVAudioSession.InterruptionType.began.rawValue,
-                      NativeRemotePlaybackOwner.current == .cinema, self.playing else { return }
-                self.pauseForOtherAudio()
+                guard let self, let raw, let kind = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+                switch kind {
+                case .began:
+                    guard NativeRemotePlaybackOwner.current == .cinema, self.playing else { return }
+                    self.pauseForOtherAudio()
+                    if self.playbackError == nil { self.interruptedPlayer = self.player }
+                case .ended:
+                    let interrupted = self.interruptedPlayer
+                    self.interruptedPlayer = nil
+                    guard AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume),
+                          let interrupted, self.player === interrupted, !self.playing,
+                          self.playbackError == nil, !self.completed,
+                          NativeRemotePlaybackOwner.current == .cinema,
+                          let library = self.activeLibrary else { return }
+                    self.toggle(library: library)
+                @unknown default:
+                    break
+                }
             }
         })
     }
@@ -598,6 +615,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
     }
 
     func toggle(library: NativeCinemaLocalLibrary) {
+        interruptedPlayer = nil
         guard let player else { return }
         if playing {
             refresh(library: library)
@@ -762,6 +780,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
     }
 
     func pauseForOtherAudio() {
+        interruptedPlayer = nil
         guard playing else { return }
         if let activeLibrary { refresh(library: activeLibrary) }
         player?.pause()
@@ -822,6 +841,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
     }
 
     func pauseAndSave(library: NativeCinemaLocalLibrary) {
+        interruptedPlayer = nil
         refresh(library: library)
         save(library: library, force: true)
         player?.pause()

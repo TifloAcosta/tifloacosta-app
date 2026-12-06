@@ -623,8 +623,8 @@ private enum NativePersonalNewsFeed {
 
     private static func advertisedFeeds(_ data: Data, base: URL) -> [URL] {
         let html = String(decoding: data, as: UTF8.self)
-        let linkPattern = /(?i)<link\b[^>]*>/
-        let attrPattern = /(?i)\b(href|type|rel)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/
+        let linkPattern = #/(?i)<link\b[^>]*>/#
+        let attrPattern = #/(?i)\b(href|type|rel)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/#
         var seen = Set<URL>()
         return html.matches(of: linkPattern).compactMap { match in
             var attributes: [String: String] = [:]

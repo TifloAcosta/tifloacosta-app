@@ -15,6 +15,12 @@ enum NativePhononModelStore {
             .appendingPathComponent("PhononTTS/models", isDirectory: true)
     }
 
+    static var resumeRevision: String? {
+        guard let data = try? Data(contentsOf: directory.appendingPathComponent("bundle.json")),
+              !data.isEmpty, data.count <= 4 * 1024 * 1024 else { return nil }
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
     enum InstallationError: LocalizedError {
         case checksum, invalidZIP, incomplete, tooLarge, unsupportedModel
         var errorDescription: String? {
@@ -169,6 +175,7 @@ enum NativePhononModelStore {
             values.isExcludedFromBackup = true
             try installed.setResourceValues(values)
             if previousExists { try? fm.removeItem(at: old) }
+            ReaderPhononCheckpointStore.invalidate()
         } catch {
             if previousExists { try? fm.moveItem(at: old, to: directory) }
             throw error
@@ -179,5 +186,6 @@ enum NativePhononModelStore {
         if FileManager.default.fileExists(atPath: directory.path) {
             try FileManager.default.removeItem(at: directory)
         }
+        ReaderPhononCheckpointStore.invalidate()
     }
 }

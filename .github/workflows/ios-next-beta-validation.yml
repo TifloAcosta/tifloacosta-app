@@ -34,6 +34,16 @@ jobs:
           test -n "$XCODE" || { echo "::error::Falta Xcode 26"; exit 1; }
           sudo xcode-select --switch "$XCODE/Contents/Developer"
           xcodebuild -version
+      - name: Verificar el búfer local de TifloLector con Swift real
+        run: |
+          set -euo pipefail
+          swiftc ios-app-native/Sources/ReaderLocalPCM.swift \
+            ios-app-native/Sources/ReaderPhononCheckpoint.swift \
+            ios-app-native/Sources/ReaderPlaybackWatchdog.swift \
+            ios-app-native/Sources/ReaderSynthesisWatchdog.swift \
+            ios-app-native/tests/reader-phonon-checkpoint-smoke.swift \
+            -o "$RUNNER_TEMP/reader-phonon-checkpoint-check"
+          "$RUNNER_TEMP/reader-phonon-checkpoint-check"
       - name: Comprobar el orden DAISY con Swift real
         run: |
           set -euo pipefail

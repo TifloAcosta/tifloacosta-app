@@ -499,6 +499,7 @@ final class NativeReaderLibrary: ObservableObject {
             documents = previous
             throw error
         }
+        ReaderPhononCheckpointStore.invalidate()
         for document in removed {
             NativeReaderFormats.deleteStoredFiles(for: document.id)
             NativeReaderFormats.deleteOriginal(for: document.id)
@@ -1359,6 +1360,10 @@ final class NativeReadingSpeech: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self, self.player === completed else { return }
                 if self.isGeneratedSpeech {
+                    if self.isPhonon && !success {
+                        self.handlePhononPlayback(self.phononPlaybackGuard.failure(now: self.phononNow))
+                        return
+                    }
                     guard success, self.geminiSegments.indices.contains(self.geminiSegmentIndex) else {
                         self.geminiOnError?(MusicLocalized.message("No se pudo completar el fragmento de voz."))
                         self.stop()
@@ -1372,6 +1377,12 @@ final class NativeReadingSpeech: ObservableObject {
                         length: self.generatedTotalCharacters, offset: self.textCharacterOffset)
                     self.geminiSegmentIndex += 1
                     self.player = nil
+                    if self.isPhonon {
+                        self.phononActiveData = nil
+                        self.phononFrame = 0
+                        self.phononPlaybackGuard.clear()
+                        ReaderPhononCheckpointStore.invalidate()
+                    }
                     if self.geminiSegmentIndex < self.geminiSegments.count {
                         if !self.isPaused { self.playNextGeminiSegment() }
                     } else {
@@ -1412,6 +1423,17 @@ final class NativeReadingSpeech: ObservableObject {
     private var phononPrepared: (index: Int, data: Data)?
     private var phononFailure: (index: Int, message: String)?
     private var phononLanguage = "en"
+    private var phononActiveData: Data?
+    private var phononFrame = 0
+    private var phononPlaybackGuard = ReaderPlaybackWatchdog()
+    private var phononSynthesisGuard = ReaderSynthesisWatchdog()
+    private var phononMonitor: Task<Void, Never>?
+    private var phononTimeoutRetries = 0
+    private var phononRetryAt: Int64 = 0
+    private var phononCheckpointIdentity: String?
+    private var phononModelRevision: String?
+    private var phononRestoring = false
+    private var phononRestoredFrame = 0
     private var geminiSegments: [String] = []
     private var geminiSegmentIndex = 0
     private var geminiVoice = "Kore"
@@ -1524,22 +1546,37 @@ final class NativeReadingSpeech: ObservableObject {
 
     func playPhonon(_ text: String, voice: String,
                     baseUTF16: Int, totalUTF16: Int, baseCharacters: Int,
+                    documentID: UUID, source: String, narration: String,
+                    restoreCheckpoint: Bool,
                     onError: @escaping (String) -> Void) throws {
         guard NativePhononRuntime.isUsable else {
             throw NativePhononRuntime.RuntimeError.engineUnavailable
         }
+        let revision = NativePhononModelStore.resumeRevision
+        let language = UserDefaults.standard.string(forKey: "native-reader-phonon-language") ?? "en"
+        let identity = revision.flatMap {
+            ReaderPhononCheckpoint.identity(document: documentID.uuidString, source: source,
+                narration: narration, revision: $0, voice: voice, language: language)
+        }
         try playGenerated(text, engine: 2, voice: voice,
-                          baseUTF16: baseUTF16, totalUTF16: totalUTF16, baseCharacters: baseCharacters, onError: onError)
+                          baseUTF16: baseUTF16, totalUTF16: totalUTF16, baseCharacters: baseCharacters,
+                          phononIdentity: identity, modelRevision: revision, restoreCheckpoint: restoreCheckpoint,
+                          onError: onError)
     }
 
     private func playGenerated(_ text: String, engine: Int, voice: String,
                     baseUTF16: Int, totalUTF16: Int, baseCharacters: Int,
+                    phononIdentity: String? = nil, modelRevision: String? = nil,
+                    restoreCheckpoint: Bool = false,
                     onError: @escaping (String) -> Void) throws {
         stop()
         // The selected external engine only starts when the user presses Play.
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         // Apply the same offset-preserving heading preparation as system speech.
-        geminiSegments = geminiChunks(Self.textForSpeech(text), limit: engine == 2 ? 240 : 1200)
+        let preparedText = Self.textForSpeech(text)
+        geminiSegments = geminiChunks(preparedText, limit: engine == 2 ? 240 : 1200)
+        phononCheckpointIdentity = phononIdentity
+        phononModelRevision = modelRevision
         phononLanguage = UserDefaults.standard.string(forKey: "native-reader-phonon-language") ?? "en"
         geminiVoice = voice
         geminiSegmentIndex = 0
@@ -1555,7 +1592,32 @@ final class NativeReadingSpeech: ObservableObject {
         isPhonon = engine == 2
         isPlaying = true
         isPaused = false
-        playNextGeminiSegment()
+        if isPhonon, restoreCheckpoint, let identity = phononIdentity {
+            phononRestoring = true
+            let generation = geminiGeneration
+            ReaderPhononCheckpointStore.load(identity: identity, cursor: baseCharacters) { [weak self] saved in
+                Task { @MainActor [weak self] in
+                    guard let self, self.isPhonon, self.geminiGeneration == generation else { return }
+                    self.phononRestoring = false
+                    if let saved, saved.end <= self.generatedTotalCharacters,
+                       saved.end - saved.start <= preparedText.count,
+                       self.phononModelRevision == NativePhononModelStore.resumeRevision {
+                        let length = saved.end - saved.start
+                        let block = String(preparedText.prefix(length))
+                        let remainder = String(preparedText.dropFirst(length))
+                        if !block.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            self.geminiSegments = [block] + self.geminiChunks(remainder, limit: 240)
+                            self.phononPrepared = (0, saved.data)
+                            self.phononRestoredFrame = saved.frame
+                        }
+                    }
+                    self.pumpPhonon()
+                }
+            }
+        } else {
+            if isPhonon { ReaderPhononCheckpointStore.invalidate() }
+            playNextGeminiSegment()
+        }
     }
 
     private func playNextGeminiSegment() {
@@ -1606,12 +1668,123 @@ final class NativeReadingSpeech: ObservableObject {
         }
     }
 
+    private var phononNow: Int64 { Int64(ProcessInfo.processInfo.systemUptime * 1000) }
+
+    private func startPhononMonitor() {
+        guard phononMonitor == nil else { return }
+        phononMonitor = Task { [weak self] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                guard let self else { return }
+                self.pollPhonon()
+                if self.phononTask == nil && (!self.isPhonon || !self.isPlaying || self.isPaused) {
+                    self.phononMonitor = nil
+                    return
+                }
+            }
+        }
+    }
+
+    private func samplePhononFrame() {
+        guard let data = phononActiveData, let player else { return }
+        let observed = player.currentTime
+        guard observed.isFinite, observed >= 0 else { return }
+        let total = (data.count - 44) / 2
+        let frame = min(total - 1, Int(min(observed, 30) * 24_000))
+        if frame >= phononFrame {
+            phononFrame = frame
+            phononPlaybackGuard.sample(frame, now: phononNow)
+        }
+    }
+
+    private func pollPhonon() {
+        let now = phononNow
+        switch phononSynthesisGuard.poll(now: now) {
+        case .cancel: phononTask?.cancel()
+        case .blocked:
+            if isPhonon && isPlaying && !isPaused {
+                pause()
+                geminiOnError?(MusicLocalized.message("No se pudo completar el fragmento de voz."))
+            }
+        case .none: break
+        }
+        guard isPhonon, isPlaying, !isPaused else { return }
+        guard NativeRemotePlaybackOwner.current == .reader else { pause(); return }
+        samplePhononFrame()
+        let action = phononPlaybackGuard.poll(now: now)
+        handlePhononPlayback(action)
+        pumpPhonon()
+    }
+
+    private func startPhononAudio(_ data: Data, frame: Int, fresh: Bool) {
+        guard isPhonon, isPlaying, !isPaused, NativeRemotePlaybackOwner.current == .reader else { return }
+        guard phononModelRevision == NativePhononModelStore.resumeRevision else {
+            ReaderPhononCheckpointStore.invalidate()
+            phononActiveData = nil
+            pause()
+            geminiOnError?(MusicLocalized.message("No se pudo completar el fragmento de voz."))
+            return
+        }
+        let frames = (data.count - 44) / 2
+        guard frames > 0, frame >= 0, frame < frames else {
+            pause()
+            geminiOnError?(MusicLocalized.message("No se pudo completar el fragmento de voz."))
+            return
+        }
+        phononActiveData = data
+        phononFrame = frame
+        if fresh { phononPlaybackGuard.begin(frame: frame, total: frames, now: phononNow) }
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+            try AVAudioSession.sharedInstance().setActive(true)
+            let audio = try AVAudioPlayer(data: data)
+            audio.delegate = audioDelegate
+            audio.volume = NativeReaderGeneratedVoiceVolume.gain(engine: 2, voice: geminiVoice)
+            audio.prepareToPlay()
+            audio.currentTime = Double(frame) / 24_000
+            player = audio
+            guard audio.play() else { throw NativeGeminiSpeech.Error.unavailable }
+            phononPlaybackGuard.started(now: phononNow)
+        } catch {
+            let action = phononPlaybackGuard.failure(now: phononNow)
+            handlePhononPlayback(action)
+        }
+    }
+
+    private func handlePhononPlayback(_ action: ReaderPlaybackWatchdog.Action) {
+        guard isPhonon, isPlaying, !isPaused else { return }
+        switch action {
+        case .none: return
+        case .releaseForRetry:
+            phononFrame = max(phononFrame, phononPlaybackGuard.frame)
+            let old = player
+            player = nil
+            old?.stop()
+        case .restart(let frame):
+            if let data = phononActiveData { startPhononAudio(data, frame: frame, fresh: false) }
+        case .giveUp:
+            phononFrame = max(phononFrame, phononPlaybackGuard.frame)
+            let old = player
+            player = nil
+            old?.stop()
+            pause()
+            geminiOnError?(MusicLocalized.message("No se pudo completar el fragmento de voz."))
+        }
+    }
+
     /// Called only on the main actor. Advance text after audible completion,
     /// never when synthesis finishes. While playing, prepare one more block.
     private func pumpPhonon() {
         guard isPhonon, isPlaying, !isPaused else { return }
         guard NativeRemotePlaybackOwner.current == .reader else { pause(); return }
-        if player == nil {
+        startPhononMonitor()
+        guard !phononRestoring else { return }
+        if phononSynthesisGuard.blocked {
+            pause()
+            geminiOnError?(MusicLocalized.message("No se pudo completar el fragmento de voz."))
+            return
+        }
+        if phononActiveData == nil {
             while geminiSegments.indices.contains(geminiSegmentIndex),
                   geminiSegments[geminiSegmentIndex].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 let blank = geminiSegments[geminiSegmentIndex]
@@ -1633,44 +1806,59 @@ final class NativeReadingSpeech: ObservableObject {
             }
             if let next = phononPrepared, next.index == geminiSegmentIndex {
                 phononPrepared = nil
-                do {
-                    try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-                    try AVAudioSession.sharedInstance().setActive(true)
-                    let audio = try AVAudioPlayer(data: next.data)
-                    audio.delegate = audioDelegate
-                    audio.volume = NativeReaderGeneratedVoiceVolume.gain(engine: 2, voice: geminiVoice)
-                    audio.prepareToPlay()
-                    player = audio
-                    guard audio.play() else { throw NativeGeminiSpeech.Error.unavailable }
-                } catch {
-                    player?.stop(); player = nil
-                    pause()
-                    geminiOnError?(error.localizedDescription)
-                    return
-                }
+                let restoredFrame = phononRestoredFrame
+                phononRestoredFrame = 0
+                startPhononAudio(next.data, frame: restoredFrame, fresh: true)
+                guard isPlaying, !isPaused else { return }
             }
         }
-        let index = geminiSegmentIndex + (player == nil ? 0 : 1)
+        let index = geminiSegmentIndex + (phononActiveData == nil ? 0 : 1)
         guard phononTask == nil, phononPrepared == nil, phononFailure == nil,
+              phononNow >= phononRetryAt,
               geminiSegments.indices.contains(index) else { return }
         let segment = geminiSegments[index]
         // A blank next block is consumed only when it becomes current.
         guard !segment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard phononModelRevision == NativePhononModelStore.resumeRevision else {
+            pause()
+            geminiOnError?(MusicLocalized.message("No se pudo completar el fragmento de voz."))
+            return
+        }
         let generation = geminiGeneration, voice = geminiVoice, language = phononLanguage
+        guard phononSynthesisGuard.begin(now: phononNow) else { return }
         phononTask = Task { [weak self] in
             guard let self else { return }
-            defer {
-                self.phononTask = nil
-                self.pumpPhonon()
-            }
+            let outcome: Result<Data, Error>
             do {
                 let data = try await NativePhononRuntime.generateBuffered(
                     text: segment, voice: voice, languageCode: language, budget: 1_440_044)
                 try Task.checkCancellation()
-                guard generation == self.geminiGeneration, self.isPhonon else { return }
+                outcome = .success(data)
+            } catch { outcome = .failure(error) }
+            let completion = self.phononSynthesisGuard.finish(now: self.phononNow)
+            self.phononTask = nil
+            defer { self.pumpPhonon() }
+            guard generation == self.geminiGeneration, self.isPhonon else { return }
+            if completion == .timedOut {
+                if self.phononTimeoutRetries < 2 {
+                    self.phononTimeoutRetries += 1
+                    self.phononRetryAt = self.phononNow + Int64(self.phononTimeoutRetries * 1000)
+                } else {
+                    self.phononFailure = (index, MusicLocalized.message("No se pudo completar el fragmento de voz."))
+                }
+                return
+            }
+            guard completion == .normal, !Task.isCancelled else { return }
+            switch outcome {
+            case .success(let data):
+                guard self.phononModelRevision == NativePhononModelStore.resumeRevision else {
+                    self.phononFailure = (index, MusicLocalized.message("No se pudo completar el fragmento de voz."))
+                    return
+                }
+                self.phononTimeoutRetries = 0
+                self.phononRetryAt = 0
                 self.phononPrepared = (index, data)
-            } catch {
-                guard generation == self.geminiGeneration, self.isPhonon, !Task.isCancelled else { return }
+            case .failure(let error):
                 if let failure = error as? ReaderLocalPCM.Failure, failure == .oversized,
                    segment.count > 1 {
                     // Preserve all source characters and subdivide before retry.
@@ -1681,6 +1869,19 @@ final class NativeReadingSpeech: ObservableObject {
                     self.phononFailure = (index, error.localizedDescription)
                 }
             }
+        }
+    }
+
+    /// Called only with the text cursor the library is about to persist.
+    func savePhononCheckpoint(cursor: Int) {
+        guard isPhonon, let identity = phononCheckpointIdentity,
+              phononModelRevision == NativePhononModelStore.resumeRevision,
+              let data = phononActiveData, geminiSegments.indices.contains(geminiSegmentIndex),
+              cursor == generatedBaseCharacters + generatedCharacters else { return }
+        samplePhononFrame()
+        if let value = ReaderPhononCheckpoint(identity: identity, start: cursor,
+            end: cursor + geminiSegments[geminiSegmentIndex].count, frame: phononFrame, data: data) {
+            ReaderPhononCheckpointStore.save(value)
         }
     }
 
@@ -1869,11 +2070,13 @@ final class NativeReadingSpeech: ObservableObject {
     func pause() {
         daisyBoundaryTask?.cancel()
         daisyBoundaryTask = nil
-        if let player { player.pause() }
-        else if isPhonon {
-            // A single outstanding local render may finish into the reserve;
-            // it cannot start audio or request another block while paused.
-        } else if isGeneratedSpeech {
+        if isPhonon {
+            samplePhononFrame()
+            phononPlaybackGuard.clear()
+            player?.pause()
+        }
+        else if let player { player.pause() }
+        else if isGeneratedSpeech {
             geminiGeneration += 1
             geminiTask?.cancel()
         } else {
@@ -1916,14 +2119,19 @@ final class NativeReadingSpeech: ObservableObject {
         // the segment generator deliberately refuses to run while paused.
         isPaused = false
         if isPhonon {
-            guard NativeRemotePlaybackOwner.current == .reader else { pause(); return }
-            isPlaying = true
-            if let player, !player.play() {
-                player.stop()
-                self.player = nil
+            guard NativeRemotePlaybackOwner.current == .reader, !phononSynthesisGuard.blocked else {
                 pause()
                 geminiOnError?(MusicLocalized.message("No se pudo completar el fragmento de voz."))
                 return
+            }
+            isPlaying = true
+            if let data = phononActiveData {
+                if let player {
+                    let old = player
+                    self.player = nil
+                    old.stop()
+                }
+                startPhononAudio(data, frame: phononFrame, fresh: true)
             }
             pumpPhonon()
             return
@@ -1988,9 +2196,19 @@ final class NativeReadingSpeech: ObservableObject {
         geminiGeneration += 1
         geminiTask?.cancel()
         geminiTask = nil
+        _ = phononSynthesisGuard.cancel(now: phononNow)
         phononTask?.cancel()
         phononPrepared = nil
         phononFailure = nil
+        phononActiveData = nil
+        phononFrame = 0
+        phononPlaybackGuard.clear()
+        phononTimeoutRetries = 0
+        phononRetryAt = 0
+        phononCheckpointIdentity = nil
+        phononModelRevision = nil
+        phononRestoring = false
+        phononRestoredFrame = 0
         geminiSegments = []
         geminiSegmentIndex = 0
         geminiOnError = nil
@@ -3636,9 +3854,12 @@ struct NativeReadingScreen: View {
         return textLayout.fragments[textLayout.fragmentIndex(for: readingOffset)]
     }
 
-    private func persistPosition(markPause: Bool = false) {
+    private func persistPosition(markPause: Bool = false, savePhonon: Bool = true) {
         if tracks.isEmpty {
             library.saveTextPosition(document, offset: readingOffset, markPause: markPause)
+            if savePhonon && library.documents.contains(where: { $0.id == document.id }) {
+                speech.savePhononCheckpoint(cursor: readingOffset)
+            }
         } else {
             let storedSeconds = trackIndex == latest.lastTrackIndex ? latest.lastAudioSeconds : nil
             library.saveAudioPosition(document, track: trackIndex, percent: currentPercent,
@@ -3662,6 +3883,7 @@ struct NativeReadingScreen: View {
     }
 
     private func move(to percent: Int) {
+        if tracks.isEmpty { ReaderPhononCheckpointStore.invalidate() }
         let value = max(0, min(100, percent))
         currentPercent = value
         readingOffset = Int(Double(textLayout.totalCharacters) * Double(value) / 100)
@@ -3694,7 +3916,7 @@ struct NativeReadingScreen: View {
         Binding(get: { currentPercent }, set: { move(to: $0) })
     }
 
-    private func startTextSpeech() {
+    private func startTextSpeech(restoreCheckpoint: Bool = false) {
         if readingOffset >= document.body.count {
             readingOffset = 0
             currentPercent = 0
@@ -3727,7 +3949,9 @@ struct NativeReadingScreen: View {
             do {
                 try speech.playPhonon(remainder, voice: effectivePhononVoice,
                     baseUTF16: utf16Offset, totalUTF16: document.body.utf16.count,
-                    baseCharacters: readingOffset,
+                    baseCharacters: readingOffset, documentID: document.id,
+                    source: document.body, narration: textLayout.speechText,
+                    restoreCheckpoint: restoreCheckpoint,
                     onError: { message in
                         pausePlayback()
                         actionMessage = message
@@ -3770,7 +3994,7 @@ struct NativeReadingScreen: View {
                 didRestoreAudioPosition = true
             }
         } else {
-            startTextSpeech()
+            startTextSpeech(restoreCheckpoint: startPercent == nil)
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: latest.title,
@@ -4045,10 +4269,11 @@ struct NativeReadingScreen: View {
     }
 
     private func jump(to offset: Int, focusReader: Bool = true) {
+        ReaderPhononCheckpointStore.invalidate()
         readingOffset = max(0, min(textLayout.totalCharacters, offset))
         currentPercent = NativeReaderProgress.textPercent(
             length: textLayout.totalCharacters, offset: readingOffset)
-        persistPosition()
+        persistPosition(savePhonon: false)
         if focusReader {
             let index = textLayout.fragmentIndex(for: readingOffset)
             programmaticFocusRequest = true
@@ -4812,6 +5037,7 @@ struct NativeReadingScreen: View {
 
     /// One activation returns to the start without auto-playing any voice.
     private func returnToBeginning() {
+        ReaderPhononCheckpointStore.invalidate()
         interruptedWhilePlaying = false
         speech.stop()
         sleepDeadline = nil
@@ -5074,6 +5300,10 @@ struct NativeReadingScreen: View {
                 strongText: effectiveStrongText,
                 onPositionChange: { offset in
                     guard !speech.isPlaying else { return }
+                    if offset != readingOffset {
+                        ReaderPhononCheckpointStore.invalidate()
+                        if speech.isPhonon && speech.isPaused { speech.stop() }
+                    }
                     readingOffset = offset
                     currentPercent = NativeReaderProgress.textPercent(
                         length: textLayout.totalCharacters, offset: offset)
@@ -5123,6 +5353,10 @@ struct NativeReadingScreen: View {
                 } else if !speech.isPlaying {
                     // Lectura visual o con VoiceOver: guardar dónde está el lector,
                     // sin iniciar voz ni mover el foco por nuestra cuenta.
+                    if readingOffset != textLayout.fragmentStarts[index] {
+                        ReaderPhononCheckpointStore.invalidate()
+                        if speech.isPhonon && speech.isPaused { speech.stop() }
+                    }
                     readingOffset = textLayout.fragmentStarts[index]
                     currentPercent = min(100, Int(Double(readingOffset) * 100 /
                         Double(max(1, textLayout.totalCharacters))))
@@ -5663,6 +5897,10 @@ struct NativeReadingScreen: View {
             if speech.isPlaying {
                 playbackTick += 1
                 if !speech.hasAudio || speech.isGeneratedSpeech { elapsedSpeakingSeconds += 1 }
+                if speech.isPhonon && playbackTick % 10 == 0 {
+                    checkpointLiveTextPosition()
+                    persistPosition()
+                }
             }
             if speech.hasAudio && !speech.isGeneratedSpeech {
                 let updated = speech.audioPercent

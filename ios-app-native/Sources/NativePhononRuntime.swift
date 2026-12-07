@@ -13,6 +13,7 @@ final class NativePhononDriver {
     static let shared = NativePhononDriver()
     private var model: Phonon?
     private var loadedLanguage: String?
+    private var loadedRevision: String?
     // MainActor serializes synchronous work, not the intervals across await.
     // Keep ownership until native synthesis actually returns.
     private var busy = false
@@ -34,7 +35,8 @@ final class NativePhononDriver {
             throw NativePhononRuntime.RuntimeError.modelMissing
         }
         let language = explicitLanguage ?? NativePhononRuntime.selectedLanguage
-        if let model, loadedLanguage == language.rawValue { return model }
+        let revision = NativePhononModelStore.resumeRevision
+        if let model, loadedLanguage == language.rawValue, loadedRevision == revision { return model }
         // A language change must not silently keep the previously loaded normalizer.
         model = nil
         loadedLanguage = nil
@@ -43,8 +45,12 @@ final class NativePhononDriver {
         guard loaded.languages.contains(language.rawValue) else {
             throw NativePhononRuntime.RuntimeError.unsupportedLanguage
         }
+        guard revision == NativePhononModelStore.resumeRevision else {
+            throw NativePhononRuntime.RuntimeError.modelMissing
+        }
         model = loaded
         loadedLanguage = language.rawValue
+        loadedRevision = revision
         return loaded
     }
 
@@ -101,6 +107,7 @@ final class NativePhononDriver {
         if busy { unloadPending = true; return }
         model = nil
         loadedLanguage = nil
+        loadedRevision = nil
     }
 }
 #endif

@@ -3854,10 +3854,10 @@ struct NativeReadingScreen: View {
         return textLayout.fragments[textLayout.fragmentIndex(for: readingOffset)]
     }
 
-    private func persistPosition(markPause: Bool = false, savePhonon: Bool = true) {
+    private func persistPosition(markPause: Bool = false) {
         if tracks.isEmpty {
             library.saveTextPosition(document, offset: readingOffset, markPause: markPause)
-            if savePhonon && library.documents.contains(where: { $0.id == document.id }) {
+            if library.documents.contains(where: { $0.id == document.id }) {
                 speech.savePhononCheckpoint(cursor: readingOffset)
             }
         } else {
@@ -4273,7 +4273,9 @@ struct NativeReadingScreen: View {
         readingOffset = max(0, min(textLayout.totalCharacters, offset))
         currentPercent = NativeReaderProgress.textPercent(
             length: textLayout.totalCharacters, offset: readingOffset)
-        persistPosition(savePhonon: false)
+        persistPosition()
+        // A manual jump must not restore an older intra-block audio cursor.
+        ReaderPhononCheckpointStore.invalidate()
         if focusReader {
             let index = textLayout.fragmentIndex(for: readingOffset)
             programmaticFocusRequest = true
@@ -5037,8 +5039,8 @@ struct NativeReadingScreen: View {
 
     /// One activation returns to the start without auto-playing any voice.
     private func returnToBeginning() {
-        ReaderPhononCheckpointStore.invalidate()
         interruptedWhilePlaying = false
+        ReaderPhononCheckpointStore.invalidate()
         speech.stop()
         sleepDeadline = nil
         readingOffset = 0

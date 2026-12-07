@@ -94,12 +94,16 @@ internal class NativePhononReader(private val context: Context) : AutoCloseable 
                         while (offset < pcm.size && request == sequence.get() && !closed) {
                             val done = audio.write(pcm, offset, pcm.size - offset,
                                 AudioTrack.WRITE_BLOCKING)
-                            if (done <= 0) return@speak false
+                            // A short write failure is not a successful EOF.
+                            // Propagate the error instead of advancing the book.
+                            if (done <= 0) throw IllegalStateException("No se pudo reproducir Phonon.")
                             frames += done
                             offset += done
                         }
                         request == sequence.get() && !closed
                     }
+                    if (!closed && request == sequence.get() && frames == 0L)
+                        throw IllegalStateException("Phonon no ha generado audio.")
                     // The last encoded audio may still be buffered in AudioTrack.
                     while (!closed && request == sequence.get() &&
                         audio.playbackHeadPosition.toLong() < frames) {

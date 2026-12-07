@@ -7,6 +7,7 @@ import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.Structure
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * A loaded model. Loading is the slow part, so keep one around and reuse it, and [close] it when
@@ -69,16 +70,24 @@ class PhononTTS(modelDir: String, lang: String) : AutoCloseable {
      * [onAudio] must not call back into this object.
      */
     fun speak(text: String, onAudio: (FloatArray) -> Boolean): Result {
-        this.onAudio = onAudio
-        thrown = null
-        val out = Result()
-        val ok = lib.ptts_speak(open(), text, onFrame, null, out)
-        thrown?.let {
+        // All reader, preview and export instances share one synthesis permit.
+        // Fail promptly rather than block the UI or start a second native call.
+        check(synthesisActive.compareAndSet(false, true)) { "No se pudo completar el fragmento de voz." }
+        try {
+            this.onAudio = onAudio
             thrown = null
-            throw it
+            val out = Result()
+            val ok = lib.ptts_speak(open(), text, onFrame, null, out)
+            thrown?.let { throw it }
+            check(ok)
+            return out
+        } finally {
+            // Release only when the actual native call has returned, including
+            // callback cancellation and exception paths. Do not retain PCM closures.
+            this.onAudio = { true }
+            thrown = null
+            synthesisActive.set(false)
         }
-        check(ok)
-        return out
     }
 
     override fun close() {
@@ -120,6 +129,7 @@ class PhononTTS(modelDir: String, lang: String) : AutoCloseable {
     }
 
     private companion object {
+        val synthesisActive = AtomicBoolean(false)
         val lib: Lib = Native.load("ptts_ffi", Lib::class.java)
     }
 }

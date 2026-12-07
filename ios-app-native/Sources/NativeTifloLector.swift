@@ -1148,6 +1148,7 @@ final class NativeReaderLibrary: ObservableObject {
 private final class NativeSpeechProgressDelegate: NSObject, AVSpeechSynthesizerDelegate {
     var onWord: ((NSRange, AVSpeechUtterance) -> Void)?
     var onFinish: ((AVSpeechUtterance) -> Void)?
+    var onCancel: ((AVSpeechUtterance) -> Void)?
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer,
                            willSpeakRangeOfSpeechString characterRange: NSRange,
@@ -1158,6 +1159,11 @@ private final class NativeSpeechProgressDelegate: NSObject, AVSpeechSynthesizerD
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer,
                            didFinish utterance: AVSpeechUtterance) {
         onFinish?(utterance)
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer,
+                           didCancel utterance: AVSpeechUtterance) {
+        onCancel?(utterance)
     }
 }
 
@@ -1332,6 +1338,22 @@ final class NativeReadingSpeech: ObservableObject {
                 }
             }
         }
+        progressDelegate.onCancel = { [weak self] utterance in
+            Task { @MainActor [weak self] in
+                // An explicit pause/stop or an earlier session must not
+                // trigger recovery or overwrite the current reading cursor.
+                guard let self, self.isPlaying, !self.isPaused,
+                      !self.isGeneratedSpeech, self.player == nil,
+                      self.speechQueue.indices.contains(self.speechQueueIndex),
+                      ObjectIdentifier(self.speechQueue[self.speechQueueIndex].utterance)
+                        == ObjectIdentifier(utterance) else { return }
+                // The system can cancel speech before delivering an audio
+                // interruption notification. Do not steal audio focus by
+                // restarting automatically. Preserve the last confirmed word.
+                self.pause()
+                self.systemSpeechInterruption &+= 1
+            }
+        }
         synthesizer.delegate = progressDelegate
         audioDelegate.onFinish = { [weak self] completed, success in
             Task { @MainActor [weak self] in
@@ -1400,6 +1422,7 @@ final class NativeReadingSpeech: ObservableObject {
     var onSleepExpired: (() -> Void)?
     @Published private(set) var isPlaying = false
     @Published private(set) var isPaused = false
+    @Published private(set) var systemSpeechInterruption = 0
 
     var hasAudio: Bool { player != nil }
     var audioDuration: TimeInterval { player?.duration ?? 0 }
@@ -5512,6 +5535,16 @@ struct NativeReadingScreen: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { notification in
             handleAudioInterruption(notification)
+        }
+        .onChange(of: speech.systemSpeechInterruption) { _, _ in
+            guard readerIsVisible, tracks.isEmpty, speech.isPaused,
+                  !speech.isGeneratedSpeech else { return }
+            // Preserve the text checkpoint and stop the reader's remote
+            // playback indicator without touching another audio owner.
+            pausePlayback()
+            let message = MusicLocalized.message("No se pudo completar el fragmento de voz.")
+            actionMessage = message
+            UIAccessibility.post(notification: .announcement, argument: message)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {

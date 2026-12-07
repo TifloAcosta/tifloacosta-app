@@ -14,6 +14,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.MediaDataSource
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
@@ -118,8 +119,19 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
     private var geminiEnabled = false
     private var phononEnabled = false
     private var phononReader: NativePhononReader? = null
-    private var phononPlayingSegment = false
+    private data class PhononBlock(val start: Int, val end: Int, val data: ByteArray)
     private var phononGeneration = 0
+    private var phononRenderBusy = false
+    private var phononReady: PhononBlock? = null
+    private var phononFailure: Pair<Int, String>? = null
+    private var phononMedia: MediaPlayer? = null
+    private var phononMediaReady = false
+    private var phononActiveEnd = 0
+    private var phononChunkLimit = 240
+    private var phononLanguage = "en"
+    private var phononVoice = ""
+    private var phononSettingsFrozen = false
+    private var phononDestroyed = false
     private var geminiGeneration = 0
     private var geminiAudioFile: File? = null
     private var geminiNextOffset = 0
@@ -352,9 +364,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                 phononEnabled = selectedEngine == 2 &&
                     NativePhononReader.isAvailable(applicationContext)
                 if (oldEngine != selectedEngine) {
-                    phononGeneration++
-                    phononReader?.stop()
-                    phononPlayingSegment = false
+                    resetPhononBuffer()
                     geminiGeneration++
                     player?.release()
                     player = null
@@ -367,9 +377,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                 // Changing a Phonon voice while a segment plays must stop the
                 // former synthesis before a new request begins at the same cursor.
                 if (phononEnabled) {
-                    phononGeneration++
-                    phononReader?.stop()
-                    phononPlayingSegment = false
+                    resetPhononBuffer()
                 }
                 // An active voice change takes effect at the current text offset.
                 if (playing) speakCurrent()
@@ -404,9 +412,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         if (book?.id == id && kind == target) { playReading(); return }
         pauseReading()
         geminiGeneration++
-        phononGeneration++
-        phononReader?.stop()
-        phononPlayingSegment = false
+        resetPhononBuffer()
         player?.release()
         player = null
         geminiAudioFile?.delete()
@@ -514,7 +520,12 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             if (player == null) openSegment(segmentIndex, positionMs)
             else try { player?.start() } catch (_: Exception) { openSegment(segmentIndex, positionMs) }
         } else if (phononEnabled) {
-            if (phononPlayingSegment) phononReader?.resume() else speakCurrent()
+            if (phononMediaReady) {
+                try { phononMedia?.start() }
+                catch (_: Exception) { failPhonon("No se pudo reproducir Phonon."); return }
+            }
+            speakPhonon()
+            if (!playing) return
         } else if (geminiEnabled) {
             if (player != null) try { player?.start() } catch (_: Exception) { speakCurrent() }
             else speakCurrent()
@@ -575,6 +586,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         handler.removeCallbacks(resumeAfterPunctuation)
         pendingUtterance = ""
         if (phononEnabled) {
+            resetPhononBuffer()
+            freezePhononSettings()
             speakPhonon()
             return
         }
@@ -631,56 +644,154 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         publish()
     }
 
-    private fun speakPhonon() {
-        if (!playing || !phononEnabled || kind != "text") return
-        if (textOffset >= text.length) { pauseReading(); return }
-        val maximum = (textOffset + 1200).coerceAtMost(text.length)
-        val boundary = if (maximum < text.length) {
-            (maximum downTo (textOffset + 600).coerceAtMost(maximum))
-                .firstOrNull { pos -> pos > textOffset && text[pos - 1].isWhitespace() }
-                ?: maximum
-        } else maximum
-        val segment = text.substring(textOffset, boundary)
-        if (segment.isBlank()) {
-            textOffset = boundary
-            persist()
-            if (textOffset >= text.length) pauseReading() else speakPhonon()
-            return
-        }
-        if (!NativePhononReader.isAvailable(applicationContext)) {
-            publish("No está instalado el motor nativo Phonon o su modelo.")
-            pauseReading()
-            return
-        }
+    private fun freezePhononSettings() {
         val prefs = getSharedPreferences("native-reader-preferences", MODE_PRIVATE)
-        val language = prefs.getString("phonon.language", "en").orEmpty()
-        val voice = prefs.getString("phonon.voice", "").orEmpty()
-        val generation = ++phononGeneration
-        phononPlayingSegment = true
-        val reader = phononReader ?: NativePhononReader(applicationContext).also {
-            phononReader = it
+        phononLanguage = prefs.getString("phonon.language", "en").orEmpty()
+        phononVoice = prefs.getString("phonon.voice", "").orEmpty()
+        phononSettingsFrozen = true
+    }
+
+    private fun releasePhononMedia() {
+        val old = phononMedia
+        phononMedia = null
+        phononMediaReady = false
+        try { old?.release() } catch (_: Exception) {}
+    }
+
+    private fun resetPhononBuffer() {
+        phononGeneration++
+        phononReader?.stop()
+        releasePhononMedia()
+        phononReady = null
+        phononFailure = null
+        phononActiveEnd = 0
+        phononChunkLimit = 240
+        phononSettingsFrozen = false
+        // Do not clear phononRenderBusy: only the terminal callback can do that.
+    }
+
+    private fun failPhonon(message: String) {
+        resetPhononBuffer()
+        pauseReading()
+        publish(message)
+    }
+
+    private fun phononBoundary(from: Int): Int {
+        var max = (from.toLong() + phononChunkLimit).coerceAtMost(text.length.toLong()).toInt()
+        if (max < text.length && max > from &&
+            Character.isHighSurrogate(text[max - 1]) && Character.isLowSurrogate(text[max])) {
+            max = if (max - 1 > from) max - 1 else max + 1
         }
-        reader.speak(segment, voice, language,
-            completed = {
-                handler.post {
-                    if (generation != phononGeneration || !phononEnabled) return@post
-                    phononPlayingSegment = false
-                    if (playing) {
-                        textOffset = boundary
-                        persist()
-                        if (textOffset >= text.length) pauseReading()
-                        else speakPhonon()
-                    }
+        if (max == text.length) return max
+        return (max downTo (from + phononChunkLimit / 2).coerceAtMost(max))
+            .firstOrNull { it > from && text[it - 1].isWhitespace() } ?: max
+    }
+
+    private fun startPhononMedia(block: PhononBlock) {
+        val generation = phononGeneration
+        val media = try { MediaPlayer() }
+            catch (_: Exception) { failPhonon("No se pudo reproducir Phonon."); return }
+        phononMedia = media
+        phononMediaReady = false
+        phononActiveEnd = block.end
+        try {
+            media.setAudioAttributes(audioAttributes)
+            // Private in-memory audio; no temporary cleartext file or HTTP.
+            media.setDataSource(object : MediaDataSource() {
+                override fun getSize(): Long = block.data.size.toLong()
+                override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+                    if (position < 0 || position >= block.data.size) return -1
+                    val count = minOf(size, block.data.size - position.toInt())
+                    block.data.copyInto(buffer, offset, position.toInt(), position.toInt() + count)
+                    return count
                 }
-            },
-            error = { reason ->
-                handler.post {
-                    if (generation != phononGeneration || !phononEnabled) return@post
-                    phononPlayingSegment = false
-                    publish("No se pudo reproducir Phonon: " + reason)
-                    pauseReading()
-                }
+                override fun close() {}
             })
+            media.setOnPreparedListener {
+                if (generation != phononGeneration || phononMedia !== media) return@setOnPreparedListener
+                phononMediaReady = true
+                if (playing && focused && phononEnabled) {
+                    try { media.start(); speakPhonon() }
+                    catch (_: Exception) { failPhonon("No se pudo reproducir Phonon.") }
+                }
+            }
+            media.setOnCompletionListener {
+                if (generation != phononGeneration || phononMedia !== media) return@setOnCompletionListener
+                releasePhononMedia()
+                textOffset = block.end
+                persist()
+                val wasPlaying = playing
+                if (playing) speakPhonon()
+                if (playing || !wasPlaying) publish()
+            }
+            media.setOnErrorListener { _, _, _ ->
+                if (generation == phononGeneration && phononMedia === media)
+                    failPhonon("No se pudo reproducir Phonon.")
+                true
+            }
+            media.prepareAsync()
+        } catch (_: Exception) {
+            failPhonon("No se pudo reproducir Phonon.")
+        }
+    }
+
+    private fun speakPhonon() {
+        if (!playing || !focused || !phononEnabled || kind != "text" || phononDestroyed) return
+        if (!phononSettingsFrozen) freezePhononSettings()
+        if (phononMedia == null) {
+            if (textOffset in 1 until text.length &&
+                Character.isLowSurrogate(text[textOffset]) &&
+                Character.isHighSurrogate(text[textOffset - 1])) {
+                textOffset--
+            }
+            while (textOffset < text.length) {
+                val end = phononBoundary(textOffset)
+                if (!text.substring(textOffset, end).isBlank()) break
+                textOffset = end
+                persist()
+            }
+            if (textOffset >= text.length) { pauseReading(); return }
+            val failure = phononFailure
+            if (failure != null && failure.first == textOffset) { failPhonon(failure.second); return }
+            val next = phononReady
+            if (next != null && next.start == textOffset) {
+                phononReady = null
+                startPhononMedia(next)
+                if (!playing || phononMedia == null) return
+            }
+        }
+        if (phononRenderBusy || phononReady != null || phononFailure != null) return
+        val from = if (phononMedia != null) phononActiveEnd else textOffset
+        if (from >= text.length) return
+        val end = phononBoundary(from)
+        val segment = text.substring(from, end)
+        if (segment.isBlank()) return // consume only when current
+        val generation = phononGeneration
+        val reader = phononReader ?: NativePhononReader(applicationContext).also { phononReader = it }
+        phononRenderBusy = true
+        reader.renderBuffered(segment, phononVoice, phononLanguage, 1_440_044) { outcome ->
+            handler.post {
+                phononRenderBusy = false
+                if (phononDestroyed) return@post
+                if (generation == phononGeneration && phononEnabled) {
+                    outcome.fold(onSuccess = { data ->
+                        phononReady = PhononBlock(from, end, data)
+                    }, onFailure = { error ->
+                        if (error is ReaderLocalPCM.Failure &&
+                            error.reason == ReaderLocalPCM.Reason.OVERSIZED &&
+                            phononChunkLimit > 2) {
+                            phononChunkLimit = (phononChunkLimit / 2).coerceAtLeast(2)
+                        } else {
+                            phononFailure = from to ("No se pudo reproducir Phonon: " +
+                                error.localizedMessage.orEmpty())
+                        }
+                    })
+                }
+                // A stale native return only releases the producer. The
+                // current session decides whether it needs a fresh block.
+                speakPhonon()
+            }
+        }
     }
 
     private fun speakGemini() {
@@ -760,10 +871,10 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                     catch (_: Exception) { positionMs }
                 try { player?.pause() } catch (_: Exception) {}
             } else if (phononEnabled) {
-                // A late native-synthesis callback must not restart a paused book.
-                phononGeneration++
-                phononReader?.stop()
-                phononPlayingSegment = false
+                // Keep the active WAV at its current position; an outstanding
+                // render can fill one reserve block but cannot restart playback.
+                if (phononMediaReady) try { phononMedia?.pause() }
+                catch (_: Exception) { resetPhononBuffer() }
             } else if (geminiEnabled) {
                 // Cancel unfinished network generation, but keep the current
                 // generation when a prepared MediaPlayer must resume later.
@@ -797,9 +908,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         sleepDeadlineMs = 0L
         pauseReading()
         geminiGeneration++
-        phononGeneration++
-        phononReader?.stop()
-        phononPlayingSegment = false
+        resetPhononBuffer()
         player?.release()
         player = null
         geminiAudioFile?.delete()
@@ -826,9 +935,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             val max = text.length
             textOffset = requested.coerceIn(0, max)
             if (phononEnabled) {
-                phononGeneration++
-                phononReader?.stop()
-                phononPlayingSegment = false
+                resetPhononBuffer()
             }
             if (playing) speakCurrent()
         }
@@ -843,9 +950,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             val index = ReaderUnits.indexForOffset(units, textOffset)
             textOffset = units.getOrNull(index + 1)?.start ?: text.length
             if (phononEnabled) {
-                phononGeneration++
-                phononReader?.stop()
-                phononPlayingSegment = false
+                resetPhononBuffer()
             }
             if (playing) speakCurrent()
             persist()
@@ -859,9 +964,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             val index = ReaderUnits.indexForOffset(units, textOffset)
             textOffset = units.getOrNull(index - 1)?.start ?: 0
             if (phononEnabled) {
-                phononGeneration++
-                phononReader?.stop()
-                phononPlayingSegment = false
+                resetPhononBuffer()
             }
             if (playing) speakCurrent()
             persist()
@@ -1001,6 +1104,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         player?.release()
         geminiAudioFile?.delete()
         geminiWorker.shutdownNow()
+        phononDestroyed = true
+        resetPhononBuffer()
         phononReader?.close()
         phononReader = null
         tts?.stop()

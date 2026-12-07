@@ -123,6 +123,42 @@ internal class NativePhononReader(private val context: Context) : AutoCloseable 
         }
     }
 
+    /** Render a single bounded local block on the existing model worker.
+     * Always deliver a terminal result, even after cancellation, so the
+     * service never releases the producer slot before native work returns.
+     */
+    fun renderBuffered(text: String, voice: String, language: String, budget: Int,
+                       result: (Result<ByteArray>) -> Unit) {
+        val request = sequence.incrementAndGet()
+        val cancelled = { closed || request != sequence.get() }
+        try {
+            worker.execute {
+                val outcome = runCatching {
+                    if (cancelled()) throw ReaderLocalPCM.Failure(ReaderLocalPCM.Reason.CANCELLED)
+                    check(isAvailable(context)) { "Falta el motor nativo o el modelo Phonon." }
+                    try { android.system.Os.setenv("RAYON_NUM_THREADS", "2", false) }
+                    catch (_: Exception) {}
+                    val model = synthesizer ?: PhononTTS(
+                        NativePhononModelStore.directory(context).absolutePath, language
+                    ).also { synthesizer = it; loadedLanguage = language }
+                    if (loadedLanguage != language) {
+                        model.setLanguage(language)
+                        loadedLanguage = language
+                    }
+                    val chosen = voice.ifBlank { model.voices.firstOrNull().orEmpty() }
+                    require(chosen.isNotBlank() && chosen in model.voices)
+                    model.setVoice(chosen)
+                    val pcm = ReaderLocalPCM(budget)
+                    model.speak(text) { samples -> pcm.append(samples, cancelled); true }
+                    pcm.finish(cancelled)
+                }
+                result(outcome)
+            }
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            result(Result.failure(e))
+        }
+    }
+
     /**
      * Discard a cached native checkpoint after importing or removing a model.
      * All model operations stay serialized on the dedicated Phonon worker.

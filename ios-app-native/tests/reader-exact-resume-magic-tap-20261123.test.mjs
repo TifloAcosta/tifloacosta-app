@@ -64,7 +64,7 @@ test('pause and view disappearance persist character offsets, not paragraph or r
   assert.match(pause, /checkpointLiveTextPosition\(\)/);
   assert.match(pause, /speech\.pause\(\)/);
   assert.match(pause, /persistPosition\(markPause: markPause\)/);
-  const readerBody = inBetween('    var body: some View {\n        readerWithSheets', '.accessibilityAction(.magicTap)');
+  const readerBody = inBetween('    private var readerOpeningLifecycle: some View {\n        readerWithSheets', '.accessibilityAction(.magicTap)');
   const helper = inBetween('    private func checkpointLiveTextPosition() {', '    private func pausePlayback(markPause: Bool = false) {');
   assert.match(helper, /tracks[.]isEmpty && [(]speech[.]isPlaying [|][|] speech[.]isPaused[)]/);
   assert.match(helper, /speech[.]textCharacterOffset/);

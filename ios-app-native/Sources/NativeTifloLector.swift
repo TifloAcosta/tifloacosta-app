@@ -5783,7 +5783,10 @@ struct NativeReadingScreen: View {
         }
     }
 
-    var body: some View {
+    // Keep each modifier chain short enough for Swift's type checker when
+    // the optional Phonon SDK is linked. The same view identity and callbacks
+    // are retained; these are computed views, not independent reader screens.
+    private var readerOpeningLifecycle: some View {
         readerWithSheets
         .onAppear {
             readerIsVisible = true
@@ -5835,6 +5838,10 @@ struct NativeReadingScreen: View {
                   !tracks.isEmpty || presentationMode == 0 else { return }
             playbackButtonFocused = true
         }
+    }
+
+    private var readerSettingsLifecycle: some View {
+        readerOpeningLifecycle
         .onChange(of: sleepIndex) { _, _ in
             applySleepTimer(reset: true)
         }
@@ -5848,6 +5855,10 @@ struct NativeReadingScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
             refreshLiveReadingSettings()
         }
+    }
+
+    private var readerProgressLifecycle: some View {
+        readerSettingsLifecycle
         .onReceive(speech.$textPercent) { percentage in
             // AVSpeechSynthesizer reports each spoken word; no artificial timer
             // advances the text cursor while paused or reading visually.
@@ -5872,6 +5883,10 @@ struct NativeReadingScreen: View {
                 persistPosition()
             } else if speech.isPaused { persistPosition() }
         }
+    }
+
+    private var readerInterruptionLifecycle: some View {
+        readerProgressLifecycle
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { notification in
             handleAudioInterruption(notification)
         }
@@ -5894,6 +5909,10 @@ struct NativeReadingScreen: View {
                 persistPosition()
             }
         }
+    }
+
+    private var readerTimerLifecycle: some View {
+        readerInterruptionLifecycle
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
             speech.refresh()
             if speech.isPlaying {
@@ -5925,6 +5944,10 @@ struct NativeReadingScreen: View {
             speech.onSleepExpired = nil
             speech.stop()
         }
+    }
+
+    var body: some View {
+        readerTimerLifecycle
         .accessibilityAction(.magicTap) { toggleReaderPlayback() }
         .accessibilityAction(named: Text("Volver al principio")) { returnToBeginning() }
         .accessibilityAction(named: Text("Añadir marca")) { addBookmarkFromReaderSelection() }

@@ -8,7 +8,7 @@ const workflow = readFileSync(new URL('../../.github/workflows/ios-next-beta-val
 const between = (a,b) => src.split(a)[1]?.split(b)[0] ?? '';
 
 test('reader requests delayed focus only while visible and in voice mode', () => {
-  const open = between('    var body: some View {\n        readerWithSheets','        .onChange(of: sleepIndex)');
+  const open = between('    private var readerOpeningLifecycle: some View {\n        readerWithSheets','        .onChange(of: sleepIndex)');
   assert.match(open,/readerIsVisible = true/);
   assert.match(open,/Task[.]sleep[(]for: [.]milliseconds[(]300[)][)]/);
   assert.match(open,/guard !Task[.]isCancelled, readerIsVisible/);

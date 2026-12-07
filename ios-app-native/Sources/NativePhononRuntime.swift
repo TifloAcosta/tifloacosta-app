@@ -84,10 +84,11 @@ final class NativePhononDriver {
         try acquire(); defer { release() }
         let tts = try await load(language: language)
         try Task.checkCancellation()
-        guard !voice.isEmpty, tts.voices.contains(voice) else {
+        let chosen = voice.isEmpty ? (tts.voices.first ?? "") : voice
+        guard !chosen.isEmpty, tts.voices.contains(chosen) else {
             throw NativePhononRuntime.RuntimeError.unsupportedVoice
         }
-        if voice != tts.voice { try await tts.setVoice(voice) }
+        if chosen != tts.voice { try await tts.setVoice(chosen) }
         try Task.checkCancellation()
         let samples = try await tts.synthesize(text)
         try Task.checkCancellation()

@@ -1406,6 +1406,12 @@ final class NativeReadingSpeech: ObservableObject {
     }
     private var player: AVAudioPlayer?
     private var geminiTask: Task<Void, Never>?
+    // One prepared block beyond the current player. Keep the render task
+    // occupied until the native call returns even if stop/seek cancelled it.
+    private var phononTask: Task<Void, Never>?
+    private var phononPrepared: (index: Int, data: Data)?
+    private var phononFailure: (index: Int, message: String)?
+    private var phononLanguage = "en"
     private var geminiSegments: [String] = []
     private var geminiSegmentIndex = 0
     private var geminiVoice = "Kore"
@@ -1484,15 +1490,15 @@ final class NativeReadingSpeech: ObservableObject {
         enqueueSystemLookahead()
     }
 
-    private func geminiChunks(_ text: String) -> [String] {
+    private func geminiChunks(_ text: String, limit: Int = 1200) -> [String] {
         var result: [String] = []
         var remaining = text[...]
         while !remaining.isEmpty {
-            let end = remaining.index(remaining.startIndex, offsetBy: 1200,
+            let end = remaining.index(remaining.startIndex, offsetBy: limit,
                                       limitedBy: remaining.endIndex) ?? remaining.endIndex
             var split = end
             if end < remaining.endIndex {
-                let minOffset = remaining.index(remaining.startIndex, offsetBy: 600)
+                let minOffset = remaining.index(remaining.startIndex, offsetBy: limit / 2)
                 var at = end
                 while at > minOffset {
                     let preceding = remaining[remaining.index(before: at)]
@@ -1533,7 +1539,8 @@ final class NativeReadingSpeech: ObservableObject {
         // The selected external engine only starts when the user presses Play.
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         // Apply the same offset-preserving heading preparation as system speech.
-        geminiSegments = geminiChunks(Self.textForSpeech(text))
+        geminiSegments = geminiChunks(Self.textForSpeech(text), limit: engine == 2 ? 240 : 1200)
+        phononLanguage = UserDefaults.standard.string(forKey: "native-reader-phonon-language") ?? "en"
         geminiVoice = voice
         geminiSegmentIndex = 0
         geminiCursorUTF16 = baseUTF16
@@ -1552,6 +1559,7 @@ final class NativeReadingSpeech: ObservableObject {
     }
 
     private func playNextGeminiSegment() {
+        if isPhonon { pumpPhonon(); return }
         guard isGeneratedSpeech, !isPaused, geminiSegments.indices.contains(geminiSegmentIndex) else { return }
         while geminiSegments.indices.contains(geminiSegmentIndex),
               geminiSegments[geminiSegmentIndex]
@@ -1573,12 +1581,7 @@ final class NativeReadingSpeech: ObservableObject {
         geminiTask = Task { [weak self] in
             guard let self else { return }
             do {
-                let data: Data
-                if self.isPhonon {
-                    data = try await NativePhononRuntime.generate(text: segment, voice: self.geminiVoice)
-                } else {
-                    data = try await NativeGeminiSpeech.generate(segment, voice: self.geminiVoice)
-                }
+                let data = try await NativeGeminiSpeech.generate(segment, voice: self.geminiVoice)
                 try Task.checkCancellation()
                 guard generation == self.geminiGeneration, self.isGeneratedSpeech, !self.isPaused else { return }
                 try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
@@ -1599,6 +1602,84 @@ final class NativeReadingSpeech: ObservableObject {
                 guard generation == self.geminiGeneration else { return }
                 self.geminiOnError?(error.localizedDescription)
                 self.stop()
+            }
+        }
+    }
+
+    /// Called only on the main actor. Advance text after audible completion,
+    /// never when synthesis finishes. While playing, prepare one more block.
+    private func pumpPhonon() {
+        guard isPhonon, isPlaying, !isPaused else { return }
+        guard NativeRemotePlaybackOwner.current == .reader else { pause(); return }
+        if player == nil {
+            while geminiSegments.indices.contains(geminiSegmentIndex),
+                  geminiSegments[geminiSegmentIndex].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let blank = geminiSegments[geminiSegmentIndex]
+                geminiCursorUTF16 += blank.utf16.count
+                generatedCharacters += blank.count
+                geminiSegmentIndex += 1
+                textCharacterOffset = generatedBaseCharacters + generatedCharacters
+                textPercent = NativeReaderProgress.textPercent(length: generatedTotalCharacters, offset: textCharacterOffset)
+            }
+            guard geminiSegments.indices.contains(geminiSegmentIndex) else {
+                isPlaying = false; isPaused = false; isPhonon = false
+                return
+            }
+            if let failure = phononFailure, failure.index == geminiSegmentIndex {
+                phononFailure = nil
+                pause()
+                geminiOnError?(failure.message)
+                return
+            }
+            if let next = phononPrepared, next.index == geminiSegmentIndex {
+                phononPrepared = nil
+                do {
+                    try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+                    try AVAudioSession.sharedInstance().setActive(true)
+                    let audio = try AVAudioPlayer(data: next.data)
+                    audio.delegate = audioDelegate
+                    audio.volume = NativeReaderGeneratedVoiceVolume.gain(engine: 2, voice: geminiVoice)
+                    audio.prepareToPlay()
+                    player = audio
+                    guard audio.play() else { throw NativeGeminiSpeech.Error.unavailable }
+                } catch {
+                    player?.stop(); player = nil
+                    pause()
+                    geminiOnError?(error.localizedDescription)
+                    return
+                }
+            }
+        }
+        let index = geminiSegmentIndex + (player == nil ? 0 : 1)
+        guard phononTask == nil, phononPrepared == nil, phononFailure == nil,
+              geminiSegments.indices.contains(index) else { return }
+        let segment = geminiSegments[index]
+        // A blank next block is consumed only when it becomes current.
+        guard !segment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let generation = geminiGeneration, voice = geminiVoice, language = phononLanguage
+        phononTask = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                self.phononTask = nil
+                self.pumpPhonon()
+            }
+            do {
+                let data = try await NativePhononRuntime.generateBuffered(
+                    text: segment, voice: voice, languageCode: language, budget: 1_440_044)
+                try Task.checkCancellation()
+                guard generation == self.geminiGeneration, self.isPhonon else { return }
+                self.phononPrepared = (index, data)
+            } catch {
+                guard generation == self.geminiGeneration, self.isPhonon, !Task.isCancelled else { return }
+                if let failure = error as? ReaderLocalPCM.Failure, failure == .oversized,
+                   segment.count > 1 {
+                    // Preserve all source characters and subdivide before retry.
+                    let middle = segment.index(segment.startIndex, offsetBy: segment.count / 2)
+                    self.geminiSegments.replaceSubrange(index...index,
+                        with: [String(segment[..<middle]), String(segment[middle...])])
+                } else {
+                    self.phononFailure = (index, error.localizedDescription)
+                }
             }
         }
     }
@@ -1789,7 +1870,10 @@ final class NativeReadingSpeech: ObservableObject {
         daisyBoundaryTask?.cancel()
         daisyBoundaryTask = nil
         if let player { player.pause() }
-        else if isGeneratedSpeech {
+        else if isPhonon {
+            // A single outstanding local render may finish into the reserve;
+            // it cannot start audio or request another block while paused.
+        } else if isGeneratedSpeech {
             geminiGeneration += 1
             geminiTask?.cancel()
         } else {
@@ -1831,7 +1915,19 @@ final class NativeReadingSpeech: ObservableObject {
         // Remove the paused state before requesting the next generated segment:
         // the segment generator deliberately refuses to run while paused.
         isPaused = false
-        if isGeneratedSpeech {
+        if isPhonon {
+            guard NativeRemotePlaybackOwner.current == .reader else { pause(); return }
+            isPlaying = true
+            if let player, !player.play() {
+                player.stop()
+                self.player = nil
+                pause()
+                geminiOnError?(MusicLocalized.message("No se pudo completar el fragmento de voz."))
+                return
+            }
+            pumpPhonon()
+            return
+        } else if isGeneratedSpeech {
             if let player { player.play() } else { playNextGeminiSegment() }
         } else if let player { player.play() }
         else if synthesizer.isPaused { _ = synthesizer.continueSpeaking() }
@@ -1856,7 +1952,7 @@ final class NativeReadingSpeech: ObservableObject {
             advanceDaisyClip()
             return
         }
-        if let player, !player.isPlaying && !isPaused { isPlaying = false }
+        if let player, !player.isPlaying && !isPaused && !isPhonon { isPlaying = false }
         if player == nil && !synthesizer.isSpeaking && !isPaused && !isGeneratedSpeech
             && speechQueue.isEmpty {
             isPlaying = false
@@ -1892,6 +1988,9 @@ final class NativeReadingSpeech: ObservableObject {
         geminiGeneration += 1
         geminiTask?.cancel()
         geminiTask = nil
+        phononTask?.cancel()
+        phononPrepared = nil
+        phononFailure = nil
         geminiSegments = []
         geminiSegmentIndex = 0
         geminiOnError = nil
@@ -3629,7 +3728,11 @@ struct NativeReadingScreen: View {
                 try speech.playPhonon(remainder, voice: effectivePhononVoice,
                     baseUTF16: utf16Offset, totalUTF16: document.body.utf16.count,
                     baseCharacters: readingOffset,
-                    onError: { message in actionMessage = message })
+                    onError: { message in
+                        pausePlayback()
+                        actionMessage = message
+                        UIAccessibility.post(notification: .announcement, argument: message)
+                    })
                 actionMessage = nil
             } catch { actionMessage = error.localizedDescription }
         } else {

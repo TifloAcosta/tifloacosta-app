@@ -10,7 +10,7 @@ test('Gemini y Phonon siguen disponibles para lectura directa, no solo exportaci
   assert.match(reader, /func playGemini\(/);
   assert.match(reader, /func playPhonon\(/);
   assert.match(reader, /NativeGeminiSpeech\.generate\(segment, voice:/);
-  assert.match(reader, /NativePhononRuntime\.generate\(text: segment, voice:/);
+  assert.match(reader, /NativePhononRuntime\.generateBuffered\(\s*text: segment, voice:/);
   assert.match(settings, /"Motor de lectura predeterminado" : "Motor de lectura de esta obra"/);
   assert.match(settings, /availableEngines\.map \{ \$0\.title \}/);
   assert.match(settings, /geminiValidated && NativeVoiceCredentialStore\.hasKey\("gemini"\)/);
@@ -40,7 +40,8 @@ test('Reanudar un motor externo quita primero la pausa y luego genera el fragmen
   const resume = reader.slice(start, end);
   const clearPause = resume.indexOf('isPaused = false');
   const continueGenerated = resume.indexOf('playNextGeminiSegment()');
-  assert.ok(clearPause >= 0 && continueGenerated > clearPause,
+  const continuePhonon = resume.indexOf('pumpPhonon()');
+  assert.ok(clearPause >= 0 && continueGenerated > clearPause && continuePhonon > clearPause,
     'Gemini y Phonon no deben intentar generar un segmento mientras siguen en pausa');
   assert.match(reader, /guard isGeneratedSpeech, !isPaused, geminiSegments\.indices/);
 });

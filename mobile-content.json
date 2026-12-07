@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T01:14:16.125Z",
+  "generatedAt": "2026-12-07T09:53:00.823Z",
   "resources": [
     {
       "kind": "resource",
@@ -8599,6 +8599,43 @@
   "news": [
     {
       "kind": "news",
+      "id": "tecnoconocimiento-accesible-bea2898454daf270:es",
+      "sourceId": "tecnoconocimiento-accesible-bea2898454daf270",
+      "lang": "es",
+      "title": "LNS Phonon TTS: Conversor de texto a voz 100% local!",
+      "summary": "",
+      "body": "",
+      "sourceName": "TecnoConocimientoAccesible",
+      "originalUrl": "https://tecnoconocimientoaccesible.blogspot.com/2026/12/lns-phonon-tts-conversor-de-texto-voz.html",
+      "publishedAt": "2026-12-07T09:49:49.143Z",
+      "categories": [
+        "tecnologia-accesibilidad",
+        "programas-accesibles",
+        "windows",
+        "jaws",
+        "nvda",
+        "apps-accesibles",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-d759de97b2c0e7e2:en",
+      "sourceId": "engadget-d759de97b2c0e7e2",
+      "lang": "en",
+      "title": "Google Pixel Tag vs. Galaxy SmartTag: How are these smart trackers different?",
+      "summary": "Choosing between the Google Pixel Tag and Samsung Galaxy SmartTag 3? We break down how their designs, battery life, alerts and prices stack up.",
+      "body": "Google's debut tracker and Samsung's third-gen tag look similar on paper, but a few key details set them apart.\n\nGoogle and Samsung both introduced new Android smart trackers in 2026. Samsung released the Galaxy SmartTag 3, a new generation of the tracker it has had available since 2021 that has been flagged as a brilliant pet locator . The other choice is a new addition to this category, with the debut of the Google Pixel Tag . Both products have similar specs, but a few key differences separate them for prospective buyers.\n\nLet's start with their most obvious distinction: external design. The Google Pixel Tag is oblong, 1.1 inches (27.9mm) wide and 1.8 inches (45.7mm) tall, with a depth of 0.2 inches (5mm), and weighs 0.4 ounces (11.3g). The Galaxy SmartTag 3 changed up its form factor to a 1.2-inch (31mm) circle. It's just over 0.3 inches (8mm) deep and weighs 0.3 ounces (9.15g). Knowing the exact size is also important when you're buying a case for your tag. The SmartTag 3 comes in black or white, while the Pixel Tag is limited to the Fog shade of metallic gray.\n\nThe Google Pixel Tag is compatible with phones running at least Android 9, although some of the more demanding features will require a newer device. For instance, the Bluetooth Channel Sounding option can only be used on Android 16 and later, and it requires Bluetooth 6.0. Also, only select Android phone models offer the ultrawideband technology underpinning the Precision Finding feature.\n\nThe Galaxy SmartTag 3 also supports ultrawideband, Bluetooth 6.0 Channel Sounding and regular Bluetooth LE. It has the added bonus of supporting iOS, which is a first for the Samsung line. That feature could make the SmartTag 3 more appealing for households where people with Apple and Android devices both want to track the same item. For extra context, we've got a guide to exactly what distances the SmartTag 3 tracking can reach.\n\nBattery life is critical for an always-on device.. Both make big claims, with the Google Pixel Tag promising \"up to a year\" of use and the Samsung Galaxy SmartTag 3 offering up to 550 days of standard use, or 790 days under its Power Saving Mode. If you want a smart tracker as a failsafe for rare emergencies rather than as a daily tracker for something that's easily misplaced, Power Saving Mode could tip the scales toward a SmartTag.\n\nDurability is also comparable. Both received an IP67 rating for splash, water and dust resistance, which is pretty typical for accessories and wearables.\n\nEach smart tracker also brings a distinct set of software features. The Samsung Galaxy SmartTag 3 has some unique alert options, which you'd expect from a product that's had a few iterations to develop. Place Notification lets the user set a geographic boundary; they'll then receive an alert any time the SmartTag enters or exits that region. Movement Detection Alerts notify you immediately if a tagged item begins moving. The third generation also has features from previous models like Left Behind Alert and Lost Mode.\n\nThe Google Pixel Tag has a more basic feature set, like Left Behind notifications. The tracker can be controlled or rung from multiple Google gadgets, including a Pixel Watch or Pixel Buds. Google may add more features in future generations, but the launch model is all about the essentials.\n\nCost isn't going to be a determining factor between the two. Both hover right around $30 at retail, with the Google Pixel Tag starting at $29 and a single Galaxy SmartTag 3 listed at $29.99. Four-packs often drop at a solid discount once a smart tracker has been on the market for a while, so watch for major sales if you plan to buy several.\n\nThese are just two of the newest arrivals on the market. There are plenty of other highly recommended Bluetooth trackers to consider if these Android options don't fit the bill.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2334722/google-pixel-tag-vs-galaxy-smarttag-differences/",
+      "publishedAt": "2026-12-07T00:30:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "android"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "engadget-cf6991aebe5519bb:en",
       "sourceId": "engadget-cf6991aebe5519bb",
       "lang": "en",
@@ -8628,21 +8665,6 @@
         "tecnologia-general",
         "apple",
         "android"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-99753d14b3d30b23:en",
-      "sourceId": "engadget-99753d14b3d30b23",
-      "lang": "en",
-      "title": "Samsung's One UI 9 update may have slowed your phone down, but there's a fix",
-      "summary": "Did Samsung's One UI 9 update leave your Galaxy phone lagging? Find out why post-update slowdowns happen and how to restore smooth performance.",
-      "body": "Post-update lag on Samsung's One UI 9 has a clear cause — here's a simple way to get your Galaxy running smoothly again.\n\nThe Android 17-based One UI 9 update is rolling out to more Samsung Galaxy phone owners. It promises AI features like mid-conversation suggestions and reframing video footage, alongside quick panel customization and real-time security alerts. But for some users, the features have come at the cost of their phones slowing down. This isn't uncommon, since the system handles spikes in processor usage as it reoptimizes apps and rebuilds internal caches by compiling an app executable for a user's handset.\n\nIf your phone is still running slow after the first 24 to 48 hours of installing the update, Samsung's built-in Device Care utility is a good first-party option to try. Open Settings and head into Device Care. Here, picking \"Optimize Now\" closes background apps that use up battery power and memory unnecessarily. Updating your apps and clearing the app cache also help speed things up.\n\nThe update is estimated to take about 4 GB of space , so remember to tidy up if your phone has a lot of apps installed. The rollout depends on your region and mobile carrier. The S26 lineup has already begun receiving the stable One UI 9 update after months of public beta testing.\n\nOne UI 9 appears to be causing various bugs for Samsung's smartphone roster. Notebookcheck reported that a few Galaxy S26 Ultra devices become unusable if they're reset to factory settings after the latest update. On its community forum, Samsung suggests switching from mobile data to Wi-Fi and logging out of your Samsung account before retrying the setup.\n\nSome users of older phones like the Galaxy S24 are reporting a drop in battery life and speed while switching between applications after updating to One UI 9. Connectivity glitches with Android Auto due to the update have already been addressed by Google, with 9to5Google reporting that a fix is rolling out to Samsung devices.\n\nWhile most users aren't experiencing these bugs, they're worth accounting for before you update your Galaxy device. And if you've already downloaded One UI 9 and run into trouble, there are a few steps you can try\n\nIt's natural for smartphones to slow down unexpectedly right after a software update . Newer phones usually handle this better thanks to more powerful chips that updates take full advantage of. Wait for a day or two and restart your device to see if the slowdown is more than a temporary issue.\n\nTry updating all your apps via the Google Play Store and Galaxy Store. Older app versions may not play nice with One UI 9, so updating them might fix the lag. If an app has been on your phone for a while, residual files can build up and slow it down. To clear them, open Settings > Apps, select an app and tap Storage > Clear cache. From that same app info screen, you can also check its permissions.\n\nDenying microphone access or location data can minimize background processes that hamper speed and battery life. If these fixes aren't helping (and you aren't using a Galaxy S26 Ultra affected by the One UI 9 setup bug), you may have to factory reset your Samsung Galaxy phone and restore it from a backup via Samsung Cloud or Samsung Smart Switch backup.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2334559/samsung-one-ui-9-slowed-phone-down-fix/",
-      "publishedAt": "2026-12-06T23:00:00.000Z",
-      "categories": [
-        "tecnologia-general"
       ]
     },
     {

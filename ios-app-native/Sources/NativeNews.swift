@@ -121,8 +121,7 @@ struct NativeNewsScreen: View {
     @State private var articleToTranslate: NativeCatalogItem?
     @State private var selectedMediaVideo: NativeYouTubeVideo?
     @State private var status: String?
-    @State private var sharedArticleText = ""
-    @State private var showingTextShare = false
+    @State private var textSharePayload: NativeNewsTextSharePayload?
 
     private var spanishNews: [NativeCatalogItem] {
         catalog.news.filter { item in
@@ -228,8 +227,11 @@ struct NativeNewsScreen: View {
     }
 
     private func shareText(_ item: NativeCatalogItem) {
-        sharedArticleText = NativeNewsMetadata.shareableText(item)
-        showingTextShare = true
+        guard let payload = NativeNewsTextSharePayload(text: NativeNewsMetadata.shareableText(item)) else {
+            announce("Esta noticia no incluye texto para leer en la aplicación.")
+            return
+        }
+        textSharePayload = payload
     }
 
     private func openOriginal(_ item: NativeCatalogItem) {
@@ -361,8 +363,8 @@ struct NativeNewsScreen: View {
             }
         }
         .tifloScreenSurface()
-        .sheet(isPresented: $showingTextShare) {
-            NativeNewsTextShareSheet(text: sharedArticleText)
+        .sheet(item: $textSharePayload) { payload in
+            NativeNewsTextShareSheet(text: payload.text)
         }
         .toolbar {
             NavigationLink("Mis fuentes") { NativePersonalNewsScreen() }
@@ -410,8 +412,7 @@ struct NativeNewsArticleScreen: View {
     @AppStorage("native-ios-language") private var languageIndex = 0
     @Environment(\.openURL) private var openURL
     @State private var status: String?
-    @State private var sharedArticleText = ""
-    @State private var showingTextShare = false
+    @State private var textSharePayload: NativeNewsTextSharePayload?
     @State private var selectedVideo: NativeYouTubeVideo?
     @State private var linkedVideos: [NativeYouTubeVideo] = []
 
@@ -446,8 +447,11 @@ struct NativeNewsArticleScreen: View {
     }
 
     private func shareText() {
-        sharedArticleText = NativeNewsMetadata.shareableText(item)
-        showingTextShare = true
+        guard let payload = NativeNewsTextSharePayload(text: NativeNewsMetadata.shareableText(item)) else {
+            announce("Esta noticia no incluye texto para leer en la aplicación.")
+            return
+        }
+        textSharePayload = payload
     }
 
     private func share() {
@@ -539,8 +543,8 @@ struct NativeNewsArticleScreen: View {
             .padding()
         }
         .tifloScreenSurface()
-        .sheet(isPresented: $showingTextShare) {
-            NativeNewsTextShareSheet(text: sharedArticleText)
+        .sheet(item: $textSharePayload) { payload in
+            NativeNewsTextShareSheet(text: payload.text)
         }
         .navigationTitle("Noticia")
         .navigationBarTitleDisplayMode(.inline)
@@ -551,6 +555,18 @@ struct NativeNewsArticleScreen: View {
             readingActivity.markOpened(.news, item: item)
             linkedVideos = NativeNewsMetadata.linkedVideos(item)
         }
+    }
+}
+
+/// The presentation trigger and the immutable text are one value.
+/// A new share gets a fresh identity, including repeated shares of a story.
+private struct NativeNewsTextSharePayload: Identifiable {
+    let id = UUID()
+    let text: String
+
+    init?(text: String) {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        self.text = text
     }
 }
 

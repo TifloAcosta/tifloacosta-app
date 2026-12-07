@@ -13,12 +13,27 @@ final class NativePhononDriver {
     static let shared = NativePhononDriver()
     private var model: Phonon?
     private var loadedLanguage: String?
+    // MainActor serializes synchronous work, not the intervals across await.
+    // Keep ownership until native synthesis actually returns.
+    private var busy = false
+    private var unloadPending = false
 
-    private func load() async throws -> Phonon {
+    private func acquire() throws {
+        try Task.checkCancellation()
+        guard !busy else { throw NativePhononRuntime.RuntimeError.busy }
+        busy = true
+    }
+
+    private func release() {
+        busy = false
+        if unloadPending { unloadPending = false; unload() }
+    }
+
+    private func load(language explicitLanguage: Language? = nil) async throws -> Phonon {
         guard NativePhononModelStore.isInstalled else {
             throw NativePhononRuntime.RuntimeError.modelMissing
         }
-        let language = NativePhononRuntime.selectedLanguage
+        let language = explicitLanguage ?? NativePhononRuntime.selectedLanguage
         if let model, loadedLanguage == language.rawValue { return model }
         // A language change must not silently keep the previously loaded normalizer.
         model = nil
@@ -34,10 +49,12 @@ final class NativePhononDriver {
     }
 
     func voiceNames() async throws -> [String] {
-        try await load().voices
+        try acquire(); defer { release() }
+        return try await load().voices
     }
 
     func generate(text: String, voice: String) async throws -> Data {
+        try acquire(); defer { release() }
         let tts = try await load()
         try Task.checkCancellation()
         if !voice.isEmpty && voice != tts.voice {
@@ -49,7 +66,9 @@ final class NativePhononDriver {
             throw NativePhononRuntime.RuntimeError.empty
         }
         var pcm = Data(capacity: samples.count * 2)
-        for sample in samples {
+        for (index, sample) in samples.enumerated() {
+            if index % 1024 == 0 { try Task.checkCancellation() }
+            guard sample.isFinite else { throw NativePhononRuntime.RuntimeError.empty }
             let bounded = min(1.0, max(-1.0, sample))
             let value = Int16((bounded * 32767.0).rounded())
             let bits = UInt16(bitPattern: value).littleEndian
@@ -59,7 +78,26 @@ final class NativePhononDriver {
         return NativeGeminiSpeech.wav(pcm: pcm)
     }
 
+    /// Local synthesis for the future reserve. The SDK returns all samples
+    /// at once; the budget limits WAV conversion, not the native allocation.
+    func generateBuffered(text: String, voice: String, language: Language, budget: Int) async throws -> Data {
+        try acquire(); defer { release() }
+        let tts = try await load(language: language)
+        try Task.checkCancellation()
+        guard !voice.isEmpty, tts.voices.contains(voice) else {
+            throw NativePhononRuntime.RuntimeError.unsupportedVoice
+        }
+        if voice != tts.voice { try await tts.setVoice(voice) }
+        try Task.checkCancellation()
+        let samples = try await tts.synthesize(text)
+        try Task.checkCancellation()
+        var pcm = ReaderLocalPCM(limit: budget)
+        try pcm.append(samples, cancelled: { Task.isCancelled })
+        return try pcm.finish(cancelled: { Task.isCancelled })
+    }
+
     func unload() {
+        if busy { unloadPending = true; return }
         model = nil
         loadedLanguage = nil
     }
@@ -68,7 +106,7 @@ final class NativePhononDriver {
 
 enum NativePhononRuntime {
     enum RuntimeError: LocalizedError {
-        case engineUnavailable, modelMissing, unsupportedLanguage, empty
+        case engineUnavailable, modelMissing, unsupportedLanguage, empty, busy, unsupportedVoice
         var errorDescription: String? {
             switch self {
             case .engineUnavailable:
@@ -77,6 +115,8 @@ enum NativePhononRuntime {
                 return MusicLocalized.message("Instala primero el modelo Phonon desde Motores externos.")
             case .unsupportedLanguage:
                 return MusicLocalized.message("El modelo Phonon instalado no admite ese idioma.")
+            case .busy, .unsupportedVoice:
+                return MusicLocalized.message("No se pudo completar el fragmento de voz.")
             case .empty:
                 return MusicLocalized.message("Phonon no ha generado sonido.")
             }
@@ -117,6 +157,28 @@ enum NativePhononRuntime {
     static func voices() async throws -> [String] {
         #if canImport(PhononTTS)
         if #available(iOS 18, *) { return try await NativePhononDriver.shared.voiceNames() }
+        #endif
+        throw RuntimeError.engineUnavailable
+    }
+
+    /// Explicit settings must not be re-read halfway through a buffered session.
+    @MainActor
+    static func generateBuffered(text: String, voice: String, languageCode: String,
+                                 budget: Int) async throws -> Data {
+        #if canImport(PhononTTS)
+        if #available(iOS 18, *) {
+            let language: Language
+            switch languageCode {
+            case "en": language = .english
+            case "es": language = .spanish
+            case "fr": language = .french
+            case "de": language = .german
+            case "pt": language = .portuguese
+            default: throw RuntimeError.unsupportedLanguage
+            }
+            return try await NativePhononDriver.shared.generateBuffered(
+                text: text, voice: voice, language: language, budget: budget)
+        }
         #endif
         throw RuntimeError.engineUnavailable
     }

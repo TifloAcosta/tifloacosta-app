@@ -24,7 +24,7 @@ jobs:
   build-without-distribution:
     needs: contracts
     runs-on: macos-15
-    timeout-minutes: 65
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v4
       - name: Elegir Xcode 26
@@ -44,6 +44,14 @@ jobs:
             ios-app-native/tests/reader-phonon-checkpoint-smoke.swift \
             -o "$RUNNER_TEMP/reader-phonon-checkpoint-check"
           "$RUNNER_TEMP/reader-phonon-checkpoint-check"
+      - name: Verificar la síntesis progresiva con Swift real
+        run: |
+          set -euo pipefail
+          swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderLocalPCM.swift \
+            ios-app-native/Sources/ReaderStreamingPCM.swift \
+            ios-app-native/tests/reader-streaming-pcm-smoke.swift \
+            -o "$RUNNER_TEMP/reader-streaming-pcm-check"
+          "$RUNNER_TEMP/reader-streaming-pcm-check"
       - name: Comprobar el orden DAISY con Swift real
         run: |
           set -euo pipefail
@@ -171,6 +179,25 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/TifloAcosta-device-build" \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+      - name: Compilar adaptador Phonon oficial en proyecto exclusivo de diagnóstico iOS 18
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          cd ios-app-native
+          spec=phonon-diagnostic.generated.yml
+          probe=Sources/ReaderPhononDiagnosticImport.swift
+          test ! -e "$spec"
+          test ! -e "$probe"
+          trap 'rm -f -- "$spec" "$probe"' EXIT
+          python3 scripts/generate-phonon-diagnostic.py --source project.yml --output "$spec"
+          printf '%s\n' '#if !canImport(PhononTTS)' '#error("El SDK Phonon oficial no está enlazado")' '#endif' > "$probe"
+          xcodegen generate --spec "$spec"
+          xcodebuild -project TifloAcostaPhononDiagnostic.xcodeproj \
+            -scheme TifloAcostaNative -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/TifloAcosta-phonon-diagnostic" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+          git diff --exit-code -- project.yml
       - name: Conservar las muestras PDF generadas para auditar la estructura
         if: always()
         uses: actions/upload-artifact@v4
@@ -180,7 +207,7 @@ jobs:
           if-no-files-found: ignore
   size-baseline-without-qpdf:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Preparar credencial de catálogo público Google Drive si está configurada

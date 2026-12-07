@@ -15,9 +15,12 @@ test('buffer renderer uses fixed language and voice and checks cancellation', ()
     const body = runtime.split('func generateBuffered(text:')[1].split('func unload()')[0];
     assert.match(body,/load\(language: language\)/);
     assert.match(body,/tts.voices.contains\(chosen\)/);
-    assert.match(body,/ReaderLocalPCM\(limit: budget\)/);
-    assert.match(body,/pcm.append\(samples, cancelled: \{ Task.isCancelled \}\)/);
-    assert.match(body,/pcm.finish\(cancelled: \{ Task.isCancelled \}\)/);
+    assert.match(body,/ReaderStreamingPCM.render\(limit: budget\)/);
+    assert.match(body,/tts.speak\(text, onAudio: sink\)/);
+    const streaming = read('ReaderStreamingPCM.swift');
+    assert.match(streaming,/await worker.result/);
+    assert.match(streaming,/collector.installCancellation \{ worker.cancel\(\) \}/);
+    assert.match(streaming,/if let failure \{ throw failure \}/);
     assert.match(pcm,/samples.count <= \(limit-data.count\)\/2/);
     assert.match(pcm,/sample.isFinite/);
 });

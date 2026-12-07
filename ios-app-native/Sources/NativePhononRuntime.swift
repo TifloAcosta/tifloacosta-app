@@ -84,8 +84,8 @@ final class NativePhononDriver {
         return NativeGeminiSpeech.wav(pcm: pcm)
     }
 
-    /// Local synthesis for the future reserve. The SDK returns all samples
-    /// at once; the budget limits WAV conversion, not the native allocation.
+    /// Local synthesis receives chunks directly from the SDK callback.
+    /// The budget limits accumulated WAV, not native model allocations.
     func generateBuffered(text: String, voice: String, language: Language, budget: Int) async throws -> Data {
         try acquire(); defer { release() }
         let tts = try await load(language: language)
@@ -96,11 +96,9 @@ final class NativePhononDriver {
         }
         if chosen != tts.voice { try await tts.setVoice(chosen) }
         try Task.checkCancellation()
-        let samples = try await tts.synthesize(text)
-        try Task.checkCancellation()
-        var pcm = ReaderLocalPCM(limit: budget)
-        try pcm.append(samples, cancelled: { Task.isCancelled })
-        return try pcm.finish(cancelled: { Task.isCancelled })
+        return try await ReaderStreamingPCM.render(limit: budget) { sink in
+            _ = try await tts.speak(text, onAudio: sink)
+        }
     }
 
     func unload() {

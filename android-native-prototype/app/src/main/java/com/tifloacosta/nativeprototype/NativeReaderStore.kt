@@ -537,6 +537,7 @@ class NativeReaderStore(private val context: Context) {
             require(ids.matches(book.id))
             list().firstOrNull { it.id == book.id }?.let { current ->
                 save(list().filterNot { it.id == book.id })
+                ReaderPhononCheckpointStore.invalidate(context)
                 File(folder, book.id + ".txt").delete()
                 folder.listFiles()?.filter { it.name.startsWith(book.id + ".source.") }
                     ?.forEach { it.delete() }

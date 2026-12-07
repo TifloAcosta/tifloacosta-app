@@ -37,6 +37,7 @@ internal class NativePhononReader(private val context: Context) : AutoCloseable 
     @Volatile private var track: AudioTrack? = null
     private var synthesizer: PhononTTS? = null
     private var loadedLanguage = ""
+    private var loadedRevision: String? = null
 
     /**
      * Callback is made on worker thread; callers must marshal any UI updates.
@@ -56,11 +57,16 @@ internal class NativePhononReader(private val context: Context) : AutoCloseable 
                 // Avoid oversubscribing efficiency cores on phones.
                 try { android.system.Os.setenv("RAYON_NUM_THREADS", "2", false) }
                 catch (_: Exception) {}
+                val revision = NativePhononModelStore.resumeRevision(context)
+                if (loadedRevision != revision) {
+                    synthesizer?.close(); synthesizer = null; loadedLanguage = ""
+                }
                 val model = synthesizer ?: PhononTTS(
                     NativePhononModelStore.directory(context).absolutePath, language
                 ).also {
                     synthesizer = it
                     loadedLanguage = language
+                    loadedRevision = revision
                 }
                 if (language != loadedLanguage) {
                     model.setLanguage(language)
@@ -138,9 +144,13 @@ internal class NativePhononReader(private val context: Context) : AutoCloseable 
                     check(isAvailable(context)) { "Falta el motor nativo o el modelo Phonon." }
                     try { android.system.Os.setenv("RAYON_NUM_THREADS", "2", false) }
                     catch (_: Exception) {}
+                    val revision = NativePhononModelStore.resumeRevision(context)
+                    if (loadedRevision != revision) {
+                        synthesizer?.close(); synthesizer = null; loadedLanguage = ""
+                    }
                     val model = synthesizer ?: PhononTTS(
                         NativePhononModelStore.directory(context).absolutePath, language
-                    ).also { synthesizer = it; loadedLanguage = language }
+                    ).also { synthesizer = it; loadedLanguage = language; loadedRevision = revision }
                     if (loadedLanguage != language) {
                         model.setLanguage(language)
                         loadedLanguage = language
@@ -150,6 +160,7 @@ internal class NativePhononReader(private val context: Context) : AutoCloseable 
                     model.setVoice(chosen)
                     val pcm = ReaderLocalPCM(budget)
                     model.speak(text) { samples -> pcm.append(samples, cancelled); true }
+                    check(revision == NativePhononModelStore.resumeRevision(context)) { "Falta el modelo Phonon." }
                     pcm.finish(cancelled)
                 }
                 result(outcome)

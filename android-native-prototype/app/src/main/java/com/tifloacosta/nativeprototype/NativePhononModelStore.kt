@@ -15,6 +15,20 @@ import java.util.zip.ZipInputStream
 internal object NativePhononModelStore {
     fun directory(context: Context) = File(context.noBackupFilesDir, "phonon/cpu-model")
     fun installed(context: Context): Boolean = valid(directory(context))
+    fun resumeRevision(context: Context): String? {
+        val dir = directory(context)
+        if (!valid(dir)) return null
+        val marker = File(dir, ".tiflo-model-revision")
+        val version = try { if (marker.length() in 1L..128L) marker.readText().trim() else "" }
+            catch (_: Exception) { "" }
+        if (version.isNotBlank()) return version
+        // Old installed models predate the revision marker. The app owns the
+        // directory; every future import receives a fresh marker before swap.
+        val entries = dir.walkTopDown().filter { it.isFile }.take(2050)
+            .map { it.relativeTo(dir).path + ":" + it.length() + ":" + it.lastModified() }
+            .sorted().toList()
+        return "legacy-" + ReaderPhononCheckpoint.digest(entries.joinToString("\n"))
+    }
     fun voices(context: Context): List<String> {
         val dir = directory(context)
         if (!valid(dir)) return emptyList()
@@ -106,6 +120,7 @@ internal object NativePhononModelStore {
                 }
                 root = candidates.single()
             }
+            File(root, ".tiflo-model-revision").writeText(UUID.randomUUID().toString())
             if (old.exists() && !old.renameTo(backup)) {
                 throw IOException("No se pudo conservar el modelo anterior.")
             }
@@ -114,6 +129,7 @@ internal object NativePhononModelStore {
                 throw IOException("No se pudo instalar el modelo Phonon.")
             }
             backup.deleteRecursively()
+            ReaderPhononCheckpointStore.invalidate(context)
             return old
         } finally {
             staging.deleteRecursively()
@@ -122,6 +138,8 @@ internal object NativePhononModelStore {
 
     fun remove(context: Context): Boolean {
         val dir = directory(context)
-        return !dir.exists() || dir.deleteRecursively()
+        val removed = !dir.exists() || dir.deleteRecursively()
+        if (removed) ReaderPhononCheckpointStore.invalidate(context)
+        return removed
     }
 }

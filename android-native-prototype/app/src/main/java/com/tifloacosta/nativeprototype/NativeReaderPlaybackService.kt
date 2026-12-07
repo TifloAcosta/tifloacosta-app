@@ -273,24 +273,28 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                     override fun onStart(utteranceId: String?) {}
                     override fun onDone(utteranceId: String?) {
                         handler.post {
-                            if (utteranceId == pendingUtterance && playing && kind == "text") {
-                                val next = pendingSpeechEnd.coerceIn(0, text.length)
-                                textOffset = next
-                                persist()
-                                if (next >= text.length) pauseReading()
-                                else {
-                                    handler.removeCallbacks(resumeAfterPunctuation)
-                                    handler.postDelayed(resumeAfterPunctuation, pendingPauseMs)
-                                }
+                            if (!isCurrentSystemSpeech(utteranceId)) return@post
+                            // Consume the event before changing the cursor.
+                            // A duplicate or late callback cannot complete a block twice.
+                            pendingUtterance = ""
+                            val next = pendingSpeechEnd.coerceIn(0, text.length)
+                            textOffset = next
+                            persist()
+                            if (next >= text.length) pauseReading()
+                            else {
+                                handler.removeCallbacks(resumeAfterPunctuation)
+                                handler.postDelayed(resumeAfterPunctuation, pendingPauseMs)
                             }
                         }
                     }
                     override fun onError(utteranceId: String?) {
                         handler.post {
-                            if (utteranceId == pendingUtterance) {
-                                publish("La síntesis de voz no pudo continuar.")
-                                pauseReading()
-                            }
+                            failSystemSpeech(utteranceId, "La síntesis de voz no pudo continuar.")
+                        }
+                    }
+                    override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                        handler.post {
+                            failSystemSpeech(utteranceId, "La síntesis de voz no pudo continuar.")
                         }
                     }
                 })
@@ -550,8 +554,26 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun isCurrentSystemSpeech(utteranceId: String?): Boolean =
+        playing && kind == "text" && !geminiEnabled && !phononEnabled &&
+            pendingUtterance.isNotEmpty() && utteranceId == pendingUtterance
+
+    private fun failSystemSpeech(utteranceId: String?, message: String) {
+        if (!isCurrentSystemSpeech(utteranceId)) return
+        // Never advance the cursor for an incomplete utterance. Do not
+        // restart without knowing whether the system interruption ended.
+        pendingUtterance = ""
+        pauseReading()
+        // pauseReading publishes the paused state: publish the failure last.
+        publish(message)
+    }
+
     private fun speakCurrent() {
         if (!playing || (!ttsReady && !geminiEnabled && !phononEnabled)) return
+        // Any explicit seek/voice/speed change supersedes the pending pause
+        // timer and utterance, including a callback already on the looper.
+        handler.removeCallbacks(resumeAfterPunctuation)
+        pendingUtterance = ""
         if (phononEnabled) {
             speakPhonon()
             return
@@ -603,8 +625,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         tts?.setPitch(prefs.getFloat("pitch", 1f).coerceIn(.6f, 1.6f))
         tts?.voices?.firstOrNull { it.name == voiceId }?.let { tts?.voice = it }
         if (tts?.speak(output, TextToSpeech.QUEUE_FLUSH, null, utteranceId) != TextToSpeech.SUCCESS) {
-            publish("La síntesis de voz no pudo comenzar.")
-            pauseReading()
+            failSystemSpeech(utteranceId, "La síntesis de voz no pudo comenzar.")
+            return
         }
         publish()
     }
@@ -973,6 +995,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         handler.removeCallbacks(resumeAfterPunctuation)
         releasePlaybackWakeLock()
         persist()
+        playing = false
+        pendingUtterance = ""
         geminiGeneration++
         player?.release()
         geminiAudioFile?.delete()

@@ -48,7 +48,7 @@ test("preview requires individually approved rights, exact identity and trusted 
   for (const patch of [{rightsApproved:false},{voiceId:"another"},{locale:"fr"},
     {url:"http://tifloacosta.com/a.wav"},{url:"https://tifloacosta.com.evil.example/a.wav"},
     {url:"https://evil.example@tifloacosta.com/a.wav"},{url:"https://tifloacosta.com/a.wav?token=abc"},
-    {sha256:"invalid"},{bytes:0},{durationSeconds:Infinity},{mimeType:"application/octet-stream"}]) {
+    {sha256:"invalid"},{bytes:0},{bytes:4194305},{durationSeconds:31},{durationSeconds:Infinity},{mimeType:"application/octet-stream"}]) {
     voice.preview = {...valid,...patch};
     assert.equal(approvedPreview(voice,catalog.previewPolicy),null);
   }
@@ -63,4 +63,16 @@ test("reject duplicated identities, false approvals and untrusted preview metada
   const e = structuredClone(catalog);
   e.voices[0].preview = {url:"https://example.com/a.mp3"};
   assert.throws(() => validateResearchCatalog(e));
+});
+
+test("native packaged inventory is byte-for-byte identical to canonical research data", () => {
+  const canonical = readFileSync(new URL("../shared/reader-neural-voice-catalog.json", import.meta.url));
+  for (const path of ["ios-app-native/Resources/reader-neural-voice-catalog.json"]) {
+    assert.deepEqual(readFileSync(new URL("../" + path, import.meta.url)), canonical);
+  }
+});
+test("untrusted hosts cannot be introduced through catalog metadata", () => {
+  const c = structuredClone(catalog);
+  c.previewPolicy.trustedHosts.push("evil.example");
+  assert.throws(() => validateResearchCatalog(c));
 });

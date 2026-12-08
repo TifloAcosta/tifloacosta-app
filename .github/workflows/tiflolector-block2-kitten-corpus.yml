@@ -1,0 +1,121 @@
+name: TifloLector block 2 - Kitten Spanish frontend corpus
+# Research only: no app build, signing, release, secrets, cache or artifacts.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block2-kitten-corpus.yml']
+permissions: {}
+jobs:
+  kitten-pico-es:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch pinned data and verify provider hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p tts-block1
+          cd tts-block1
+          base=https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 90 --max-filesize 12000000 "$base/kitten_tts_2_pico_es_int4.onnx" -o model.onnx
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 90 --max-filesize 8000000 "$base/voices_es.npz" -o voices.npz
+          printf '%s\n' '53b72529e05b3bd92c754185cada01b9414947a6795a24540d792dcf2b7ad92c  model.onnx' '832e908c27bc7f8e63dbd96e2a9b15c8e45c7c67b9fe2aff27435887ea2e7c07  voices.npz' | sha256sum --check
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 30 --max-filesize 65536 "$base/vocab.json" -o vocab.json
+          sha256sum vocab.json
+          wc -c model.onnx voices.npz vocab.json
+      - name: Install research runtime from PyPI
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/tts-block1/venv"
+          "$RUNNER_TEMP/tts-block1/venv/bin/python" -m pip --disable-pip-version-check install --no-cache-dir --only-binary=:all: 'numpy==1.26.4' 'onnxruntime==1.21.0'
+      - name: Install research-only alternative IPA frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-block1"
+          venv/bin/python -m pip --disable-pip-version-check install 'epitran==1.26.0' 'panphon==0.22.2' 'numpy==1.26.4'
+          venv/bin/python -m pip freeze
+          printf '%s\n' 'f96ba7baac25095152c28d9d23bca33685cd7411aad802f9fb1c9a3d2b06d046  vocab.json' | sha256sum --check
+      - name: Evaluate orthographic Spanish to IPA and model synthesis offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-block1"
+          export HOST_NET_NS="$(readlink /proc/self/ns/net)"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOME="$HOME" HOST_NET_NS="$HOST_NET_NS" OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 "$PWD/venv/bin/python" - <<'PY'
+          import json, time, resource, os, socket, re, unicodedata, statistics, importlib.metadata
+          import numpy as np
+          import onnxruntime as ort
+          import epitran
+          assert os.readlink("/proc/self/ns/net")!=os.environ["HOST_NET_NS"]
+          assert all(n=="lo" for _,n in socket.if_nameindex())
+          assert not any(len(l.split())>1 and l.split()[1]=="00000000" for l in open("/proc/net/route"))
+          print("OFFLINE_NETWORK_NAMESPACE_OK",flush=True)
+          print("FRONTEND_VERSION",importlib.metadata.version("epitran"),flush=True)
+          ort.disable_telemetry_events()
+          opts=ort.SessionOptions()
+          opts.intra_op_num_threads=2
+          opts.inter_op_num_threads=1
+          opts.enable_mem_pattern=False
+          opts.graph_optimization_level=ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+          started=time.monotonic()
+          session=ort.InferenceSession("model.onnx",sess_options=opts,providers=["CPUExecutionProvider"])
+          print("INIT_SECONDS",time.monotonic()-started,flush=True)
+          vocab=json.load(open("vocab.json",encoding="utf-8"))
+          print("VOCABULARY",json.dumps(vocab,ensure_ascii=True),flush=True)
+          frontends={lang:epitran.Epitran(lang) for lang in ("spa-Latn","spa-Latn-eu")}
+          # Deliberately narrow explicit fixture expansion, not a general number normalizer.
+          original="El 8 de diciembre de 2026, la Dra. Núñez pagó 12,50 euros a las 7:15."
+          expanded="El ocho de diciembre de dos mil veintiséis, la doctora Núñez pagó doce euros con cincuenta céntimos a las siete y cuarto."
+          corpus=[("basic","Mañana continuaré el capítulo."),("accent","El niño leyó una canción y tomó café."),("dialogue","¿De verdad? ¡Sí!"),("expanded_fixture",expanded),("paragraph","La lectora abrió el libro en la página guardada. Después continuó leyendo.")]
+          def encode(text,frontend):
+              text=unicodedata.normalize("NFC",text)
+              assert not any(ch.isdecimal() for ch in text), "numeric normalizer required"
+              words=re.findall(r"[^\W\d_]+|[^\w\s]|\s+",text.lower(),re.UNICODE)
+              assert "".join(words)==text.lower()
+              ipa=""
+              for word in words:
+                  if word.isspace(): ipa+=" ";continue
+                  if word.isalpha(): ipa+=frontend.transliterate(word);continue
+                  if word in "¿¡":continue # opening punctuation represented by the closing mark
+                  ipa+=word
+              ipa=unicodedata.normalize("NFC",ipa)
+              # Explicit equivalences for affricate ligatures only when vocabulary supports them.
+              for a,b in (("t͡ʃ","ʧ"),("tʃ","ʧ"),("d͡ʒ","ʤ"),("dʒ","ʤ")):
+                  if b in vocab:ipa=ipa.replace(a,b)
+              unsupported=sorted(set(ipa)-set(vocab))
+              if unsupported:raise ValueError("unmapped IPA "+repr(unsupported)+" from "+repr(ipa))
+              tokens=[vocab[ch] for ch in ipa]
+              assert 0<len(tokens)<=350
+              return ipa,tokens
+          results=[];failures=[]
+          with np.load("voices.npz",allow_pickle=False) as voices:
+              assert len(voices.files)==4
+              for dialect,frontend in frontends.items():
+                  for category,phrase in corpus:
+                      try:
+                          ipa,tokens=encode(phrase,frontend)
+                          print("FRONTEND",json.dumps({"dialect":dialect,"case":category,"text":phrase,"ipa":ipa,"tokens":len(tokens)},ensure_ascii=True),flush=True)
+                      except Exception as e:
+                          failures.append((dialect,category,str(e)));print("CASE_FAILED",json.dumps(failures[-1],ensure_ascii=True),flush=True);continue
+                      for name in sorted(voices.files):
+                          try:
+                              pack=voices[name]
+                              assert pack.shape==(510,256) and pack.dtype==np.float32
+                              ids=np.asarray([[0,*tokens,0]],dtype=np.int64)
+                              begin=time.monotonic()
+                              wave,durations=session.run(["waveform","durations"],{"input_ids":ids,"style":pack[len(tokens):len(tokens)+1],"speed":np.array([1.0],dtype=np.float32)})
+                              elapsed=time.monotonic()-begin
+                              assert wave.dtype==np.float32 and 0<wave.size<=24000*180 and np.isfinite(wave).all()
+                              assert durations.dtype==np.int64 and durations.size==ids.size and (durations>=0).all()
+                              rms=float(np.sqrt(np.mean(wave.astype(np.float64)**2)));assert rms>1e-6
+                              item={"dialect":dialect,"case":category,"voice":name,"audio_s":wave.size/24000,"rtf":elapsed/(wave.size/24000),"peak":float(np.abs(wave).max()),"rms":rms,"clipping_ratio":float(np.mean(np.abs(wave)>=.999)),"duration_frames":int(durations.sum())}
+                              print("CORPUS",json.dumps(item,ensure_ascii=True),flush=True);results.append(item)
+                          except Exception as e:
+                              failures.append((dialect,category,name,str(e)));print("CASE_FAILED",json.dumps(failures[-1],ensure_ascii=True),flush=True)
+          print("CORPUS_SUMMARY",json.dumps({"successful":len(results),"failed":failures,"median_rtf":statistics.median([r["rtf"] for r in results]) if results else None,"rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss},ensure_ascii=True),flush=True)
+          assert not failures
+          print("BLOCK2_KITTEN_CORPUS_OK",flush=True)
+          PY

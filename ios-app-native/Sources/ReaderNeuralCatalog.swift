@@ -91,7 +91,7 @@ struct ReaderNeuralCatalog: Decodable {
               let url = URLComponents(string: p.url), url.scheme == "https",
               let host = url.host, Self.hosts.contains(host), previewPolicy.trustedHosts.contains(host),
               url.user == nil, url.password == nil, url.port == nil,
-              url.query == nil, url.fragment == nil, !url.path.isEmpty
+              url.query == nil, url.fragment == nil, !url.path.isEmpty, url.path != "/"
         else { return nil }
         return p
     }

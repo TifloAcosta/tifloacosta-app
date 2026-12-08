@@ -108,7 +108,7 @@ internal class ReaderNeuralCatalog private constructor(
         val u = runCatching { URI(p.url) }.getOrNull() ?: return null
         if (u.scheme != "https" || u.host !in hosts || u.host !in trustedHosts ||
             u.userInfo != null || u.port != -1 || u.rawQuery != null || u.rawFragment != null ||
-            u.path.isNullOrBlank()) return null
+            u.path.isNullOrBlank() || u.path == "/") return null
         return p
     }
     fun verifySample(bytes: ByteArray, voice: Voice): Boolean {

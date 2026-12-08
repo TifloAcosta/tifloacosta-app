@@ -1,0 +1,105 @@
+name: TifloLector block 2 - Magpie quantized CPU comparison
+# Isolated research only. No app build, signing, secrets, cache, release or artifact upload.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block2-magpie-q8.yml']
+permissions: {}
+jobs:
+  magpie:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '2'
+    steps:
+      - name: Fetch and verify official NVIDIA CPU release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p magpie-diagnostic
+          cd magpie-diagnostic
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 --max-filesize 30000000 https://github.com/NVIDIA/NeMo-Speech.cpp/releases/download/v0.3.1/nemo-speech-0.3.1-linux-x86_64-cpu.tar.gz -o runtime.tar.gz
+          printf '%s\n' '3613e32436ed8a760b6faafdb70121c53fe2a39341df33182fd946685d712e68  runtime.tar.gz' | sha256sum --check
+          mkdir runtime
+          tar --extract --gzip --file=runtime.tar.gz --directory=runtime --no-same-owner --no-same-permissions
+          cli="$(find "$PWD/runtime" -type f -name nemo-speech -print -quit)"
+          test -n "$cli"
+          test -x "$cli"
+          echo "MAGPIE_CLI=$cli" >> "$GITHUB_ENV"
+          echo "NEMO_SPEECH_MODEL_DIR=$PWD/models" >> "$GITHUB_ENV"
+          "$cli" doctor
+          "$cli" model list
+      - name: Download official model stack from versioned runtime index
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/magpie-diagnostic"
+          mkdir -p "$NEMO_SPEECH_MODEL_DIR"
+          "$MAGPIE_CLI" pull magpie
+          find "$NEMO_SPEECH_MODEL_DIR" -type f -print0 | sort -z | xargs -0 -r sha256sum
+          du -sb "$NEMO_SPEECH_MODEL_DIR"
+      - name: Verify identical tokenizer source and quantized model
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/magpie-diagnostic"
+          python3 - <<'PY'
+          import json, urllib.request
+          repo="nvidia/magpie_tts_multilingual_357m"
+          revisions=["19806879b16d3f2ccf28fb112b1bcd16a3c7923e","446bff55e1fe3d3aa29c771574e7d2b0fa322990"]
+          hashes=[]
+          for rev in revisions:
+              url=f"https://huggingface.co/api/models/{repo}/revision/{rev}?blobs=true"
+              with urllib.request.urlopen(url,timeout=30) as f:d=json.load(f)
+              assert d["sha"]==rev
+              entry=next(x for x in d["siblings"] if x["rfilename"]=="magpie_tts_multilingual_357m.nemo")
+              hashes.append(entry["lfs"]["sha256"])
+          assert hashes[0]==hashes[1],hashes
+          print("IDENTICAL_TOKENIZER_SOURCE",hashes[0],flush=True)
+          PY
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 360000000 https://huggingface.co/nvidia/magpie_tts_multilingual_357m/resolve/446bff55e1fe3d3aa29c771574e7d2b0fa322990/magpie_tts_multilingual_357m.v2607.q8_0.gguf -o q8.gguf
+          printf '%s\n' '318c8f8376a28d8fdf3ce99b67b268af843c5128367000245ae30a1398c50cf9  q8.gguf' | sha256sum --check
+          wc -c q8.gguf
+      - name: Compare original and quantized weights on matching input offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/magpie-diagnostic"
+          export HOST_NET_NS="$(readlink /proc/self/ns/net)"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOME="$HOME" HOST_NET_NS="$HOST_NET_NS" MAGPIE_CLI="$MAGPIE_CLI" NEMO_SPEECH_MODEL_DIR="$NEMO_SPEECH_MODEL_DIR" OMP_NUM_THREADS=2 python3 - <<'PY'
+          import os, socket, hashlib, subprocess, time, wave, struct, math, json, resource
+          from pathlib import Path
+          assert os.readlink("/proc/self/ns/net")!=os.environ["HOST_NET_NS"]
+          assert all(n=="lo" for _,n in socket.if_nameindex())
+          assert not any(len(l.split())>1 and l.split()[1]=="00000000" for l in open("/proc/net/route"))
+          root=Path(os.environ["NEMO_SPEECH_MODEL_DIR"])
+          files={}
+          for p in root.rglob("*.gguf"):
+              with p.open("rb") as f:files[hashlib.file_digest(f,"sha256").hexdigest()]=p
+          f16=files["30d27551fc4a050e8095139f0185796024493373e83d49443c8ddba33c514e68"]
+          codec=files["cc86d36d821a27cdc1d4ef600a3e2b0dabe76e88fcc2a8652d9543134c07ef2d"]
+          tokenizers=list(f16.parent.rglob("model_config.yaml"))
+          if not tokenizers:tokenizers=list(root.rglob("model_config.yaml"))
+          assert len(tokenizers)==1,[str(p) for p in tokenizers]
+          tokenizer=tokenizers[0].parent
+          print("TOKENIZER",str(tokenizer),flush=True)
+          cli=os.environ["MAGPIE_CLI"]
+          cases=[("es","Mañana continuaré el capítulo."),("en","The next chapter is ready."),("es","La lectora abrió el libro en la página que había guardado. Después continuó leyendo el párrafo siguiente.")]
+          for kind,model in [("f16_original_revision",f16),("q8_new_revision",Path("q8.gguf").resolve())]:
+              for i,(lang,phrase) in enumerate(cases):
+                  target=Path("test.wav").resolve()
+                  start=time.monotonic()
+                  p=subprocess.run([cli,"synthesize",phrase,"--device","cpu","--language",lang,"--speaker","0","--magpie-model",str(model),"--codec-model",str(codec),"--tokenizer-dir",str(tokenizer),"--output",str(target)],capture_output=True,text=True,timeout=180)
+                  if p.returncode:print("SYNTHESIS_ERROR",kind,p.stderr[-3000:],flush=True);p.check_returncode()
+                  elapsed=time.monotonic()-start
+                  with wave.open(str(target),"rb") as f:
+                      sr,n=f.getframerate(),f.getnframes()
+                      assert sr==22050 and f.getsampwidth()==2 and f.getnchannels()==1 and n>0
+                      samples=struct.unpack("<"+"h"*n,f.readframes(n))
+                  rms=math.sqrt(sum(v*v for v in samples)/n)/32768
+                  assert rms>1e-6
+                  print("QUANTIZED_CASE",json.dumps({"model":kind,"lang":lang,"case":i,"audio_s":n/sr,"wall_s":elapsed,"cold_rtf":elapsed/(n/sr),"rms":rms,"peak":max(abs(v) for v in samples)/32768,"model_bytes":model.stat().st_size,"child_peak_rss_kib":resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss}),flush=True)
+                  target.unlink()
+          print("MAGPIE_Q8_CORPUS_OK",flush=True)
+          PY

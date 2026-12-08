@@ -1,0 +1,197 @@
+name: TifloLector block 3 - exact sample fidelity and license gate
+# Research only: candidate audio is generated and decoded locally; no audio or model upload, public hosting, signing, secrets or release.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block3-exact-sample-fidelity.yml']
+permissions: {}
+jobs:
+  media-pipe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - model: kokoro
+            repo: litert-community/Kokoro-82M
+            revision: bdb0c6b9f81ad6622711236de0d1f1188b296fca
+            filename: kokoro_int8_fp16.litertlm
+            sha256: e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1
+          - model: phonon
+            repo: litert-community/phonon-31m-en
+            revision: e01ceb6
+            filename: phonon_int8.litertlm
+            sha256: b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MODEL_KIND: ${{ matrix.model }}
+      MODEL_REPO: ${{ matrix.repo }}
+      MODEL_REVISION: ${{ matrix.revision }}
+      MODEL_FILENAME: ${{ matrix.filename }}
+      MODEL_SHA256: ${{ matrix.sha256 }}
+    steps:
+      - name: Fetch pinned model data and verify provider hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir tts-diagnostic
+          cd tts-diagnostic
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 450000000 "https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION/$MODEL_FILENAME" -o "$MODEL_FILENAME"
+          printf '%s  %s\n' "$MODEL_SHA256" "$MODEL_FILENAME" | sha256sum --check
+          wc -c "$MODEL_FILENAME"
+      - name: Install official MediaPipe wheel with verified hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          python3 -m venv venv
+          venv/bin/python -m pip --disable-pip-version-check download --only-binary=:all: --no-deps mediapipe==1.3.0
+          printf '%s\n' 'ebe8c22a8e682a44659a199b480bf133b8a852c17c851861373c9ed226583ed8  mediapipe-1.3.0-py3-none-manylinux_2_28_x86_64.whl' | sha256sum --check
+          venv/bin/python -m pip --disable-pip-version-check install --only-binary=:all: ./mediapipe-1.3.0-py3-none-manylinux_2_28_x86_64.whl
+          venv/bin/python -m pip freeze
+      - name: Install Linux runtime graphics dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1 libglx-mesa0 libegl-mesa0 libglib2.0-0t64
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          find venv -name 'libmediapipe*.so' -exec ldd {} \;
+      - name: Verify the pinned provider's declared license and document provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          CARD_REVISION="$MODEL_REVISION"
+          # The pinned Phonon weight revision has no README (HTTP 404). Obtain
+          # the provider's current card separately, never claiming it is the
+          # pinned model's card or a clearance of generated-audio rights.
+          if [ "$MODEL_KIND" = "phonon" ]; then CARD_REVISION=main; fi
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 40 --max-filesize 1000000 "https://huggingface.co/$MODEL_REPO/resolve/$CARD_REVISION/README.md" -o model-card.md
+          printf 'MODEL_REVISION=%s CARD_REVISION=%s\n' "$MODEL_REVISION" "$CARD_REVISION"
+          sha256sum model-card.md
+          python3 - <<'PY'
+          import re, pathlib
+          card=pathlib.Path("model-card.md").read_text()
+          m=re.search(r"(?mi)^license:\s*['\"]?apache-2\.0['\"]?\s*$",card)
+          assert m, "Pinned model card does not explicitly declare Apache-2.0"
+          print("PROVIDER_DECLARED_LICENSE",m.group(0).strip())
+          print("SAMPLE_DISTRIBUTION_APPROVAL=false; declared weight license alone is not a blanket rights clearance")
+          PY
+      - name: Provision previously verified offline recognizer
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          venv/bin/python -m pip --disable-pip-version-check install 'faster-whisper==1.2.1' 'ctranslate2==4.6.0' 'scipy==1.15.3'
+          venv/bin/python -m pip freeze
+          venv/bin/python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          from huggingface_hub import HfApi,hf_hub_download
+          repo="Systran/faster-whisper-base"
+          info=HfApi().model_info(repo,revision="ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",files_metadata=True,token=False)
+          revision=info.sha
+          assert revision=="ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66"
+          print("ASR_MODEL_REVISION",revision,flush=True)
+          required={"config.json","model.bin","tokenizer.json","vocabulary.txt"}
+          chosen=[x for x in info.siblings if x.rfilename in required or x.rfilename=="preprocessor_config.json"]
+          assert required <= {x.rfilename for x in chosen}
+          assert all(x.size is not None and 0<x.size<=300_000_000 for x in chosen)
+          for x in chosen:
+              p=Path(hf_hub_download(repo,x.rfilename,revision=revision,local_dir="asr",token=False))
+              with p.open("rb") as f:digest=hashlib.file_digest(f,"sha256").hexdigest()
+              assert p.stat().st_size==x.size
+              if x.lfs:assert digest==x.lfs.sha256
+              if x.rfilename=="model.bin":assert digest=="d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9"
+              print("ASR_FILE",json.dumps({"file":x.rfilename,"sha256":digest,"bytes":x.size,"provider_hash":bool(x.lfs)}),flush=True)
+          PY
+      - name: Generate and verify short WAV samples without network
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          export HOST_NET_NS="$(readlink /proc/self/ns/net)"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOME="$HOME" HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 MODEL_KIND="$MODEL_KIND" MODEL_FILENAME="$MODEL_FILENAME" MODEL_SHA256="$MODEL_SHA256" MODEL_REVISION="$MODEL_REVISION" HOST_NET_NS="$HOST_NET_NS" OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 "$PWD/venv/bin/python" - <<'PY'
+          import hashlib, json, os, pathlib, re, socket, wave, math, unicodedata
+          import numpy as np
+          from faster_whisper import WhisperModel
+          from scipy.signal import resample_poly
+          recognizer=WhisperModel('asr',device='cpu',compute_type='int8',cpu_threads=2,num_workers=1,local_files_only=True)
+          from mediapipe.tasks.python.audio import text_to_speech as tts_module
+          from mediapipe.tasks.python.core import base_options
+          assert os.readlink("/proc/self/ns/net") != os.environ["HOST_NET_NS"]
+          assert all(name=="lo" for _,name in socket.if_nameindex())
+          assert not any(len(line.split())>1 and line.split()[1]=="00000000" for line in open("/proc/net/route").read().splitlines())
+          print("OFFLINE_NETWORK_NAMESPACE_OK",flush=True)
+          texts={
+            "en-US":"This is a sample of a neural voice. Tomorrow I will continue reading the next chapter.",
+            "en-GB":"This is a sample of a neural voice. Tomorrow I will continue reading the next chapter.",
+            "es":"Esta es una muestra de una voz neuronal. Mañana continuaré leyendo el siguiente capítulo.",
+            "fr":"Voici un exemple de voix neuronale. Demain, je continuerai à lire le chapitre suivant.",
+            "it":"Questo è un esempio di voce neurale. Domani continuerò a leggere il prossimo capitolo.",
+            "pt-BR":"Esta é uma amostra de voz neural. Amanhã continuarei a ler o próximo capítulo.",
+            "hi":"यह एक कृत्रिम आवाज़ का नमूना है। कल मैं अगला अध्याय पढ़ना जारी रखूँगा।",
+            "ja":"これはニューラル音声のサンプルです。明日は次の章を読み続けます。",
+            "zh-CN":"这是一段神经网络语音示例。"
+          }
+          kind=os.environ["MODEL_KIND"]
+          opts=tts_module.TextToSpeechOptions(base_options=base_options.BaseOptions(model_asset_path=os.environ["MODEL_FILENAME"]),default_voice_id="af_heart" if kind=="kokoro" else "freya",speaking_rate=1.0)
+          root=pathlib.Path("candidate-samples");root.mkdir()
+          rows=[]
+          with tts_module.TextToSpeech.create_from_options(opts) as tts:
+              voices=tts.list_voices()
+              assert len(voices)==(54 if kind=="kokoro" else 5)
+              for v in voices:
+                  locale="en-US" if kind=="phonon" else v.locale
+                  assert locale in texts and re.fullmatch(r"[a-zA-Z0-9_-]+",v.voice_id)
+                  result=tts.synthesize(texts[locale],voice_id=v.voice_id)
+                  a=np.asarray(result.samples,dtype=np.float64)
+                  assert result.sample_rate_hz==24000 and a.ndim==1 and 0<a.size<=24000*30 and np.isfinite(a).all()
+                  peak=float(np.abs(a).max());rms=float(np.sqrt(np.mean(a*a)))
+                  assert rms>1e-5 and peak>0
+                  # Constant gain only. RMS is a diagnostic proxy, not LUFS.
+                  gain=min(10**(-23/20)/rms,.95/peak,4.)
+                  pcm=np.round(a*gain*32767).astype("<i2")
+                  path=root/(v.voice_id+".wav")
+                  with wave.open(str(path),"wb") as w:
+                      w.setparams((1,2,24000,0,"NONE","not compressed"));w.writeframes(pcm.tobytes())
+                  raw=path.read_bytes()
+                  with wave.open(str(path),"rb") as w:
+                      assert w.getnchannels()==1 and w.getsampwidth()==2 and w.getframerate()==24000
+                      assert w.getnframes()==a.size and w.readframes(a.size)==pcm.tobytes()
+                  assert 44<len(raw)<=4*1024*1024 and int(np.abs(pcm.astype(np.int32)).max())<=31130
+                  entry={"voiceId":("kokoro:" if kind=="kokoro" else "phonon-en:")+v.voice_id,
+                         "locale":locale,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                         "durationSeconds":a.size/24000,"mimeType":"audio/wav",
+                         "rmsDbfs":20*math.log10(rms*gain),"peakDbfs":20*math.log10(peak*gain),
+                         "modelSha256":os.environ["MODEL_SHA256"],"modelRevision":os.environ["MODEL_REVISION"],
+                         "rightsApproved":False,"status":"diagnostic-only"}
+                  # Independent recognition of the actual normalized PCM, not
+                  # an earlier corpus or a different voice. Conservative exact gate:
+                  # punctuation and case only, no deletion of accents or words.
+                  lang=locale.split("-")[0]
+                  segments,_=recognizer.transcribe(resample_poly(pcm.astype(np.float32)/32768,2,3),language=lang,task="transcribe",beam_size=5,temperature=0,condition_on_previous_text=False,vad_filter=False)
+                  recognized=" ".join(x.text.strip() for x in segments)
+                  def units(t):
+                      t=unicodedata.normalize("NFC",t).casefold()
+                      t="".join(" " if unicodedata.category(c).startswith(("P","Z")) else c for c in t)
+                      return list("".join(t.split())) if lang in ("zh","ja") else t.split()
+                  exact=units(recognized)==units(texts[locale])
+                  entry.update({"asrExact":exact,"asrLanguage":lang,"reference":texts[locale],"recognized":recognized,
+                                "sourcePeak":peak,"sourceNearFullScaleRatio":float(np.mean(np.abs(a)>=.999)),
+                                "qualityGate":exact and peak<.999,"sourceRightsBasis":"declared-apache-2.0-bundle",
+                                "originalReadingDefectUnresolved":locale=="zh-CN","audioRetained":False,
+                                "publicPreview":False,"requiresListeningReview":True})
+                  rows.append(entry);print("EXACT_SAMPLE_REVIEW",json.dumps(entry,ensure_ascii=True),flush=True)
+          assert len(rows)==len(voices)
+          print("PREVIEW_CANDIDATE_SUMMARY",json.dumps({"model":kind,"count":len(rows),"bytes":sum(r["bytes"] for r in rows),"minSeconds":min(r["durationSeconds"] for r in rows),"maxSeconds":max(r["durationSeconds"] for r in rows),"approval":False,"asrExact":sum(r["asrExact"] for r in rows),"qualityGate":sum(r["qualityGate"] for r in rows)}),flush=True)
+          PY
+      - name: Remove diagnostic audio and model data (no public preview upload)
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/tts-diagnostic"

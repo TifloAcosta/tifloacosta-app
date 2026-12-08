@@ -346,12 +346,12 @@ private struct NativePodcastDirectoryDetail: View {
                             library.unfollow(feed)
                         }
                     } else {
-                        Button("Seguir") {
+                        Button("Suscribirse al canal") {
                             library.follow(title: feed.title, url: feed.url)
                         }
                     }
                 }
-                Section("Episodios") {
+                Section {
                     if busy { ProgressView("Consultando episodios.") }
                     if !status.isEmpty { Text(status) }
                     if !busy && episodes.isEmpty {
@@ -374,6 +374,8 @@ private struct NativePodcastDirectoryDetail: View {
                             library.toggleFavorite(episode)
                         }
                     }
+                } header: {
+                    Text(MusicLocalized.format("Episodios de %@", feed.title))
                 }
                 if !downloads.notice.isEmpty { Text(downloads.notice).accessibilityAddTraits(.updatesFrequently) }
             }

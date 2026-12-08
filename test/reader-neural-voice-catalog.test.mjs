@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { canonicalLocale, filterVoices, deviceCompatibility, approvedPreview,
+  voiceCatalogState, validateResearchCatalog } from "../shared/reader-neural-voice-catalog.mjs";
+const catalog = JSON.parse(readFileSync(new URL("../shared/reader-neural-voice-catalog.json", import.meta.url), "utf8"));
+test("inventory has six engines and 102 evidenced voice/locale combinations", () => {
+  assert.deepEqual(validateResearchCatalog(catalog), { engines: 6, voices: 102 });
+  assert.equal(catalog.voices.filter(v => v.engine === "kokoro").length, 54);
+  assert.equal(catalog.voices.filter(v => v.engine === "phonon-en").length, 5);
+  assert.ok(catalog.voices.filter(v => v.engine === "phonon-en").every(v => v.locale === "en-US"));
+});
+test("filter distinguishes regional variants and provider aliases", () => {
+  assert.equal(canonicalLocale("ar-MSA"), null);
+  const v = catalog.voices.find(v => v.providerLocale === "ar-MSA");
+  assert.equal(v.locale, "ar");
+  assert.ok(filterVoices(catalog, "ar").some(x => x.providerLocale === "ar-AE"));
+  assert.ok(filterVoices(catalog, "en-GB").every(x => x.locale === "en-GB"));
+  assert.ok(filterVoices(catalog, "en").some(x => x.locale === "en-US"));
+  assert.equal(filterVoices(catalog, "es-ES").length, 0);
+  assert.deepEqual(filterVoices(catalog, "invalid!"), []);
+});
+test("runtime minimum is not app minimum or actual device certification", () => {
+  const e = catalog.engines.find(e => e.id === "kokoro");
+  assert.equal(deviceCompatibility(e, {platform:"android",androidApi:26}).status, "incompatible-route");
+  assert.equal(deviceCompatibility(e, {platform:"android",androidApi:35}).status, "evaluation");
+  assert.equal(deviceCompatibility(e, {platform:"ios",iosMajor:17}).status, "evaluation");
+  assert.equal(deviceCompatibility(e, {platform:"ios"}).status, "unknown");
+  assert.equal(catalog.minimumApp.androidApi, 26);
+  assert.equal(catalog.minimumApp.ios, 17);
+});
+test("all research voices remain disabled for reading and installation", () => {
+  for (const v of catalog.voices) {
+    const s = voiceCatalogState(catalog, v.id, {platform:"ios",iosMajor:27});
+    assert.equal(s.canDownload, false);
+    assert.equal(s.canSelectForReading, false);
+    assert.equal(s.preview, null);
+  }
+  assert.equal(voiceCatalogState(catalog,"absent",{}),null);
+});
+test("preview requires individually approved rights, exact identity and trusted media", () => {
+  const voice = structuredClone(catalog.voices[0]);
+  const valid = {rightsApproved:true, voiceId:voice.id, locale:voice.locale,
+    url:"https://tifloacosta.com/voices/example.wav", sha256:"a".repeat(64),
+    bytes:48000, durationSeconds:1, mimeType:"audio/wav"};
+  voice.preview = valid;
+  assert.ok(approvedPreview(voice, catalog.previewPolicy));
+  for (const patch of [{rightsApproved:false},{voiceId:"another"},{locale:"fr"},
+    {url:"http://tifloacosta.com/a.wav"},{url:"https://tifloacosta.com.evil.example/a.wav"},
+    {url:"https://evil.example@tifloacosta.com/a.wav"},{url:"https://tifloacosta.com/a.wav?token=abc"},
+    {sha256:"invalid"},{bytes:0},{durationSeconds:Infinity},{mimeType:"application/octet-stream"}]) {
+    voice.preview = {...valid,...patch};
+    assert.equal(approvedPreview(voice,catalog.previewPolicy),null);
+  }
+});
+test("reject duplicated identities, false approvals and untrusted preview metadata", () => {
+  const c = structuredClone(catalog);
+  c.voices.push(c.voices[0]);
+  assert.throws(() => validateResearchCatalog(c));
+  const d = structuredClone(catalog);
+  d.engines[0].distributionApproved = true;
+  assert.throws(() => validateResearchCatalog(d));
+  const e = structuredClone(catalog);
+  e.voices[0].preview = {url:"https://example.com/a.mp3"};
+  assert.throws(() => validateResearchCatalog(e));
+});

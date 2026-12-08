@@ -49,6 +49,8 @@ jobs:
           venv/bin/python -m pip freeze
       - name: Prepare independent multilingual ASR diagnostic
         shell: bash
+        env:
+          HF_HUB_OFFLINE: "0"
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/supertonic-diagnostic"

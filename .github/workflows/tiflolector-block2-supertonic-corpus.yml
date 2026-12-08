@@ -54,7 +54,7 @@ jobs:
           cd "$RUNNER_TEMP/supertonic-diagnostic"
           export HOST_NET_NS="$(readlink /proc/self/ns/net)"
           sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOME="$HOME" HOST_NET_NS="$HOST_NET_NS" HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 "$PWD/venv/bin/python" - <<'PY'
-          import json, time, resource, os, statistics
+          import json, time, resource, os, statistics, unicodedata
           from pathlib import Path
           import numpy as np
           import onnxruntime as ort
@@ -91,11 +91,17 @@ jobs:
           cases += [("es",v,"Mañana continuaré el capítulo.", "voice_smoke") for v in voices]
           passage="La lectora abrió el libro en la página que había guardado. Después de una breve pausa, continuó leyendo el párrafo siguiente. La historia avanzaba despacio y la habitación estaba en silencio. Al terminar el capítulo, guardó su posición y cerró el libro."
           cases += [("es","F1",passage,"sustained_"+str(i+1)) for i in range(6)]
+          def normalize_decimal_digits(text):
+              return "".join(str(unicodedata.decimal(ch)) if ch.isdecimal() else ch for ch in text)
+          assert normalize_decimal_digits("०१२३४५६७८९ ٠١٢٣٤٥٦٧٨٩ ۰۱۲۳۴۵۶۷۸۹")=="0123456789 0123456789 0123456789"
+          assert normalize_decimal_digits("Mañana ½ ² Ⅳ")=="Mañana ½ ² Ⅳ"
           results=[];failures=[]
           for lang,v,txt,case in cases:
               begin=time.monotonic()
               try:
-                  wav,duration=tts.synthesize(txt,lang=lang,voice_style=styles[v])
+                  normalized=normalize_decimal_digits(txt)
+                  if normalized!=txt: print("DECIMAL_NORMALIZATION",lang,json.dumps({"original":txt,"normalized":normalized},ensure_ascii=True),flush=True)
+                  wav,duration=tts.synthesize(normalized,lang=lang,voice_style=styles[v])
                   wall=time.monotonic()-begin
                   a=np.asarray(wav)
                   assert a.ndim in (1,2) and (a.ndim==1 or a.shape[0]==1)

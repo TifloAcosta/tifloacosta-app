@@ -50,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -683,12 +684,34 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var discoveryResults by remember { mutableStateOf<List<NativePodcastSearchResult>>(emptyList()) }
     var discoveryNotice by remember { mutableStateOf("") }
     var discoveryJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var discoveryFeed by remember { mutableStateOf<NativeFollowedPodcast?>(null) }
+    var discoveryFeedRetry by remember { mutableIntStateOf(0) }
+    var discoveryFeedEpisodes by remember(discoveryFeed?.url, discoveryFeedRetry) { mutableStateOf<List<NativeEpisode>>(emptyList()) }
+    var discoveryFeedBusy by remember(discoveryFeed?.url, discoveryFeedRetry) { mutableStateOf(discoveryFeed != null) }
+    var discoveryFeedNotice by remember(discoveryFeed?.url, discoveryFeedRetry) { mutableStateOf("") }
+    LaunchedEffect(discoveryFeed?.url, discoveryFeedRetry) {
+        val feed = discoveryFeed ?: return@LaunchedEffect
+        discoveryFeedBusy = true
+        try {
+            val found = withContext(Dispatchers.IO) { loadPodcastFeed(feed.url).episodes.take(100) }
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            discoveryFeedEpisodes = found
+            discoveryFeedNotice = if (found.isEmpty()) label("noPlayable") else ""
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            discoveryFeedNotice = label("feedError")
+        } finally {
+            if (kotlinx.coroutines.currentCoroutineContext().isActive) discoveryFeedBusy = false
+        }
+    }
 
     fun discover() {
         val query = discoveryQuery.trim()
         if (query.isBlank() || discoveryJob != null) return
         val episodes = searchEpisodes
         val country = java.util.Locale.getDefault().country.takeIf { it.length == 2 } ?: "US"
+        discoveryFeed = null
         discoveryResults = emptyList()
         discoveryNotice = label("discovering")
         discoveryJob = scope.launch {
@@ -889,6 +912,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
             showDiscovery = !showDiscovery
             if (!showDiscovery) {
                 discoveryJob?.cancel()
+                discoveryFeed = null
                 discoveryNotice = ""
             }
         }) { Text(label(if (showDiscovery) "closeDiscovery" else "discover")) }
@@ -906,6 +930,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                     checked = searchEpisodes,
                     onCheckedChange = {
                         searchEpisodes = it
+                        discoveryFeed = null
                         discoveryResults = emptyList()
                         discoveryNotice = ""
                     },
@@ -935,11 +960,44 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                     TextButton(enabled = result.url !in queuedUrls, onClick = { enqueue(episode) }) {
                         Text(label("enqueueEpisode") + result.title)
                     }
-                } else if (followed.none { it.url == result.url }) {
-                    TextButton(enabled = !addingFeed, onClick = { addFeed(result.url) }) {
-                        Text(label("followResult") + result.title)
+                } else {
+                    TextButton(onClick = {
+                        discoveryFeed = if (discoveryFeed?.url == result.url) null
+                            else NativeFollowedPodcast(result.title, result.url)
+                    }) { Text(label("browse") + result.title) }
+                    if (followed.none { it.url == result.url }) {
+                        TextButton(enabled = !addingFeed, onClick = { addFeed(result.url) }) {
+                            Text(label("followResult") + result.title)
+                        }
+                    } else {
+                        Text(label("alreadyFollowed"))
                     }
-                } else Text(label("alreadyFollowed"))
+                    if (discoveryFeed?.url == result.url) {
+                        if (discoveryFeedBusy) Text(label("loading"),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        if (discoveryFeedNotice.isNotBlank()) Text(discoveryFeedNotice,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        if (!discoveryFeedBusy && discoveryFeedEpisodes.isEmpty()) {
+                            TextButton(onClick = { discoveryFeedRetry++ }) { Text(label("browse") + result.title) }
+                        }
+                        discoveryFeedEpisodes.take(100).forEach { episode ->
+                            TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
+                            TextButton(onClick = { togglePending(episode) }) {
+                                Text(label(if (episode.url in pendingUrls) "removePending" else "addPending") + episode.title)
+                            }
+                            TextButton(enabled = episode.url !in downloadingUrls, onClick = { downloadEpisode(episode) }) {
+                                Text(label("downloadEpisode") + episode.title)
+                            }
+                            TextButton(enabled = episode.url !in queuedUrls, onClick = { enqueue(episode) }) {
+                                Text(label("enqueueEpisode") + episode.title)
+                            }
+                            TextButton(onClick = {
+                                library.toggleFavoriteEpisode(episode.title, episode.url)
+                                favorites = library.favorites()
+                            }) { Text(label(if (episode.url in favorites) "removeFavorite" else "addFavorite") + episode.title) }
+                        }
+                    }
+                }
             }
         }
         resume?.let { saved ->

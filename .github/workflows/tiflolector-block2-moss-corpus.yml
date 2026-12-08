@@ -1,0 +1,155 @@
+name: TifloLector block 2 - offline moss corpus
+# Isolated research only: no app build, signing, secrets, cache, release or artifact upload.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block2-moss-corpus.yml']
+permissions: {}
+jobs:
+  moss-nano:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - name: Fetch fixed upstream source and install research dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir moss-diagnostic
+          cd moss-diagnostic
+          git init source
+          git -C source fetch --depth=1 https://github.com/OpenMOSS/MOSS-TTS-Nano.git dc75ef90620157bc73cd2950614c79b4eba3ee01
+          git -C source checkout --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = dc75ef90620157bc73cd2950614c79b4eba3ee01
+          python3 -m venv venv
+          venv/bin/python -m pip --disable-pip-version-check install --only-binary=:all: 'numpy==1.26.4' 'onnxruntime==1.21.0' 'sentencepiece==0.2.1' 'huggingface_hub==0.36.0' 'soundfile==0.13.1'
+          # Upstream Python demo imports these even for its ONNX path.
+          venv/bin/python -m pip --disable-pip-version-check install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.0+cpu' 'torchaudio==2.7.0+cpu'
+      - name: Fetch only data files and verify available provider hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/moss-diagnostic"
+          venv/bin/python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path, PurePosixPath
+          from huggingface_hub import HfApi, hf_hub_download
+          api = HfApi()
+          repos = [
+            ("OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX", "1a901c370ea95b087bb36ed0b6e227c51c9801ef"),
+            ("OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX", "ceff0d0"),
+          ]
+          known = {
+            "moss_tts_global_shared.data": "bce8312c3df6a44545302cae229b61054fe0672e0b252ba59cba47adeed831dc",
+            "moss_tts_local_shared.data": "bae7782032c0fb12490ab42afe009f87ae6c75a0f0596fc7b5c08e4d5ee93916",
+          }
+          found = set()
+          for repo, revision in repos:
+              info = api.model_info(repo, revision=revision, files_metadata=True, token=False)
+              assert len(info.sha)==40 and info.sha.startswith(revision)
+              print("model revision",repo,info.sha,flush=True)
+              entries=[]
+              for item in info.siblings:
+                  p=PurePosixPath(item.rfilename)
+                  if p.suffix not in {".onnx",".data",".json",".model"} and p.name != "LICENSE":
+                      continue
+                  assert not p.is_absolute() and ".." not in p.parts
+                  assert item.size is not None and 0 <= item.size <= 550_000_000
+                  entries.append(item)
+              assert 1 <= len(entries) <= 100
+              assert sum(f.size for f in entries) <= 950_000_000
+              root=Path("models")/repo.split("/")[-1]
+              for item in entries:
+                  path=Path(hf_hub_download(repo,item.rfilename,revision=info.sha,local_dir=root,token=False))
+                  assert path.stat().st_size==item.size
+                  with path.open("rb") as f:
+                      digest=hashlib.file_digest(f,"sha256").hexdigest()
+                  if item.lfs:
+                      assert digest==item.lfs.sha256, item.rfilename
+                  if path.name in known:
+                      assert digest==known[path.name], path.name
+                      found.add(path.name)
+                  print(json.dumps({"repo":repo,"file":item.rfilename,"size":item.size,"sha256":digest,"provider_hash_checked":bool(item.lfs)}),flush=True)
+          assert found==set(known)
+          print("MOSS_DATA_VERIFIED",flush=True)
+          PY
+      - name: Test multilingual corpus in isolated network namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/moss-diagnostic"
+          export HOST_NET_NS="$(readlink /proc/self/ns/net)"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOME="$HOME" HOST_NET_NS="$HOST_NET_NS" OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 "$PWD/venv/bin/python" - <<'PY'
+          import json, os, time, resource, socket, subprocess, sys, math, hashlib, statistics
+          from pathlib import Path
+          assert os.readlink("/proc/self/ns/net")!=os.environ["HOST_NET_NS"]
+          interfaces=socket.if_nameindex()
+          routes=open("/proc/net/route").read().splitlines()
+          assert all(name=="lo" for _,name in interfaces),interfaces
+          assert not any(len(line.split())>1 and line.split()[1]=="00000000" for line in routes),routes
+          print("OFFLINE_NETWORK_NAMESPACE_OK",interfaces,routes,flush=True)
+          texts={
+            "es":"El 8 de diciembre de 2026, la Dra. Núñez pagó 12,50 euros a las 7:15. ¿De verdad? ¡Sí!",
+            "en":"On December 8, 2026, Dr. Smith paid $12.50 at 7:15 a.m. Really? Yes!",
+            "de":"Am 8. Dezember 2026 zahlte Dr. Müller 12,50 Euro. Wirklich? Ja!",
+            "fr":"Le 8 décembre 2026, Mme Noël a payé 12,50 euros. Vraiment ? Oui !",
+            "it":"L'8 dicembre 2026 il dott. Rossi ha pagato 12,50 euro. Davvero? Sì!",
+            "pt":"Em 8 de dezembro de 2026, a Dra. Conceição pagou 12,50 reais. Sério? Sim!",
+            "zh":"2026年12月8日上午7点15分，张医生付了12.50元。“真的吗？”“是的！”"
+          }
+          kind="moss"
+          if kind=="magpie":
+              import wave,struct
+              hashes=set()
+              for p in Path(os.environ["NEMO_SPEECH_MODEL_DIR"]).rglob("*.gguf"):
+                  with p.open("rb") as f: hashes.add(hashlib.file_digest(f,"sha256").hexdigest())
+              assert {"30d27551fc4a050e8095139f0185796024493373e83d49443c8ddba33c514e68","cc86d36d821a27cdc1d4ef600a3e2b0dabe76e88fcc2a8652d9543134c07ef2d"}<=hashes,hashes
+              texts.update({"ja":"2026年12月8日、午前7時15分に田中さんは1200円を払いました。","ko":"2026년 12월 8일 오전 7시 15분에 1200원을 냈습니다.","hi":"8 दिसंबर 2026 को सुबह 7:15 बजे डॉक्टर शर्मा ने 12 रुपये दिए।","ar":"في 8 ديسمبر 2026 دفع الطبيب 12 يورو.","vi":"Ngày 8 tháng 12 năm 2026, tôi đọc sách lúc 7 giờ 15."})
+          else:
+              import numpy as np
+              import soundfile as sf
+          cases=[(lang,index%5,txt,"numbers_dates_dialogue") for index,(lang,txt) in enumerate(texts.items())]
+          passage="La lectora abrió el libro en la página que había guardado. Después de una breve pausa continuó leyendo el párrafo siguiente. Al terminar el capítulo guardó su posición."
+          cases += [("es",4,passage,"repeated_"+str(i+1)) for i in range(3)]
+          results=[];failures=[]
+          for index,(lang,speaker,phrase,category) in enumerate(cases):
+              output=Path(f"corpus-{index}.wav").resolve()
+              start=time.monotonic()
+              try:
+                  if kind=="magpie":
+                      cmd=[os.environ["MAGPIE_CLI"],"synthesize",phrase,"--device","cpu","--language",lang,"--speaker",str(speaker),"--output",str(output)]
+                  else:
+                      cmd=[sys.executable,"source/infer_onnx.py","--model-dir",str(Path("models").resolve()),"--text",phrase,"--voice","Junhao","--execution-provider","cpu","--cpu-threads","2","--seed","42","--max-new-frames","900","--disable-wetext-processing","--output-audio-path",str(output)]
+                  p=subprocess.run(cmd,check=True,timeout=240,capture_output=True,text=True)
+                  wall=time.monotonic()-start
+                  if kind=="magpie":
+                      with wave.open(str(output),"rb") as f:
+                          sr,n=f.getframerate(),f.getnframes()
+                          assert sr==22050 and f.getnchannels()==1 and f.getsampwidth()==2 and 0<n<=sr*180
+                          a=struct.unpack("<"+"h"*n,f.readframes(n))
+                      rms=math.sqrt(sum(x*x for x in a)/n)/32768
+                      peak=max(abs(x) for x in a)/32768
+                      clipped=sum(abs(x)>=32735 for x in a)/n
+                  else:
+                      a,sr=sf.read(output,dtype="float32",always_2d=True)
+                      n=len(a)
+                      assert sr==48000 and a.shape[1]==2 and 0<n<=sr*180 and np.isfinite(a).all()
+                      rms=float(np.sqrt(np.mean(a.astype(np.float64)**2)))
+                      peak=float(np.abs(a).max());clipped=float(np.mean(np.abs(a)>=.999))
+                  assert math.isfinite(rms) and rms>1e-6
+                  item={"lang":lang,"speaker":speaker if kind=="magpie" else "Junhao","case":category,"audio_s":n/sr,"wall_s":wall,"cold_rtf":wall/(n/sr),"peak":peak,"rms":rms,"clipping_ratio":clipped}
+                  print("CORPUS",json.dumps(item),flush=True);results.append(item)
+              except Exception as e:
+                  failures.append((lang,category,str(e)));print("CASE_FAILED",json.dumps(failures[-1]),flush=True)
+                  if isinstance(e,subprocess.CalledProcessError):print(e.stderr[-2000:] if e.stderr else "",flush=True)
+              finally:
+                  output.unlink(missing_ok=True)
+          print("CORPUS_SUMMARY",json.dumps({"successful":len(results),"failed":failures,"median_cold_rtf":statistics.median([r["cold_rtf"] for r in results]) if results else None,"child_peak_rss_kib":resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss}),flush=True)
+          assert not failures
+          print("BLOCK2_CORPUS_OK",kind,flush=True)
+          PY

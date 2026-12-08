@@ -20,6 +20,7 @@ class ReaderNeuralCatalogTest {
     }
     @Test fun compatibilityAndBlockedActions() {
         val e = catalog.engines.first()
+        assertEquals(ReaderNeuralCatalog.Compatibility.IncompatibleRoute(28), catalog.compatibility(e, 24))
         assertEquals(ReaderNeuralCatalog.Compatibility.IncompatibleRoute(28), catalog.compatibility(e, 26))
         assertEquals(ReaderNeuralCatalog.Compatibility.Evaluation, catalog.compatibility(e, 35))
         assertEquals(ReaderNeuralCatalog.Compatibility.Unknown, catalog.compatibility(e, null))

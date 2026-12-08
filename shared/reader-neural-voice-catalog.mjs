@@ -64,7 +64,7 @@ export function voiceCatalogState(catalog, voiceId, device) {
 }
 export function validateResearchCatalog(catalog) {
   if (catalog.schemaVersion !== 1 || catalog.purpose !== "research-inventory-not-download-catalog" ||
-      catalog.minimumApp?.ios !== 17 || catalog.minimumApp?.androidApi !== 26)
+      catalog.minimumApp?.ios !== 17 || catalog.minimumApp?.androidApi !== 24 || catalog.minimumApp?.androidPrototypeApi !== 26)
     throw Error("Invalid schema or changed application minimum");
   const p = catalog.previewPolicy;
   if (!p?.allowOnlyApprovedSamples || p.allowUserText !== false || p.downloadModelForPreview !== false ||

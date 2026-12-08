@@ -34,6 +34,7 @@ android {
     }
     sourceSets {
         test.java.srcDir '../chromaprint/tests'
+        test.resources.srcDir '../app/src/test/resources'
         main {
             java.srcDirs '../app/src/main/java'
             res.srcDirs '../app/src/main/res'
@@ -60,6 +61,7 @@ kotlin {
 }
 dependencies {
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
     def composeBom = platform('androidx.compose:compose-bom:2025.08.00')
     implementation composeBom
     implementation 'androidx.compose.material3:material3'

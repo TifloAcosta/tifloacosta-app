@@ -26,7 +26,9 @@ test("runtime minimum is not app minimum or actual device certification", () => 
   assert.equal(deviceCompatibility(e, {platform:"android",androidApi:35}).status, "evaluation");
   assert.equal(deviceCompatibility(e, {platform:"ios",iosMajor:17}).status, "evaluation");
   assert.equal(deviceCompatibility(e, {platform:"ios"}).status, "unknown");
-  assert.equal(catalog.minimumApp.androidApi, 26);
+  assert.equal(catalog.minimumApp.androidApi, 24);
+  assert.equal(catalog.minimumApp.androidPrototypeApi, 26);
+  assert.equal(deviceCompatibility(e, {platform:"android",androidApi:24}).status, "incompatible-route");
   assert.equal(catalog.minimumApp.ios, 17);
 });
 test("all research voices remain disabled for reading and installation", () => {

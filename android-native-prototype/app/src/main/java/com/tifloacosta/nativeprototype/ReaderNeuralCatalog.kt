@@ -41,7 +41,7 @@ internal class ReaderNeuralCatalog private constructor(
             val p = root.getJSONObject("previewPolicy")
             require(root.getInt("schemaVersion") == 1 &&
                 root.getString("purpose") == "research-inventory-not-download-catalog" &&
-                minimum.getInt("ios") == 17 && minimum.getInt("androidApi") == 26 &&
+                minimum.getInt("ios") == 17 && minimum.getInt("androidApi") == 24 && minimum.getInt("androidPrototypeApi") == 26 &&
                 p.getBoolean("allowOnlyApprovedSamples") && !p.getBoolean("allowUserText") &&
                 !p.getBoolean("downloadModelForPreview") && !p.getBoolean("allowRemoteSynthesis") &&
                 !p.getBoolean("allowPaidServices") && p.getBoolean("requireHashAndSize") && p.getBoolean("requireHttps"))

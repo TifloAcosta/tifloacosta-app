@@ -2,7 +2,6 @@ package com.tifloacosta.nativeprototype
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Build
@@ -27,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -36,6 +36,7 @@ import kotlinx.coroutines.*
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.URL
+import java.net.CookieHandler
 import java.util.Locale
 import javax.net.ssl.HttpsURLConnection
 
@@ -62,18 +63,20 @@ private class ReaderNeuralPreviewPlayer(private val context: Context, private va
     private var job: Job? = null
     private var player: MediaPlayer? = null
     private var file: File? = null
-    private var focus: AudioFocusRequest? = null
+    private var focus: AudioManager.OnAudioFocusChangeListener? = null
     private val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+    @Suppress("DEPRECATION")
     fun stop() {
         generation++
         job?.cancel(); job = null
         player?.release(); player = null
         file?.delete(); file = null
-        focus?.let { manager.abandonAudioFocusRequest(it) }; focus = null
+        focus?.let { manager.abandonAudioFocus(it) }; focus = null
         activeVoice = null; status = null
     }
+    @Suppress("DEPRECATION")
     fun play(catalog: ReaderNeuralCatalog, voice: ReaderNeuralCatalog.Voice, before: () -> Unit) {
         val sample = catalog.approvedPreview(voice) ?: return
         if (catalog.voices.none { it.id == voice.id && it.preview?.sha256 == sample.sha256 }) return
@@ -83,7 +86,9 @@ private class ReaderNeuralPreviewPlayer(private val context: Context, private va
         activeVoice = voice.id; status = 17
         job = scope.launch {
             try {
-                val bytes = withContext(Dispatchers.IO) {
+                val bytes = withTimeout(20_000) { withContext(Dispatchers.IO) {
+                    // Do not leak credentials from an application-wide cookie store.
+                    require(CookieHandler.getDefault() == null)
                     val connection = URL(sample.url).openConnection() as HttpsURLConnection
                     connection.instanceFollowRedirects = false
                     connection.useCaches = false
@@ -109,6 +114,7 @@ private class ReaderNeuralPreviewPlayer(private val context: Context, private va
                         result.toByteArray().also { require(catalog.verifySample(it,voice)) }
                     } finally { connection.disconnect() }
                 }
+                }
                 ensureActive()
                 if (generation != current) return@launch
                 val local = File.createTempFile("reader-preview-", ".audio", context.cacheDir)
@@ -131,19 +137,20 @@ private class ReaderNeuralPreviewPlayer(private val context: Context, private va
                         stop(); status = 19
                         return@setOnPreparedListener
                     }
-                    val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                        .setAudioAttributes(attributes)
-                        .setOnAudioFocusChangeListener { change ->
-                            if (generation == current && change != AudioManager.AUDIOFOCUS_GAIN) stop()
-                        }.build()
+                    // Legacy focus API also works on the actual app minimum API 24/25.
+                    val request = AudioManager.OnAudioFocusChangeListener { change ->
+                        if (generation == current && change != AudioManager.AUDIOFOCUS_GAIN) stop()
+                    }
                     focus = request
-                    if (manager.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                    if (manager.requestAudioFocus(request, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                         stop(); status = 19
                     } else {
                         runCatching { p.start() }.onSuccess { status = 18 }.onFailure { stop(); status = 19 }
                     }
                 }
                 p.prepareAsync()
+            } catch (e: TimeoutCancellationException) {
+                if (generation == current) { stop(); status = 19 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -190,7 +197,7 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
         }
         return tr(11) + ": " + formatted + ". " + tr(kind)
     }
-    LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp),
+    LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp).semantics { paneTitle = tr(0) },
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item("header") {
             TextButton(onClick = { preview.stop(); onBack() }) { Text(tr(7)) }

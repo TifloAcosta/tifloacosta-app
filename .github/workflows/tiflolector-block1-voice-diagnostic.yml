@@ -1,0 +1,78 @@
+name: TifloLector block 1 - real model CPU diagnostic
+# Research only: no app build, signing, release, secrets, cache or artifacts.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block1-voice-diagnostic.yml']
+permissions: {}
+jobs:
+  kitten-pico-es:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Fetch pinned data and verify provider hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p tts-block1
+          cd tts-block1
+          base=https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 90 --max-filesize 12000000 "$base/kitten_tts_2_pico_es_int4.onnx" -o model.onnx
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 90 --max-filesize 8000000 "$base/voices_es.npz" -o voices.npz
+          printf '%s\n' '53b72529e05b3bd92c754185cada01b9414947a6795a24540d792dcf2b7ad92c  model.onnx' '832e908c27bc7f8e63dbd96e2a9b15c8e45c7c67b9fe2aff27435887ea2e7c07  voices.npz' | sha256sum --check
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 30 --max-filesize 65536 "$base/vocab.json" -o vocab.json
+          sha256sum vocab.json
+          wc -c model.onnx voices.npz vocab.json
+      - name: Install research runtime from PyPI
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/tts-block1/venv"
+          "$RUNNER_TEMP/tts-block1/venv/bin/python" -m pip --disable-pip-version-check install --no-cache-dir --only-binary=:all: 'numpy==1.26.4' 'onnxruntime==1.21.0'
+      - name: Execute actual acoustic model (manual phonemes, not full text frontend)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-block1"
+          venv/bin/python - <<'PY'
+          import json, time, resource
+          import numpy as np
+          import onnxruntime as ort
+          ort.disable_telemetry_events()
+          opts = ort.SessionOptions()
+          opts.intra_op_num_threads = 2
+          opts.inter_op_num_threads = 1
+          opts.enable_mem_pattern = False
+          session = ort.InferenceSession("model.onnx", sess_options=opts, providers=["CPUExecutionProvider"])
+          inputs = {x.name: x.type for x in session.get_inputs()}
+          print("runtime", ort.__version__, "inputs", inputs, "outputs", [x.name for x in session.get_outputs()])
+          assert inputs == {"input_ids": "tensor(int64)", "style": "tensor(float)", "speed": "tensor(float)"}
+          vocab = json.load(open("vocab.json", encoding="utf-8"))
+          assert isinstance(vocab, dict) and 0 < len(vocab) < 4096
+          assert all(isinstance(k, str) and type(v) is int and 0 <= v < 4096 for k,v in vocab.items())
+          # Hand-selected phonemes, not a validated text-to-phoneme frontend.
+          tokens = [vocab[c] for c in "ola" if c in vocab]
+          assert len(tokens) == 3, "unexpected vocabulary"
+          ids = np.asarray([[0, *tokens, 0]], dtype=np.int64)
+          count = 0
+          with np.load("voices.npz", allow_pickle=False) as voices:
+              assert 1 <= len(voices.files) <= 32
+              for name in sorted(voices.files):
+                  pack = voices[name]
+                  assert pack.shape == (510,256) and pack.dtype == np.float32
+                  style = pack[len(tokens):len(tokens)+1]
+                  assert np.isfinite(style).all()
+                  start = time.monotonic()
+                  wave, durations = session.run(["waveform", "durations"], {"input_ids":ids, "style":style, "speed":np.array([1.0],dtype=np.float32)})
+                  elapsed = time.monotonic() - start
+                  assert wave.dtype == np.float32 and 0 < wave.size <= 240000 and np.isfinite(wave).all()
+                  peak = float(np.max(np.abs(wave)))
+                  rms = float(np.sqrt(np.mean(wave.astype(np.float64)**2)))
+                  assert rms > 1e-6 and np.isfinite(rms)
+                  assert durations.dtype == np.int64 and durations.size == ids.size and (durations >= 0).all()
+                  print(json.dumps({"voice":name,"samples":int(wave.size),"seconds":wave.size/24000,"elapsed_seconds":elapsed,"rtf":elapsed/(wave.size/24000),"peak":peak,"rms":rms,"duration_frames":int(durations.sum())},ensure_ascii=True))
+                  count += 1
+          assert count > 0
+          print("REAL_MODEL_DIAGNOSTIC_OK",count,"voices", "peak_rss_kib",resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+          PY

@@ -53,13 +53,18 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/supertonic-diagnostic"
           export HOST_NET_NS="$(readlink /proc/self/ns/net)"
-          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOST_NET_NS="$HOST_NET_NS" HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 "$PWD/venv/bin/python" - <<'PY'
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOME="$HOME" HOST_NET_NS="$HOST_NET_NS" HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 "$PWD/venv/bin/python" - <<'PY'
           import json, time, resource, os, statistics
           from pathlib import Path
           import numpy as np
           import onnxruntime as ort
           assert os.readlink("/proc/self/ns/net")!=os.environ["HOST_NET_NS"]
-          assert len(open("/proc/net/route").read().splitlines())==1
+          import socket
+          interfaces=socket.if_nameindex()
+          routes=open("/proc/net/route").read().splitlines()
+          print("OFFLINE_INTERFACES",interfaces,"IPV4_ROUTES",routes,flush=True)
+          assert all(name=="lo" for _,name in interfaces), interfaces
+          assert not any(len(line.split())>1 and line.split()[1]=="00000000" for line in routes), routes
           print("OFFLINE_NETWORK_NAMESPACE_OK",flush=True)
           ort.disable_telemetry_events()
           from supertonic import TTS

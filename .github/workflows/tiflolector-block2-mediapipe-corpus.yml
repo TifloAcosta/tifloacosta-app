@@ -1,0 +1,156 @@
+name: TifloLector block 2 - offline MediaPipe voice corpus
+# Research only. No app build, signing, secrets, cache, release or artifact upload.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block2-mediapipe-corpus.yml']
+permissions: {}
+jobs:
+  media-pipe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - model: kokoro
+            repo: litert-community/Kokoro-82M
+            revision: bdb0c6b9f81ad6622711236de0d1f1188b296fca
+            filename: kokoro_int8_fp16.litertlm
+            sha256: e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1
+          - model: phonon
+            repo: litert-community/phonon-31m-en
+            revision: e01ceb6
+            filename: phonon_int8.litertlm
+            sha256: b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MODEL_KIND: ${{ matrix.model }}
+      MODEL_REPO: ${{ matrix.repo }}
+      MODEL_REVISION: ${{ matrix.revision }}
+      MODEL_FILENAME: ${{ matrix.filename }}
+      MODEL_SHA256: ${{ matrix.sha256 }}
+    steps:
+      - name: Fetch pinned model data and verify provider hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir tts-diagnostic
+          cd tts-diagnostic
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 450000000 "https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION/$MODEL_FILENAME" -o "$MODEL_FILENAME"
+          printf '%s  %s\n' "$MODEL_SHA256" "$MODEL_FILENAME" | sha256sum --check
+          wc -c "$MODEL_FILENAME"
+      - name: Install official MediaPipe wheel with verified hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          python3 -m venv venv
+          venv/bin/python -m pip --disable-pip-version-check download --only-binary=:all: --no-deps mediapipe==1.3.0
+          printf '%s\n' 'ebe8c22a8e682a44659a199b480bf133b8a852c17c851861373c9ed226583ed8  mediapipe-1.3.0-py3-none-manylinux_2_28_x86_64.whl' | sha256sum --check
+          venv/bin/python -m pip --disable-pip-version-check install --only-binary=:all: ./mediapipe-1.3.0-py3-none-manylinux_2_28_x86_64.whl
+          venv/bin/python -m pip freeze
+      - name: Install Linux runtime graphics dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1 libglx-mesa0 libegl-mesa0 libglib2.0-0t64
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          find venv -name 'libmediapipe*.so' -exec ldd {} \;
+      - name: Run offline corpus against every voice and sustained reading
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          export HOST_NET_NS="$(readlink /proc/self/ns/net)"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env MODEL_KIND="$MODEL_KIND" MODEL_FILENAME="$MODEL_FILENAME" HOST_NET_NS="$HOST_NET_NS" OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 "$PWD/venv/bin/python" - <<'PY'
+          import json, os, time, resource, re, statistics
+          import numpy as np
+          from mediapipe.tasks.python.audio import text_to_speech as tts_module
+          from mediapipe.tasks.python.core import base_options
+          assert os.readlink("/proc/self/ns/net") != os.environ["HOST_NET_NS"]
+          assert len(open("/proc/net/route").read().splitlines())==1
+          print("OFFLINE_NETWORK_NAMESPACE_OK",flush=True)
+          corpus={
+              "en-US":("The next chapter is ready.","On December 8, 2026, Dr. Smith paid $12.50 at 7:15 a.m. — Really? Yes!"),
+              "en-GB":("The next chapter is ready.","On 8 December 2026, Dr Smith paid £12.50 at 7:15 a.m. — Really? Yes!"),
+              "es":("Mañana continuaré el capítulo.","El 8 de diciembre de 2026, la Dra. Núñez pagó 12,50 euros a las 7:15. —¿De verdad? ¡Sí!"),
+              "fr":("Demain, je lirai le chapitre suivant.","Le 8 décembre 2026, Mme Noël a payé 12,50 € à 7 h 15. — Vraiment ? Oui !"),
+              "it":("Domani leggerò il prossimo capitolo.","L'8 dicembre 2026, il dott. Rossi ha pagato 12,50 € alle 7:15. — Davvero? Sì!"),
+              "pt-BR":("Amanhã continuarei a leitura.","Em 8 de dezembro de 2026, a Dra. Conceição pagou R$ 12,50 às 7h15. — Sério? Sim!"),
+              "hi":("आज मैं किताब पढ़ता हूँ।","८ दिसंबर २०२६ को सुबह ७:१५ बजे डॉ. शर्मा ने १२ रुपये दिए। सच? हाँ!"),
+              "ja":("今日は本を読みます。","2026年12月8日、午前7時15分に田中さんは1200円を払いました。「本当？」「はい！」"),
+              "zh-CN":("今天我读一本书。","2026年12月8日上午7点15分，张医生付了12.50元。“真的吗？”“是的！”")
+          }
+          kind=os.environ["MODEL_KIND"]
+          default="af_heart" if kind=="kokoro" else "freya"
+          opts=tts_module.TextToSpeechOptions(base_options=base_options.BaseOptions(model_asset_path=os.environ["MODEL_FILENAME"]),default_voice_id=default,speaking_rate=1.0)
+          t=time.monotonic()
+          def metrics(samples):
+              a=np.asarray(samples,dtype=np.float32)
+              assert a.ndim==1 and a.size<=24000*180 and np.isfinite(a).all()
+              if not a.size: return {"samples":0,"sum_sq":0.0,"peak":0.0,"clipped":0,"near_zero":0}
+              return {"samples":int(a.size),"sum_sq":float(np.sum(a.astype(np.float64)**2)),"peak":float(np.abs(a).max()),"clipped":int(np.count_nonzero(np.abs(a)>=.999)),"near_zero":int(np.count_nonzero(np.abs(a)<.001))}
+          def timestamps(ws,text,duration):
+              boundaries={0}
+              p=0
+              for ch in text:
+                  p+=len(ch.encode("utf-8"));boundaries.add(p)
+              raw=[(int(w.start_char),int(w.end_char),float(w.start_sec),float(w.end_sec),str(w.word)) for w in ws]
+              return {"count":len(raw),"invalid_utf8_bounds":sum(a not in boundaries or b not in boundaries or a>b for a,b,_,_,_ in raw),"invalid_time":sum(not (0<=a<=b<=duration+.15) for _,_,a,b,_ in raw),"literal_byte_match":sum(0<=a<=b<=p and text.encode("utf-8")[a:b].decode("utf-8",errors="replace")==word for a,b,_,_,word in raw)}
+          results=[];failures=[]
+          def synth(tts,voice,text,category,locale):
+              start=time.monotonic()
+              try:
+                  r=tts.synthesize(text,voice_id=voice)
+                  wall=time.monotonic()-start
+                  assert r.sample_rate_hz==24000
+                  m=metrics(r.samples);assert m["samples"]>0 and m["sum_sq"]>1e-10
+                  duration=m["samples"]/24000
+                  ts=timestamps(r.word_timestamps,text,duration)
+                  item={"voice":voice,"locale":locale,"case":category,"audio_s":duration,"wall_s":wall,"rtf":wall/duration,"rms":(m["sum_sq"]/m["samples"])**.5,"peak":m["peak"],"clipping_ratio":m["clipped"]/m["samples"],"near_zero_ratio":m["near_zero"]/m["samples"],"alignment":ts}
+                  print("CORPUS",json.dumps(item,ensure_ascii=True),flush=True);results.append(item)
+              except Exception as e:
+                  failures.append((voice,category,str(e)));print("CASE_FAILED",json.dumps(failures[-1]),flush=True)
+          with tts_module.TextToSpeech.create_from_options(opts) as tts:
+              print("INIT_SECONDS",time.monotonic()-t,flush=True)
+              voices={v.voice_id:v.locale for v in tts.list_voices()}
+              assert len(voices)==(54 if kind=="kokoro" else 5)
+              representatives={}
+              for voice,locale in voices.items():
+                  lang="en-US" if kind=="phonon" else locale
+                  if lang not in corpus:
+                      lang=lang.split("-")[0]
+                  if lang not in corpus:
+                      failures.append((voice,"locale",locale));continue
+                  representatives.setdefault(lang,voice)
+                  synth(tts,voice,corpus[lang][0],"voice_smoke",lang)
+              for lang,voice in representatives.items():
+                  synth(tts,voice,corpus[lang][1],"numbers_dates_dialogue",lang)
+              # Sustained reading, bounded independent segments. No text from users.
+              passages={
+                "en-US":"The reader opened the book at the saved page. After a short pause, she continued reading the next paragraph. The story moved slowly, and the room was quiet. At the end of the chapter, she saved her place and closed the book.",
+                "es":"La lectora abrió el libro en la página que había guardado. Después de una breve pausa, continuó leyendo el párrafo siguiente. La historia avanzaba despacio y la habitación estaba en silencio. Al terminar el capítulo, guardó su posición y cerró el libro."
+              }
+              for lang,voice in [(k,representatives[k]) for k in passages if k in representatives]:
+                  for index in range(6):
+                      start=time.monotonic();first=None;total=0;ss=0.;peak=0.;clipped=0;chunks=0;final=False;finals=0
+                      try:
+                          for chunk in tts.synthesize_stream(passages[lang],voice_id=voice):
+                              assert chunk.sample_rate_hz==24000
+                              assert not final
+                              m=metrics(chunk.samples)
+                              if m["samples"] and first is None:first=time.monotonic()-start
+                              total+=m["samples"];ss+=m["sum_sq"];peak=max(peak,m["peak"]);clipped+=m["clipped"];chunks+=1;final=bool(chunk.is_final);finals+=int(final)
+                          elapsed=time.monotonic()-start
+                          assert total>0 and ss>1e-10 and first is not None and final and finals==1
+                          print("SUSTAINED",json.dumps({"locale":lang,"voice":voice,"segment":index+1,"audio_s":total/24000,"wall_s":elapsed,"rtf":elapsed/(total/24000),"first_audio_s":first,"chunks":chunks,"peak":peak,"clipping_ratio":clipped/total,"rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}),flush=True)
+                      except Exception as e:
+                          failures.append((voice,"stream",str(e)));print("CASE_FAILED",json.dumps(failures[-1]),flush=True);break
+          print("CORPUS_SUMMARY",json.dumps({"model":kind,"successful":len(results),"failed":failures,"median_rtf":statistics.median([r["rtf"] for r in results]) if results else None,"rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}),flush=True)
+          assert not failures
+          print("BLOCK2_MEDIAPIPE_CORPUS_OK",kind,flush=True)
+          PY

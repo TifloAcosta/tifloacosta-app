@@ -46,10 +46,13 @@ private final class ReaderNeuralNoRedirect: NSObject, URLSessionTaskDelegate {
             let session = URLSession(configuration: configuration, delegate: ReaderNeuralNoRedirect(), delegateQueue: nil)
             defer { session.invalidateAndCancel() }
             do {
-                let (stream,response) = try await session.bytes(from: url)
+                var request = URLRequest(url: url)
+                request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+                let (stream,response) = try await session.bytes(for: request)
                 guard let http = response as? HTTPURLResponse, http.statusCode == 200,
                       response.url == url,
                       response.mimeType?.lowercased() == sample.mimeType,
+                      http.value(forHTTPHeaderField: "Content-Encoding").map({ $0.lowercased() == "identity" }) ?? true,
                       response.expectedContentLength < 0 || response.expectedContentLength == Int64(sample.bytes)
                 else { throw URLError(.badServerResponse) }
                 var bytes = Data()
@@ -113,7 +116,7 @@ struct ReaderNeuralCatalogScreen: View {
                 } label: { Text(verbatim: tr(2)) }
                 Text(verbatim: tr(20) + ": " + String(catalog.filtered(filter).count))
                 if let status = preview.status { Text(verbatim: tr(status)).accessibilityAddTraits(.updatesFrequently) }
-                if preview.activeVoice != nil { Button { preview.stop() } label: { Text(verbatim: tr(6)) } }
+                // The same voice-row button changes from Listen to Stop.
                 ForEach(catalog.engines) { engine in
                     let voices = catalog.filtered(filter).filter { $0.engine == engine.id }
                     if !voices.isEmpty {
@@ -126,8 +129,9 @@ struct ReaderNeuralCatalogScreen: View {
                                     Text(verbatim: name)
                                     if catalog.approvedPreview(voice) != nil {
                                         Button {
-                                            preview.play(catalog: catalog, voice: voice) { NativeReaderPlaybackBridge.pauseActiveReader?() }
-                                        } label: { Text(verbatim: tr(5) + ": " + name) }
+                                            if preview.activeVoice == voice.id { preview.stop() }
+                                            else { preview.play(catalog: catalog, voice: voice) { NativeReaderPlaybackBridge.pauseActiveReader?() } }
+                                        } label: { Text(verbatim: tr(preview.activeVoice == voice.id ? 6 : 5) + ": " + name) }
                                     } else { Text(verbatim: tr(4)).font(.caption) }
                                 }
                             }
@@ -148,6 +152,11 @@ struct ReaderNeuralCatalogScreen: View {
         }
         .onChange(of: filter) { _,_ in preview.stop() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { preview.stop() } }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in preview.stop() }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { note in
+            if let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+               AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable { preview.stop() }
+        }
         .onDisappear { preview.stop() }
     }
 }

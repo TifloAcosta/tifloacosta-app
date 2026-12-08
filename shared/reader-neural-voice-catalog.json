@@ -225,7 +225,18 @@
       "engine": "kokoro",
       "providerVoice": "af_alloy",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:af_alloy",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/af_alloy.wav",
+        "sha256": "3da6995e5de941e6311a73a7198576cb81331a8390086f0c69644048c11a0ecc",
+        "bytes": 331244,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.9,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -234,7 +245,18 @@
       "engine": "kokoro",
       "providerVoice": "af_aoede",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:af_aoede",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/af_aoede.wav",
+        "sha256": "0dbd1844351eb5b7343d359fb41dd8fb4483d3404ae890e07634a8da187cd982",
+        "bytes": 289244,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.025,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -243,7 +265,18 @@
       "engine": "kokoro",
       "providerVoice": "af_bella",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:af_bella",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/af_bella.wav",
+        "sha256": "17520414019eb3d5026b41038035aaecd0ede2ca32b52a6d0188f1131d079b94",
+        "bytes": 310844,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.475,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -252,7 +285,18 @@
       "engine": "kokoro",
       "providerVoice": "af_heart",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:af_heart",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/af_heart.wav",
+        "sha256": "7a70e197a916e188c41a66e54ccaf7a939d0f7171dff6d0f26f45f2b4a3674c8",
+        "bytes": 280844,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.85,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -261,7 +305,18 @@
       "engine": "kokoro",
       "providerVoice": "af_jessica",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:af_jessica",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/af_jessica.wav",
+        "sha256": "9d194e920b9476148454193ab1874df14941f369534a6a392c8bc7a78d4468c4",
+        "bytes": 290444,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.05,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -270,7 +325,18 @@
       "engine": "kokoro",
       "providerVoice": "af_kore",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:af_kore",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/af_kore.wav",
+        "sha256": "4d3fd3ac2f70cf44cb1a456f1be8153f5f650eb9f7c27fdc3ae58d9ae2b7b225",
+        "bytes": 286844,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.975,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -279,7 +345,18 @@
       "engine": "kokoro",
       "providerVoice": "af_nicole",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:af_nicole",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/af_nicole.wav",
+        "sha256": "dfff65939ff97216f88e93467e27f257e4cb3af250d6cd827abab142fdfeabab",
+        "bytes": 400844,
+        "mimeType": "audio/wav",
+        "durationSeconds": 8.35,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -288,7 +365,18 @@
       "engine": "kokoro",
       "providerVoice": "af_nova",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:af_nova",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/af_nova.wav",
+        "sha256": "9975fe4a4e939b83297ca7a7eba4b5b1bc68d0be0b138ef248736b5056c8febd",
+        "bytes": 319244,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.65,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -297,7 +385,18 @@
       "engine": "kokoro",
       "providerVoice": "af_river",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:af_river",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/af_river.wav",
+        "sha256": "5149c2b4c56de5f181e0d142e6c7485f42b05e87e8bbec9324179d5dac2703a8",
+        "bytes": 283244,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.9,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -306,7 +405,18 @@
       "engine": "kokoro",
       "providerVoice": "af_sarah",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:af_sarah",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/af_sarah.wav",
+        "sha256": "6279d3cbf233a4717967826a5a79c11c3374db36350b0e63de1007e6de6666f1",
+        "bytes": 327644,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.825,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -315,7 +425,18 @@
       "engine": "kokoro",
       "providerVoice": "af_sky",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:af_sky",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/af_sky.wav",
+        "sha256": "a02d9d02d591cc1add77ffbf18774ee5ff3021c451aeb40ed287fa8351dfdcf0",
+        "bytes": 314444,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.55,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -324,7 +445,18 @@
       "engine": "kokoro",
       "providerVoice": "am_adam",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:am_adam",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/am_adam.wav",
+        "sha256": "c4b39da12573e65b046f3f89c35c021a81bd98a1f0d1dfce429d30e3f3790c80",
+        "bytes": 297644,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.2,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -333,7 +465,18 @@
       "engine": "kokoro",
       "providerVoice": "am_echo",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:am_echo",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/am_echo.wav",
+        "sha256": "e19bb1b52aa3f3f539cad35b65d7512ab3899adf7a136acd507b8fb400a3562d",
+        "bytes": 319244,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.65,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -342,7 +485,18 @@
       "engine": "kokoro",
       "providerVoice": "am_eric",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:am_eric",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/am_eric.wav",
+        "sha256": "7756b121d0eed00faaab67d114104fb7e20b53c91815c42d2c5bacfc8ee57c94",
+        "bytes": 286844,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.975,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -351,7 +505,18 @@
       "engine": "kokoro",
       "providerVoice": "am_fenrir",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:am_fenrir",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/am_fenrir.wav",
+        "sha256": "c98680173003ef4a0e227c6aeaf935576dfc6818673ed0b09da0ac0ff84c38e5",
+        "bytes": 273644,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.7,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -360,7 +525,18 @@
       "engine": "kokoro",
       "providerVoice": "am_liam",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:am_liam",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/am_liam.wav",
+        "sha256": "8e57372a8d667a5aa70656e986589233aa748256fd56d32883d9d87ca7750e0f",
+        "bytes": 291644,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.075,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -369,7 +545,18 @@
       "engine": "kokoro",
       "providerVoice": "am_michael",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:am_michael",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/am_michael.wav",
+        "sha256": "d7ef5932998ca27c6b92c8867464aadf52c011c0987de3f2532080c60ed1203e",
+        "bytes": 333644,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.95,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -378,7 +565,18 @@
       "engine": "kokoro",
       "providerVoice": "am_onyx",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:am_onyx",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/am_onyx.wav",
+        "sha256": "c3b3b162e7515e57480b357fcbeefa7e1655247632a0ac73c4004cd81a74316a",
+        "bytes": 318044,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.625,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -387,7 +585,18 @@
       "engine": "kokoro",
       "providerVoice": "am_puck",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:am_puck",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/am_puck.wav",
+        "sha256": "32c0dd2b03f3d9b26f91279ff83c39150183959deee528bff330ee7bc08a3d48",
+        "bytes": 277244,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.775,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -396,7 +605,18 @@
       "engine": "kokoro",
       "providerVoice": "am_santa",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:am_santa",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/am_santa.wav",
+        "sha256": "d84c585ef35a9987c4b429cb345faeff44065427a1457612380bbd366640f049",
+        "bytes": 296444,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.175,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -405,7 +625,18 @@
       "engine": "kokoro",
       "providerVoice": "bf_alice",
       "locale": "en-GB",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:bf_alice",
+        "locale": "en-GB",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/bf_alice.wav",
+        "sha256": "326f2349a725cbb52e711a8364c79e30f358bc7084263e924cb5c0b8e35d2c00",
+        "bytes": 308444,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.425,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-GB"
     },
@@ -414,7 +645,18 @@
       "engine": "kokoro",
       "providerVoice": "bf_emma",
       "locale": "en-GB",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:bf_emma",
+        "locale": "en-GB",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/bf_emma.wav",
+        "sha256": "87139ed2b228a456a7f17f2f10508093d73b4d34c2fdcd7a1fe197094847b8f4",
+        "bytes": 302444,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.3,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-GB"
     },
@@ -423,7 +665,18 @@
       "engine": "kokoro",
       "providerVoice": "bf_isabella",
       "locale": "en-GB",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:bf_isabella",
+        "locale": "en-GB",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/bf_isabella.wav",
+        "sha256": "59ce5ce75f4d21eabd385dcbccdec6bb0628cb8bbe190a366db760066054c03c",
+        "bytes": 309644,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.45,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-GB"
     },
@@ -432,7 +685,18 @@
       "engine": "kokoro",
       "providerVoice": "bf_lily",
       "locale": "en-GB",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:bf_lily",
+        "locale": "en-GB",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/bf_lily.wav",
+        "sha256": "4e5f01e42dd606ae7200552c4f4756dc11db3dfa6873bb09098f64896b2d6f12",
+        "bytes": 314444,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.55,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-GB"
     },
@@ -441,7 +705,18 @@
       "engine": "kokoro",
       "providerVoice": "bm_daniel",
       "locale": "en-GB",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:bm_daniel",
+        "locale": "en-GB",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/bm_daniel.wav",
+        "sha256": "2e9fe4848065b7ab9d5cbe77d79b8ffa0c7ead3a7ef3b3d4d1998b93351665cf",
+        "bytes": 300044,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.25,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-GB"
     },
@@ -450,7 +725,18 @@
       "engine": "kokoro",
       "providerVoice": "bm_fable",
       "locale": "en-GB",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:bm_fable",
+        "locale": "en-GB",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/bm_fable.wav",
+        "sha256": "e1f66d6ca64b4823bc7568fcbaae477e8014f10a2a0718454cac24ac0b4d6f75",
+        "bytes": 322844,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.725,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-GB"
     },
@@ -459,7 +745,18 @@
       "engine": "kokoro",
       "providerVoice": "bm_george",
       "locale": "en-GB",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:bm_george",
+        "locale": "en-GB",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/bm_george.wav",
+        "sha256": "bd336f33e67b829cb8c997a4fe991410ee711786e6e37148129f32e64de4dfc9",
+        "bytes": 337244,
+        "mimeType": "audio/wav",
+        "durationSeconds": 7.025,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-GB"
     },
@@ -468,7 +765,18 @@
       "engine": "kokoro",
       "providerVoice": "bm_lewis",
       "locale": "en-GB",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:bm_lewis",
+        "locale": "en-GB",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/bm_lewis.wav",
+        "sha256": "284df96974957c24611c52e44aa9c5005b30e82d2ab0d600b3a5499ce82afb42",
+        "bytes": 330044,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.875,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-GB"
     },
@@ -549,7 +857,18 @@
       "engine": "kokoro",
       "providerVoice": "if_sara",
       "locale": "it",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:if_sara",
+        "locale": "it",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/if_sara.wav",
+        "sha256": "565d65873dbe1b644099c55a1187d44b7cf591b9daedb71d7b4371f34fc66c3f",
+        "bytes": 308444,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.425,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "it"
     },
@@ -558,7 +877,18 @@
       "engine": "kokoro",
       "providerVoice": "im_nicola",
       "locale": "it",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:im_nicola",
+        "locale": "it",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/im_nicola.wav",
+        "sha256": "118c6a505e4faa5dac7bd6d3c802db032692c0fd75790fbe4263d0debe2c7317",
+        "bytes": 322844,
+        "mimeType": "audio/wav",
+        "durationSeconds": 6.725,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "it"
     },
@@ -612,7 +942,18 @@
       "engine": "kokoro",
       "providerVoice": "pf_dora",
       "locale": "pt-BR",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:pf_dora",
+        "locale": "pt-BR",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/pf_dora.wav",
+        "sha256": "6158afa35cecd9e4fbfb10b15bdfd9368bbf10f0124c7faba77988388f4fc899",
+        "bytes": 254444,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.3,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "pt-BR"
     },
@@ -621,7 +962,18 @@
       "engine": "kokoro",
       "providerVoice": "pm_alex",
       "locale": "pt-BR",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:pm_alex",
+        "locale": "pt-BR",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/kokoro/pm_alex.wav",
+        "sha256": "fb0133428c6eb5321ec494ee55e8f9325bed9f8c6cb1198adc4fe2cfb6693e73",
+        "bytes": 258044,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.375,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "pt-BR"
     },
@@ -711,7 +1063,18 @@
       "engine": "phonon-en",
       "providerVoice": "freya",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "phonon-en:freya",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/phonon/freya.wav",
+        "sha256": "dedb444f216f661faf3d5299a1e0dab99de1665fcd3f47862a7a57f20e6d41fd",
+        "bytes": 276524,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.76,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -720,7 +1083,18 @@
       "engine": "phonon-en",
       "providerVoice": "claire",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "phonon-en:claire",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/phonon/claire.wav",
+        "sha256": "9540b572c50694cec62ae227ba30684888863842d4e91759a405f3c8dbbeef8e",
+        "bytes": 272684,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.68,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -729,7 +1103,18 @@
       "engine": "phonon-en",
       "providerVoice": "lukas",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "phonon-en:lukas",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/phonon/lukas.wav",
+        "sha256": "26742106ae0315255d329f0b790b4e1cc5a19d06c18e9a0ec3cbbcb38702aac0",
+        "bytes": 280364,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.84,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -738,7 +1123,18 @@
       "engine": "phonon-en",
       "providerVoice": "sofia",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "phonon-en:sofia",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/phonon/sofia.wav",
+        "sha256": "89a5d06092ea6a8b255b270cc58e041eab2e646204657b8ba18b247f0058a80d",
+        "bytes": 276524,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.76,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -747,7 +1143,18 @@
       "engine": "phonon-en",
       "providerVoice": "lucas",
       "locale": "en-US",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "phonon-en:lucas",
+        "locale": "en-US",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/phonon/lucas.wav",
+        "sha256": "a83bf535983e5e1b6a6d27fb54c38b06904cdf5928cd1f8edcb03534dd559652",
+        "bytes": 276524,
+        "mimeType": "audio/wav",
+        "durationSeconds": 5.76,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "en-US"
     },
@@ -1153,7 +1560,8 @@
     "requireHttps": true,
     "trustedHosts": [
       "tifloacosta.com",
-      "www.tifloacosta.com"
+      "www.tifloacosta.com",
+      "raw.githubusercontent.com"
     ]
   }
 }

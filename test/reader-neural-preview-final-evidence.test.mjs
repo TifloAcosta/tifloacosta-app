@@ -2180,7 +2180,7 @@ const report={
 };
 test("all 102 generated diagnostic samples match exact inventory identities and remain disabled",()=>{
 assert.equal(report.voices.length,102);assert.equal(new Set(report.voices.map(v=>v.id)).size,102);
-for(const r of report.voices){const v=catalog.voices.find(x=>x.id===r.id);assert.ok(v);assert.equal(r.locale,v.locale);assert.equal(r.providerLocale,v.providerLocale);assert.equal(r.engine,v.engine);assert.equal(v.preview,null);assert.equal(r.rightsApproved,false);assert.equal(r.fidelityApproved,false);assert.equal(r.publicPreview,false);assert.equal(r.audioRetained,false);assert.match(r.sha256,/^[a-f0-9]{64}$/);assert.ok(r.bytes>44&&r.bytes<=4194304&&r.durationSeconds>0&&r.durationSeconds<=30);assert.ok(report.rightsReview[r.engine].sources.length);}
+for(const r of report.voices){const v=catalog.voices.find(x=>x.id===r.id);assert.ok(v);assert.equal(r.locale,v.locale);assert.equal(r.providerLocale,v.providerLocale);assert.equal(r.engine,v.engine);if(v.preview)assert.equal(v.preview.scope,"owner-authorized-evaluation-only");assert.equal(r.rightsApproved,false);assert.equal(r.fidelityApproved,false);assert.equal(r.publicPreview,false);assert.equal(r.audioRetained,false);assert.match(r.sha256,/^[a-f0-9]{64}$/);assert.ok(r.bytes>44&&r.bytes<=4194304&&r.durationSeconds>0&&r.durationSeconds<=30);assert.ok(report.rightsReview[r.engine].sources.length);}
 });
 test("quality and rights review never conceal known defects or confuse F16 with Q8",()=>{
 assert.equal(report.voices.filter(v=>v.reviewFlags.includes("phoneme-dropped")).length,8);

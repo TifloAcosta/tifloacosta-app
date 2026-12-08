@@ -36,8 +36,9 @@ test("all research voices remain disabled for reading and installation", () => {
     const s = voiceCatalogState(catalog, v.id, {platform:"ios",iosMajor:27});
     assert.equal(s.canDownload, false);
     assert.equal(s.canSelectForReading, false);
-    assert.equal(s.preview, null);
+    assert.equal(!!s.preview, v.preview !== null);
   }
+  assert.equal(catalog.voices.filter(v=>v.preview!==null).length,37);
   assert.equal(voiceCatalogState(catalog,"absent",{}),null);
 });
 test("preview requires individually approved rights, exact identity and trusted media", () => {
@@ -77,4 +78,10 @@ test("untrusted hosts cannot be introduced through catalog metadata", () => {
   const c = structuredClone(catalog);
   c.previewPolicy.trustedHosts.push("evil.example");
   assert.throws(() => validateResearchCatalog(c));
+});
+
+test("public evaluation assets are exact pinned identities, not arbitrary GitHub URLs",()=>{
+const approved=catalog.voices.filter(v=>v.preview);assert.equal(approved.length,37);
+assert.equal(approved.filter(v=>v.engine==="kokoro").length,32);assert.equal(approved.filter(v=>v.engine==="phonon-en").length,5);
+for(const v of approved){assert.ok(approvedPreview(v,catalog.previewPolicy));assert.equal(v.preview.scope,"owner-authorized-evaluation-only");assert.equal(v.preview.listeningReviewPending,true);const p=v.preview;for(const patch of [{url:p.url.replace("6afaec89ed15fea317bc638e614f5042afca5bea","main")},{url:p.url.replace("TifloAcosta/tifloacosta-app","other/repo")},{url:p.url+"?x=1"},{url:p.url.replace(/[^/]+\.wav$/,"other.wav")},{sha256:"0".repeat(64)},{bytes:p.bytes+1},{durationSeconds:p.durationSeconds+1},{mimeType:"audio/mpeg"}])assert.equal(approvedPreview({...v,preview:{...p,...patch}},catalog.previewPolicy),null);}
 });

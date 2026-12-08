@@ -2090,7 +2090,8 @@ test("block 3 evidence covers each exact catalog identity without approving any 
     assert.equal(entry.providerLocale,v.providerLocale);
     assert.equal(entry.rightsApproved,false);
     assert.equal(entry.publicPreview,false);
-    assert.equal(v.preview,null);
+    // Historical diagnostics never approved the separately regenerated public evaluation assets.
+    if(v.preview)assert.equal(v.preview.scope,"owner-authorized-evaluation-only");
     assert.ok(Number.isSafeInteger(entry.run)&&Number.isSafeInteger(entry.job));
     assert.ok(Number.isFinite(entry.durationSeconds)&&entry.durationSeconds>0);
   }

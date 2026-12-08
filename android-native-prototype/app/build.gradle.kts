@@ -121,6 +121,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-tasks:18.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     testImplementation("junit:junit:4.13.2")
+    // JVM-only implementation of Android org.json for native catalog parser tests.
+    testImplementation("org.json:json:20240303")
 }
 
 apply(from = "../shazam/gradle.gradle")

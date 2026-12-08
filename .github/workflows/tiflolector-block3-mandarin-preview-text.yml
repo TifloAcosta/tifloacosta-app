@@ -1,0 +1,137 @@
+name: TifloLector block 3 - Mandarin preview text and phoneme isolation
+# Research only: candidate audio is generated and decoded locally; no audio or model upload, public hosting, signing, secrets or release.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block3-mandarin-preview-text.yml']
+permissions: {}
+jobs:
+  media-pipe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - model: kokoro
+            repo: litert-community/Kokoro-82M
+            revision: bdb0c6b9f81ad6622711236de0d1f1188b296fca
+            filename: kokoro_int8_fp16.litertlm
+            sha256: e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MODEL_KIND: ${{ matrix.model }}
+      MODEL_REPO: ${{ matrix.repo }}
+      MODEL_REVISION: ${{ matrix.revision }}
+      MODEL_FILENAME: ${{ matrix.filename }}
+      MODEL_SHA256: ${{ matrix.sha256 }}
+    steps:
+      - name: Fetch pinned model data and verify provider hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir tts-diagnostic
+          cd tts-diagnostic
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 450000000 "https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION/$MODEL_FILENAME" -o "$MODEL_FILENAME"
+          printf '%s  %s\n' "$MODEL_SHA256" "$MODEL_FILENAME" | sha256sum --check
+          wc -c "$MODEL_FILENAME"
+      - name: Install official MediaPipe wheel with verified hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          python3 -m venv venv
+          venv/bin/python -m pip --disable-pip-version-check download --only-binary=:all: --no-deps mediapipe==1.3.0
+          printf '%s\n' 'ebe8c22a8e682a44659a199b480bf133b8a852c17c851861373c9ed226583ed8  mediapipe-1.3.0-py3-none-manylinux_2_28_x86_64.whl' | sha256sum --check
+          venv/bin/python -m pip --disable-pip-version-check install --only-binary=:all: ./mediapipe-1.3.0-py3-none-manylinux_2_28_x86_64.whl
+          venv/bin/python -m pip freeze
+      - name: Install Linux runtime graphics dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1 libglx-mesa0 libegl-mesa0 libglib2.0-0t64
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          find venv -name 'libmediapipe*.so' -exec ldd {} \;
+      - name: Verify the pinned provider's declared license and document provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          CARD_REVISION="$MODEL_REVISION"
+          # The pinned Phonon weight revision has no README (HTTP 404). Obtain
+          # the provider's current card separately, never claiming it is the
+          # pinned model's card or a clearance of generated-audio rights.
+          if [ "$MODEL_KIND" = "phonon" ]; then CARD_REVISION=main; fi
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 40 --max-filesize 1000000 "https://huggingface.co/$MODEL_REPO/resolve/$CARD_REVISION/README.md" -o model-card.md
+          printf 'MODEL_REVISION=%s CARD_REVISION=%s\n' "$MODEL_REVISION" "$CARD_REVISION"
+          sha256sum model-card.md
+          python3 - <<'PY'
+          import re, pathlib
+          card=pathlib.Path("model-card.md").read_text()
+          m=re.search(r"(?mi)^license:\s*['\"]?apache-2\.0['\"]?\s*$",card)
+          assert m, "Pinned model card does not explicitly declare Apache-2.0"
+          print("PROVIDER_DECLARED_LICENSE",m.group(0).strip())
+          print("SAMPLE_DISTRIBUTION_APPROVAL=false; declared weight license alone is not a blanket rights clearance")
+          PY
+      - name: Compare original Mandarin text and punctuation variants without network
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          export HOST_NET_NS="$(readlink /proc/self/ns/net)"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOME="$HOME" MODEL_FILENAME="$MODEL_FILENAME" HOST_NET_NS="$HOST_NET_NS" OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 "$PWD/venv/bin/python" - <<'PY'
+          import json, os, re, socket, subprocess, sys
+          assert os.readlink("/proc/self/ns/net")!=os.environ["HOST_NET_NS"]
+          assert all(name=="lo" for _,name in socket.if_nameindex())
+          assert not any(len(line.split())>1 and line.split()[1]=="00000000" for line in open("/proc/net/route").read().splitlines())
+          child = '''
+          import os, sys, json, numpy as np
+          from mediapipe.tasks.python.audio import text_to_speech as tts_module
+          from mediapipe.tasks.python.core import base_options
+          opts=tts_module.TextToSpeechOptions(base_options=base_options.BaseOptions(model_asset_path=os.environ["MODEL_FILENAME"]),default_voice_id="af_heart",speaking_rate=1.0)
+          with tts_module.TextToSpeech.create_from_options(opts) as tts:
+              voices=[v.voice_id for v in tts.list_voices() if v.locale=="zh-CN"]
+              assert len(voices)==8
+              if sys.argv[1]=="list":
+                  print("VOICE_IDS",json.dumps(voices),flush=True)
+              else:
+                  assert sys.argv[1] in voices
+                  r=tts.synthesize(sys.argv[2],voice_id=sys.argv[1])
+                  a=np.asarray(r.samples)
+                  assert r.sample_rate_hz==24000 and a.ndim==1 and 0<a.size<=24000*30 and np.isfinite(a).all() and np.max(np.abs(a))>1e-5
+                  print("AUDIO_META",json.dumps({"seconds":a.size/24000,"peak":float(np.max(np.abs(a)))}),flush=True)
+          '''
+          def invoke(voice,text=""):
+              p=subprocess.run([sys.executable,"-c",child,voice,text],text=True,capture_output=True,timeout=90,check=True)
+              warnings=re.findall(r"Dropped\s+(\d+)\s+phoneme symbol",p.stderr)
+              lines=p.stdout.splitlines()
+              prefix="VOICE_IDS " if voice=="list" else "AUDIO_META "
+              data=json.loads(next(l[len(prefix):] for l in lines if l.startswith(prefix)))
+              return data,sum(map(int,warnings))
+          voices,_=invoke("list")
+          original="这是一段神经网络语音示例。明天我会继续阅读下一章。"
+          # The shorter demo is a new, explicit fixture, not a rewrite of user
+          # documents. Probe the failing sentence separately to narrow the issue.
+          variants={"preview":"这是一段神经网络语音示例。","next-chapter":"明天我会继续阅读下一章。","tomorrow":"明天","i-will":"我会","continue":"继续","read":"阅读","next":"下一章","alternate-demo":"你好，欢迎试听这段声音。这是一段神经网络语音示例。"}
+          results={}
+          for key,text in variants.items():
+              meta,drops=invoke(voices[0],text)
+              results[key]=drops
+              print("MANDARIN_PROBE",json.dumps({"voice":voices[0],"variant":key,"dropped":drops,**meta},ensure_ascii=True),flush=True)
+          selected=next((k for k in ("alternate-demo","preview") if results[k]==0),None)
+          remaining=[]
+          if selected is not None:
+              for voice in voices:
+                  meta,drops=invoke(voice,variants[selected])
+                  remaining.append(drops)
+                  print("MANDARIN_VARIANT",json.dumps({"voice":voice,"variant":selected,"dropped":drops,**meta},ensure_ascii=True),flush=True)
+          print("MANDARIN_DIAGNOSTIC_SUMMARY",json.dumps({"originalReadingDefectResolved":False,"candidate":selected,"verifiedWarningFree":sum(x==0 for x in remaining),"fidelityApproved":False,"rightsApproved":False,"audioRetained":False}),flush=True)
+          PY
+      - name: Remove diagnostic audio and model data (no public preview upload)
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/tts-diagnostic"

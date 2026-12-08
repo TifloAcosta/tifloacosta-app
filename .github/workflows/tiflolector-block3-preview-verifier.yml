@@ -1,0 +1,20 @@
+name: TifloLector block 3 - offline preview verifier fixtures
+on:
+  push:
+    branches: [development/android-native-next]
+    paths:
+      - 'scripts/reader-neural-preview-diagnostics.py'
+      - '.github/workflows/tiflolector-block3-preview-verifier.yml'
+      - 'shared/reader-neural-voice-catalog.json'
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate 43 identities and PCM safety without models or external dependencies
+        run: python3 scripts/reader-neural-preview-diagnostics.py --self-test

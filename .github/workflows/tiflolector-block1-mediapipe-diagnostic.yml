@@ -1,0 +1,118 @@
+name: TifloLector block 1 - MediaPipe Kokoro and Phonon diagnostic
+# Research only. No app build, signing, secrets, cache, release or artifact upload.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block1-mediapipe-diagnostic.yml']
+permissions: {}
+jobs:
+  media-pipe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - model: kokoro
+            repo: litert-community/Kokoro-82M
+            revision: bdb0c6b9f81ad6622711236de0d1f1188b296fca
+            filename: kokoro_int8_fp16.litertlm
+            sha256: e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1
+          - model: phonon
+            repo: litert-community/phonon-31m-en
+            revision: e01ceb6
+            filename: phonon_int8.litertlm
+            sha256: b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MODEL_KIND: ${{ matrix.model }}
+      MODEL_REPO: ${{ matrix.repo }}
+      MODEL_REVISION: ${{ matrix.revision }}
+      MODEL_FILENAME: ${{ matrix.filename }}
+      MODEL_SHA256: ${{ matrix.sha256 }}
+    steps:
+      - name: Fetch pinned model data and verify provider hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir tts-diagnostic
+          cd tts-diagnostic
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 450000000 "https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION/$MODEL_FILENAME" -o "$MODEL_FILENAME"
+          printf '%s  %s\n' "$MODEL_SHA256" "$MODEL_FILENAME" | sha256sum --check
+          wc -c "$MODEL_FILENAME"
+      - name: Install official MediaPipe wheel with verified hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          python3 -m venv venv
+          venv/bin/python -m pip --disable-pip-version-check download --only-binary=:all: --no-deps mediapipe==1.3.0
+          printf '%s\n' 'ebe8c22a8e682a44659a199b480bf133b8a852c17c851861373c9ed226583ed8  mediapipe-1.3.0-py3-none-manylinux_2_28_x86_64.whl' | sha256sum --check
+          venv/bin/python -m pip --disable-pip-version-check install --only-binary=:all: ./mediapipe-1.3.0-py3-none-manylinux_2_28_x86_64.whl
+          venv/bin/python -m pip freeze
+      - name: Test voice enumeration, real text, timestamps and streaming
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          venv/bin/python - <<'PY'
+          import json, os, time, resource
+          import numpy as np
+          from mediapipe.tasks.python.audio import text_to_speech as tts_module
+          from mediapipe.tasks.python.core import base_options
+          kind = os.environ["MODEL_KIND"]
+          phrases = [
+              ("af_heart","The next chapter is ready."),
+              ("bf_emma","The library is quiet."),
+              ("ef_dora","Hoy leo un libro."),
+              ("em_alex","Mañana continuaré el capítulo."),
+              ("em_santa","Esta mañana abrí un libro."),
+              ("ff_siwis","Je lis un livre."),
+              ("if_sara","Oggi leggo un libro."),
+              ("pf_dora","Hoje leio um livro."),
+              ("hf_alpha","आज मैं किताब पढ़ता हूँ।"),
+              ("jf_alpha","今日は本を読みます。"),
+              ("zf_xiaobei","今天我读一本书。"),
+          ] if kind=="kokoro" else [(v,"Today I read the next chapter.") for v in ("freya","claire","lukas","sofia","lucas")]
+          start = time.monotonic()
+          opts = tts_module.TextToSpeechOptions(base_options=base_options.BaseOptions(model_asset_path=os.environ["MODEL_FILENAME"]),default_voice_id=phrases[0][0],speaking_rate=1.0)
+          def check_pcm(result):
+              arr=np.asarray(result.samples)
+              assert result.sample_rate_hz==24000 and arr.ndim==1 and arr.size<=24000*180 and np.isfinite(arr).all()
+              return arr
+          with tts_module.TextToSpeech.create_from_options(opts) as tts:
+              print("initialization_seconds",time.monotonic()-start,flush=True)
+              voices={v.voice_id:v.locale for v in tts.list_voices()}
+              print("voice_catalog",json.dumps(voices,ensure_ascii=True),flush=True)
+              assert len(voices)==(54 if kind=="kokoro" else 5)
+              for voice,phrase in phrases:
+                  assert voice in voices
+                  t=time.monotonic()
+                  result=tts.synthesize(phrase,voice_id=voice)
+                  elapsed=time.monotonic()-t
+                  pcm=check_pcm(result)
+                  assert pcm.size>0
+                  rms=float(np.sqrt(np.mean(pcm.astype(np.float64)**2)))
+                  assert rms>1e-6
+                  words=[{"word":w.word,"start":int(w.start_char),"end":int(w.end_char),"start_sec":float(w.start_sec),"end_sec":float(w.end_sec)} for w in result.word_timestamps]
+                  assert all(0<=w["start_sec"]<=w["end_sec"]<=pcm.size/24000+.1 for w in words)
+                  print(json.dumps({"voice":voice,"locale":voices[voice],"seconds":pcm.size/24000,"elapsed_seconds":elapsed,"rtf":elapsed/(pcm.size/24000),"rms":rms,"peak":float(np.abs(pcm).max()),"timestamps":words},ensure_ascii=True),flush=True)
+              long_text="The library opens early. The next chapter is ready. Tomorrow I will continue reading from the same place."
+              t=time.monotonic()
+              total=0
+              chunks=0
+              first=None
+              final=False
+              for chunk in tts.synthesize_stream(long_text,voice_id=phrases[0][0]):
+                  pcm=check_pcm(chunk)
+                  if pcm.size and first is None: first=time.monotonic()-t
+                  total+=pcm.size
+                  chunks+=1
+                  final=bool(chunk.is_final)
+              elapsed=time.monotonic()-t
+              assert total>0 and first is not None
+              print(json.dumps({"stream_chunks":chunks,"stream_samples":total,"first_audio_seconds":first,"wall_seconds":elapsed,"final_flag":final}),flush=True)
+          print("MEDIAPIPE_REAL_TEXT_OK",kind,len(phrases),"cases","peak_rss_kib",resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+          PY

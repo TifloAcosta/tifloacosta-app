@@ -1,6 +1,9 @@
 // Shared reference policy for native local-voice catalog adapters.
 // This module performs no network, installation, synthesis or device profiling.
 const sha256 = /^[a-f0-9]{64}$/;
+const MAX_PREVIEW_BYTES = 4 * 1024 * 1024;
+const MAX_PREVIEW_SECONDS = 30;
+const TRUSTED_HOSTS = new Set(["tifloacosta.com", "www.tifloacosta.com"]);
 export function canonicalLocale(value) {
   if (typeof value !== "string" || !value.trim()) return null;
   try { return Intl.getCanonicalLocales(value)[0] ?? null; } catch { return null; }
@@ -35,15 +38,15 @@ export function approvedPreview(voice, policy) {
   const p = voice?.preview;
   if (!p || p.rightsApproved !== true || p.voiceId !== voice.id ||
       p.locale !== voice.locale || !sha256.test(p.sha256 || "") ||
-      !Number.isSafeInteger(p.bytes) || p.bytes <= 0 ||
-      !Number.isFinite(p.durationSeconds) || p.durationSeconds <= 0 ||
+      !Number.isSafeInteger(p.bytes) || p.bytes <= 0 || p.bytes > MAX_PREVIEW_BYTES ||
+      !Number.isFinite(p.durationSeconds) || p.durationSeconds <= 0 || p.durationSeconds > MAX_PREVIEW_SECONDS ||
       !["audio/wav", "audio/mpeg", "audio/mp4"].includes(p.mimeType)) return null;
   try {
     const u = new URL(p.url);
     if (u.protocol !== "https:" || u.username || u.password ||
         u.port || u.search || u.hash ||
         !Array.isArray(policy?.trustedHosts) ||
-        !policy.trustedHosts.includes(u.hostname)) return null;
+        !TRUSTED_HOSTS.has(u.hostname) || !policy.trustedHosts.includes(u.hostname) || !u.pathname || u.pathname === "/") return null;
     return { url: u.href, sha256: p.sha256, bytes: p.bytes,
       mimeType: p.mimeType, durationSeconds: p.durationSeconds };
   } catch { return null; }
@@ -63,6 +66,11 @@ export function validateResearchCatalog(catalog) {
   if (catalog.schemaVersion !== 1 || catalog.purpose !== "research-inventory-not-download-catalog" ||
       catalog.minimumApp?.ios !== 17 || catalog.minimumApp?.androidApi !== 26)
     throw Error("Invalid schema or changed application minimum");
+  const p = catalog.previewPolicy;
+  if (!p?.allowOnlyApprovedSamples || p.allowUserText !== false || p.downloadModelForPreview !== false ||
+      p.allowRemoteSynthesis !== false || p.allowPaidServices !== false || p.requireHashAndSize !== true ||
+      p.requireHttps !== true || !Array.isArray(p.trustedHosts) || p.trustedHosts.some(host => !TRUSTED_HOSTS.has(host)))
+    throw Error("Unsafe preview policy");
   const engines = new Map(), ids = new Set(), pairs = new Set();
   for (const e of catalog.engines) {
     if (!e.id || engines.has(e.id) || !e.name || e.availability !== "evaluation" ||

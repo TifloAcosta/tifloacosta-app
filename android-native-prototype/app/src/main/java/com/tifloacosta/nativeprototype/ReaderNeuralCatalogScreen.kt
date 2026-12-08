@@ -1,0 +1,244 @@
+package com.tifloacosta.nativeprototype
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.*
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.URL
+import java.util.Locale
+import javax.net.ssl.HttpsURLConnection
+
+internal object ReaderNeuralCopy {
+    private val values = mapOf(
+        "es" to listOf("Catálogo de voces neuronales", "Catálogo en evaluación. Ninguna voz nueva está habilitada para leer o descargar.", "Idioma y variante", "Todos los idiomas", "Sin muestra autorizada", "Escuchar", "Detener muestra", "Volver", "No se pudo cargar el catálogo.", "Ruta no compatible con este sistema", "Compatibilidad pendiente de validar", "Tamaño de referencia", "Paquete completo", "Archivos de diagnóstico", "Modelo y voces; faltan componentes", "Solo modelo principal", "Tamaño pendiente de confirmar", "Preparando muestra", "Reproduciendo muestra", "No se pudo reproducir la muestra", "Voces registradas"),
+        "en" to listOf("Neural voice catalog", "Catalog under evaluation. No new voice is enabled for reading or downloading.", "Language and variant", "All languages", "No approved sample", "Listen", "Stop sample", "Back", "Could not load catalog.", "Runtime route not compatible with this system", "Compatibility awaiting validation", "Reference size", "Complete bundle", "Diagnostic assets", "Model and voices; other components excluded", "Main model only", "Size awaiting confirmation", "Preparing sample", "Playing sample", "Could not play sample", "Registered voices"),
+        "pt" to listOf("Catálogo de vozes neurais", "Catálogo em avaliação. Nenhuma voz nova está disponível para leitura ou download.", "Idioma e variante", "Todos os idiomas", "Sem amostra autorizada", "Ouvir", "Parar amostra", "Voltar", "Não foi possível carregar o catálogo.", "Runtime incompatível com este sistema", "Compatibilidade por validar", "Tamanho de referência", "Pacote completo", "Ficheiros de diagnóstico", "Modelo e vozes; faltam componentes", "Apenas modelo principal", "Tamanho por confirmar", "A preparar amostra", "A reproduzir amostra", "Não foi possível reproduzir a amostra", "Vozes registadas"),
+        "fr" to listOf("Catalogue de voix neuronales", "Catalogue en cours d’évaluation. Aucune nouvelle voix n’est disponible pour la lecture ou le téléchargement.", "Langue et variante", "Toutes les langues", "Aucun extrait autorisé", "Écouter", "Arrêter l’extrait", "Retour", "Impossible de charger le catalogue.", "Moteur incompatible avec ce système", "Compatibilité à valider", "Taille de référence", "Ensemble complet", "Fichiers de diagnostic", "Modèle et voix ; autres composants exclus", "Modèle principal uniquement", "Taille à confirmer", "Préparation de l’extrait", "Lecture de l’extrait", "Impossible de lire l’extrait", "Voix répertoriées"),
+        "de" to listOf("Katalog neuronaler Stimmen", "Katalog in Prüfung. Keine neue Stimme ist zum Lesen oder Herunterladen verfügbar.", "Sprache und Variante", "Alle Sprachen", "Keine freigegebene Hörprobe", "Anhören", "Hörprobe stoppen", "Zurück", "Katalog konnte nicht geladen werden.", "Laufzeit nicht mit diesem System kompatibel", "Kompatibilität noch zu prüfen", "Referenzgröße", "Vollständiges Paket", "Diagnosedateien", "Modell und Stimmen; weitere Komponenten fehlen", "Nur Hauptmodell", "Größe noch zu bestätigen", "Hörprobe wird vorbereitet", "Hörprobe wird abgespielt", "Hörprobe konnte nicht abgespielt werden", "Erfasste Stimmen"),
+        "it" to listOf("Catalogo di voci neurali", "Catalogo in valutazione. Nessuna nuova voce è disponibile per lettura o download.", "Lingua e variante", "Tutte le lingue", "Nessun campione autorizzato", "Ascolta", "Interrompi campione", "Indietro", "Impossibile caricare il catalogo.", "Motore non compatibile con questo sistema", "Compatibilità da convalidare", "Dimensione di riferimento", "Pacchetto completo", "File diagnostici", "Modello e voci; mancano altri componenti", "Solo modello principale", "Dimensione da confermare", "Preparazione del campione", "Riproduzione del campione", "Impossibile riprodurre il campione", "Voci registrate")
+    )
+    fun text(index: Int, language: String) = (values[language] ?: values.getValue("es"))[index]
+}
+
+// Internal diagnostic playback: download only a short, licensed, pinned audio sample.
+// No model or executable download, no synthesis, no document data in requests.
+private class ReaderNeuralPreviewPlayer(private val context: Context, private val scope: CoroutineScope) {
+    var status by mutableStateOf<Int?>(null)
+        private set
+    var activeVoice by mutableStateOf<String?>(null)
+        private set
+    private var generation = 0L
+    private var job: Job? = null
+    private var player: MediaPlayer? = null
+    private var file: File? = null
+    private var focus: AudioFocusRequest? = null
+    private val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+    fun stop() {
+        generation++
+        job?.cancel(); job = null
+        player?.release(); player = null
+        file?.delete(); file = null
+        focus?.let { manager.abandonAudioFocusRequest(it) }; focus = null
+        activeVoice = null; status = null
+    }
+    fun play(catalog: ReaderNeuralCatalog, voice: ReaderNeuralCatalog.Voice, before: () -> Unit) {
+        val sample = catalog.approvedPreview(voice) ?: return
+        if (catalog.voices.none { it.id == voice.id && it.preview?.sha256 == sample.sha256 }) return
+        stop()
+        before()
+        val current = generation
+        activeVoice = voice.id; status = 17
+        job = scope.launch {
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    val connection = URL(sample.url).openConnection() as HttpsURLConnection
+                    connection.instanceFollowRedirects = false
+                    connection.useCaches = false
+                    connection.connectTimeout = 8000
+                    connection.readTimeout = 5000
+                    connection.setRequestProperty("Accept-Encoding", "identity")
+                    try {
+                        require(connection.responseCode == 200)
+                        require(connection.url.toExternalForm() == sample.url)
+                        require(connection.contentType?.substringBefore(';')?.trim()?.lowercase(Locale.ROOT) == sample.mimeType)
+                        require(connection.contentLengthLong < 0 || connection.contentLengthLong == sample.bytes.toLong())
+                        val result = ByteArrayOutputStream(sample.bytes)
+                        connection.inputStream.use { input ->
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                ensureActive()
+                                val count = input.read(buffer)
+                                if (count == -1) break
+                                require(count <= sample.bytes - result.size())
+                                result.write(buffer,0,count)
+                            }
+                        }
+                        result.toByteArray().also { require(catalog.verifySample(it,voice)) }
+                    } finally { connection.disconnect() }
+                }
+                ensureActive()
+                if (generation != current) return@launch
+                val local = File.createTempFile("reader-preview-", ".audio", context.cacheDir)
+                file = local
+                local.writeBytes(bytes)
+                val p = MediaPlayer()
+                player = p
+                p.setAudioAttributes(attributes)
+                p.setDataSource(local.absolutePath)
+                p.setOnErrorListener { _, _, _ ->
+                    if (generation == current) { stop(); status = 19 }
+                    true
+                }
+                p.setOnCompletionListener { if (generation == current) stop() }
+                p.setOnPreparedListener {
+                    if (generation != current) return@setOnPreparedListener
+                    val duration = p.duration / 1000.0
+                    if (duration <= 0 || duration > ReaderNeuralCatalog.MAX_PREVIEW_SECONDS ||
+                        kotlin.math.abs(duration - sample.durationSeconds) > maxOf(0.25, sample.durationSeconds * 0.1)) {
+                        stop(); status = 19
+                        return@setOnPreparedListener
+                    }
+                    val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                        .setAudioAttributes(attributes)
+                        .setOnAudioFocusChangeListener { change ->
+                            if (generation == current && change != AudioManager.AUDIOFOCUS_GAIN) stop()
+                        }.build()
+                    focus = request
+                    if (manager.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                        stop(); status = 19
+                    } else {
+                        runCatching { p.start() }.onSuccess { status = 18 }.onFailure { stop(); status = 19 }
+                    }
+                }
+                p.prepareAsync()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (generation == current) { stop(); status = 19 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -> Unit) {
+    val context = LocalContext.current
+    val language = LocalNativeUiLanguage.current
+    val scope = rememberCoroutineScope()
+    val preview = remember { ReaderNeuralPreviewPlayer(context.applicationContext,scope) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle,preview) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) preview.stop() }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer); preview.stop() }
+    }
+    BackHandler { preview.stop(); onBack() }
+    val catalog = remember {
+        runCatching { context.assets.open("reader-neural-voice-catalog.json").use { ReaderNeuralCatalog.decode(it.readBytes()) } }.getOrNull()
+    }
+    var selected by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
+    val locale = Locale.forLanguageTag(language)
+    fun tr(index: Int) = ReaderNeuralCopy.text(index,language)
+    fun label(tag: String) = Locale.forLanguageTag(tag).getDisplayName(locale).ifBlank { tag }
+    val filters = remember(catalog,language) {
+        val tags = catalog?.voices?.map { it.locale }.orEmpty()
+        (tags + tags.map { it.substringBefore('-') }).distinct().sortedWith(compareBy { label(it) })
+    }
+    fun sizeLabel(engine: ReaderNeuralCatalog.Engine): String {
+        val bytes = engine.modelBytes ?: return tr(16)
+        val formatted = android.text.format.Formatter.formatFileSize(context,bytes)
+        val kind = when (engine.modelScope) {
+            "bundle" -> 12
+            "diagnostic-assets" -> 13
+            "model-and-voice-assets-excludes-frontend-runtime" -> 14
+            "q8-main-model-only" -> 15
+            else -> 16
+        }
+        return tr(11) + ": " + formatted + ". " + tr(kind)
+    }
+    LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item("header") {
+            TextButton(onClick = { preview.stop(); onBack() }) { Text(tr(7)) }
+            Text(tr(0),style = MaterialTheme.typography.headlineSmall,modifier = Modifier.semantics { heading() })
+            Text(tr(1))
+        }
+        if (catalog == null) item("error") { Text(tr(8)) }
+        else {
+            item("filter") {
+                Column {
+                    OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(tr(2) + ": " + if (selected.isEmpty()) tr(3) else label(selected))
+                    }
+                    DropdownMenu(expanded = expanded,onDismissRequest = { expanded = false }) {
+                        (listOf("") + filters).forEach { tag ->
+                            DropdownMenuItem(text = { Text(if (tag.isEmpty()) tr(3) else label(tag)) }, onClick = {
+                                preview.stop(); selected = tag; expanded = false
+                            })
+                        }
+                    }
+                    Text(tr(20) + ": " + catalog.filtered(selected).size)
+                    preview.status?.let { Text(tr(it),modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+                    if (preview.activeVoice != null) Button(onClick = { preview.stop() }) { Text(tr(6)) }
+                }
+            }
+            val visible = catalog.filtered(selected)
+            for (engine in catalog.engines) {
+                val voices = visible.filter { it.engine == engine.id }
+                if (voices.isNotEmpty()) {
+                    item("engine:" + engine.id) {
+                        Column {
+                            Text(engine.name,style = MaterialTheme.typography.titleMedium,modifier = Modifier.semantics { heading() })
+                            Text(sizeLabel(engine))
+                            Text(if (catalog.compatibility(engine,Build.VERSION.SDK_INT) is ReaderNeuralCatalog.Compatibility.IncompatibleRoute) tr(9) else tr(10))
+                        }
+                    }
+                    items(voices,key = { it.id }) { voice ->
+                        val name = voice.providerVoice + ", " + label(voice.locale)
+                        Column {
+                            Text(name)
+                            if (catalog.approvedPreview(voice) == null) Text(tr(4))
+                            else OutlinedButton(modifier = Modifier.fillMaxWidth(),onClick = {
+                                preview.play(catalog,voice,onBeforePreview)
+                            }) { Text(tr(5) + ": " + name) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

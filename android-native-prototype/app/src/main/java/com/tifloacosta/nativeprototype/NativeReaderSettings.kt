@@ -247,6 +247,10 @@ fun NativeReaderGeneralSettings(
             onBack = { nested = "" })
         return
     }
+    if (nested == "neural") {
+        ReaderNeuralCatalogScreen(onBack = { nested = "" }, onBeforePreview = { speaker.stop() })
+        return
+    }
     if (nested == "external") {
         NativeExternalVoiceProvidersScreen(english, onBack = { nested = "" })
         return
@@ -351,6 +355,11 @@ fun NativeReaderGeneralSettings(
                     )
                     Button(onClick = { nested = "keys" }) {
                         Text(NativeReaderSettingsStrings.get(uiLanguage, "externalEngines"))
+                    }
+                    if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                        Button(onClick = { nested = "neural" }) {
+                            Text(ReaderNeuralCopy.text(0, uiLanguage))
+                        }
                     }
                     Button(onClick = { nested = "external" }) {
                         Text(NativeReaderSettingsStrings.get(uiLanguage, "otherVoices"))

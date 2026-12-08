@@ -131,7 +131,7 @@ jobs:
                   print(q.stdout,flush=True)
           PY
   ios-mediapipe-binaries:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - name: Verify Apple XCFramework archives and inspect platform slices
@@ -145,9 +145,12 @@ jobs:
           for name in Common Audio; do
             curl --fail --silent --show-error --location --retry 2 --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 450000000 "$base/MediaPipeTasks$name-1.3.0.xcframework.zip" -o "$name.zip"
           done
-          printf '%s\n' 'a60b7c89a32e8abfda9f0872dc9123c6f1553c9f2f428a7907783f046ffc563a  Common.zip' 'cd80ed33773236eb3ff54a26bb50d9342ce7a020971034a4a21cc6f43a9ff282  Audio.zip' | shasum -a 256 -c
+          printf '%s\n' 'a60b7c89a32e8abfda9f0872dc9123c6f1553c9f2f428a7907783f046ffc563a  Common.zip' 'cd80ed33773236eb3ff54a26bb50d9342ce7a020971034a4a21cc6f43a9ff282  Audio.zip' | sha256sum -c
           python3 - <<'PY'
-          import json, pathlib, plistlib, subprocess, zipfile
+          import json, pathlib, plistlib, subprocess, zipfile, shutil, re
+          llvm=next((p for n in ("llvm-objdump","llvm-objdump-18","llvm-objdump-17","llvm-objdump-16") if (p:=shutil.which(n))),None)
+          assert llvm, "LLVM Mach-O inspection tool unavailable"
+          print("LLVM_TOOL",llvm,flush=True)
           for archive in ("Common","Audio"):
               z=zipfile.ZipFile(archive+".zip")
               root=pathlib.Path(archive)
@@ -166,13 +169,18 @@ jobs:
                       print("SLICE",archive,json.dumps(lib,default=str),flush=True)
                       print("BINARY",str(binary),flush=True)
                       assert binary.is_file()
-                      r=subprocess.run(["xcrun","otool","-l",str(binary)],text=True,capture_output=True,check=True)
+                      r=subprocess.run([llvm,"--macho","--private-headers","--arch=all",str(binary)],text=True,capture_output=True,check=True)
                       commands=[]
                       lines=r.stdout.splitlines()
                       for i,line in enumerate(lines):
                           if "cmd LC_BUILD_VERSION" in line or "cmd LC_VERSION_MIN_IPHONEOS" in line:
                               commands.append(" ".join(x.strip() for x in lines[i:i+6]))
                       print("DEPLOYMENT_COMMANDS",json.dumps(sorted(set(commands))),flush=True)
+                      assert commands, "No Mach-O deployment metadata extracted"
+                      versions=re.findall(r"(?:minos|version)\s+(\d+(?:\.\d+){0,2})","\n".join(commands))
+                      assert versions, "No minimum OS version extracted"
+                      assert all(int(v.split(".")[0])<=17 for v in versions), versions
+                      print("MIN_OS_VERSIONS",archive,json.dumps(sorted(set(versions))),flush=True)
                   print("FRAMEWORK_PLIST",json.dumps(data,default=str),flush=True)
               for p in root.rglob("PrivacyInfo.xcprivacy"):
                   print("PRIVACY_MANIFEST",str(p),json.dumps(plistlib.loads(p.read_bytes()),default=str),flush=True)

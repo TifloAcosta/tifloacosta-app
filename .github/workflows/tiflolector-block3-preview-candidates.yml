@@ -65,7 +65,13 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/tts-diagnostic"
-          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 40 --max-filesize 1000000 "https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION/README.md" -o model-card.md
+          CARD_REVISION="$MODEL_REVISION"
+          # The pinned Phonon weight revision has no README (HTTP 404). Obtain
+          # the provider's current card separately, never claiming it is the
+          # pinned model's card or a clearance of generated-audio rights.
+          if [ "$MODEL_KIND" = "phonon" ]; then CARD_REVISION=main; fi
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 40 --max-filesize 1000000 "https://huggingface.co/$MODEL_REPO/resolve/$CARD_REVISION/README.md" -o model-card.md
+          printf 'MODEL_REVISION=%s CARD_REVISION=%s\n' "$MODEL_REVISION" "$CARD_REVISION"
           sha256sum model-card.md
           python3 - <<'PY'
           import re, pathlib

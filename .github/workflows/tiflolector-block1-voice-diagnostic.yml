@@ -44,6 +44,9 @@ jobs:
           opts.intra_op_num_threads = 2
           opts.inter_op_num_threads = 1
           opts.enable_mem_pattern = False
+          # ORT 1.21 CPU optimizer generated duplicate GatherSliceToSplitFusion names.
+          # Diagnostic only: preserve the original graph and bypass optimization.
+          opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
           session = ort.InferenceSession("model.onnx", sess_options=opts, providers=["CPUExecutionProvider"])
           inputs = {x.name: x.type for x in session.get_inputs()}
           print("runtime", ort.__version__, "inputs", inputs, "outputs", [x.name for x in session.get_outputs()])

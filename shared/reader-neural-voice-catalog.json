@@ -4,7 +4,8 @@
   "purpose": "research-inventory-not-download-catalog",
   "minimumApp": {
     "ios": 17,
-    "androidApi": 26
+    "androidApi": 24,
+    "androidPrototypeApi": 26
   },
   "engines": [
     {

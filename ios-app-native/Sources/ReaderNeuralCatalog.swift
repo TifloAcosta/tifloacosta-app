@@ -23,7 +23,7 @@ struct ReaderNeuralCatalog: Decodable {
         let locale: String; let providerLocale: String; let evidenceRun: Int64
         let preview: Preview?
     }
-    struct MinimumApp: Decodable { let ios: Int; let androidApi: Int }
+    struct MinimumApp: Decodable { let ios: Int; let androidApi: Int; let androidPrototypeApi: Int }
     struct Policy: Decodable {
         let allowOnlyApprovedSamples: Bool; let allowUserText: Bool
         let downloadModelForPreview: Bool; let allowRemoteSynthesis: Bool
@@ -43,7 +43,7 @@ struct ReaderNeuralCatalog: Decodable {
         let c = try JSONDecoder().decode(Self.self, from: data)
         let p = c.previewPolicy
         guard c.schemaVersion == 1, c.purpose == "research-inventory-not-download-catalog",
-              c.minimumApp.ios == 17, c.minimumApp.androidApi == 26,
+              c.minimumApp.ios == 17, c.minimumApp.androidApi == 24, c.minimumApp.androidPrototypeApi == 26,
               p.allowOnlyApprovedSamples, !p.allowUserText, !p.downloadModelForPreview,
               !p.allowRemoteSynthesis, !p.allowPaidServices, p.requireHashAndSize, p.requireHttps,
               Set(p.trustedHosts).isSubset(of: hosts) else { throw Failure.invalidCatalog }

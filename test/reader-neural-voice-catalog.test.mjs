@@ -49,7 +49,7 @@ test("preview requires individually approved rights, exact identity and trusted 
   assert.ok(approvedPreview(voice, catalog.previewPolicy));
   for (const patch of [{rightsApproved:false},{voiceId:"another"},{locale:"fr"},
     {url:"http://tifloacosta.com/a.wav"},{url:"https://tifloacosta.com.evil.example/a.wav"},
-    {url:"https://evil.example@tifloacosta.com/a.wav"},{url:"https://tifloacosta.com/a.wav?token=abc"},
+    {url:"https://evil.example@tifloacosta.com/a.wav"},{url:"https://tifloacosta.com/"},{url:"https://tifloacosta.com"},{url:"https://tifloacosta.com/a.wav?token=abc"},
     {sha256:"invalid"},{bytes:0},{bytes:4194305},{durationSeconds:31},{durationSeconds:Infinity},{mimeType:"application/octet-stream"}]) {
     voice.preview = {...valid,...patch};
     assert.equal(approvedPreview(voice,catalog.previewPolicy),null);

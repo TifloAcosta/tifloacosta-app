@@ -1,0 +1,116 @@
+name: TifloLector block 2 - offline magpie corpus
+# Isolated research only. No app build, signing, secrets, cache, release or artifact upload.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block2-magpie-corpus.yml']
+permissions: {}
+jobs:
+  magpie:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+    steps:
+      - name: Fetch and verify official NVIDIA CPU release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p magpie-diagnostic
+          cd magpie-diagnostic
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 --max-filesize 30000000 https://github.com/NVIDIA/NeMo-Speech.cpp/releases/download/v0.3.1/nemo-speech-0.3.1-linux-x86_64-cpu.tar.gz -o runtime.tar.gz
+          printf '%s\n' '3613e32436ed8a760b6faafdb70121c53fe2a39341df33182fd946685d712e68  runtime.tar.gz' | sha256sum --check
+          mkdir runtime
+          tar --extract --gzip --file=runtime.tar.gz --directory=runtime --no-same-owner --no-same-permissions
+          cli="$(find "$PWD/runtime" -type f -name nemo-speech -print -quit)"
+          test -n "$cli"
+          test -x "$cli"
+          echo "MAGPIE_CLI=$cli" >> "$GITHUB_ENV"
+          echo "NEMO_SPEECH_MODEL_DIR=$PWD/models" >> "$GITHUB_ENV"
+          "$cli" doctor
+          "$cli" model list
+      - name: Download official model stack from versioned runtime index
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/magpie-diagnostic"
+          mkdir -p "$NEMO_SPEECH_MODEL_DIR"
+          "$MAGPIE_CLI" pull magpie
+          find "$NEMO_SPEECH_MODEL_DIR" -type f -print0 | sort -z | xargs -0 -r sha256sum
+          du -sb "$NEMO_SPEECH_MODEL_DIR"
+      - name: Test multilingual corpus in isolated network namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/magpie-diagnostic"
+          export HOST_NET_NS="$(readlink /proc/self/ns/net)"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOME="$HOME" HOST_NET_NS="$HOST_NET_NS" OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 MAGPIE_CLI="$MAGPIE_CLI" NEMO_SPEECH_MODEL_DIR="$NEMO_SPEECH_MODEL_DIR" python3 - <<'PY'
+          import json, os, time, resource, socket, subprocess, sys, math, hashlib, statistics
+          from pathlib import Path
+          assert os.readlink("/proc/self/ns/net")!=os.environ["HOST_NET_NS"]
+          interfaces=socket.if_nameindex()
+          routes=open("/proc/net/route").read().splitlines()
+          assert all(name=="lo" for _,name in interfaces),interfaces
+          assert not any(len(line.split())>1 and line.split()[1]=="00000000" for line in routes),routes
+          print("OFFLINE_NETWORK_NAMESPACE_OK",interfaces,routes,flush=True)
+          texts={
+            "es":"El 8 de diciembre de 2026, la Dra. Núñez pagó 12,50 euros a las 7:15. ¿De verdad? ¡Sí!",
+            "en":"On December 8, 2026, Dr. Smith paid $12.50 at 7:15 a.m. Really? Yes!",
+            "de":"Am 8. Dezember 2026 zahlte Dr. Müller 12,50 Euro. Wirklich? Ja!",
+            "fr":"Le 8 décembre 2026, Mme Noël a payé 12,50 euros. Vraiment ? Oui !",
+            "it":"L'8 dicembre 2026 il dott. Rossi ha pagato 12,50 euro. Davvero? Sì!",
+            "pt":"Em 8 de dezembro de 2026, a Dra. Conceição pagou 12,50 reais. Sério? Sim!",
+            "zh":"2026年12月8日上午7点15分，张医生付了12.50元。“真的吗？”“是的！”"
+          }
+          kind="magpie"
+          if kind=="magpie":
+              import wave,struct
+              hashes=set()
+              for p in Path(os.environ["NEMO_SPEECH_MODEL_DIR"]).rglob("*.gguf"):
+                  with p.open("rb") as f: hashes.add(hashlib.file_digest(f,"sha256").hexdigest())
+              assert {"30d27551fc4a050e8095139f0185796024493373e83d49443c8ddba33c514e68","cc86d36d821a27cdc1d4ef600a3e2b0dabe76e88fcc2a8652d9543134c07ef2d"}<=hashes,hashes
+              texts.update({"ja":"2026年12月8日、午前7時15分に田中さんは1200円を払いました。","ko":"2026년 12월 8일 오전 7시 15분에 1200원을 냈습니다.","hi":"8 दिसंबर 2026 को सुबह 7:15 बजे डॉक्टर शर्मा ने 12 रुपये दिए।","ar":"في 8 ديسمبر 2026 دفع الطبيب 12 يورو.","vi":"Ngày 8 tháng 12 năm 2026, tôi đọc sách lúc 7 giờ 15."})
+          else:
+              import numpy as np
+              import soundfile as sf
+          cases=[(lang,index%5,txt,"numbers_dates_dialogue") for index,(lang,txt) in enumerate(texts.items())]
+          passage="La lectora abrió el libro en la página que había guardado. Después de una breve pausa continuó leyendo el párrafo siguiente. Al terminar el capítulo guardó su posición."
+          cases += [("es",4,passage,"repeated_"+str(i+1)) for i in range(3)]
+          results=[];failures=[]
+          for index,(lang,speaker,phrase,category) in enumerate(cases):
+              output=Path(f"corpus-{index}.wav").resolve()
+              start=time.monotonic()
+              try:
+                  if kind=="magpie":
+                      cmd=[os.environ["MAGPIE_CLI"],"synthesize",phrase,"--device","cpu","--language",lang,"--speaker",str(speaker),"--output",str(output)]
+                  else:
+                      cmd=[sys.executable,"source/infer_onnx.py","--model-dir",str(Path("models").resolve()),"--text",phrase,"--voice","Junhao","--execution-provider","cpu","--cpu-threads","2","--seed","42","--max-new-frames","900","--disable-wetext-processing","--output-audio-path",str(output)]
+                  p=subprocess.run(cmd,check=True,timeout=240,capture_output=True,text=True)
+                  wall=time.monotonic()-start
+                  if kind=="magpie":
+                      with wave.open(str(output),"rb") as f:
+                          sr,n=f.getframerate(),f.getnframes()
+                          assert sr==22050 and f.getnchannels()==1 and f.getsampwidth()==2 and 0<n<=sr*180
+                          a=struct.unpack("<"+"h"*n,f.readframes(n))
+                      rms=math.sqrt(sum(x*x for x in a)/n)/32768
+                      peak=max(abs(x) for x in a)/32768
+                      clipped=sum(abs(x)>=32735 for x in a)/n
+                  else:
+                      a,sr=sf.read(output,dtype="float32",always_2d=True)
+                      n=len(a)
+                      assert sr==48000 and a.shape[1]==2 and 0<n<=sr*180 and np.isfinite(a).all()
+                      rms=float(np.sqrt(np.mean(a.astype(np.float64)**2)))
+                      peak=float(np.abs(a).max());clipped=float(np.mean(np.abs(a)>=.999))
+                  assert math.isfinite(rms) and rms>1e-6
+                  item={"lang":lang,"speaker":speaker if kind=="magpie" else "Junhao","case":category,"audio_s":n/sr,"wall_s":wall,"cold_rtf":wall/(n/sr),"peak":peak,"rms":rms,"clipping_ratio":clipped}
+                  print("CORPUS",json.dumps(item),flush=True);results.append(item)
+              except Exception as e:
+                  failures.append((lang,category,str(e)));print("CASE_FAILED",json.dumps(failures[-1]),flush=True)
+                  if isinstance(e,subprocess.CalledProcessError):print(e.stderr[-2000:] if e.stderr else "",flush=True)
+              finally:
+                  output.unlink(missing_ok=True)
+          print("CORPUS_SUMMARY",json.dumps({"successful":len(results),"failed":failures,"median_cold_rtf":statistics.median([r["cold_rtf"] for r in results]) if results else None,"child_peak_rss_kib":resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss}),flush=True)
+          assert not failures
+          print("BLOCK2_CORPUS_OK",kind,flush=True)
+          PY

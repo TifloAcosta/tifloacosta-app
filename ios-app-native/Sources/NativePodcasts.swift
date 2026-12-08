@@ -302,6 +302,110 @@ private enum NativePodcastDirectory {
     }
 }
 
+/// Shared RSS loader for search results and saved subscriptions.
+private enum NativePodcastFeedReader {
+    static func episodes(for feed: NativeFollowedPodcast) async throws -> [NativePodcastEpisode] {
+        guard let url = URL(string: feed.url), url.host?.isEmpty == false,
+              url.user == nil, url.password == nil, url.fragment == nil,
+              ["http", "https"].contains(url.scheme?.lowercased() ?? "")
+        else { throw URLError(.badURL) }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 20
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try Task.checkCancellation()
+        guard data.count <= 2_000_000, (response as? HTTPURLResponse)?.statusCode == 200
+        else { throw URLError(.badServerResponse) }
+        let parser = XMLParser(data: data)
+        let delegate = NativeRSSParser()
+        parser.shouldResolveExternalEntities = false
+        parser.delegate = delegate
+        guard parser.parse() else { throw URLError(.cannotParseResponse) }
+        return Array(delegate.episodes.prefix(100))
+    }
+}
+
+/// Opening a search result never changes its subscription.
+private struct NativePodcastDirectoryDetail: View {
+    let feed: NativeFollowedPodcast
+    let play: (NativePodcastEpisode, [NativePodcastEpisode]) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var library: NativePodcastLibrary
+    @EnvironmentObject private var downloads: NativePodcastDownloads
+    @State private var episodes: [NativePodcastEpisode] = []
+    @State private var busy = true
+    @State private var status = ""
+    @State private var retry = 0
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    if library.followed.contains(where: { $0.url == feed.url }) {
+                        Text("Siguiendo")
+                        Button(MusicLocalized.format("Dejar de seguir: %@", feed.title)) {
+                            library.unfollow(feed)
+                        }
+                    } else {
+                        Button("Seguir") {
+                            library.follow(title: feed.title, url: feed.url)
+                        }
+                    }
+                }
+                Section("Episodios") {
+                    if busy { ProgressView("Consultando episodios.") }
+                    if !status.isEmpty { Text(status) }
+                    if !busy && episodes.isEmpty {
+                        Button("Actualizar episodios") { retry += 1 }
+                    }
+                    ForEach(episodes) { episode in
+                        Button(MusicLocalized.format("Reproducir: %@", episode.title)) {
+                            play(episode, episodes)
+                            dismiss()
+                        }
+                        if downloads.localURL(for: episode.id) == nil {
+                            Button(MusicLocalized.format("Descargar: %@", episode.title)) {
+                                Task { await downloads.download(episode) }
+                            }
+                            .disabled(downloads.downloadingID != nil)
+                        }
+                        Button(library.isFavorite(episode)
+                            ? MusicLocalized.format("Quitar de favoritos: %@", episode.title)
+                            : MusicLocalized.format("Añadir a favoritos: %@", episode.title)) {
+                            library.toggleFavorite(episode)
+                        }
+                    }
+                }
+                if !downloads.notice.isEmpty { Text(downloads.notice).accessibilityAddTraits(.updatesFrequently) }
+            }
+            .navigationTitle(feed.title)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cerrar") { dismiss() }
+                }
+            }
+        }
+        .task(id: retry) {
+            busy = true
+            episodes = []
+            status = ""
+            defer { busy = false }
+            do {
+                let found = try await NativePodcastFeedReader.episodes(for: feed)
+                try Task.checkCancellation()
+                episodes = found
+                if library.followed.contains(where: { $0.url == feed.url }) {
+                    _ = library.recordFeedCheck(feed, episodes: found)
+                }
+                if found.isEmpty { status = MusicLocalized.message("Este canal no tiene episodios de audio compatibles.") }
+            } catch {
+                if !Task.isCancelled {
+                    status = MusicLocalized.message("No se pudieron consultar los episodios de este canal.")
+                }
+            }
+        }
+    }
+}
+
 struct NativePodcastScreen: View {
     private let podcastPlatforms = [
         NativePodcastPlatform(name: "Spotify", address: "https://open.spotify.com/show/6z5BbrUhRuMANB5BFJfdfB"),
@@ -328,6 +432,7 @@ struct NativePodcastScreen: View {
     @State private var directorySearchTerm: String?
     @State private var directoryResults: [NativePodcastDirectoryResult] = []
     @State private var directoryStatus: LocalizedStringKey?
+    @State private var directoryFeed: NativeFollowedPodcast?
 
     @MainActor
     private func searchDirectory(_ term: String) async {
@@ -364,8 +469,9 @@ struct NativePodcastScreen: View {
             ForEach(directoryResults) { result in
                 if let title = result.collectionName {
                     let isFollowing = library.followed.contains { $0.url == result.id }
+                    let feed = NativeFollowedPodcast(title: title, url: result.id)
                     Button {
-                        library.follow(title: title, url: result.id)
+                        directoryFeed = feed
                     } label: {
                         VStack(alignment: .leading) {
                             Text(title)
@@ -373,7 +479,7 @@ struct NativePodcastScreen: View {
                             if isFollowing { Text("Siguiendo") }
                         }
                     }
-                    .disabled(isFollowing)
+                    .accessibilityHint(Text(MusicLocalized.format("Consultar episodios: %@", title)))
                 }
             }
         }
@@ -385,24 +491,14 @@ struct NativePodcastScreen: View {
 
     @MainActor
     private func loadFollowed(_ feed: NativeFollowedPodcast) async {
-        guard !followedFeedBusy, let url = URL(string: feed.url),
-              ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return }
+        guard !followedFeedBusy else { return }
         followedFeedBusy = true
         followedFeedTitle = feed.title
+        followedEpisodes = []
         followedFeedStatus = MusicLocalized.message("Consultando episodios.")
         defer { followedFeedBusy = false }
         do {
-            var request = URLRequest(url: url)
-            request.timeoutInterval = 20
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard data.count <= 2_000_000, (response as? HTTPURLResponse)?.statusCode == 200
-            else { throw URLError(.badServerResponse) }
-            let parser = XMLParser(data: data)
-            let delegate = NativeRSSParser()
-            parser.shouldResolveExternalEntities = false
-            parser.delegate = delegate
-            guard parser.parse() else { throw URLError(.cannotParseResponse) }
-            followedEpisodes = Array(delegate.episodes.prefix(100))
+            followedEpisodes = try await NativePodcastFeedReader.episodes(for: feed)
             let newCount = library.recordFeedCheck(feed, episodes: followedEpisodes)
             followedFeedStatus = followedEpisodes.isEmpty
                 ? MusicLocalized.message("Este canal no tiene episodios de audio compatibles.")
@@ -618,6 +714,13 @@ struct NativePodcastScreen: View {
         }
         .tifloScreenSurface()
         .navigationTitle("Podcasts")
+        .sheet(item: $directoryFeed) { feed in
+            NativePodcastDirectoryDetail(feed: feed, play: { episode, collection in
+                playEpisode(episode, collection: collection)
+            })
+            .environmentObject(library)
+            .environmentObject(downloads)
+        }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
             // Only update the visible clock. App-level playback persists globally.
             if player.episode != nil { player.updatePosition() }

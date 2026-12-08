@@ -1,0 +1,81 @@
+name: TifloLector block 2 - Magpie locale and warm-session benchmark
+# Isolated research only. No app build, signing, secrets, cache, release or artifact upload.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block2-magpie-locale-bench.yml']
+permissions: {}
+jobs:
+  magpie:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+    steps:
+      - name: Fetch and verify official NVIDIA CPU release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p magpie-diagnostic
+          cd magpie-diagnostic
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 --max-filesize 30000000 https://github.com/NVIDIA/NeMo-Speech.cpp/releases/download/v0.3.1/nemo-speech-0.3.1-linux-x86_64-cpu.tar.gz -o runtime.tar.gz
+          printf '%s\n' '3613e32436ed8a760b6faafdb70121c53fe2a39341df33182fd946685d712e68  runtime.tar.gz' | sha256sum --check
+          mkdir runtime
+          tar --extract --gzip --file=runtime.tar.gz --directory=runtime --no-same-owner --no-same-permissions
+          cli="$(find "$PWD/runtime" -type f -name nemo-speech -print -quit)"
+          test -n "$cli"
+          test -x "$cli"
+          echo "MAGPIE_CLI=$cli" >> "$GITHUB_ENV"
+          echo "NEMO_SPEECH_MODEL_DIR=$PWD/models" >> "$GITHUB_ENV"
+          "$cli" doctor
+          "$cli" model list
+      - name: Download official model stack from versioned runtime index
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/magpie-diagnostic"
+          mkdir -p "$NEMO_SPEECH_MODEL_DIR"
+          "$MAGPIE_CLI" pull magpie
+          find "$NEMO_SPEECH_MODEL_DIR" -type f -print0 | sort -z | xargs -0 -r sha256sum
+          du -sb "$NEMO_SPEECH_MODEL_DIR"
+      - name: Correct locale identifiers and measure loaded engine without network
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/magpie-diagnostic"
+          export HOST_NET_NS="$(readlink /proc/self/ns/net)"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOME="$HOME" HOST_NET_NS="$HOST_NET_NS" NEMO_SPEECH_MODEL_DIR="$NEMO_SPEECH_MODEL_DIR" MAGPIE_CLI="$MAGPIE_CLI" OMP_NUM_THREADS=2 python3 - <<'PY'
+          import hashlib, json, os, socket, subprocess, time, wave, struct, math
+          from pathlib import Path
+          assert os.readlink("/proc/self/ns/net")!=os.environ["HOST_NET_NS"]
+          assert all(n=="lo" for _,n in socket.if_nameindex())
+          assert not any(len(l.split())>1 and l.split()[1]=="00000000" for l in open("/proc/net/route"))
+          root=Path(os.environ["NEMO_SPEECH_MODEL_DIR"])
+          files={}
+          for p in root.rglob("*.gguf"):
+              with p.open("rb") as f:files[hashlib.file_digest(f,"sha256").hexdigest()]=p
+          model=files["30d27551fc4a050e8095139f0185796024493373e83d49443c8ddba33c514e68"]
+          codec=files["cc86d36d821a27cdc1d4ef600a3e2b0dabe76e88fcc2a8652d9543134c07ef2d"]
+          cli=os.environ["MAGPIE_CLI"]
+          for lang,phrase in [("pt-BR","Em 8 de dezembro de 2026, a Dra. Conceição pagou 12,50 reais. Sério? Sim!"),("ar-MSA","في 8 ديسمبر 2026 دفع الطبيب 12 يورو."),("ar-AE","اليوم أقرأ كتاباً."),("ar-SA","اليوم أقرأ كتاباً.")]:
+              target=Path("locale.wav").resolve()
+              start=time.monotonic()
+              p=subprocess.run([cli,"synthesize",phrase,"--device","cpu","--language",lang,"--speaker","0","--output",str(target)],capture_output=True,text=True,timeout=180)
+              if p.returncode:
+                  print("LOCALE_FAILED",lang,p.returncode,p.stderr[-1500:],flush=True);continue
+              with wave.open(str(target),"rb") as f:
+                  sr,n=f.getframerate(),f.getnframes()
+                  assert sr==22050 and f.getsampwidth()==2 and f.getnchannels()==1 and n>0
+                  samples=struct.unpack("<"+"h"*n,f.readframes(n))
+              rms=math.sqrt(sum(v*v for v in samples)/n)/32768
+              assert rms>1e-6
+              print("LOCALE_OK",json.dumps({"locale":lang,"audio_s":n/sr,"wall_s":time.monotonic()-start,"rms":rms}),flush=True)
+              target.unlink()
+          # Discover CLI-supported warm benchmark options; record its actual output even if unavailable.
+          help_result=subprocess.run([cli,"help","bench"],capture_output=True,text=True,timeout=30)
+          print("BENCH_HELP",help_result.stdout,help_result.stderr,flush=True)
+          p=subprocess.run([cli,"bench","tts","--text","La lectora abrió el libro en la página que había guardado. Después continuó leyendo.","--device","cpu","--tts.language-code","es","--repetitions","3","--warmup","1","--json"],capture_output=True,text=True,timeout=240)
+          print("BENCH_RESULT",p.returncode,p.stdout[-18000:],p.stderr[-3000:],flush=True)
+          print("MAGPIE_LOCALE_DIAGNOSTIC_COMPLETE",flush=True)
+          PY

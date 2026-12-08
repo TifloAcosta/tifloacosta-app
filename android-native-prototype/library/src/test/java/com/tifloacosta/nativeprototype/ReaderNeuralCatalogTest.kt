@@ -48,7 +48,8 @@ class ReaderNeuralCatalogTest {
     @Test fun rejectsUnsafeMetadata() {
         for ((key,value) in listOf("rightsApproved" to false, "voiceId" to "wrong", "locale" to "es",
             "url" to "https://tifloacosta.com.evil.example/a.wav",
-            "url" to "https://evil.example@tifloacosta.com/a.wav", "bytes" to 4194305, "durationSeconds" to 31)) {
+            "url" to "https://evil.example@tifloacosta.com/a.wav",
+            "url" to "https://tifloacosta.com/", "url" to "https://tifloacosta.com", "bytes" to 4194305, "durationSeconds" to 31)) {
             val (root,p) = fixture()
             p.put(key,value)
             assertTrue(runCatching { ReaderNeuralCatalog.decode(root.toString().toByteArray()) }.isFailure)

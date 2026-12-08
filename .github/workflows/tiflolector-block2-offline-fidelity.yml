@@ -1,0 +1,167 @@
+name: TifloLector block 2 - independent offline transcription fidelity
+# Research only. No app build, signing, secrets, cache, release or artifact upload.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block2-offline-fidelity.yml']
+permissions: {}
+jobs:
+  media-pipe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - model: kokoro
+            repo: litert-community/Kokoro-82M
+            revision: bdb0c6b9f81ad6622711236de0d1f1188b296fca
+            filename: kokoro_int8_fp16.litertlm
+            sha256: e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1
+          - model: phonon
+            repo: litert-community/phonon-31m-en
+            revision: e01ceb6
+            filename: phonon_int8.litertlm
+            sha256: b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MODEL_KIND: ${{ matrix.model }}
+      MODEL_REPO: ${{ matrix.repo }}
+      MODEL_REVISION: ${{ matrix.revision }}
+      MODEL_FILENAME: ${{ matrix.filename }}
+      MODEL_SHA256: ${{ matrix.sha256 }}
+    steps:
+      - name: Fetch pinned model data and verify provider hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir tts-diagnostic
+          cd tts-diagnostic
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 450000000 "https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION/$MODEL_FILENAME" -o "$MODEL_FILENAME"
+          printf '%s  %s\n' "$MODEL_SHA256" "$MODEL_FILENAME" | sha256sum --check
+          wc -c "$MODEL_FILENAME"
+      - name: Install official MediaPipe wheel with verified hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          python3 -m venv venv
+          venv/bin/python -m pip --disable-pip-version-check download --only-binary=:all: --no-deps mediapipe==1.3.0
+          printf '%s\n' 'ebe8c22a8e682a44659a199b480bf133b8a852c17c851861373c9ed226583ed8  mediapipe-1.3.0-py3-none-manylinux_2_28_x86_64.whl' | sha256sum --check
+          venv/bin/python -m pip --disable-pip-version-check install --only-binary=:all: ./mediapipe-1.3.0-py3-none-manylinux_2_28_x86_64.whl
+          venv/bin/python -m pip freeze
+      - name: Install Linux runtime graphics dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1 libglx-mesa0 libegl-mesa0 libglib2.0-0t64
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          find venv -name 'libmediapipe*.so' -exec ldd {} \;
+      - name: Prepare independent multilingual ASR diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          venv/bin/python -m pip --disable-pip-version-check install 'faster-whisper==1.2.1' 'ctranslate2==4.6.0' 'scipy==1.15.3'
+          venv/bin/python -m pip freeze
+          venv/bin/python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          from huggingface_hub import HfApi,hf_hub_download
+          repo="Systran/faster-whisper-base"
+          info=HfApi().model_info(repo,files_metadata=True,token=False)
+          revision=info.sha
+          assert len(revision)==40
+          print("ASR_MODEL_REVISION",revision,flush=True)
+          required={"config.json","model.bin","tokenizer.json","vocabulary.txt"}
+          chosen=[x for x in info.siblings if x.rfilename in required or x.rfilename=="preprocessor_config.json"]
+          assert required <= {x.rfilename for x in chosen}
+          assert all(x.size is not None and 0<x.size<=300_000_000 for x in chosen)
+          for x in chosen:
+              p=Path(hf_hub_download(repo,x.rfilename,revision=revision,local_dir="asr",token=False))
+              with p.open("rb") as f:digest=hashlib.file_digest(f,"sha256").hexdigest()
+              assert p.stat().st_size==x.size
+              if x.lfs:assert digest==x.lfs.sha256
+              print("ASR_FILE",json.dumps({"file":x.rfilename,"sha256":digest,"bytes":x.size,"provider_hash":bool(x.lfs)}),flush=True)
+          PY
+      - name: Synthesize and independently transcribe original test text offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tts-diagnostic"
+          export HOST_NET_NS="$(readlink /proc/self/ns/net)"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOME="$HOME" HOST_NET_NS="$HOST_NET_NS" MODEL_KIND="$MODEL_KIND" MODEL_FILENAME="$MODEL_FILENAME" HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 "$PWD/venv/bin/python" - <<'PY'
+          import json,os,socket,time,unicodedata,re,resource
+          import numpy as np
+          from scipy.signal import resample_poly
+          from faster_whisper import WhisperModel
+          from mediapipe.tasks.python.audio import text_to_speech as tts_module
+          from mediapipe.tasks.python.core import base_options
+          assert os.readlink("/proc/self/ns/net")!=os.environ["HOST_NET_NS"]
+          assert all(n=="lo" for _,n in socket.if_nameindex())
+          assert not any(len(l.split())>1 and l.split()[1]=="00000000" for l in open("/proc/net/route"))
+          print("OFFLINE_NETWORK_NAMESPACE_OK",flush=True)
+          asr=WhisperModel("asr",device="cpu",compute_type="int8",cpu_threads=2,num_workers=1,local_files_only=True)
+          # Plain words, not digit/abbreviation comparisons: ASR orthography is not spoken fidelity.
+          passages={
+            "es":[("Mañana continuaré el capítulo.","El niño guardó la llave azul. Después abrió la ventana. Finalmente cerró el libro."),
+                  ("La niña tomó café.","El perro duerme junto a la puerta. La lluvia cayó durante toda la noche. Por la mañana salió el sol.")],
+            "en":[("The next chapter is ready.","The boy saved the blue key. Then he opened the window. Finally he closed the book."),
+                  ("The library is quiet.","The dog sleeps beside the door. Rain fell throughout the night. In the morning the sun came out.")],
+            "fr":[("Demain je lirai le chapitre suivant.","Le garçon a gardé la clé bleue. Puis il a ouvert la fenêtre. Enfin il a fermé le livre.")],
+            "it":[("Domani leggerò il prossimo capitolo.","Il ragazzo ha conservato la chiave blu. Poi ha aperto la finestra. Infine ha chiuso il libro.")],
+            "pt":[("Amanhã continuarei a leitura.","O menino guardou a chave azul. Depois abriu a janela. Finalmente fechou o livro.")]
+          }
+          voices=[("es","ef_dora"),("es","em_alex"),("es","em_santa"),("en","af_heart"),("en","bf_emma"),("fr","ff_siwis"),("it","if_sara"),("pt","pf_dora")] if os.environ["MODEL_KIND"]=="kokoro" else [("en",v) for v in ("freya","claire","lukas","sofia","lucas")]
+          def normalize(s):
+              # Preserve spelling, accents and casefold; discard punctuation/format only.
+              return " ".join("".join(c if c.isalnum() or unicodedata.category(c).startswith("M") else " " for c in unicodedata.normalize("NFC",s).casefold()).split())
+          def align(a,b):
+              a=a.split();b=b.split()
+              d=[[(0,0,0)]*(len(b)+1) for _ in range(len(a)+1)]
+              for i in range(len(a)+1):d[i][0]=(0,i,0)
+              for j in range(len(b)+1):d[0][j]=(0,0,j)
+              def add(x,y):return tuple(p+q for p,q in zip(x,y))
+              for i in range(1,len(a)+1):
+                  for j in range(1,len(b)+1):
+                      d[i][j]=min([add(d[i-1][j-1],(int(a[i-1]!=b[j-1]),0,0)),add(d[i-1][j],(0,1,0)),add(d[i][j-1],(0,0,1))],key=sum)
+              return d[-1][-1],len(a)
+          assert align("one two three","one three")==((0,1,0),3)
+          assert align("one two","one two two")==((0,0,1),2)
+          def transcribe(a,lang):
+              a=np.asarray(a,dtype=np.float32)
+              assert a.ndim==1 and 0<a.size<=24000*120 and np.isfinite(a).all()
+              a=resample_poly(a,2,3).astype(np.float32)
+              segments,info=asr.transcribe(a,language=lang,task="transcribe",beam_size=5,temperature=0,condition_on_previous_text=False,vad_filter=False)
+              return " ".join(s.text.strip() for s in segments).strip()
+          opts=tts_module.TextToSpeechOptions(base_options=base_options.BaseOptions(model_asset_path=os.environ["MODEL_FILENAME"]),default_voice_id=voices[0][1],speaking_rate=1.0)
+          records=[]
+          with tts_module.TextToSpeech.create_from_options(opts) as tts:
+              for lang,v in voices:
+                  for index,pair in enumerate(passages[lang]):
+                      for case,phrase in zip(("short","three_sentences"),pair):
+                          result=tts.synthesize(phrase,voice_id=v)
+                          assert result.sample_rate_hz==24000
+                          audio=np.asarray(result.samples,dtype=np.float32)
+                          hypothesis=transcribe(audio,lang)
+                          (s,d,i),n=align(normalize(phrase),normalize(hypothesis))
+                          record={"voice":v,"lang":lang,"case":case,"pair":index,"reference":phrase,"recognized":hypothesis,"substitutions":s,"deletions":d,"insertions":i,"words":n,"wer":(s+d+i)/max(n,1)}
+                          print("FIDELITY",json.dumps(record,ensure_ascii=True),flush=True);records.append(record)
+              # Positive-control omission: synthesize two sentences, compare against three.
+              lang,v=voices[0]
+              full=passages[lang][0][1]
+              pieces=full.split(". ")
+              shortened=pieces[0]+". "+pieces[-1]
+              audio=tts.synthesize(shortened,voice_id=v)
+              assert audio.sample_rate_hz==24000
+              recognized=transcribe(audio.samples,lang)
+              (s,d,i),n=align(normalize(full),normalize(recognized))
+              print("OMISSION_CONTROL",json.dumps({"reference":full,"spoken_input":shortened,"recognized":recognized,"deletions":d,"wer":(s+d+i)/n},ensure_ascii=True),flush=True)
+              assert d>0, "independent diagnostic did not detect control omission"
+          print("FIDELITY_SUMMARY",json.dumps({"cases":len(records),"words":sum(x["words"] for x in records),"substitutions":sum(x["substitutions"] for x in records),"deletions":sum(x["deletions"] for x in records),"insertions":sum(x["insertions"] for x in records),"flags_nonzero_wer":sum(x["wer"]>0 for x in records),"rss_kib_combined_asr_tts":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}),flush=True)
+          assert records
+          print("INDEPENDENT_ASR_DIAGNOSTIC_COMPLETE",flush=True)
+          PY

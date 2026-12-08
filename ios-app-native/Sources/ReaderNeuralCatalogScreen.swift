@@ -1,0 +1,153 @@
+import SwiftUI
+import AVFoundation
+import Foundation
+
+// Only an internal diagnostic screen until approved samples and device tests exist.
+enum ReaderNeuralCopy {
+    static func text(_ index: Int, language: String) -> String {
+        let translations: [String: [String]] = ["es":["Catálogo de voces neuronales","Catálogo en evaluación. Ninguna voz nueva está habilitada para leer o descargar.","Idioma y variante","Todos los idiomas","Sin muestra autorizada","Escuchar","Detener muestra","Volver","No se pudo cargar el catálogo.","Ruta no compatible con este sistema","Compatibilidad pendiente de validar","Tamaño de referencia","Paquete completo","Archivos de diagnóstico","Modelo y voces; faltan componentes","Solo modelo principal","Tamaño pendiente de confirmar","Preparando muestra","Reproduciendo muestra","No se pudo reproducir la muestra","Voces registradas"],"en":["Neural voice catalog","Catalog under evaluation. No new voice is enabled for reading or downloading.","Language and variant","All languages","No approved sample","Listen","Stop sample","Back","Could not load catalog.","Runtime route not compatible with this system","Compatibility awaiting validation","Reference size","Complete bundle","Diagnostic assets","Model and voices; other components excluded","Main model only","Size awaiting confirmation","Preparing sample","Playing sample","Could not play sample","Registered voices"],"pt":["Catálogo de vozes neurais","Catálogo em avaliação. Nenhuma voz nova está disponível para leitura ou download.","Idioma e variante","Todos os idiomas","Sem amostra autorizada","Ouvir","Parar amostra","Voltar","Não foi possível carregar o catálogo.","Runtime incompatível com este sistema","Compatibilidade por validar","Tamanho de referência","Pacote completo","Ficheiros de diagnóstico","Modelo e vozes; faltam componentes","Apenas modelo principal","Tamanho por confirmar","A preparar amostra","A reproduzir amostra","Não foi possível reproduzir a amostra","Vozes registadas"],"fr":["Catalogue de voix neuronales","Catalogue en cours d’évaluation. Aucune nouvelle voix n’est disponible pour la lecture ou le téléchargement.","Langue et variante","Toutes les langues","Aucun extrait autorisé","Écouter","Arrêter l’extrait","Retour","Impossible de charger le catalogue.","Moteur incompatible avec ce système","Compatibilité à valider","Taille de référence","Ensemble complet","Fichiers de diagnostic","Modèle et voix ; autres composants exclus","Modèle principal uniquement","Taille à confirmer","Préparation de l’extrait","Lecture de l’extrait","Impossible de lire l’extrait","Voix répertoriées"],"de":["Katalog neuronaler Stimmen","Katalog in Prüfung. Keine neue Stimme ist zum Lesen oder Herunterladen verfügbar.","Sprache und Variante","Alle Sprachen","Keine freigegebene Hörprobe","Anhören","Hörprobe stoppen","Zurück","Katalog konnte nicht geladen werden.","Laufzeit nicht mit diesem System kompatibel","Kompatibilität noch zu prüfen","Referenzgröße","Vollständiges Paket","Diagnosedateien","Modell und Stimmen; weitere Komponenten fehlen","Nur Hauptmodell","Größe noch zu bestätigen","Hörprobe wird vorbereitet","Hörprobe wird abgespielt","Hörprobe konnte nicht abgespielt werden","Erfasste Stimmen"],"it":["Catalogo di voci neurali","Catalogo in valutazione. Nessuna nuova voce è disponibile per lettura o download.","Lingua e variante","Tutte le lingue","Nessun campione autorizzato","Ascolta","Interrompi campione","Indietro","Impossibile caricare il catalogo.","Motore non compatibile con questo sistema","Compatibilità da convalidare","Dimensione di riferimento","Pacchetto completo","File diagnostici","Modello e voci; mancano altri componenti","Solo modello principale","Dimensione da confermare","Preparazione del campione","Riproduzione del campione","Impossibile riprodurre il campione","Voci registrate"]]
+        return (translations[language] ?? translations["es"]!)[index]
+    }
+}
+private final class ReaderNeuralNoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+@MainActor private final class ReaderNeuralPreviewPlayer: ObservableObject {
+    @Published private(set) var status: Int? = nil
+    @Published private(set) var activeVoice: String? = nil
+    private var task: Task<Void, Never>?
+    private var player: AVAudioPlayer?
+    private var generation = UUID()
+    func stop() {
+        generation = UUID()
+        task?.cancel(); task = nil
+        player?.stop(); player = nil
+        activeVoice = nil; status = nil
+    }
+    func play(catalog: ReaderNeuralCatalog, voice: ReaderNeuralCatalog.Voice, before: () -> Void) {
+        guard let sample = catalog.approvedPreview(voice), let url = URL(string: sample.url),
+              catalog.voices.contains(where: { $0.id == voice.id && $0.preview?.sha256 == sample.sha256 })
+        else { return }
+        stop(); before()
+        let current = generation
+        activeVoice = voice.id; status = 17
+        task = Task {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.httpShouldSetCookies = false
+            configuration.httpCookieStorage = nil
+            configuration.urlCredentialStorage = nil
+            configuration.urlCache = nil
+            configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+            configuration.timeoutIntervalForRequest = 8
+            configuration.timeoutIntervalForResource = 20
+            let session = URLSession(configuration: configuration, delegate: ReaderNeuralNoRedirect(), delegateQueue: nil)
+            defer { session.invalidateAndCancel() }
+            do {
+                let (stream,response) = try await session.bytes(from: url)
+                guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+                      response.url == url,
+                      response.mimeType?.lowercased() == sample.mimeType,
+                      response.expectedContentLength < 0 || response.expectedContentLength == Int64(sample.bytes)
+                else { throw URLError(.badServerResponse) }
+                var bytes = Data()
+                bytes.reserveCapacity(sample.bytes)
+                for try await byte in stream {
+                    try Task.checkCancellation()
+                    guard bytes.count < sample.bytes else { throw URLError(.dataLengthExceedsMaximum) }
+                    bytes.append(byte)
+                }
+                try Task.checkCancellation()
+                guard generation == current, catalog.verifySample(bytes, for: voice) else { throw URLError(.cannotDecodeContentData) }
+                let candidate = try AVAudioPlayer(data: bytes)
+                guard candidate.duration > 0, candidate.duration <= ReaderNeuralCatalog.maxPreviewSeconds,
+                      abs(candidate.duration - sample.durationSeconds) <= max(0.25, sample.durationSeconds * 0.1)
+                else { throw URLError(.cannotDecodeContentData) }
+                guard candidate.prepareToPlay(), candidate.play() else { throw URLError(.cannotDecodeContentData) }
+                player = candidate; status = 18
+                while candidate.isPlaying {
+                    try await Task.sleep(for: .milliseconds(150))
+                }
+                if generation == current { stop() }
+            } catch {
+                if generation == current && !Task.isCancelled {
+                    player?.stop(); player = nil; activeVoice = nil; status = 19
+                }
+            }
+        }
+    }
+}
+struct ReaderNeuralCatalogScreen: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @AccessibilityFocusState private var titleFocused: Bool
+    @State private var catalog: ReaderNeuralCatalog?
+    @State private var filter = ""
+    @StateObject private var preview = ReaderNeuralPreviewPlayer()
+    private var language: String { NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) }
+    private func tr(_ index: Int) -> String { ReaderNeuralCopy.text(index, language: language) }
+    private var locale: Locale { Locale(identifier: language) }
+    private func languageLabel(_ code: String) -> String { locale.localizedString(forIdentifier: code) ?? code }
+    private var filters: [String] {
+        let values = catalog?.voices.map(\.locale) ?? []
+        return Set(values + values.compactMap { $0.split(separator: "-").first.map(String.init) }).sorted {
+            languageLabel($0).localizedCompare(languageLabel($1)) == .orderedAscending
+        }
+    }
+    private func sizeLabel(_ engine: ReaderNeuralCatalog.Engine) -> String {
+        guard let model = engine.model else { return tr(16) }
+        let size = ByteCountFormatter.string(fromByteCount: model.bytes, countStyle: .file)
+        let scope = ["bundle":12,"diagnostic-assets":13,"model-and-voice-assets-excludes-frontend-runtime":14,"q8-main-model-only":15][model.scope] ?? 16
+        return tr(11) + ": " + size + ". " + tr(scope)
+    }
+    var body: some View {
+        List {
+            Text(verbatim: tr(0)).font(.headline).accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+            Text(verbatim: tr(1))
+            if let catalog {
+                Picker(selection: $filter) {
+                    Text(verbatim: tr(3)).tag("")
+                    ForEach(filters, id: \.self) { tag in Text(verbatim: languageLabel(tag)).tag(tag) }
+                } label: { Text(verbatim: tr(2)) }
+                Text(verbatim: tr(20) + ": " + String(catalog.filtered(filter).count))
+                if let status = preview.status { Text(verbatim: tr(status)).accessibilityAddTraits(.updatesFrequently) }
+                if preview.activeVoice != nil { Button { preview.stop() } label: { Text(verbatim: tr(6)) } }
+                ForEach(catalog.engines) { engine in
+                    let voices = catalog.filtered(filter).filter { $0.engine == engine.id }
+                    if !voices.isEmpty {
+                        Section {
+                            Text(verbatim: sizeLabel(engine))
+                            Text(verbatim: catalog.compatibility(engine, iosMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion) == .evaluation ? tr(10) : tr(9))
+                            ForEach(voices) { voice in
+                                let name = voice.providerVoice + ", " + languageLabel(voice.locale)
+                                VStack(alignment: .leading) {
+                                    Text(verbatim: name)
+                                    if catalog.approvedPreview(voice) != nil {
+                                        Button {
+                                            preview.play(catalog: catalog, voice: voice) { NativeReaderPlaybackBridge.pauseActiveReader?() }
+                                        } label: { Text(verbatim: tr(5) + ": " + name) }
+                                    } else { Text(verbatim: tr(4)).font(.caption) }
+                                }
+                            }
+                        } header: { Text(verbatim: engine.name).accessibilityAddTraits(.isHeader) }
+                    }
+                }
+            } else { Text(verbatim: tr(8)) }
+        }
+        .navigationTitle(Text(verbatim: tr(0)))
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if let url = Bundle.main.url(forResource: "reader-neural-voice-catalog", withExtension: "json"),
+               let data = try? Data(contentsOf: url) { catalog = try? ReaderNeuralCatalog.decode(data) }
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(200))
+            if !Task.isCancelled { titleFocused = true }
+        }
+        .onChange(of: filter) { _,_ in preview.stop() }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { preview.stop() } }
+        .onDisappear { preview.stop() }
+    }
+}

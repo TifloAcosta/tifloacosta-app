@@ -21,6 +21,8 @@ targets:
     sources:
       - Sources
       - PDFEngine
+      - path: Resources/reader-neural-voice-catalog.json
+        buildPhase: resources
     preBuildScripts:
       - name: Preparar qpdf local
         script: |

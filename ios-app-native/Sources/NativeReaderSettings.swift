@@ -655,6 +655,13 @@ struct NativeReaderAudioSettingsScreen: View {
     var body: some View {
         List {
             Section("Audio y voces del sistema") { NativeReaderAudioControls() }
+            #if DEBUG
+            NavigationLink {
+                ReaderNeuralCatalogScreen()
+            } label: {
+                Text(verbatim: ReaderNeuralCopy.text(0, language: NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))))
+            }
+            #endif
         }
         .tifloScreenSurface()
         .navigationTitle("Audio y voces")

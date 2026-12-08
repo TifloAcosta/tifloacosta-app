@@ -1,0 +1,1158 @@
+{
+  "schemaVersion": 1,
+  "revision": "2026-12-08-block3",
+  "purpose": "research-inventory-not-download-catalog",
+  "minimumApp": {
+    "ios": 17,
+    "androidApi": 26
+  },
+  "engines": [
+    {
+      "id": "kokoro",
+      "name": "Kokoro 82M",
+      "locales": [
+        "en-US",
+        "en-GB",
+        "es",
+        "fr",
+        "hi",
+        "it",
+        "ja",
+        "pt-BR",
+        "zh-CN"
+      ],
+      "availability": "evaluation",
+      "distributionApproved": false,
+      "localRuntimeValidated": false,
+      "notes": [
+        "runtime-mobile-validation",
+        "transitive-license-review",
+        "memory-and-fidelity"
+      ],
+      "model": {
+        "bytes": 294783298,
+        "scope": "bundle",
+        "revision": "bdb0c6b9f81ad6622711236de0d1f1188b296fca",
+        "sha256": "e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1"
+      },
+      "route": {
+        "iosMin": 15,
+        "androidMinApi": 28,
+        "androidRuntime": "MediaPipe 1.3.0",
+        "iosRuntime": "MediaPipe 1.3.0"
+      },
+      "evidenceRuns": [
+        48125245108,
+        48132715658
+      ],
+      "licenseStatus": "review-required",
+      "runtimeStatus": "not-validated-on-device"
+    },
+    {
+      "id": "phonon-en",
+      "name": "Phonon 31M English",
+      "locales": [
+        "en-US"
+      ],
+      "availability": "evaluation",
+      "distributionApproved": false,
+      "localRuntimeValidated": false,
+      "notes": [
+        "english-only",
+        "runtime-mobile-validation",
+        "transitive-license-review"
+      ],
+      "model": {
+        "bytes": 87205888,
+        "scope": "bundle",
+        "revision": "e01ceb6",
+        "sha256": "b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe"
+      },
+      "route": {
+        "iosMin": 15,
+        "androidMinApi": 28,
+        "androidRuntime": "MediaPipe 1.3.0",
+        "iosRuntime": "MediaPipe 1.3.0"
+      },
+      "evidenceRuns": [
+        48125245108,
+        48132715658
+      ],
+      "licenseStatus": "review-required",
+      "runtimeStatus": "not-validated-on-device"
+    },
+    {
+      "id": "supertonic3",
+      "name": "Supertonic 3",
+      "locales": [
+        "es",
+        "en",
+        "de",
+        "fr",
+        "it",
+        "pt",
+        "ko",
+        "ja",
+        "hi",
+        "ar"
+      ],
+      "availability": "evaluation",
+      "distributionApproved": false,
+      "localRuntimeValidated": false,
+      "notes": [
+        "openrail-terms-review",
+        "additional-locales-not-yet-validated",
+        "native-runtime-validation"
+      ],
+      "declaredLanguageCount": 31,
+      "model": {
+        "bytes": 401291751,
+        "scope": "diagnostic-assets"
+      },
+      "evidenceRuns": [
+        48126589382,
+        48134124459
+      ],
+      "licenseStatus": "review-required",
+      "runtimeStatus": "not-validated-on-device"
+    },
+    {
+      "id": "kitten-pico-es",
+      "name": "Kitten Pico ES",
+      "locales": [
+        "es"
+      ],
+      "availability": "evaluation",
+      "distributionApproved": false,
+      "localRuntimeValidated": false,
+      "notes": [
+        "frontend-pronunciation",
+        "amplitude",
+        "transitive-license-review",
+        "native-runtime-validation"
+      ],
+      "model": {
+        "bytes": 6058868,
+        "scope": "model-and-voice-assets-excludes-frontend-runtime"
+      },
+      "evidenceRuns": [
+        48128114045,
+        48133604866
+      ],
+      "licenseStatus": "review-required",
+      "runtimeStatus": "not-validated-on-device"
+    },
+    {
+      "id": "moss-nano",
+      "name": "MOSS TTS Nano",
+      "locales": [
+        "es",
+        "en",
+        "de",
+        "fr",
+        "it",
+        "pt",
+        "zh"
+      ],
+      "availability": "evaluation",
+      "distributionApproved": false,
+      "localRuntimeValidated": false,
+      "notes": [
+        "language-specific-presets",
+        "fidelity",
+        "native-runtime-validation",
+        "transitive-license-review"
+      ],
+      "declaredLanguageCount": 20,
+      "evidenceRuns": [
+        48126755605,
+        48133619263
+      ],
+      "licenseStatus": "review-required",
+      "runtimeStatus": "not-validated-on-device",
+      "model": null
+    },
+    {
+      "id": "magpie",
+      "name": "NVIDIA MagpieTTS",
+      "locales": [
+        "es",
+        "en",
+        "de",
+        "fr",
+        "it",
+        "pt-BR",
+        "ar",
+        "ar-AE",
+        "ar-SA",
+        "ko",
+        "hi",
+        "vi"
+      ],
+      "availability": "evaluation",
+      "distributionApproved": false,
+      "localRuntimeValidated": false,
+      "notes": [
+        "performance",
+        "ja-zh-tokenizers",
+        "license-review",
+        "native-runtime-validation"
+      ],
+      "pendingLocales": [
+        "ja",
+        "zh"
+      ],
+      "model": {
+        "bytes": 331812192,
+        "scope": "q8-main-model-only",
+        "revision": "446bff55e1fe3d3aa29c771574e7d2b0fa322990",
+        "sha256": "318c8f8376a28d8fdf3ce99b67b268af843c5128367000245ae30a1398c50cf9"
+      },
+      "evidenceRuns": [
+        48126746280,
+        48127750393,
+        48128001248,
+        48133629322
+      ],
+      "licenseStatus": "review-required",
+      "runtimeStatus": "not-validated-on-device"
+    }
+  ],
+  "voices": [
+    {
+      "id": "kokoro:af_alloy",
+      "engine": "kokoro",
+      "providerVoice": "af_alloy",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:af_aoede",
+      "engine": "kokoro",
+      "providerVoice": "af_aoede",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:af_bella",
+      "engine": "kokoro",
+      "providerVoice": "af_bella",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:af_heart",
+      "engine": "kokoro",
+      "providerVoice": "af_heart",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:af_jessica",
+      "engine": "kokoro",
+      "providerVoice": "af_jessica",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:af_kore",
+      "engine": "kokoro",
+      "providerVoice": "af_kore",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:af_nicole",
+      "engine": "kokoro",
+      "providerVoice": "af_nicole",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:af_nova",
+      "engine": "kokoro",
+      "providerVoice": "af_nova",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:af_river",
+      "engine": "kokoro",
+      "providerVoice": "af_river",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:af_sarah",
+      "engine": "kokoro",
+      "providerVoice": "af_sarah",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:af_sky",
+      "engine": "kokoro",
+      "providerVoice": "af_sky",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:am_adam",
+      "engine": "kokoro",
+      "providerVoice": "am_adam",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:am_echo",
+      "engine": "kokoro",
+      "providerVoice": "am_echo",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:am_eric",
+      "engine": "kokoro",
+      "providerVoice": "am_eric",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:am_fenrir",
+      "engine": "kokoro",
+      "providerVoice": "am_fenrir",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:am_liam",
+      "engine": "kokoro",
+      "providerVoice": "am_liam",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:am_michael",
+      "engine": "kokoro",
+      "providerVoice": "am_michael",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:am_onyx",
+      "engine": "kokoro",
+      "providerVoice": "am_onyx",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:am_puck",
+      "engine": "kokoro",
+      "providerVoice": "am_puck",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:am_santa",
+      "engine": "kokoro",
+      "providerVoice": "am_santa",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "kokoro:bf_alice",
+      "engine": "kokoro",
+      "providerVoice": "bf_alice",
+      "locale": "en-GB",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
+    },
+    {
+      "id": "kokoro:bf_emma",
+      "engine": "kokoro",
+      "providerVoice": "bf_emma",
+      "locale": "en-GB",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
+    },
+    {
+      "id": "kokoro:bf_isabella",
+      "engine": "kokoro",
+      "providerVoice": "bf_isabella",
+      "locale": "en-GB",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
+    },
+    {
+      "id": "kokoro:bf_lily",
+      "engine": "kokoro",
+      "providerVoice": "bf_lily",
+      "locale": "en-GB",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
+    },
+    {
+      "id": "kokoro:bm_daniel",
+      "engine": "kokoro",
+      "providerVoice": "bm_daniel",
+      "locale": "en-GB",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
+    },
+    {
+      "id": "kokoro:bm_fable",
+      "engine": "kokoro",
+      "providerVoice": "bm_fable",
+      "locale": "en-GB",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
+    },
+    {
+      "id": "kokoro:bm_george",
+      "engine": "kokoro",
+      "providerVoice": "bm_george",
+      "locale": "en-GB",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
+    },
+    {
+      "id": "kokoro:bm_lewis",
+      "engine": "kokoro",
+      "providerVoice": "bm_lewis",
+      "locale": "en-GB",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
+    },
+    {
+      "id": "kokoro:ef_dora",
+      "engine": "kokoro",
+      "providerVoice": "ef_dora",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "es"
+    },
+    {
+      "id": "kokoro:em_alex",
+      "engine": "kokoro",
+      "providerVoice": "em_alex",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "es"
+    },
+    {
+      "id": "kokoro:em_santa",
+      "engine": "kokoro",
+      "providerVoice": "em_santa",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "es"
+    },
+    {
+      "id": "kokoro:ff_siwis",
+      "engine": "kokoro",
+      "providerVoice": "ff_siwis",
+      "locale": "fr",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "fr"
+    },
+    {
+      "id": "kokoro:hf_alpha",
+      "engine": "kokoro",
+      "providerVoice": "hf_alpha",
+      "locale": "hi",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "hi"
+    },
+    {
+      "id": "kokoro:hf_beta",
+      "engine": "kokoro",
+      "providerVoice": "hf_beta",
+      "locale": "hi",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "hi"
+    },
+    {
+      "id": "kokoro:hm_omega",
+      "engine": "kokoro",
+      "providerVoice": "hm_omega",
+      "locale": "hi",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "hi"
+    },
+    {
+      "id": "kokoro:hm_psi",
+      "engine": "kokoro",
+      "providerVoice": "hm_psi",
+      "locale": "hi",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "hi"
+    },
+    {
+      "id": "kokoro:if_sara",
+      "engine": "kokoro",
+      "providerVoice": "if_sara",
+      "locale": "it",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "it"
+    },
+    {
+      "id": "kokoro:im_nicola",
+      "engine": "kokoro",
+      "providerVoice": "im_nicola",
+      "locale": "it",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "it"
+    },
+    {
+      "id": "kokoro:jf_alpha",
+      "engine": "kokoro",
+      "providerVoice": "jf_alpha",
+      "locale": "ja",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "ja"
+    },
+    {
+      "id": "kokoro:jf_gongitsune",
+      "engine": "kokoro",
+      "providerVoice": "jf_gongitsune",
+      "locale": "ja",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "ja"
+    },
+    {
+      "id": "kokoro:jf_nezumi",
+      "engine": "kokoro",
+      "providerVoice": "jf_nezumi",
+      "locale": "ja",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "ja"
+    },
+    {
+      "id": "kokoro:jf_tebukuro",
+      "engine": "kokoro",
+      "providerVoice": "jf_tebukuro",
+      "locale": "ja",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "ja"
+    },
+    {
+      "id": "kokoro:jm_kumo",
+      "engine": "kokoro",
+      "providerVoice": "jm_kumo",
+      "locale": "ja",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "ja"
+    },
+    {
+      "id": "kokoro:pf_dora",
+      "engine": "kokoro",
+      "providerVoice": "pf_dora",
+      "locale": "pt-BR",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "pt-BR"
+    },
+    {
+      "id": "kokoro:pm_alex",
+      "engine": "kokoro",
+      "providerVoice": "pm_alex",
+      "locale": "pt-BR",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "pt-BR"
+    },
+    {
+      "id": "kokoro:pm_santa",
+      "engine": "kokoro",
+      "providerVoice": "pm_santa",
+      "locale": "pt-BR",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "pt-BR"
+    },
+    {
+      "id": "kokoro:zf_xiaobei",
+      "engine": "kokoro",
+      "providerVoice": "zf_xiaobei",
+      "locale": "zh-CN",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
+    },
+    {
+      "id": "kokoro:zf_xiaoni",
+      "engine": "kokoro",
+      "providerVoice": "zf_xiaoni",
+      "locale": "zh-CN",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
+    },
+    {
+      "id": "kokoro:zf_xiaoxiao",
+      "engine": "kokoro",
+      "providerVoice": "zf_xiaoxiao",
+      "locale": "zh-CN",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
+    },
+    {
+      "id": "kokoro:zf_xiaoyi",
+      "engine": "kokoro",
+      "providerVoice": "zf_xiaoyi",
+      "locale": "zh-CN",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
+    },
+    {
+      "id": "kokoro:zm_yunjian",
+      "engine": "kokoro",
+      "providerVoice": "zm_yunjian",
+      "locale": "zh-CN",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
+    },
+    {
+      "id": "kokoro:zm_yunxi",
+      "engine": "kokoro",
+      "providerVoice": "zm_yunxi",
+      "locale": "zh-CN",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
+    },
+    {
+      "id": "kokoro:zm_yunxia",
+      "engine": "kokoro",
+      "providerVoice": "zm_yunxia",
+      "locale": "zh-CN",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
+    },
+    {
+      "id": "kokoro:zm_yunyang",
+      "engine": "kokoro",
+      "providerVoice": "zm_yunyang",
+      "locale": "zh-CN",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
+    },
+    {
+      "id": "phonon-en:freya",
+      "engine": "phonon-en",
+      "providerVoice": "freya",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "phonon-en:claire",
+      "engine": "phonon-en",
+      "providerVoice": "claire",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "phonon-en:lukas",
+      "engine": "phonon-en",
+      "providerVoice": "lukas",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "phonon-en:sofia",
+      "engine": "phonon-en",
+      "providerVoice": "sofia",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "phonon-en:lucas",
+      "engine": "phonon-en",
+      "providerVoice": "lucas",
+      "locale": "en-US",
+      "preview": null,
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
+    },
+    {
+      "id": "supertonic3:F1:es",
+      "engine": "supertonic3",
+      "providerVoice": "F1",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
+    },
+    {
+      "id": "supertonic3:F2:en",
+      "engine": "supertonic3",
+      "providerVoice": "F2",
+      "locale": "en",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "en"
+    },
+    {
+      "id": "supertonic3:F3:de",
+      "engine": "supertonic3",
+      "providerVoice": "F3",
+      "locale": "de",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "de"
+    },
+    {
+      "id": "supertonic3:F4:fr",
+      "engine": "supertonic3",
+      "providerVoice": "F4",
+      "locale": "fr",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "fr"
+    },
+    {
+      "id": "supertonic3:F5:it",
+      "engine": "supertonic3",
+      "providerVoice": "F5",
+      "locale": "it",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "it"
+    },
+    {
+      "id": "supertonic3:M1:pt",
+      "engine": "supertonic3",
+      "providerVoice": "M1",
+      "locale": "pt",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "pt"
+    },
+    {
+      "id": "supertonic3:M2:ko",
+      "engine": "supertonic3",
+      "providerVoice": "M2",
+      "locale": "ko",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "ko"
+    },
+    {
+      "id": "supertonic3:M3:ja",
+      "engine": "supertonic3",
+      "providerVoice": "M3",
+      "locale": "ja",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "ja"
+    },
+    {
+      "id": "supertonic3:M4:hi",
+      "engine": "supertonic3",
+      "providerVoice": "M4",
+      "locale": "hi",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "hi"
+    },
+    {
+      "id": "supertonic3:M5:ar",
+      "engine": "supertonic3",
+      "providerVoice": "M5",
+      "locale": "ar",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "ar"
+    },
+    {
+      "id": "supertonic3:F2:es",
+      "engine": "supertonic3",
+      "providerVoice": "F2",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
+    },
+    {
+      "id": "supertonic3:F3:es",
+      "engine": "supertonic3",
+      "providerVoice": "F3",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
+    },
+    {
+      "id": "supertonic3:F4:es",
+      "engine": "supertonic3",
+      "providerVoice": "F4",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
+    },
+    {
+      "id": "supertonic3:F5:es",
+      "engine": "supertonic3",
+      "providerVoice": "F5",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
+    },
+    {
+      "id": "supertonic3:M1:es",
+      "engine": "supertonic3",
+      "providerVoice": "M1",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
+    },
+    {
+      "id": "supertonic3:M2:es",
+      "engine": "supertonic3",
+      "providerVoice": "M2",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
+    },
+    {
+      "id": "supertonic3:M3:es",
+      "engine": "supertonic3",
+      "providerVoice": "M3",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
+    },
+    {
+      "id": "supertonic3:M4:es",
+      "engine": "supertonic3",
+      "providerVoice": "M4",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
+    },
+    {
+      "id": "supertonic3:M5:es",
+      "engine": "supertonic3",
+      "providerVoice": "M5",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
+    },
+    {
+      "id": "kitten-pico-es:elena:es",
+      "engine": "kitten-pico-es",
+      "providerVoice": "elena",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48128114045,
+      "providerLocale": "es"
+    },
+    {
+      "id": "kitten-pico-es:mateo:es",
+      "engine": "kitten-pico-es",
+      "providerVoice": "mateo",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48128114045,
+      "providerLocale": "es"
+    },
+    {
+      "id": "kitten-pico-es:pablo:es",
+      "engine": "kitten-pico-es",
+      "providerVoice": "pablo",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48128114045,
+      "providerLocale": "es"
+    },
+    {
+      "id": "kitten-pico-es:sofia:es",
+      "engine": "kitten-pico-es",
+      "providerVoice": "sofia",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48128114045,
+      "providerLocale": "es"
+    },
+    {
+      "id": "moss-nano:Junhao:es",
+      "engine": "moss-nano",
+      "providerVoice": "Junhao",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126755605,
+      "providerLocale": "es"
+    },
+    {
+      "id": "moss-nano:Junhao:en",
+      "engine": "moss-nano",
+      "providerVoice": "Junhao",
+      "locale": "en",
+      "preview": null,
+      "evidenceRun": 48126755605,
+      "providerLocale": "en"
+    },
+    {
+      "id": "moss-nano:Junhao:de",
+      "engine": "moss-nano",
+      "providerVoice": "Junhao",
+      "locale": "de",
+      "preview": null,
+      "evidenceRun": 48126755605,
+      "providerLocale": "de"
+    },
+    {
+      "id": "moss-nano:Junhao:fr",
+      "engine": "moss-nano",
+      "providerVoice": "Junhao",
+      "locale": "fr",
+      "preview": null,
+      "evidenceRun": 48126755605,
+      "providerLocale": "fr"
+    },
+    {
+      "id": "moss-nano:Junhao:it",
+      "engine": "moss-nano",
+      "providerVoice": "Junhao",
+      "locale": "it",
+      "preview": null,
+      "evidenceRun": 48126755605,
+      "providerLocale": "it"
+    },
+    {
+      "id": "moss-nano:Junhao:pt",
+      "engine": "moss-nano",
+      "providerVoice": "Junhao",
+      "locale": "pt",
+      "preview": null,
+      "evidenceRun": 48126755605,
+      "providerLocale": "pt"
+    },
+    {
+      "id": "moss-nano:Junhao:zh",
+      "engine": "moss-nano",
+      "providerVoice": "Junhao",
+      "locale": "zh",
+      "preview": null,
+      "evidenceRun": 48126755605,
+      "providerLocale": "zh"
+    },
+    {
+      "id": "magpie:0:es",
+      "engine": "magpie",
+      "providerVoice": "0",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126746280,
+      "providerLocale": "es"
+    },
+    {
+      "id": "magpie:1:en",
+      "engine": "magpie",
+      "providerVoice": "1",
+      "locale": "en",
+      "preview": null,
+      "evidenceRun": 48126746280,
+      "providerLocale": "en"
+    },
+    {
+      "id": "magpie:2:de",
+      "engine": "magpie",
+      "providerVoice": "2",
+      "locale": "de",
+      "preview": null,
+      "evidenceRun": 48126746280,
+      "providerLocale": "de"
+    },
+    {
+      "id": "magpie:3:fr",
+      "engine": "magpie",
+      "providerVoice": "3",
+      "locale": "fr",
+      "preview": null,
+      "evidenceRun": 48126746280,
+      "providerLocale": "fr"
+    },
+    {
+      "id": "magpie:4:it",
+      "engine": "magpie",
+      "providerVoice": "4",
+      "locale": "it",
+      "preview": null,
+      "evidenceRun": 48126746280,
+      "providerLocale": "it"
+    },
+    {
+      "id": "magpie:3:ko",
+      "engine": "magpie",
+      "providerVoice": "3",
+      "locale": "ko",
+      "preview": null,
+      "evidenceRun": 48126746280,
+      "providerLocale": "ko"
+    },
+    {
+      "id": "magpie:4:hi",
+      "engine": "magpie",
+      "providerVoice": "4",
+      "locale": "hi",
+      "preview": null,
+      "evidenceRun": 48126746280,
+      "providerLocale": "hi"
+    },
+    {
+      "id": "magpie:1:vi",
+      "engine": "magpie",
+      "providerVoice": "1",
+      "locale": "vi",
+      "preview": null,
+      "evidenceRun": 48126746280,
+      "providerLocale": "vi"
+    },
+    {
+      "id": "magpie:4:es",
+      "engine": "magpie",
+      "providerVoice": "4",
+      "locale": "es",
+      "preview": null,
+      "evidenceRun": 48126746280,
+      "providerLocale": "es"
+    },
+    {
+      "id": "magpie:0:pt-BR",
+      "engine": "magpie",
+      "providerVoice": "0",
+      "providerLocale": "pt-BR",
+      "locale": "pt-BR",
+      "preview": null,
+      "evidenceRun": 48127750393
+    },
+    {
+      "id": "magpie:0:ar-MSA",
+      "engine": "magpie",
+      "providerVoice": "0",
+      "providerLocale": "ar-MSA",
+      "locale": "ar",
+      "preview": null,
+      "evidenceRun": 48127750393
+    },
+    {
+      "id": "magpie:0:ar-AE",
+      "engine": "magpie",
+      "providerVoice": "0",
+      "providerLocale": "ar-AE",
+      "locale": "ar-AE",
+      "preview": null,
+      "evidenceRun": 48127750393
+    },
+    {
+      "id": "magpie:0:ar-SA",
+      "engine": "magpie",
+      "providerVoice": "0",
+      "providerLocale": "ar-SA",
+      "locale": "ar-SA",
+      "preview": null,
+      "evidenceRun": 48127750393
+    }
+  ],
+  "additionalCandidates": {
+    "sourceIssue": 379,
+    "status": "retained-for-evaluation"
+  },
+  "previewPolicy": {
+    "allowOnlyApprovedSamples": true,
+    "allowUserText": false,
+    "downloadModelForPreview": false,
+    "allowRemoteSynthesis": false,
+    "allowPaidServices": false,
+    "requireHashAndSize": true,
+    "requireHttps": true,
+    "trustedHosts": [
+      "tifloacosta.com",
+      "www.tifloacosta.com"
+    ]
+  }
+}

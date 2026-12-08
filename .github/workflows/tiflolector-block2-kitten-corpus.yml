@@ -66,11 +66,16 @@ jobs:
           vocab=json.load(open("vocab.json",encoding="utf-8"))
           print("VOCABULARY",json.dumps(vocab,ensure_ascii=True),flush=True)
           frontends={lang:epitran.Epitran(lang) for lang in ("spa-Latn","spa-Latn-eu")}
+          # Keep the original Latin frontend as a baseline; it strips explicit stress.
+          # Experimental seseo variant derives from the Iberian output, retaining accented vowels.
+          frontends["spa-Latn-eu-seseo-experimental"]=frontends["spa-Latn-eu"]
+          stress_map=str.maketrans({"á":"ˈa","é":"ˈe","í":"ˈi","ó":"ˈo","ú":"ˈu"})
+          assert all(ch in vocab for ch in "ˈaeiou")
           # Deliberately narrow explicit fixture expansion, not a general number normalizer.
           original="El 8 de diciembre de 2026, la Dra. Núñez pagó 12,50 euros a las 7:15."
           expanded="El ocho de diciembre de dos mil veintiséis, la doctora Núñez pagó doce euros con cincuenta céntimos a las siete y cuarto."
           corpus=[("basic","Mañana continuaré el capítulo."),("accent","El niño leyó una canción y tomó café."),("dialogue","¿De verdad? ¡Sí!"),("expanded_fixture",expanded),("paragraph","La lectora abrió el libro en la página guardada. Después continuó leyendo.")]
-          def encode(text,frontend):
+          def encode(text,frontend,dialect):
               text=unicodedata.normalize("NFC",text)
               assert not any(ch.isdecimal() for ch in text), "numeric normalizer required"
               words=re.findall(r"[^\W\d_]+|[^\w\s]|\s+",text.lower(),re.UNICODE)
@@ -82,6 +87,10 @@ jobs:
                   if word in "¿¡":continue # opening punctuation represented by the closing mark
                   ipa+=word
               ipa=unicodedata.normalize("NFC",ipa)
+              # Experimental explicit-stress marker before vowel; not a validated syllabifier.
+              # Do not silently drop accented vowels. Default stress and diphthongs remain unvalidated.
+              ipa=ipa.translate(stress_map)
+              if dialect=="spa-Latn-eu-seseo-experimental":ipa=ipa.replace("θ","s")
               # Explicit equivalences for affricate ligatures only when vocabulary supports them.
               for a,b in (("t͡ʃ","ʧ"),("tʃ","ʧ"),("d͡ʒ","ʤ"),("dʒ","ʤ")):
                   if b in vocab:ipa=ipa.replace(a,b)
@@ -96,7 +105,7 @@ jobs:
               for dialect,frontend in frontends.items():
                   for category,phrase in corpus:
                       try:
-                          ipa,tokens=encode(phrase,frontend)
+                          ipa,tokens=encode(phrase,frontend,dialect)
                           print("FRONTEND",json.dumps({"dialect":dialect,"case":category,"text":phrase,"ipa":ipa,"tokens":len(tokens)},ensure_ascii=True),flush=True)
                       except Exception as e:
                           failures.append((dialect,category,str(e)));print("CASE_FAILED",json.dumps(failures[-1],ensure_ascii=True),flush=True);continue

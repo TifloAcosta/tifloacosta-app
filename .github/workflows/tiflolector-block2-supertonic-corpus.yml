@@ -1,0 +1,108 @@
+name: TifloLector block 2 - offline Supertonic corpus
+# Isolated research only. No app build, signing, secrets, cache, release or artifact upload.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block2-supertonic-corpus.yml']
+permissions: {}
+jobs:
+  supertonic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HF_HUB_OFFLINE: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - name: Fetch fixed revision and validate all four model hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p supertonic-diagnostic/assets/{onnx,voice_styles}
+          cd supertonic-diagnostic/assets
+          base=https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46
+          fetch() {
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 300000000 "$base/$1" -o "$1"
+          }
+          for f in duration_predictor text_encoder vector_estimator vocoder; do fetch "onnx/$f.onnx"; done
+          printf '%s\n' \
+            'c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db  onnx/duration_predictor.onnx' \
+            'c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff  onnx/text_encoder.onnx' \
+            '883ac868ea0275ef0e991524dc64f16b3c0376efd7c320af6b53f5b780d7c61c  onnx/vector_estimator.onnx' \
+            '085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba  onnx/vocoder.onnx' | sha256sum --check
+          for f in onnx/tts.json onnx/unicode_indexer.json LICENSE; do fetch "$f"; done
+          for v in F1 F2 F3 F4 F5 M1 M2 M3 M4 M5; do fetch "voice_styles/$v.json"; done
+          # Local fingerprints for auxiliary files, NOT independent provider hash verification.
+          sha256sum LICENSE onnx/*.json voice_styles/*.json
+          du -sb .
+      - name: Install fixed official Python SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/supertonic-diagnostic"
+          python3 -m venv venv
+          venv/bin/python -m pip --disable-pip-version-check download --no-deps --only-binary=:all: supertonic==1.3.1
+          printf '%s\n' '0079c9d4166008b8a6eeae95f20c092148786b7232192dd3dd9f358960c6c077  supertonic-1.3.1-py3-none-any.whl' | sha256sum --check
+          venv/bin/python -m pip --disable-pip-version-check install --only-binary=:all: ./supertonic-1.3.1-py3-none-any.whl 'onnxruntime==1.21.0' 'numpy==1.26.4'
+          venv/bin/python -m pip freeze
+      - name: Evaluate multilingual text and sustained synthesis with network isolated
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/supertonic-diagnostic"
+          export HOST_NET_NS="$(readlink /proc/self/ns/net)"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOST_NET_NS="$HOST_NET_NS" HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 "$PWD/venv/bin/python" - <<'PY'
+          import json, time, resource, os, statistics
+          from pathlib import Path
+          import numpy as np
+          import onnxruntime as ort
+          assert os.readlink("/proc/self/ns/net")!=os.environ["HOST_NET_NS"]
+          assert len(open("/proc/net/route").read().splitlines())==1
+          print("OFFLINE_NETWORK_NAMESPACE_OK",flush=True)
+          ort.disable_telemetry_events()
+          from supertonic import TTS
+          started=time.monotonic()
+          tts=TTS(model="supertonic-3",model_dir=Path("assets").resolve(),auto_download=False)
+          rate=int(tts.sample_rate)
+          assert rate==44100
+          print("INIT_SECONDS",time.monotonic()-started,flush=True)
+          texts={
+            "es":"El 8 de diciembre de 2026, la Dra. Núñez pagó 12,50 euros a las 7:15. —¿De verdad? ¡Sí!",
+            "en":"On December 8, 2026, Dr. Smith paid $12.50 at 7:15 a.m. — Really? Yes!",
+            "de":"Am 8. Dezember 2026 zahlte Dr. Müller um 7:15 Uhr 12,50 Euro. — Wirklich? Ja!",
+            "fr":"Le 8 décembre 2026, Mme Noël a payé 12,50 € à 7 h 15. — Vraiment ? Oui !",
+            "it":"L'8 dicembre 2026, il dott. Rossi ha pagato 12,50 € alle 7:15. — Davvero? Sì!",
+            "pt":"Em 8 de dezembro de 2026, a Dra. Conceição pagou R$ 12,50 às 7h15. — Sério? Sim!",
+            "ko":"2026년 12월 8일 오전 7시 15분에 1200원을 냈습니다. 정말요? 네!",
+            "ja":"2026年12月8日、午前7時15分に田中さんは1200円を払いました。「本当？」「はい！」",
+            "hi":"८ दिसंबर २०२६ को सुबह ७:१५ बजे डॉ. शर्मा ने १२ रुपये दिए। सच? हाँ!",
+            "ar":"في 8 ديسمبر 2026، دفع الطبيب 12.50 يورو في الساعة 7:15 صباحًا. هل هذا صحيح؟ نعم!"
+          }
+          voices=["F1","F2","F3","F4","F5","M1","M2","M3","M4","M5"]
+          styles={v:tts.get_voice_style(voice_name=v) for v in voices}
+          cases=[(lang,voice,txt,"numbers_dates_dialogue") for (lang,txt),voice in zip(texts.items(),voices)]
+          cases += [("es",v,"Mañana continuaré el capítulo.", "voice_smoke") for v in voices]
+          passage="La lectora abrió el libro en la página que había guardado. Después de una breve pausa, continuó leyendo el párrafo siguiente. La historia avanzaba despacio y la habitación estaba en silencio. Al terminar el capítulo, guardó su posición y cerró el libro."
+          cases += [("es","F1",passage,"sustained_"+str(i+1)) for i in range(6)]
+          results=[];failures=[]
+          for lang,v,txt,case in cases:
+              begin=time.monotonic()
+              try:
+                  wav,duration=tts.synthesize(txt,lang=lang,voice_style=styles[v])
+                  wall=time.monotonic()-begin
+                  a=np.asarray(wav)
+                  assert a.ndim in (1,2) and (a.ndim==1 or a.shape[0]==1)
+                  assert 0<a.size<=rate*180 and np.isfinite(a).all()
+                  seconds=a.size/rate
+                  rms=float(np.sqrt(np.mean(a.astype(np.float64)**2)))
+                  assert rms>1e-6
+                  item={"lang":lang,"voice":v,"case":case,"audio_s":seconds,"wall_s":wall,"rtf":wall/seconds,"rms":rms,"peak":float(np.abs(a).max()),"clipping_ratio":float(np.mean(np.abs(a)>=.999)),"near_zero_ratio":float(np.mean(np.abs(a)<.001)),"reported_duration":np.asarray(duration).tolist(),"rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
+                  print("CORPUS",json.dumps(item,ensure_ascii=True),flush=True);results.append(item)
+              except Exception as e:
+                  failures.append((lang,v,case,str(e)));print("CASE_FAILED",json.dumps(failures[-1]),flush=True)
+          print("CORPUS_SUMMARY",json.dumps({"successful":len(results),"failed":failures,"median_rtf":statistics.median([r["rtf"] for r in results]) if results else None,"rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}),flush=True)
+          assert not failures
+          print("BLOCK2_SUPERTONIC_CORPUS_OK",flush=True)
+          PY

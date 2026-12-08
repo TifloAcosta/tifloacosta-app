@@ -100,6 +100,7 @@ private class ReaderNeuralPreviewPlayer(private val context: Context, private va
                         require(connection.url.toExternalForm() == sample.url)
                         require(connection.contentType?.substringBefore(';')?.trim()?.lowercase(Locale.ROOT) == sample.mimeType)
                         require(connection.contentLengthLong < 0 || connection.contentLengthLong == sample.bytes.toLong())
+                        require(connection.contentEncoding.isNullOrBlank() || connection.contentEncoding.equals("identity",ignoreCase = true))
                         val result = ByteArrayOutputStream(sample.bytes)
                         connection.inputStream.use { input ->
                             val buffer = ByteArray(8192)
@@ -220,7 +221,7 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
                     }
                     Text(tr(20) + ": " + catalog.filtered(selected).size)
                     preview.status?.let { Text(tr(it),modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-                    if (preview.activeVoice != null) Button(onClick = { preview.stop() }) { Text(tr(6)) }
+                    // Keep the voice row's action in place while preparing and playing.
                 }
             }
             val visible = catalog.filtered(selected)
@@ -240,8 +241,9 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
                             Text(name)
                             if (catalog.approvedPreview(voice) == null) Text(tr(4))
                             else OutlinedButton(modifier = Modifier.fillMaxWidth(),onClick = {
-                                preview.play(catalog,voice,onBeforePreview)
-                            }) { Text(tr(5) + ": " + name) }
+                                if (preview.activeVoice == voice.id) preview.stop()
+                                else preview.play(catalog,voice,onBeforePreview)
+                            }) { Text(tr(if (preview.activeVoice == voice.id) 6 else 5) + ": " + name) }
                         }
                     }
                 }

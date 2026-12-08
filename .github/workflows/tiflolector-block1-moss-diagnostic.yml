@@ -1,0 +1,105 @@
+name: TifloLector block 1 - MOSS Nano CPU diagnostic
+# Isolated research only: no app build, signing, secrets, cache, release or artifact upload.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block1-moss-diagnostic.yml']
+permissions: {}
+jobs:
+  moss-nano:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - name: Fetch fixed upstream source and install research dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir moss-diagnostic
+          cd moss-diagnostic
+          git init source
+          git -C source fetch --depth=1 https://github.com/OpenMOSS/MOSS-TTS-Nano.git dc75ef90620157bc73cd2950614c79b4eba3ee01
+          git -C source checkout --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = dc75ef90620157bc73cd2950614c79b4eba3ee01
+          python3 -m venv venv
+          venv/bin/python -m pip --disable-pip-version-check install --only-binary=:all: 'numpy==1.26.4' 'onnxruntime==1.21.0' 'sentencepiece==0.2.1' 'huggingface_hub==0.36.0' 'soundfile==0.13.1'
+          # Upstream Python demo imports these even for its ONNX path.
+          venv/bin/python -m pip --disable-pip-version-check install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.0+cpu' 'torchaudio==2.7.0+cpu'
+      - name: Fetch only data files and verify available provider hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/moss-diagnostic"
+          venv/bin/python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path, PurePosixPath
+          from huggingface_hub import HfApi, hf_hub_download
+          api = HfApi()
+          repos = [
+            ("OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX", "1a901c370ea95b087bb36ed0b6e227c51c9801ef"),
+            ("OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX", "ceff0d0"),
+          ]
+          known = {
+            "moss_tts_global_shared.data": "bce8312c3df6a44545302cae229b61054fe0672e0b252ba59cba47adeed831dc",
+            "moss_tts_local_shared.data": "bae7782032c0fb12490ab42afe009f87ae6c75a0f0596fc7b5c08e4d5ee93916",
+          }
+          found = set()
+          for repo, revision in repos:
+              info = api.model_info(repo, revision=revision, files_metadata=True, token=False)
+              assert len(info.sha)==40 and info.sha.startswith(revision)
+              print("model revision",repo,info.sha,flush=True)
+              entries=[]
+              for item in info.siblings:
+                  p=PurePosixPath(item.rfilename)
+                  if p.suffix not in {".onnx",".data",".json",".model"} and p.name != "LICENSE":
+                      continue
+                  assert not p.is_absolute() and ".." not in p.parts
+                  assert item.size is not None and 0 <= item.size <= 550_000_000
+                  entries.append(item)
+              assert 1 <= len(entries) <= 100
+              assert sum(f.size for f in entries) <= 950_000_000
+              root=Path("models")/repo.split("/")[-1]
+              for item in entries:
+                  path=Path(hf_hub_download(repo,item.rfilename,revision=info.sha,local_dir=root,token=False))
+                  assert path.stat().st_size==item.size
+                  with path.open("rb") as f:
+                      digest=hashlib.file_digest(f,"sha256").hexdigest()
+                  if item.lfs:
+                      assert digest==item.lfs.sha256, item.rfilename
+                  if path.name in known:
+                      assert digest==known[path.name], path.name
+                      found.add(path.name)
+                  print(json.dumps({"repo":repo,"file":item.rfilename,"size":item.size,"sha256":digest,"provider_hash_checked":bool(item.lfs)}),flush=True)
+          assert found==set(known)
+          print("MOSS_DATA_VERIFIED",flush=True)
+          PY
+      - name: Synthesize original text using built-in preset
+        shell: bash
+        env:
+          HF_HUB_OFFLINE: '1'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/moss-diagnostic"
+          venv/bin/python - <<'PY'
+          import json, math, subprocess, sys, time
+          from pathlib import Path
+          import numpy as np
+          import soundfile as sf
+          for lang, phrase in [("es","Hoy leo un libro."),("en","Today I read a book."),("zh","今天我读一本书。")]:
+              target=Path(f"case-{lang}.wav").resolve()
+              start=time.monotonic()
+              subprocess.run([sys.executable,"source/infer_onnx.py","--model-dir",str(Path("models").resolve()),"--text",phrase,"--voice","Junhao","--execution-provider","cpu","--cpu-threads","2","--seed","42","--max-new-frames","160","--disable-wetext-processing","--output-audio-path",str(target)],check=True,timeout=240)
+              elapsed=time.monotonic()-start
+              wav,sr=sf.read(target,dtype="float32",always_2d=True)
+              assert sr==48000 and wav.shape[1]==2 and 0<wav.shape[0]<=sr*60 and np.isfinite(wav).all()
+              rms=float(np.sqrt(np.mean(wav.astype(np.float64)**2)))
+              assert math.isfinite(rms) and rms>1e-6
+              print(json.dumps({"lang":lang,"voice":"Junhao","seconds":len(wav)/sr,"wall_seconds_with_loading":elapsed,"cold_rtf":elapsed/(len(wav)/sr),"rms":rms,"peak":float(np.abs(wav).max())}),flush=True)
+              target.unlink()
+          print("MOSS_REAL_TEXT_OK 3 cases")
+          PY

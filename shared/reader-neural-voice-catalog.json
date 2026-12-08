@@ -44,7 +44,9 @@
       "evidenceRuns": [
         48125245108,
         48132715658
-      ]
+      ],
+      "licenseStatus": "review-required",
+      "runtimeStatus": "not-validated-on-device"
     },
     {
       "id": "phonon-en",
@@ -75,7 +77,9 @@
       "evidenceRuns": [
         48125245108,
         48132715658
-      ]
+      ],
+      "licenseStatus": "review-required",
+      "runtimeStatus": "not-validated-on-device"
     },
     {
       "id": "supertonic3",
@@ -108,7 +112,9 @@
       "evidenceRuns": [
         48126589382,
         48134124459
-      ]
+      ],
+      "licenseStatus": "review-required",
+      "runtimeStatus": "not-validated-on-device"
     },
     {
       "id": "kitten-pico-es",
@@ -132,7 +138,9 @@
       "evidenceRuns": [
         48128114045,
         48133604866
-      ]
+      ],
+      "licenseStatus": "review-required",
+      "runtimeStatus": "not-validated-on-device"
     },
     {
       "id": "moss-nano",
@@ -159,7 +167,10 @@
       "evidenceRuns": [
         48126755605,
         48133619263
-      ]
+      ],
+      "licenseStatus": "review-required",
+      "runtimeStatus": "not-validated-on-device",
+      "model": null
     },
     {
       "id": "magpie",
@@ -171,7 +182,7 @@
         "fr",
         "it",
         "pt-BR",
-        "ar-MSA",
+        "ar",
         "ar-AE",
         "ar-SA",
         "ko",
@@ -202,7 +213,9 @@
         48127750393,
         48128001248,
         48133629322
-      ]
+      ],
+      "licenseStatus": "review-required",
+      "runtimeStatus": "not-validated-on-device"
     }
   ],
   "voices": [
@@ -212,7 +225,8 @@
       "providerVoice": "af_alloy",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:af_aoede",
@@ -220,7 +234,8 @@
       "providerVoice": "af_aoede",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:af_bella",
@@ -228,7 +243,8 @@
       "providerVoice": "af_bella",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:af_heart",
@@ -236,7 +252,8 @@
       "providerVoice": "af_heart",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:af_jessica",
@@ -244,7 +261,8 @@
       "providerVoice": "af_jessica",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:af_kore",
@@ -252,7 +270,8 @@
       "providerVoice": "af_kore",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:af_nicole",
@@ -260,7 +279,8 @@
       "providerVoice": "af_nicole",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:af_nova",
@@ -268,7 +288,8 @@
       "providerVoice": "af_nova",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:af_river",
@@ -276,7 +297,8 @@
       "providerVoice": "af_river",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:af_sarah",
@@ -284,7 +306,8 @@
       "providerVoice": "af_sarah",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:af_sky",
@@ -292,7 +315,8 @@
       "providerVoice": "af_sky",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:am_adam",
@@ -300,7 +324,8 @@
       "providerVoice": "am_adam",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:am_echo",
@@ -308,7 +333,8 @@
       "providerVoice": "am_echo",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:am_eric",
@@ -316,7 +342,8 @@
       "providerVoice": "am_eric",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:am_fenrir",
@@ -324,7 +351,8 @@
       "providerVoice": "am_fenrir",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:am_liam",
@@ -332,7 +360,8 @@
       "providerVoice": "am_liam",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:am_michael",
@@ -340,7 +369,8 @@
       "providerVoice": "am_michael",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:am_onyx",
@@ -348,7 +378,8 @@
       "providerVoice": "am_onyx",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:am_puck",
@@ -356,7 +387,8 @@
       "providerVoice": "am_puck",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:am_santa",
@@ -364,7 +396,8 @@
       "providerVoice": "am_santa",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "kokoro:bf_alice",
@@ -372,7 +405,8 @@
       "providerVoice": "bf_alice",
       "locale": "en-GB",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
     },
     {
       "id": "kokoro:bf_emma",
@@ -380,7 +414,8 @@
       "providerVoice": "bf_emma",
       "locale": "en-GB",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
     },
     {
       "id": "kokoro:bf_isabella",
@@ -388,7 +423,8 @@
       "providerVoice": "bf_isabella",
       "locale": "en-GB",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
     },
     {
       "id": "kokoro:bf_lily",
@@ -396,7 +432,8 @@
       "providerVoice": "bf_lily",
       "locale": "en-GB",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
     },
     {
       "id": "kokoro:bm_daniel",
@@ -404,7 +441,8 @@
       "providerVoice": "bm_daniel",
       "locale": "en-GB",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
     },
     {
       "id": "kokoro:bm_fable",
@@ -412,7 +450,8 @@
       "providerVoice": "bm_fable",
       "locale": "en-GB",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
     },
     {
       "id": "kokoro:bm_george",
@@ -420,7 +459,8 @@
       "providerVoice": "bm_george",
       "locale": "en-GB",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
     },
     {
       "id": "kokoro:bm_lewis",
@@ -428,7 +468,8 @@
       "providerVoice": "bm_lewis",
       "locale": "en-GB",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-GB"
     },
     {
       "id": "kokoro:ef_dora",
@@ -436,7 +477,8 @@
       "providerVoice": "ef_dora",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "es"
     },
     {
       "id": "kokoro:em_alex",
@@ -444,7 +486,8 @@
       "providerVoice": "em_alex",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "es"
     },
     {
       "id": "kokoro:em_santa",
@@ -452,7 +495,8 @@
       "providerVoice": "em_santa",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "es"
     },
     {
       "id": "kokoro:ff_siwis",
@@ -460,7 +504,8 @@
       "providerVoice": "ff_siwis",
       "locale": "fr",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "fr"
     },
     {
       "id": "kokoro:hf_alpha",
@@ -468,7 +513,8 @@
       "providerVoice": "hf_alpha",
       "locale": "hi",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "hi"
     },
     {
       "id": "kokoro:hf_beta",
@@ -476,7 +522,8 @@
       "providerVoice": "hf_beta",
       "locale": "hi",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "hi"
     },
     {
       "id": "kokoro:hm_omega",
@@ -484,7 +531,8 @@
       "providerVoice": "hm_omega",
       "locale": "hi",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "hi"
     },
     {
       "id": "kokoro:hm_psi",
@@ -492,7 +540,8 @@
       "providerVoice": "hm_psi",
       "locale": "hi",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "hi"
     },
     {
       "id": "kokoro:if_sara",
@@ -500,7 +549,8 @@
       "providerVoice": "if_sara",
       "locale": "it",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "it"
     },
     {
       "id": "kokoro:im_nicola",
@@ -508,7 +558,8 @@
       "providerVoice": "im_nicola",
       "locale": "it",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "it"
     },
     {
       "id": "kokoro:jf_alpha",
@@ -516,7 +567,8 @@
       "providerVoice": "jf_alpha",
       "locale": "ja",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "ja"
     },
     {
       "id": "kokoro:jf_gongitsune",
@@ -524,7 +576,8 @@
       "providerVoice": "jf_gongitsune",
       "locale": "ja",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "ja"
     },
     {
       "id": "kokoro:jf_nezumi",
@@ -532,7 +585,8 @@
       "providerVoice": "jf_nezumi",
       "locale": "ja",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "ja"
     },
     {
       "id": "kokoro:jf_tebukuro",
@@ -540,7 +594,8 @@
       "providerVoice": "jf_tebukuro",
       "locale": "ja",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "ja"
     },
     {
       "id": "kokoro:jm_kumo",
@@ -548,7 +603,8 @@
       "providerVoice": "jm_kumo",
       "locale": "ja",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "ja"
     },
     {
       "id": "kokoro:pf_dora",
@@ -556,7 +612,8 @@
       "providerVoice": "pf_dora",
       "locale": "pt-BR",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "pt-BR"
     },
     {
       "id": "kokoro:pm_alex",
@@ -564,7 +621,8 @@
       "providerVoice": "pm_alex",
       "locale": "pt-BR",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "pt-BR"
     },
     {
       "id": "kokoro:pm_santa",
@@ -572,7 +630,8 @@
       "providerVoice": "pm_santa",
       "locale": "pt-BR",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "pt-BR"
     },
     {
       "id": "kokoro:zf_xiaobei",
@@ -580,7 +639,8 @@
       "providerVoice": "zf_xiaobei",
       "locale": "zh-CN",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
     },
     {
       "id": "kokoro:zf_xiaoni",
@@ -588,7 +648,8 @@
       "providerVoice": "zf_xiaoni",
       "locale": "zh-CN",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
     },
     {
       "id": "kokoro:zf_xiaoxiao",
@@ -596,7 +657,8 @@
       "providerVoice": "zf_xiaoxiao",
       "locale": "zh-CN",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
     },
     {
       "id": "kokoro:zf_xiaoyi",
@@ -604,7 +666,8 @@
       "providerVoice": "zf_xiaoyi",
       "locale": "zh-CN",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
     },
     {
       "id": "kokoro:zm_yunjian",
@@ -612,7 +675,8 @@
       "providerVoice": "zm_yunjian",
       "locale": "zh-CN",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
     },
     {
       "id": "kokoro:zm_yunxi",
@@ -620,7 +684,8 @@
       "providerVoice": "zm_yunxi",
       "locale": "zh-CN",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
     },
     {
       "id": "kokoro:zm_yunxia",
@@ -628,7 +693,8 @@
       "providerVoice": "zm_yunxia",
       "locale": "zh-CN",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
     },
     {
       "id": "kokoro:zm_yunyang",
@@ -636,7 +702,8 @@
       "providerVoice": "zm_yunyang",
       "locale": "zh-CN",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "zh-CN"
     },
     {
       "id": "phonon-en:freya",
@@ -644,7 +711,8 @@
       "providerVoice": "freya",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "phonon-en:claire",
@@ -652,7 +720,8 @@
       "providerVoice": "claire",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "phonon-en:lukas",
@@ -660,7 +729,8 @@
       "providerVoice": "lukas",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "phonon-en:sofia",
@@ -668,7 +738,8 @@
       "providerVoice": "sofia",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "phonon-en:lucas",
@@ -676,7 +747,8 @@
       "providerVoice": "lucas",
       "locale": "en-US",
       "preview": null,
-      "evidenceRun": 48125245108
+      "evidenceRun": 48125245108,
+      "providerLocale": "en-US"
     },
     {
       "id": "supertonic3:F1:es",
@@ -684,7 +756,8 @@
       "providerVoice": "F1",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
     },
     {
       "id": "supertonic3:F2:en",
@@ -692,7 +765,8 @@
       "providerVoice": "F2",
       "locale": "en",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "en"
     },
     {
       "id": "supertonic3:F3:de",
@@ -700,7 +774,8 @@
       "providerVoice": "F3",
       "locale": "de",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "de"
     },
     {
       "id": "supertonic3:F4:fr",
@@ -708,7 +783,8 @@
       "providerVoice": "F4",
       "locale": "fr",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "fr"
     },
     {
       "id": "supertonic3:F5:it",
@@ -716,7 +792,8 @@
       "providerVoice": "F5",
       "locale": "it",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "it"
     },
     {
       "id": "supertonic3:M1:pt",
@@ -724,7 +801,8 @@
       "providerVoice": "M1",
       "locale": "pt",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "pt"
     },
     {
       "id": "supertonic3:M2:ko",
@@ -732,7 +810,8 @@
       "providerVoice": "M2",
       "locale": "ko",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "ko"
     },
     {
       "id": "supertonic3:M3:ja",
@@ -740,7 +819,8 @@
       "providerVoice": "M3",
       "locale": "ja",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "ja"
     },
     {
       "id": "supertonic3:M4:hi",
@@ -748,7 +828,8 @@
       "providerVoice": "M4",
       "locale": "hi",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "hi"
     },
     {
       "id": "supertonic3:M5:ar",
@@ -756,7 +837,8 @@
       "providerVoice": "M5",
       "locale": "ar",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "ar"
     },
     {
       "id": "supertonic3:F2:es",
@@ -764,7 +846,8 @@
       "providerVoice": "F2",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
     },
     {
       "id": "supertonic3:F3:es",
@@ -772,7 +855,8 @@
       "providerVoice": "F3",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
     },
     {
       "id": "supertonic3:F4:es",
@@ -780,7 +864,8 @@
       "providerVoice": "F4",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
     },
     {
       "id": "supertonic3:F5:es",
@@ -788,7 +873,8 @@
       "providerVoice": "F5",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
     },
     {
       "id": "supertonic3:M1:es",
@@ -796,7 +882,8 @@
       "providerVoice": "M1",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
     },
     {
       "id": "supertonic3:M2:es",
@@ -804,7 +891,8 @@
       "providerVoice": "M2",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
     },
     {
       "id": "supertonic3:M3:es",
@@ -812,7 +900,8 @@
       "providerVoice": "M3",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
     },
     {
       "id": "supertonic3:M4:es",
@@ -820,7 +909,8 @@
       "providerVoice": "M4",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
     },
     {
       "id": "supertonic3:M5:es",
@@ -828,7 +918,8 @@
       "providerVoice": "M5",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126589382
+      "evidenceRun": 48126589382,
+      "providerLocale": "es"
     },
     {
       "id": "kitten-pico-es:elena:es",
@@ -836,7 +927,8 @@
       "providerVoice": "elena",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48128114045
+      "evidenceRun": 48128114045,
+      "providerLocale": "es"
     },
     {
       "id": "kitten-pico-es:mateo:es",
@@ -844,7 +936,8 @@
       "providerVoice": "mateo",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48128114045
+      "evidenceRun": 48128114045,
+      "providerLocale": "es"
     },
     {
       "id": "kitten-pico-es:pablo:es",
@@ -852,7 +945,8 @@
       "providerVoice": "pablo",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48128114045
+      "evidenceRun": 48128114045,
+      "providerLocale": "es"
     },
     {
       "id": "kitten-pico-es:sofia:es",
@@ -860,7 +954,8 @@
       "providerVoice": "sofia",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48128114045
+      "evidenceRun": 48128114045,
+      "providerLocale": "es"
     },
     {
       "id": "moss-nano:Junhao:es",
@@ -868,7 +963,8 @@
       "providerVoice": "Junhao",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126755605
+      "evidenceRun": 48126755605,
+      "providerLocale": "es"
     },
     {
       "id": "moss-nano:Junhao:en",
@@ -876,7 +972,8 @@
       "providerVoice": "Junhao",
       "locale": "en",
       "preview": null,
-      "evidenceRun": 48126755605
+      "evidenceRun": 48126755605,
+      "providerLocale": "en"
     },
     {
       "id": "moss-nano:Junhao:de",
@@ -884,7 +981,8 @@
       "providerVoice": "Junhao",
       "locale": "de",
       "preview": null,
-      "evidenceRun": 48126755605
+      "evidenceRun": 48126755605,
+      "providerLocale": "de"
     },
     {
       "id": "moss-nano:Junhao:fr",
@@ -892,7 +990,8 @@
       "providerVoice": "Junhao",
       "locale": "fr",
       "preview": null,
-      "evidenceRun": 48126755605
+      "evidenceRun": 48126755605,
+      "providerLocale": "fr"
     },
     {
       "id": "moss-nano:Junhao:it",
@@ -900,7 +999,8 @@
       "providerVoice": "Junhao",
       "locale": "it",
       "preview": null,
-      "evidenceRun": 48126755605
+      "evidenceRun": 48126755605,
+      "providerLocale": "it"
     },
     {
       "id": "moss-nano:Junhao:pt",
@@ -908,7 +1008,8 @@
       "providerVoice": "Junhao",
       "locale": "pt",
       "preview": null,
-      "evidenceRun": 48126755605
+      "evidenceRun": 48126755605,
+      "providerLocale": "pt"
     },
     {
       "id": "moss-nano:Junhao:zh",
@@ -916,7 +1017,8 @@
       "providerVoice": "Junhao",
       "locale": "zh",
       "preview": null,
-      "evidenceRun": 48126755605
+      "evidenceRun": 48126755605,
+      "providerLocale": "zh"
     },
     {
       "id": "magpie:0:es",
@@ -924,7 +1026,8 @@
       "providerVoice": "0",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126746280
+      "evidenceRun": 48126746280,
+      "providerLocale": "es"
     },
     {
       "id": "magpie:1:en",
@@ -932,7 +1035,8 @@
       "providerVoice": "1",
       "locale": "en",
       "preview": null,
-      "evidenceRun": 48126746280
+      "evidenceRun": 48126746280,
+      "providerLocale": "en"
     },
     {
       "id": "magpie:2:de",
@@ -940,7 +1044,8 @@
       "providerVoice": "2",
       "locale": "de",
       "preview": null,
-      "evidenceRun": 48126746280
+      "evidenceRun": 48126746280,
+      "providerLocale": "de"
     },
     {
       "id": "magpie:3:fr",
@@ -948,7 +1053,8 @@
       "providerVoice": "3",
       "locale": "fr",
       "preview": null,
-      "evidenceRun": 48126746280
+      "evidenceRun": 48126746280,
+      "providerLocale": "fr"
     },
     {
       "id": "magpie:4:it",
@@ -956,7 +1062,8 @@
       "providerVoice": "4",
       "locale": "it",
       "preview": null,
-      "evidenceRun": 48126746280
+      "evidenceRun": 48126746280,
+      "providerLocale": "it"
     },
     {
       "id": "magpie:3:ko",
@@ -964,7 +1071,8 @@
       "providerVoice": "3",
       "locale": "ko",
       "preview": null,
-      "evidenceRun": 48126746280
+      "evidenceRun": 48126746280,
+      "providerLocale": "ko"
     },
     {
       "id": "magpie:4:hi",
@@ -972,7 +1080,8 @@
       "providerVoice": "4",
       "locale": "hi",
       "preview": null,
-      "evidenceRun": 48126746280
+      "evidenceRun": 48126746280,
+      "providerLocale": "hi"
     },
     {
       "id": "magpie:1:vi",
@@ -980,7 +1089,8 @@
       "providerVoice": "1",
       "locale": "vi",
       "preview": null,
-      "evidenceRun": 48126746280
+      "evidenceRun": 48126746280,
+      "providerLocale": "vi"
     },
     {
       "id": "magpie:4:es",
@@ -988,7 +1098,44 @@
       "providerVoice": "4",
       "locale": "es",
       "preview": null,
-      "evidenceRun": 48126746280
+      "evidenceRun": 48126746280,
+      "providerLocale": "es"
+    },
+    {
+      "id": "magpie:0:pt-BR",
+      "engine": "magpie",
+      "providerVoice": "0",
+      "providerLocale": "pt-BR",
+      "locale": "pt-BR",
+      "preview": null,
+      "evidenceRun": 48127750393
+    },
+    {
+      "id": "magpie:0:ar-MSA",
+      "engine": "magpie",
+      "providerVoice": "0",
+      "providerLocale": "ar-MSA",
+      "locale": "ar",
+      "preview": null,
+      "evidenceRun": 48127750393
+    },
+    {
+      "id": "magpie:0:ar-AE",
+      "engine": "magpie",
+      "providerVoice": "0",
+      "providerLocale": "ar-AE",
+      "locale": "ar-AE",
+      "preview": null,
+      "evidenceRun": 48127750393
+    },
+    {
+      "id": "magpie:0:ar-SA",
+      "engine": "magpie",
+      "providerVoice": "0",
+      "providerLocale": "ar-SA",
+      "locale": "ar-SA",
+      "preview": null,
+      "evidenceRun": 48127750393
     }
   ],
   "additionalCandidates": {
@@ -1002,6 +1149,10 @@
     "allowRemoteSynthesis": false,
     "allowPaidServices": false,
     "requireHashAndSize": true,
-    "requireHttps": true
+    "requireHttps": true,
+    "trustedHosts": [
+      "tifloacosta.com",
+      "www.tifloacosta.com"
+    ]
   }
 }

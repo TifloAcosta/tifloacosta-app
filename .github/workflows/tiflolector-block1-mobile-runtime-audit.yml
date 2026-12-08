@@ -1,0 +1,129 @@
+name: TifloLector block 1 - mobile runtime binary audit
+# Research only, no app build, signing, deployment or artifacts.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block1-mobile-runtime-audit.yml']
+permissions: {}
+jobs:
+  android-aar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: com.microsoft.onnxruntime
+            artifact: onnxruntime-android
+            version: '1.21.0'
+            base: https://repo.maven.apache.org/maven2
+          - group: com.microsoft.onnxruntime
+            artifact: onnxruntime-android
+            version: '1.32.0'
+            base: https://repo.maven.apache.org/maven2
+          - group: com.google.mediapipe
+            artifact: tasks-audio
+            version: '1.3.0'
+            base: https://dl.google.com/dl/android/maven2
+          - group: com.google.mediapipe
+            artifact: tasks-audio
+            version: '1.2.3'
+            base: https://dl.google.com/dl/android/maven2
+    env:
+      GROUP: ${{ matrix.group }}
+      ARTIFACT: ${{ matrix.artifact }}
+      VERSION: ${{ matrix.version }}
+      BASE: ${{ matrix.base }}
+    steps:
+      - name: Fetch exact Maven artifact and inspect binary properties
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir voice-audit
+          cd voice-audit
+          python3 - <<'PY'
+          import hashlib, io, json, os, struct, subprocess, zipfile
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          base, group, artifact, version = [os.environ[k] for k in ("BASE","GROUP","ARTIFACT","VERSION")]
+          def download(url, out):
+              subprocess.run(["curl","--fail","--silent","--show-error","--location","--proto","=https","--proto-redir","=https","--connect-timeout","15","--max-time","120","--max-filesize","350000000",url,"-o",out],check=True)
+          def audit(a,v):
+              url=f"{base}/{group.replace('.','/')}/{a}/{v}/{a}-{v}"
+              download(url+".pom",a+".pom")
+              download(url+".aar",a+".aar")
+              with open(a+".aar","rb") as f: digest=hashlib.file_digest(f,"sha256").hexdigest()
+              print("AAR",a,v,"bytes",Path(a+".aar").stat().st_size,"local_sha256",digest,flush=True)
+              ns={"m":"http://maven.apache.org/POM/4.0.0"}
+              pom=ET.parse(a+".pom")
+              deps=[{k:d.findtext("m:"+k,namespaces=ns) for k in ("groupId","artifactId","version","scope")} for d in pom.findall("./m:dependencies/m:dependency",ns)]
+              print("POM_DEPENDENCIES",json.dumps(deps),flush=True)
+              with zipfile.ZipFile(a+".aar") as z:
+                  manifest=z.read("AndroidManifest.xml")
+                  try:
+                      m=ET.fromstring(manifest)
+                      sdk=m.find("uses-sdk")
+                      print("MANIFEST_SDK",a,dict(sdk.attrib) if sdk is not None else "not specified",flush=True)
+                  except ET.ParseError:
+                      print("MANIFEST_UNPARSED",a,flush=True)
+                  if "classes.jar" in z.namelist():
+                      with zipfile.ZipFile(io.BytesIO(z.read("classes.jar"))) as jar:
+                          names=[n for n in jar.namelist() if "texttospeech" in n.lower() or n.endswith("/OrtSession.class") or n.endswith("/OrtEnvironment.class")]
+                          print("RELEVANT_CLASSES",a,json.dumps(names[:100]),flush=True)
+                  libs=[n for n in z.namelist() if n.startswith("jni/") and n.endswith(".so")]
+                  print("NATIVE_LIBS",a,len(libs),flush=True)
+                  for name in libs:
+                      data=z.read(name)
+                      assert data[:4]==b"\x7fELF" and data[5]==1
+                      is64=data[4]==2
+                      hdr=struct.unpack_from("<HHIQQQIHHHHHH" if is64 else "<HHIIIIIHHHHHH",data,16)
+                      off,entsize,num=hdr[4],hdr[8],hdr[9]
+                      loads=[]
+                      for i in range(num):
+                          p=struct.unpack_from("<IIQQQQQQ" if is64 else "<IIIIIIII",data,off+i*entsize)
+                          if p[0]==1:
+                              o,va,align=(p[2],p[3],p[7]) if is64 else (p[1],p[2],p[7])
+                              loads.append((o,va,align))
+                      assert loads
+                      aligned=all(align>=16384 and (va-o)%16384==0 for o,va,align in loads)
+                      print("ELF",json.dumps({"file":name,"bytes":len(data),"alignments":[p[2] for p in loads],"16k_elf":aligned}),flush=True)
+              return deps
+          deps=audit(artifact,version)
+          if group=="com.google.mediapipe":
+              for d in deps:
+                  if d["groupId"]==group and d["artifactId"]=="tasks-core":
+                      v=d["version"]
+                      assert v and all(c.isdigit() or c=="." for c in v)
+                      audit("tasks-core",v)
+          print("AAR_AUDIT_COMPLETE",artifact,version,flush=True)
+          PY
+  ios-manifest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Inspect official Swift package tags and declared binary dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import subprocess,re
+          for repo in ("google-ai-edge/mediapipe","microsoft/onnxruntime-swift-package-manager"):
+              p=subprocess.run(["git","ls-remote","--tags","--refs","https://github.com/"+repo+".git"],text=True,capture_output=True,check=True)
+              tags=[]
+              for line in p.stdout.splitlines():
+                  sha,ref=line.split()
+                  tag=ref.removeprefix("refs/tags/")
+                  m=re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)",tag)
+                  if m: tags.append((tuple(map(int,m.groups())),tag,sha))
+              print("TAGS",repo,sorted(tags,reverse=True)[:8],flush=True)
+              candidates=([x for x in tags if x[0]==(1,3,0)] if repo.startswith("google") else [])
+              selected=candidates[:1] or sorted(tags,reverse=True)[:1]
+              for _,tag,sha in selected:
+                  url=f"https://raw.githubusercontent.com/{repo}/{tag}/Package.swift"
+                  q=subprocess.run(["curl","--fail","--silent","--show-error","--location","--proto","=https","--proto-redir","=https","--max-time","30","--max-filesize","150000",url],text=True,capture_output=True)
+                  print("SWIFT_MANIFEST",repo,tag,sha,"exit",q.returncode,flush=True)
+                  if q.returncode: print(q.stderr,flush=True); continue
+                  print(q.stdout,flush=True)
+          PY

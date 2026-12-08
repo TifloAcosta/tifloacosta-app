@@ -19,12 +19,13 @@ const report={
     },
     "phonon-en": {
       "license": "Apache-2.0",
-      "status": "pinned-provenance-pending",
+      "status": "permissive-exact-asset-confirmed",
       "sources": [
         "https://huggingface.co/gradium/phonon-31m-en",
-        "https://huggingface.co/litert-community/phonon-31m-en"
+        "https://huggingface.co/litert-community/phonon-31m-en",
+        "https://huggingface.co/litert-community/phonon-31m-en/blob/main/phonon_int8.litertlm"
       ],
-      "note": "Both current cards permissive for 31M English; exact converted revision lacks README. Do not apply to 40M NC."
+      "note": "Current provider card Apache-2.0; file last changed at e01ceb6 and exact SHA256 b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe matches tested bytes. Missing README at weight revision no longer prevents linking current declaration to exact unchanged weight file. Output and voice rights remain separate."
     },
     "supertonic3": {
       "license": "OpenRAIL-M",
@@ -32,7 +33,7 @@ const report={
       "sources": [
         "https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE"
       ],
-      "note": "Output clause does not claim output rights, use restrictions remain. Model redistribution separate, exact archive license and styles retained for review."
+      "note": "Output clause 6 disclaims output ownership subject to license; attachment A(e) requires express intelligible disclosure of AI-generated content. UI now labels synthetic previews explicitly in six languages. Model redistribution under clauses 4/5 separate; preserve license/notice and enforce use restrictions. Exact archive license and styles retained for review."
     },
     "kitten-pico-es": {
       "license": "Apache-2.0",
@@ -47,18 +48,20 @@ const report={
       "status": "preset-rights-pending",
       "sources": [
         "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX",
-        "https://github.com/OpenMOSS/MOSS-TTS-Nano/blob/main/moss_tts_nano_runtime.py"
+        "https://github.com/OpenMOSS/MOSS-TTS-Nano/blob/main/moss_tts_nano_runtime.py",
+        "https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX"
       ],
-      "note": "Model permissive; Junhao preset references Chinese male audio zh_1.wav; consent/provenance of preset and codec terms not proven by model license."
+      "note": "Current ONNX model and tokenizer cards both Apache-2.0; Junhao preset references Chinese male audio zh_1.wav; preset consent/provenance and fidelity remain unresolved. No approval."
     },
     "magpie": {
       "license": "NVIDIA Open Model License",
       "status": "conditional-output-use",
       "sources": [
         "https://huggingface.co/nvidia/magpie_tts_multilingual_357m",
-        "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/"
+        "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/",
+        "https://huggingface.co/nvidia/nemo-nano-codec-22khz-1.89kbps-21.5fps"
       ],
-      "note": "NVIDIA disclaims output ownership, usage and separate-component terms apply. F16 diagnostic, not Q8; codec and preset provenance review remains."
+      "note": "Both model and matching NanoCodec declare NVIDIA Open Model License. No ownership claim on outputs; usage/ethical conditions and separate-component terms apply. Official model describes four proprietary voices and one public LibriVox voice. F16 diagnostic, not Q8; verify speaker mapping and output-specific conditions."
     }
   },
   "voices": [

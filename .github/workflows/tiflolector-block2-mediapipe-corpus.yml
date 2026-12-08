@@ -66,13 +66,18 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/tts-diagnostic"
           export HOST_NET_NS="$(readlink /proc/self/ns/net)"
-          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env MODEL_KIND="$MODEL_KIND" MODEL_FILENAME="$MODEL_FILENAME" HOST_NET_NS="$HOST_NET_NS" OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 "$PWD/venv/bin/python" - <<'PY'
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env HOME="$HOME" MODEL_KIND="$MODEL_KIND" MODEL_FILENAME="$MODEL_FILENAME" HOST_NET_NS="$HOST_NET_NS" OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 "$PWD/venv/bin/python" - <<'PY'
           import json, os, time, resource, re, statistics
           import numpy as np
           from mediapipe.tasks.python.audio import text_to_speech as tts_module
           from mediapipe.tasks.python.core import base_options
           assert os.readlink("/proc/self/ns/net") != os.environ["HOST_NET_NS"]
-          assert len(open("/proc/net/route").read().splitlines())==1
+          import socket
+          interfaces=socket.if_nameindex()
+          routes=open("/proc/net/route").read().splitlines()
+          print("OFFLINE_INTERFACES",interfaces,"IPV4_ROUTES",routes,flush=True)
+          assert all(name=="lo" for _,name in interfaces), interfaces
+          assert not any(len(line.split())>1 and line.split()[1]=="00000000" for line in routes), routes
           print("OFFLINE_NETWORK_NAMESPACE_OK",flush=True)
           corpus={
               "en-US":("The next chapter is ready.","On December 8, 2026, Dr. Smith paid $12.50 at 7:15 a.m. — Really? Yes!"),

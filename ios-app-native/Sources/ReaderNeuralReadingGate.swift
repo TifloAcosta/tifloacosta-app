@@ -3,8 +3,8 @@ import Foundation
 // Pure routing contract. No I/O, network, runtime loading, or authorization.
 // Evidence is supplied only by the compiled manifest and serialized owner.
 enum ReaderNeuralReadingGate {
-    enum Use: Hashable { case reading, preview, audio, daisy }
-    struct Choice: Equatable {
+    enum Use: Hashable, Sendable { case reading, preview, audio, daisy }
+    struct Choice: Equatable, Sendable {
         let voice: String
         let packages: Set<String>
     }
@@ -13,7 +13,7 @@ enum ReaderNeuralReadingGate {
         let uses: Set<Use>
         let offline: Bool
     }
-    enum Decision: Equatable { case existingEngine, denied, needsInstall, needsReselection, unsupported, ready(Choice) }
+    enum Decision: Equatable, Sendable { case existingEngine, denied, needsInstall, needsReselection, unsupported, ready(Choice) }
     static func resolve(_ selection: Choice?, use: Use,
                         approved: [String: Set<String>],
                         installed: Set<String>, runtimes: [Runtime]) -> Decision {

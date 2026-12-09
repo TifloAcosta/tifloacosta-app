@@ -4,7 +4,7 @@ import Foundation
 // an implicit system voice or inherit a different voice from global settings.
 enum ReaderNeuralSelection {
     typealias Choice = ReaderNeuralReadingGate.Choice
-    enum Stored: Equatable { case inherit, existingEngine, neural(Choice), invalid }
+    enum Stored: Equatable, Sendable { case inherit, existingEngine, neural(Choice), invalid }
     private static func validVoice(_ s: String) -> Bool {
         s.range(of: #"\A[A-Za-z0-9][A-Za-z0-9_.:+-]{0,255}\z"#, options: .regularExpression) != nil
     }

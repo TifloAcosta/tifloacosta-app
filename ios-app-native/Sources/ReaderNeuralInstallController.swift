@@ -18,7 +18,51 @@ private final class ReaderNeuralStopSignal: @unchecked Sendable {
 private actor ReaderNeuralInstallWorker {
     typealias P=ReaderNeuralInstallPresentation
     private var service:ReaderNeuralVoiceInstaller?
+    private var localRuntime:ReaderNeuralNativeRuntimeOwner?
     private var busy=false
+
+    private func runtime() -> ReaderNeuralNativeRuntimeOwner? {
+        guard !busy else { return nil }
+        if let localRuntime { return localRuntime }
+        let manifest = ReaderNeuralApprovedManifest.production()
+        if service == nil && !manifest.voices.isEmpty { _ = initialize(Set(manifest.voices.keys)) }
+        guard let service else { return nil }
+        let owner = ReaderNeuralNativeRuntimeOwner(
+            approved: manifest.voices.mapValues { Set($0) },
+            adapters: ReaderNeuralNativeAdapters.production(),
+            installed: { choice in
+                guard let lease = service.acquireForReading(choice.voice, expectedPackages: choice.packages) else { return false }
+                service.release(lease); return true
+            }, acquire: { service.acquireReadingAccess($0.voice, expectedPackages: $0.packages) },
+            release: { service.releaseReadingAccess($0) })
+        localRuntime = owner
+        return owner
+    }
+    func localChoices(_ use:ReaderNeuralReadingGate.Use) -> [ReaderNeuralReadingGate.Choice] {
+        runtime()?.choices(use:use) ?? []
+    }
+    func startLocal(_ stored:ReaderNeuralSelection.Stored,use:ReaderNeuralReadingGate.Use) -> ReaderNeuralNativeRuntimeOwner.Start {
+        switch stored {
+        case .inherit,.existingEngine: return .blocked(.existingEngine)
+        case .invalid: return .blocked(.denied)
+        case .neural: break
+        }
+        guard !Task.isCancelled else { return .failed }
+        guard !busy else { return .busy }
+        guard let owner = runtime() else { return .blocked(.denied) }
+        let result = owner.start(stored,use:use)
+        if Task.isCancelled,case .started(let id,_) = result {
+            do { try owner.close(id); return .failed }
+            catch { return .cleanupRequired(id) }
+        }
+        return result
+    }
+    func renderLocal(_ id:UUID,text:String) throws -> Data {
+        guard !busy,let localRuntime else { throw ReaderNeuralNativeRuntimeOwner.Failure.stale }
+        return try localRuntime.render(id,text:text,cancelled:{Task.isCancelled})
+    }
+    func closeLocal(_ id:UUID) throws -> Bool { try localRuntime?.close(id) ?? false }
+
     func initialize(_ approved:Set<String>)->(String?,[String:P.State]) {
         guard !busy,!approved.isEmpty else{return (nil,[:])}
         if service==nil {
@@ -52,7 +96,7 @@ private actor ReaderNeuralInstallWorker {
         }))
     }
     func install(_ voice:String,signal:ReaderNeuralStopSignal,progress:@escaping @Sendable (Int64,Int64)->Void) async -> ReaderNeuralVoiceInstaller.Outcome {
-        guard !busy,let service else{return .restartRequired}
+        guard !busy,localRuntime?.hasSession != true,let service else{return .restartRequired}
         busy=true;defer{busy=false}
         return await service.install(voice,stop:{signal.read()},progress:progress)
     }
@@ -189,5 +233,18 @@ private actor ReaderNeuralInstallWorker {
             task=nil
         }
     }
+    // Internal playback/export API. UI gets only session UUIDs and bounded WAVs;
+    // native handles and the verified model lease never cross the worker actor.
+    func localChoices(use:ReaderNeuralReadingGate.Use) async -> [ReaderNeuralReadingGate.Choice] {
+        await worker.localChoices(use)
+    }
+    func startLocal(book:UUID?,use:ReaderNeuralReadingGate.Use) async -> ReaderNeuralNativeRuntimeOwner.Start {
+        let stored=ReaderNeuralPreferenceStore().effective(book:book)
+        return await worker.startLocal(stored,use:use)
+    }
+    func renderLocal(_ id:UUID,text:String) async throws -> Data {
+        try await worker.renderLocal(id,text:text)
+    }
+    func closeLocal(_ id:UUID) async throws -> Bool { try await worker.closeLocal(id) }
     func pauseOnExit(){signal?.pause()}
 }

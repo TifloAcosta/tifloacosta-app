@@ -12,7 +12,7 @@ final class ReaderNeuralRuntimeOwner<Lease, Handle> {
         let render: (Handle, String, () -> Bool) throws -> Data
         let close: (Handle) throws -> Void
     }
-    enum Start: Equatable { case blocked(G.Decision), busy, started(UUID, Int), failed, cleanupRequired(UUID) }
+    enum Start: Equatable, Sendable { case blocked(G.Decision), busy, started(UUID, Int), failed, cleanupRequired(UUID) }
     enum Failure: Error { case stale, fragmentTooLong }
     private let approved: [String: Set<String>]
     private let adapters: [Adapter]
@@ -20,6 +20,7 @@ final class ReaderNeuralRuntimeOwner<Lease, Handle> {
     private let acquire: (G.Choice) -> Lease?
     private let release: (Lease) -> Void
     private var active: (id: UUID, limit: Int, session: S, usable: Bool)?
+    var hasSession: Bool { active != nil }
     init(approved: [String: Set<String>], adapters: [Adapter],
          installed: @escaping (G.Choice) -> Bool,
          acquire: @escaping (G.Choice) -> Lease?, release: @escaping (Lease) -> Void) {

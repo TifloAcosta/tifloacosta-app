@@ -919,6 +919,8 @@ private fun NativeReadingScreen(
     var phononVoice by rememberSaveable(book.id) {
         mutableStateOf(prefs.getString("phonon.voice", "").orEmpty())
     }
+    val neuralBookId=remember(book.id){runCatching{java.util.UUID.fromString(book.id)}.getOrNull()}
+    var neuralActive by remember(book.id){mutableStateOf(neuralBookId!=null&&neuralReadingRequested(context,neuralBookId))}
     var readingEngine by rememberSaveable(book.id) {
         mutableIntStateOf(prefs.getInt("engine." + book.id, 0))
     }
@@ -936,11 +938,11 @@ private fun NativeReadingScreen(
         NativeReaderPlaybackService.send(context, action, book.id, value)
     }
     fun startSpeech() {
-        if (readingEngine == 2 && !phononReady) {
+        if (!neuralActive && readingEngine == 2 && !phononReady) {
             engineMessage = NativeReaderInlineStrings.get(uiLanguage, "phononMissing")
             return
         }
-        if (readingEngine == 1 && !NativeVoiceCredentials(context).geminiReady()) {
+        if (!neuralActive && readingEngine == 1 && !NativeVoiceCredentials(context).geminiReady()) {
             engineMessage = if(NativeVoiceCredentials(context).hasKey("gemini")) NativeReaderGeminiStrings.current(0,uiLanguage) else NativeReaderInlineStrings.get(uiLanguage, "geminiMissing")
             return
         }
@@ -1123,7 +1125,7 @@ private fun NativeReadingScreen(
         }
         if (bookmarkMessage.isNotEmpty()) Text(bookmarkMessage,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        if (!speaker.ready.value && readingEngine == 0) {
+        if (!neuralActive && !speaker.ready.value && readingEngine == 0) {
             Text(NativeReaderPlaybackStrings.get(uiLanguage, "initializing"))
         }
 
@@ -1207,6 +1209,11 @@ private fun NativeReadingScreen(
         Text(NativeReaderInlineStrings.get(uiLanguage, "audio"),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.semantics { heading() })
+        if(neuralBookId!=null)ReaderNeuralVoiceSelectionControls(neuralBookId){
+            neuralActive=neuralReadingRequested(context,neuralBookId)
+            if(active){send(NativeReaderPlaybackService.ACTION_PAUSE);send(NativeReaderPlaybackService.ACTION_VOICE)}
+        }
+        if(!neuralActive){
         ReaderCompactChoice(
             NativeReaderInlineStrings.get(uiLanguage, "engine"),
             if (phononReady) {
@@ -1264,6 +1271,7 @@ private fun NativeReadingScreen(
                     if (active) send(NativeReaderPlaybackService.ACTION_VOICE)
                 }
             )
+            }
             TextButton(onClick = {
                 if (active) send(NativeReaderPlaybackService.ACTION_PAUSE)
                 showPronunciation = true

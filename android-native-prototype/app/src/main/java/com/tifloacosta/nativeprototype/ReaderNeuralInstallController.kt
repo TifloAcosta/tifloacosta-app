@@ -62,6 +62,16 @@ internal class ReaderNeuralInstallController private constructor(context:Context
     fun localChoices(use:ReaderNeuralReadingGate.Use,done:(List<ReaderNeuralReadingGate.Choice>)->Unit){
         worker.execute{val result=runCatching{runtime()?.choices(use).orEmpty()}.getOrDefault(emptyList());main.post{done(result)}}
     }
+    fun saveLocalChoice(book:UUID?,stored:ReaderNeuralSelection.Stored,done:(Boolean)->Unit){
+        worker.execute{
+            val ok=runCatching{
+                if(stored is ReaderNeuralSelection.Stored.Neural &&
+                    stored.choice !in (runtime()?.choices(ReaderNeuralReadingGate.Use.READING).orEmpty()))false
+                else neuralPreferences(appContext).save(stored,book)
+            }.getOrDefault(false)
+            main.post{done(ok)}
+        }
+    }
     fun startLocal(book:UUID?,use:ReaderNeuralReadingGate.Use,cancelled:AtomicBoolean,
                    done:(ReaderNeuralRuntimeOwner.Start)->Unit){
         worker.execute{

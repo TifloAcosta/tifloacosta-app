@@ -353,6 +353,13 @@ fun NativeReaderGeneralSettings(
                             prefs.edit().putString("voice", chosen).apply()
                         }
                     )
+                    ReaderNeuralVoiceSelectionControls(null){
+                        val active=NativeReaderPlaybackService.snapshot.value
+                        if(active.kind=="text"&&active.bookId.isNotBlank()){
+                            NativeReaderPlaybackService.send(context,NativeReaderPlaybackService.ACTION_PAUSE,active.bookId)
+                            NativeReaderPlaybackService.send(context,NativeReaderPlaybackService.ACTION_VOICE,active.bookId)
+                        }
+                    }
                     Button(onClick = { nested = "keys" }) {
                         Text(NativeReaderSettingsStrings.get(uiLanguage, "externalEngines"))
                     }

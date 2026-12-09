@@ -94,6 +94,7 @@ jobs:
         run: npm run sync:android
       - name: Integrated Android unit tests and debug build
         env:
+          TIFLO_NEURAL_HTTPS_PROBE: "1"
           TIFLO_ACOUSTID_CLIENT: ${{ vars.TIFLO_ACOUSTID_CLIENT }}
           TIFLO_ANDROID_DIAGNOSTIC_SIGNING: ${{ secrets.TIFLO_ANDROID_DIAGNOSTIC_SIGNING }}
           TIFLO_ANDROID_CINEMA_DRIVE_KEY: ${{ secrets.TIFLO_ANDROID_CINEMA_DRIVE_KEY }}

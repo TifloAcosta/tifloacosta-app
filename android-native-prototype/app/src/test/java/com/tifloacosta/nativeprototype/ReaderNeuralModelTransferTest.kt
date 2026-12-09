@@ -26,6 +26,21 @@ class ReaderNeuralModelTransferTest {
         override fun getHeaderField(name:String?)=headers[name]
         override fun getInputStream():ByteArrayInputStream {read=true;return ByteArrayInputStream(body)}
     }
+    @Test fun realHttpsPinnedFixture() {
+        // Explicit CI diagnostic only. No user text, model, credentials or paid API.
+        org.junit.Assume.assumeTrue(System.getenv("TIFLO_NEURAL_HTTPS_PROBE") == "1")
+        val root=Files.createTempDirectory("neural-https-live").toFile()
+        try {
+            val pin=ReaderNeuralModelVerifier.Artifact("model.onnx",3,"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+            val source="https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/624262416c94beb5e803abe32664107d10ce8162/android-native-prototype/test-fixtures/neural-https-probe.txt"
+            val progress=mutableListOf<Long>()
+            assertEquals(ReaderNeuralModelTransfer.Result.Complete,ReaderNeuralModelTransfer.transfer(source,pin,root,null,{false},{n,_->progress.add(n)}))
+            assertTrue(ReaderNeuralModelVerifier.verify(root,listOf(pin)))
+            assertEquals(3L,progress.last())
+            assertEquals("abc",File(root,pin.name).readText())
+            println("Pinned HTTPS diagnostic: verified 3 bytes, no model installed")
+        } finally {root.deleteRecursively()}
+    }
     @Test fun interruptedBodyResumesOnlyWithExactIdentity() {
         val root=Files.createTempDirectory("neural-transport").toFile()
         try {

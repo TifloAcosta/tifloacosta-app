@@ -1,0 +1,29 @@
+package com.tifloacosta.nativeprototype
+
+/** Presentation policy only; never authorizes or invokes a download. */
+internal object ReaderNeuralInstallPresentation {
+    enum class Phase { BLOCKED, AVAILABLE, DOWNLOADING, PAUSED, VERIFYING, INSTALLED, FAILED, REMOVING }
+    enum class Action { DOWNLOAD, PAUSE, RESUME, CANCEL, RETRY, REMOVE }
+    data class State(val phase: Phase, val completed: Long = 0, val total: Long = 0) {
+        val percent: Int? get() =
+            if (phase in setOf(Phase.DOWNLOADING,Phase.PAUSED) && total > 0 && completed in 0..total)
+                ((completed.toDouble()/total.toDouble())*100).toInt().coerceIn(0,100) else null
+        val actions: List<Action> get() = when (phase) {
+            Phase.AVAILABLE -> listOf(Action.DOWNLOAD)
+            Phase.DOWNLOADING -> listOf(Action.PAUSE,Action.CANCEL)
+            Phase.PAUSED -> listOf(Action.RESUME,Action.CANCEL)
+            Phase.INSTALLED -> listOf(Action.REMOVE)
+            Phase.FAILED -> listOf(Action.RETRY,Action.CANCEL)
+            else -> emptyList()
+        }
+    }
+    private val copy = mapOf(
+        "es" to listOf("Gestión de voces","Descarga no disponible: pendiente de autorización y validación.","Disponible para descargar","Descargando","Descarga en pausa","Verificando archivos","Instalada","No se pudo completar la instalación","Eliminando","Descargar","Pausar","Reanudar","Cancelar","Reintentar","Eliminar","Acciones de instalación","Confirmar eliminación","Eliminar esta voz? Los modelos compartidos que sigan en uso se conservarán.","Cancelar","Eliminar"),
+        "en" to listOf("Voice management","Download unavailable: approval and validation pending.","Available to download","Downloading","Download paused","Verifying files","Installed","Installation could not be completed","Removing","Download","Pause","Resume","Cancel","Retry","Remove","Installation actions","Confirm removal","Remove this voice? Shared models still in use will be kept.","Cancel","Remove"),
+        "pt" to listOf("Gestão de vozes","Download indisponível: autorização e validação pendentes.","Disponível para download","A transferir","Transferência em pausa","A verificar ficheiros","Instalada","Não foi possível concluir a instalação","A eliminar","Transferir","Pausar","Retomar","Cancelar","Tentar novamente","Eliminar","Ações de instalação","Confirmar eliminação","Eliminar esta voz? Os modelos partilhados ainda em uso serão mantidos.","Cancelar","Eliminar"),
+        "fr" to listOf("Gestion des voix","Téléchargement indisponible : autorisation et validation en attente.","Disponible au téléchargement","Téléchargement","Téléchargement en pause","Vérification des fichiers","Installée","Impossible de terminer l’installation","Suppression","Télécharger","Mettre en pause","Reprendre","Annuler","Réessayer","Supprimer","Actions d’installation","Confirmer la suppression","Supprimer cette voix ? Les modèles partagés encore utilisés seront conservés.","Annuler","Supprimer"),
+        "de" to listOf("Stimmenverwaltung","Download nicht verfügbar: Freigabe und Validierung stehen aus.","Zum Download verfügbar","Download läuft","Download pausiert","Dateien werden überprüft","Installiert","Installation konnte nicht abgeschlossen werden","Wird entfernt","Herunterladen","Pausieren","Fortsetzen","Abbrechen","Erneut versuchen","Entfernen","Installationsaktionen","Entfernen bestätigen","Diese Stimme entfernen? Weiterhin verwendete gemeinsame Modelle bleiben erhalten.","Abbrechen","Entfernen"),
+        "it" to listOf("Gestione delle voci","Download non disponibile: autorizzazione e convalida in sospeso.","Disponibile per il download","Download in corso","Download in pausa","Verifica dei file","Installata","Impossibile completare l’installazione","Rimozione in corso","Scarica","Metti in pausa","Riprendi","Annulla","Riprova","Rimuovi","Azioni di installazione","Conferma rimozione","Rimuovere questa voce? I modelli condivisi ancora in uso verranno conservati.","Annulla","Rimuovi")
+    )
+    fun text(index: Int, language: String) = (copy[language] ?: copy.getValue("es"))[index]
+}

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -204,6 +205,7 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
             TextButton(onClick = { preview.stop(); onBack() }) { Text(tr(7)) }
             Text(tr(0),style = MaterialTheme.typography.headlineSmall,modifier = Modifier.semantics { heading() })
             Text(tr(1))
+            ReaderNeuralInstallControls(ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED), language) { _ -> }
         }
         if (catalog == null) item("error") { Text(tr(8)) }
         else {
@@ -249,5 +251,44 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
                 }
             }
         }
+    }
+}
+
+/** Reusable menu, with no actionable controls while production is blocked. */
+@Composable
+internal fun ReaderNeuralInstallControls(state: ReaderNeuralInstallPresentation.State,
+                                         language: String,
+                                         onAction: (ReaderNeuralInstallPresentation.Action) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    var confirmRemove by remember { mutableStateOf(false) }
+    fun tr(index: Int) = ReaderNeuralInstallPresentation.text(index,language)
+    val status = tr(1 + state.phase.ordinal) + (state.percent?.let { " · $it%" } ?: "")
+    Column {
+        Text(tr(0),modifier=Modifier.semantics { heading() })
+        // Avoid announcing every progress update; the user can read this text.
+        Text(status,modifier=Modifier.semantics {
+            if (state.phase != ReaderNeuralInstallPresentation.Phase.DOWNLOADING) liveRegion = LiveRegionMode.Polite
+        })
+        if (state.actions.isNotEmpty()) {
+            OutlinedButton(onClick={ expanded = true },modifier=Modifier.fillMaxWidth()) { Text(tr(15)) }
+            DropdownMenu(expanded=expanded,onDismissRequest={ expanded=false }) {
+                state.actions.forEach { action ->
+                    DropdownMenuItem(text={ Text(tr(9+action.ordinal)) },onClick={
+                        expanded=false
+                        if (action == ReaderNeuralInstallPresentation.Action.REMOVE) confirmRemove=true
+                        else if (action in state.actions) onAction(action)
+                    })
+                }
+            }
+        }
+    }
+    if (confirmRemove && ReaderNeuralInstallPresentation.Action.REMOVE in state.actions) {
+        AlertDialog(onDismissRequest={ confirmRemove=false },title={Text(tr(16))},text={Text(tr(17))},
+            confirmButton={TextButton(onClick={confirmRemove=false; onAction(ReaderNeuralInstallPresentation.Action.REMOVE)}){Text(tr(19))}},
+            dismissButton={TextButton(onClick={confirmRemove=false}){Text(tr(18))}})
+    }
+    LaunchedEffect(state.phase) {
+        if (ReaderNeuralInstallPresentation.Action.REMOVE !in state.actions) confirmRemove=false
+        if (state.actions.isEmpty()) expanded=false
     }
 }

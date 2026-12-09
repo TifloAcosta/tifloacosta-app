@@ -73,6 +73,11 @@ jobs:
           set -euo pipefail
           swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralTransferPolicy.swift ios-app-native/tests/reader-neural-transfer-policy-smoke.swift -o "$RUNNER_TEMP/reader-neural-transfer-policy"
           "$RUNNER_TEMP/reader-neural-transfer-policy"
+      - name: Probar persistencia de descarga de modelos con Swift real
+        run: |
+          set -euo pipefail
+          swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralModelVerifier.swift ios-app-native/Sources/ReaderNeuralTransferPolicy.swift ios-app-native/Sources/ReaderNeuralCheckpoint.swift ios-app-native/tests/reader-neural-checkpoint-smoke.swift -o "$RUNNER_TEMP/reader-neural-checkpoint"
+          "$RUNNER_TEMP/reader-neural-checkpoint"
       - name: Comprobar el orden DAISY con Swift real
         run: |
           set -euo pipefail

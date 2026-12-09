@@ -55,8 +55,8 @@ test('voice configuration uses labelled controls without permanent instructional
 test('voice selection filters unavailable engines and hides system voices when Gemini selected', () => {
   assert.match(settings, /NativeVoiceCredentialStore\.hasKey\("gemini"\)/);
   assert.match(settings, /native-reader-gemini-validated/);
-  assert.match(credentials, /geminiValidated = true/);
-  assert.match(credentials, /geminiValidated = false/);
+  assert.match(credentials, /geminiValidated\s*=\s*true/);
+  assert.match(credentials, /geminiValidated\s*=\s*false/);
   assert.match(settings, /NativePhononRuntime\.isUsable/);
   assert.match(settings, /availableEngines/);
   assert.match(settings, /if chosenEngine == 0\s*\{/);
@@ -69,12 +69,18 @@ test('voice selection filters unavailable engines and hides system voices when G
 });
 
 test('Gemini readiness verifies real TTS audio, not just access to the model list', () => {
-  const check = credentials.split('private func checkGeminiConnection() async {')[1]
+  const check = credentials.split('private func checkGeminiConnection() {')[1]
     ?.split('    var body: some View')[0] ?? '';
-  assert.match(check, /NativeGeminiSpeech\.generate\("Prueba de voz", voice: "Kore"\)/);
+  assert.match(check, /geminiPreview\.listen\("Prueba de voz\.",voice:geminiVoice,onValidated:/);
+  const speech = source('NativeGeminiSpeech.swift');
+  const preview = speech.split('final class NativeGeminiPreview')[1];
+  assert.match(preview, /NativeGeminiSpeech\.generate\(text,voice:voice\)/);
+  assert.ok(preview.indexOf('candidate.play()') < preview.indexOf('onValidated()'));
+  assert.ok(preview.indexOf('candidate.play()') >= 0);
+  assert.match(speech, /NativeGeminiInteraction\.validWav\(audio\)/);
   assert.doesNotMatch(check, /\/v1beta\/models"/);
-  assert.match(check, /geminiValidated = true/);
-  assert.match(check, /geminiValidated = false/);
+  assert.match(check, /geminiValidated\s*=\s*true/);
+  assert.match(check, /geminiValidated\s*=\s*false/);
 });
 
 test('VoiceOver library detail lives only in the library', () => {

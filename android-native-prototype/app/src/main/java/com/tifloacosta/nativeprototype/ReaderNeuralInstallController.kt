@@ -132,7 +132,8 @@ internal class ReaderNeuralInstallController private constructor(context:Context
                     val space=runCatching{service?.storage(voice)}.getOrNull()
                     val summary=runCatching{service?.maintenance()}.getOrNull()
                     main.post{
-                        maintenanceData.value=summarybusy=false;selected=null;set(voice,when(result){
+                        maintenanceData.value=summary
+                        busy=false;selected=null;set(voice,when(result){
                         ReaderNeuralRemovalOwner.Outcome.REMOVED,ReaderNeuralRemovalOwner.Outcome.RETAINED -> ReaderNeuralInstallPresentation.Phase.AVAILABLE
                         else -> ReaderNeuralInstallPresentation.Phase.FAILED
                     },storage=space)}

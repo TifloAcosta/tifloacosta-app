@@ -54,11 +54,16 @@ import Foundation
         let capacity=ReaderNeuralVoiceInstaller.fixture(root:root3,voices:["voice:a":[id],"voice:b":[id,other]],packages:[id:[p],other:[q]],availableBytes:{3}) {pin,dir,_,_,_ in
             count+=1;try! Data("abc".utf8).write(to:dir.appendingPathComponent(pin.artifact.name));return .complete
         }
+        precondition(capacity.storage("unknown") == nil)
+        precondition(capacity.storage("voice:b")?.required == 6 && capacity.storage("voice:b")?.free == 3)
+        precondition(!fm.fileExists(atPath:root3.appendingPathComponent("packages").path))
         let noSpace=await capacity.install("voice:b",stop:{.proceed},progress:{_,_ in})
         precondition(noSpace == .insufficientSpace && count==0)
         precondition(!fm.fileExists(atPath:root3.appendingPathComponent("packages").path))
         let one=await capacity.install("voice:a",stop:{.proceed},progress:{_,_ in})
         precondition(one == .installed)
+        precondition(capacity.storage("voice:b")?.required == 3)
+        precondition(capacity.storage("voice:a")?.required == 0)
         let shared=await capacity.install("voice:b",stop:{.proceed},progress:{_,_ in})
         precondition(shared == .installed && count==2)
         print("Reader neural voice installer smoke passed")

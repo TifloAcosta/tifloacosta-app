@@ -4,7 +4,7 @@ import Foundation
 enum ReaderNeuralInstallPresentation {
     enum Phase: Int { case blocked, available, downloading, paused, verifying, installed, failed, removing, insufficientSpace }
     enum Action: Int, Hashable { case download, pause, resume, cancel, retry, remove }
-    struct Storage: Equatable { let required:Int64; let free:Int64 }
+    struct Storage: Equatable, Sendable { let required:Int64; let free:Int64 }
     struct State {
         let phase: Phase
         var completed: Int64 = 0

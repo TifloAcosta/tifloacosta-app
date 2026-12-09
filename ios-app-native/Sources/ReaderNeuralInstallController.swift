@@ -44,11 +44,11 @@ private actor ReaderNeuralInstallWorker {
         var pending:String?
         if case .ready(let snapshot)=journal{pending=snapshot.references.keys.first}
         return (pending,Dictionary(uniqueKeysWithValues:approved.map{voice in
-            if voice==pending{return (voice,P.State(phase:.paused,storage:service.storage(voice)))}
+            if voice==pending{return (voice,P.State(phase:.paused,storage:service.storage(voice).map{P.Storage(required:$0.required,free:$0.free)}))}
             if let lease=service.acquireForReading(voice){
-                service.release(lease);return (voice,P.State(phase:.installed,storage:service.storage(voice)))
+                service.release(lease);return (voice,P.State(phase:.installed,storage:service.storage(voice).map{P.Storage(required:$0.required,free:$0.free)}))
             }
-            return (voice,P.State(phase:.available,storage:service.storage(voice)))
+            return (voice,P.State(phase:.available,storage:service.storage(voice).map{P.Storage(required:$0.required,free:$0.free)}))
         }))
     }
     func install(_ voice:String,signal:ReaderNeuralStopSignal,progress:@escaping @Sendable (Int64,Int64)->Void) async -> ReaderNeuralVoiceInstaller.Outcome {
@@ -62,7 +62,7 @@ private actor ReaderNeuralInstallWorker {
     }
     func storage(_ voice:String)->P.Storage? {
         guard !busy else{return nil}
-        return service?.storage(voice)
+        return service?.storage(voice).map{P.Storage(required:$0.required,free:$0.free)}
     }
     func installed(_ voice:String)->Bool {
         guard !busy,let service,let lease=service.acquireForReading(voice) else{return false}

@@ -41,7 +41,14 @@ internal object NativeGeminiDaisyExport {
         lines.forEachIndexed { index, line ->
             val full = line + if (index == lines.lastIndex) "" else "\n"
             val recognized = line.trim().matchesHeading(headingPattern)
-            if (recognized && line.isNotBlank() &&
+            if (recognized && line.isNotBlank() && fragmentLimit != null && full.length > limit) {
+                val parts = ReaderNeuralTextFragments.exportParts(full, fragmentLimit).toList()
+                val first = parts.indexOfFirst { it.isNotBlank() }
+                check(first >= 0)
+                parts.forEachIndexed { partIndex, piece ->
+                    result += TextUnit(piece, if (partIndex == first) line.trim() else null)
+                }
+            } else if (recognized && line.isNotBlank() &&
                 full.length <= limit) {
                 result += TextUnit(full, line.trim())
             } else if (full.isNotEmpty()) {
@@ -136,7 +143,7 @@ internal object NativeGeminiDaisyExport {
             if (spoken.isNotEmpty()) {
                 val number = index + 1
                 val filename = "audio%04d.mp3".format(java.util.Locale.ROOT, number)
-                val wav = synthesize(spoken, voice)
+                val wav = synthesize(if (fragmentLimit != null) fragment.text else spoken, voice)
                 val pcm = NativeGeminiAudioExport.pcm(wav)
                 val seconds = pcm.size.toDouble() / 48000.0
                 require(seconds > 0) { "El fragmento de audio está vacío." }

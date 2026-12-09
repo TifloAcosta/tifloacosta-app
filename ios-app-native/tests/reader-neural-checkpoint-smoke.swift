@@ -25,8 +25,21 @@ struct ReaderNeuralCheckpointSmoke {
             artifact:.init(name:a.name,bytes:a.bytes,sha256:String(repeating:"0",count:64)))) == nil)
         precondition(!C.save(root,.init(stageName:"../elsewhere",pin:p,resume:r),expected:p))
         precondition(!C.save(root,.init(stageName:s.stageName,pin:p,resume:.init(offset:1,etag:"W/\"v1\"")),expected:p))
+        let store = ReaderNeuralModelStore(root:root)
+        let recovered = store.recover(pin:p,artifacts:[a])!
+        precondition(recovered.resume.offset == 1)
+        precondition(!store.discardAbandonedStages())
+        precondition(store.commit(recovered.stage) == nil)
         try Data("ab".utf8).write(to:file)
         precondition(C.load(root,expected:p) == nil)
+        try Data("abc".utf8).write(to:file)
+        #if canImport(CryptoKit)
+        let installed = store.commit(recovered.stage)!
+        let installedData = try Data(contentsOf:installed.appendingPathComponent(a.name))
+        precondition(installedData == Data("abc".utf8))
+        #else
+        precondition(store.cancel(recovered.stage))
+        #endif
         precondition(C.clear(root))
         precondition(C.load(root,expected:p) == nil)
         print("Reader neural checkpoint smoke passed")

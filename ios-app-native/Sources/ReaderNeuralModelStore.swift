@@ -48,6 +48,45 @@ final class ReaderNeuralModelStore {
         } catch { return nil }
     }
 
+    struct Recovery {
+        let stage: Stage
+        let resume: ReaderNeuralTransferPolicy.Resume
+    }
+
+    // Restore before abandoned-stage cleanup. Pin and full artifact list come
+    // from the current approved manifest. All hashes are checked at commit.
+    func recover(pin: ReaderNeuralCheckpoint.Pin,
+                 artifacts: [ReaderNeuralModelVerifier.Artifact]) -> Recovery? {
+        guard active.isEmpty, rootValid(),
+              pin.version.range(of: #"\A[a-z0-9][a-z0-9_-]{0,95}\z"#, options: .regularExpression) != nil,
+              let total = ReaderNeuralModelVerifier.requiredBytes(artifacts),
+              artifacts.contains(where: { $0.name == pin.artifact.name &&
+                  $0.bytes == pin.artifact.bytes && $0.sha256 == pin.artifact.sha256 }),
+              !exists(destination(pin.version)),
+              let saved = ReaderNeuralCheckpoint.load(root, expected: pin)
+        else { return nil }
+        let directory = root.appendingPathComponent(saved.stageName,isDirectory:true)
+        let expected = Dictionary(uniqueKeysWithValues: artifacts.map { ($0.name,$0) })
+        do {
+            let entries = try fm.contentsOfDirectory(at:directory,includingPropertiesForKeys:nil)
+            var present: Int64 = 0
+            for file in entries {
+                guard let a = expected[file.lastPathComponent] else { return nil }
+                let size = a.name == pin.artifact.name ? saved.resume.offset : a.bytes
+                let v = try file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
+                guard v.isRegularFile == true, v.isSymbolicLink == false,
+                      v.fileSize.map({ Int64($0) }) == size, size <= total - present
+                else { return nil }
+                present += size
+            }
+            let v = try root.resourceValues(forKeys:[.volumeAvailableCapacityKey])
+            guard let free = v.volumeAvailableCapacity, Int64(free) >= total - present else { return nil }
+            let stage = Stage(directory:directory,version:pin.version)
+            active[stage] = artifacts
+            return Recovery(stage:stage,resume:saved.resume)
+        } catch { return nil }
+    }
+
     func commit(_ stage: Stage) -> URL? {
         guard let artifacts = active[stage], rootValid(),
               !exists(destination(stage.version)),

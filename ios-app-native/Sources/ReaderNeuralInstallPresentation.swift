@@ -39,6 +39,20 @@ enum ReaderNeuralInstallPresentation {
         format.countStyle = .file
         return label[0]+": "+format.string(fromByteCount:storage.required)+". "+label[1]+": "+format.string(fromByteCount:storage.free)
     }
+    static func maintenanceText(_ index:Int,language:String)->String {
+        let copy:[String:[String]]=[
+            "es":["Almacenamiento de voces","Datos de modelos verificados","Espacio recuperable","Liberar espacio sin utilizar","¿Eliminar los archivos verificados que ninguna voz utiliza?","Se conservarán los archivos en uso y los de identidad desconocida.","No se pudo completar la limpieza. No se eliminaron archivos sin verificar.","Limpieza completada."],
+            "en":["Voice storage","Verified model data","Reclaimable space","Free unused space","Remove verified files that no voice uses?","In-use and unidentified files will be kept.","Cleanup could not be completed. Unverified files were not removed.","Cleanup completed."],
+            "pt":["Armazenamento de vozes","Dados de modelos verificados","Espaço recuperável","Libertar espaço não utilizado","Eliminar ficheiros verificados que nenhuma voz utiliza?","Os ficheiros em uso e de identidade desconhecida serão mantidos.","Não foi possível concluir a limpeza. Os ficheiros não verificados não foram eliminados.","Limpeza concluída."],
+            "fr":["Stockage des voix","Données de modèles vérifiées","Espace récupérable","Libérer l’espace inutilisé","Supprimer les fichiers vérifiés qu’aucune voix n’utilise ?","Les fichiers utilisés ou non identifiés seront conservés.","Nettoyage incomplet. Les fichiers non vérifiés n’ont pas été supprimés.","Nettoyage terminé."],
+            "de":["Stimmenspeicher","Verifizierte Modelldaten","Freigebbarer Speicher","Ungenutzten Speicher freigeben","Verifizierte Dateien entfernen, die keine Stimme nutzt?","Verwendete und nicht identifizierte Dateien bleiben erhalten.","Bereinigung nicht abgeschlossen. Ungeprüfte Dateien wurden nicht gelöscht.","Bereinigung abgeschlossen."],
+            "it":["Archiviazione delle voci","Dati dei modelli verificati","Spazio recuperabile","Libera spazio inutilizzato","Eliminare i file verificati che nessuna voce utilizza?","I file in uso e quelli non identificati saranno conservati.","Pulizia non completata. I file non verificati non sono stati eliminati.","Pulizia completata."]
+        ]
+        return (copy[language] ?? copy["es"]!)[index]
+    }
+    static func maintenanceSize(_ index:Int,bytes:Int64,language:String)->String {
+        maintenanceText(index,language:language)+": "+ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file)
+    }
     static func status(_ state:State,language:String)->String {
         let copy:[String:String]=["es":"Espacio insuficiente para instalar esta voz. Libera espacio y vuelve a intentarlo.","en":"Not enough storage to install this voice. Free up space and try again.","pt":"Espaço insuficiente para instalar esta voz. Liberta espaço e tenta novamente.","fr":"Espace insuffisant pour installer cette voix. Libère de l’espace et réessaie.","de":"Nicht genügend Speicherplatz für diese Stimme. Gib Speicherplatz frei und versuche es erneut.","it":"Spazio insufficiente per installare questa voce. Libera spazio e riprova."]
         return state.phase == .insufficientSpace ? (copy[language] ?? copy["es"]!) : text(1+state.phase.rawValue,language:language)

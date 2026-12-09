@@ -111,6 +111,11 @@ struct ReaderNeuralCatalogScreen: View {
             Text(verbatim: tr(0)).font(.headline).accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
             if installer.approved.isEmpty { Text(verbatim: tr(1)) }
             if installer.approved.isEmpty {ReaderNeuralInstallControls(state: .init(phase: .blocked), language: language) { _ in }}
+            else if let summary=installer.maintenance {
+                ReaderNeuralStorageControls(summary:summary,language:language,
+                    enabled:installer.selected==nil && !installer.maintenanceBusy,
+                    message:installer.maintenanceMessage,onCleanup:installer.cleanupUnused)
+            }
             if let catalog {
                 Picker(selection: $filter) {
                     Text(verbatim: tr(3)).tag("")
@@ -130,7 +135,7 @@ struct ReaderNeuralCatalogScreen: View {
                                 VStack(alignment: .leading) {
                                     Text(verbatim: name)
                                     if installer.approved.contains(voice.id),let state=installer.states[voice.id] {
-                                        ReaderNeuralInstallControls(state:state,language:language,actionsEnabled:installer.selected==nil || installer.selected==voice.id) { action in
+                                        ReaderNeuralInstallControls(state:state,language:language,actionsEnabled:!installer.maintenanceBusy && (installer.selected==nil || installer.selected==voice.id)) { action in
                                             installer.perform(voice.id,action)
                                         }
                                     }
@@ -166,6 +171,35 @@ struct ReaderNeuralCatalogScreen: View {
                AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable { preview.stop() }
         }
         .onDisappear { preview.stop();installer.pauseOnExit() }
+    }
+}
+
+// A confirmed snapshot is passed back to the serialized worker for revalidation.
+private struct ReaderNeuralStorageControls:View {
+    let summary:ReaderNeuralRemovalOwner.Summary
+    let language:String
+    let enabled:Bool
+    let message:Int?
+    let onCleanup:(Set<String>)->Void
+    @State private var confirmed=Set<String>()
+    @State private var showConfirmation=false
+    private func tr(_ index:Int)->String {ReaderNeuralInstallPresentation.maintenanceText(index,language:language)}
+    var body:some View {
+        VStack(alignment:.leading) {
+            Text(verbatim:tr(0)).accessibilityAddTraits(.isHeader)
+            Text(verbatim:ReaderNeuralInstallPresentation.maintenanceSize(1,bytes:summary.occupied,language:language))
+            Text(verbatim:ReaderNeuralInstallPresentation.maintenanceSize(2,bytes:summary.reclaimable,language:language))
+            if enabled && !summary.candidates.isEmpty {
+                Button {confirmed=summary.candidates;showConfirmation=true} label:{Text(verbatim:tr(3))}
+            }
+            if let message {Text(verbatim:tr(message))}
+        }
+        .confirmationDialog(Text(verbatim:tr(4)),isPresented:$showConfirmation,titleVisibility:.visible) {
+            Button(role:.destructive) {
+                if enabled && confirmed==summary.candidates {onCleanup(confirmed)}
+            } label:{Text(verbatim:tr(3))}
+            Button(role:.cancel) {} label:{Text(verbatim:ReaderNeuralInstallPresentation.text(18,language:language))}
+        } message:{Text(verbatim:tr(5))}
     }
 }
 

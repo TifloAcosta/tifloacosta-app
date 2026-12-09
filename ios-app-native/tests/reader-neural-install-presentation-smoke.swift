@@ -24,6 +24,7 @@ struct ReaderNeuralInstallPresentationSmoke {
         precondition(P.State(phase:.installed).actions == [.remove])
         for language in ["es","en","pt","fr","de","it"] {
             for index in 0...19 { precondition(!P.text(index,language:language).isEmpty) }
+            for index in 0...7 {precondition(!P.maintenanceText(index,language:language).isEmpty)}
         }
         print("Reader neural install presentation smoke passed")
     }

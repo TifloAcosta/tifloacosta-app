@@ -68,6 +68,14 @@ private actor ReaderNeuralInstallWorker {
         guard !busy,let service,let lease=service.acquireForReading(voice) else{return false}
         service.release(lease);return true
     }
+    func maintenance()->ReaderNeuralRemovalOwner.Summary? {
+        guard !busy else{return nil}
+        return service?.maintenance()
+    }
+    func cleanupUnused(_ expected:Set<String>)->ReaderNeuralRemovalOwner.Outcome {
+        guard !busy,let service else{return .blocked}
+        return service.cleanupUnused(expected)
+    }
     func remove(_ voice:String)->ReaderNeuralRemovalOwner.Outcome {
         guard !busy,let service else{return .blocked}
         return service.remove(voice)
@@ -83,6 +91,9 @@ private actor ReaderNeuralInstallWorker {
     let approved=Set(ReaderNeuralApprovedManifest.production().voices.keys)
     @Published private(set) var states:[String:P.State]=[:]
     @Published private(set) var selected:String?
+    @Published private(set) var maintenance:ReaderNeuralRemovalOwner.Summary?
+    @Published private(set) var maintenanceBusy=false
+    @Published private(set) var maintenanceMessage:Int?
     private var initialized=false
     private var signal:ReaderNeuralStopSignal?
     private var task:Task<Void,Never>?
@@ -91,13 +102,29 @@ private actor ReaderNeuralInstallWorker {
     func refresh() {
         guard !initialized,!approved.isEmpty else{return}
         initialized=true
-        Task {let snapshot=await worker.initialize(approved);selected=snapshot.0;states=snapshot.1}
+        Task {
+            let snapshot=await worker.initialize(approved)
+            let summary=await worker.maintenance()
+            selected=snapshot.0;states=snapshot.1;maintenance=summary
+        }
     }
     private func set(_ voice:String,_ phase:P.Phase,done:Int64=0,total:Int64=0,storage:P.Storage?=nil){
         states[voice]=P.State(phase:phase,completed:done,total:total,storage:storage)
     }
+    func cleanupUnused(_ expected:Set<String>) {
+        guard task==nil,selected==nil,!maintenanceBusy,!expected.isEmpty,
+              maintenance?.candidates==expected else{return}
+        maintenanceBusy=true;maintenanceMessage=nil
+        task=Task {
+            let result=await worker.cleanupUnused(expected)
+            maintenance=await worker.maintenance()
+            for voice in approved {if var state=states[voice]{state.storage=await worker.storage(voice);states[voice]=state}}
+            maintenanceMessage=result == .removed ? 7 : 6
+            maintenanceBusy=false;task=nil
+        }
+    }
     func perform(_ voice:String,_ action:P.Action) {
-        guard approved.contains(voice),let state=states[voice],state.actions.contains(action),
+        guard !maintenanceBusy,approved.contains(voice),let state=states[voice],state.actions.contains(action),
               selected==nil || selected==voice else{return}
         switch action {
         case .pause:signal?.pause();return
@@ -108,6 +135,7 @@ private actor ReaderNeuralInstallWorker {
             task=Task {
                 let result=await worker.cancelPaused(voice)
                 let space=await worker.storage(voice)
+                maintenance=await worker.maintenance()
                 if result == .cancelled || result == .notApproved {
                     let installed=await worker.installed(voice)
                     selected=nil;set(voice,installed ? .installed : .available,storage:space)
@@ -122,6 +150,7 @@ private actor ReaderNeuralInstallWorker {
             task=Task {
                 let result=await worker.remove(voice)
                 let space=await worker.storage(voice)
+                maintenance=await worker.maintenance()
                 task=nil;selected=nil
                 set(voice,(result == .removed || result == .retained) ? .available : .failed,storage:space)
             }
@@ -144,6 +173,7 @@ private actor ReaderNeuralInstallWorker {
             }
             signal=nil
             let space=await worker.storage(voice)
+            maintenance=await worker.maintenance()
             let phase:P.Phase
             switch result {
             case .installed:phase = .installed

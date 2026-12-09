@@ -84,6 +84,22 @@ internal class ReaderNeuralVoiceInstaller private constructor(
             required
         } catch (_:Exception){null}
     }
+    // Read-only estimate, calculated on the serialized worker, not the UI.
+    @Synchronized
+    fun storage(voice:String):ReaderNeuralInstallPresentation.Storage? {
+        val ids=voices[voice]?:return null
+        if(ids.isEmpty() || ids.distinct().size!=ids.size)return null
+        val sizes=linkedMapOf<String,Long>()
+        for(id in ids) {
+            val pins=packages[id]?:return null
+            if(!id.matches(Regex("[a-f0-9]{64}")) || pins.any{it.version!=id || !ReaderNeuralTransferPolicy.validSource(it.source)})return null
+            sizes[id]=ReaderNeuralModelVerifier.requiredBytes(pins.map{it.artifact})?:return null
+        }
+        val required=needed(ids,sizes)?:return null
+        val free=availableBytes()
+        if(free<0)return null
+        return ReaderNeuralInstallPresentation.Storage(required,free)
+    }
     // Metadata is an intent, never an approval or proof of installation.
     @Synchronized
     fun pending():ReaderNeuralPackageRegistry.State {

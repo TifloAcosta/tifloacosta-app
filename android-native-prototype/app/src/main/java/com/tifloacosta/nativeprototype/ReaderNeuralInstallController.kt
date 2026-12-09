@@ -43,8 +43,8 @@ internal class ReaderNeuralInstallController private constructor(context:Context
     private var initialized=false
     fun approved(voice:String)=voice in approved
     fun hasApprovals()=approved.isNotEmpty()
-    private fun set(voice:String,phase:ReaderNeuralInstallPresentation.Phase,done:Long=0,total:Long=0){
-        data.value=data.value+(voice to ReaderNeuralInstallPresentation.State(phase,done,total))
+    private fun set(voice:String,phase:ReaderNeuralInstallPresentation.Phase,done:Long=0,total:Long=0,storage:ReaderNeuralInstallPresentation.Storage?=null){
+        data.value=data.value+(voice to ReaderNeuralInstallPresentation.State(phase,done,total,storage))
     }
     fun refresh(){
         if(initialized || approved.isEmpty())return
@@ -58,10 +58,10 @@ internal class ReaderNeuralInstallController private constructor(context:Context
                 if(journal==ReaderNeuralPackageRegistry.State.Invalid)error("invalid pending")
                 val pending=(journal as? ReaderNeuralPackageRegistry.State.Ready)?.snapshot?.references?.keys?.singleOrNull()
                 pending to approved.associateWith {voice->
-                    if(voice==pending)return@associateWith ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.PAUSED)
+                    if(voice==pending)return@associateWith ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.PAUSED,storage=s.storage(voice))
                     val lease=s.acquireForReading(voice)
-                    if(lease!=null){s.release(lease);ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.INSTALLED)}
-                    else ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.AVAILABLE)
+                    if(lease!=null){s.release(lease);ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.INSTALLED,storage=s.storage(voice))}
+                    else ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.AVAILABLE,storage=s.storage(voice))
                 }
             }
             main.post{
@@ -85,14 +85,15 @@ internal class ReaderNeuralInstallController private constructor(context:Context
                     val result=runCatching{service?.cancelPaused(voice)}.getOrNull()
                     val lease=if(result==ReaderNeuralVoiceInstaller.Outcome.CANCELLED || result==ReaderNeuralVoiceInstaller.Outcome.NOT_APPROVED)service?.acquireForReading(voice) else null
                     if(lease!=null)service?.release(lease)
+                    val space=runCatching{service?.storage(voice)}.getOrNull()
                     main.post{
                         busy=false
                         when(result){
                             ReaderNeuralVoiceInstaller.Outcome.CANCELLED,ReaderNeuralVoiceInstaller.Outcome.NOT_APPROVED -> {
                                 selected=null
-                                set(voice,if(lease!=null)ReaderNeuralInstallPresentation.Phase.INSTALLED else ReaderNeuralInstallPresentation.Phase.AVAILABLE)
+                                set(voice,if(lease!=null)ReaderNeuralInstallPresentation.Phase.INSTALLED else ReaderNeuralInstallPresentation.Phase.AVAILABLE,storage=space)
                             }
-                            else -> set(voice,ReaderNeuralInstallPresentation.Phase.FAILED)
+                            else -> set(voice,ReaderNeuralInstallPresentation.Phase.FAILED,storage=space)
                         }
                     }
                 }
@@ -103,10 +104,11 @@ internal class ReaderNeuralInstallController private constructor(context:Context
                 selected=voice;busy=true;set(voice,ReaderNeuralInstallPresentation.Phase.REMOVING)
                 worker.execute{
                     val result=runCatching{service?.remove(voice)}.getOrNull()
+                    val space=runCatching{service?.storage(voice)}.getOrNull()
                     main.post{busy=false;selected=null;set(voice,when(result){
                         ReaderNeuralRemovalOwner.Outcome.REMOVED,ReaderNeuralRemovalOwner.Outcome.RETAINED -> ReaderNeuralInstallPresentation.Phase.AVAILABLE
                         else -> ReaderNeuralInstallPresentation.Phase.FAILED
-                    })}
+                    },storage=space)}
                 }
                 return
             }
@@ -129,6 +131,7 @@ internal class ReaderNeuralInstallController private constructor(context:Context
             }.getOrNull()
             val lease=if(result==ReaderNeuralVoiceInstaller.Outcome.CANCELLED)service?.acquireForReading(voice) else null
             if(lease!=null)service?.release(lease)
+            val space=runCatching{service?.storage(voice)}.getOrNull()
             main.post{
                 if(epoch!=token)return@post
                 busy=false
@@ -142,7 +145,7 @@ internal class ReaderNeuralInstallController private constructor(context:Context
                 }
                 if(phase!=ReaderNeuralInstallPresentation.Phase.PAUSED && phase!=ReaderNeuralInstallPresentation.Phase.FAILED && phase!=ReaderNeuralInstallPresentation.Phase.INSUFFICIENT_SPACE)selected=null
                 val before=data.value[voice]
-                set(voice,phase,before?.completed?:0,before?.total?:0)
+                set(voice,phase,before?.completed?:0,before?.total?:0,space)
             }
         }
     }

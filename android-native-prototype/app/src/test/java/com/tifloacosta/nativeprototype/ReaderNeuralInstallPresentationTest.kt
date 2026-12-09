@@ -18,6 +18,13 @@ class ReaderNeuralInstallPresentationTest {
         assertTrue(blocked.actions.isEmpty())
         val downloading = ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.DOWNLOADING,50,100)
         assertEquals(50,downloading.percent)
+        assertEquals("50% · 50 / 100 bytes",ReaderNeuralInstallPresentation.progressText(downloading,"es"))
+        assertNull(ReaderNeuralInstallPresentation.progressText(downloading.copy(completed=101),"es"))
+        for(language in listOf("es","en","pt","fr","de","it")) {
+            assertFalse(ReaderNeuralInstallPresentation.storageText(ReaderNeuralInstallPresentation.Storage(10,100),language).isNullOrBlank())
+            assertNull(ReaderNeuralInstallPresentation.storageText(ReaderNeuralInstallPresentation.Storage(-1,100),language))
+            assertNull(ReaderNeuralInstallPresentation.storageText(null,language))
+        }
         assertEquals(listOf(ReaderNeuralInstallPresentation.Action.PAUSE,ReaderNeuralInstallPresentation.Action.CANCEL),downloading.actions)
         assertNull(downloading.copy(completed=101).percent)
         assertNull(downloading.copy(total=0).percent)

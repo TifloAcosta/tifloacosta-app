@@ -4,7 +4,8 @@ package com.tifloacosta.nativeprototype
 internal object ReaderNeuralInstallPresentation {
     enum class Phase { BLOCKED, AVAILABLE, DOWNLOADING, PAUSED, VERIFYING, INSTALLED, FAILED, REMOVING, INSUFFICIENT_SPACE }
     enum class Action { DOWNLOAD, PAUSE, RESUME, CANCEL, RETRY, REMOVE }
-    data class State(val phase: Phase, val completed: Long = 0, val total: Long = 0) {
+    data class Storage(val required:Long,val free:Long)
+    data class State(val phase: Phase, val completed: Long = 0, val total: Long = 0,val storage:Storage?=null) {
         val percent: Int? get() =
             if (phase in setOf(Phase.DOWNLOADING,Phase.PAUSED) && total > 0 && completed in 0..total)
                 ((completed.toDouble()/total.toDouble())*100).toInt().coerceIn(0,100) else null
@@ -16,6 +17,19 @@ internal object ReaderNeuralInstallPresentation {
             Phase.FAILED,Phase.INSUFFICIENT_SPACE -> listOf(Action.RETRY,Action.CANCEL)
             else -> emptyList()
         }
+    }
+    fun progressText(state:State,language:String):String? {
+        val percent=state.percent?:return null
+        val unit=mapOf("fr" to "octets","de" to "Byte","it" to "byte")[language]?:"bytes"
+        return "$percent% · ${state.completed} / ${state.total} $unit"
+    }
+    fun storageText(storage:Storage?,language:String):String? {
+        if(storage==null || storage.required<0 || storage.free<0)return null
+        val labels=mapOf("es" to listOf("Espacio adicional estimado","Espacio disponible en la última comprobación"),"en" to listOf("Estimated additional space","Available space at last check"),"pt" to listOf("Espaço adicional estimado","Espaço disponível na última verificação"),"fr" to listOf("Espace supplémentaire estimé","Espace disponible lors de la dernière vérification"),"de" to listOf("Geschätzter zusätzlicher Speicherbedarf","Verfügbarer Speicher bei letzter Prüfung"),"it" to listOf("Spazio aggiuntivo stimato","Spazio disponibile all’ultima verifica"))
+        val label=labels[language]?:labels.getValue("es")
+        val unit=mapOf("fr" to "octets","de" to "Byte","it" to "byte")[language]?:"bytes"
+        val number=java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag(language))
+        return "${label[0]}: ${number.format(storage.required)} $unit. ${label[1]}: ${number.format(storage.free)} $unit"
     }
     private val copy = mapOf(
         "es" to listOf("Gestión de voces","Descarga no disponible: pendiente de autorización y validación.","Disponible para descargar","Descargando","Descarga en pausa","Verificando archivos","Instalada","No se pudo completar la instalación","Eliminando","Descargar","Pausar","Reanudar","Cancelar","Reintentar","Eliminar","Acciones de instalación","Confirmar eliminación","Eliminar esta voz? Los modelos compartidos que sigan en uso se conservarán.","Cancelar","Eliminar"),

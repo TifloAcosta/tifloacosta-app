@@ -208,7 +208,7 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
         item("header") {
             TextButton(onClick = { preview.stop(); onBack() }) { Text(tr(7)) }
             Text(tr(0),style = MaterialTheme.typography.headlineSmall,modifier = Modifier.semantics { heading() })
-            Text(tr(1))
+            if(installer?.hasApprovals()!=true)Text(tr(1))
             if (ReaderNeuralInstallPresentation.supportsInstaller(Build.VERSION.SDK_INT)) {
                 if(installer?.hasApprovals()!=true)ReaderNeuralInstallControls(ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED), language) { _ -> }
             } else {
@@ -275,13 +275,14 @@ internal fun ReaderNeuralInstallControls(state: ReaderNeuralInstallPresentation.
     var expanded by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
     fun tr(index: Int) = ReaderNeuralInstallPresentation.text(index,language)
-    val status = ReaderNeuralInstallPresentation.status(state,language) + (state.percent?.let { " · $it%" } ?: "")
+    val status = ReaderNeuralInstallPresentation.status(state,language) + (ReaderNeuralInstallPresentation.progressText(state,language)?.let { " · $it" } ?: "")
     Column {
         Text(tr(0),modifier=Modifier.semantics { heading() })
         // Avoid announcing every progress update; the user can read this text.
         Text(status,modifier=Modifier.semantics {
             if (state.phase != ReaderNeuralInstallPresentation.Phase.DOWNLOADING) liveRegion = LiveRegionMode.Polite
         })
+        ReaderNeuralInstallPresentation.storageText(state.storage,language)?.let { Text(it) }
         if (actionsEnabled && state.actions.isNotEmpty()) {
             OutlinedButton(onClick={ expanded = true },modifier=Modifier.fillMaxWidth()) { Text(tr(15)) }
             DropdownMenu(expanded=expanded,onDismissRequest={ expanded=false }) {

@@ -253,11 +253,40 @@ enum NativeGeminiAudioExport {
         }
     }
 
+    // Internal entry point for an already opened, authorized local runtime.
+    // The caller owns its lease until export and native shutdown have finished.
+    // The closure is bound to one exact voice; no existing engine is invoked.
+    typealias LocalSynthesizer = (String) async throws -> Data
+
+    static func checkedLocalAudio(_ text: String, synthesize: LocalSynthesizer) async throws -> Data {
+        try Task.checkCancellation()
+        let wav = try await synthesize(text)
+        try Task.checkCancellation()
+        guard ReaderNeuralAudioContract.validate(wav) != nil else { throw ExportError.unsupportedFormat }
+        return wav
+    }
+
+    static func exportLocal(text: String, title: String, voice: String, format: Format,
+                            language: String = "es", sourceFormat: String? = nil,
+                            synthesize: @escaping LocalSynthesizer,
+                            progress: @escaping @MainActor (Int, Int) -> Void) async throws -> URL {
+        // .system selects the uncapped local text segmentation only.
+        return try await export(text: text, title: title, voice: voice, format: format,
+                                engine: .system, language: language, sourceFormat: sourceFormat,
+                                localSynthesizer: synthesize, progress: progress)
+    }
+
     static func export(text: String, title: String, voice: String, format: Format,
                        engine: Engine = .system, speed: Double = 1.0, pitch: Float = 1.0,
                        language: String = "es", sourceFormat: String? = nil,
                        headingVoice: String? = nil,
+                       localSynthesizer: LocalSynthesizer? = nil,
                        progress: @escaping @MainActor (Int, Int) -> Void) async throws -> URL {
+        if localSynthesizer != nil {
+            guard engine == .system, headingVoice == nil || headingVoice == voice else {
+                throw ExportError.unsupportedFormat
+            }
+        }
         if format == .daisy || format == .daisyVoiceDream || format == .voiceDreamMP3Zip {
             return try await NativeGeminiDaisyExport.generate(
                 text: text, title: title, voice: voice, engine: engine,
@@ -265,7 +294,7 @@ enum NativeGeminiAudioExport {
                 audioOnly202: format == .daisyVoiceDream,
                 mp3AudiobookZip: format == .voiceDreamMP3Zip, sourceFormat: sourceFormat,
                 headingVoice: headingVoice,
-                progress: progress)
+                localSynthesizer: localSynthesizer, progress: progress)
         }
         let segments: [(text: String, voice: String)]
         if let headingVoice, headingVoice != voice {
@@ -288,8 +317,13 @@ enum NativeGeminiAudioExport {
         for (index, segment) in segments.enumerated() {
             try Task.checkCancellation()
             if !segment.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                let wav = try await synthesize(segment.text, voice: segment.voice, engine: engine,
+                let wav: Data
+                if let localSynthesizer {
+                    wav = try await checkedLocalAudio(segment.text, synthesize: localSynthesizer)
+                } else {
+                    wav = try await synthesize(segment.text, voice: segment.voice, engine: engine,
                                                speed: speed, pitch: pitch)
+                }
                 let bytes = try pcm(wav)
                 totalBytes += UInt64(bytes.count)
                 try output.write(contentsOf: bytes)

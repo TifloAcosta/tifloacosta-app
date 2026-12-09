@@ -189,7 +189,13 @@ enum NativeGeminiDaisyExport {
                          audioOnly202: Bool = false,
                          mp3AudiobookZip: Bool = false, sourceFormat: String? = nil,
                          headingVoice: String? = nil,
+                         localSynthesizer: NativeGeminiAudioExport.LocalSynthesizer? = nil,
                          progress: @escaping @MainActor (Int, Int) -> Void) async throws -> URL {
+        if localSynthesizer != nil {
+            guard engine == .system, headingVoice == nil || headingVoice == voice else {
+                throw NativeGeminiAudioExport.ExportError.unsupportedFormat
+            }
+        }
         guard !(audioOnly202 && mp3AudiobookZip) else {
             throw NativeGeminiAudioExport.ExportError.unsupportedFormat
         }
@@ -239,8 +245,13 @@ enum NativeGeminiDaisyExport {
                     audioOnlyChapters.append(AudioOnlyChapter(title: heading, clips: [], level: segment.level))
                 }
             }
-            let bytes = try await NativeGeminiAudioExport.synthesize(
-                spoken, voice: segment.heading == nil ? voice : (headingVoice ?? voice), engine: engine, speed: speed, pitch: pitch)
+            let bytes: Data
+            if let localSynthesizer {
+                bytes = try await NativeGeminiAudioExport.checkedLocalAudio(preparedText, synthesize: localSynthesizer)
+            } else {
+                bytes = try await NativeGeminiAudioExport.synthesize(
+                    spoken, voice: segment.heading == nil ? voice : (headingVoice ?? voice), engine: engine, speed: speed, pitch: pitch)
+            }
             let pcm = try NativeGeminiAudioExport.pcm(bytes)
             let duration = Double(pcm.count) / 48000.0 // mono 16-bit PCM at 24 kHz
             guard duration > 0 else { throw NativeGeminiAudioExport.ExportError.empty }

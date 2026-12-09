@@ -98,6 +98,11 @@ jobs:
           set -euo pipefail
           swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralInstallPresentation.swift ios-app-native/tests/reader-neural-install-presentation-smoke.swift -o "$RUNNER_TEMP/reader-neural-install-presentation"
           "$RUNNER_TEMP/reader-neural-install-presentation"
+      - name: Probar eliminación protegida de voces compartidas
+        run: |
+          set -euo pipefail
+          swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralModelVerifier.swift ios-app-native/Sources/ReaderNeuralPackageRegistry.swift ios-app-native/Sources/ReaderNeuralRemovalOwner.swift ios-app-native/tests/reader-neural-removal-owner-smoke.swift -o "$RUNNER_TEMP/reader-neural-removal-owner"
+          "$RUNNER_TEMP/reader-neural-removal-owner"
       - name: Comprobar el orden DAISY con Swift real
         run: |
           set -euo pipefail

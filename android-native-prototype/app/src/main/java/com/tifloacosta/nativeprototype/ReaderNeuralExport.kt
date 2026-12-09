@@ -12,12 +12,13 @@ import kotlinx.coroutines.ensureActive
 internal object ReaderNeuralExport {
     enum class Format { WAV, MP3, M4A, DAISY }
     suspend fun generate(
-        context:Context,text:String,title:String,voice:String,format:Format,
+        context:Context,text:String,title:String,voice:String,format:Format,fragmentLimit:Int,
         progress:suspend (Int,Int)->Unit,
         synthesize:suspend (String)->ByteArray
     ):File {
+        require(fragmentLimit in 2..1200)
         val checked:suspend (String,String)->ByteArray={part,chosen->
-            check(chosen==voice)
+            check(chosen==voice && part.length<=fragmentLimit)
             currentCoroutineContext().ensureActive()
             val wav=synthesize(part)
             currentCoroutineContext().ensureActive()
@@ -25,10 +26,10 @@ internal object ReaderNeuralExport {
             wav
         }
         return when(format){
-            Format.WAV->NativeStreamingLocalWav.generate(context,text,voice,progress,checked)
-            Format.MP3->NativeStreamingLocalMp3.generate(context,text,voice,progress,checked)
-            Format.M4A->NativeStreamingLocalM4a.generate(context,text,voice,progress,checked)
-            Format.DAISY->NativeGeminiDaisyExport.generateToFile(context,text,title,voice,progress,checked)
+            Format.WAV->NativeStreamingLocalWav.generateWithLimit(context,text,voice,progress,fragmentLimit,checked)
+            Format.MP3->NativeStreamingLocalMp3.generateWithLimit(context,text,voice,progress,fragmentLimit,checked)
+            Format.M4A->NativeStreamingLocalM4a.generateWithLimit(context,text,voice,progress,fragmentLimit,checked)
+            Format.DAISY->NativeGeminiDaisyExport.generateToFileWithLimit(context,text,title,voice,progress,fragmentLimit,checked)
         }
     }
 }

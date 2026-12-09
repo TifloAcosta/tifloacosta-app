@@ -20,15 +20,27 @@ internal object NativeStreamingLocalWav {
         voice: String,
         progress: suspend (Int, Int) -> Unit,
         synthesize: suspend (String, String) -> ByteArray
+    ): File = generateWithLimit(context, text, voice, progress, null, synthesize)
+
+    suspend fun generateWithLimit(
+        context: Context,
+        text: String,
+        voice: String,
+        progress: suspend (Int, Int) -> Unit,
+        fragmentLimit: Int?,
+        synthesize: suspend (String, String) -> ByteArray
     ): File {
-        val total = NativeGeminiAudioExport.streamingChunks(text).count()
+        require(text.isNotBlank())
+        fun fragments(): Sequence<String> = if (fragmentLimit == null) NativeGeminiAudioExport.streamingChunks(text)
+            else ReaderNeuralTextFragments.exportParts(text, fragmentLimit)
+        val total = fragments().count()
         val file = File.createTempFile("tiflo-generated-", ".wav", context.cacheDir)
         try {
             RandomAccessFile(file, "rw").use { output ->
                 output.setLength(0)
                 output.write(ByteArray(44)) // Header is finalized after synthesis.
                 var pcmBytes = 0L
-                NativeGeminiAudioExport.streamingChunks(text).forEachIndexed { index, part ->
+                fragments().forEachIndexed { index, part ->
                     currentCoroutineContext().ensureActive()
                     if (part.isNotBlank()) {
                         val pcm = NativeGeminiAudioExport.pcm(synthesize(part, voice))

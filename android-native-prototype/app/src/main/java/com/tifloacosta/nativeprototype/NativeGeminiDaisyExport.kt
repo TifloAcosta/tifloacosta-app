@@ -26,9 +26,12 @@ internal object NativeGeminiDaisyExport {
     internal data class TextUnit(val text: String, val heading: String? = null)
 
     /** Detect only headings explicitly preserved in extracted text, without guessing. */
-    internal fun units(text: String, unbounded: Boolean = false): List<TextUnit> {
-        if (unbounded) NativeGeminiAudioExport.streamingChunks(text).firstOrNull()
+    internal fun units(text: String, unbounded: Boolean = false, fragmentLimit: Int? = null): List<TextUnit> {
+        if (fragmentLimit != null) {
+            require(unbounded && fragmentLimit in 2..1200 && text.isNotBlank())
+        } else if (unbounded) NativeGeminiAudioExport.streamingChunks(text).firstOrNull()
         else NativeGeminiAudioExport.chunks(text) // Keep old in-memory paths bounded.
+        val limit = fragmentLimit ?: NativeGeminiAudioExport.CHUNK_SIZE
         val headingPattern = Regex(
             "^(?:#{1,6}[ \t]+|(?:capítulo|capitulo|sección|seccion)[ \t]+[0-9IVXLCDM]+(?:[.: -]|$))",
             RegexOption.IGNORE_CASE
@@ -39,17 +42,18 @@ internal object NativeGeminiDaisyExport {
             val full = line + if (index == lines.lastIndex) "" else "\n"
             val recognized = line.trim().matchesHeading(headingPattern)
             if (recognized && line.isNotBlank() &&
-                full.length <= NativeGeminiAudioExport.CHUNK_SIZE) {
+                full.length <= limit) {
                 result += TextUnit(full, line.trim())
             } else if (full.isNotEmpty()) {
                 if (result.isNotEmpty() && result.last().heading == null &&
-                    result.last().text.length + full.length <= NativeGeminiAudioExport.CHUNK_SIZE) {
+                    result.last().text.length + full.length <= limit) {
                     val previous = result.removeAt(result.lastIndex)
                     result += TextUnit(previous.text + full)
-                } else if (full.length <= NativeGeminiAudioExport.CHUNK_SIZE) {
+                } else if (full.length <= limit) {
                     result += TextUnit(full)
                 } else {
-                    val fragments = if (unbounded) NativeGeminiAudioExport.streamingChunks(full)
+                    val fragments = if (fragmentLimit != null) ReaderNeuralTextFragments.exportParts(full, fragmentLimit)
+                        else if (unbounded) NativeGeminiAudioExport.streamingChunks(full)
                         else NativeGeminiAudioExport.chunks(full).asSequence()
                     fragments.forEach { result += TextUnit(it) }
                 }
@@ -89,11 +93,18 @@ internal object NativeGeminiDaisyExport {
         context: Context, text: String, title: String, voice: String,
         progress: suspend (Int, Int) -> Unit,
         synthesize: suspend (String, String) -> ByteArray
+    ): File = generateToFileWithLimit(context, text, title, voice, progress, null, synthesize)
+
+    internal suspend fun generateToFileWithLimit(
+        context: Context, text: String, title: String, voice: String,
+        progress: suspend (Int, Int) -> Unit,
+        fragmentLimit: Int?,
+        synthesize: suspend (String, String) -> ByteArray
     ): File {
         val file = File.createTempFile("tiflo-daisy-", ".zip", context.cacheDir)
         try {
             ZipOutputStream(FileOutputStream(file)).use { zip ->
-                writePackage(text, title, voice, progress, synthesize, zip, unbounded = true)
+                writePackage(text, title, voice, progress, synthesize, zip, unbounded = true, fragmentLimit = fragmentLimit)
             }
             NativeDaisyPackageVerifier.validateFile(file)
             return file
@@ -107,9 +118,9 @@ internal object NativeGeminiDaisyExport {
         text: String, title: String, voice: String,
         progress: suspend (Int, Int) -> Unit,
         synthesize: suspend (String, String) -> ByteArray,
-        zip: ZipOutputStream, unbounded: Boolean
+        zip: ZipOutputStream, unbounded: Boolean, fragmentLimit: Int? = null
     ) {
-        val parts = units(text, unbounded)
+        val parts = units(text, unbounded, fragmentLimit)
         val identifier = "urn:uuid:" + UUID.randomUUID().toString()
         val escapedTitle = xml(title)
         val written = mutableListOf<String>()

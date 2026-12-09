@@ -21,8 +21,20 @@ internal object NativeStreamingLocalMp3 {
         voice: String,
         progress: suspend (Int, Int) -> Unit,
         synthesize: suspend (String, String) -> ByteArray
+    ): File = generateWithLimit(context, text, voice, progress, null, synthesize)
+
+    suspend fun generateWithLimit(
+        context: Context,
+        text: String,
+        voice: String,
+        progress: suspend (Int, Int) -> Unit,
+        fragmentLimit: Int?,
+        synthesize: suspend (String, String) -> ByteArray
     ): File {
-        val total = NativeGeminiAudioExport.streamingChunks(text).count()
+        require(text.isNotBlank())
+        fun fragments(): Sequence<String> = if (fragmentLimit == null) NativeGeminiAudioExport.streamingChunks(text)
+            else ReaderNeuralTextFragments.exportParts(text, fragmentLimit)
+        val total = fragments().count()
         val file = File.createTempFile("tiflo-generated-", ".mp3", context.cacheDir)
         val lame = Lame()
         try {
@@ -48,7 +60,7 @@ internal object NativeStreamingLocalMp3 {
                 val left = FloatArray(1152)
                 val right = FloatArray(1152)
                 val buffer = ByteArray(16384)
-                NativeGeminiAudioExport.streamingChunks(text).forEachIndexed { index, part ->
+                fragments().forEachIndexed { index, part ->
                     currentCoroutineContext().ensureActive()
                     if (part.isNotBlank()) {
                         val pcm = NativeGeminiAudioExport.pcm(synthesize(part, voice))

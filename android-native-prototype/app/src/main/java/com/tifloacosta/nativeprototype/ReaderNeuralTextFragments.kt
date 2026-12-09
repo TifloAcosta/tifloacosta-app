@@ -20,6 +20,15 @@ internal object ReaderNeuralTextFragments {
             }
         }
     }
+    // Lazy sequence; each iteration creates its own cursor for this source.
+    fun exportParts(text:String,limit:Int):Sequence<String> {
+        require(limit in 2..1200)
+        return sequence {
+            val cursor=checkNotNull(Cursor.at(text))
+            while(true){val fragment=cursor.next(limit)?:break;yield(fragment.text)}
+            check(cursor.position==text.length)
+        }
+    }
     fun next(text:String,from:Int,limit:Int):Fragment? {
         if(from<0||limit<2||from>=text.length)return null
         if(from>0&&Character.isLowSurrogate(text[from])&&Character.isHighSurrogate(text[from-1]))return null

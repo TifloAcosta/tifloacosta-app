@@ -25,5 +25,15 @@ fun main(){
     check(resumed.next(2)==null)
     check(ReaderNeuralTextFragments.Cursor.at("ab😀cd",3)==null)
     check(ReaderNeuralTextFragments.Cursor.at("")?.position==0)
+    val export="Capítulo 1. 😀 Acción.\n"+"z".repeat(2500)+"  "
+    for(limit in listOf(2,17,180,1200)){
+        val parts=ReaderNeuralTextFragments.exportParts(export,limit)
+        check(parts.all{it.isNotEmpty()&&it.length<=limit})
+        check(parts.joinToString("")==export)
+    }
+    check(ReaderNeuralTextFragments.exportParts("    ",2).toList()==listOf("  ","  "))
+    check(ReaderNeuralTextFragments.exportParts("",2).none())
+    check(runCatching{ReaderNeuralTextFragments.exportParts(export,1)}.isFailure)
+    check(runCatching{ReaderNeuralTextFragments.exportParts(export,1201)}.isFailure)
     println("Neural text fragments smoke passed")
 }

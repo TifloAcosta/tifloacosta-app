@@ -171,6 +171,9 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
     val installer=remember { if(Build.VERSION.SDK_INT>=26) ReaderNeuralInstallController.get(context) else null }
     val installStates by (installer?.states ?: remember { kotlinx.coroutines.flow.MutableStateFlow<Map<String,ReaderNeuralInstallPresentation.State>>(emptyMap()) }).collectAsState()
     val selectedInstallVoice by (installer?.selectedVoice ?: remember { kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }).collectAsState()
+    val maintenance by (installer?.maintenance ?: remember { kotlinx.coroutines.flow.MutableStateFlow<ReaderNeuralRemovalOwner.Summary?>(null) }).collectAsState()
+    val maintenanceBusy by (installer?.maintenanceBusy ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
+    val maintenanceMessage by (installer?.maintenanceMessage ?: remember { kotlinx.coroutines.flow.MutableStateFlow<Int?>(null) }).collectAsState()
     LaunchedEffect(installer){if(Build.VERSION.SDK_INT>=26)installer?.refresh()}
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle,preview) {
@@ -211,6 +214,9 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
             if(installer?.hasApprovals()!=true)Text(tr(1))
             if (ReaderNeuralInstallPresentation.supportsInstaller(Build.VERSION.SDK_INT)) {
                 if(installer?.hasApprovals()!=true)ReaderNeuralInstallControls(ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED), language) { _ -> }
+                else maintenance?.let{summary->
+                    ReaderNeuralStorageControls(summary,language,selectedInstallVoice==null && !maintenanceBusy,maintenanceMessage){expected->installer?.cleanupUnused(expected)}
+                }
             } else {
                 Text(ReaderNeuralInstallPresentation.legacyMessage(language))
             }
@@ -251,7 +257,7 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
                             Text(name)
                             if(Build.VERSION.SDK_INT>=26 && installer?.approved(voice.id)==true) {
                                 val state=installStates[voice.id]
-                                if(state!=null)ReaderNeuralInstallControls(state,language,selectedInstallVoice==null || selectedInstallVoice==voice.id) { action->installer?.perform(voice.id,action) }
+                                if(state!=null)ReaderNeuralInstallControls(state,language,!maintenanceBusy && (selectedInstallVoice==null || selectedInstallVoice==voice.id)) { action->installer?.perform(voice.id,action) }
                             }
                             if (catalog.approvedPreview(voice) == null) Text(tr(4))
                             else OutlinedButton(modifier = Modifier.fillMaxWidth(),onClick = {
@@ -264,6 +270,30 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
             }
         }
     }
+}
+
+/** Explicit confirmation carries the candidate snapshot to the worker. */
+@Composable
+private fun ReaderNeuralStorageControls(summary:ReaderNeuralRemovalOwner.Summary,language:String,
+                                        enabled:Boolean,message:Int?,onCleanup:(Set<String>)->Unit){
+    var confirmed by remember { mutableStateOf<Set<String>?>(null) }
+    fun tr(index:Int)=ReaderNeuralInstallPresentation.maintenanceText(index,language)
+    Column {
+        Text(tr(0),modifier=Modifier.semantics{heading()})
+        Text(ReaderNeuralInstallPresentation.maintenanceSize(1,summary.occupied,language))
+        Text(ReaderNeuralInstallPresentation.maintenanceSize(2,summary.reclaimable,language))
+        if(enabled && summary.candidates.isNotEmpty()){
+            OutlinedButton(onClick={confirmed=summary.candidates.toSet()},modifier=Modifier.fillMaxWidth()){Text(tr(3))}
+        }
+        if(message!=null)Text(tr(message),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+    }
+    val expected=confirmed
+    if(expected!=null && enabled && expected==summary.candidates){
+        AlertDialog(onDismissRequest={confirmed=null},title={Text(tr(4))},text={Text(tr(5))},
+            confirmButton={TextButton(onClick={confirmed=null;onCleanup(expected)}){Text(tr(3))}},
+            dismissButton={TextButton(onClick={confirmed=null}){Text(ReaderNeuralInstallPresentation.text(18,language))}})
+    }
+    LaunchedEffect(enabled,summary.candidates){if(!enabled || confirmed!=summary.candidates)confirmed=null}
 }
 
 /** Reusable menu, with no actionable controls while production is blocked. */

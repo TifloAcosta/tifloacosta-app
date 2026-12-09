@@ -44,5 +44,19 @@ internal object ReaderNeuralInstallPresentation {
     fun legacyMessage(language:String) = legacy[language] ?: legacy.getValue("es")
     private val spaceCopy=mapOf("es" to "Espacio insuficiente para instalar esta voz. Libera espacio y vuelve a intentarlo.","en" to "Not enough storage to install this voice. Free up space and try again.","pt" to "Espaço insuficiente para instalar esta voz. Liberta espaço e tenta novamente.","fr" to "Espace insuffisant pour installer cette voix. Libère de l’espace et réessaie.","de" to "Nicht genügend Speicherplatz für diese Stimme. Gib Speicherplatz frei und versuche es erneut.","it" to "Spazio insufficiente per installare questa voce. Libera spazio e riprova.")
     fun status(state:State,language:String)=if(state.phase==Phase.INSUFFICIENT_SPACE)spaceCopy[language]?:spaceCopy.getValue("es") else text(1+state.phase.ordinal,language)
+    private val maintenanceCopy=mapOf(
+        "es" to listOf("Almacenamiento de voces","Datos de modelos verificados","Espacio recuperable","Liberar espacio sin utilizar","¿Eliminar los archivos verificados que ninguna voz utiliza?","Se conservarán los archivos en uso y los de identidad desconocida.","No se pudo completar la limpieza. No se eliminaron archivos sin verificar.","Limpieza completada."),
+        "en" to listOf("Voice storage","Verified model data","Reclaimable space","Free unused space","Remove verified files that no voice uses?","In-use and unidentified files will be kept.","Cleanup could not be completed. Unverified files were not removed.","Cleanup completed."),
+        "pt" to listOf("Armazenamento de vozes","Dados de modelos verificados","Espaço recuperável","Libertar espaço não utilizado","Eliminar ficheiros verificados que nenhuma voz utiliza?","Os ficheiros em uso e de identidade desconhecida serão mantidos.","Não foi possível concluir a limpeza. Os ficheiros não verificados não foram eliminados.","Limpeza concluída."),
+        "fr" to listOf("Stockage des voix","Données de modèles vérifiées","Espace récupérable","Libérer l’espace inutilisé","Supprimer les fichiers vérifiés qu’aucune voix n’utilise ?","Les fichiers utilisés ou non identifiés seront conservés.","Nettoyage incomplet. Les fichiers non vérifiés n’ont pas été supprimés.","Nettoyage terminé."),
+        "de" to listOf("Stimmenspeicher","Verifizierte Modelldaten","Freigebbarer Speicher","Ungenutzten Speicher freigeben","Verifizierte Dateien entfernen, die keine Stimme nutzt?","Verwendete und nicht identifizierte Dateien bleiben erhalten.","Bereinigung nicht abgeschlossen. Ungeprüfte Dateien wurden nicht gelöscht.","Bereinigung abgeschlossen."),
+        "it" to listOf("Archiviazione delle voci","Dati dei modelli verificati","Spazio recuperabile","Libera spazio inutilizzato","Eliminare i file verificati che nessuna voce utilizza?","I file in uso e quelli non identificati saranno conservati.","Pulizia non completata. I file non verificati non sono stati eliminati.","Pulizia completata.")
+    )
+    fun maintenanceText(index:Int,language:String)=(maintenanceCopy[language]?:maintenanceCopy.getValue("es"))[index]
+    fun maintenanceSize(index:Int,bytes:Long,language:String):String {
+        val unit=mapOf("fr" to "octets","de" to "Byte","it" to "byte")[language]?:"bytes"
+        val number=java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag(language))
+        return "${maintenanceText(index,language)}: ${number.format(bytes)} $unit"
+    }
     fun text(index: Int, language: String) = (copy[language] ?: copy.getValue("es"))[index]
 }

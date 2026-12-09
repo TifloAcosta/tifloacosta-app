@@ -35,6 +35,12 @@ internal class ReaderNeuralInstallController private constructor(context:Context
     val states=data.asStateFlow()
     private val selection=MutableStateFlow<String?>(null)
     val selectedVoice=selection.asStateFlow()
+    private val maintenanceData=MutableStateFlow<ReaderNeuralRemovalOwner.Summary?>(null)
+    val maintenance=maintenanceData.asStateFlow()
+    private val maintenanceWorking=MutableStateFlow(false)
+    val maintenanceBusy=maintenanceWorking.asStateFlow()
+    private val maintenanceStatus=MutableStateFlow<Int?>(null)
+    val maintenanceMessage=maintenanceStatus.asStateFlow()
     private var selected:String?
         get()=selection.value
         set(value){selection.value=value}
@@ -64,15 +70,32 @@ internal class ReaderNeuralInstallController private constructor(context:Context
                     else ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.AVAILABLE,storage=s.storage(voice))
                 }
             }
+            val summary=runCatching{service?.maintenance()}.getOrNull()
             main.post{
+                maintenanceData.value=summary
                 val snapshot=result.getOrElse{null to approved.associateWith{ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED)}}
                 selected=snapshot.first
                 data.value=snapshot.second
             }
         }
     }
+    fun cleanupUnused(expected:Set<String>){
+        if(busy || selected!=null || expected.isEmpty() || maintenanceData.value?.candidates!=expected)return
+        busy=true;maintenanceWorking.value=true;maintenanceStatus.value=null
+        worker.execute{
+            val result=runCatching{service?.cleanupUnused(expected)}.getOrNull()
+            val summary=runCatching{service?.maintenance()}.getOrNull()
+            val spaces=approved.associateWith{voice->runCatching{service?.storage(voice)}.getOrNull()}
+            main.post{
+                maintenanceData.value=summary
+                data.value=data.value.mapValues{(voice,state)->state.copy(storage=spaces[voice])}
+                maintenanceStatus.value=if(result==ReaderNeuralRemovalOwner.Outcome.REMOVED)7 else 6
+                busy=false;maintenanceWorking.value=false
+            }
+        }
+    }
     fun perform(voice:String,action:ReaderNeuralInstallPresentation.Action){
-        if(!approved(voice))return
+        if(maintenanceWorking.value || !approved(voice))return
         val current=data.value[voice]?:return
         if(action !in current.actions)return
         if(selected!=null && selected!=voice)return
@@ -86,7 +109,9 @@ internal class ReaderNeuralInstallController private constructor(context:Context
                     val lease=if(result==ReaderNeuralVoiceInstaller.Outcome.CANCELLED || result==ReaderNeuralVoiceInstaller.Outcome.NOT_APPROVED)service?.acquireForReading(voice) else null
                     if(lease!=null)service?.release(lease)
                     val space=runCatching{service?.storage(voice)}.getOrNull()
+                    val summary=runCatching{service?.maintenance()}.getOrNull()
                     main.post{
+                        maintenanceData.value=summary
                         busy=false
                         when(result){
                             ReaderNeuralVoiceInstaller.Outcome.CANCELLED,ReaderNeuralVoiceInstaller.Outcome.NOT_APPROVED -> {
@@ -105,7 +130,9 @@ internal class ReaderNeuralInstallController private constructor(context:Context
                 worker.execute{
                     val result=runCatching{service?.remove(voice)}.getOrNull()
                     val space=runCatching{service?.storage(voice)}.getOrNull()
-                    main.post{busy=false;selected=null;set(voice,when(result){
+                    val summary=runCatching{service?.maintenance()}.getOrNull()
+                    main.post{
+                        maintenanceData.value=summarybusy=false;selected=null;set(voice,when(result){
                         ReaderNeuralRemovalOwner.Outcome.REMOVED,ReaderNeuralRemovalOwner.Outcome.RETAINED -> ReaderNeuralInstallPresentation.Phase.AVAILABLE
                         else -> ReaderNeuralInstallPresentation.Phase.FAILED
                     },storage=space)}
@@ -132,8 +159,10 @@ internal class ReaderNeuralInstallController private constructor(context:Context
             val lease=if(result==ReaderNeuralVoiceInstaller.Outcome.CANCELLED)service?.acquireForReading(voice) else null
             if(lease!=null)service?.release(lease)
             val space=runCatching{service?.storage(voice)}.getOrNull()
+            val summary=runCatching{service?.maintenance()}.getOrNull()
             main.post{
                 if(epoch!=token)return@post
+                maintenanceData.value=summary
                 busy=false
                 val phase=when(result){
                     ReaderNeuralVoiceInstaller.Outcome.INSTALLED -> ReaderNeuralInstallPresentation.Phase.INSTALLED

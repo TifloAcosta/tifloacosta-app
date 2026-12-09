@@ -31,6 +31,9 @@ class ReaderNeuralInstallPresentationTest {
         assertEquals(listOf(ReaderNeuralInstallPresentation.Action.RESUME,ReaderNeuralInstallPresentation.Action.CANCEL),downloading.copy(phase=ReaderNeuralInstallPresentation.Phase.PAUSED).actions)
         assertTrue(downloading.copy(phase=ReaderNeuralInstallPresentation.Phase.VERIFYING).actions.isEmpty())
         assertEquals(listOf(ReaderNeuralInstallPresentation.Action.REMOVE),downloading.copy(phase=ReaderNeuralInstallPresentation.Phase.INSTALLED).actions)
-        for (language in listOf("es","en","pt","fr","de","it")) for (index in 0..19) assertTrue(ReaderNeuralInstallPresentation.text(index,language).isNotBlank())
+        for (language in listOf("es","en","pt","fr","de","it")) {
+            for (index in 0..19) assertTrue(ReaderNeuralInstallPresentation.text(index,language).isNotBlank())
+            for (index in 0..7) assertTrue(ReaderNeuralInstallPresentation.maintenanceText(index,language).isNotBlank())
+        }
     }
 }

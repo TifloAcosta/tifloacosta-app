@@ -1,0 +1,192 @@
+name: TifloLector block 5 - pinned native speech SDK diagnostics
+# Research only, never modifies the product app, signs, publishes or uploads artifacts.
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block5-native-speech-diagnostic.yml']
+permissions: {}
+jobs:
+  android-sdk-inspection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Inspect exact official Android SDK, POM, manifest and native library segments
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base=https://dl.google.com/dl/android/maven2/com/google/mediapipe/tasks-audio/1.3.0
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 180 "$base/tasks-audio-1.3.0.aar" -o tasks-audio.aar
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 "$base/tasks-audio-1.3.0.pom" -o tasks-audio.pom
+          sha256sum tasks-audio.aar tasks-audio.pom
+          python3 - <<'PY'
+          import io, json, pathlib, re, subprocess, xml.etree.ElementTree as ET, zipfile
+          pom=ET.parse("tasks-audio.pom").getroot()
+          print("POM dependencies:",[tuple(d.findtext("{*}"+x) for x in ("groupId","artifactId","version")) for d in pom.findall(".//{*}dependency")])
+          with zipfile.ZipFile("tasks-audio.aar") as z:
+              m=ET.fromstring(z.read("AndroidManifest.xml"))
+              sdk=m.find("uses-sdk")
+              print("SDK manifest:",dict(sdk.attrib) if sdk is not None else "not specified")
+              android="{http://schemas.android.com/apk/res/android}"
+              minimum=sdk.get(android+"minSdkVersion") if sdk is not None else None
+              print("API 26 eligibility:", "candidate only" if minimum and minimum.isdigit() and int(minimum)<=26 else "not established or incompatible")
+              with zipfile.ZipFile(io.BytesIO(z.read("classes.jar"))) as classes:
+                  for name in ("TextToSpeech","TextToSpeechOptions","SynthesisOptions","AudioResult"):
+                      path="com/google/mediapipe/tasks/audio/texttospeech/"+name+".class"
+                      assert path in classes.namelist(),path
+              libraries=[]
+              for name in z.namelist():
+                  match=re.fullmatch(r"jni/([A-Za-z0-9_-]+)/([A-Za-z0-9_.-]+[.]so)",name)
+                  if not match: continue
+                  abi,filename=match.groups()
+                  path=pathlib.Path("inspection")/abi/filename
+                  path.parent.mkdir(parents=True,exist_ok=True)
+                  path.write_bytes(z.read(name))
+                  output=subprocess.check_output(["readelf","-lW",str(path)],text=True)
+                  alignments=[int(line.split()[-1],16) for line in output.splitlines() if line.strip().startswith("LOAD ")]
+                  libraries.append({"abi":abi,"file":filename,"load_alignments":alignments,"16KiB_segments":bool(alignments) and min(alignments)>=16384})
+              print("Direct native libraries:",json.dumps(libraries))
+              print("This is an inspection only: transitive AARs, final APK alignment and device synthesis are not certified.")
+          PY
+      - name: Check whether pinned model sources are direct HTTPS responses
+        shell: bash
+        run: |
+          set -euo pipefail
+          for source in \
+            https://huggingface.co/litert-community/Kokoro-82M/resolve/bdb0c6b9f81ad6622711236de0d1f1188b296fca/kokoro_int8_fp16.litertlm \
+            https://huggingface.co/litert-community/phonon-31m-en/resolve/e01ceb6/phonon_int8.litertlm; do
+            printf '%s HTTP status: ' "${source##*/}"
+            curl --silent --show-error --head --proto '=https' --max-time 30 --output /dev/null --write-out '%{http_code}\n' "$source"
+          done
+          echo "Redirects are diagnostic evidence only. The production downloader still rejects redirects."
+  ios-sdk-and-real-model-probe:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Prepare isolated unsigned iOS 17 diagnostic project
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
+          uname -m
+          brew install xcodegen
+          cd "$RUNNER_TEMP"
+          mkdir -p LocalSpeechProbe/App LocalSpeechProbe/Tests LocalSpeechProbe/Models
+          cd LocalSpeechProbe
+          cat > project.yml <<'YAML'
+          name: LocalSpeechProbe
+          options:
+            deploymentTarget:
+              iOS: "17.0"
+          packages:
+            MediaPipe:
+              url: https://github.com/google-ai-edge/mediapipe
+              revision: dd1d0716a979cc3c94803df6c65c0cde3c53726e
+          settings:
+            base:
+              CODE_SIGNING_ALLOWED: NO
+              GENERATE_INFOPLIST_FILE: YES
+              SWIFT_VERSION: 5.0
+          targets:
+            LocalSpeechProbe:
+              type: application
+              platform: iOS
+              sources: [App]
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.localSpeechProbe
+              dependencies:
+                - package: MediaPipe
+                  product: MediaPipeTasksAudio
+              scheme:
+                testTargets: [LocalSpeechProbeTests]
+            LocalSpeechProbeTests:
+              type: bundle.unit-test
+              platform: iOS
+              sources:
+                - Tests
+                - path: Models
+                  buildPhase: resources
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.localSpeechProbe.tests
+              dependencies:
+                - target: LocalSpeechProbe
+                - package: MediaPipe
+                  product: MediaPipeTasksAudio
+          YAML
+          cat > App/ProbeApp.swift <<'SWIFT'
+          import SwiftUI
+          import MediaPipeTasksAudio
+          @main struct ProbeApp: App {
+              var body: some Scene { WindowGroup { Text("Local synthesis diagnostic") } }
+          }
+          // Force a real type-checked SDK reference in the device target.
+          enum ProbeAPI {
+              static func open(_ path: String, voice: String) throws -> TextToSpeech {
+                  try createTextToSpeech(options: TextToSpeechOptions(
+                      baseOptions: TTSBaseOptions(modelAssetPath: path, delegate: .cpu),
+                      defaultVoiceId: voice, speakingRate: 1.0, cacheDirectory: ":nocache"))
+              }
+          }
+          SWIFT
+          cat > Tests/LocalSpeechTests.swift <<'SWIFT'
+          import Foundation
+          import XCTest
+          import MediaPipeTasksAudio
+          @testable import LocalSpeechProbe
+          final class LocalSpeechTests: XCTestCase {
+              func testPinnedKokoro() throws {
+                  try probe("kokoro_int8_fp16",voice:"ef_dora",text:"Hola. Esta es una prueba de lectura.")
+              }
+              func testPinnedPhonon() throws {
+                  try probe("phonon_int8",voice:"freya",text:"Hello. This is a local reading test.")
+              }
+              private func probe(_ name:String,voice:String,text:String) throws {
+                  let path=try XCTUnwrap(Bundle(for:Self.self).path(forResource:name,ofType:"litertlm"))
+                  let engine=try ProbeAPI.open(path,voice:voice)
+                  defer { engine.cancel() }
+                  let voices=try engine.listVoices()
+                  XCTAssertTrue(voices.contains{$0.voiceId==voice})
+                  let start=ProcessInfo.processInfo.systemUptime
+                  let result=try engine.synthesize(text,options:SynthesisOptions(voiceId:voice))
+                  let elapsed=ProcessInfo.processInfo.systemUptime-start
+                  XCTAssertEqual(result.sampleRateHz,24000)
+                  XCTAssertGreaterThan(result.samples.count,0)
+                  XCTAssertLessThanOrEqual(result.samples.count,720000)
+                  XCTAssertTrue(result.samples.allSatisfy{$0.isFinite})
+                  XCTAssertTrue(result.samples.contains{abs($0)>0.0001})
+                  print("NATIVE_PCM model=\(name) voice=\(voice) frames=\(result.samples.count) seconds=\(elapsed)")
+              }
+          }
+          SWIFT
+          xcodegen generate
+      - name: Compile device arm64 against pinned SDK, no signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/LocalSpeechProbe"
+          xcodebuild -project LocalSpeechProbe.xcodeproj -scheme LocalSpeechProbe -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/probe-device" CODE_SIGNING_ALLOWED=NO build
+      - name: Fetch and verify exact model data for isolated simulator test
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64 || { echo "SDK declares arm64-only simulator; native execution not available on this runner"; exit 1; }
+          cd "$RUNNER_TEMP/LocalSpeechProbe/Models"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 450000000 https://huggingface.co/litert-community/Kokoro-82M/resolve/bdb0c6b9f81ad6622711236de0d1f1188b296fca/kokoro_int8_fp16.litertlm -o kokoro_int8_fp16.litertlm
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 450000000 https://huggingface.co/litert-community/phonon-31m-en/resolve/e01ceb6/phonon_int8.litertlm -o phonon_int8.litertlm
+          printf '%s\n' 'e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1  kokoro_int8_fp16.litertlm' 'b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe  phonon_int8.litertlm' | shasum -a 256 -c
+          test "$(wc -c < kokoro_int8_fp16.litertlm | tr -d ' ')" = 294783298
+          test "$(wc -c < phonon_int8.litertlm | tr -d ' ')" = 87205888
+      - name: Run real synthesis in arm64 simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/LocalSpeechProbe"
+          xcodegen generate
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r in json.load(sys.stdin)["devices"].values() for d in r if d["name"].startswith("iPhone") and d.get("isAvailable")))' )"
+          xcodebuild -project LocalSpeechProbe.xcodeproj -scheme LocalSpeechProbe -configuration Debug -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/probe-simulator" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
+          echo "Simulator PCM evidence only; real phone performance, fidelity, license notices and distribution still require approval."

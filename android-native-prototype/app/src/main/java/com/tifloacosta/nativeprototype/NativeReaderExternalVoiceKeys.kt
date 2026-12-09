@@ -181,7 +181,7 @@ fun NativeReaderExternalVoiceKeysScreen(english: Boolean, onBack: () -> Unit) {
         val token=generation
         val chosenVoice=voice
         generating=true
-        message=NativeReaderGeminiStrings.get(uiLanguage,"quota")
+        message=NativeReaderGeminiStrings.get(uiLanguage, "quota")
         sampleJob=scope.launch {
             try {
                 val wav=withContext(Dispatchers.IO) {

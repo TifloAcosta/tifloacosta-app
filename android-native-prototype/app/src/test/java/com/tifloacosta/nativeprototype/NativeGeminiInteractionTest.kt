@@ -18,5 +18,8 @@ class NativeGeminiInteractionTest {
         assertEquals(NativeGeminiInteraction.Failure.QUOTA,NativeGeminiInteraction.status(429))
         assertEquals(NativeGeminiInteraction.Failure.MODEL_UNAVAILABLE,NativeGeminiInteraction.status(404))
         assertFalse(NativeGeminiInteraction.validWav("RIFF".toByteArray()))
+        val wave=intArrayOf(82,73,70,70,38,0,0,0,87,65,86,69,102,109,116,32,16,0,0,0,1,0,1,0,192,93,0,0,128,187,0,0,2,0,16,0,100,97,116,97,2,0,0,0,1,0).map{it.toByte()}.toByteArray()
+        assertTrue(NativeGeminiInteraction.validWav(wave))
+        assertFalse(NativeGeminiInteraction.validWav(wave.copyOf(wave.size-1)))
     }
 }

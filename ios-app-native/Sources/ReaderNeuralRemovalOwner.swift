@@ -1,9 +1,8 @@
 import Foundation
 
-// MainActor serializes the small registry operations and leases. File work
-// must be moved to a dedicated serialized worker before use in production.
-// All readers/install jobs must use one owner. No production approvals yet.
-@MainActor
+// The dedicated model worker serializes all registry operations and leases.
+// Never run file verification or removal on the UI actor. All readers/install
+// jobs must use one owner. No production approvals yet.
 final class ReaderNeuralRemovalOwner {
     struct Lease: Hashable { fileprivate let token:UUID }
     enum Outcome: Equatable { case removed, retained, blocked, cleanupRequired }

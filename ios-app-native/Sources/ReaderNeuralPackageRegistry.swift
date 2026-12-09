@@ -31,7 +31,7 @@ enum ReaderNeuralPackageRegistry {
     }
     private static func valid(_ snapshot: Snapshot) -> Bool {
         snapshot.references.allSatisfy { id, packages in
-            id.range(of: #"\A[A-Za-z0-9][A-Za-z0-9_.-]{0,255}\z"#,options:.regularExpression) != nil &&
+            id.range(of: #"\A[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}\z"#,options:.regularExpression) != nil &&
             !packages.isEmpty && packages.allSatisfy(digest)
         }
     }

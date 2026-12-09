@@ -23,6 +23,7 @@ fun main(){
     check(s.withHandle{it}=="handle")
     fail(ReaderNeuralSession.Reason.CLOSE_FAILED){s.close{events.add("closeFail");throw IllegalArgumentException()}}
     check(events==listOf("acquire","open","closeFail"))
+    fail(ReaderNeuralSession.Reason.UNAVAILABLE){s.withHandle{error("unexpected handle")}}
     s.close{events.add("close")}
     s.close{error("duplicate close")}
     check(events==listOf("acquire","open","closeFail","close","release"))

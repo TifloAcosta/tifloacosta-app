@@ -10,13 +10,14 @@ internal class ReaderNeuralSession<L:Any,H:Any>(
     class Failure(val reason:Reason):Exception(reason.name)
     private var current:Pair<L,H>?=null
     private var transitioning=false
+    private var closingFailed=false
     fun open(decision:ReaderNeuralReadingGate.Decision,factory:(L)->H) {
         if(current!=null||transitioning)throw Failure(Reason.BUSY)
         val choice=(decision as? ReaderNeuralReadingGate.Decision.Ready)?.choice?:throw Failure(Reason.DENIED)
         transitioning=true
         try {
             val lease=acquire(choice)?:throw Failure(Reason.UNAVAILABLE)
-            try {current=lease to factory(lease)}
+            try {current=lease to factory(lease);closingFailed=false}
             catch(e:Throwable){
                 // Factory must close partially opened native resources before throwing.
                 release(lease);throw e
@@ -25,7 +26,7 @@ internal class ReaderNeuralSession<L:Any,H:Any>(
     }
     fun <T> withHandle(body:(H)->T):T {
         val handle=current?.second?:throw Failure(Reason.UNAVAILABLE)
-        if(transitioning)throw Failure(Reason.UNAVAILABLE)
+        if(transitioning||closingFailed)throw Failure(Reason.UNAVAILABLE)
         transitioning=true
         try{return body(handle)}finally{transitioning=false}
     }
@@ -34,8 +35,8 @@ internal class ReaderNeuralSession<L:Any,H:Any>(
         val active=current?:return
         transitioning=true
         try {
-            try{closeHandle(active.second)}catch(e:Exception){throw Failure(Reason.CLOSE_FAILED)}
-            current=null;release(active.first)
+            try{closeHandle(active.second)}catch(e:Throwable){closingFailed=true;throw Failure(Reason.CLOSE_FAILED)}
+            current=null;closingFailed=false;release(active.first)
         }finally{transitioning=false}
     }
 }

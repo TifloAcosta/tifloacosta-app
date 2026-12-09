@@ -159,6 +159,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         }
     }
     private var geminiGeneration = 0
+    private var geminiRequest:NativeGeminiRequest?=null
+    private fun invalidateGeminiRequest() { geminiGeneration++;geminiRequest?.cancel();geminiRequest=null }
     private var geminiAudioFile: File? = null
     private var geminiNextOffset = 0
     private var tts: TextToSpeech? = null
@@ -401,7 +403,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                     NativePhononReader.isAvailable(applicationContext)
                 if (oldEngine != selectedEngine) {
                     resetPhononBuffer(discardCheckpoint = true)
-                    geminiGeneration++
+                    invalidateGeminiRequest()
                     player?.release()
                     player = null
                     geminiAudioFile?.delete()
@@ -447,7 +449,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         }
         if (book?.id == id && kind == target) { playReading(); return }
         pauseReading()
-        geminiGeneration++
+        invalidateGeminiRequest()
         resetPhononBuffer()
         player?.release()
         player = null
@@ -1031,6 +1033,11 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
 
     private fun speakGemini() {
         if (!playing || !geminiEnabled || kind != "text") return
+        if(!NativeVoiceCredentials(applicationContext).geminiReady()){
+            pauseReading()
+            publish("Gemini: comprueba la conexión y escucha una muestra en Motores externos.")
+            return
+        }
         if (textOffset >= text.length) { pauseReading(); return }
         // Strict 1,200-character request limit; never silently omit text.
         val maximum = (textOffset + 1200).coerceAtMost(text.length)
@@ -1046,7 +1053,10 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             if (textOffset >= text.length) pauseReading() else speakGemini()
             return
         }
-        val generation = ++geminiGeneration
+        invalidateGeminiRequest()
+        val generation = geminiGeneration
+        val request=NativeGeminiRequest()
+        geminiRequest=request
         geminiNextOffset = boundary
         player?.release()
         player = null
@@ -1056,7 +1066,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             .getString("gemini.voice", "Kore") ?: "Kore"
         geminiWorker.execute {
             try {
-                val data = NativeGeminiSpeech.generate(applicationContext, fragment, chosen)
+                val data = NativeGeminiSpeech.generate(applicationContext, fragment, chosen,request)
                 handler.post {
                     if (generation != geminiGeneration || !playing || !geminiEnabled) return@post
                     try {
@@ -1082,11 +1092,11 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                         pauseReading()
                     }
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 handler.post {
                     if (generation == geminiGeneration && geminiEnabled && playing) {
-                        publish("Gemini no pudo generar audio. Comprueba tu clave o cuota.")
                         pauseReading()
+                        publish(NativeReaderGeminiStrings.failure("es",e))
                     }
                 }
             }
@@ -1114,9 +1124,9 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             } else if (geminiEnabled) {
                 // Cancel unfinished network generation, but keep the current
                 // generation when a prepared MediaPlayer must resume later.
-                if (player == null) geminiGeneration++
+                if (player == null) invalidateGeminiRequest()
                 else try { player?.pause() } catch (_: Exception) {
-                    geminiGeneration++
+                    invalidateGeminiRequest()
                     player?.release()
                     player = null
                 }
@@ -1143,7 +1153,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         handler.removeCallbacks(sleepExpiration)
         sleepDeadlineMs = 0L
         pauseReading()
-        geminiGeneration++
+        invalidateGeminiRequest()
         resetPhononBuffer()
         player?.release()
         player = null
@@ -1348,7 +1358,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         persist()
         playing = false
         clearSystemSpeech()
-        geminiGeneration++
+        invalidateGeminiRequest()
         player?.release()
         geminiAudioFile?.delete()
         geminiWorker.shutdownNow()

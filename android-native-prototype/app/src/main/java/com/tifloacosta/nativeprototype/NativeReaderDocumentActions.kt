@@ -311,7 +311,12 @@ fun NativeReaderDocumentActions(
             2 -> "phononExportNote"
             else -> "geminiExportNote"
         }))
+        if(audioEngineIndex==1 && !NativeVoiceCredentials(context).geminiReady()) Text(NativeReaderGeminiStrings.current(0,uiLanguage))
         Button(enabled = !audioExportBusy, onClick = {
+            if(audioEngineIndex==1 && !NativeVoiceCredentials(context).geminiReady()) {
+                error=NativeReaderGeminiStrings.current(0,uiLanguage)
+                return@Button
+            }
             audioExportBusy = true
             audioExport = null
             audioExportFile = null
@@ -401,7 +406,7 @@ fun NativeReaderDocumentActions(
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     status = NativeReaderToolsStrings.get(uiLanguage, "cancelled")
                 } catch (e: Exception) {
-                    alert(e.message ?: "No se pudo generar el audio.")
+                    alert(if(audioEngineIndex==1) NativeReaderGeminiStrings.failure(uiLanguage,e) else e.message ?: "No se pudo generar el audio.")
                 } finally {
                     audioExportBusy = false
                 }

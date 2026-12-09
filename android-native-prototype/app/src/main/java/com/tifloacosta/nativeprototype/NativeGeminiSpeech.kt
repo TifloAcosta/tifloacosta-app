@@ -15,7 +15,8 @@ internal object NativeGeminiSpeech {
     const val MODEL = NativeGeminiInteraction.MODEL
     val voices = listOf("Kore", "Puck", "Aoede", "Charon", "Fenrir", "Leda", "Orus", "Zephyr")
 
-    fun generate(context: Context, text: String, voice: String): ByteArray {
+    fun generate(context: Context, text: String, voice: String, request: NativeGeminiRequest = NativeGeminiRequest()): ByteArray {
+        request.check()
         val key = NativeVoiceCredentials(context.applicationContext).read("gemini")
             ?.takeIf { it.isNotBlank() } ?: error("Configura primero la clave Gemini.")
         val fragment = text.take(1600).trim()
@@ -23,6 +24,7 @@ internal object NativeGeminiSpeech {
         val payload = NativeGeminiInteraction.payload(fragment, voice.takeIf { it in voices } ?: "Kore")
         val connection = URL(NativeGeminiInteraction.ENDPOINT).openConnection() as HttpURLConnection
         try {
+            request.attach(connection)
             connection.instanceFollowRedirects = false
             connection.useCaches = false
             connection.requestMethod = "POST"
@@ -32,12 +34,15 @@ internal object NativeGeminiSpeech {
             connection.setRequestProperty("Content-Type", "application/json")
             connection.setRequestProperty("x-goog-api-key", key)
             connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            request.check()
             val status = connection.responseCode
+            request.check()
             NativeGeminiInteraction.status(status)?.let { throw NativeGeminiInteraction.SpeechFailure(it) }
             val body = ByteArrayOutputStream()
             connection.inputStream.use { input ->
                 val buffer = ByteArray(8192)
                 while (true) {
+                    request.check()
                     val n=input.read(buffer)
                     if(n<0)break
                     if(n>NativeGeminiInteraction.MAX_RESPONSE_BYTES-body.size())
@@ -52,13 +57,17 @@ internal object NativeGeminiSpeech {
             }
             if(!NativeGeminiInteraction.validWav(audio))
                 throw NativeGeminiInteraction.SpeechFailure(NativeGeminiInteraction.Failure.INVALID_AUDIO)
+            request.check()
             return audio
         } catch (_:java.net.SocketTimeoutException) {
+            request.check()
             throw NativeGeminiInteraction.SpeechFailure(NativeGeminiInteraction.Failure.TIMEOUT)
         } catch (e:NativeGeminiInteraction.SpeechFailure) {throw e}
         catch (_:java.io.IOException) {
+            request.check()
             throw NativeGeminiInteraction.SpeechFailure(NativeGeminiInteraction.Failure.NETWORK)
         } finally {
+            request.detach(connection)
             connection.disconnect()
         }
     }

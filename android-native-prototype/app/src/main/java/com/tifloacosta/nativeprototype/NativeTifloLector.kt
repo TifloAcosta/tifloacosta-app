@@ -940,8 +940,8 @@ private fun NativeReadingScreen(
             engineMessage = NativeReaderInlineStrings.get(uiLanguage, "phononMissing")
             return
         }
-        if (readingEngine == 1 && !NativeVoiceCredentials(context).hasKey("gemini")) {
-            engineMessage = NativeReaderInlineStrings.get(uiLanguage, "geminiMissing")
+        if (readingEngine == 1 && !NativeVoiceCredentials(context).geminiReady()) {
+            engineMessage = if(NativeVoiceCredentials(context).hasKey("gemini")) NativeReaderGeminiStrings.current(0,uiLanguage) else NativeReaderInlineStrings.get(uiLanguage, "geminiMissing")
             return
         }
         engineMessage = ""
@@ -1247,8 +1247,9 @@ private fun NativeReadingScreen(
             }
             Text(NativeReaderInlineStrings.get(uiLanguage, "geminiPrivacy"))
         }
+        if (readingEngine == 1 && !NativeVoiceCredentials(context).geminiReady()) Text(NativeReaderGeminiStrings.current(0,uiLanguage))
         if (engineMessage.isNotEmpty()) Text(engineMessage)
-            NativeReaderVoicePicker(
+            if (readingEngine == 0) NativeReaderVoicePicker(
                 english = english,
                 speaker = speaker,
                 selectedVoice = voiceName,

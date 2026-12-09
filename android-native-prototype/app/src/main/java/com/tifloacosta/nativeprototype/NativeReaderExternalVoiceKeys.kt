@@ -57,6 +57,7 @@ import javax.crypto.spec.GCMParameterSpec
  * or included in TifloLector library backups.
  */
 internal class NativeVoiceCredentials(private val context: Context) {
+    companion object { private val readinessLock=Any(); private const val validatedModel="gemini.validated.model" }
     private val alias = "tifloacosta-reader-voice-keys"
     private val store = context.getSharedPreferences("native-reader-voice-secure", Context.MODE_PRIVATE)
 
@@ -80,9 +81,10 @@ internal class NativeVoiceCredentials(private val context: Context) {
         cipher.init(Cipher.ENCRYPT_MODE, secret())
         val encrypted = cipher.doFinal(clean.toByteArray(Charsets.UTF_8))
         val packed = cipher.iv + encrypted
-        check(store.edit().putString(provider,
-            Base64.encodeToString(packed, Base64.NO_WRAP)).commit()) {
-            "No se pudo guardar la clave."
+        synchronized(readinessLock) {
+            val edit=store.edit().putString(provider,Base64.encodeToString(packed,Base64.NO_WRAP))
+            if(provider=="gemini")edit.remove(validatedModel)
+            check(edit.commit()) {"No se pudo guardar la clave."}
         }
     }
 
@@ -97,8 +99,23 @@ internal class NativeVoiceCredentials(private val context: Context) {
     }
 
     fun hasKey(provider: String): Boolean = store.contains(provider)
-    fun delete(provider: String) {
-        check(store.edit().remove(provider).commit()) { "No se pudo eliminar la clave." }
+    fun delete(provider: String) = synchronized(readinessLock) {
+        val edit=store.edit().remove(provider)
+        if(provider=="gemini")edit.remove(validatedModel)
+        check(edit.commit()) {"No se pudo eliminar la clave."}
+    }
+    // Fingerprint encrypted storage, never the clear-text key. A late result
+    // must not validate a replacement credential.
+    fun geminiRevision():String? = store.getString("gemini",null)?.let { packed ->
+        java.security.MessageDigest.getInstance("SHA-256").digest(packed.toByteArray(Charsets.UTF_8))
+            .joinToString(""){ "%02x".format(it.toInt() and 255) }
+    }
+    fun geminiReady():Boolean = hasKey("gemini") && store.getString(validatedModel,null)==NativeGeminiSpeech.MODEL
+    fun markGeminiReady(revision:String,ready:Boolean):Boolean = synchronized(readinessLock) {
+        if(geminiRevision()!=revision)return@synchronized false
+        val edit=store.edit()
+        if(ready)edit.putString(validatedModel,NativeGeminiSpeech.MODEL) else edit.remove(validatedModel)
+        edit.commit()
     }
 }
 
@@ -163,11 +180,14 @@ fun NativeReaderExternalVoiceKeysScreen(english: Boolean, onBack: () -> Unit) {
     )
     var generating by remember { mutableStateOf(false) }
     var samplePlaying by remember { mutableStateOf(false) }
-    var validated by remember { mutableStateOf(prefs.getString("gemini.validated.model", null) == NativeGeminiSpeech.MODEL && present) }
+    var validated by remember { mutableStateOf(credentials.geminiReady()) }
     var generation by remember { mutableStateOf(0L) }
     var sampleJob by remember { mutableStateOf<Job?>(null) }
+    var sampleRequest by remember { mutableStateOf<NativeGeminiRequest?>(null) }
     fun cancelGemini() {
         generation++
+        sampleRequest?.cancel()
+        sampleRequest=null
         sampleJob?.cancel()
         sampleJob=null
         generating=false
@@ -180,29 +200,32 @@ fun NativeReaderExternalVoiceKeysScreen(english: Boolean, onBack: () -> Unit) {
         cancelGemini()
         val token=generation
         val chosenVoice=voice
+        val revision=credentials.geminiRevision()?:return
+        val request=NativeGeminiRequest()
+        sampleRequest=request
         generating=true
         message=NativeReaderGeminiStrings.get(uiLanguage, "quota")
         sampleJob=scope.launch {
             try {
                 val wav=withContext(Dispatchers.IO) {
-                    NativeGeminiSpeech.generate(context,NativeReaderGeminiStrings.get(uiLanguage,"sample"),chosenVoice)
+                    NativeGeminiSpeech.generate(context,NativeReaderGeminiStrings.get(uiLanguage,"sample"),chosenVoice,request)
                 }
-                if(token!=generation)return@launch
+                if(token!=generation || credentials.geminiRevision()!=revision)return@launch
                 preview.play(wav)
                 samplePlaying=true
-                prefs.edit().putString("gemini.validated.model",NativeGeminiSpeech.MODEL).apply()
-                validated=true
+                validated=credentials.markGeminiReady(revision,true)
+                if(!validated) {preview.stop();samplePlaying=false;message=NativeReaderGeminiStrings.get(uiLanguage,"saveError");return@launch}
                 message=NativeReaderGeminiStrings.current(1,uiLanguage)
             } catch(e:CancellationException) {throw e}
             catch(e:Exception) {
                 if(token!=generation)return@launch
                 if((e as? NativeGeminiInteraction.SpeechFailure)?.reason==NativeGeminiInteraction.Failure.REFUSED){
-                    prefs.edit().remove("gemini.validated.model").apply()
-                    validated=false
+                    credentials.markGeminiReady(revision,false)
+                    validated=credentials.geminiReady()
                 }
                 message=NativeReaderGeminiStrings.failure(uiLanguage,e)
             } finally {
-                if(token==generation){generating=false;sampleJob=null}
+                if(token==generation){generating=false;sampleJob=null;sampleRequest=null}
             }
         }
     }
@@ -376,7 +399,6 @@ fun NativeReaderExternalVoiceKeysScreen(english: Boolean, onBack: () -> Unit) {
             try {
                 cancelGemini()
                 credentials.save("gemini", key)
-                prefs.edit().remove("gemini.validated.model").apply()
                 validated=false
                 key = ""
                 present = true
@@ -412,8 +434,7 @@ fun NativeReaderExternalVoiceKeysScreen(english: Boolean, onBack: () -> Unit) {
                     try {
                         cancelGemini()
                         credentials.delete("gemini")
-                        prefs.edit().remove("gemini.validated.model").apply()
-                        validated=false
+                                validated=false
                         present = false
                         confirmingDelete = false
                         message = NativeReaderGeminiStrings.get(uiLanguage, "deleted")

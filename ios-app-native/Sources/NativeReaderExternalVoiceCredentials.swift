@@ -195,7 +195,7 @@ struct NativeReaderExternalVoiceDetailScreen: View {
     @AccessibilityFocusState private var focusGeminiCheck: Bool
     @State private var returnedFromGeminiGuide = false
     @State private var hasGeminiKey = NativeVoiceCredentialStore.hasKey("gemini")
-    @AppStorage("native-reader-gemini-validated") private var geminiValidated = false
+    @AppStorage("native-reader-gemini-validated-3.8-flash-tts") private var geminiValidated = false
     @State private var message = ""
     @State private var confirmDeletion = false
     @State private var checking = false
@@ -242,33 +242,14 @@ struct NativeReaderExternalVoiceDetailScreen: View {
         return true
     }
 
-    private func checkGeminiConnection() async {
-        guard !checking else { return }
-        checking = true
-        defer { checking = false }
-        do {
-            guard NativeVoiceCredentialStore.hasKey("gemini") else {
-                geminiValidated = false
-                message = MusicLocalized.message("No hay ninguna clave guardada.")
-                return
-            }
-            // Listing Google's models can succeed even if this key cannot
-            // synthesize audio. The readiness check must exercise real TTS.
-            let sample = try await NativeGeminiSpeech.generate("Prueba de voz", voice: "Kore")
-            guard sample.starts(with: Data("RIFF".utf8)) else {
-                message = MusicLocalized.message("Gemini respondió, pero no devolvió audio compatible.")
-                return
-            }
-            geminiValidated = true
-            message = MusicLocalized.message("Prueba de voz correcta. Gemini está preparado para leer y convertir documentos.")
-        } catch NativeGeminiSpeech.Error.refused {
-            geminiValidated = false
-            message = MusicLocalized.message("Google rechazó la clave o sus permisos. Revisa Google AI Studio.")
-        } catch {
-            // A temporary outage or exhausted quota does not erase a key
-            // that has previously passed the actual TTS check.
-            message = MusicLocalized.format("No se pudo generar la muestra de voz: %@", error.localizedDescription)
-        }
+    private func checkGeminiConnection() {
+        guard hasGeminiKey,!geminiPreview.busy else {return}
+        message=""
+        geminiPreview.listen("Prueba de voz.",voice:geminiVoice,onValidated:{
+            geminiValidated=true
+        },onRefused:{
+            geminiValidated=false
+        })
     }
 
     var body: some View {
@@ -367,7 +348,7 @@ struct NativeReaderExternalVoiceDetailScreen: View {
             }
             if provider == .gemini {
                 Section("Gemini") {
-                Text(MusicLocalized.message(hasGeminiKey ? "Clave guardada" : "Sin clave"))
+                Text(MusicLocalized.message(!hasGeminiKey ? "Sin clave" : geminiValidated ? "Motor Gemini preparado para utilizar." : "Clave guardada; prueba de voz pendiente."))
                     .accessibilityAddTraits(.updatesFrequently)
                 Button("Crear clave API con guía") { showGeminiGuide = true }
                     .accessibilityHint("Abre instrucciones accesibles, Google AI Studio y permite volver a pegar la clave.")
@@ -386,6 +367,7 @@ struct NativeReaderExternalVoiceDetailScreen: View {
                 .accessibilityHint("Pega en el campo de Gemini el texto copiado desde Google AI Studio.")
                 Button("Guardar") {
                     do {
+                        geminiPreview.stop()
                         try NativeVoiceCredentialStore.save(keyInput, provider: "gemini")
                         keyInput = ""
                         hasGeminiKey = true
@@ -401,11 +383,11 @@ struct NativeReaderExternalVoiceDetailScreen: View {
                 .accessibilityHint("Guarda de forma segura la clave pegada en el iPhone.")
                 if hasGeminiKey {
                 Button("Comprobar conexión") {
-                    Task { await checkGeminiConnection() }
+                    checkGeminiConnection()
                 }
                 .accessibilityFocused($focusGeminiCheck)
                 .accessibilityHint("Verifica que la clave guardada funciona con Google.")
-                .disabled(!hasGeminiKey || checking)
+                .disabled(!hasGeminiKey || geminiPreview.busy)
                 Picker("Voz Gemini", selection: $geminiVoice) {
                     ForEach(NativeGeminiSpeech.voices, id: \.self) { name in
                         Text(name).tag(name)
@@ -414,10 +396,10 @@ struct NativeReaderExternalVoiceDetailScreen: View {
                 Button("Escuchar muestra") {
                     geminiPreview.listen(
                         "Hola. Esta es una prueba de voz Gemini en TifloLector.",
-                        voice: geminiVoice)
+                        voice: geminiVoice,onValidated:{geminiValidated=true},onRefused:{geminiValidated=false})
                 }
                 .disabled(!hasGeminiKey || geminiPreview.busy)
-                if geminiPreview.playing {
+                if geminiPreview.playing || geminiPreview.busy {
                     Button("Detener") { geminiPreview.stop() }
                 }
                 if !geminiPreview.message.isEmpty {
@@ -508,6 +490,7 @@ struct NativeReaderExternalVoiceDetailScreen: View {
                             titleVisibility: .visible) {
             Button("Eliminar", role: .destructive) {
                 do {
+                    geminiPreview.stop()
                     try NativeVoiceCredentialStore.delete("gemini")
                     hasGeminiKey = false
                     message = MusicLocalized.message("Clave eliminada.")

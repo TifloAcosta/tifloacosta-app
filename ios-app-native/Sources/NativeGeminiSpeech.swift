@@ -104,29 +104,52 @@ final class NativeGeminiPreview: ObservableObject {
     @Published private(set) var playing = false
     @Published var message = ""
     private var player: AVAudioPlayer?
+    private var task:Task<Void,Never>?
+    private var generation=UUID()
 
-    func listen(_ text: String, voice: String) {
+    func listen(_ text:String,voice:String,onValidated:@escaping ()->Void = {},onRefused:@escaping ()->Void = {}) {
         stop()
-        busy = true
-        message = MusicLocalized.message("Generando audio. Se aplicarán las cuotas de tu cuenta.")
-        Task {
+        let current=generation
+        busy=true
+        message=MusicLocalized.message("Generando audio. Se aplicarán las cuotas de tu cuenta.")
+        task=Task {
+            defer {if generation==current{busy=false;task=nil}}
             do {
-                let audio = try await NativeGeminiSpeech.generate(text, voice: voice)
-                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+                let audio=try await NativeGeminiSpeech.generate(text,voice:voice)
+                try Task.checkCancellation()
+                guard generation==current else{return}
+                try AVAudioSession.sharedInstance().setCategory(.playback,mode:.spokenAudio)
                 try AVAudioSession.sharedInstance().setActive(true)
-                player = try AVAudioPlayer(data: audio)
-                player?.prepareToPlay()
-                playing = player?.play() ?? false
-                message = playing ? "Reproduciendo con Gemini." : "No se pudo reproducir el audio."
+                let candidate=try AVAudioPlayer(data:audio)
+                guard candidate.duration>0,candidate.prepareToPlay(),candidate.play() else{throw NativeGeminiSpeech.Error.invalidResponse}
+                player=candidate;playing=true;busy=false
+                onValidated()
+                message=MusicLocalized.message("Motor Gemini preparado para utilizar.")
+                while candidate.isPlaying {try await Task.sleep(for:.milliseconds(150))}
+                if generation==current {playing=false;player=nil}
             } catch {
-                message = error.localizedDescription
+                guard generation==current,!Task.isCancelled else{return}
+                if case NativeGeminiSpeech.Error.refused=error {onRefused()}
+                if let urlError=error as? URLError {
+                    message=MusicLocalized.message(urlError.code == .timedOut ? "Google no respondió a tiempo. Inténtalo más tarde." : "No se pudo conectar con Google.")
+                } else if let failure=error as? NativeGeminiInteraction.Failure {
+                    let text:String
+                    switch failure {
+                    case .badRequest:text="Google rechazó la petición de voz."
+                    case .modelUnavailable:text="El modelo de voz no está disponible."
+                    case .invalidAudio:text="Google devolvió audio no válido."
+                    default:text="Google no está disponible en este momento."
+                    }
+                    message=MusicLocalized.message(text)
+                } else {message=error.localizedDescription}
+                player?.stop();player=nil;playing=false
             }
-            busy = false
         }
     }
     func stop() {
-        player?.stop()
-        player = nil
-        playing = false
+        generation=UUID()
+        task?.cancel();task=nil
+        player?.stop();player=nil
+        busy=false;playing=false
     }
 }

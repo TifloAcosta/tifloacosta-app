@@ -417,7 +417,7 @@ struct NativeReaderAudioControls: View {
     @AppStorage("native-reading-voice-id") private var generalVoiceID = ""
     @AppStorage("native-reader-reading-engine") private var readingEngine = 0
     @AppStorage("native-reader-gemini-voice") private var geminiVoice = "Kore"
-    @AppStorage("native-reader-gemini-validated") private var geminiValidated = false
+    @AppStorage("native-reader-gemini-validated-3.8-flash-tts") private var geminiValidated = false
     @AppStorage("native-reader-phonon-voice") private var phononVoice = ""
     let speedSelection: Binding<Int>?
     let readingEngineSelection: Binding<Int>?

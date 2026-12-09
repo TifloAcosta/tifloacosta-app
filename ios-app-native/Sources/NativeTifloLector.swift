@@ -3582,7 +3582,7 @@ struct NativeReadingScreen: View {
     @AppStorage("native-reader-braille-initial-text-focus") private var brailleFocusText = true
     @AppStorage("native-reader-reading-engine") private var readingEngine = 0
     @AppStorage("native-reader-gemini-voice") private var geminiVoice = "Kore"
-    @AppStorage("native-reader-gemini-validated") private var geminiValidated = false
+    @AppStorage("native-reader-gemini-validated-3.8-flash-tts") private var geminiValidated = false
     @AppStorage("native-reader-phonon-voice") private var phononVoice = ""
     @State private var didApplyOpeningMode = false
     @State private var sleepIndex = 0 // Each open document starts with timer disabled.

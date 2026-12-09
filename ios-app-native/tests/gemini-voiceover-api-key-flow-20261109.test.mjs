@@ -50,3 +50,13 @@ test('Opciones avanzadas de Gemini se muestran solo con clave guardada', () => {
   assert.match(source, /Button\("Escuchar muestra"\)/);
   assert.match(source, /Button\("Eliminar", role: \.destructive\)/);
 });
+
+const speech = readFileSync(new URL('../Sources/NativeGeminiSpeech.swift',import.meta.url),'utf8');
+const settings = readFileSync(new URL('../Sources/NativeReaderSettings.swift',import.meta.url),'utf8');
+test('una prueba de voz habilita el motor con la validación del modelo vigente',()=>{
+ assert.match(source,/onValidated:\{\s*geminiValidated=true/);
+ assert.match(source,/native-reader-gemini-validated-3\.8-flash-tts/);
+ assert.match(settings,/native-reader-gemini-validated-3\.8-flash-tts/);
+ assert.match(speech,/candidate\.play\(\)/);
+ assert.match(speech,/task\?\.cancel\(\)/);
+});

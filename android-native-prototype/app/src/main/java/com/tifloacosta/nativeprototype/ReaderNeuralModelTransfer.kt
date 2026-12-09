@@ -4,6 +4,7 @@ import androidx.annotation.RequiresApi
 import java.io.File
 import java.io.RandomAccessFile
 import java.net.URL
+import java.net.CookieHandler
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import javax.net.ssl.HttpsURLConnection
@@ -22,7 +23,8 @@ internal object ReaderNeuralModelTransfer {
     fun transfer(source: String, artifact: ReaderNeuralModelVerifier.Artifact,
                  stage: File, resume: ReaderNeuralTransferPolicy.Resume?,
                  shouldPause: () -> Boolean, progress: (Long, Long) -> Unit): Result {
-        if (!ReaderNeuralTransferPolicy.validSource(source) ||
+        // Match preview transport: do not use an application-wide cookie store.
+        if (CookieHandler.getDefault() != null || !ReaderNeuralTransferPolicy.validSource(source) ||
             ReaderNeuralModelVerifier.requiredBytes(listOf(artifact)) == null ||
             !Files.isDirectory(stage.toPath(), LinkOption.NOFOLLOW_LINKS)) return Result.RestartRequired
         val file = File(stage, artifact.name)
@@ -56,6 +58,7 @@ internal object ReaderNeuralModelTransfer {
                 connection.setRequestProperty("If-Range", resume.etag)
             }
             val status = connection.responseCode
+            if (connection.url.toExternalForm() != source) return Result.RestartRequired
             val rawLength = connection.getHeaderField("Content-Length")
             val length = rawLength?.toLongOrNull()
             if (rawLength != null && length == null) return Result.RestartRequired

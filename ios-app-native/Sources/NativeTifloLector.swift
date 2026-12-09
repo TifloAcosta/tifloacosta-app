@@ -3661,6 +3661,8 @@ struct NativeReadingScreen: View {
     @State private var audioExportFormat: NativeGeminiAudioExport.Format = .mp3
     @State private var audioExportLanguage = "es"
     @State private var audioExportEngine: NativeGeminiAudioExport.Engine = .system
+    @State private var audioExportLocal=false
+    @State private var audioExportLocalRequested=false
     private var availableExportEngines: [(engine: NativeGeminiAudioExport.Engine, title: String)] {
         var engines: [(engine: NativeGeminiAudioExport.Engine, title: String)] = [(.system, "Voces del sistema")]
         if geminiValidated && NativeVoiceCredentialStore.hasKey("gemini") {
@@ -4751,6 +4753,11 @@ struct NativeReadingScreen: View {
         guard !audioExportBusy else { return }
         // Snapshot the actual document settings, or their global defaults.
         // Changes in this sheet belong to the export, not the reading profile.
+        switch ReaderNeuralPreferenceStore().effective(book:document.id){
+        case .neural,.invalid:audioExportLocalRequested=true
+        default:audioExportLocalRequested=false
+        }
+        audioExportLocal=audioExportLocalRequested
         let preferred: NativeGeminiAudioExport.Engine = effectiveReadingEngine == 1
             ? .gemini : effectiveReadingEngine == 2 ? .phonon : .system
         audioExportEngine = availableExportEngines.contains(where: { $0.engine == preferred })
@@ -4767,7 +4774,7 @@ struct NativeReadingScreen: View {
     }
 
     private func loadAudioExportVoices() async {
-        guard audioExportEngine == .system, !audioExportVoicesLoaded else { return }
+        guard !audioExportLocal, audioExportEngine == .system, !audioExportVoicesLoaded else { return }
         // Enumerate the iOS catalogue once, away from SwiftUI's main thread.
         // Return only lightweight Sendable metadata, not AVFoundation objects.
         let preferredLanguage = audioExportVoiceLanguage
@@ -4806,14 +4813,16 @@ struct NativeReadingScreen: View {
 
     private func exportGeneratedAudio() {
         guard !audioExportBusy, !latest.body.isEmpty else { return }
-        guard availableExportEngines.contains(where: { $0.engine == audioExportEngine }) else {
+        let useLocal=audioExportLocal
+        guard useLocal || availableExportEngines.contains(where: { $0.engine == audioExportEngine }) else {
             audioExportProgress = "El motor seleccionado debe prepararse en Motores externos."
             return
         }
         let engine = audioExportEngine
         let format = audioExportFormat
         let voice: String
-        switch engine {
+        if useLocal { voice="" }
+        else { switch engine {
         case .system:
             guard audioExportVoiceIsAvailable else {
                 audioExportProgress = MusicLocalized.message("La voz seleccionada ya no está disponible en el iPhone.")
@@ -4824,7 +4833,8 @@ struct NativeReadingScreen: View {
             voice = audioExportGeminiVoice
         case .phonon:
             voice = audioExportPhononVoice
-        }
+        } }
+        if useLocal && (speech.isPlaying || speech.isPaused) { stopPlayback() }
         audioExportBusy = true
         audioExportProgress = MusicLocalized.message("Preparando exportación…")
         let body = latest.body
@@ -4840,7 +4850,16 @@ struct NativeReadingScreen: View {
                 audioExportTask = nil
             }
             do {
-                let url = try await NativeGeminiAudioExport.export(
+                let url:URL
+                if useLocal {
+                    await speech.waitForNeuralClose()
+                    url=try await ReaderNeuralInstallController.shared.exportLocal(
+                        book:document.id,text:body,title:title,format:format,language:language,sourceFormat:sourceFormat,
+                        progress:{finished,total in
+                            audioExportProgress=MusicLocalized.format("Generados %d de %d fragmentos",finished,total)
+                        })
+                } else {
+                url = try await NativeGeminiAudioExport.export(
                     text: body, title: title, voice: voice,
                     format: format, engine: engine,
                     speed: speed,
@@ -4849,6 +4868,7 @@ struct NativeReadingScreen: View {
                     progress: { finished, total in
                         audioExportProgress = MusicLocalized.format("Generados %d de %d fragmentos", finished, total)
                     })
+                }
                 try Task.checkCancellation()
                 // The share sheet can fail or be dismissed. Persist the result
                 // first, preserving its original MP3/DAISY package for later.
@@ -4878,7 +4898,7 @@ struct NativeReadingScreen: View {
             } catch is CancellationError {
                 audioExportProgress = MusicLocalized.message("Exportación cancelada.")
             } catch {
-                audioExportProgress = MusicLocalized.format("Error al exportar: %@", error.localizedDescription)
+                audioExportProgress = useLocal ? ReaderNeuralSelectionCopy.text(3) : MusicLocalized.format("Error al exportar: %@", error.localizedDescription)
             }
         }
     }
@@ -4916,6 +4936,17 @@ struct NativeReadingScreen: View {
                         Text("Selecciona el idioma del texto original, aunque utilices otro motor de voz.")
                     }
                 }
+                if audioExportLocalRequested {
+                    Section {
+                        Toggle(isOn:$audioExportLocal){Text(verbatim:ReaderNeuralSelectionCopy.text(4))}
+                        if audioExportLocal {
+                            if case .neural(let choice)=ReaderNeuralPreferenceStore().effective(book:document.id) {
+                                Text(verbatim:choice.voice)
+                            } else {Text(verbatim:ReaderNeuralSelectionCopy.text(3))}
+                        }
+                    }
+                }
+                if !audioExportLocal {
                 Section {
                     NativeChoiceMenu(
                         title: "Motor de voz",
@@ -5006,6 +5037,7 @@ struct NativeReadingScreen: View {
                     }
                 }
                 }
+                }
                 .disabled(audioExportBusy)
                 Section("Estado") {
                     Text(audioExportProgress.isEmpty ? MusicLocalized.message("Selecciona el formato y el motor.") : audioExportProgress)
@@ -5013,7 +5045,7 @@ struct NativeReadingScreen: View {
                     Button(MusicLocalized.message(audioExportBusy ? "Generando…" : "Convertir y guardar")) {
                         exportGeneratedAudio()
                     }
-                    .disabled(audioExportBusy || (audioExportEngine == .system && !audioExportVoiceIsAvailable))
+                    .disabled(audioExportBusy || (!audioExportLocal && audioExportEngine == .system && !audioExportVoiceIsAvailable))
                     if audioExportBusy {
                         Button("Cancelar generación", role: .cancel) {
                             audioExportTask?.cancel()
@@ -5023,6 +5055,7 @@ struct NativeReadingScreen: View {
             }
             .navigationTitle("Convertir a audio o DAISY")
             .task(id: audioExportEngine) { await loadAudioExportVoices() }
+            .task(id: audioExportLocal) { if !audioExportLocal { await loadAudioExportVoices() } }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Cerrar") { showAudioExport = false }

@@ -9,12 +9,32 @@ import Foundation
         precondition(catalog.filtered("es-ES").isEmpty)
         precondition(catalog.filtered("ar").contains { $0.providerLocale == "ar-MSA" })
         precondition(catalog.filtered("ar-MSA").isEmpty)
-        precondition(catalog.voices.allSatisfy { !catalog.canDownload($0) && !catalog.canSelectForReading($0) && catalog.approvedPreview($0) == nil })
+        precondition(catalog.voices.allSatisfy { !catalog.canDownload($0) && !catalog.canSelectForReading($0) })
+        let evaluationVoices = catalog.voices.filter { catalog.approvedPreview($0) != nil }
+        precondition(evaluationVoices.count == 37)
+        precondition(evaluationVoices.filter { $0.engine == "kokoro" }.count == 32)
+        precondition(evaluationVoices.filter { $0.engine == "phonon-en" }.count == 5)
+        precondition(catalog.voices.filter { $0.preview == nil }.count == 65)
+        precondition(evaluationVoices.allSatisfy {
+            guard let p = catalog.approvedPreview($0) else { return false }
+            return p.url.hasPrefix("https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/")
+                && p.mimeType == "audio/wav"
+        })
         precondition(catalog.compatibility(catalog.engines[0], iosMajor: 14) == .incompatibleRoute(15))
         precondition(catalog.compatibility(catalog.engines[0], iosMajor: 17) == .evaluation)
         precondition(catalog.compatibility(catalog.engines[0], iosMajor: nil) == .unknown)
         var object = try JSONSerialization.jsonObject(with: original) as! [String: Any]
         var voices = object["voices"] as! [[String: Any]]
+        let pinnedIndex = voices.firstIndex { ($0["preview"] as? [String: Any]) != nil }!
+        let pinnedPreview = voices[pinnedIndex]["preview"] as! [String: Any]
+        for patch: [String: Any] in [["url": (pinnedPreview["url"] as! String) + "?tampered=1"], ["sha256": String(repeating: "0", count: 64)], ["bytes": (pinnedPreview["bytes"] as! Int) + 1], ["durationSeconds": (pinnedPreview["durationSeconds"] as! Double) + 0.1], ["mimeType": "audio/mpeg"]] {
+            var altered = voices
+            altered[pinnedIndex]["preview"] = pinnedPreview.merging(patch) { _, new in new }
+            var tampered = object
+            tampered["voices"] = altered
+            let raw = try JSONSerialization.data(withJSONObject: tampered)
+            precondition((try? ReaderNeuralCatalog.decode(raw)) == nil)
+        }
         let fixture = Data("abc".utf8)
         let preview: [String: Any] = ["rightsApproved": true, "voiceId": voices[0]["id"]!, "locale": voices[0]["locale"]!,
             "url":"https://tifloacosta.com/voices/example.wav", "sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",

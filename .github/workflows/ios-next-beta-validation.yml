@@ -63,6 +63,11 @@ jobs:
           set -euo pipefail
           swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralModelVerifier.swift ios-app-native/tests/reader-neural-model-verifier-smoke.swift -o "$RUNNER_TEMP/reader-neural-model-verifier"
           "$RUNNER_TEMP/reader-neural-model-verifier"
+      - name: Probar instalación transaccional de modelos con Swift real
+        run: |
+          set -euo pipefail
+          swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralModelVerifier.swift ios-app-native/Sources/ReaderNeuralModelStore.swift ios-app-native/tests/reader-neural-model-store-smoke.swift -o "$RUNNER_TEMP/reader-neural-model-store"
+          "$RUNNER_TEMP/reader-neural-model-store"
       - name: Comprobar el orden DAISY con Swift real
         run: |
           set -euo pipefail

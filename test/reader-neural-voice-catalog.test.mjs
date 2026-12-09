@@ -38,7 +38,7 @@ test("all research voices remain disabled for reading and installation", () => {
     assert.equal(s.canSelectForReading, false);
     assert.equal(!!s.preview, v.preview !== null);
   }
-  assert.equal(catalog.voices.filter(v=>v.preview!==null).length,37);
+  assert.equal(catalog.voices.filter(v=>v.preview!==null).length,40);
   assert.equal(voiceCatalogState(catalog,"absent",{}),null);
 });
 test("preview requires individually approved rights, exact identity and trusted media", () => {
@@ -81,7 +81,12 @@ test("untrusted hosts cannot be introduced through catalog metadata", () => {
 });
 
 test("public evaluation assets are exact pinned identities, not arbitrary GitHub URLs",()=>{
-const approved=catalog.voices.filter(v=>v.preview);assert.equal(approved.length,37);
-assert.equal(approved.filter(v=>v.engine==="kokoro").length,32);assert.equal(approved.filter(v=>v.engine==="phonon-en").length,5);
-for(const v of approved){assert.ok(approvedPreview(v,catalog.previewPolicy));assert.equal(v.preview.scope,"owner-authorized-evaluation-only");assert.equal(v.preview.listeningReviewPending,true);const p=v.preview;for(const patch of [{url:p.url.replace("6afaec89ed15fea317bc638e614f5042afca5bea","main")},{url:p.url.replace("TifloAcosta/tifloacosta-app","other/repo")},{url:p.url+"?x=1"},{url:p.url.replace(/[^/]+\.wav$/,"other.wav")},{sha256:"0".repeat(64)},{bytes:p.bytes+1},{durationSeconds:p.durationSeconds+1},{mimeType:"audio/mpeg"}])assert.equal(approvedPreview({...v,preview:{...p,...patch}},catalog.previewPolicy),null);}
+const approved=catalog.voices.filter(v=>v.preview);assert.equal(approved.length,40);
+assert.equal(approved.filter(v=>v.engine==="kokoro").length,35);assert.equal(approved.filter(v=>v.engine==="phonon-en").length,5);
+for(const v of approved){assert.ok(approvedPreview(v,catalog.previewPolicy));assert.equal(v.preview.scope,"owner-authorized-evaluation-only");assert.equal(v.preview.listeningReviewPending,true);const p=v.preview;for(const patch of [{url:p.url.replace(/\/[a-f0-9]{40}\//,"/main/")},{url:p.url.replace("TifloAcosta/tifloacosta-app","other/repo")},{url:p.url+"?x=1"},{url:p.url.replace(/[^/]+\.wav$/,"other.wav")},{sha256:"0".repeat(64)},{bytes:p.bytes+1},{durationSeconds:p.durationSeconds+1},{mimeType:"audio/mpeg"}])assert.equal(approvedPreview({...v,preview:{...p,...patch}},catalog.previewPolicy),null);}
+});
+
+test("Spanish short samples are evaluation only; general reading remains unapproved",()=>{
+const es=catalog.voices.filter(v=>v.engine==="kokoro"&&v.locale==="es");
+assert.equal(es.length,3);assert.ok(es.every(v=>v.preview?.generalReadingApproved===false&&v.preview?.listeningReviewPending===true&&v.preview?.url.includes("/8b673bb8016542bed8d603cefe58573d5a1f8658/research/reader-previews/v2-es/")&&approvedPreview(v,catalog.previewPolicy)&&!voiceCatalogState(catalog,v.id,{}).canSelectForReading));
 });

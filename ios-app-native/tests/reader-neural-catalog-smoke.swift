@@ -11,13 +11,13 @@ import Foundation
         precondition(catalog.filtered("ar-MSA").isEmpty)
         precondition(catalog.voices.allSatisfy { !catalog.canDownload($0) && !catalog.canSelectForReading($0) })
         let evaluationVoices = catalog.voices.filter { catalog.approvedPreview($0) != nil }
-        precondition(evaluationVoices.count == 37)
-        precondition(evaluationVoices.filter { $0.engine == "kokoro" }.count == 32)
+        precondition(evaluationVoices.count == 40)
+        precondition(evaluationVoices.filter { $0.engine == "kokoro" }.count == 35)
         precondition(evaluationVoices.filter { $0.engine == "phonon-en" }.count == 5)
-        precondition(catalog.voices.filter { $0.preview == nil }.count == 65)
+        precondition(catalog.voices.filter { $0.preview == nil }.count == 62)
         precondition(evaluationVoices.allSatisfy {
             guard let p = catalog.approvedPreview($0) else { return false }
-            return p.url.hasPrefix("https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/")
+            return (p.url.hasPrefix("https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/") || p.url.hasPrefix("https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/8b673bb8016542bed8d603cefe58573d5a1f8658/research/reader-previews/v2-es/"))
                 && p.mimeType == "audio/wav"
         })
         precondition(catalog.compatibility(catalog.engines[0], iosMajor: 14) == .incompatibleRoute(15))

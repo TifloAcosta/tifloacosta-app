@@ -42,7 +42,10 @@ const EVALUATION_PINS = Object.freeze({
   "phonon-en:claire": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/phonon/claire.wav|9540b572c50694cec62ae227ba30684888863842d4e91759a405f3c8dbbeef8e|272684|5.68|en-US",
   "phonon-en:lukas": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/phonon/lukas.wav|26742106ae0315255d329f0b790b4e1cc5a19d06c18e9a0ec3cbbcb38702aac0|280364|5.84|en-US",
   "phonon-en:sofia": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/phonon/sofia.wav|89a5d06092ea6a8b255b270cc58e041eab2e646204657b8ba18b247f0058a80d|276524|5.76|en-US",
-  "phonon-en:lucas": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/phonon/lucas.wav|a83bf535983e5e1b6a6d27fb54c38b06904cdf5928cd1f8edcb03534dd559652|276524|5.76|en-US"
+  "phonon-en:lucas": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/phonon/lucas.wav|a83bf535983e5e1b6a6d27fb54c38b06904cdf5928cd1f8edcb03534dd559652|276524|5.76|en-US",
+  "kokoro:ef_dora": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/8b673bb8016542bed8d603cefe58573d5a1f8658/research/reader-previews/v2-es/kokoro/ef_dora.wav|f6666ed6da467da2df8b9ad731d218ce69dec54f549dbdf91398674d28951623|134444|2.8|es",
+  "kokoro:em_alex": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/8b673bb8016542bed8d603cefe58573d5a1f8658/research/reader-previews/v2-es/kokoro/em_alex.wav|5864d66055cf6437a29f7dbe3e4edc1deb72b8d03ac3f4a16b32221683f9f411|138044|2.875|es",
+  "kokoro:em_santa": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/8b673bb8016542bed8d603cefe58573d5a1f8658/research/reader-previews/v2-es/kokoro/em_santa.wav|51ef1134466bf342c47b01b9199e04580271a2c7d03570f11073d9c18cf341a4|135644|2.825|es"
 });
 export function canonicalLocale(value) {
   if (typeof value !== "string" || !value.trim()) return null;

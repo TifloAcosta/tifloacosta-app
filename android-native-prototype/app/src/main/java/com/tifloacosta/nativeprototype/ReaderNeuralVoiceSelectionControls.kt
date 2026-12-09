@@ -38,7 +38,7 @@ internal fun ReaderNeuralVoiceSelectionControls(book:UUID?,onChanged:()->Unit){
     val owner=remember{ReaderNeuralInstallController.get(context)}
     val store=remember{neuralPreferences(context)}
     var choices by remember(book){mutableStateOf<List<ReaderNeuralReadingGate.Choice>>(emptyList())}
-    var selected by remember(book){mutableStateOf(store.stored(book))}
+    var storedSelection by remember(book){mutableStateOf(store.stored(book))}
     var effective by remember(book){mutableStateOf(store.effective(book))}
     var expanded by remember{mutableStateOf(false)}
     var busy by remember{mutableStateOf(false)}
@@ -47,10 +47,10 @@ internal fun ReaderNeuralVoiceSelectionControls(book:UUID?,onChanged:()->Unit){
     fun tr(index:Int)=ReaderNeuralSelectionCopy.text(index,language)
     fun label(choice:ReaderNeuralReadingGate.Choice):String {
         val voice=catalog?.voices?.firstOrNull{it.id==choice.voice}?:return choice.voice
-        val engine=catalog.engines.firstOrNull{it.id==voice.engine}?.name?:voice.engine
+        val engine=catalog?.engines?.firstOrNull{it.id==voice.engine}?.name?:voice.engine
         return engine+", "+voice.providerVoice+", "+Locale.forLanguageTag(voice.locale).getDisplayName(Locale.forLanguageTag(language))
     }
-    fun chosenLabel():String=when(val value=selected){
+    fun chosenLabel():String=when(val value=storedSelection){
         ReaderNeuralSelection.Stored.Inherit->tr(if(book==null)1 else 2)
         ReaderNeuralSelection.Stored.ExistingEngine->tr(1)
         ReaderNeuralSelection.Stored.Invalid->tr(3)
@@ -61,23 +61,23 @@ internal fun ReaderNeuralVoiceSelectionControls(book:UUID?,onChanged:()->Unit){
         expanded=false;busy=true
         controller.saveLocalChoice(book,value){ok->
             busy=false
-            if(ok){selected=store.stored(book);effective=store.effective(book);message="";onChanged()}
+            if(ok){storedSelection=store.stored(book);effective=store.effective(book);message="";onChanged()}
             else message=tr(5)
         }
     }
     val states by (owner?.states ?: remember{ kotlinx.coroutines.flow.MutableStateFlow<Map<String,ReaderNeuralInstallPresentation.State>>(emptyMap()) }).collectAsState()
     LaunchedEffect(book,states){
-        owner?.localChoices(ReaderNeuralReadingGate.Use.READING){choices=it;selected=store.stored(book);effective=store.effective(book)}
+        owner?.localChoices(ReaderNeuralReadingGate.Use.READING){choices=it;storedSelection=store.stored(book);effective=store.effective(book)}
     }
     if(choices.isNotEmpty()||effective is ReaderNeuralSelection.Stored.Neural||effective==ReaderNeuralSelection.Stored.Invalid){
         Box {
             OutlinedButton(onClick={expanded=true},enabled=!busy,modifier=Modifier.fillMaxWidth()){Text(tr(0)+": "+chosenLabel())}
             DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){
-                if(book!=null)DropdownMenuItem(text={Text(tr(2))},modifier=Modifier.semantics{this.selected=selected==ReaderNeuralSelection.Stored.Inherit},onClick={save(ReaderNeuralSelection.Stored.Inherit)})
-                DropdownMenuItem(text={Text(tr(1))},modifier=Modifier.semantics{this.selected=selected==ReaderNeuralSelection.Stored.ExistingEngine},onClick={save(ReaderNeuralSelection.Stored.ExistingEngine)})
+                if(book!=null)DropdownMenuItem(text={Text(tr(2))},modifier=Modifier.semantics{this.selected=storedSelection==ReaderNeuralSelection.Stored.Inherit},onClick={save(ReaderNeuralSelection.Stored.Inherit)})
+                DropdownMenuItem(text={Text(tr(1))},modifier=Modifier.semantics{this.selected=storedSelection==ReaderNeuralSelection.Stored.ExistingEngine},onClick={save(ReaderNeuralSelection.Stored.ExistingEngine)})
                 choices.forEach{choice->
                     val stored=ReaderNeuralSelection.Stored.Neural(choice)
-                    DropdownMenuItem(text={Text(label(choice))},modifier=Modifier.semantics{this.selected=selected==stored},onClick={save(stored)})
+                    DropdownMenuItem(text={Text(label(choice))},modifier=Modifier.semantics{this.selected=storedSelection==stored},onClick={save(stored)})
                 }
             }
         }

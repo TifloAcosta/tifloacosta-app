@@ -37,6 +37,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
 import java.io.IOException
 
 /** Deliberately nested in a single book: no new clutter on TifloLector home. */
@@ -95,13 +97,18 @@ fun NativeReaderDocumentActions(
     val phononVoices = remember(book.id, phononReady) {
         if (phononReady) NativePhononModelStore.voices(context) else emptyList()
     }
-    val availableExportEngines = if (phononReady && phononVoices.isNotEmpty()) {
+    val neuralBookId=remember(book.id){runCatching{java.util.UUID.fromString(book.id)}.getOrNull()}
+    val localRequested=neuralBookId!=null&&neuralReadingRequested(context,neuralBookId)
+    val existingExportEngines = if (phononReady && phononVoices.isNotEmpty()) {
         listOf("Sistema", "Gemini", "Phonon")
     } else listOf("Sistema", "Gemini")
+    val localExportIndex=if(localRequested)existingExportEngines.size else -1
+    val availableExportEngines=existingExportEngines+if(localRequested)listOf(ReaderNeuralSelectionCopy.text(0,uiLanguage))else emptyList()
     var audioEngineIndex by remember(book.id) {
-        mutableIntStateOf(prefs.getInt("engine." + book.id, 0)
-            .coerceIn(0, availableExportEngines.lastIndex))
+        mutableIntStateOf(if(localRequested)localExportIndex else prefs.getInt("engine." + book.id, 0)
+            .coerceIn(0, existingExportEngines.lastIndex))
     }
+    val useNeuralExport=localExportIndex>=0&&audioEngineIndex==localExportIndex
     var phononVoiceIndex by remember(book.id) {
         mutableIntStateOf(
             phononVoices.indexOf(prefs.getString("phonon.voice", "default")).coerceAtLeast(0)
@@ -280,7 +287,9 @@ fun NativeReaderDocumentActions(
                 if (it == "Sistema") NativeReaderToolsStrings.get(uiLanguage, "systemEngine") else it
             }, audioEngineIndex
         ) { index -> audioEngineIndex = index; audioExport = null; audioExportFile = null }
-        if (audioEngineIndex == 2 && phononReady && phononVoices.isNotEmpty()) {
+        if(useNeuralExport){
+            Text(ReaderNeuralSelectionCopy.text(4,uiLanguage))
+        }else if (audioEngineIndex == 2 && phononReady && phononVoices.isNotEmpty()) {
             ReaderAdjustableChoice(
                 NativeReaderToolsStrings.get(uiLanguage, "voice"),
                 phononVoices, phononVoiceIndex
@@ -306,7 +315,7 @@ fun NativeReaderDocumentActions(
         if (audioFormatIndex == 3) {
             Text(NativeReaderToolsStrings.get(uiLanguage, "daisyNote"))
         }
-        Text(NativeReaderToolsStrings.get(uiLanguage, when (audioEngineIndex) {
+        if(!useNeuralExport)Text(NativeReaderToolsStrings.get(uiLanguage, when (audioEngineIndex) {
             0 -> "systemExportNote"
             2 -> "phononExportNote"
             else -> "geminiExportNote"
@@ -325,9 +334,11 @@ fun NativeReaderDocumentActions(
             actionJob = scope.launch {
                 try {
                     val text = withContext(Dispatchers.IO) { store.read(book) }
-                    val localPhonon = audioEngineIndex == 2 && phononReady
-                    val systemTts = audioEngineIndex == 0
+                    val localNeural=useNeuralExport
+                    val localPhonon = !localNeural && audioEngineIndex == 2 && phononReady
+                    val systemTts = !localNeural && audioEngineIndex == 0
                     val voice = when {
+                        localNeural -> ""
                         localPhonon -> phononVoices[phononVoiceIndex]
                         systemTts -> prefs.getString("voice", "").orEmpty()
                         else -> NativeGeminiSpeech.voices[audioVoice]
@@ -339,7 +350,25 @@ fun NativeReaderDocumentActions(
                     }
                     val wantsDaisy = audioFormatIndex == 3
                     val localStreaming = systemTts || localPhonon
-                    if (localStreaming) {
+                    if(localNeural){
+                        val owner=ReaderNeuralInstallController.get(context)?:throw IOException(ReaderNeuralSelectionCopy.text(3,uiLanguage))
+                        if(NativeReaderPlaybackService.snapshot.value.bookId.isNotBlank()){
+                            NativeReaderPlaybackService.send(context,NativeReaderPlaybackService.ACTION_STOP)
+                            val stopped=withTimeoutOrNull(5000L){NativeReaderPlaybackService.snapshot.first{it.bookId.isBlank()}}
+                            if(stopped==null)throw IOException(ReaderNeuralSelectionCopy.text(3,uiLanguage))
+                        }
+                        val localFormat=when(audioFormatIndex){
+                            0->ReaderNeuralExport.Format.MP3
+                            1->ReaderNeuralExport.Format.M4A
+                            2->ReaderNeuralExport.Format.WAV
+                            else->ReaderNeuralExport.Format.DAISY
+                        }
+                        audioExportFile=owner.exportLocal(neuralBookId,text,book.title,localFormat){n,total->
+                            withContext(Dispatchers.Main){
+                                status=NativeReaderToolsStrings.get(uiLanguage,"generatingProgress")+" "+n+" / "+total
+                            }
+                        }
+                    }else if (localStreaming) {
                         audioExportFile = withContext(Dispatchers.IO) {
                             val notifyProgress: suspend (Int, Int) -> Unit = { n, total ->
                                 withContext(Dispatchers.Main) {
@@ -406,7 +435,7 @@ fun NativeReaderDocumentActions(
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     status = NativeReaderToolsStrings.get(uiLanguage, "cancelled")
                 } catch (e: Exception) {
-                    alert(if(audioEngineIndex==1) NativeReaderGeminiStrings.failure(uiLanguage,e) else e.message ?: "No se pudo generar el audio.")
+                    alert(if(useNeuralExport)ReaderNeuralSelectionCopy.text(3,uiLanguage) else if(audioEngineIndex==1) NativeReaderGeminiStrings.failure(uiLanguage,e) else e.message ?: "No se pudo generar el audio.")
                 } finally {
                     audioExportBusy = false
                 }

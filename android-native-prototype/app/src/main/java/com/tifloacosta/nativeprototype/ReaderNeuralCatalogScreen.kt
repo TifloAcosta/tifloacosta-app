@@ -168,11 +168,14 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
     val language = LocalNativeUiLanguage.current
     val scope = rememberCoroutineScope()
     val preview = remember { ReaderNeuralPreviewPlayer(context.applicationContext,scope) }
+    val installer=remember { if(Build.VERSION.SDK_INT>=26) ReaderNeuralInstallController.get(context) else null }
+    val installStates by (installer?.states ?: remember { kotlinx.coroutines.flow.MutableStateFlow<Map<String,ReaderNeuralInstallPresentation.State>>(emptyMap()) }).collectAsState()
+    LaunchedEffect(installer){if(Build.VERSION.SDK_INT>=26)installer?.refresh()}
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle,preview) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) preview.stop() }
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) {preview.stop();if(Build.VERSION.SDK_INT>=26)installer?.pauseOnExit()} }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer); preview.stop() }
+        onDispose { lifecycle.removeObserver(observer); preview.stop();if(Build.VERSION.SDK_INT>=26)installer?.pauseOnExit() }
     }
     BackHandler { preview.stop(); onBack() }
     val catalog = remember {
@@ -245,6 +248,10 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
                         val name = voice.providerVoice + ", " + label(voice.locale)
                         Column {
                             Text(name)
+                            if(Build.VERSION.SDK_INT>=26 && installer?.approved(voice.id)==true) {
+                                val state=installStates[voice.id]
+                                if(state!=null)ReaderNeuralInstallControls(state,language) { action->installer.perform(voice.id,action) }
+                            }
                             if (catalog.approvedPreview(voice) == null) Text(tr(4))
                             else OutlinedButton(modifier = Modifier.fillMaxWidth(),onClick = {
                                 if (preview.activeVoice == voice.id) preview.stop()

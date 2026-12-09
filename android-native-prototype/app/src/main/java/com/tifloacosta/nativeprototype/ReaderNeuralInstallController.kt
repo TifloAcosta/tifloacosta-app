@@ -1,0 +1,123 @@
+package com.tifloacosta.nativeprototype
+
+import android.content.Context
+import androidx.annotation.RequiresApi
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
+import android.os.Handler
+import android.os.Looper
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Process-wide owner; every disk operation is serialized on one worker.
+ * UI only sees approved voices and immutable snapshots. No automatic download.
+ * No runtime activation: the eventual reader must acquire through this owner.
+ */
+@RequiresApi(26)
+internal class ReaderNeuralInstallController private constructor(context:Context) {
+    companion object {
+        @Volatile private var instance:ReaderNeuralInstallController?=null
+        fun get(context:Context):ReaderNeuralInstallController? {
+            if(android.os.Build.VERSION.SDK_INT<26)return null
+            return instance ?: synchronized(this){
+                instance ?: ReaderNeuralInstallController(context.applicationContext).also{instance=it}
+            }
+        }
+    }
+    private val worker=Executors.newSingleThreadExecutor()
+    private val main=Handler(Looper.getMainLooper())
+    private val approved=ReaderNeuralApprovedManifest.production().voices.keys.toSet()
+    private val root=File(context.noBackupFilesDir,"reader-neural-models-v1")
+    private var service:ReaderNeuralVoiceInstaller?=null // worker only
+    private val control=AtomicReference(ReaderNeuralInstallCoordinator.Stop.CONTINUE)
+    private val data=MutableStateFlow<Map<String,ReaderNeuralInstallPresentation.State>>(emptyMap())
+    val states=data.asStateFlow()
+    private var selected:String?=null // main thread only
+    private var busy=false
+    private var epoch=0L
+    private var initialized=false
+    fun approved(voice:String)=voice in approved
+    private fun set(voice:String,phase:ReaderNeuralInstallPresentation.Phase,done:Long=0,total:Long=0){
+        data.value=data.value+(voice to ReaderNeuralInstallPresentation.State(phase,done,total))
+    }
+    fun refresh(){
+        if(initialized || approved.isEmpty())return
+        initialized=true
+        worker.execute {
+            val result=runCatching {
+                if(!root.exists() && !root.mkdir())error("root")
+                val s=ReaderNeuralVoiceInstaller.production(root)?:error("unsupported")
+                service=s
+                approved.associateWith {voice->
+                    val lease=s.acquireForReading(voice)
+                    if(lease!=null){s.release(lease);ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.INSTALLED)}
+                    else ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.AVAILABLE)
+                }
+            }
+            main.post{data.value=result.getOrElse{approved.associateWith{ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED)}}}
+        }
+    }
+    fun perform(voice:String,action:ReaderNeuralInstallPresentation.Action){
+        if(!approved(voice))return
+        val current=data.value[voice]?:return
+        if(action !in current.actions)return
+        if(selected!=null && selected!=voice)return
+        when(action){
+            ReaderNeuralInstallPresentation.Action.PAUSE -> {if(busy)control.compareAndSet(ReaderNeuralInstallCoordinator.Stop.CONTINUE,ReaderNeuralInstallCoordinator.Stop.PAUSE);return}
+            ReaderNeuralInstallPresentation.Action.CANCEL -> {
+                if(busy){control.set(ReaderNeuralInstallCoordinator.Stop.CANCEL);return}
+                selected=voice;busy=true;set(voice,ReaderNeuralInstallPresentation.Phase.REMOVING)
+                worker.execute{
+                    val result=runCatching{service?.cancelPaused(voice)}.getOrNull()
+                    main.post{busy=false;selected=null;set(voice,if(result==ReaderNeuralVoiceInstaller.Outcome.CANCELLED || current.phase==ReaderNeuralInstallPresentation.Phase.FAILED)ReaderNeuralInstallPresentation.Phase.AVAILABLE else ReaderNeuralInstallPresentation.Phase.FAILED)}
+                }
+                return
+            }
+            ReaderNeuralInstallPresentation.Action.REMOVE -> {
+                if(busy)return
+                selected=voice;busy=true;set(voice,ReaderNeuralInstallPresentation.Phase.REMOVING)
+                worker.execute{
+                    val result=runCatching{service?.remove(voice)}.getOrNull()
+                    main.post{busy=false;selected=null;set(voice,when(result){
+                        ReaderNeuralRemovalOwner.Outcome.REMOVED,ReaderNeuralRemovalOwner.Outcome.RETAINED -> ReaderNeuralInstallPresentation.Phase.AVAILABLE
+                        else -> ReaderNeuralInstallPresentation.Phase.FAILED
+                    })}
+                }
+                return
+            }
+            else -> Unit
+        }
+        if(busy)return
+        selected=voice;busy=true
+        val token=++epoch
+        control.set(ReaderNeuralInstallCoordinator.Stop.CONTINUE)
+        set(voice,ReaderNeuralInstallPresentation.Phase.DOWNLOADING)
+        worker.execute {
+            var last=-1
+            val result=runCatching {
+                service?.install(voice,{control.get()}){n,t->
+                    val percent=if(t>0 && n in 0..t)((n.toDouble()/t)*100).toInt() else -1
+                    if(percent!=last){last=percent;main.post{
+                        if(epoch==token && busy)set(voice,ReaderNeuralInstallPresentation.Phase.DOWNLOADING,n,t)
+                    }}
+                }
+            }.getOrNull()
+            main.post{
+                if(epoch!=token)return@post
+                busy=false
+                val phase=when(result){
+                    ReaderNeuralVoiceInstaller.Outcome.INSTALLED -> ReaderNeuralInstallPresentation.Phase.INSTALLED
+                    ReaderNeuralVoiceInstaller.Outcome.PAUSED -> ReaderNeuralInstallPresentation.Phase.PAUSED
+                    ReaderNeuralVoiceInstaller.Outcome.CANCELLED -> ReaderNeuralInstallPresentation.Phase.AVAILABLE
+                    ReaderNeuralVoiceInstaller.Outcome.NOT_APPROVED -> ReaderNeuralInstallPresentation.Phase.BLOCKED
+                    else -> ReaderNeuralInstallPresentation.Phase.FAILED
+                }
+                if(phase!=ReaderNeuralInstallPresentation.Phase.PAUSED)selected=null
+                val before=data.value[voice]
+                set(voice,phase,before?.completed?:0,before?.total?:0)
+            }
+        }
+    }
+    fun pauseOnExit(){if(busy && selected!=null)control.compareAndSet(ReaderNeuralInstallCoordinator.Stop.CONTINUE,ReaderNeuralInstallCoordinator.Stop.PAUSE)}
+}

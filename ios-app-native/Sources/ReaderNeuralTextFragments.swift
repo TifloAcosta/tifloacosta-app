@@ -44,6 +44,14 @@ enum ReaderNeuralTextFragments {
             return fragment
         }
     }
+    // The limit is supplied by the approved runtime, not by document size.
+    static func exportParts(_ text: String, limit: Int) -> [String]? {
+        guard (2...1200).contains(limit), var cursor = Cursor(text) else { return nil }
+        var parts: [String] = []
+        while let fragment = cursor.next(limit: limit) { parts.append(fragment.text) }
+        guard cursor.position == text.utf16.count else { return nil }
+        return parts
+    }
     static func next(_ text: String, from offset: Int, limit: Int) -> Fragment? {
         guard var cursor = Cursor(text, from: offset) else { return nil }
         return cursor.next(limit: limit)

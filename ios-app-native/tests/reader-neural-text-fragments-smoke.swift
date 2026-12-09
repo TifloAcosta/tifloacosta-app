@@ -28,6 +28,15 @@ import Foundation
         precondition(resumed.next(limit:2)==nil)
         precondition(F.Cursor("ab😀cd",from:3)==nil)
         precondition(F.Cursor("",from:0)?.position==0)
+        let export = "Capítulo 1. 😀 Acción.\n" + String(repeating: "z", count: 2500) + "  "
+        for limit in [2,17,180,1200] {
+            let parts=F.exportParts(export,limit:limit)!
+            precondition(parts.allSatisfy{ !$0.isEmpty && $0.utf16.count<=limit })
+            precondition(Array(parts.joined().utf16)==Array(export.utf16))
+        }
+        precondition(F.exportParts("    ",limit:2)==["  ","  "])
+        precondition(F.exportParts("",limit:2)==[])
+        precondition(F.exportParts(export,limit:1)==nil && F.exportParts(export,limit:1201)==nil)
         print("Neural text fragments smoke passed")
     }
 }

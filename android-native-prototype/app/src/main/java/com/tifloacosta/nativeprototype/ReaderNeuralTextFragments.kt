@@ -5,6 +5,21 @@ package com.tifloacosta.nativeprototype
 internal object ReaderNeuralTextFragments {
     data class Fragment(val start:Int,val end:Int,val text:String)
     private val breaks=setOf(9,10,13,32,33,44,46,58,59,63,160,0x2028,0x2029,0x202f,0x3000,0x3002,0xff01,0xff1f)
+    class Cursor private constructor(private val text:String,from:Int) {
+        var position=from;private set
+        fun next(limit:Int):Fragment? {
+            val fragment=ReaderNeuralTextFragments.next(text,position,limit)?:return null
+            position=fragment.end
+            return fragment
+        }
+        companion object {
+            fun at(text:String,from:Int=0):Cursor? {
+                if(from<0||from>text.length)return null
+                if(from>0&&from<text.length&&Character.isLowSurrogate(text[from])&&Character.isHighSurrogate(text[from-1]))return null
+                return Cursor(text,from)
+            }
+        }
+    }
     fun next(text:String,from:Int,limit:Int):Fragment? {
         if(from<0||limit<2||from>=text.length)return null
         if(from>0&&Character.isLowSurrogate(text[from])&&Character.isHighSurrogate(text[from-1]))return null

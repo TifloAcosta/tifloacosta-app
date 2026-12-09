@@ -15,5 +15,15 @@ fun main(){
     check(ReaderNeuralTextFragments.next("abc",3,2)==null)
     check(ReaderNeuralTextFragments.next("abc",-1,2)==null)
     check(ReaderNeuralTextFragments.next("ab cd ef",0,6)?.text=="ab cd ")
+    val long="Árbol 😀 e\u0301 中文. ".repeat(100_000)
+    val stream=checkNotNull(ReaderNeuralTextFragments.Cursor.at(long))
+    val reconstructed=StringBuilder()
+    while(true){val f=stream.next(1200)?:break;reconstructed.append(f.text)}
+    check(reconstructed.toString()==long&&stream.position==long.length)
+    val resumed=checkNotNull(ReaderNeuralTextFragments.Cursor.at("ab😀cd",4))
+    check(resumed.next(2)?.text=="cd"&&resumed.position==6)
+    check(resumed.next(2)==null)
+    check(ReaderNeuralTextFragments.Cursor.at("ab😀cd",3)==null)
+    check(ReaderNeuralTextFragments.Cursor.at("")?.position==0)
     println("Neural text fragments smoke passed")
 }

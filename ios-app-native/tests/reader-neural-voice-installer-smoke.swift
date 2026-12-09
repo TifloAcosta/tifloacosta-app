@@ -44,6 +44,8 @@ import Foundation
         let otherBlocked=await reopened.install("kokoro:b",stop:{.proceed},progress:{_,_ in})
         precondition(otherBlocked == .restartRequired)
         precondition(reopened.cancelPaused("kokoro:a") == .cancelled)
+        precondition(reopened.maintenance()?.reclaimable == 3)
+        precondition(reopened.maintenance()?.candidates == [id])
         precondition(fm.fileExists(atPath:root2.appendingPathComponent("packages/"+id+"/model-"+id+"/model.onnx").path))
         pause=false
         let resumed=await reopened.install("kokoro:a",stop:{.proceed},progress:{_,_ in})

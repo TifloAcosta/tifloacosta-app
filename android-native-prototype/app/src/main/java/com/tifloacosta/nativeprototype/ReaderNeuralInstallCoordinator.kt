@@ -24,7 +24,8 @@ internal class ReaderNeuralInstallCoordinator private constructor(
     companion object {
         // Only reviewed, bundled model approvals can be added here. Never use
         // the research catalog or a remote manifest as an authorization source.
-        fun production(root: File) = ReaderNeuralInstallCoordinator(root,emptyMap(),
+        fun production(root: File): ReaderNeuralInstallCoordinator? =
+            if (android.os.Build.VERSION.SDK_INT < 26) null else ReaderNeuralInstallCoordinator(root,emptyMap(),
             Transfer { p,d,r,s,g -> ReaderNeuralModelTransfer.transfer(p.source,p.artifact,d,r,s,g) })
         fun fixture(root: File, pins: List<ReaderNeuralCheckpoint.Pin>, transfer: Transfer) =
             ReaderNeuralInstallCoordinator(root,pins.groupBy { it.version },transfer)

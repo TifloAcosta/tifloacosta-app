@@ -18,7 +18,7 @@ internal object ReaderNeuralPackageRegistry {
     private const val filename = "voice-packages.json"
     private const val maxMetadata = 1024L * 1024L
     private val digest = Regex("[a-f0-9]{64}")
-    private val voiceId = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,255}")
+    private val voiceId = Regex("[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}")
     data class Snapshot(val references: Map<String,Set<String>>)
     sealed class State {
         data object Missing : State()

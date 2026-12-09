@@ -205,7 +205,11 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
             TextButton(onClick = { preview.stop(); onBack() }) { Text(tr(7)) }
             Text(tr(0),style = MaterialTheme.typography.headlineSmall,modifier = Modifier.semantics { heading() })
             Text(tr(1))
-            ReaderNeuralInstallControls(ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED), language) { _ -> }
+            if (ReaderNeuralInstallPresentation.supportsInstaller(Build.VERSION.SDK_INT)) {
+                ReaderNeuralInstallControls(ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED), language) { _ -> }
+            } else {
+                Text(ReaderNeuralInstallPresentation.legacyMessage(language))
+            }
         }
         if (catalog == null) item("error") { Text(tr(8)) }
         else {

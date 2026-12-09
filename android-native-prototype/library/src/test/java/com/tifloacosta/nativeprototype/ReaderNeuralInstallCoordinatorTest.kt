@@ -13,7 +13,7 @@ class ReaderNeuralInstallCoordinatorTest {
             val p = ReaderNeuralCheckpoint.Pin("engine-v1","https://example.invalid/v1/model.onnx",a)
             val go = { ReaderNeuralInstallCoordinator.Stop.CONTINUE }
             val progress = { _:Long,_:Long -> Unit }
-            assertEquals(ReaderNeuralInstallCoordinator.Outcome.NOT_APPROVED,ReaderNeuralInstallCoordinator.production(root).run(p.version,go,progress))
+            assertEquals(ReaderNeuralInstallCoordinator.Outcome.NOT_APPROVED,ReaderNeuralInstallCoordinator.fixture(root,emptyList()) { _,_,_,_,_ -> error("unapproved transfer") }.run(p.version,go,progress))
             var calls = 0
             val c = ReaderNeuralInstallCoordinator.fixture(root,listOf(p)) { pin,dir,resume,_,_ ->
                 val file = File(dir,pin.artifact.name)

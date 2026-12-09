@@ -5,6 +5,11 @@ import org.junit.Assert.*
 
 class ReaderNeuralInstallPresentationTest {
     @Test fun actionsAndProgress() {
+        assertFalse(ReaderNeuralInstallPresentation.supportsInstaller(24))
+        assertFalse(ReaderNeuralInstallPresentation.supportsInstaller(25))
+        assertTrue(ReaderNeuralInstallPresentation.supportsInstaller(26))
+        assertTrue(ReaderNeuralInstallPresentation.supportsInstaller(35))
+        for (language in listOf("es","en","pt","fr","de","it")) assertTrue(ReaderNeuralInstallPresentation.legacyMessage(language).isNotBlank())
         val blocked = ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED)
         assertTrue(blocked.actions.isEmpty())
         val downloading = ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.DOWNLOADING,50,100)

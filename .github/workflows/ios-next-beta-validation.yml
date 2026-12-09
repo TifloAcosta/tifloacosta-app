@@ -93,6 +93,11 @@ jobs:
           set -euo pipefail
           swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralPackageRegistry.swift ios-app-native/tests/reader-neural-package-registry-smoke.swift -o "$RUNNER_TEMP/reader-neural-package-registry"
           "$RUNNER_TEMP/reader-neural-package-registry"
+      - name: Probar estados y acciones accesibles de instalación
+        run: |
+          set -euo pipefail
+          swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralInstallPresentation.swift ios-app-native/tests/reader-neural-install-presentation-smoke.swift -o "$RUNNER_TEMP/reader-neural-install-presentation"
+          "$RUNNER_TEMP/reader-neural-install-presentation"
       - name: Comprobar el orden DAISY con Swift real
         run: |
           set -euo pipefail

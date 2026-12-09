@@ -109,6 +109,7 @@ struct ReaderNeuralCatalogScreen: View {
         List {
             Text(verbatim: tr(0)).font(.headline).accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
             Text(verbatim: tr(1))
+            ReaderNeuralInstallControls(state: .init(phase: .blocked), language: language) { _ in }
             if let catalog {
                 Picker(selection: $filter) {
                     Text(verbatim: tr(3)).tag("")
@@ -158,5 +159,37 @@ struct ReaderNeuralCatalogScreen: View {
                AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable { preview.stop() }
         }
         .onDisappear { preview.stop() }
+    }
+}
+
+// Reusable native menu. No actions are offered for a blocked voice.
+struct ReaderNeuralInstallControls: View {
+    let state: ReaderNeuralInstallPresentation.State
+    let language: String
+    let onAction: (ReaderNeuralInstallPresentation.Action) -> Void
+    @State private var confirmRemove = false
+    private func tr(_ index: Int) -> String { ReaderNeuralInstallPresentation.text(index,language:language) }
+    var body: some View {
+        VStack(alignment:.leading) {
+            Text(verbatim:tr(0)).accessibilityAddTraits(.isHeader)
+            Text(verbatim:tr(1+state.phase.rawValue)+(state.percent.map { " · \($0)%" } ?? ""))
+            if !state.actions.isEmpty {
+                Menu {
+                    ForEach(state.actions,id: \.self) { action in
+                        Button {
+                            if action == .remove { confirmRemove = true }
+                            else if state.actions.contains(action) { onAction(action) }
+                        } label: { Text(verbatim:tr(9+action.rawValue)) }
+                    }
+                } label: { Text(verbatim:tr(15)) }
+            }
+        }
+        .confirmationDialog(Text(verbatim:tr(16)),isPresented:$confirmRemove,titleVisibility:.visible) {
+            Button(role:.destructive) {
+                if state.actions.contains(.remove) { onAction(.remove) }
+            } label: { Text(verbatim:tr(19)) }
+            Button(role:.cancel) {} label: { Text(verbatim:tr(18)) }
+        } message: { Text(verbatim:tr(17)) }
+        .onChange(of:state.phase) { _,_ in if !state.actions.contains(.remove) { confirmRemove=false } }
     }
 }

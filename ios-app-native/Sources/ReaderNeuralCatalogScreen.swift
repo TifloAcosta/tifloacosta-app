@@ -89,6 +89,7 @@ struct ReaderNeuralCatalogScreen: View {
     @State private var catalog: ReaderNeuralCatalog?
     @State private var filter = ""
     @StateObject private var preview = ReaderNeuralPreviewPlayer()
+    @StateObject private var installer=ReaderNeuralInstallController.shared
     private var language: String { NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) }
     private func tr(_ index: Int) -> String { ReaderNeuralCopy.text(index, language: language) }
     private var locale: Locale { Locale(identifier: language) }
@@ -109,7 +110,7 @@ struct ReaderNeuralCatalogScreen: View {
         List {
             Text(verbatim: tr(0)).font(.headline).accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
             Text(verbatim: tr(1))
-            ReaderNeuralInstallControls(state: .init(phase: .blocked), language: language) { _ in }
+            if installer.approved.isEmpty {ReaderNeuralInstallControls(state: .init(phase: .blocked), language: language) { _ in }}
             if let catalog {
                 Picker(selection: $filter) {
                     Text(verbatim: tr(3)).tag("")
@@ -128,6 +129,11 @@ struct ReaderNeuralCatalogScreen: View {
                                 let name = voice.providerVoice + ", " + languageLabel(voice.locale)
                                 VStack(alignment: .leading) {
                                     Text(verbatim: name)
+                                    if installer.approved.contains(voice.id),let state=installer.states[voice.id] {
+                                        ReaderNeuralInstallControls(state:state,language:language,actionsEnabled:installer.selected==nil || installer.selected==voice.id) { action in
+                                            installer.perform(voice.id,action)
+                                        }
+                                    }
                                     if catalog.approvedPreview(voice) != nil {
                                         Button {
                                             if preview.activeVoice == voice.id { preview.stop() }
@@ -144,6 +150,7 @@ struct ReaderNeuralCatalogScreen: View {
         .navigationTitle(Text(verbatim: tr(0)))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
+            installer.refresh()
             if let url = Bundle.main.url(forResource: "reader-neural-voice-catalog", withExtension: "json"),
                let data = try? Data(contentsOf: url) { catalog = try? ReaderNeuralCatalog.decode(data) }
         }
@@ -152,13 +159,13 @@ struct ReaderNeuralCatalogScreen: View {
             if !Task.isCancelled { titleFocused = true }
         }
         .onChange(of: filter) { _,_ in preview.stop() }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { preview.stop() } }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { preview.stop();installer.pauseOnExit() } }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in preview.stop() }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { note in
             if let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
                AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable { preview.stop() }
         }
-        .onDisappear { preview.stop() }
+        .onDisappear { preview.stop();installer.pauseOnExit() }
     }
 }
 
@@ -166,6 +173,7 @@ struct ReaderNeuralCatalogScreen: View {
 struct ReaderNeuralInstallControls: View {
     let state: ReaderNeuralInstallPresentation.State
     let language: String
+    var actionsEnabled:Bool=true
     let onAction: (ReaderNeuralInstallPresentation.Action) -> Void
     @State private var confirmRemove = false
     private func tr(_ index: Int) -> String { ReaderNeuralInstallPresentation.text(index,language:language) }
@@ -173,7 +181,7 @@ struct ReaderNeuralInstallControls: View {
         VStack(alignment:.leading) {
             Text(verbatim:tr(0)).accessibilityAddTraits(.isHeader)
             Text(verbatim:tr(1+state.phase.rawValue)+(state.percent.map { " · \($0)%" } ?? ""))
-            if !state.actions.isEmpty {
+            if actionsEnabled && !state.actions.isEmpty {
                 Menu {
                     ForEach(state.actions,id: \.self) { action in
                         Button {
@@ -186,7 +194,7 @@ struct ReaderNeuralInstallControls: View {
         }
         .confirmationDialog(Text(verbatim:tr(16)),isPresented:$confirmRemove,titleVisibility:.visible) {
             Button(role:.destructive) {
-                if state.actions.contains(.remove) { onAction(.remove) }
+                if actionsEnabled && state.actions.contains(.remove) { onAction(.remove) }
             } label: { Text(verbatim:tr(19)) }
             Button(role:.cancel) {} label: { Text(verbatim:tr(18)) }
         } message: { Text(verbatim:tr(17)) }

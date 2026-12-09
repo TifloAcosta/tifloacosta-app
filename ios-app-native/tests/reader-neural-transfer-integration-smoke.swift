@@ -1,0 +1,64 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+// All requests are intercepted in-process. No host is contacted.
+final class NeuralFixtureProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request:URLRequest)->Bool {true}
+    override class func canonicalRequest(for request:URLRequest)->URLRequest {request}
+    override func startLoading() {
+        guard let url=request.url else{client?.urlProtocol(self,didFailWithError:URLError(.badURL));return}
+        let etag="\"immutable-v1\""
+        var code=200,headers=["Content-Length":"65537","ETag":etag],body=Data(repeating:7,count:65537)
+        switch url.lastPathComponent {
+        case "compressed.onnx":headers["Content-Encoding"]="gzip"
+        case "oversized.onnx":headers["Content-Length"]="65538"
+        default:
+            if let range=request.value(forHTTPHeaderField:"Range"){
+                guard range=="bytes=65536-",request.value(forHTTPHeaderField:"If-Range")==etag else{
+                    client?.urlProtocol(self,didFailWithError:URLError(.badServerResponse));return
+                }
+                code=206;headers=["Content-Length":"1","Content-Range":"bytes 65536-65536/65537","ETag":url.lastPathComponent=="changed.onnx" ? "\"changed\"" : etag]
+                body=Data([7])
+            }
+        }
+        let response=HTTPURLResponse(url:url,statusCode:code,httpVersion:"HTTP/1.1",headerFields:headers)!
+        client?.urlProtocol(self,didReceive:response,cacheStoragePolicy:.notAllowed)
+        client?.urlProtocol(self,didLoad:body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading(){}
+}
+@main struct ReaderNeuralTransferSmoke {
+    static func main() async throws {
+        let fm=FileManager.default
+        let root=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:root,withIntermediateDirectories:false)
+        defer{try? fm.removeItem(at:root)}
+        let source="https://example.invalid/v1/model.onnx"
+        let artifact=ReaderNeuralModelVerifier.Artifact(name:"model.onnx",bytes:65537,sha256:String(repeating:"a",count:64))
+        let file=root.appendingPathComponent(artifact.name)
+        var done:Int64=0
+        let stop=await ReaderNeuralModelTransfer.transferWith(source:source,artifact:artifact,stage:root,resume:nil,shouldPause:{done==65536},progress:{n,_ in done=n},protocolClasses:[NeuralFixtureProtocol.self])
+        guard case .interrupted(let resume?)=stop,resume.offset==65536,resume.etag=="\"immutable-v1\"" else{fatalError("partial transfer")}
+        let partial=try Data(contentsOf:file)
+        precondition(partial.count==65536)
+        let bad=await ReaderNeuralModelTransfer.transferWith(source:"https://example.invalid/v1/changed.onnx",artifact:artifact,stage:root,resume:resume,shouldPause:{false},progress:{_,_ in},protocolClasses:[NeuralFixtureProtocol.self])
+        guard case .restartRequired=bad else{fatalError("changed ETag accepted")}
+        let unchanged=try Data(contentsOf:file)
+        precondition(unchanged==partial)
+        let good=await ReaderNeuralModelTransfer.transferWith(source:source,artifact:artifact,stage:root,resume:resume,shouldPause:{false},progress:{_,_ in},protocolClasses:[NeuralFixtureProtocol.self])
+        guard case .complete=good else{fatalError("valid range rejected")}
+        let full=try Data(contentsOf:file)
+        precondition(full==Data(repeating:7,count:65537))
+        precondition(!ReaderNeuralModelVerifier.verify(root,artifacts:[artifact]))
+        try fm.removeItem(at:file)
+        for name in ["compressed.onnx","oversized.onnx"] {
+            let result=await ReaderNeuralModelTransfer.transferWith(source:"https://example.invalid/v1/"+name,artifact:artifact,stage:root,resume:nil,shouldPause:{false},progress:{_,_ in},protocolClasses:[NeuralFixtureProtocol.self])
+            guard case .restartRequired=result else{fatalError("invalid response accepted")}
+            precondition(!fm.fileExists(atPath:file.path))
+        }
+        print("Neural transfer integration fixtures passed")
+    }
+}

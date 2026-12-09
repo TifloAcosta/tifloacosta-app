@@ -13,8 +13,8 @@ test("neural preview keeps one labelled control per voice, including the stop ac
 test("neural preview lifecycle, interruptions and integrity guards remain connected to native playback",()=>{
   assert.match(s,/AVAudioSession\.interruptionNotification/);
   assert.match(s,/\.oldDeviceUnavailable \{ preview\.stop\(\) \}/);
-  assert.match(s,/\.onDisappear \{ preview\.stop\(\) \}/);
-  assert.match(s,/scenePhase\) \{ _, phase in if phase != \.active \{ preview\.stop\(\) \}/);
+  assert.match(s,/\.onDisappear \{ preview\.stop\(\);\s*installer\.pauseOnExit\(\) \}/);
+  assert.match(s,/scenePhase\) \{ _, phase in if phase != \.active \{ preview\.stop\(\);\s*installer\.pauseOnExit\(\) \}/);
   assert.ok(s.indexOf("catalog.verifySample(bytes, for: voice)")<s.indexOf("AVAudioPlayer(data: bytes)"));
   assert.match(s,/completionHandler\(nil\)/);
   assert.match(s,/Content-Encoding/);

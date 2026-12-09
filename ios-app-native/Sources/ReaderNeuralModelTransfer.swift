@@ -24,6 +24,14 @@ enum ReaderNeuralModelTransfer {
     static func transfer(source: String, artifact: ReaderNeuralModelVerifier.Artifact,
                          stage: URL, resume: ReaderNeuralTransferPolicy.Resume?,
                          shouldPause: () -> Bool, progress: (Int64, Int64) -> Void) async -> Result {
+        await transferWith(source:source,artifact:artifact,stage:stage,resume:resume,
+                           shouldPause:shouldPause,progress:progress,protocolClasses:nil)
+    }
+    // Test injection keeps the production configuration and validates the same
+    // response and file-writing code without contacting a remote server.
+    static func transferWith(source:String,artifact:ReaderNeuralModelVerifier.Artifact,
+        stage:URL,resume:ReaderNeuralTransferPolicy.Resume?,shouldPause:()->Bool,
+        progress:(Int64,Int64)->Void,protocolClasses:[AnyClass]?) async -> Result {
         let fm = FileManager.default
         guard ReaderNeuralTransferPolicy.validSource(source), let url = URL(string: source),
               ReaderNeuralModelVerifier.requiredBytes([artifact]) != nil,
@@ -48,6 +56,7 @@ enum ReaderNeuralModelTransfer {
         config.urlCache = nil
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         config.timeoutIntervalForRequest = 15
+        if let protocolClasses {config.protocolClasses=protocolClasses}
         let session = URLSession(configuration: config, delegate: ReaderNeuralModelNoRedirect(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url)

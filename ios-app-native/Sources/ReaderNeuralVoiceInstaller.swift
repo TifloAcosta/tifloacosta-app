@@ -216,6 +216,12 @@ final class ReaderNeuralVoiceInstaller {
         if case .ready(let snapshot)=journal,!snapshot.references.isEmpty{return .blocked}
         return owner.removeVoice(voice)
     }
+    // Compare the persisted package identity again inside the serialized owner.
+    // A prior UI or runtime snapshot cannot authorize a different installation.
+    func acquireForReading(_ voice:String,expectedPackages:Set<String>)->ReaderNeuralRemovalOwner.Lease? {
+        guard !expectedPackages.isEmpty,let ids=voices[voice],Set(ids)==expectedPackages else{return nil}
+        return acquireForReading(voice)
+    }
     func acquireForReading(_ voice:String)->ReaderNeuralRemovalOwner.Lease? {
         guard !running,let ids=voices[voice],case .ready(let s)=ReaderNeuralPackageRegistry.read(root),
               s.references[voice]==Set(ids) else{return nil}

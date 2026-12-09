@@ -18,7 +18,10 @@ import Foundation
         precondition(first == .installed)
         let second=await s.install("kokoro:b",stop:{.proceed},progress:{_,_ in})
         precondition(second == .installed && calls==1)
-        let lease=s.acquireForReading("kokoro:b")!
+        precondition(s.acquireForReading("kokoro:b",expectedPackages:[])==nil)
+        precondition(s.acquireForReading("kokoro:b",expectedPackages:[String(repeating:"c",count:64)])==nil)
+        precondition(s.acquireForReading("missing",expectedPackages:[id])==nil)
+        let lease=s.acquireForReading("kokoro:b",expectedPackages:[id])!
         precondition(s.remove("kokoro:a") == .retained)
         precondition(s.remove("kokoro:b") == .retained)
         precondition(fm.fileExists(atPath:root.appendingPathComponent("packages/"+id+"/model-"+id+"/model.onnx").path))

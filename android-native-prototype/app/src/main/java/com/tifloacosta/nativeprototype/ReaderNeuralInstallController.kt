@@ -11,6 +11,11 @@ import android.os.Handler
 import android.os.Looper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 
 /** Process-wide owner; every disk operation is serialized on one worker.
  * UI only sees approved voices and immutable snapshots. No automatic download.
@@ -29,6 +34,7 @@ internal class ReaderNeuralInstallController private constructor(context:Context
     }
     private val appContext=context.applicationContext
     private val worker=Executors.newSingleThreadExecutor()
+    private val localDispatcher=worker.asCoroutineDispatcher()
     private val main=Handler(Looper.getMainLooper())
     private val approved=ReaderNeuralApprovedManifest.production().voices.keys.toSet()
     private val root=File(context.noBackupFilesDir,"reader-neural-models-v1")
@@ -84,6 +90,47 @@ internal class ReaderNeuralInstallController private constructor(context:Context
     }
     fun closeLocal(id:UUID,done:(Result<Boolean>)->Unit){
         worker.execute{val result=runCatching{localRuntime?.close(id)?:false};main.post{done(result)}}
+    }
+    class LocalExportFailure(val reason:String,val cleanupToken:UUID?=null):Exception(reason)
+
+    /** Runs the entire operation on the same executor as package maintenance.
+     * Cancellation still closes the lease; a failed native close exposes a
+     * recovery token, not a successful output file. Progress runs on worker. */
+    suspend fun exportLocal(book:UUID?,text:String,title:String,format:ReaderNeuralExport.Format,
+                            progress:suspend (Int,Int)->Unit):File {
+        var generated:File?=null
+        try {
+            return withContext(localDispatcher) {
+                val stored=neuralPreferences(appContext).effective(book) as? ReaderNeuralSelection.Stored.Neural
+                    ?:throw LocalExportFailure("denied")
+                val owner=runtime()?:throw LocalExportFailure("denied")
+                val use=if(format==ReaderNeuralExport.Format.DAISY)ReaderNeuralReadingGate.Use.DAISY else ReaderNeuralReadingGate.Use.AUDIO
+                currentCoroutineContext().ensureActive()
+                val opened=when(val value=owner.start(stored,use)){
+                    is ReaderNeuralRuntimeOwner.Start.Started->value
+                    is ReaderNeuralRuntimeOwner.Start.CleanupRequired->throw LocalExportFailure("cleanupRequired",value.id)
+                    is ReaderNeuralRuntimeOwner.Start.Blocked->throw LocalExportFailure("blocked")
+                    ReaderNeuralRuntimeOwner.Start.Busy->throw LocalExportFailure("busy")
+                    ReaderNeuralRuntimeOwner.Start.Failed->throw LocalExportFailure("failed")
+                }
+                try {
+                    val result=ReaderNeuralExport.generate(appContext,text,title,stored.choice.voice,format,opened.limit,progress){part->
+                        val context=currentCoroutineContext()
+                        context.ensureActive()
+                        owner.render(opened.id,part){!context.isActive}
+                    }
+                    generated=result
+                    currentCoroutineContext().ensureActive()
+                    result
+                } finally {
+                    try { check(owner.close(opened.id)) }
+                    catch(_:Exception){throw LocalExportFailure("cleanupRequired",opened.id)}
+                }
+            }
+        } catch(failure:Throwable){
+            generated?.delete()
+            throw failure
+        }
     }
     private val control=AtomicReference(ReaderNeuralInstallCoordinator.Stop.CONTINUE)
     private val data=MutableStateFlow<Map<String,ReaderNeuralInstallPresentation.State>>(emptyMap())

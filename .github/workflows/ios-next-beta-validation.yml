@@ -118,7 +118,9 @@ jobs:
           set -euo pipefail
           swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralModelVerifier.swift ios-app-native/Sources/ReaderNeuralTransferPolicy.swift ios-app-native/Sources/ReaderNeuralCheckpoint.swift ios-app-native/Sources/ReaderNeuralApprovedManifest.swift ios-app-native/tests/reader-neural-approved-manifest-smoke.swift -o "$RUNNER_TEMP/reader-neural-approved-manifest"
           "$RUNNER_TEMP/reader-neural-approved-manifest"
-      - name: Probar transporte de modelos con respuestas HTTP simuladas
+      - name: Probar transporte de modelos simulado y HTTPS real con datos sintéticos
+        env:
+          TIFLO_NEURAL_HTTPS_PROBE: "1"
         run: |
           set -euo pipefail
           swiftc -swift-version 5 ios-app-native/Sources/ReaderNeuralModelVerifier.swift ios-app-native/Sources/ReaderNeuralTransferPolicy.swift ios-app-native/Sources/ReaderNeuralModelTransfer.swift ios-app-native/tests/reader-neural-transfer-integration-smoke.swift -o "$RUNNER_TEMP/reader-neural-transfer-integration"

@@ -60,5 +60,17 @@ final class NeuralFixtureProtocol: URLProtocol, @unchecked Sendable {
             precondition(!fm.fileExists(atPath:file.path))
         }
         print("Neural transfer integration fixtures passed")
+        if ProcessInfo.processInfo.environment["TIFLO_NEURAL_HTTPS_PROBE"] == "1" {
+            // Explicit CI diagnostic only, never downloads models or user data.
+            let live=ReaderNeuralModelVerifier.Artifact(name:"model.onnx",bytes:3,sha256:"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+            var progress:Int64 = -1
+            let result=await ReaderNeuralModelTransfer.transfer(source:"https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/624262416c94beb5e803abe32664107d10ce8162/android-native-prototype/test-fixtures/neural-https-probe.txt",artifact:live,stage:root,resume:nil,shouldPause:{false},progress:{n,_ in progress=n})
+            guard case .complete=result else{fatalError("Pinned HTTPS diagnostic failed")}
+            precondition(ReaderNeuralModelVerifier.verify(root,artifacts:[live]))
+            precondition(progress==3)
+            let data=try Data(contentsOf:root.appendingPathComponent(live.name))
+            precondition(data==Data("abc".utf8))
+            print("Pinned HTTPS diagnostic: verified 3 bytes, no model installed")
+        }
     }
 }

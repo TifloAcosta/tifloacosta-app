@@ -15,7 +15,7 @@ final class ReaderNeuralModelStore {
     }
     private let root: URL
     private let fm = FileManager.default
-    private var active = Set<Stage>()
+    private var active: [Stage: [ReaderNeuralModelVerifier.Artifact]] = [:]
     init(root: URL) { self.root = root.standardizedFileURL }
 
     private func rootValid() -> Bool {
@@ -34,7 +34,7 @@ final class ReaderNeuralModelStore {
     }
 
     func begin(version: String, artifacts: [ReaderNeuralModelVerifier.Artifact]) -> Stage? {
-        guard version.range(of: #"\A[a-z0-9][a-z0-9_-]{0,95}\z"#, options: .regularExpression) != nil,
+        guard active.isEmpty, version.range(of: #"\A[a-z0-9][a-z0-9_-]{0,95}\z"#, options: .regularExpression) != nil,
               rootValid(), let bytes = ReaderNeuralModelVerifier.requiredBytes(artifacts),
               let values = try? root.resourceValues(forKeys: [.volumeAvailableCapacityKey]),
               let free = values.volumeAvailableCapacity, Int64(free) >= bytes,
@@ -43,13 +43,13 @@ final class ReaderNeuralModelStore {
         do {
             try fm.createDirectory(at: directory, withIntermediateDirectories: false)
             let stage = Stage(directory: directory, version: version)
-            active.insert(stage)
+            active[stage] = artifacts
             return stage
         } catch { return nil }
     }
 
-    func commit(_ stage: Stage, artifacts: [ReaderNeuralModelVerifier.Artifact]) -> URL? {
-        guard active.contains(stage), rootValid(),
+    func commit(_ stage: Stage) -> URL? {
+        guard let artifacts = active[stage], rootValid(),
               !exists(destination(stage.version)),
               ReaderNeuralModelVerifier.verify(stage.directory, artifacts: artifacts)
         else { return nil }
@@ -59,13 +59,13 @@ final class ReaderNeuralModelStore {
             target.path.withCString { dest in rename(source, dest) }
         }
         guard result == 0 else { return nil }
-        active.remove(stage)
+        active.removeValue(forKey: stage)
         return target
     }
 
     func cancel(_ stage: Stage) -> Bool {
-        guard active.contains(stage), rootValid(), removeStage(stage.directory) else { return false }
-        active.remove(stage)
+        guard active[stage] != nil, rootValid(), removeStage(stage.directory) else { return false }
+        active.removeValue(forKey: stage)
         return true
     }
 

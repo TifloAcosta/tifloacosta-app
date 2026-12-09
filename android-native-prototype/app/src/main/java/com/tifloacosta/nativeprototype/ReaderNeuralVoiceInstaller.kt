@@ -20,9 +20,12 @@ internal class ReaderNeuralVoiceInstaller private constructor(
     private val owner=ReaderNeuralRemovalOwner.fixture(root,packages.mapValues{it.value.map{p->p.artifact}})
     companion object {
         // Deliberately empty until approved packages and runtime evidence exist.
-        fun production(root:File):ReaderNeuralVoiceInstaller? =
-            if(android.os.Build.VERSION.SDK_INT < 26) null else ReaderNeuralVoiceInstaller(root,emptyMap(),emptyMap(),
+        fun production(root:File):ReaderNeuralVoiceInstaller? {
+            if(android.os.Build.VERSION.SDK_INT < 26)return null
+            val manifest=ReaderNeuralApprovedManifest.production()
+            return ReaderNeuralVoiceInstaller(root,manifest.voices,manifest.packages,
                 ReaderNeuralInstallCoordinator.Transfer { p,d,r,s,g -> ReaderNeuralModelTransfer.transfer(p.source,p.artifact,d,r,s,g) })
+        }
         fun fixture(root:File,voices:Map<String,List<String>>,packages:Map<String,List<ReaderNeuralCheckpoint.Pin>>,
                     transport:ReaderNeuralInstallCoordinator.Transfer) =
             ReaderNeuralVoiceInstaller(root,voices.mapValues{it.value.toList()},packages.mapValues{it.value.toList()},transport)

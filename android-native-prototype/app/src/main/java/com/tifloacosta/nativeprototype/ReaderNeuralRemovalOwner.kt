@@ -24,6 +24,7 @@ internal class ReaderNeuralRemovalOwner private constructor(
     }
     data class Lease internal constructor(val token:UUID)
     enum class Outcome { REMOVED, RETAINED, BLOCKED, CLEANUP_REQUIRED }
+    data class Summary(val occupied:Long,val reclaimable:Long,val candidates:Set<String>)
     private val leases = mutableMapOf<Lease,Set<String>>()
     private val digest = Regex("[a-f0-9]{64}")
 
@@ -56,6 +57,43 @@ internal class ReaderNeuralRemovalOwner private constructor(
     @Synchronized
     fun release(lease:Lease) { leases.remove(lease) }
 
+    /** Count only known, verified data once, including shared packages. */
+    @Synchronized
+    fun summary():Summary? {
+        if(!Files.isDirectory(root.toPath(),LinkOption.NOFOLLOW_LINKS))return null
+        val sizes=linkedMapOf<String,Long>()
+        var occupied=0L
+        for(id in known.keys){
+            if(!verified(id))continue
+            val bytes=ReaderNeuralModelVerifier.requiredBytes(known.getValue(id))?:continue
+            if(bytes>Long.MAX_VALUE-occupied)return null
+            occupied+=bytes;sizes[id]=bytes
+        }
+        val state=ReaderNeuralPackageRegistry.read(root)
+        val journal=ReaderNeuralPackageRegistry.readPending(root)
+        if(state==ReaderNeuralPackageRegistry.State.Invalid || journal==ReaderNeuralPackageRegistry.State.Invalid)return null
+        val pending=(journal as? ReaderNeuralPackageRegistry.State.Ready)?.snapshot?.references?.values?.flatten()?.toSet().orEmpty()
+        val candidates=ReaderNeuralPackageRegistry.removable(state,sizes.keys,leases.values.flatten().toSet(),pending).orEmpty().toSet()
+        return Summary(occupied,candidates.sumOf{sizes.getValue(it)},candidates)
+    }
+    /** Explicit confirmed maintenance; no automatic deletion after lease
+     * release, with corrupt/missing metadata, or during an install intent. */
+    @Synchronized
+    fun cleanupUnused(expected:Set<String>):Outcome {
+        val pending=ReaderNeuralPackageRegistry.readPending(root)
+        if(pending==ReaderNeuralPackageRegistry.State.Invalid ||
+           (pending as? ReaderNeuralPackageRegistry.State.Ready)?.snapshot?.references?.isNotEmpty()==true)return Outcome.BLOCKED
+        if(expected.isEmpty() || summary()?.candidates!=expected)return Outcome.BLOCKED
+        for(id in expected){
+            val dir=directory(id)?:return Outcome.CLEANUP_REQUIRED
+            if(!verified(id))return Outcome.CLEANUP_REQUIRED
+            try {
+                for(a in known.getValue(id))Files.delete(dir.toPath().resolve(a.name))
+                Files.delete(dir.toPath())
+            }catch(_:Exception){return Outcome.CLEANUP_REQUIRED}
+        }
+        return Outcome.REMOVED
+    }
     /** Persist references first; if cleanup fails, retain files rather than
      * lose another voice's dependencies. No deletion from missing/corrupt state.
      */

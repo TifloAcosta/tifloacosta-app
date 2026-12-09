@@ -127,7 +127,7 @@ internal class ReaderNeuralVoiceInstaller private constructor(
             if(bytes>Long.MAX_VALUE-total)return Outcome.NOT_APPROVED
             total+=bytes;sizes[id]=bytes
         }
-        val state=ReaderNeuralPackageRegistry.read(root)
+        var state=ReaderNeuralPackageRegistry.read(root)
         if(state==ReaderNeuralPackageRegistry.State.Invalid)return Outcome.CLEANUP_REQUIRED
         val journal=pending()
         if(journal==ReaderNeuralPackageRegistry.State.Invalid)return Outcome.CLEANUP_REQUIRED
@@ -135,6 +135,14 @@ internal class ReaderNeuralVoiceInstaller private constructor(
         if(existing.isNotEmpty() && existing.keys!=setOf(voice))return Outcome.RESTART_REQUIRED
         val required=needed(ids,sizes)?:return Outcome.CLEANUP_REQUIRED
         if(availableBytes()<required)return Outcome.INSUFFICIENT_SPACE
+        // Initialize an empty registry only when no package root exists.
+        // Missing metadata with existing packages never implies ownership.
+        if(state==ReaderNeuralPackageRegistry.State.Missing &&
+            !Files.exists(File(root,"packages").toPath(),LinkOption.NOFOLLOW_LINKS)){
+            val empty=ReaderNeuralPackageRegistry.Snapshot(emptyMap())
+            if(!ReaderNeuralPackageRegistry.write(root,state,empty))return Outcome.CLEANUP_REQUIRED
+            state=ReaderNeuralPackageRegistry.State.Ready(empty)
+        }
         val intent=ReaderNeuralPackageRegistry.Snapshot(mapOf(voice to ids.toSet()))
         if(!ReaderNeuralPackageRegistry.writePending(root,journal,intent))return Outcome.CLEANUP_REQUIRED
         val lease=owner.reserve(ids.toSet())?:return Outcome.NOT_APPROVED
@@ -194,6 +202,16 @@ internal class ReaderNeuralVoiceInstaller private constructor(
         val entries=(journal as? ReaderNeuralPackageRegistry.State.Ready)?.snapshot?.references.orEmpty()
         if(entries[voice]!=ids.toSet())return Outcome.NOT_APPROVED
         return cancelPendingInternal(ids)
+    }
+    @Synchronized
+    fun maintenance():ReaderNeuralRemovalOwner.Summary? {
+        if(pending()==ReaderNeuralPackageRegistry.State.Invalid)return null
+        return owner.summary()
+    }
+    @Synchronized
+    fun cleanupUnused(expected:Set<String>):ReaderNeuralRemovalOwner.Outcome {
+        if(pending()==ReaderNeuralPackageRegistry.State.Invalid)return ReaderNeuralRemovalOwner.Outcome.BLOCKED
+        return owner.cleanupUnused(expected)
     }
     @Synchronized
     fun remove(voice:String):ReaderNeuralRemovalOwner.Outcome {

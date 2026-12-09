@@ -103,6 +103,22 @@ jobs:
           set -euo pipefail
           swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralModelVerifier.swift ios-app-native/Sources/ReaderNeuralPackageRegistry.swift ios-app-native/Sources/ReaderNeuralRemovalOwner.swift ios-app-native/tests/reader-neural-removal-owner-smoke.swift -o "$RUNNER_TEMP/reader-neural-removal-owner"
           "$RUNNER_TEMP/reader-neural-removal-owner"
+      - name: Probar contratos de lectura neuronal local del bloque 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          swiftc -O -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralReadingGate.swift ios-app-native/tests/reader-neural-reading-gate-smoke.swift -o "$RUNNER_TEMP/reader-neural-reading-gate"
+          "$RUNNER_TEMP/reader-neural-reading-gate"
+          swiftc -O -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralReadingGate.swift ios-app-native/Sources/ReaderNeuralSelection.swift ios-app-native/tests/reader-neural-selection-smoke.swift -o "$RUNNER_TEMP/reader-neural-selection"
+          "$RUNNER_TEMP/reader-neural-selection"
+          swiftc -O -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralReadingGate.swift ios-app-native/Sources/ReaderNeuralSession.swift ios-app-native/tests/reader-neural-session-smoke.swift -o "$RUNNER_TEMP/reader-neural-session"
+          "$RUNNER_TEMP/reader-neural-session"
+          swiftc -O -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderLocalPCM.swift ios-app-native/Sources/ReaderNeuralAudioContract.swift ios-app-native/tests/reader-neural-audio-contract-smoke.swift -o "$RUNNER_TEMP/reader-neural-audio-contract"
+          "$RUNNER_TEMP/reader-neural-audio-contract"
+          swiftc -O -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralTextFragments.swift ios-app-native/tests/reader-neural-text-fragments-smoke.swift -o "$RUNNER_TEMP/reader-neural-text-fragments"
+          "$RUNNER_TEMP/reader-neural-text-fragments"
+          swiftc -O -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralBuffer.swift ios-app-native/tests/reader-neural-buffer-smoke.swift -o "$RUNNER_TEMP/reader-neural-buffer"
+          "$RUNNER_TEMP/reader-neural-buffer"
       - name: Probar instalación compartida de voces y registro
         run: |
           set -euo pipefail

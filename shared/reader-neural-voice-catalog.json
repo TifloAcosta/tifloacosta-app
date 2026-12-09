@@ -785,7 +785,19 @@
       "engine": "kokoro",
       "providerVoice": "ef_dora",
       "locale": "es",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:ef_dora",
+        "locale": "es",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/8b673bb8016542bed8d603cefe58573d5a1f8658/research/reader-previews/v2-es/kokoro/ef_dora.wav",
+        "sha256": "f6666ed6da467da2df8b9ad731d218ce69dec54f549dbdf91398674d28951623",
+        "bytes": 134444,
+        "mimeType": "audio/wav",
+        "durationSeconds": 2.8,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true,
+        "generalReadingApproved": false
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "es"
     },
@@ -794,7 +806,19 @@
       "engine": "kokoro",
       "providerVoice": "em_alex",
       "locale": "es",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:em_alex",
+        "locale": "es",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/8b673bb8016542bed8d603cefe58573d5a1f8658/research/reader-previews/v2-es/kokoro/em_alex.wav",
+        "sha256": "5864d66055cf6437a29f7dbe3e4edc1deb72b8d03ac3f4a16b32221683f9f411",
+        "bytes": 138044,
+        "mimeType": "audio/wav",
+        "durationSeconds": 2.875,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true,
+        "generalReadingApproved": false
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "es"
     },
@@ -803,7 +827,19 @@
       "engine": "kokoro",
       "providerVoice": "em_santa",
       "locale": "es",
-      "preview": null,
+      "preview": {
+        "rightsApproved": true,
+        "voiceId": "kokoro:em_santa",
+        "locale": "es",
+        "url": "https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/8b673bb8016542bed8d603cefe58573d5a1f8658/research/reader-previews/v2-es/kokoro/em_santa.wav",
+        "sha256": "51ef1134466bf342c47b01b9199e04580271a2c7d03570f11073d9c18cf341a4",
+        "bytes": 135644,
+        "mimeType": "audio/wav",
+        "durationSeconds": 2.825,
+        "scope": "owner-authorized-evaluation-only",
+        "listeningReviewPending": true,
+        "generalReadingApproved": false
+      },
       "evidenceRun": 48125245108,
       "providerLocale": "es"
     },

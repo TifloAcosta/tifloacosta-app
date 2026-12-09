@@ -25,7 +25,7 @@ class ReaderNeuralCatalogTest {
         assertEquals(ReaderNeuralCatalog.Compatibility.Evaluation, catalog.compatibility(e, 35))
         assertEquals(ReaderNeuralCatalog.Compatibility.Unknown, catalog.compatibility(e, null))
         assertTrue(catalog.voices.all { !catalog.canDownload(it) && !catalog.canSelectForReading(it) })
-        assertEquals(37,catalog.voices.count { catalog.approvedPreview(it) != null })
+        assertEquals(40,catalog.voices.count { catalog.approvedPreview(it) != null })
     }
     private fun fixture(): Pair<JSONObject, JSONObject> {
         val root = JSONObject(raw.toString(Charsets.UTF_8))

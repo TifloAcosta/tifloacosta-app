@@ -10,13 +10,16 @@ class ReaderGeminiSpeechContractTest {
 
     @Test fun ttsUsesGeminiAudioEndpointAndSecureHeader() {
         val tts = source("NativeGeminiSpeech.kt")
-        assertTrue(tts.contains(":generateContent"))
-        assertTrue(tts.contains("responseModalities"))
+        val protocolSource = source("NativeGeminiInteraction.kt")
+        assertTrue(protocolSource.contains("/v1beta/interactions"))
+        assertTrue(protocolSource.contains("response_format"))
+        assertTrue(protocolSource.contains("speech_config"))
+        assertTrue(protocolSource.contains(".put(\"store\",false)"))
         assertTrue(tts.contains("x-goog-api-key"))
         assertTrue(tts.contains("NativeVoiceCredentials"))
         assertTrue(!tts.contains("?key="))
-        assertTrue(tts.contains("inlineData"))
-        assertTrue(tts.contains("RIFF"))
+        assertTrue(protocolSource.contains("model_output"))
+        assertTrue(protocolSource.contains("RIFF"))
     }
 
     @Test fun userRequestsSampleAndCanStopPlayback() {

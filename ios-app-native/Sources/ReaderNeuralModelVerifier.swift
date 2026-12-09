@@ -1,0 +1,64 @@
+import Foundation
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
+
+// Block 4: model data verification only. The caller must exclusively own
+// the private staging directory. No download, activation or approval.
+enum ReaderNeuralModelVerifier {
+    struct Artifact {
+        let name: String
+        let bytes: Int64
+        let sha256: String
+    }
+
+    static func requiredBytes(_ artifacts: [Artifact]) -> Int64? {
+        guard !artifacts.isEmpty else { return nil }
+        var names = Set<String>()
+        var total: Int64 = 0
+        for artifact in artifacts {
+            guard artifact.name.range(of: #"\A[A-Za-z0-9][A-Za-z0-9_-]{0,127}\.(onnx|ort|bin|json|txt|npy)\z"#, options: .regularExpression) != nil,
+                  names.insert(artifact.name.lowercased()).inserted,
+                  artifact.bytes > 0,
+                  artifact.sha256.range(of: #"\A[a-f0-9]{64}\z"#, options: .regularExpression) != nil
+            else { return nil }
+            let (next, overflow) = total.addingReportingOverflow(artifact.bytes)
+            guard !overflow else { return nil }
+            total = next
+        }
+        return total
+    }
+
+    static func verify(_ directory: URL, artifacts: [Artifact]) -> Bool {
+        guard requiredBytes(artifacts) != nil, directory.isFileURL else { return false }
+        #if canImport(CryptoKit)
+        do {
+            let root = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard root.isDirectory == true, root.isSymbolicLink == false else { return false }
+            let entries = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            guard Set(entries.map(\.lastPathComponent)) == Set(artifacts.map(\.name)) else { return false }
+            for artifact in artifacts {
+                let file = directory.appendingPathComponent(artifact.name, isDirectory: false)
+                let values = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+                guard values.isRegularFile == true, values.isSymbolicLink == false,
+                      values.fileSize.map({ Int64($0) }) == artifact.bytes else { return false }
+                let handle = try FileHandle(forReadingFrom: file)
+                defer { try? handle.close() }
+                var digest = SHA256()
+                var count: Int64 = 0
+                while let data = try handle.read(upToCount: 64 * 1024), !data.isEmpty {
+                    guard Int64(data.count) <= artifact.bytes - count else { return false }
+                    count += Int64(data.count)
+                    digest.update(data: data)
+                }
+                guard count == artifact.bytes,
+                      digest.finalize().map({ String(format: "%02x", $0) }).joined() == artifact.sha256
+                else { return false }
+            }
+            return true
+        } catch { return false }
+        #else
+        return false
+        #endif
+    }
+}

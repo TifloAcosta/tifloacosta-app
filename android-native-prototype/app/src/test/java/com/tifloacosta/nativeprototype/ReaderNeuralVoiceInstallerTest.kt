@@ -52,6 +52,8 @@ class ReaderNeuralVoiceInstallerTest {
             assertEquals(setOf(a,b),(reopened.pending() as ReaderNeuralPackageRegistry.State.Ready).snapshot.references["kokoro:a"])
             assertEquals(ReaderNeuralVoiceInstaller.Outcome.RESTART_REQUIRED,reopened.install("kokoro:b",stop){_,_->})
             assertEquals(ReaderNeuralVoiceInstaller.Outcome.CANCELLED,reopened.cancelPaused("kokoro:a"))
+            assertEquals(3L,reopened.maintenance()?.reclaimable)
+            assertEquals(setOf(a),reopened.maintenance()?.candidates)
             assertTrue(File(root,"packages/$a/model-$a/model.onnx").exists())
             pause=false
             assertEquals(ReaderNeuralVoiceInstaller.Outcome.INSTALLED,reopened.install("kokoro:a",stop){_,_->})

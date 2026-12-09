@@ -52,7 +52,17 @@ enum NativeGeminiDaisyExport {
             let sourceLevel = (1...6).contains(markerCount) ? markerCount : 1
             let recognized = spokenLine != line || trimmed
                 .range(of: pattern, options: .regularExpression) != nil
-            if recognized && !line.trimmingCharacters(in: .whitespaces).isEmpty &&
+            if recognized && !line.trimmingCharacters(in: .whitespaces).isEmpty,
+               let localFragmentLimit, size(unit) > limit {
+                guard let pieces = ReaderNeuralTextFragments.exportParts(unit, limit: localFragmentLimit),
+                      let first = pieces.firstIndex(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+                else { throw NativeGeminiAudioExport.ExportError.unsupportedFormat }
+                for (index, piece) in pieces.enumerated() {
+                    result.append(TextUnit(text: piece,
+                        heading: index == first ? spokenLine.trimmingCharacters(in: .whitespaces) : nil,
+                        level: index == first ? sourceLevel : nil))
+                }
+            } else if recognized && !line.trimmingCharacters(in: .whitespaces).isEmpty &&
                 size(unit) <= limit {
                 result.append(TextUnit(text: unit,
                            heading: spokenLine.trimmingCharacters(in: .whitespaces), level: sourceLevel))
@@ -242,7 +252,9 @@ enum NativeGeminiDaisyExport {
             let id = "t\(number)"
             let par = "par\(number)"
             let file = "audio\(String(format: "%04d", number)).mp3"
-            let preparedText = segment.heading ?? segment.text
+            // Navigation labels may be longer than a local speech request.
+            // Narrate the bounded source fragment, not the entire label again.
+            let preparedText = localSynthesizer != nil ? segment.text : (segment.heading ?? segment.text)
             let spoken = preparedText.trimmingCharacters(in: .whitespacesAndNewlines)
             // Every text unit must have its own corresponding spoken clip.
             if spoken.isEmpty {

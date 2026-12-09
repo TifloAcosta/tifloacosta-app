@@ -23,6 +23,25 @@ import Foundation
         precondition(s.remove("kokoro:b") == .retained)
         precondition(fm.fileExists(atPath:root.appendingPathComponent("packages/"+id+"/model-"+id+"/model.onnx").path))
         s.release(lease)
+        let other=String(repeating:"b",count:64)
+        let q=ReaderNeuralCheckpoint.Pin(version:other,source:p.source,artifact:a)
+        let root2=root.appendingPathComponent("pause",isDirectory:true)
+        try fm.createDirectory(at:root2,withIntermediateDirectories:false)
+        var transfers=0
+        var pause=false
+        let service=ReaderNeuralVoiceInstaller.fixture(root:root2,voices:["kokoro:a":[id,other],"kokoro:b":[other]],packages:[id:[p],other:[q]]) {pin,dir,_,_,_ in
+            transfers+=1;try! Data("abc".utf8).write(to:dir.appendingPathComponent(pin.artifact.name));return .complete
+        }
+        let stopped=await service.install("kokoro:a",stop:{pause ? .pause : .proceed},progress:{n,_ in if n==3{pause=true}})
+        precondition(stopped == .paused && transfers==1)
+        precondition(service.acquireForReading("kokoro:a")==nil)
+        let blocked=await service.install("kokoro:b",stop:{.proceed},progress:{_,_ in})
+        precondition(blocked == .restartRequired)
+        precondition(service.cancelPaused("kokoro:a") == .cancelled)
+        precondition(fm.fileExists(atPath:root2.appendingPathComponent("packages/"+id+"/model-"+id+"/model.onnx").path))
+        pause=false
+        let resumed=await service.install("kokoro:a",stop:{.proceed},progress:{_,_ in})
+        precondition(resumed == .installed && transfers==2)
         print("Reader neural voice installer smoke passed")
     }
 }

@@ -12,6 +12,7 @@ final class ReaderNeuralVoiceInstaller {
     private let transport:C.Transfer
     private let owner:ReaderNeuralRemovalOwner
     private var running=false
+    private var pausedVoice:String?
     private init(root:URL,voices:[String:[String]],packages:[String:[Pin]],transport:@escaping C.Transfer) {
         self.root=root;self.voices=voices;self.packages=packages;self.transport=transport
         self.owner=ReaderNeuralRemovalOwner.fixture(root:root,known:packages.mapValues{$0.map(\.artifact)})
@@ -48,6 +49,8 @@ final class ReaderNeuralVoiceInstaller {
         running=true;defer{running=false}
         guard let ids=voices[voice],!ids.isEmpty,Set(ids).count==ids.count,
               voice.range(of:#"\A[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}\z"#,options:.regularExpression) != nil else{return .notApproved}
+        guard pausedVoice==nil || pausedVoice==voice else{return .restartRequired}
+        pausedVoice=nil
         var sizes:[String:Int64]=[:],total:Int64=0
         for id in ids {
             guard digest(id),let pins=packages[id],pins.allSatisfy({$0.version==id && ReaderNeuralTransferPolicy.validSource($0.source)}),
@@ -62,23 +65,59 @@ final class ReaderNeuralVoiceInstaller {
         defer{owner.release(lease)}
         var done:Int64=0
         for id in ids {
+            switch stop(){
+            case .cancel:return cancelPendingInternal(ids)
+            case .pause:pausedVoice=voice;return .paused
+            case .proceed:break
+            }
             guard let dir=packageRoot(id) else{return .cleanupRequired}
             let coordinator=C.fixture(root:dir,pins:packages[id]!,transport:transport)
             let before=done
             let result=await coordinator.run(version:id,stop:stop){n,_ in progress(before+n,total)}
             switch result {
             case .installed,.alreadyInstalled:done+=sizes[id]!;progress(done,total)
-            case .paused:return .paused
-            case .cancelled:return .cancelled
+            case .paused:pausedVoice=voice;return .paused
+            case .cancelled:return cancelPendingInternal(ids)
             case .cleanupRequired:return .cleanupRequired
             default:return .restartRequired
             }
         }
-        if stop() == .cancel{return .cancelled}
+        switch stop(){
+        case .cancel:return cancelPendingInternal(ids)
+        case .pause:pausedVoice=voice;return .paused
+        case .proceed:break
+        }
         var refs:[String:Set<String>]=[:]
         if case .ready(let snapshot)=state{refs=snapshot.references}
         refs[voice]=Set(ids)
         return ReaderNeuralPackageRegistry.write(root,expected:state,snapshot:.init(references:refs)) ? .installed : .cleanupRequired
+    }
+    // Only the serialized transaction owner can remove its staging.
+    // Never delete verified immutable packages, including unreferenced ones.
+    private func cancelPendingInternal(_ ids:[String])->Outcome {
+        let fm=FileManager.default
+        let parent=root.appendingPathComponent("packages",isDirectory:true)
+        func exists(_ url:URL)->Bool {
+            fm.fileExists(atPath:url.path) || (try? fm.destinationOfSymbolicLink(atPath:url.path)) != nil
+        }
+        guard safeDirectory(root) else{return .cleanupRequired}
+        if !exists(parent){return .cancelled}
+        guard safeDirectory(parent) else{return .cleanupRequired}
+        var ok=true
+        for id in ids {
+            guard digest(id) else{return .cleanupRequired}
+            let dir=parent.appendingPathComponent(id,isDirectory:true)
+            if !exists(dir){continue}
+            guard safeDirectory(dir) else{return .cleanupRequired}
+            if !ReaderNeuralModelStore(root:dir).discardAbandonedStages() || !ReaderNeuralCheckpoint.clear(dir){ok=false}
+        }
+        return ok ? .cancelled : .cleanupRequired
+    }
+    func cancelPaused(_ voice:String)->Outcome {
+        guard !running,pausedVoice==voice,let ids=voices[voice] else{return .notApproved}
+        let result=cancelPendingInternal(ids)
+        if result == .cancelled {pausedVoice=nil}
+        return result
     }
     func remove(_ voice:String)->ReaderNeuralRemovalOwner.Outcome {
         guard !running else{return .blocked}

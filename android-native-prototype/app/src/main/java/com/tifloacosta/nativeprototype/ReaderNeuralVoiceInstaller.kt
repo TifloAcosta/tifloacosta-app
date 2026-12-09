@@ -221,6 +221,12 @@ internal class ReaderNeuralVoiceInstaller private constructor(
             return ReaderNeuralRemovalOwner.Outcome.BLOCKED
         return owner.removeVoice(voice)
     }
+    /** Recheck persisted package identity under the same serialized owner. */
+    @Synchronized
+    fun acquireForReading(voice:String,expectedPackages:Set<String>):ReaderNeuralRemovalOwner.Lease? {
+        if(expectedPackages.isEmpty() || voices[voice]?.toSet()!=expectedPackages)return null
+        return acquireForReading(voice)
+    }
     @Synchronized
     fun acquireForReading(voice:String):ReaderNeuralRemovalOwner.Lease? {
         val ids=voices[voice]?.toSet()?:return null

@@ -31,7 +31,11 @@ internal object ReaderNeuralPackageRegistry {
             voiceId.matches(voice) && packages.isNotEmpty() && packages.all { digest.matches(it) }
         }
 
-    fun read(root: File): State = try {
+    fun read(root: File): State = readFile(root,filename)
+    fun readPending(root:File):State = readFile(root,"pending-voice.json")
+    fun writePending(root:File,expected:State,snapshot:Snapshot):Boolean =
+        writeFile(root,expected,snapshot,"pending-voice.json")
+    private fun readFile(root: File, filename:String): State = try {
         val base = root.toPath()
         val path = base.resolve(filename)
         if (!Files.isDirectory(base,LinkOption.NOFOLLOW_LINKS)) State.Invalid
@@ -62,8 +66,9 @@ internal object ReaderNeuralPackageRegistry {
     /** Caller must not replace an invalid registry with an empty one.
      * expected is an optimistic check under the same exclusive owner.
      */
-    fun write(root: File, expected: State, snapshot: Snapshot): Boolean {
-        if (expected == State.Invalid || !valid(snapshot) || read(root) != expected) return false
+    fun write(root: File, expected: State, snapshot: Snapshot): Boolean = writeFile(root,expected,snapshot,filename)
+    private fun writeFile(root:File,expected:State,snapshot:Snapshot,filename:String):Boolean {
+        if (expected == State.Invalid || !valid(snapshot) || readFile(root,filename) != expected) return false
         return try {
             val rows = JSONArray()
             for ((id,packages) in snapshot.references.toSortedMap()) {

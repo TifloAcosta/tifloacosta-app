@@ -17,7 +17,6 @@ internal class ReaderNeuralVoiceInstaller private constructor(
     private val transport:ReaderNeuralInstallCoordinator.Transfer
 ) {
     enum class Outcome { NOT_APPROVED, INSTALLED, PAUSED, CANCELLED, RESTART_REQUIRED, CLEANUP_REQUIRED }
-    private var pausedVoice:String?=null
     private val owner=ReaderNeuralRemovalOwner.fixture(root,packages.mapValues{it.value.map{p->p.artifact}})
     companion object {
         // Deliberately empty until approved packages and runtime evidence exist.
@@ -42,11 +41,23 @@ internal class ReaderNeuralVoiceInstaller private constructor(
             dir.takeIf{Files.isDirectory(it.toPath(),LinkOption.NOFOLLOW_LINKS)}
         } catch (_:Exception){null}
     }
+    // Metadata is an intent, never an approval or proof of installation.
+    @Synchronized
+    fun pending():ReaderNeuralPackageRegistry.State {
+        val record=ReaderNeuralPackageRegistry.readPending(root)
+        if(record !is ReaderNeuralPackageRegistry.State.Ready)return record
+        val entries=record.snapshot.references
+        if(entries.size>1 || entries.any{(voice,ids)->voices[voice]?.toSet()!=ids})return ReaderNeuralPackageRegistry.State.Invalid
+        return record
+    }
+    private fun clearPending():Boolean {
+        val state=pending()
+        return state!=ReaderNeuralPackageRegistry.State.Invalid &&
+            ReaderNeuralPackageRegistry.writePending(root,state,ReaderNeuralPackageRegistry.Snapshot(emptyMap()))
+    }
     @Synchronized
     fun install(voice:String,stop:()->ReaderNeuralInstallCoordinator.Stop,progress:(Long,Long)->Unit):Outcome {
         val ids=voices[voice] ?: return Outcome.NOT_APPROVED
-        if(pausedVoice!=null && pausedVoice!=voice)return Outcome.RESTART_REQUIRED
-        pausedVoice=null
         if(ids.isEmpty() || ids.distinct().size!=ids.size || !voice.matches(Regex("[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}"))) return Outcome.NOT_APPROVED
         val sizes=linkedMapOf<String,Long>()
         var total=0L
@@ -59,13 +70,19 @@ internal class ReaderNeuralVoiceInstaller private constructor(
         }
         val state=ReaderNeuralPackageRegistry.read(root)
         if(state==ReaderNeuralPackageRegistry.State.Invalid)return Outcome.CLEANUP_REQUIRED
+        val journal=pending()
+        if(journal==ReaderNeuralPackageRegistry.State.Invalid)return Outcome.CLEANUP_REQUIRED
+        val existing=(journal as? ReaderNeuralPackageRegistry.State.Ready)?.snapshot?.references.orEmpty()
+        if(existing.isNotEmpty() && existing.keys!=setOf(voice))return Outcome.RESTART_REQUIRED
+        val intent=ReaderNeuralPackageRegistry.Snapshot(mapOf(voice to ids.toSet()))
+        if(!ReaderNeuralPackageRegistry.writePending(root,journal,intent))return Outcome.CLEANUP_REQUIRED
         val lease=owner.reserve(ids.toSet())?:return Outcome.NOT_APPROVED
         try {
             var done=0L
             for(id in ids) {
                 when(stop()){
                     ReaderNeuralInstallCoordinator.Stop.CANCEL -> return cancelPendingInternal(ids)
-                    ReaderNeuralInstallCoordinator.Stop.PAUSE -> {pausedVoice=voice;return Outcome.PAUSED}
+                    ReaderNeuralInstallCoordinator.Stop.PAUSE -> return Outcome.PAUSED
                     else -> Unit
                 }
                 val dir=packageRoot(id)?:return Outcome.CLEANUP_REQUIRED
@@ -76,7 +93,7 @@ internal class ReaderNeuralVoiceInstaller private constructor(
                     ReaderNeuralInstallCoordinator.Outcome.INSTALLED,ReaderNeuralInstallCoordinator.Outcome.ALREADY_INSTALLED -> {
                         done+=sizes.getValue(id);progress(done,total)
                     }
-                    ReaderNeuralInstallCoordinator.Outcome.PAUSED -> {pausedVoice=voice;return Outcome.PAUSED}
+                    ReaderNeuralInstallCoordinator.Outcome.PAUSED -> return Outcome.PAUSED
                     ReaderNeuralInstallCoordinator.Outcome.CANCELLED -> return cancelPendingInternal(ids)
                     ReaderNeuralInstallCoordinator.Outcome.CLEANUP_REQUIRED -> return Outcome.CLEANUP_REQUIRED
                     else -> return Outcome.RESTART_REQUIRED
@@ -84,12 +101,12 @@ internal class ReaderNeuralVoiceInstaller private constructor(
             }
             when(stop()){
                 ReaderNeuralInstallCoordinator.Stop.CANCEL -> return cancelPendingInternal(ids)
-                ReaderNeuralInstallCoordinator.Stop.PAUSE -> {pausedVoice=voice;return Outcome.PAUSED}
+                ReaderNeuralInstallCoordinator.Stop.PAUSE -> return Outcome.PAUSED
                 else -> Unit
             }
             val refs=(state as? ReaderNeuralPackageRegistry.State.Ready)?.snapshot?.references.orEmpty()
             val next=ReaderNeuralPackageRegistry.Snapshot(refs+(voice to ids.toSet()))
-            return if(ReaderNeuralPackageRegistry.write(root,state,next))Outcome.INSTALLED else Outcome.CLEANUP_REQUIRED
+            return if(ReaderNeuralPackageRegistry.write(root,state,next) && clearPending())Outcome.INSTALLED else Outcome.CLEANUP_REQUIRED
         } finally {owner.release(lease)}
     }
     // Only the serialized owner of this transaction may discard its staging.
@@ -106,18 +123,25 @@ internal class ReaderNeuralVoiceInstaller private constructor(
             if(!id.matches(Regex("[a-f0-9]{64}")) || !Files.isDirectory(dir.toPath(),LinkOption.NOFOLLOW_LINKS))return Outcome.CLEANUP_REQUIRED
             if(!ReaderNeuralModelStore(dir).discardAbandonedStages() || !ReaderNeuralCheckpoint.clear(dir))ok=false
         }
-        return if(ok)Outcome.CANCELLED else Outcome.CLEANUP_REQUIRED
+        return if(ok && clearPending())Outcome.CANCELLED else Outcome.CLEANUP_REQUIRED
     }
     @Synchronized
     fun cancelPaused(voice:String):Outcome {
-        if(pausedVoice!=voice)return Outcome.NOT_APPROVED
+        val journal=pending()
+        if(journal==ReaderNeuralPackageRegistry.State.Invalid)return Outcome.CLEANUP_REQUIRED
         val ids=voices[voice]?:return Outcome.NOT_APPROVED
-        val result=cancelPendingInternal(ids)
-        if(result==Outcome.CANCELLED)pausedVoice=null
-        return result
+        val entries=(journal as? ReaderNeuralPackageRegistry.State.Ready)?.snapshot?.references.orEmpty()
+        if(entries[voice]!=ids.toSet())return Outcome.NOT_APPROVED
+        return cancelPendingInternal(ids)
     }
     @Synchronized
-    fun remove(voice:String):ReaderNeuralRemovalOwner.Outcome = owner.removeVoice(voice)
+    fun remove(voice:String):ReaderNeuralRemovalOwner.Outcome {
+        val journal=pending()
+        if(journal==ReaderNeuralPackageRegistry.State.Invalid ||
+           (journal as? ReaderNeuralPackageRegistry.State.Ready)?.snapshot?.references?.isNotEmpty()==true)
+            return ReaderNeuralRemovalOwner.Outcome.BLOCKED
+        return owner.removeVoice(voice)
+    }
     @Synchronized
     fun acquireForReading(voice:String):ReaderNeuralRemovalOwner.Lease? {
         val ids=voices[voice]?.toSet()?:return null

@@ -10,8 +10,8 @@ test("neural preview control remains in the same keyed voice row and offers an a
 });
 test("neural preview stops on navigation, lifecycle, audio focus loss and verifies bytes before preparing",()=>{
   assert.match(s,/BackHandler \{ preview\.stop\(\); onBack\(\) \}/);
-  assert.match(s,/Lifecycle\.Event\.ON_STOP\) preview\.stop\(\)/);
-  assert.match(s,/onDispose \{ lifecycle\.removeObserver\(observer\); preview\.stop\(\) \}/);
+  assert.match(s,/Lifecycle\.Event\.ON_STOP\)\s*\{\s*preview\.stop\(\);[^}]*pauseOnExit\(\)/);
+  assert.match(s,/onDispose \{ lifecycle\.removeObserver\(observer\); preview\.stop\(\);[^}]*pauseOnExit\(\)/);
   assert.match(s,/change != AudioManager\.AUDIOFOCUS_GAIN\) stop\(\)/);
   assert.ok(s.indexOf("catalog.verifySample(it,voice)")<s.indexOf("p.prepareAsync()"));
   assert.match(s,/instanceFollowRedirects = false/);

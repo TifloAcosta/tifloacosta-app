@@ -45,10 +45,16 @@ class ReaderNeuralVoiceInstallerTest {
             assertEquals(1,calls)
             assertNull(service.acquireForReading("kokoro:a"))
             assertEquals(ReaderNeuralVoiceInstaller.Outcome.RESTART_REQUIRED,service.install("kokoro:b",stop){_,_->})
-            assertEquals(ReaderNeuralVoiceInstaller.Outcome.CANCELLED,service.cancelPaused("kokoro:a"))
+            // New owner simulates a process restart. No implicit network operation.
+            val reopened=ReaderNeuralVoiceInstaller.fixture(root,mapOf("kokoro:a" to listOf(a,b),"kokoro:b" to listOf(b)),pins){pin,dir,_,_,_->
+                calls++;File(dir,pin.artifact.name).writeText("abc");ReaderNeuralModelTransfer.Result.Complete
+            }
+            assertEquals(setOf(a,b),(reopened.pending() as ReaderNeuralPackageRegistry.State.Ready).snapshot.references["kokoro:a"])
+            assertEquals(ReaderNeuralVoiceInstaller.Outcome.RESTART_REQUIRED,reopened.install("kokoro:b",stop){_,_->})
+            assertEquals(ReaderNeuralVoiceInstaller.Outcome.CANCELLED,reopened.cancelPaused("kokoro:a"))
             assertTrue(File(root,"packages/$a/model-$a/model.onnx").exists())
             pause=false
-            assertEquals(ReaderNeuralVoiceInstaller.Outcome.INSTALLED,service.install("kokoro:a",stop){_,_->})
+            assertEquals(ReaderNeuralVoiceInstaller.Outcome.INSTALLED,reopened.install("kokoro:a",stop){_,_->})
             assertEquals(2,calls)
         }finally{root.deleteRecursively()}
     }

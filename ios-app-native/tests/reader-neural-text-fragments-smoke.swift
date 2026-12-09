@@ -17,6 +17,17 @@ import Foundation
         precondition(F.next("abc",from:3,limit:2)==nil)
         precondition(F.next("abc",from:-1,limit:2)==nil)
         precondition(F.next("ab cd ef",from:0,limit:6)?.text=="ab cd ")
+        let long = String(repeating: "Árbol 😀 e\u{301} 中文. ", count: 100_000)
+        var stream=F.Cursor(long)!
+        var reconstructed=""
+        while let f=stream.next(limit:1200) { reconstructed += f.text }
+        precondition(Array(reconstructed.utf16)==Array(long.utf16))
+        precondition(stream.position==long.utf16.count)
+        var resumed=F.Cursor("ab😀cd",from:4)!
+        precondition(resumed.next(limit:2)?.text=="cd" && resumed.position==6)
+        precondition(resumed.next(limit:2)==nil)
+        precondition(F.Cursor("ab😀cd",from:3)==nil)
+        precondition(F.Cursor("",from:0)?.position==0)
         print("Neural text fragments smoke passed")
     }
 }

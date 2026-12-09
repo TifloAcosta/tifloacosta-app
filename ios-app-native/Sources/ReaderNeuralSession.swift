@@ -4,7 +4,10 @@ import Foundation
 // a runtime; close all native handles before releasing the model lease.
 // A failed close deliberately retains the lease until a successful retry.
 final class ReaderNeuralSession<Lease, Handle> {
-    enum Failure: Error { case denied, unavailable, busy, closeFailed }
+    enum Failure: Error { case denied, unavailable, busy, closeFailed, partialOpen }
+    // A native constructor can fail after allocating resources. In that case
+    // retain the partial handle and lease until shutdown confirms closure.
+    enum OpenResult { case opened(Handle), failedClean(Error), failedPartial(Handle) }
     private let acquire: (ReaderNeuralReadingGate.Choice) -> Lease?
     private let release: (Lease) -> Void
     private var current: (lease: Lease, handle: Handle)?
@@ -24,6 +27,21 @@ final class ReaderNeuralSession<Lease, Handle> {
         catch {
             // Factory must close any partially opened native resources before throwing.
             release(lease); throw error
+        }
+    }
+    func openRecoverable(_ decision: ReaderNeuralReadingGate.Decision,
+                         factory: (Lease) -> OpenResult) throws {
+        guard current == nil, !transitioning else { throw Failure.busy }
+        guard case .ready(let choice) = decision else { throw Failure.denied }
+        transitioning = true; defer { transitioning = false }
+        guard let lease = acquire(choice) else { throw Failure.unavailable }
+        switch factory(lease) {
+        case .opened(let handle):
+            current = (lease, handle); closingFailed = false
+        case .failedClean(let error):
+            release(lease); throw error
+        case .failedPartial(let handle):
+            current = (lease, handle); closingFailed = true; throw Failure.partialOpen
         }
     }
     func withHandle<T>(_ body: (Handle) throws -> T) throws -> T {

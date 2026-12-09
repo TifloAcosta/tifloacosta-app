@@ -22,6 +22,10 @@ final class ReaderNeuralSynthesis<Lease, Handle> {
               factory: (Lease) throws -> Handle) throws {
         try session.open(decision, factory: factory)
     }
+    func openRecoverable(_ decision: ReaderNeuralReadingGate.Decision,
+                         factory: (Lease) -> ReaderNeuralSession<Lease, Handle>.OpenResult) throws {
+        try session.openRecoverable(decision, factory: factory)
+    }
     func synthesize(_ text: String, cancelled: () -> Bool) throws -> Audio {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Failure.emptyText }
         guard !cancelled() else { throw Failure.cancelled }

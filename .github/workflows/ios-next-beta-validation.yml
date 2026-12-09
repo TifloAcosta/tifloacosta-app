@@ -88,6 +88,11 @@ jobs:
           set -euo pipefail
           swiftc -swift-version 5 ios-app-native/Sources/ReaderNeuralModelVerifier.swift ios-app-native/Sources/ReaderNeuralTransferPolicy.swift ios-app-native/Sources/ReaderNeuralCheckpoint.swift ios-app-native/Sources/ReaderNeuralModelStore.swift ios-app-native/Sources/ReaderNeuralModelTransfer.swift ios-app-native/Sources/ReaderNeuralInstallCoordinator.swift ios-app-native/tests/reader-neural-install-coordinator-smoke.swift -o "$RUNNER_TEMP/reader-neural-install-coordinator"
           "$RUNNER_TEMP/reader-neural-install-coordinator"
+      - name: Probar registro persistente de paquetes de voces
+        run: |
+          set -euo pipefail
+          swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralPackageRegistry.swift ios-app-native/tests/reader-neural-package-registry-smoke.swift -o "$RUNNER_TEMP/reader-neural-package-registry"
+          "$RUNNER_TEMP/reader-neural-package-registry"
       - name: Comprobar el orden DAISY con Swift real
         run: |
           set -euo pipefail

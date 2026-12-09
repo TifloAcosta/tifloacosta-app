@@ -125,6 +125,8 @@ jobs:
           "$RUNNER_TEMP/reader-neural-preference-store"
           swiftc -O -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralReadingGate.swift ios-app-native/Sources/ReaderNeuralSelection.swift ios-app-native/Sources/ReaderNeuralSession.swift ios-app-native/Sources/ReaderNeuralSynthesis.swift ios-app-native/Sources/ReaderLocalPCM.swift ios-app-native/Sources/ReaderNeuralAudioContract.swift ios-app-native/Sources/ReaderNeuralRuntimeOwner.swift ios-app-native/tests/reader-neural-runtime-owner-smoke.swift -o "$RUNNER_TEMP/reader-neural-runtime-owner"
           "$RUNNER_TEMP/reader-neural-runtime-owner"
+          swiftc -O -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralBuffer.swift ios-app-native/Sources/ReaderNeuralTextFragments.swift ios-app-native/Sources/ReaderLocalPCM.swift ios-app-native/Sources/ReaderNeuralAudioContract.swift ios-app-native/Sources/ReaderNeuralPlaybackPipeline.swift ios-app-native/tests/reader-neural-playback-pipeline-smoke.swift -o "$RUNNER_TEMP/reader-neural-playback-pipeline"
+          "$RUNNER_TEMP/reader-neural-playback-pipeline"
       - name: Probar instalación compartida de voces y registro
         run: |
           set -euo pipefail

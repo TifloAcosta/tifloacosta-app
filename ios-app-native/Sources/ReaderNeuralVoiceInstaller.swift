@@ -5,25 +5,29 @@ import Foundation
 final class ReaderNeuralVoiceInstaller {
     typealias Pin=ReaderNeuralCheckpoint.Pin
     typealias C=ReaderNeuralInstallCoordinator
-    enum Outcome: Equatable {case notApproved,installed,paused,cancelled,restartRequired,cleanupRequired}
+    enum Outcome: Equatable {case notApproved,installed,paused,cancelled,restartRequired,cleanupRequired,insufficientSpace}
     private let root:URL
     private let voices:[String:[String]]
     private let packages:[String:[Pin]]
     private let transport:C.Transfer
+    private let availableBytes:()->Int64?
     private let owner:ReaderNeuralRemovalOwner
     private var running=false
-    private init(root:URL,voices:[String:[String]],packages:[String:[Pin]],transport:@escaping C.Transfer) {
-        self.root=root;self.voices=voices;self.packages=packages;self.transport=transport
+    private init(root:URL,voices:[String:[String]],packages:[String:[Pin]],availableBytes:@escaping ()->Int64?,transport:@escaping C.Transfer) {
+        self.root=root;self.voices=voices;self.packages=packages;self.transport=transport;self.availableBytes=availableBytes
         self.owner=ReaderNeuralRemovalOwner.fixture(root:root,known:packages.mapValues{$0.map(\.artifact)})
+    }
+    private static func capacity(_ root:URL)->Int64? {
+        (try? root.resourceValues(forKeys:[.volumeAvailableCapacityKey]))?.volumeAvailableCapacity.map(Int64.init)
     }
     static func production(root:URL)->ReaderNeuralVoiceInstaller {
         let manifest=ReaderNeuralApprovedManifest.production()
-        return ReaderNeuralVoiceInstaller(root:root,voices:manifest.voices,packages:manifest.packages) {p,d,r,s,g in
+        return ReaderNeuralVoiceInstaller(root:root,voices:manifest.voices,packages:manifest.packages,availableBytes:{capacity(root)}) {p,d,r,s,g in
             await ReaderNeuralModelTransfer.transfer(source:p.source,artifact:p.artifact,stage:d,resume:r,shouldPause:s,progress:g)
         }
     }
-    static func fixture(root:URL,voices:[String:[String]],packages:[String:[Pin]],transport:@escaping C.Transfer)->ReaderNeuralVoiceInstaller {
-        ReaderNeuralVoiceInstaller(root:root,voices:voices,packages:packages,transport:transport)
+    static func fixture(root:URL,voices:[String:[String]],packages:[String:[Pin]],availableBytes:(()->Int64?)?=nil,transport:@escaping C.Transfer)->ReaderNeuralVoiceInstaller {
+        ReaderNeuralVoiceInstaller(root:root,voices:voices,packages:packages,availableBytes:availableBytes ?? {capacity(root)},transport:transport)
     }
     private func digest(_ id:String)->Bool {id.range(of:#"\A[a-f0-9]{64}\z"#,options:.regularExpression) != nil}
     private func safeDirectory(_ url:URL)->Bool {
@@ -42,6 +46,45 @@ final class ReaderNeuralVoiceInstaller {
             }
             return dir
         } catch{return nil}
+    }
+    // Count only verified installed data and identity-checked staged bytes.
+    // Preflight never mutates disk.
+    private func needed(_ ids:[String],sizes:[String:Int64])->Int64? {
+        let fm=FileManager.default
+        func exists(_ u:URL)->Bool {fm.fileExists(atPath:u.path) || (try? fm.destinationOfSymbolicLink(atPath:u.path)) != nil}
+        let parent=root.appendingPathComponent("packages",isDirectory:true)
+        guard safeDirectory(root),!exists(parent) || safeDirectory(parent) else{return nil}
+        var required:Int64=0
+        for id in ids {
+            let dir=parent.appendingPathComponent(id,isDirectory:true)
+            guard let pins=packages[id],let size=sizes[id] else{return nil}
+            let artifacts=pins.map(\.artifact)
+            var present:Int64=0
+            if exists(dir){
+                guard safeDirectory(dir) else{return nil}
+                let installed=dir.appendingPathComponent("model-"+id,isDirectory:true)
+                if exists(installed){
+                    guard ReaderNeuralModelVerifier.verify(installed,artifacts:artifacts) else{return nil}
+                    present=size
+                }else{
+                    let store=ReaderNeuralModelStore(root:dir)
+                    for pin in pins{
+                        guard let recovered=store.recover(pin:pin,artifacts:artifacts) else{continue}
+                        guard let files=try? fm.contentsOfDirectory(at:recovered.stage.directory,includingPropertiesForKeys:[.fileSizeKey]) else{return nil}
+                        for file in files{
+                            guard let values=try? file.resourceValues(forKeys:[.fileSizeKey]),let count=values.fileSize,
+                                  count>=0,Int64(count)<=size-present else{return nil}
+                            present+=Int64(count)
+                        }
+                        break
+                    }
+                }
+            }
+            let (next,overflow)=required.addingReportingOverflow(size-present)
+            guard !overflow else{return nil}
+            required=next
+        }
+        return required
     }
     // The intent does not approve files. Revalidate it against compiled pins.
     func pending()->ReaderNeuralPackageRegistry.State {
@@ -74,6 +117,8 @@ final class ReaderNeuralVoiceInstaller {
         let journal=pending()
         guard journal != .invalid else{return .cleanupRequired}
         if case .ready(let snapshot)=journal,!snapshot.references.isEmpty,Set(snapshot.references.keys) != [voice] {return .restartRequired}
+        guard let required=needed(ids,sizes:sizes),let free=availableBytes() else{return .cleanupRequired}
+        guard free>=required else{return .insufficientSpace}
         guard ReaderNeuralPackageRegistry.writePending(root,expected:journal,snapshot:.init(references:[voice:Set(ids)]))
         else{return .cleanupRequired}
         guard let lease=owner.reserve(Set(ids)) else{return .notApproved}

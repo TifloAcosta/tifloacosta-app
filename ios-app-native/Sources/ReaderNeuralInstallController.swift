@@ -143,9 +143,10 @@ private actor ReaderNeuralInstallWorker {
             case .paused:phase = .paused
             case .cancelled:phase = await worker.installed(voice) ? .installed : .available
             case .notApproved:phase = .blocked
+            case .insufficientSpace:phase = .insufficientSpace
             default:phase = .failed
             }
-            if phase != .paused && phase != .failed {selected=nil}
+            if phase != .paused && phase != .failed && phase != .insufficientSpace {selected=nil}
             let prior=states[voice]
             set(voice,phase,done:prior?.completed ?? 0,total:prior?.total ?? 0)
         }

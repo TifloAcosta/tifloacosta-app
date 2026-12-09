@@ -48,6 +48,19 @@ import Foundation
         pause=false
         let resumed=await reopened.install("kokoro:a",stop:{.proceed},progress:{_,_ in})
         precondition(resumed == .installed && transfers==2)
+        let root3=root.appendingPathComponent("space",isDirectory:true)
+        try fm.createDirectory(at:root3,withIntermediateDirectories:false)
+        var count=0
+        let capacity=ReaderNeuralVoiceInstaller.fixture(root:root3,voices:["voice:a":[id],"voice:b":[id,other]],packages:[id:[p],other:[q]],availableBytes:{3}) {pin,dir,_,_,_ in
+            count+=1;try! Data("abc".utf8).write(to:dir.appendingPathComponent(pin.artifact.name));return .complete
+        }
+        let noSpace=await capacity.install("voice:b",stop:{.proceed},progress:{_,_ in})
+        precondition(noSpace == .insufficientSpace && count==0)
+        precondition(!fm.fileExists(atPath:root3.appendingPathComponent("packages").path))
+        let one=await capacity.install("voice:a",stop:{.proceed},progress:{_,_ in})
+        precondition(one == .installed)
+        let shared=await capacity.install("voice:b",stop:{.proceed},progress:{_,_ in})
+        precondition(shared == .installed && count==2)
         print("Reader neural voice installer smoke passed")
     }
 }

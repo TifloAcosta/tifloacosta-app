@@ -180,7 +180,7 @@ struct ReaderNeuralInstallControls: View {
     var body: some View {
         VStack(alignment:.leading) {
             Text(verbatim:tr(0)).accessibilityAddTraits(.isHeader)
-            Text(verbatim:tr(1+state.phase.rawValue)+(state.percent.map { " · \($0)%" } ?? ""))
+            Text(verbatim:ReaderNeuralInstallPresentation.status(state,language:language)+(state.percent.map { " · \($0)%" } ?? ""))
             if actionsEnabled && !state.actions.isEmpty {
                 Menu {
                     ForEach(state.actions,id: \.self) { action in

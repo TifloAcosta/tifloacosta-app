@@ -2,7 +2,7 @@ import Foundation
 
 // Presentation policy only. No authorization or transfer.
 enum ReaderNeuralInstallPresentation {
-    enum Phase: Int { case blocked, available, downloading, paused, verifying, installed, failed, removing }
+    enum Phase: Int { case blocked, available, downloading, paused, verifying, installed, failed, removing, insufficientSpace }
     enum Action: Int, Hashable { case download, pause, resume, cancel, retry, remove }
     struct State {
         let phase: Phase
@@ -19,10 +19,14 @@ enum ReaderNeuralInstallPresentation {
             case .downloading: return [.pause,.cancel]
             case .paused: return [.resume,.cancel]
             case .installed: return [.remove]
-            case .failed: return [.retry,.cancel]
+            case .failed,.insufficientSpace: return [.retry,.cancel]
             default: return []
             }
         }
+    }
+    static func status(_ state:State,language:String)->String {
+        let copy:[String:String]=["es":"Espacio insuficiente para instalar esta voz. Libera espacio y vuelve a intentarlo.","en":"Not enough storage to install this voice. Free up space and try again.","pt":"Espaço insuficiente para instalar esta voz. Liberta espaço e tenta novamente.","fr":"Espace insuffisant pour installer cette voix. Libère de l’espace et réessaie.","de":"Nicht genügend Speicherplatz für diese Stimme. Gib Speicherplatz frei und versuche es erneut.","it":"Spazio insufficiente per installare questa voce. Libera spazio e riprova."]
+        return state.phase == .insufficientSpace ? (copy[language] ?? copy["es"]!) : text(1+state.phase.rawValue,language:language)
     }
     static func text(_ index: Int, language: String) -> String {
         let copy: [String:[String]] = [

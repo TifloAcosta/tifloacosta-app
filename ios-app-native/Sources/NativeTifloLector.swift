@@ -1449,7 +1449,7 @@ final class NativeReadingSpeech: ObservableObject {
     private(set) var isNeural = false
     var isGeneratedSpeech: Bool { isGemini || isPhonon || isNeural }
 
-    func playNeural(_ text: String, book: UUID, baseCharacters: Int,
+    func playNeural(_ text: String, book: UUID, baseCharacters: Int, speed:Double,
                     onError: @escaping (String) -> Void) {
         stop()
         guard !text.isEmpty else { return }
@@ -1458,7 +1458,7 @@ final class NativeReadingSpeech: ObservableObject {
         textCharacterOffset = baseCharacters
         textPercent = NativeReaderProgress.textPercent(length: total, offset: baseCharacters)
         isNeural = true; isPlaying = true; isPaused = false
-        neuralPlayback.start(text: text, book: book, onProgress: { [weak self] location in
+        neuralPlayback.start(text: text, book: book, speed:speed, onProgress: { [weak self] location in
             guard let self, self.isNeural else { return }
             self.textCharacterOffset = baseCharacters + offsets.characterOffset(forUTF16: location)
             self.textPercent = NativeReaderProgress.textPercent(length: total, offset: self.textCharacterOffset)
@@ -1469,6 +1469,7 @@ final class NativeReadingSpeech: ObservableObject {
             onError(message)
         })
     }
+    func waitForNeuralClose() async { await neuralPlayback.waitForClose() }
     private var sleepTask: Task<Void, Never>?
     var onSleepExpired: (() -> Void)?
     @Published private(set) var isPlaying = false
@@ -2528,7 +2529,7 @@ struct NativeReaderLibraryScreen: View {
             let remainder = String(NativeReaderHeadingDisplay.mask(in: latest.body, format: latest.fileExtension).dropFirst(offset))
             switch ReaderNeuralPreferenceStore().effective(book: latest.id) {
             case .neural:
-                speech.playNeural(remainder, book: latest.id, baseCharacters: offset) { message in
+                speech.playNeural(remainder, book: latest.id, baseCharacters: offset, speed:speed) { message in
                     importError = message
                     UIAccessibility.post(notification: .announcement, argument: message)
                 }
@@ -3972,7 +3973,7 @@ struct NativeReadingScreen: View {
         let utf16Offset = String(document.body.prefix(readingOffset)).utf16.count
         switch ReaderNeuralPreferenceStore().effective(book: document.id) {
         case .neural:
-            speech.playNeural(remainder, book: document.id, baseCharacters: readingOffset) { message in
+            speech.playNeural(remainder, book: document.id, baseCharacters: readingOffset, speed:speed) { message in
                 actionMessage = message
                 UIAccessibility.post(notification: .announcement, argument: message)
             }
@@ -5883,6 +5884,7 @@ struct NativeReadingScreen: View {
             // Shortcuts invokes this directly; no stop, seek or navigation occurs.
             NativeQuickBookmarkBridge.saveActiveReader = { addBookmark() }
             NativeReaderPlaybackBridge.pauseActiveReader = { if speech.isPlaying { pausePlayback() } }
+            ReaderNeuralSelectionChange.stopActiveReader = { if speech.isPlaying || speech.isPaused { stopPlayback() } }
         }
         .task(id: readerIsVisible) {
             guard readerIsVisible, !didApplyOpeningMode,
@@ -5994,6 +5996,7 @@ struct NativeReadingScreen: View {
             NativeRemotePlaybackOwner.release(.reader)
             NativeQuickBookmarkBridge.saveActiveReader = nil
             NativeReaderPlaybackBridge.pauseActiveReader = nil
+            ReaderNeuralSelectionChange.stopActiveReader = nil
             // Save the live synthesizer checkpoint even if @Published has not
             // delivered its last update; then release playback resources.
             checkpointLiveTextPosition()

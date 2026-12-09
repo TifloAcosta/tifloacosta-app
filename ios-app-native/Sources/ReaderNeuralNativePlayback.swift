@@ -21,6 +21,7 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
     private var activeTicket: ReaderNeuralBuffer.Ticket?
     private var completedWhilePaused = false
     private var paused = false
+    private var rate:Float=1
     private var onProgress: ((Int) -> Void)?
     private var onFinish: (() -> Void)?
     private var onError: ((String) -> Void)?
@@ -32,11 +33,11 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
         }
     }
 
-    func start(text: String, book: UUID, onProgress: @escaping (Int) -> Void,
+    func start(text: String, book: UUID, speed:Double, onProgress: @escaping (Int) -> Void,
                onFinish: @escaping () -> Void, onError: @escaping (String) -> Void) {
         stop()
         self.onProgress = onProgress; self.onFinish = onFinish; self.onError = onError
-        paused = false
+        paused = false; rate=Float(max(0.6,min(2,speed)))
         let token = generation, previousClose = closing
         work = Task { [weak self] in
             guard let self else { return }
@@ -91,6 +92,7 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
                         try AVAudioSession.sharedInstance().setActive(true)
                         let player = try AVAudioPlayer(data: wav)
                         player.delegate = delegate
+                        player.enableRate=true;player.rate=rate
                         activeTicket = ticket; audio = player
                         player.prepareToPlay()
                         guard player.play() else { fail(); return }
@@ -151,6 +153,7 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
         pump()
     }
 
+    func waitForClose() async { await closing?.value }
     private func fail() { let callback = onError; let message = failureMessage; stop(); callback?(message) }
     func stop() {
         generation = UUID(); paused = true
@@ -162,9 +165,9 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
         onProgress = nil; onFinish = nil; onError = nil
         // Await even a cancelled native render before releasing its package.
         if oldWork != nil || oldSession != nil {
-            closing = Task { [weak self] in
+            closing = Task { [self] in
                 await previousClose?.value; await oldWork?.value
-                if let id = oldSession { _ = await self?.release(id) }
+                if let id = oldSession { _ = await self.release(id) }
             }
         }
     }

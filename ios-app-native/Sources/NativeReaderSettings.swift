@@ -426,6 +426,8 @@ struct NativeReaderAudioControls: View {
     let pitchSelection: Binding<Int>?
     let voiceSelection: Binding<String>?
     let allowVoiceDownloads: Bool
+    let neuralBookID:UUID?
+    @State private var neuralActive=false
     @State private var filterIndex = 0
     @State private var systemVoices: [AVSpeechSynthesisVoice] = []
     @State private var showVoiceHelp = false
@@ -436,7 +438,7 @@ struct NativeReaderAudioControls: View {
          readingEngineSelection: Binding<Int>? = nil,
          geminiVoiceSelection: Binding<String>? = nil,
          phononVoiceSelection: Binding<String>? = nil,
-         allowVoiceDownloads: Bool = true) {
+         allowVoiceDownloads: Bool = true, neuralBookID:UUID? = nil) {
         self.speedSelection = speedSelection
         self.pitchSelection = pitchSelection
         self.voiceSelection = voiceSelection
@@ -444,6 +446,7 @@ struct NativeReaderAudioControls: View {
         self.geminiVoiceSelection = geminiVoiceSelection
         self.phononVoiceSelection = phononVoiceSelection
         self.allowVoiceDownloads = allowVoiceDownloads
+        self.neuralBookID = neuralBookID
     }
 
     private var selectedVoiceID: String { voiceSelection?.wrappedValue ?? generalVoiceID }
@@ -522,6 +525,8 @@ struct NativeReaderAudioControls: View {
     }
 
     var body: some View {
+        ReaderNeuralVoiceSelectionControls(book:neuralBookID,neuralActive:$neuralActive)
+        if !neuralActive {
         NativeChoiceMenu(
             title: readingEngineSelection == nil ? "Motor de lectura predeterminado" : "Motor de lectura de esta obra",
             choices: availableEngines.map { $0.title },
@@ -613,6 +618,7 @@ struct NativeReaderAudioControls: View {
                 }
         }
         // Voice list is refreshed when this control group appears.
+        }
     }
 }
 
@@ -743,7 +749,7 @@ struct NativeReaderDocumentAudioControls: View {
                 get: { library.latest(document).readerPreferences?.phononVoiceID ?? defaultPhononVoice },
                 set: { value in library.updatePreferences(document) { $0.phononVoiceID = value } }
             ),
-            allowVoiceDownloads: false
+            allowVoiceDownloads: false, neuralBookID: document.id
         )
     }
 }

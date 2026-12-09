@@ -27,6 +27,9 @@ class ReaderGeminiSpeechContractTest {
         assertTrue(ui.contains("NativeGeminiSpeech.generate"))
         assertTrue(ui.contains("preview.play(wav)"))
         assertTrue(ui.contains("preview.stop()"))
+        assertTrue(ui.contains("gemini.validated.model"))
+        assertTrue(ui.contains("runGeminiTest()"))
+        assertTrue(!ui.contains("/v1beta/models"))
         assertTrue(ui.contains("NativeReaderGeminiStrings.get(uiLanguage, \"quota\")"))
         assertTrue(source("NativeReaderGeminiStrings.kt").contains("puede consumir cuota"))
     }

@@ -44,6 +44,8 @@ import java.security.KeyStore
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.crypto.Cipher
@@ -161,9 +163,52 @@ fun NativeReaderExternalVoiceKeysScreen(english: Boolean, onBack: () -> Unit) {
     )
     var generating by remember { mutableStateOf(false) }
     var samplePlaying by remember { mutableStateOf(false) }
+    var validated by remember { mutableStateOf(prefs.getString("gemini.validated.model", null) == NativeGeminiSpeech.MODEL && present) }
+    var generation by remember { mutableStateOf(0L) }
+    var sampleJob by remember { mutableStateOf<Job?>(null) }
+    fun cancelGemini() {
+        generation++
+        sampleJob?.cancel()
+        sampleJob=null
+        generating=false
+        checking=false
+        preview.stop()
+        samplePlaying=false
+    }
+    fun runGeminiTest() {
+        if(generating || checking || !present)return
+        cancelGemini()
+        val token=generation
+        val chosenVoice=voice
+        generating=true
+        message=NativeReaderGeminiStrings.get(uiLanguage,"quota")
+        sampleJob=scope.launch {
+            try {
+                val wav=withContext(Dispatchers.IO) {
+                    NativeGeminiSpeech.generate(context,NativeReaderGeminiStrings.get(uiLanguage,"sample"),chosenVoice)
+                }
+                if(token!=generation)return@launch
+                preview.play(wav)
+                samplePlaying=true
+                prefs.edit().putString("gemini.validated.model",NativeGeminiSpeech.MODEL).apply()
+                validated=true
+                message=NativeReaderGeminiStrings.current(1,uiLanguage)
+            } catch(e:CancellationException) {throw e}
+            catch(e:Exception) {
+                if(token!=generation)return@launch
+                if((e as? NativeGeminiInteraction.SpeechFailure)?.reason==NativeGeminiInteraction.Failure.REFUSED){
+                    prefs.edit().remove("gemini.validated.model").apply()
+                    validated=false
+                }
+                message=NativeReaderGeminiStrings.failure(uiLanguage,e)
+            } finally {
+                if(token==generation){generating=false;sampleJob=null}
+            }
+        }
+    }
     DisposableEffect(Unit) {
         onDispose {
-            preview.stop()
+            cancelGemini()
             phononPreview.close()
         }
     }
@@ -177,7 +222,7 @@ fun NativeReaderExternalVoiceKeysScreen(english: Boolean, onBack: () -> Unit) {
     }
 
     fun backFromProvider() {
-        preview.stop()
+        cancelGemini()
         phononPreview.stop()
         samplePlaying = false
         phononSamplePlaying = false
@@ -315,7 +360,7 @@ fun NativeReaderExternalVoiceKeysScreen(english: Boolean, onBack: () -> Unit) {
         }
         if (selectedProvider == "gemini") {
         Text("Gemini")
-        Text(NativeReaderGeminiStrings.get(uiLanguage, if (present) "keySaved" else "noKey"))
+        Text(if (!present) NativeReaderGeminiStrings.get(uiLanguage,"noKey") else NativeReaderGeminiStrings.current(if(validated) 1 else 0,uiLanguage))
         Button(onClick = { open("https://aistudio.google.com/api-keys") }) {
             Text(NativeReaderGeminiStrings.get(uiLanguage, "create"))
         }
@@ -329,7 +374,10 @@ fun NativeReaderExternalVoiceKeysScreen(english: Boolean, onBack: () -> Unit) {
         )
         Button(enabled = key.isNotBlank(), onClick = {
             try {
+                cancelGemini()
                 credentials.save("gemini", key)
+                prefs.edit().remove("gemini.validated.model").apply()
+                validated=false
                 key = ""
                 present = true
                 message = NativeReaderGeminiStrings.get(uiLanguage, "saved")
@@ -346,70 +394,26 @@ fun NativeReaderExternalVoiceKeysScreen(english: Boolean, onBack: () -> Unit) {
                 voice = NativeGeminiSpeech.voices[selected]
                 prefs.edit().putString("gemini.voice", voice).apply()
             }
-            Button(enabled = !generating, onClick = {
-                generating = true
-                preview.stop()
-                samplePlaying = false
-                message = NativeReaderGeminiStrings.get(uiLanguage, "quota")
-                scope.launch {
-                    try {
-                        val wav = withContext(Dispatchers.IO) {
-                            NativeGeminiSpeech.generate(context,
-                                NativeReaderGeminiStrings.get(uiLanguage, "sample"),
-                                voice)
-                        }
-                        preview.play(wav)
-                        samplePlaying = true
-                        message = NativeReaderGeminiStrings.get(uiLanguage, "playing")
-                    } catch (_: Exception) {
-                        message = NativeReaderGeminiStrings.get(uiLanguage, "playError")
-                    }
-                    generating = false
-                }
-            }) { Text(NativeReaderGeminiStrings.get(uiLanguage, "listen")) }
-            if (samplePlaying) {
-                Button(onClick = {
-                    preview.stop()
-                    samplePlaying = false
-                }) { Text(NativeReaderGeminiStrings.get(uiLanguage, "stop")) }
+            Button(enabled = !generating && !checking,onClick={runGeminiTest()}) {
+                Text(NativeReaderGeminiStrings.get(uiLanguage,"listen"))
             }
-            Button(enabled = !checking, onClick = {
-                checking = true
-                scope.launch {
-                    message = try {
-                        val responseCode = withContext(Dispatchers.IO) {
-                            val token = credentials.read("gemini")
-                                ?: error("Missing key")
-                            val connection = URL(
-                                "https://generativelanguage.googleapis.com/v1beta/models"
-                            ).openConnection() as HttpURLConnection
-                            try {
-                                connection.requestMethod = "GET"
-                                connection.connectTimeout = 15000
-                                connection.readTimeout = 15000
-                                connection.setRequestProperty("x-goog-api-key", token)
-                                connection.responseCode
-                            } finally {
-                                connection.disconnect()
-                            }
-                        }
-                        when (responseCode) {
-                            in 200..299 -> NativeReaderGeminiStrings.get(uiLanguage, "connected")
-                            401, 403 -> NativeReaderGeminiStrings.get(uiLanguage, "rejected")
-                            429 -> NativeReaderGeminiStrings.get(uiLanguage, "exhausted")
-                            else -> NativeReaderGeminiStrings.get(uiLanguage, "providerError") + responseCode
-                        }
-                    } catch (_: Exception) {
-                        NativeReaderGeminiStrings.get(uiLanguage, "checkError")
-                    }
-                    checking = false
-                }
-            }) { Text(NativeReaderGeminiStrings.get(uiLanguage, "check")) }
+            if (generating || samplePlaying) {
+                Button(onClick={
+                    cancelGemini()
+                    message=NativeReaderGeminiStrings.current(8,uiLanguage)
+                }) {Text(NativeReaderGeminiStrings.get(uiLanguage,"stop"))}
+            }
+            Button(enabled = !generating && !checking,onClick={runGeminiTest()}) {
+                Text(NativeReaderGeminiStrings.get(uiLanguage,"check"))
+            }
             if (confirmingDelete) {
                 Text(NativeReaderGeminiStrings.get(uiLanguage, "deleteQuestion"))
                 Button(onClick = {
                     try {
+                        cancelGemini()
                         credentials.delete("gemini")
+                        prefs.edit().remove("gemini.validated.model").apply()
+                        validated=false
                         present = false
                         confirmingDelete = false
                         message = NativeReaderGeminiStrings.get(uiLanguage, "deleted")

@@ -16,4 +16,28 @@ internal object NativeReaderGeminiStrings {
         if (index < 0) return key
         return (catalog[language] ?: catalog.getValue("es"))[index]
     }
+
+    private val current = mapOf(
+        "es" to listOf("Clave guardada; prueba de voz pendiente.","Motor Gemini preparado para utilizar.","Google no respondió a tiempo. Inténtalo más tarde.","No se pudo conectar con Google.","El modelo de voz no está disponible.","Google rechazó la petición de voz.","Google no está disponible en este momento.","Google devolvió audio no válido.","Prueba cancelada."),
+        "en" to listOf("Key saved; voice test pending.","Gemini engine ready.","Google did not respond in time. Try again later.","Could not connect to Google.","The voice model is unavailable.","Google rejected the speech request.","Google is temporarily unavailable.","Google returned invalid audio.","Test cancelled."),
+        "pt" to listOf("Chave guardada; teste de voz pendente.","Motor Gemini pronto a utilizar.","O Google não respondeu a tempo. Tenta mais tarde.","Não foi possível ligar ao Google.","O modelo de voz não está disponível.","O Google rejeitou o pedido de voz.","O Google está temporariamente indisponível.","O Google devolveu áudio inválido.","Teste cancelado."),
+        "fr" to listOf("Clé enregistrée ; test vocal en attente.","Moteur Gemini prêt.","Google n’a pas répondu à temps. Réessaie plus tard.","Impossible de se connecter à Google.","Le modèle vocal est indisponible.","Google a rejeté la demande vocale.","Google est temporairement indisponible.","Google a renvoyé un audio invalide.","Test annulé."),
+        "de" to listOf("Schlüssel gespeichert; Stimmtest ausstehend.","Gemini ist einsatzbereit.","Google hat nicht rechtzeitig geantwortet. Versuche es später erneut.","Verbindung zu Google fehlgeschlagen.","Das Stimmmodell ist nicht verfügbar.","Google hat die Sprachanfrage abgelehnt.","Google ist vorübergehend nicht verfügbar.","Google hat ungültige Audiodaten zurückgegeben.","Test abgebrochen."),
+        "it" to listOf("Chiave salvata; prova vocale in attesa.","Motore Gemini pronto.","Google non ha risposto in tempo. Riprova più tardi.","Impossibile connettersi a Google.","Il modello vocale non è disponibile.","Google ha rifiutato la richiesta vocale.","Google non è temporaneamente disponibile.","Google ha restituito audio non valido.","Prova annullata.")
+    )
+    fun current(index:Int,language:String)=(current[language]?:current.getValue("es"))[index]
+    fun failure(language:String,error:Exception):String {
+        val reason=(error as? NativeGeminiInteraction.SpeechFailure)?.reason
+        return when(reason) {
+            NativeGeminiInteraction.Failure.REFUSED -> get(language,"rejected")
+            NativeGeminiInteraction.Failure.QUOTA -> get(language,"exhausted")
+            NativeGeminiInteraction.Failure.TIMEOUT -> current(2,language)
+            NativeGeminiInteraction.Failure.NETWORK -> current(3,language)
+            NativeGeminiInteraction.Failure.MODEL_UNAVAILABLE -> current(4,language)
+            NativeGeminiInteraction.Failure.BAD_REQUEST -> current(5,language)
+            NativeGeminiInteraction.Failure.SERVICE -> current(6,language)
+            NativeGeminiInteraction.Failure.INVALID_AUDIO -> current(7,language)
+            else -> get(language,"playError")
+        }
+    }
 }

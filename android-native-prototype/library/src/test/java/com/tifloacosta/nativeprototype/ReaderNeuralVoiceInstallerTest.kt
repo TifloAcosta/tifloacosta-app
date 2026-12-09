@@ -28,4 +28,28 @@ class ReaderNeuralVoiceInstallerTest {
             service.release(lease)
         }finally{root.deleteRecursively()}
     }
+
+    @Test fun pauseBetweenPackagesAndCancelKeepsVerifiedData() {
+        val root=Files.createTempDirectory("reader-pause").toFile()
+        try {
+            val a="a".repeat(64);val b="b".repeat(64)
+            val artifact=ReaderNeuralModelVerifier.Artifact("model.onnx",3,"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+            val pins=listOf(a,b).associateWith{listOf(ReaderNeuralCheckpoint.Pin(it,"https://example.invalid/v1/model.onnx",artifact))}
+            var calls=0
+            var pause=false
+            val service=ReaderNeuralVoiceInstaller.fixture(root,mapOf("kokoro:a" to listOf(a,b),"kokoro:b" to listOf(b)),pins){pin,dir,_,_,_->
+                calls++;File(dir,pin.artifact.name).writeText("abc");ReaderNeuralModelTransfer.Result.Complete
+            }
+            val stop={if(pause)ReaderNeuralInstallCoordinator.Stop.PAUSE else ReaderNeuralInstallCoordinator.Stop.CONTINUE}
+            assertEquals(ReaderNeuralVoiceInstaller.Outcome.PAUSED,service.install("kokoro:a",stop){n,_->if(n==3L)pause=true})
+            assertEquals(1,calls)
+            assertNull(service.acquireForReading("kokoro:a"))
+            assertEquals(ReaderNeuralVoiceInstaller.Outcome.RESTART_REQUIRED,service.install("kokoro:b",stop){_,_->})
+            assertEquals(ReaderNeuralVoiceInstaller.Outcome.CANCELLED,service.cancelPaused("kokoro:a"))
+            assertTrue(File(root,"packages/$a/model-$a/model.onnx").exists())
+            pause=false
+            assertEquals(ReaderNeuralVoiceInstaller.Outcome.INSTALLED,service.install("kokoro:a",stop){_,_->})
+            assertEquals(2,calls)
+        }finally{root.deleteRecursively()}
+    }
 }

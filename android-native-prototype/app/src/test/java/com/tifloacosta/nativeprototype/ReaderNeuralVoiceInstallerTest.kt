@@ -33,9 +33,15 @@ class ReaderNeuralVoiceInstallerTest {
                 listOf(ReaderNeuralReadingGate.Runtime(choice,setOf(ReaderNeuralReadingGate.Use.READING),true)))
             assertEquals(ReaderNeuralReadingGate.Decision.Ready(choice),decision)
             val path=File(root,"packages/$id/model-$id/model.onnx")
-            val session=ReaderNeuralSession<ReaderNeuralRemovalOwner.Lease,java.io.FileInputStream>(
-                {service.acquireForReading(it.voice,it.packages)},{service.release(it)})
-            session.open(decision){path.inputStream()}
+            assertNull(service.acquireReadingAccess(choice.voice,emptySet()))
+            val session=ReaderNeuralSession<ReaderNeuralVoiceInstaller.ReadingAccess,java.io.FileInputStream>(
+                {service.acquireReadingAccess(it.voice,it.packages)},{service.releaseReadingAccess(it)})
+            session.open(decision){access->
+                assertEquals(setOf(id),access.directories.keys)
+                val file=File(access.directories.getValue(id),"model.onnx")
+                assertEquals(path,file)
+                file.inputStream()
+            }
             assertEquals(ReaderNeuralRemovalOwner.Outcome.RETAINED,service.remove("kokoro:a"))
             assertEquals(ReaderNeuralRemovalOwner.Outcome.RETAINED,service.remove("kokoro:b"))
             assertNull(service.acquireForReading(choice.voice,choice.packages))

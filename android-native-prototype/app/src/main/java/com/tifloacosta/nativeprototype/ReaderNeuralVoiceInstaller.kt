@@ -221,6 +221,21 @@ internal class ReaderNeuralVoiceInstaller private constructor(
             return ReaderNeuralRemovalOwner.Outcome.BLOCKED
         return owner.removeVoice(voice)
     }
+    /** Only verified package directories; access remains valid while leased. */
+    class ReadingAccess internal constructor(
+        internal val lease:ReaderNeuralRemovalOwner.Lease,
+        val directories:Map<String,File>
+    )
+    @Synchronized
+    fun acquireReadingAccess(voice:String,expectedPackages:Set<String>):ReadingAccess? {
+        val ids=expectedPackages.toSet()
+        if(pending()==ReaderNeuralPackageRegistry.State.Invalid)return null
+        val lease=acquireForReading(voice,ids)?:return null
+        return ReadingAccess(lease,ids.associateWith{id->File(root,"packages/$id/model-$id")})
+    }
+    /** Release only after successful closure of all native handles. */
+    @Synchronized
+    fun releaseReadingAccess(access:ReadingAccess)=release(access.lease)
     /** Recheck persisted package identity under the same serialized owner. */
     @Synchronized
     fun acquireForReading(voice:String,expectedPackages:Set<String>):ReaderNeuralRemovalOwner.Lease? {

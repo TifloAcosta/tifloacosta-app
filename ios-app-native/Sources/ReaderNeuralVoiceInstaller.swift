@@ -216,6 +216,24 @@ final class ReaderNeuralVoiceInstaller {
         if case .ready(let snapshot)=journal,!snapshot.references.isEmpty{return .blocked}
         return owner.removeVoice(voice)
     }
+    // An adapter obtains only the verified model directories, and only while
+    // holding a lease from this same installer. Never pass arbitrary paths.
+    struct ReadingAccess {
+        fileprivate let lease:ReaderNeuralRemovalOwner.Lease
+        let directories:[String:URL]
+    }
+    func acquireReadingAccess(_ voice:String,expectedPackages:Set<String>)->ReadingAccess? {
+        guard pending() != .invalid,
+              let lease=acquireForReading(voice,expectedPackages:expectedPackages) else{return nil}
+        let directories=Dictionary(uniqueKeysWithValues:expectedPackages.map{id in
+            (id,root.appendingPathComponent("packages",isDirectory:true)
+                .appendingPathComponent(id,isDirectory:true)
+                .appendingPathComponent("model-"+id,isDirectory:true))
+        })
+        return ReadingAccess(lease:lease,directories:directories)
+    }
+    // Call only after all native handles have been closed successfully.
+    func releaseReadingAccess(_ access:ReadingAccess){release(access.lease)}
     // Compare the persisted package identity again inside the serialized owner.
     // A prior UI or runtime snapshot cannot authorize a different installation.
     func acquireForReading(_ voice:String,expectedPackages:Set<String>)->ReaderNeuralRemovalOwner.Lease? {

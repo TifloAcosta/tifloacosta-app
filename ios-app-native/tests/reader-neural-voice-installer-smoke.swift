@@ -32,9 +32,16 @@ import Foundation
                                runtimes:[.init(choice:choice,uses:[.reading],offline:true)])
         precondition(decision == .ready(choice))
         let path=root.appendingPathComponent("packages/"+id+"/model-"+id+"/model.onnx")
-        let session=ReaderNeuralSession<ReaderNeuralRemovalOwner.Lease,FileHandle>(
-            acquire:{s.acquireForReading($0.voice,expectedPackages:$0.packages)},release:{s.release($0)})
-        try session.open(decision){_ in try FileHandle(forReadingFrom:path)}
+        precondition(s.acquireReadingAccess(choice.voice,expectedPackages:[])==nil)
+        let session=ReaderNeuralSession<ReaderNeuralVoiceInstaller.ReadingAccess,FileHandle>(
+            acquire:{s.acquireReadingAccess($0.voice,expectedPackages:$0.packages)},
+            release:{s.releaseReadingAccess($0)})
+        try session.open(decision){access in
+            precondition(Set(access.directories.keys)==[id])
+            let file=access.directories[id]!.appendingPathComponent("model.onnx")
+            precondition(file.path==path.path)
+            return try FileHandle(forReadingFrom:file)
+        }
         precondition(s.remove("kokoro:a") == .retained)
         precondition(s.remove("kokoro:b") == .retained)
         precondition(s.acquireForReading(choice.voice,expectedPackages:choice.packages)==nil)

@@ -19,8 +19,8 @@ private actor ReaderNeuralInstallWorker {
     typealias P=ReaderNeuralInstallPresentation
     private var service:ReaderNeuralVoiceInstaller?
     private var busy=false
-    func initialize(_ approved:Set<String>)->[String:P.State] {
-        guard !busy,!approved.isEmpty else{return [:]}
+    func initialize(_ approved:Set<String>)->(String?,[String:P.State]) {
+        guard !busy,!approved.isEmpty else{return (nil,[:])}
         if service==nil {
             do {
                 let base=try FileManager.default.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true)
@@ -35,16 +35,21 @@ private actor ReaderNeuralInstallWorker {
                 try root.setResourceValues(options)
                 service=ReaderNeuralVoiceInstaller.production(root:root)
             } catch {
-                return Dictionary(uniqueKeysWithValues:approved.map{($0,P.State(phase:.blocked))})
+                return (nil,Dictionary(uniqueKeysWithValues:approved.map{($0,P.State(phase:.blocked))}))
             }
         }
-        guard let service else{return [:]}
-        return Dictionary(uniqueKeysWithValues:approved.map{voice in
+        guard let service else{return (nil,[:])}
+        let journal=service.pending()
+        guard journal != .invalid else{return (nil,Dictionary(uniqueKeysWithValues:approved.map{($0,P.State(phase:.blocked))}))}
+        var pending:String?
+        if case .ready(let snapshot)=journal{pending=snapshot.references.keys.first}
+        return (pending,Dictionary(uniqueKeysWithValues:approved.map{voice in
+            if voice==pending{return (voice,P.State(phase:.paused))}
             if let lease=service.acquireForReading(voice){
                 service.release(lease);return (voice,P.State(phase:.installed))
             }
             return (voice,P.State(phase:.available))
-        })
+        }))
     }
     func install(_ voice:String,signal:ReaderNeuralStopSignal,progress:@escaping @Sendable (Int64,Int64)->Void) async -> ReaderNeuralVoiceInstaller.Outcome {
         guard !busy,let service else{return .restartRequired}
@@ -54,6 +59,10 @@ private actor ReaderNeuralInstallWorker {
     func cancelPaused(_ voice:String)->ReaderNeuralVoiceInstaller.Outcome {
         guard !busy,let service else{return .restartRequired}
         return service.cancelPaused(voice)
+    }
+    func installed(_ voice:String)->Bool {
+        guard !busy,let service,let lease=service.acquireForReading(voice) else{return false}
+        service.release(lease);return true
     }
     func remove(_ voice:String)->ReaderNeuralRemovalOwner.Outcome {
         guard !busy,let service else{return .blocked}
@@ -78,7 +87,7 @@ private actor ReaderNeuralInstallWorker {
     func refresh() {
         guard !initialized,!approved.isEmpty else{return}
         initialized=true
-        Task {states=await worker.initialize(approved)}
+        Task {let snapshot=await worker.initialize(approved);selected=snapshot.0;states=snapshot.1}
     }
     private func set(_ voice:String,_ phase:P.Phase,done:Int64=0,total:Int64=0){
         states[voice]=P.State(phase:phase,completed:done,total:total)
@@ -91,12 +100,14 @@ private actor ReaderNeuralInstallWorker {
         case .cancel:
             if let signal {signal.cancel();return}
             guard task==nil else{return}
-            if state.phase == .failed {selected=nil;set(voice,.available);return}
             selected=voice;set(voice,.removing)
             task=Task {
                 let result=await worker.cancelPaused(voice)
                 task=nil
-                if result == .cancelled {selected=nil;set(voice,.available)}
+                if result == .cancelled || result == .notApproved {
+                    let installed=await worker.installed(voice)
+                    selected=nil;set(voice,installed ? .installed : .available)
+                }
                 else {set(voice,.failed)}
             }
             return
@@ -130,11 +141,11 @@ private actor ReaderNeuralInstallWorker {
             switch result {
             case .installed:phase = .installed
             case .paused:phase = .paused
-            case .cancelled:phase = .available
+            case .cancelled:phase = await worker.installed(voice) ? .installed : .available
             case .notApproved:phase = .blocked
             default:phase = .failed
             }
-            if phase != .paused {selected=nil}
+            if phase != .paused && phase != .failed {selected=nil}
             let prior=states[voice]
             set(voice,phase,done:prior?.completed ?? 0,total:prior?.total ?? 0)
         }

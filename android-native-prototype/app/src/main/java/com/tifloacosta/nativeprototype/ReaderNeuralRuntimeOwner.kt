@@ -24,6 +24,7 @@ internal class ReaderNeuralRuntimeOwner<L:Any,H:Any>(
     }
     private data class Active<L:Any,H:Any>(val id:UUID,val limit:Int,val session:ReaderNeuralSynthesis<L,H>,var usable:Boolean=false)
     private var active:Active<L,H>?=null
+    val hasSession:Boolean get()=active!=null
     private fun decision(stored:ReaderNeuralSelection.Stored,use:ReaderNeuralReadingGate.Use):ReaderNeuralReadingGate.Decision = when(stored){
         ReaderNeuralSelection.Stored.Inherit,ReaderNeuralSelection.Stored.ExistingEngine->ReaderNeuralReadingGate.Decision.ExistingEngine
         ReaderNeuralSelection.Stored.Invalid->ReaderNeuralReadingGate.Decision.Denied

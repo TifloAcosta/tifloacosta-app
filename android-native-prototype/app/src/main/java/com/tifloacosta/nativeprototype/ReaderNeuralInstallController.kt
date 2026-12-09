@@ -5,6 +5,8 @@ import androidx.annotation.RequiresApi
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.UUID
 import android.os.Handler
 import android.os.Looper
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,11 +27,64 @@ internal class ReaderNeuralInstallController private constructor(context:Context
             }
         }
     }
+    private val appContext=context.applicationContext
     private val worker=Executors.newSingleThreadExecutor()
     private val main=Handler(Looper.getMainLooper())
     private val approved=ReaderNeuralApprovedManifest.production().voices.keys.toSet()
     private val root=File(context.noBackupFilesDir,"reader-neural-models-v1")
     private var service:ReaderNeuralVoiceInstaller?=null // worker only
+    private var localRuntime:ReaderNeuralRuntimeOwner<ReaderNeuralVoiceInstaller.ReadingAccess,Any>?=null
+    private fun ensureService():ReaderNeuralVoiceInstaller? {
+        service?.let{return it}
+        if(approved.isEmpty())return null
+        if(!root.exists() && !root.mkdir())return null
+        return ReaderNeuralVoiceInstaller.production(root)?.also{service=it}
+    }
+    private fun runtime():ReaderNeuralRuntimeOwner<ReaderNeuralVoiceInstaller.ReadingAccess,Any>? {
+        localRuntime?.let{return it}
+        val s=ensureService()?:return null
+        val manifest=ReaderNeuralApprovedManifest.production()
+        val owner=ReaderNeuralRuntimeOwner(
+            manifest.voices.mapValues{it.value.toSet()},ReaderNeuralNativeAdapters.production(),
+            {choice->s.acquireForReading(choice.voice,choice.packages)?.let{s.release(it);true}?:false},
+            {choice->s.acquireReadingAccess(choice.voice,choice.packages)},{s.releaseReadingAccess(it)})
+        localRuntime=owner
+        return owner
+    }
+    // Callbacks run on the main thread. The caller must close any delivered
+    // session UUID (including cleanupRequired), even if its screen disappears.
+    fun localChoices(use:ReaderNeuralReadingGate.Use,done:(List<ReaderNeuralReadingGate.Choice>)->Unit){
+        worker.execute{val result=runCatching{runtime()?.choices(use).orEmpty()}.getOrDefault(emptyList());main.post{done(result)}}
+    }
+    fun startLocal(book:UUID?,use:ReaderNeuralReadingGate.Use,cancelled:AtomicBoolean,
+                   done:(ReaderNeuralRuntimeOwner.Start)->Unit){
+        worker.execute{
+            val result=runCatching {
+                val stored=neuralPreferences(appContext).effective(book)
+                when(stored){
+                    ReaderNeuralSelection.Stored.Inherit,ReaderNeuralSelection.Stored.ExistingEngine ->
+                        ReaderNeuralRuntimeOwner.Start.Blocked(ReaderNeuralReadingGate.Decision.ExistingEngine)
+                    ReaderNeuralSelection.Stored.Invalid -> ReaderNeuralRuntimeOwner.Start.Blocked(ReaderNeuralReadingGate.Decision.Denied)
+                    is ReaderNeuralSelection.Stored.Neural -> if(cancelled.get())ReaderNeuralRuntimeOwner.Start.Failed else
+                        runtime()?.start(stored,use)?:ReaderNeuralRuntimeOwner.Start.Blocked(ReaderNeuralReadingGate.Decision.Denied)
+                }
+            }.getOrElse{ReaderNeuralRuntimeOwner.Start.Failed}
+            val delivered=if(cancelled.get()&&result is ReaderNeuralRuntimeOwner.Start.Started){
+                try{localRuntime?.close(result.id);ReaderNeuralRuntimeOwner.Start.Failed}
+                catch(_:Exception){ReaderNeuralRuntimeOwner.Start.CleanupRequired(result.id)}
+            }else result
+            main.post{done(delivered)}
+        }
+    }
+    fun renderLocal(id:UUID,text:String,cancelled:AtomicBoolean,done:(Result<ByteArray>)->Unit){
+        worker.execute{
+            val result=runCatching{checkNotNull(localRuntime).render(id,text,cancelled::get)}
+            main.post{done(result)}
+        }
+    }
+    fun closeLocal(id:UUID,done:(Result<Boolean>)->Unit){
+        worker.execute{val result=runCatching{localRuntime?.close(id)?:false};main.post{done(result)}}
+    }
     private val control=AtomicReference(ReaderNeuralInstallCoordinator.Stop.CONTINUE)
     private val data=MutableStateFlow<Map<String,ReaderNeuralInstallPresentation.State>>(emptyMap())
     val states=data.asStateFlow()
@@ -57,9 +112,7 @@ internal class ReaderNeuralInstallController private constructor(context:Context
         initialized=true
         worker.execute {
             val result=runCatching {
-                if(!root.exists() && !root.mkdir())error("root")
-                val s=ReaderNeuralVoiceInstaller.production(root)?:error("unsupported")
-                service=s
+                val s=ensureService()?:error("unsupported")
                 val journal=s.pending()
                 if(journal==ReaderNeuralPackageRegistry.State.Invalid)error("invalid pending")
                 val pending=(journal as? ReaderNeuralPackageRegistry.State.Ready)?.snapshot?.references?.keys?.singleOrNull()
@@ -150,7 +203,8 @@ internal class ReaderNeuralInstallController private constructor(context:Context
         worker.execute {
             var last=-1
             val result=runCatching {
-                service?.install(voice,{control.get()}){n,t->
+                if(localRuntime?.hasSession==true)ReaderNeuralVoiceInstaller.Outcome.RESTART_REQUIRED
+                else service?.install(voice,{control.get()}){n,t->
                     val percent=if(t>0 && n in 0..t)((n.toDouble()/t)*100).toInt() else -1
                     if(percent!=last){last=percent;main.post{
                         if(epoch==token && busy)set(voice,ReaderNeuralInstallPresentation.Phase.DOWNLOADING,n,t)

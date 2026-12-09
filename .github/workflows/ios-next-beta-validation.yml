@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Ejecutar todas las pruebas de contrato de iOS
-        run: node --test ios-app-native/tests/*.test.mjs test/reader-neural-voice-catalog.test.mjs
+        run: node --test ios-app-native/tests/*.test.mjs test/reader-neural-voice-catalog.test.mjs test/reader-neural-install-policy.test.mjs
       - name: Comprobar estado del inventario, sin bloquear la compilación de diagnóstico
         run: |
           node ios-app-native/scripts/check-release-readiness.mjs --internal-beta || echo "Control de beta interna pendiente."
@@ -58,6 +58,11 @@ jobs:
           swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralCatalog.swift \
             ios-app-native/tests/reader-neural-catalog-smoke.swift -o "$RUNNER_TEMP/reader-neural-catalog-check"
           "$RUNNER_TEMP/reader-neural-catalog-check" shared/reader-neural-voice-catalog.json
+      - name: Verificar archivos de modelos neuronales con Swift real
+        run: |
+          set -euo pipefail
+          swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralModelVerifier.swift ios-app-native/tests/reader-neural-model-verifier-smoke.swift -o "$RUNNER_TEMP/reader-neural-model-verifier"
+          "$RUNNER_TEMP/reader-neural-model-verifier"
       - name: Comprobar el orden DAISY con Swift real
         run: |
           set -euo pipefail

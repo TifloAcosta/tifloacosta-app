@@ -124,13 +124,22 @@ final class ReaderNeuralVoiceInstaller {
             guard !overflow else{return .notApproved}
             total=n;sizes[id]=bytes
         }
-        let state=ReaderNeuralPackageRegistry.read(root)
+        var state=ReaderNeuralPackageRegistry.read(root)
         guard state != .invalid else{return .cleanupRequired}
         let journal=pending()
         guard journal != .invalid else{return .cleanupRequired}
         if case .ready(let snapshot)=journal,!snapshot.references.isEmpty,Set(snapshot.references.keys) != [voice] {return .restartRequired}
         guard let required=needed(ids,sizes:sizes),let free=availableBytes() else{return .cleanupRequired}
         guard free>=required else{return .insufficientSpace}
+        // Initialize an empty registry only on a fresh package root. If
+        // metadata is missing with existing packages, never guess ownership.
+        let packageParent=root.appendingPathComponent("packages",isDirectory:true)
+        if state == .missing,!FileManager.default.fileExists(atPath:packageParent.path),
+           (try? FileManager.default.destinationOfSymbolicLink(atPath:packageParent.path)) == nil {
+            let empty=ReaderNeuralPackageRegistry.Snapshot(references:[:])
+            guard ReaderNeuralPackageRegistry.write(root,expected:state,snapshot:empty) else{return .cleanupRequired}
+            state = .ready(empty)
+        }
         guard ReaderNeuralPackageRegistry.writePending(root,expected:journal,snapshot:.init(references:[voice:Set(ids)]))
         else{return .cleanupRequired}
         guard let lease=owner.reserve(Set(ids)) else{return .notApproved}
@@ -191,6 +200,14 @@ final class ReaderNeuralVoiceInstaller {
         guard journal != .invalid else{return .cleanupRequired}
         guard let ids=voices[voice],case .ready(let snapshot)=journal,snapshot.references[voice]==Set(ids) else{return .notApproved}
         return cancelPendingInternal(ids)
+    }
+    func maintenance()->ReaderNeuralRemovalOwner.Summary? {
+        guard !running,pending() != .invalid else{return nil}
+        return owner.summary()
+    }
+    func cleanupUnused(_ expected:Set<String>)->ReaderNeuralRemovalOwner.Outcome {
+        guard !running,pending() != .invalid else{return .blocked}
+        return owner.cleanupUnused(expected:expected)
     }
     func remove(_ voice:String)->ReaderNeuralRemovalOwner.Outcome {
         guard !running else{return .blocked}

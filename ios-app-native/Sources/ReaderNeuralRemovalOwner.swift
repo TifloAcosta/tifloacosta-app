@@ -6,6 +6,11 @@ import Foundation
 final class ReaderNeuralRemovalOwner {
     struct Lease: Hashable { fileprivate let token:UUID }
     enum Outcome: Equatable { case removed, retained, blocked, cleanupRequired }
+    struct Summary: Equatable, Sendable {
+        let occupied:Int64
+        let reclaimable:Int64
+        let candidates:Set<String>
+    }
     private let root:URL
     private let known:[String:[ReaderNeuralModelVerifier.Artifact]]
     private var leases:[Lease:Set<String>] = [:]
@@ -47,6 +52,44 @@ final class ReaderNeuralRemovalOwner {
     }
     func release(_ lease:Lease) { leases.removeValue(forKey:lease) }
 
+    // Only compiled, hash-verified immutable data is included. No directory
+    // enumeration outside known package IDs, no double count of shared data.
+    func summary()->Summary? {
+        guard safeDirectory(root) else{return nil}
+        var sizes:[String:Int64]=[:],occupied:Int64=0
+        for id in known.keys {
+            guard verified(id),let artifacts=known[id],let size=ReaderNeuralModelVerifier.requiredBytes(artifacts) else{continue}
+            let (n,overflow)=occupied.addingReportingOverflow(size)
+            guard !overflow else{return nil}
+            occupied=n;sizes[id]=size
+        }
+        let state=ReaderNeuralPackageRegistry.read(root)
+        let journal=ReaderNeuralPackageRegistry.readPending(root)
+        guard state != .invalid,journal != .invalid else{return nil}
+        var pending=Set<String>()
+        if case .ready(let s)=journal {pending=Set(s.references.values.flatMap{$0})}
+        let active=Set(leases.values.flatMap{$0})
+        let candidates=ReaderNeuralPackageRegistry.removable(state,verifiedInstalled:Set(sizes.keys),leased:active,pending:pending) ?? []
+        let reclaimable=candidates.reduce(Int64(0)){$0+(sizes[$1] ?? 0)}
+        return Summary(occupied:occupied,reclaimable:reclaimable,candidates:candidates)
+    }
+    // Explicit confirmed maintenance only. Never delete on lease release,
+    // start-up, a missing/corrupt registry, or an active install intent.
+    func cleanupUnused(expected:Set<String>)->Outcome {
+        let pending=ReaderNeuralPackageRegistry.readPending(root)
+        guard pending != .invalid else{return .blocked}
+        if case .ready(let s)=pending,!s.references.isEmpty{return .blocked}
+        guard !expected.isEmpty,let current=summary(),current.candidates==expected else{return .blocked}
+        for id in expected {
+            guard let dir=directory(id),let artifacts=known[id],verified(id) else{return .cleanupRequired}
+            do {
+                for a in artifacts {try FileManager.default.removeItem(at:dir.appendingPathComponent(a.name))}
+                guard try FileManager.default.contentsOfDirectory(atPath:dir.path).isEmpty else{return .cleanupRequired}
+                try FileManager.default.removeItem(at:dir)
+            } catch{return .cleanupRequired}
+        }
+        return .removed
+    }
     // Persist references before cleanup. Unknown/damaged packages are retained.
     func removeVoice(_ voice:String) -> Outcome {
         let state=ReaderNeuralPackageRegistry.read(root)

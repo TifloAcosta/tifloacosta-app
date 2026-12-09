@@ -14,7 +14,7 @@ import java.util.UUID
 @RequiresApi(26)
 internal class ReaderNeuralModelStore(private val root: File) {
     class Stage internal constructor(val directory: File, internal val version: String)
-    private val active = mutableSetOf<Stage>()
+    private val active = mutableMapOf<Stage, List<ReaderNeuralModelVerifier.Artifact>>()
     private val validKey = Regex("[a-z0-9][a-z0-9_-]{0,95}")
     private val stagePattern = Regex("\\.stage-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")
     private fun rootValid() = Files.isDirectory(root.toPath(), LinkOption.NOFOLLOW_LINKS)
@@ -23,18 +23,19 @@ internal class ReaderNeuralModelStore(private val root: File) {
     @Synchronized
     fun begin(version: String, artifacts: List<ReaderNeuralModelVerifier.Artifact>): Stage? {
         val bytes = ReaderNeuralModelVerifier.requiredBytes(artifacts) ?: return null
-        if (!validKey.matches(version) || !rootValid() || root.usableSpace < bytes ||
+        if (active.isNotEmpty() || !validKey.matches(version) || !rootValid() || root.usableSpace < bytes ||
             Files.exists(destination(version), LinkOption.NOFOLLOW_LINKS)) return null
         return try {
             val directory = Files.createDirectory(root.toPath().resolve(".stage-" + UUID.randomUUID())).toFile()
-            Stage(directory, version).also { active.add(it) }
+            Stage(directory, version).also { active[it] = artifacts.toList() }
         } catch (_: Exception) { null }
     }
 
     /** Publish only verified immutable version data, never overwrite another version. */
     @Synchronized
-    fun commit(stage: Stage, artifacts: List<ReaderNeuralModelVerifier.Artifact>): File? {
-        if (stage !in active || !rootValid()) return null
+    fun commit(stage: Stage): File? {
+        val artifacts = active[stage] ?: return null
+        if (!rootValid()) return null
         val target = destination(stage.version)
         if (Files.exists(target, LinkOption.NOFOLLOW_LINKS) ||
             !ReaderNeuralModelVerifier.verify(stage.directory, artifacts)) return null

@@ -43,6 +43,26 @@ struct ReaderNeuralModelVerifierSmoke {
         try Data("abc".utf8).write(to: outside)
         try fm.createSymbolicLink(at: file, withDestinationURL: outside)
         precondition(!V.verify(stage, artifacts: [a]))
+        // Synthetic bytes verify file identity only, not a real model.
+        for name in ["kokoro_int8_fp16.litertlm", "kokoro_int8_gpu_fp16.litertlm", "phonon_int8.litertlm"] {
+            let item = V.Artifact(name: name, bytes: 3, sha256: sha)
+            precondition(V.requiredBytes([item]) == 3)
+            try fm.removeItem(at: stage)
+            try fm.createDirectory(at: stage, withIntermediateDirectories: false)
+            let dataFile = stage.appendingPathComponent(name)
+            try Data("abc".utf8).write(to: dataFile)
+            #if canImport(CryptoKit)
+            precondition(V.verify(stage, artifacts: [item]))
+            #else
+            precondition(!V.verify(stage, artifacts: [item]))
+            #endif
+            try Data("abd".utf8).write(to: dataFile)
+            precondition(!V.verify(stage, artifacts: [item]))
+        }
+        for name in ["unknown.litertlm", "pocket_tts_en_int8.litertlm", "../phonon_int8.litertlm",
+                     "PHONON_INT8.litertlm", "phonon_int8.litertlm.so", "phonon_int8.litertlm\n", "model.dylib", "model.apk"] {
+            precondition(V.requiredBytes([.init(name: name, bytes: 3, sha256: sha)]) == nil)
+        }
         print("Reader neural model verifier smoke passed")
     }
 }

@@ -12,12 +12,20 @@ enum ReaderNeuralModelVerifier {
         let sha256: String
     }
 
+    // MediaPipe detects these TTS bundles by their original filename.
+    // These are data container names, not an approval to download or load.
+    // The signed/compiled manifest still has to pin every byte and license.
+    private static let liteRTSpeechNames: Set<String> = [
+        "kokoro_int8_fp16.litertlm", "kokoro_int8_gpu_fp16.litertlm",
+        "phonon_int8.litertlm"
+    ]
     static func requiredBytes(_ artifacts: [Artifact]) -> Int64? {
         guard !artifacts.isEmpty else { return nil }
         var names = Set<String>()
         var total: Int64 = 0
         for artifact in artifacts {
-            guard artifact.name.range(of: #"\A[A-Za-z0-9][A-Za-z0-9_-]{0,127}\.(onnx|ort|bin|json|txt|npy)\z"#, options: .regularExpression) != nil,
+            guard (liteRTSpeechNames.contains(artifact.name) ||
+                   artifact.name.range(of: #"\A[A-Za-z0-9][A-Za-z0-9_-]{0,127}\.(onnx|ort|bin|json|txt|npy)\z"#, options: .regularExpression) != nil),
                   names.insert(artifact.name.lowercased()).inserted,
                   artifact.bytes > 0,
                   artifact.sha256.range(of: #"\A[a-f0-9]{64}\z"#, options: .regularExpression) != nil

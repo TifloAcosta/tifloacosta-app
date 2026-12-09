@@ -1,0 +1,90 @@
+package com.tifloacosta.nativeprototype
+
+import androidx.annotation.RequiresApi
+import java.io.File
+import java.io.RandomAccessFile
+import java.net.URL
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import javax.net.ssl.HttpsURLConnection
+
+/** Blocking transport for a single artifact in an exclusively owned private stage.
+ * Call on a worker thread. Only reviewed bundled pins may reach this transport.
+ * Complete means byte count matched, NOT hash verification or installation.
+ */
+@RequiresApi(26)
+internal object ReaderNeuralModelTransfer {
+    sealed class Result {
+        data object Complete : Result()
+        data class Interrupted(val resume: ReaderNeuralTransferPolicy.Resume?) : Result()
+        data object RestartRequired : Result()
+    }
+    fun transfer(source: String, artifact: ReaderNeuralModelVerifier.Artifact,
+                 stage: File, resume: ReaderNeuralTransferPolicy.Resume?,
+                 shouldPause: () -> Boolean, progress: (Long, Long) -> Unit): Result {
+        if (!ReaderNeuralTransferPolicy.validSource(source) ||
+            ReaderNeuralModelVerifier.requiredBytes(listOf(artifact)) == null ||
+            !Files.isDirectory(stage.toPath(), LinkOption.NOFOLLOW_LINKS)) return Result.RestartRequired
+        val file = File(stage, artifact.name)
+        val offset = resume?.offset ?: 0L
+        if (resume != null && (offset <= 0 || offset >= artifact.bytes ||
+                ReaderNeuralTransferPolicy.strongETag(resume.etag) == null ||
+                !Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS) ||
+                file.length() != offset)) return Result.RestartRequired
+        if (resume == null && Files.exists(file.toPath(), LinkOption.NOFOLLOW_LINKS)) return Result.RestartRequired
+        if (shouldPause()) return Result.Interrupted(resume)
+        var conn: HttpsURLConnection? = null
+        var output: RandomAccessFile? = null
+        var tag: String? = resume?.etag
+        var count = offset
+        fun interrupted(): Result {
+            try { output?.fd?.sync() } catch (_: Exception) { return Result.RestartRequired }
+            val savedTag = tag
+            return Result.Interrupted(if (savedTag != null && count > 0 && count < artifact.bytes)
+                ReaderNeuralTransferPolicy.Resume(count, savedTag) else null)
+        }
+        try {
+            val connection = URL(source).openConnection() as HttpsURLConnection
+            conn = connection
+            connection.instanceFollowRedirects = false
+            connection.useCaches = false
+            connection.connectTimeout = 15000
+            connection.readTimeout = 15000
+            connection.setRequestProperty("Accept-Encoding", "identity")
+            if (resume != null) {
+                connection.setRequestProperty("Range", "bytes=$offset-")
+                connection.setRequestProperty("If-Range", resume.etag)
+            }
+            val status = connection.responseCode
+            val rawLength = connection.getHeaderField("Content-Length")
+            val length = rawLength?.toLongOrNull()
+            if (rawLength != null && length == null) return Result.RestartRequired
+            val accepted = ReaderNeuralTransferPolicy.accept(artifact.bytes, resume, status, length,
+                connection.getHeaderField("Content-Range"), connection.getHeaderField("ETag"),
+                connection.getHeaderField("Content-Encoding")) ?: return Result.RestartRequired
+            tag = accepted.strongETag
+            if (resume == null && !file.createNewFile()) return Result.RestartRequired
+            val writer = RandomAccessFile(file, "rw")
+            output = writer
+            if (writer.length() != offset) return Result.RestartRequired
+            writer.seek(offset)
+            progress(count, artifact.bytes)
+            connection.inputStream.use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    if (shouldPause()) return interrupted()
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    if (n.toLong() > artifact.bytes - count) return Result.RestartRequired
+                    writer.write(buffer, 0, n)
+                    count += n
+                    progress(count, artifact.bytes)
+                }
+            }
+            if (count != artifact.bytes) return interrupted()
+            writer.fd.sync()
+            return Result.Complete
+        } catch (_: Exception) { return interrupted() }
+        finally { runCatching { output?.close() }; conn?.disconnect() }
+    }
+}

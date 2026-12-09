@@ -129,7 +129,7 @@ final class NativeGeminiPreview: ObservableObject {
                 if generation==current {playing=false;player=nil}
             } catch {
                 guard generation==current,!Task.isCancelled else{return}
-                if case NativeGeminiSpeech.Error.refused=error {onRefused()}
+                if let speechError=error as? NativeGeminiSpeech.Error, case .refused=speechError {onRefused()}
                 if let urlError=error as? URLError {
                     message=MusicLocalized.message(urlError.code == .timedOut ? "Google no respondió a tiempo. Inténtalo más tarde." : "No se pudo conectar con Google.")
                 } else if let failure=error as? NativeGeminiInteraction.Failure {

@@ -170,6 +170,7 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
     val preview = remember { ReaderNeuralPreviewPlayer(context.applicationContext,scope) }
     val installer=remember { if(Build.VERSION.SDK_INT>=26) ReaderNeuralInstallController.get(context) else null }
     val installStates by (installer?.states ?: remember { kotlinx.coroutines.flow.MutableStateFlow<Map<String,ReaderNeuralInstallPresentation.State>>(emptyMap()) }).collectAsState()
+    val selectedInstallVoice by (installer?.selectedVoice ?: remember { kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }).collectAsState()
     LaunchedEffect(installer){if(Build.VERSION.SDK_INT>=26)installer?.refresh()}
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle,preview) {
@@ -209,7 +210,7 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
             Text(tr(0),style = MaterialTheme.typography.headlineSmall,modifier = Modifier.semantics { heading() })
             Text(tr(1))
             if (ReaderNeuralInstallPresentation.supportsInstaller(Build.VERSION.SDK_INT)) {
-                ReaderNeuralInstallControls(ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED), language) { _ -> }
+                if(installer?.hasApprovals()!=true)ReaderNeuralInstallControls(ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED), language) { _ -> }
             } else {
                 Text(ReaderNeuralInstallPresentation.legacyMessage(language))
             }
@@ -250,7 +251,7 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
                             Text(name)
                             if(Build.VERSION.SDK_INT>=26 && installer?.approved(voice.id)==true) {
                                 val state=installStates[voice.id]
-                                if(state!=null)ReaderNeuralInstallControls(state,language) { action->installer.perform(voice.id,action) }
+                                if(state!=null)ReaderNeuralInstallControls(state,language,selectedInstallVoice==null || selectedInstallVoice==voice.id) { action->installer?.perform(voice.id,action) }
                             }
                             if (catalog.approvedPreview(voice) == null) Text(tr(4))
                             else OutlinedButton(modifier = Modifier.fillMaxWidth(),onClick = {
@@ -269,6 +270,7 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
 @Composable
 internal fun ReaderNeuralInstallControls(state: ReaderNeuralInstallPresentation.State,
                                          language: String,
+                                         actionsEnabled:Boolean=true,
                                          onAction: (ReaderNeuralInstallPresentation.Action) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
@@ -280,7 +282,7 @@ internal fun ReaderNeuralInstallControls(state: ReaderNeuralInstallPresentation.
         Text(status,modifier=Modifier.semantics {
             if (state.phase != ReaderNeuralInstallPresentation.Phase.DOWNLOADING) liveRegion = LiveRegionMode.Polite
         })
-        if (state.actions.isNotEmpty()) {
+        if (actionsEnabled && state.actions.isNotEmpty()) {
             OutlinedButton(onClick={ expanded = true },modifier=Modifier.fillMaxWidth()) { Text(tr(15)) }
             DropdownMenu(expanded=expanded,onDismissRequest={ expanded=false }) {
                 state.actions.forEach { action ->
@@ -293,7 +295,7 @@ internal fun ReaderNeuralInstallControls(state: ReaderNeuralInstallPresentation.
             }
         }
     }
-    if (confirmRemove && ReaderNeuralInstallPresentation.Action.REMOVE in state.actions) {
+    if (confirmRemove && actionsEnabled && ReaderNeuralInstallPresentation.Action.REMOVE in state.actions) {
         AlertDialog(onDismissRequest={ confirmRemove=false },title={Text(tr(16))},text={Text(tr(17))},
             confirmButton={TextButton(onClick={confirmRemove=false; onAction(ReaderNeuralInstallPresentation.Action.REMOVE)}){Text(tr(19))}},
             dismissButton={TextButton(onClick={confirmRemove=false}){Text(tr(18))}})

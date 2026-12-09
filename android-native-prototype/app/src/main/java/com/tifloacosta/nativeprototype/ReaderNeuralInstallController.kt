@@ -33,11 +33,16 @@ internal class ReaderNeuralInstallController private constructor(context:Context
     private val control=AtomicReference(ReaderNeuralInstallCoordinator.Stop.CONTINUE)
     private val data=MutableStateFlow<Map<String,ReaderNeuralInstallPresentation.State>>(emptyMap())
     val states=data.asStateFlow()
-    private var selected:String?=null // main thread only
+    private val selection=MutableStateFlow<String?>(null)
+    val selectedVoice=selection.asStateFlow()
+    private var selected:String?
+        get()=selection.value
+        set(value){selection.value=value}
     private var busy=false
     private var epoch=0L
     private var initialized=false
     fun approved(voice:String)=voice in approved
+    fun hasApprovals()=approved.isNotEmpty()
     private fun set(voice:String,phase:ReaderNeuralInstallPresentation.Phase,done:Long=0,total:Long=0){
         data.value=data.value+(voice to ReaderNeuralInstallPresentation.State(phase,done,total))
     }

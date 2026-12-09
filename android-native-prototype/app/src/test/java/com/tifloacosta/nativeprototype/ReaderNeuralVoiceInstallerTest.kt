@@ -58,4 +58,25 @@ class ReaderNeuralVoiceInstallerTest {
             assertEquals(2,calls)
         }finally{root.deleteRecursively()}
     }
+
+    @Test fun aggregateStoragePreflightBeforeTransfer() {
+        val root=Files.createTempDirectory("neural-space").toFile()
+        try {
+            val a="a".repeat(64);val b="b".repeat(64)
+            val art=ReaderNeuralModelVerifier.Artifact("model.onnx",3,"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+            val pins=listOf(a,b).associateWith{listOf(ReaderNeuralCheckpoint.Pin(it,"https://example.invalid/v1/model.onnx",art))}
+            var free=3L
+            var transfers=0
+            val service=ReaderNeuralVoiceInstaller.fixture(root,mapOf("voice:a" to listOf(a),"voice:b" to listOf(a,b)),pins,availableBytes={free}) {pin,dir,_,_,_->
+                transfers++;File(dir,pin.artifact.name).writeText("abc");ReaderNeuralModelTransfer.Result.Complete
+            }
+            val go={ReaderNeuralInstallCoordinator.Stop.CONTINUE}
+            assertEquals(ReaderNeuralVoiceInstaller.Outcome.INSUFFICIENT_SPACE,service.install("voice:b",go){_,_->})
+            assertEquals(0,transfers)
+            assertFalse(File(root,"packages").exists())
+            assertEquals(ReaderNeuralVoiceInstaller.Outcome.INSTALLED,service.install("voice:a",go){_,_->})
+            assertEquals(ReaderNeuralVoiceInstaller.Outcome.INSTALLED,service.install("voice:b",go){_,_->})
+            assertEquals(2,transfers)
+        }finally{root.deleteRecursively()}
+    }
 }

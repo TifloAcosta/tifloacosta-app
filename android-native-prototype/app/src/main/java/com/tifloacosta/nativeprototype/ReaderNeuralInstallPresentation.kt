@@ -2,7 +2,7 @@ package com.tifloacosta.nativeprototype
 
 /** Presentation policy only; never authorizes or invokes a download. */
 internal object ReaderNeuralInstallPresentation {
-    enum class Phase { BLOCKED, AVAILABLE, DOWNLOADING, PAUSED, VERIFYING, INSTALLED, FAILED, REMOVING }
+    enum class Phase { BLOCKED, AVAILABLE, DOWNLOADING, PAUSED, VERIFYING, INSTALLED, FAILED, REMOVING, INSUFFICIENT_SPACE }
     enum class Action { DOWNLOAD, PAUSE, RESUME, CANCEL, RETRY, REMOVE }
     data class State(val phase: Phase, val completed: Long = 0, val total: Long = 0) {
         val percent: Int? get() =
@@ -13,7 +13,7 @@ internal object ReaderNeuralInstallPresentation {
             Phase.DOWNLOADING -> listOf(Action.PAUSE,Action.CANCEL)
             Phase.PAUSED -> listOf(Action.RESUME,Action.CANCEL)
             Phase.INSTALLED -> listOf(Action.REMOVE)
-            Phase.FAILED -> listOf(Action.RETRY,Action.CANCEL)
+            Phase.FAILED,Phase.INSUFFICIENT_SPACE -> listOf(Action.RETRY,Action.CANCEL)
             else -> emptyList()
         }
     }
@@ -28,5 +28,7 @@ internal object ReaderNeuralInstallPresentation {
     fun supportsInstaller(api: Int) = api >= 26
     private val legacy = mapOf("es" to "La instalación de estas voces requiere Android 8 o posterior. El resto de TifloLector sigue disponible.","en" to "Installing these voices requires Android 8 or later. The rest of TifloLector remains available.","pt" to "A instalação destas vozes requer Android 8 ou posterior. As restantes funções do TifloLector continuam disponíveis.","fr" to "L’installation de ces voix nécessite Android 8 ou une version ultérieure. Le reste de TifloLector reste disponible.","de" to "Die Installation dieser Stimmen erfordert Android 8 oder neuer. Die übrigen Funktionen von TifloLector bleiben verfügbar.","it" to "L’installazione di queste voci richiede Android 8 o versioni successive. Le altre funzioni di TifloLector rimangono disponibili.")
     fun legacyMessage(language:String) = legacy[language] ?: legacy.getValue("es")
+    private val spaceCopy=mapOf("es" to "Espacio insuficiente para instalar esta voz. Libera espacio y vuelve a intentarlo.","en" to "Not enough storage to install this voice. Free up space and try again.","pt" to "Espaço insuficiente para instalar esta voz. Liberta espaço e tenta novamente.","fr" to "Espace insuffisant pour installer cette voix. Libère de l’espace et réessaie.","de" to "Nicht genügend Speicherplatz für diese Stimme. Gib Speicherplatz frei und versuche es erneut.","it" to "Spazio insufficiente per installare questa voce. Libera spazio e riprova.")
+    fun status(state:State,language:String)=if(state.phase==Phase.INSUFFICIENT_SPACE)spaceCopy[language]?:spaceCopy.getValue("es") else text(1+state.phase.ordinal,language)
     fun text(index: Int, language: String) = (copy[language] ?: copy.getValue("es"))[index]
 }

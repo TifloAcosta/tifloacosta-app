@@ -14,9 +14,10 @@ internal class ReaderNeuralVoiceInstaller private constructor(
     private val root:File,
     private val voices:Map<String,List<String>>,
     private val packages:Map<String,List<ReaderNeuralCheckpoint.Pin>>,
-    private val transport:ReaderNeuralInstallCoordinator.Transfer
+    private val transport:ReaderNeuralInstallCoordinator.Transfer,
+    private val availableBytes:()->Long = {root.usableSpace}
 ) {
-    enum class Outcome { NOT_APPROVED, INSTALLED, PAUSED, CANCELLED, RESTART_REQUIRED, CLEANUP_REQUIRED }
+    enum class Outcome { NOT_APPROVED, INSTALLED, PAUSED, CANCELLED, RESTART_REQUIRED, CLEANUP_REQUIRED, INSUFFICIENT_SPACE }
     private val owner=ReaderNeuralRemovalOwner.fixture(root,packages.mapValues{it.value.map{p->p.artifact}})
     companion object {
         // Deliberately empty until approved packages and runtime evidence exist.
@@ -27,8 +28,8 @@ internal class ReaderNeuralVoiceInstaller private constructor(
                 ReaderNeuralInstallCoordinator.Transfer { p,d,r,s,g -> ReaderNeuralModelTransfer.transfer(p.source,p.artifact,d,r,s,g) })
         }
         fun fixture(root:File,voices:Map<String,List<String>>,packages:Map<String,List<ReaderNeuralCheckpoint.Pin>>,
-                    transport:ReaderNeuralInstallCoordinator.Transfer) =
-            ReaderNeuralVoiceInstaller(root,voices.mapValues{it.value.toList()},packages.mapValues{it.value.toList()},transport)
+                    availableBytes:()->Long={root.usableSpace},transport:ReaderNeuralInstallCoordinator.Transfer) =
+            ReaderNeuralVoiceInstaller(root,voices.mapValues{it.value.toList()},packages.mapValues{it.value.toList()},transport,availableBytes)
     }
     private fun packageRoot(id:String):File? {
         if(!id.matches(Regex("[a-f0-9]{64}")) || !Files.isDirectory(root.toPath(),LinkOption.NOFOLLOW_LINKS)) return null
@@ -39,6 +40,48 @@ internal class ReaderNeuralVoiceInstaller private constructor(
             val dir=File(parent,id)
             if(!dir.exists() && !dir.mkdir()) return null
             dir.takeIf{Files.isDirectory(it.toPath(),LinkOption.NOFOLLOW_LINKS)}
+        } catch (_:Exception){null}
+    }
+    // Conservative preflight. Credit only verified immutable data or a
+    // checkpoint whose identity and staged file lengths were checked.
+    // No directory creation or deletion occurs during this calculation.
+    private fun needed(ids:List<String>,sizes:Map<String,Long>):Long? {
+        return try {
+            val parent=File(root,"packages")
+            if(!Files.isDirectory(root.toPath(),LinkOption.NOFOLLOW_LINKS))return null
+            if(Files.exists(parent.toPath(),LinkOption.NOFOLLOW_LINKS) &&
+                !Files.isDirectory(parent.toPath(),LinkOption.NOFOLLOW_LINKS))return null
+            var required=0L
+            for(id in ids) {
+                val dir=File(parent,id)
+                val pins=packages.getValue(id)
+                val artifacts=pins.map{it.artifact}
+                val size=sizes.getValue(id)
+                var present=0L
+                if(Files.exists(dir.toPath(),LinkOption.NOFOLLOW_LINKS)){
+                    if(!Files.isDirectory(dir.toPath(),LinkOption.NOFOLLOW_LINKS))return null
+                    val installed=File(dir,"model-$id")
+                    if(Files.exists(installed.toPath(),LinkOption.NOFOLLOW_LINKS)){
+                        if(!ReaderNeuralModelVerifier.verify(installed,artifacts))return null
+                        present=size
+                    }else{
+                        val store=ReaderNeuralModelStore(dir)
+                        for(pin in pins){
+                            val recovery=store.recover(pin,artifacts)?:continue
+                            for(file in recovery.stage.directory.listFiles()?:return null){
+                                val n=Files.size(file.toPath())
+                                if(n<0||n>size-present)return null
+                                present+=n
+                            }
+                            break
+                        }
+                    }
+                }
+                val extra=size-present
+                if(extra>Long.MAX_VALUE-required)return null
+                required+=extra
+            }
+            required
         } catch (_:Exception){null}
     }
     // Metadata is an intent, never an approval or proof of installation.
@@ -74,6 +117,8 @@ internal class ReaderNeuralVoiceInstaller private constructor(
         if(journal==ReaderNeuralPackageRegistry.State.Invalid)return Outcome.CLEANUP_REQUIRED
         val existing=(journal as? ReaderNeuralPackageRegistry.State.Ready)?.snapshot?.references.orEmpty()
         if(existing.isNotEmpty() && existing.keys!=setOf(voice))return Outcome.RESTART_REQUIRED
+        val required=needed(ids,sizes)?:return Outcome.CLEANUP_REQUIRED
+        if(availableBytes()<required)return Outcome.INSUFFICIENT_SPACE
         val intent=ReaderNeuralPackageRegistry.Snapshot(mapOf(voice to ids.toSet()))
         if(!ReaderNeuralPackageRegistry.writePending(root,journal,intent))return Outcome.CLEANUP_REQUIRED
         val lease=owner.reserve(ids.toSet())?:return Outcome.NOT_APPROVED

@@ -137,9 +137,10 @@ internal class ReaderNeuralInstallController private constructor(context:Context
                     ReaderNeuralVoiceInstaller.Outcome.PAUSED -> ReaderNeuralInstallPresentation.Phase.PAUSED
                     ReaderNeuralVoiceInstaller.Outcome.CANCELLED -> if(lease!=null)ReaderNeuralInstallPresentation.Phase.INSTALLED else ReaderNeuralInstallPresentation.Phase.AVAILABLE
                     ReaderNeuralVoiceInstaller.Outcome.NOT_APPROVED -> ReaderNeuralInstallPresentation.Phase.BLOCKED
+                    ReaderNeuralVoiceInstaller.Outcome.INSUFFICIENT_SPACE -> ReaderNeuralInstallPresentation.Phase.INSUFFICIENT_SPACE
                     else -> ReaderNeuralInstallPresentation.Phase.FAILED
                 }
-                if(phase!=ReaderNeuralInstallPresentation.Phase.PAUSED && phase!=ReaderNeuralInstallPresentation.Phase.FAILED)selected=null
+                if(phase!=ReaderNeuralInstallPresentation.Phase.PAUSED && phase!=ReaderNeuralInstallPresentation.Phase.FAILED && phase!=ReaderNeuralInstallPresentation.Phase.INSUFFICIENT_SPACE)selected=null
                 val before=data.value[voice]
                 set(voice,phase,before?.completed?:0,before?.total?:0)
             }

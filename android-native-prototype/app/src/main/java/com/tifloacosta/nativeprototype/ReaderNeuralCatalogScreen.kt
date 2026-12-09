@@ -275,7 +275,7 @@ internal fun ReaderNeuralInstallControls(state: ReaderNeuralInstallPresentation.
     var expanded by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
     fun tr(index: Int) = ReaderNeuralInstallPresentation.text(index,language)
-    val status = tr(1 + state.phase.ordinal) + (state.percent?.let { " · $it%" } ?: "")
+    val status = ReaderNeuralInstallPresentation.status(state,language) + (state.percent?.let { " · $it%" } ?: "")
     Column {
         Text(tr(0),modifier=Modifier.semantics { heading() })
         // Avoid announcing every progress update; the user can read this text.

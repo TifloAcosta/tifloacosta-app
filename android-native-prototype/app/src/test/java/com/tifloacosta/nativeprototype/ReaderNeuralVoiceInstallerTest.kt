@@ -71,10 +71,15 @@ class ReaderNeuralVoiceInstallerTest {
                 transfers++;File(dir,pin.artifact.name).writeText("abc");ReaderNeuralModelTransfer.Result.Complete
             }
             val go={ReaderNeuralInstallCoordinator.Stop.CONTINUE}
+            assertNull(service.storage("unknown"))
+            assertEquals(ReaderNeuralInstallPresentation.Storage(6,3),service.storage("voice:b"))
+            assertFalse(File(root,"packages").exists())
             assertEquals(ReaderNeuralVoiceInstaller.Outcome.INSUFFICIENT_SPACE,service.install("voice:b",go){_,_->})
             assertEquals(0,transfers)
             assertFalse(File(root,"packages").exists())
             assertEquals(ReaderNeuralVoiceInstaller.Outcome.INSTALLED,service.install("voice:a",go){_,_->})
+            assertEquals(ReaderNeuralInstallPresentation.Storage(3,3),service.storage("voice:b"))
+            assertEquals(ReaderNeuralInstallPresentation.Storage(0,3),service.storage("voice:a"))
             assertEquals(ReaderNeuralVoiceInstaller.Outcome.INSTALLED,service.install("voice:b",go){_,_->})
             assertEquals(2,transfers)
         }finally{root.deleteRecursively()}

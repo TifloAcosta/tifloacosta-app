@@ -28,8 +28,17 @@ enum NativeGeminiDaisyExport {
 
     /// Only explicit heading lines qualify. Preserve every original character.
     /// Split headings into separate spoken units so NCX points to an exact SMIL par.
-    static func units(_ text: String, engine: NativeGeminiAudioExport.Engine = .gemini, sourceFormat: String? = nil) throws -> [TextUnit] {
-        _ = try NativeGeminiAudioExport.chunks(text, engine: engine) // Empty check; quota applies only to Gemini
+    static func units(_ text: String, engine: NativeGeminiAudioExport.Engine = .gemini, sourceFormat: String? = nil, localFragmentLimit: Int? = nil) throws -> [TextUnit] {
+        if let localFragmentLimit {
+            guard engine == .system, (2...1200).contains(localFragmentLimit),
+                  !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw NativeGeminiAudioExport.ExportError.unsupportedFormat
+            }
+        } else {
+            _ = try NativeGeminiAudioExport.chunks(text, engine: engine)
+        }
+        let limit = localFragmentLimit ?? NativeGeminiAudioExport.chunkSize
+        func size(_ value: String) -> Int { localFragmentLimit == nil ? value.count : value.utf16.count }
         let pattern = #"^(?i:capítulo|capitulo|sección|seccion)[ \t]+[0-9IVXLCDM]+(?:[.: -]|$)"#
         var result: [TextUnit] = []
         let lines = text.components(separatedBy: "\n")
@@ -44,21 +53,28 @@ enum NativeGeminiDaisyExport {
             let recognized = spokenLine != line || trimmed
                 .range(of: pattern, options: .regularExpression) != nil
             if recognized && !line.trimmingCharacters(in: .whitespaces).isEmpty &&
-                unit.count <= NativeGeminiAudioExport.chunkSize {
+                size(unit) <= limit {
                 result.append(TextUnit(text: unit,
                            heading: spokenLine.trimmingCharacters(in: .whitespaces), level: sourceLevel))
             } else if !unit.isEmpty {
                 // Group ordinary lines into <=1,200-character text units.
                 if !result.isEmpty && result[result.count - 1].heading == nil &&
-                    result[result.count - 1].text.count + unit.count <= NativeGeminiAudioExport.chunkSize {
+                    size(result[result.count - 1].text) + size(unit) <= limit {
                     let previous = result.removeLast()
                     result.append(TextUnit(text: previous.text + unit, heading: nil))
-                } else if unit.count <= NativeGeminiAudioExport.chunkSize {
+                } else if size(unit) <= limit {
                     result.append(TextUnit(text: unit, heading: nil))
                 } else {
-                    for chunk in try NativeGeminiAudioExport.chunks(unit, engine: engine) {
-                        result.append(TextUnit(text: chunk, heading: nil))
+                    let chunks: [String]
+                    if let localFragmentLimit {
+                        guard let parts = ReaderNeuralTextFragments.exportParts(unit, limit: localFragmentLimit) else {
+                            throw NativeGeminiAudioExport.ExportError.unsupportedFormat
+                        }
+                        chunks = parts
+                    } else {
+                        chunks = try NativeGeminiAudioExport.chunks(unit, engine: engine)
                     }
+                    for chunk in chunks { result.append(TextUnit(text: chunk, heading: nil)) }
                 }
             }
         }
@@ -190,16 +206,21 @@ enum NativeGeminiDaisyExport {
                          mp3AudiobookZip: Bool = false, sourceFormat: String? = nil,
                          headingVoice: String? = nil,
                          localSynthesizer: NativeGeminiAudioExport.LocalSynthesizer? = nil,
+                         localFragmentLimit: Int? = nil,
                          progress: @escaping @MainActor (Int, Int) -> Void) async throws -> URL {
-        if localSynthesizer != nil {
-            guard engine == .system, headingVoice == nil || headingVoice == voice else {
+        guard (localSynthesizer == nil) == (localFragmentLimit == nil) else {
+            throw NativeGeminiAudioExport.ExportError.unsupportedFormat
+        }
+        if let localFragmentLimit {
+            guard (2...1200).contains(localFragmentLimit), engine == .system,
+                  headingVoice == nil || headingVoice == voice else {
                 throw NativeGeminiAudioExport.ExportError.unsupportedFormat
             }
         }
         guard !(audioOnly202 && mp3AudiobookZip) else {
             throw NativeGeminiAudioExport.ExportError.unsupportedFormat
         }
-        let segments = try units(text, engine: engine, sourceFormat: sourceFormat)
+        let segments = try units(text, engine: engine, sourceFormat: sourceFormat, localFragmentLimit: localFragmentLimit)
         let uuid = UUID().uuidString
         let working = FileManager.default.temporaryDirectory
             .appendingPathComponent("TifloDaisy-" + uuid, isDirectory: true)
@@ -246,8 +267,8 @@ enum NativeGeminiDaisyExport {
                 }
             }
             let bytes: Data
-            if let localSynthesizer {
-                bytes = try await NativeGeminiAudioExport.checkedLocalAudio(preparedText, synthesize: localSynthesizer)
+            if let localSynthesizer, let localFragmentLimit {
+                bytes = try await NativeGeminiAudioExport.checkedLocalAudio(preparedText, fragmentLimit: localFragmentLimit, synthesize: localSynthesizer)
             } else {
                 bytes = try await NativeGeminiAudioExport.synthesize(
                     spoken, voice: segment.heading == nil ? voice : (headingVoice ?? voice), engine: engine, speed: speed, pitch: pitch)

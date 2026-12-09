@@ -73,11 +73,18 @@ enum NativeGeminiAudioExport {
     }
 
     /// Split at sentence/pause boundaries, retaining all text and whitespace.
-    static func chunks(_ text: String, engine: Engine = .gemini) throws -> [String] {
+    static func chunks(_ text: String, engine: Engine = .gemini, localFragmentLimit: Int? = nil) throws -> [String] {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ExportError.empty
         }
         if engine == .gemini && text.count > maximumCharacters { throw ExportError.tooLong }
+        if let localFragmentLimit {
+            guard engine == .system,
+                  let parts = ReaderNeuralTextFragments.exportParts(text, limit: localFragmentLimit) else {
+                throw ExportError.unsupportedFormat
+            }
+            return parts
+        }
         var result: [String] = []
         var rest = text[...]
         while !rest.isEmpty {
@@ -258,7 +265,10 @@ enum NativeGeminiAudioExport {
     // The closure is bound to one exact voice; no existing engine is invoked.
     typealias LocalSynthesizer = (String) async throws -> Data
 
-    static func checkedLocalAudio(_ text: String, synthesize: LocalSynthesizer) async throws -> Data {
+    static func checkedLocalAudio(_ text: String, fragmentLimit: Int, synthesize: LocalSynthesizer) async throws -> Data {
+        guard (2...1200).contains(fragmentLimit), text.utf16.count <= fragmentLimit else {
+            throw ExportError.unsupportedFormat
+        }
         try Task.checkCancellation()
         let wav = try await synthesize(text)
         try Task.checkCancellation()
@@ -268,12 +278,12 @@ enum NativeGeminiAudioExport {
 
     static func exportLocal(text: String, title: String, voice: String, format: Format,
                             language: String = "es", sourceFormat: String? = nil,
-                            synthesize: @escaping LocalSynthesizer,
+                            fragmentLimit: Int, synthesize: @escaping LocalSynthesizer,
                             progress: @escaping @MainActor (Int, Int) -> Void) async throws -> URL {
         // .system selects the uncapped local text segmentation only.
         return try await export(text: text, title: title, voice: voice, format: format,
                                 engine: .system, language: language, sourceFormat: sourceFormat,
-                                localSynthesizer: synthesize, progress: progress)
+                                localSynthesizer: synthesize, localFragmentLimit: fragmentLimit, progress: progress)
     }
 
     static func export(text: String, title: String, voice: String, format: Format,
@@ -281,9 +291,14 @@ enum NativeGeminiAudioExport {
                        language: String = "es", sourceFormat: String? = nil,
                        headingVoice: String? = nil,
                        localSynthesizer: LocalSynthesizer? = nil,
+                       localFragmentLimit: Int? = nil,
                        progress: @escaping @MainActor (Int, Int) -> Void) async throws -> URL {
-        if localSynthesizer != nil {
-            guard engine == .system, headingVoice == nil || headingVoice == voice else {
+        guard (localSynthesizer == nil) == (localFragmentLimit == nil) else {
+            throw ExportError.unsupportedFormat
+        }
+        if let localFragmentLimit {
+            guard (2...1200).contains(localFragmentLimit), engine == .system,
+                  headingVoice == nil || headingVoice == voice else {
                 throw ExportError.unsupportedFormat
             }
         }
@@ -294,15 +309,15 @@ enum NativeGeminiAudioExport {
                 audioOnly202: format == .daisyVoiceDream,
                 mp3AudiobookZip: format == .voiceDreamMP3Zip, sourceFormat: sourceFormat,
                 headingVoice: headingVoice,
-                localSynthesizer: localSynthesizer, progress: progress)
+                localSynthesizer: localSynthesizer, localFragmentLimit: localFragmentLimit, progress: progress)
         }
         let segments: [(text: String, voice: String)]
         if let headingVoice, headingVoice != voice {
-            segments = try NativeGeminiDaisyExport.units(text, engine: engine, sourceFormat: sourceFormat).map {
+            segments = try NativeGeminiDaisyExport.units(text, engine: engine, sourceFormat: sourceFormat, localFragmentLimit: localFragmentLimit).map {
                 ($0.heading ?? $0.text, $0.heading == nil ? voice : headingVoice)
             }
         } else {
-            segments = try chunks(NativeReaderHeadingDisplay.mask(in: text, format: sourceFormat), engine: engine).map { ($0, voice) }
+            segments = try chunks(NativeReaderHeadingDisplay.mask(in: text, format: sourceFormat), engine: engine, localFragmentLimit: localFragmentLimit).map { ($0, voice) }
         }
         let file = try destination(title: title, fileExtension: "wav")
         FileManager.default.createFile(atPath: file.path, contents: nil)
@@ -318,8 +333,8 @@ enum NativeGeminiAudioExport {
             try Task.checkCancellation()
             if !segment.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 let wav: Data
-                if let localSynthesizer {
-                    wav = try await checkedLocalAudio(segment.text, synthesize: localSynthesizer)
+                if let localSynthesizer, let localFragmentLimit {
+                    wav = try await checkedLocalAudio(segment.text, fragmentLimit: localFragmentLimit, synthesize: localSynthesizer)
                 } else {
                     wav = try await synthesize(segment.text, voice: segment.voice, engine: engine,
                                                speed: speed, pitch: pitch)

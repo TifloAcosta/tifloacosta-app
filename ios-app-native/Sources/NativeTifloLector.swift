@@ -1445,7 +1445,30 @@ final class NativeReadingSpeech: ObservableObject {
     private var generatedTotalCharacters = 0
     private(set) var isGemini = false
     private(set) var isPhonon = false
-    var isGeneratedSpeech: Bool { isGemini || isPhonon }
+    private let neuralPlayback = ReaderNeuralNativePlayback()
+    private(set) var isNeural = false
+    var isGeneratedSpeech: Bool { isGemini || isPhonon || isNeural }
+
+    func playNeural(_ text: String, book: UUID, baseCharacters: Int,
+                    onError: @escaping (String) -> Void) {
+        stop()
+        guard !text.isEmpty else { return }
+        let offsets = NativeReaderTextOffsets(text)
+        let total = baseCharacters + offsets.length
+        textCharacterOffset = baseCharacters
+        textPercent = NativeReaderProgress.textPercent(length: total, offset: baseCharacters)
+        isNeural = true; isPlaying = true; isPaused = false
+        neuralPlayback.start(text: text, book: book, onProgress: { [weak self] location in
+            guard let self, self.isNeural else { return }
+            self.textCharacterOffset = baseCharacters + offsets.characterOffset(forUTF16: location)
+            self.textPercent = NativeReaderProgress.textPercent(length: total, offset: self.textCharacterOffset)
+        }, onFinish: { [weak self] in
+            self?.isNeural = false; self?.isPlaying = false; self?.isPaused = false
+        }, onError: { [weak self] message in
+            self?.isNeural = false; self?.isPlaying = false; self?.isPaused = false
+            onError(message)
+        })
+    }
     private var sleepTask: Task<Void, Never>?
     var onSleepExpired: (() -> Void)?
     @Published private(set) var isPlaying = false
@@ -2068,6 +2091,10 @@ final class NativeReadingSpeech: ObservableObject {
     }
 
     func pause() {
+        if isNeural {
+            neuralPlayback.pause(); sleep(after: 0)
+            isPlaying = false; isPaused = true; return
+        }
         daisyBoundaryTask?.cancel()
         daisyBoundaryTask = nil
         if isPhonon {
@@ -2095,6 +2122,9 @@ final class NativeReadingSpeech: ObservableObject {
     }
 
     func resume() {
+        if isNeural {
+            isPaused = false; isPlaying = true; neuralPlayback.resume(); return
+        }
         // After Siri/calls or another audio-session interruption, playback
         // must reactivate its session before resuming a queued utterance.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
@@ -2188,6 +2218,7 @@ final class NativeReadingSpeech: ObservableObject {
     }
 
     func stop() {
+        neuralPlayback.stop(); isNeural = false
         liveSystemSettings = nil
         daisyBoundaryTask?.cancel()
         daisyBoundaryTask = nil
@@ -2494,7 +2525,20 @@ struct NativeReaderLibraryScreen: View {
         } else {
             let offset = max(0, min(latest.body.count,
                 latest.lastTextOffset ?? Int(Double(latest.body.count) * Double(latest.lastPercent ?? 0) / 100)))
-            speech.play(String(NativeReaderHeadingDisplay.mask(in: latest.body, format: latest.fileExtension).dropFirst(offset)), speed: speed, pitch: pitch,
+            let remainder = String(NativeReaderHeadingDisplay.mask(in: latest.body, format: latest.fileExtension).dropFirst(offset))
+            switch ReaderNeuralPreferenceStore().effective(book: latest.id) {
+            case .neural:
+                speech.playNeural(remainder, book: latest.id, baseCharacters: offset) { message in
+                    importError = message
+                    UIAccessibility.post(notification: .announcement, argument: message)
+                }
+                return
+            case .invalid:
+                importError = MusicLocalized.message("No se pudo completar el fragmento de voz.")
+                return
+            case .inherit, .existingEngine: break
+            }
+            speech.play(remainder, speed: speed, pitch: pitch,
                 language: AVSpeechSynthesisVoice(identifier: chosenVoiceID)?.language ?? "es-ES",
                 voiceIdentifier: chosenVoiceID,
                 baseUTF16: String(latest.body.prefix(offset)).utf16.count,
@@ -3926,6 +3970,19 @@ struct NativeReadingScreen: View {
         let remainder = String(textLayout.speechText.dropFirst(readingOffset))
         guard !remainder.isEmpty else { return }
         let utf16Offset = String(document.body.prefix(readingOffset)).utf16.count
+        switch ReaderNeuralPreferenceStore().effective(book: document.id) {
+        case .neural:
+            speech.playNeural(remainder, book: document.id, baseCharacters: readingOffset) { message in
+                actionMessage = message
+                UIAccessibility.post(notification: .announcement, argument: message)
+            }
+            actionMessage = nil
+            return
+        case .invalid:
+            actionMessage = MusicLocalized.message("No se pudo completar el fragmento de voz.")
+            return
+        case .inherit, .existingEngine: break
+        }
         if effectiveReadingEngine == 1 {
             guard NativeVoiceCredentialStore.hasKey("gemini") else {
                 actionMessage = MusicLocalized.message("Configura la clave Gemini en Motores externos.")

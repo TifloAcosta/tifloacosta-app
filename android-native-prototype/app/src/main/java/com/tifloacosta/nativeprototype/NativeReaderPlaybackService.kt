@@ -118,6 +118,26 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
     private val geminiWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var geminiEnabled = false
     private var phononEnabled = false
+    private var neuralEnabled = false
+    private val neuralPlayback by lazy { ReaderNeuralNativePlayback(applicationContext,audioAttributes) }
+    private fun neuralRequested(id:String?):Boolean {
+        val uuid=id?.let{runCatching{java.util.UUID.fromString(it)}.getOrNull()}?:return false
+        return when(neuralPreferences(applicationContext).effective(uuid)){
+            is ReaderNeuralSelection.Stored.Neural,ReaderNeuralSelection.Stored.Invalid->true
+            else->false
+        }
+    }
+    private fun speakNeural(){
+        val current=book?:return
+        val uuid=runCatching{java.util.UUID.fromString(current.id)}.getOrNull()
+        if(uuid==null){pauseReading();publish("No se pudo completar el fragmento de voz.");return}
+        neuralPlayback.start(text,uuid,textOffset,speed,{position->
+            if(neuralEnabled&&book?.id==current.id){
+                textOffset=position;persist();publish()
+            }
+        },{if(neuralEnabled&&book?.id==current.id)pauseReading()},
+          {if(neuralEnabled&&book?.id==current.id){pauseReading();publish("No se pudo completar el fragmento de voz.")}})
+    }
     private var phononReader: NativePhononReader? = null
     private data class PhononBlock(val start: Int, val end: Int, val data: ByteArray, val resumeFrame: Int = 0)
     private var phononGeneration = 0
@@ -349,7 +369,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                     }
                 })
                 tts?.language = Locale.getDefault()
-                if (playing && kind == "text" && !geminiEnabled && !phononEnabled) speakCurrent()
+                if (playing && kind == "text" && !geminiEnabled && !phononEnabled && !neuralEnabled) speakCurrent()
             } else if (kind == "text") {
                 publish("No se pudo inicializar el motor de voz de Android.")
                 pauseReading()
@@ -397,11 +417,14 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             ACTION_VOICE -> if (kind == "text") {
                 val prefs = getSharedPreferences("native-reader-preferences", MODE_PRIVATE)
                 val oldEngine = if (phononEnabled) 2 else if (geminiEnabled) 1 else 0
+                val oldNeural=neuralEnabled
+                neuralEnabled=neuralRequested(book?.id)
                 val selectedEngine = prefs.getInt("engine." + book?.id, 0)
-                geminiEnabled = selectedEngine == 1
-                phononEnabled = selectedEngine == 2 &&
+                geminiEnabled = !neuralEnabled && selectedEngine == 1
+                phononEnabled = !neuralEnabled && selectedEngine == 2 &&
                     NativePhononReader.isAvailable(applicationContext)
-                if (oldEngine != selectedEngine) {
+                if(oldNeural)neuralPlayback.stop()
+                if (oldEngine != selectedEngine || oldNeural != neuralEnabled) {
                     resetPhononBuffer(discardCheckpoint = true)
                     invalidateGeminiRequest()
                     player?.release()
@@ -449,6 +472,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         }
         if (book?.id == id && kind == target) { playReading(); return }
         pauseReading()
+        if(neuralEnabled)neuralPlayback.stop()
         invalidateGeminiRequest()
         resetPhononBuffer()
         player?.release()
@@ -464,8 +488,9 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         sleepDeadlineMs = 0L
         val prefs = getSharedPreferences("native-reader-preferences", 0)
         val chosenEngine = if (target == "text") prefs.getInt("engine." + id, 0) else 0
-        geminiEnabled = chosenEngine == 1
-        phononEnabled = chosenEngine == 2 &&
+        neuralEnabled=target=="text"&&neuralRequested(id)
+        geminiEnabled = !neuralEnabled && chosenEngine == 1
+        phononEnabled = !neuralEnabled && chosenEngine == 2 &&
             NativePhononReader.isAvailable(applicationContext)
         if (target == "audio") {
             audioPaths = store.audioFiles(found)
@@ -558,6 +583,9 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         if (kind == "audio") {
             if (player == null) openSegment(segmentIndex, positionMs)
             else try { player?.start() } catch (_: Exception) { openSegment(segmentIndex, positionMs) }
+        } else if (neuralEnabled) {
+            if(neuralPlayback.hasWork)neuralPlayback.resume() else speakNeural()
+            if(!playing)return
         } else if (phononEnabled) {
             if (phononSynthesisGuard.blocked) {
                 pauseReading(); publish("No se pudo reproducir Phonon."); return
@@ -608,7 +636,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun systemSpeechAllowed(): Boolean =
-        playing && focused && kind == "text" && !geminiEnabled && !phononEnabled && ttsReady
+        playing && focused && kind == "text" && !geminiEnabled && !phononEnabled && !neuralEnabled && ttsReady
 
     private fun isCurrentSystemSpeech(utteranceId: String?): Boolean =
         systemSpeechAllowed() && systemSpeechWindow.isCurrent(utteranceId)
@@ -628,10 +656,11 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun speakCurrent() {
-        if (!playing || (!ttsReady && !geminiEnabled && !phononEnabled)) return
+        if (!playing || (!ttsReady && !geminiEnabled && !phononEnabled && !neuralEnabled)) return
         // Invalidate queued utterances before changing engine/voice/position.
         clearSystemSpeech()
         tts?.stop()
+        if(neuralEnabled){speakNeural();return}
         if (phononEnabled) {
             resetPhononBuffer(discardCheckpoint = true)
             freezePhononSettings()
@@ -1114,6 +1143,10 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                 positionMs = try { player?.currentPosition ?: positionMs }
                     catch (_: Exception) { positionMs }
                 try { player?.pause() } catch (_: Exception) {}
+            } else if (neuralEnabled) {
+                // Mark paused first so a native error cannot recurse into pause.
+                playing=false
+                neuralPlayback.pause()
             } else if (phononEnabled) {
                 // Keep the active WAV at its current position; an outstanding
                 // render can fill one reserve block but cannot restart playback.
@@ -1153,6 +1186,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         handler.removeCallbacks(sleepExpiration)
         sleepDeadlineMs = 0L
         pauseReading()
+        if(neuralEnabled)neuralPlayback.stop()
+        neuralEnabled=false
         invalidateGeminiRequest()
         resetPhononBuffer()
         player?.release()
@@ -1180,6 +1215,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         } else if (kind == "text") {
             val max = text.length
             textOffset = requested.coerceIn(0, max)
+            if(neuralEnabled)neuralPlayback.stop()
             if (phononEnabled) {
                 resetPhononBuffer(discardCheckpoint = true)
             }
@@ -1195,6 +1231,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         } else if (kind == "text") {
             val index = ReaderUnits.indexForOffset(units, textOffset)
             textOffset = units.getOrNull(index + 1)?.start ?: text.length
+            if(neuralEnabled)neuralPlayback.stop()
             if (phononEnabled) {
                 resetPhononBuffer(discardCheckpoint = true)
             }
@@ -1209,6 +1246,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         } else if (kind == "text") {
             val index = ReaderUnits.indexForOffset(units, textOffset)
             textOffset = units.getOrNull(index - 1)?.start ?: 0
+            if(neuralEnabled)neuralPlayback.stop()
             if (phononEnabled) {
                 resetPhononBuffer(discardCheckpoint = true)
             }
@@ -1350,6 +1388,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        if(neuralEnabled)neuralPlayback.stop()
         NativePlaybackOwner.arbiter.release(playbackLease)
         focusRecovery.cancel()
         handler.removeCallbacks(ticker)

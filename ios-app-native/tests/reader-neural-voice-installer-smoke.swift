@@ -21,11 +21,45 @@ import Foundation
         precondition(s.acquireForReading("kokoro:b",expectedPackages:[])==nil)
         precondition(s.acquireForReading("kokoro:b",expectedPackages:[String(repeating:"c",count:64)])==nil)
         precondition(s.acquireForReading("missing",expectedPackages:[id])==nil)
-        let lease=s.acquireForReading("kokoro:b",expectedPackages:[id])!
+        // Compose block 4's actual installer with block 5's pure contracts.
+        // "abc" is only a synthetic package, not a model or speech runtime.
+        typealias G=ReaderNeuralReadingGate
+        let choice=G.Choice(voice:"kokoro:b",packages:[id])
+        let persisted=ReaderNeuralSelection.encode(.neural(choice))
+        precondition(persisted != nil)
+        precondition(ReaderNeuralSelection.effective(global:persisted,book:nil) == .neural(choice))
+        let decision=G.resolve(choice,use:.reading,approved:[choice.voice:[id]],installed:[id],
+                               runtimes:[.init(choice:choice,uses:[.reading],offline:true)])
+        precondition(decision == .ready(choice))
+        let path=root.appendingPathComponent("packages/"+id+"/model-"+id+"/model.onnx")
+        let session=ReaderNeuralSession<ReaderNeuralRemovalOwner.Lease,FileHandle>(
+            acquire:{s.acquireForReading($0.voice,expectedPackages:$0.packages)},release:{s.release($0)})
+        try session.open(decision){_ in try FileHandle(forReadingFrom:path)}
         precondition(s.remove("kokoro:a") == .retained)
         precondition(s.remove("kokoro:b") == .retained)
-        precondition(fm.fileExists(atPath:root.appendingPathComponent("packages/"+id+"/model-"+id+"/model.onnx").path))
-        s.release(lease)
+        precondition(s.acquireForReading(choice.voice,expectedPackages:choice.packages)==nil)
+        precondition(s.maintenance()?.candidates.isEmpty == true)
+        precondition(s.cleanupUnused([id]) == .blocked)
+        let modelBytes=try session.withHandle{try $0.readToEnd()}
+        precondition(modelBytes == Data("abc".utf8))
+        let text="Hola. Adiós."
+        var cursor=ReaderNeuralTextFragments.Cursor(text)!
+        var queue=ReaderNeuralBuffer(total:text.utf16.count)
+        let fragment=cursor.next(limit:6)!
+        let ticket=queue.reserve(start:fragment.start,end:fragment.end)!
+        var pcm=ReaderLocalPCM(limit:1_440_044)
+        try pcm.append([0.25,-0.25],cancelled:{false})
+        let wav=try pcm.finish(cancelled:{false})
+        precondition(ReaderNeuralAudioContract.validate(wav)?.frames==2)
+        precondition(queue.generated(ticket) && queue.position==0)
+        precondition(queue.beginPlayback()==ticket)
+        queue.cancel()
+        precondition(!queue.completed(ticket) && queue.position==0)
+        try session.close{try $0.close()}
+        precondition(fm.fileExists(atPath:path.path))
+        precondition(s.maintenance()?.candidates == [id])
+        precondition(s.cleanupUnused([id]) == .removed)
+        precondition(!fm.fileExists(atPath:path.path))
         let other=String(repeating:"b",count:64)
         let q=ReaderNeuralCheckpoint.Pin(version:other,source:p.source,artifact:a)
         let root2=root.appendingPathComponent("pause",isDirectory:true)

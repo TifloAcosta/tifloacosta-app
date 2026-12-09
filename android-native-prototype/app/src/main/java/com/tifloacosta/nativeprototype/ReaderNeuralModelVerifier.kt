@@ -27,6 +27,9 @@ internal object ReaderNeuralModelVerifier {
         return total
     }
 
+    // java.nio.file is Android API 26+. Future caller must gate this method;
+    // do not raise the integrated app's API 24 minimum.
+    @androidx.annotation.RequiresApi(26)
     fun verify(directory: File, artifacts: List<Artifact>): Boolean {
         if (requiredBytes(artifacts) == null) return false
         return try {

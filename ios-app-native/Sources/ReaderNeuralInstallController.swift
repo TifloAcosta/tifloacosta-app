@@ -246,5 +246,52 @@ private actor ReaderNeuralInstallWorker {
         try await worker.renderLocal(id,text:text)
     }
     func closeLocal(_ id:UUID) async throws -> Bool { try await worker.closeLocal(id) }
+    enum LocalExportFailure: Error {
+        case blocked(ReaderNeuralReadingGate.Decision), busy, failed, cleanupRequired(UUID)
+    }
+    // Snapshot one choice before opening. The complete export uses its token
+    // and closes the same lease even if the task is cancelled or writing fails.
+    func exportLocal(book:UUID?,text:String,title:String,
+                     format:NativeGeminiAudioExport.Format,language:String,sourceFormat:String?,
+                     progress:@escaping @MainActor (Int,Int)->Void) async throws -> URL {
+        try Task.checkCancellation()
+        let stored=ReaderNeuralPreferenceStore().effective(book:book)
+        guard case .neural(let choice)=stored else { throw LocalExportFailure.blocked(.denied) }
+        let use:ReaderNeuralReadingGate.Use =
+            (format == .daisy || format == .daisyVoiceDream) ? .daisy : .audio
+        let opened=await worker.startLocal(stored,use:use)
+        let id:UUID,limit:Int
+        switch opened {
+        case .started(let token,let maximum): id=token;limit=maximum
+        case .blocked(let decision): throw LocalExportFailure.blocked(decision)
+        case .busy: throw LocalExportFailure.busy
+        case .failed: throw LocalExportFailure.failed
+        case .cleanupRequired(let token): throw LocalExportFailure.cleanupRequired(token)
+        }
+        var result:URL?
+        do {
+            try Task.checkCancellation()
+            result=try await NativeGeminiAudioExport.exportLocal(
+                text:text,title:title,voice:choice.voice,format:format,language:language,sourceFormat:sourceFormat,
+                fragmentLimit:limit,synthesize:{part in try await self.worker.renderLocal(id,text:part)},progress:progress)
+            try Task.checkCancellation()
+        } catch {
+            if let result { try? FileManager.default.removeItem(at:result) }
+            do { guard try await worker.closeLocal(id) else { throw LocalExportFailure.failed } }
+            catch { throw LocalExportFailure.cleanupRequired(id) }
+            throw error
+        }
+        do { guard try await worker.closeLocal(id) else { throw LocalExportFailure.failed } }
+        catch {
+            if let result { try? FileManager.default.removeItem(at:result) }
+            throw LocalExportFailure.cleanupRequired(id)
+        }
+        guard let result else { throw LocalExportFailure.failed }
+        if Task.isCancelled {
+            try? FileManager.default.removeItem(at:result)
+            throw CancellationError()
+        }
+        return result
+    }
     func pauseOnExit(){signal?.pause()}
 }

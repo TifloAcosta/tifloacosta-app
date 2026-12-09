@@ -9,6 +9,7 @@ final class ReaderNeuralSession<Lease, Handle> {
     private let release: (Lease) -> Void
     private var current: (lease: Lease, handle: Handle)?
     private var transitioning = false
+    private var closingFailed = false
     init(acquire: @escaping (ReaderNeuralReadingGate.Choice) -> Lease?,
          release: @escaping (Lease) -> Void) {
         self.acquire = acquire; self.release = release
@@ -19,14 +20,14 @@ final class ReaderNeuralSession<Lease, Handle> {
         guard case .ready(let choice) = decision else { throw Failure.denied }
         transitioning = true; defer { transitioning = false }
         guard let lease = acquire(choice) else { throw Failure.unavailable }
-        do { current = (lease, try factory(lease)) }
+        do { current = (lease, try factory(lease)); closingFailed = false }
         catch {
             // Factory must close any partially opened native resources before throwing.
             release(lease); throw error
         }
     }
     func withHandle<T>(_ body: (Handle) throws -> T) throws -> T {
-        guard !transitioning, let current else { throw Failure.unavailable }
+        guard !transitioning, !closingFailed, let current else { throw Failure.unavailable }
         transitioning = true; defer { transitioning = false }
         return try body(current.handle)
     }
@@ -35,8 +36,8 @@ final class ReaderNeuralSession<Lease, Handle> {
         guard let current else { return }
         transitioning = true; defer { transitioning = false }
         do { try closeHandle(current.handle) }
-        catch { throw Failure.closeFailed }
-        self.current = nil
+        catch { closingFailed = true; throw Failure.closeFailed }
+        self.current = nil; closingFailed = false
         release(current.lease)
     }
 }

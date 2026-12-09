@@ -21,6 +21,7 @@ import Foundation
         let value=try s.withHandle{$0};precondition(value=="handle")
         do { try s.close{_ in events.append("closeFail");throw Probe.failed};fatalError() } catch ReaderNeuralSession<Int,String>.Failure.closeFailed {}
         precondition(events==["acquire","open","closeFail"])
+        do { _ = try s.withHandle{_ in fatalError()};fatalError() } catch ReaderNeuralSession<Int,String>.Failure.unavailable {}
         try s.close{_ in events.append("close")}
         try s.close{_ in fatalError()}
         precondition(events==["acquire","open","closeFail","close","release"])

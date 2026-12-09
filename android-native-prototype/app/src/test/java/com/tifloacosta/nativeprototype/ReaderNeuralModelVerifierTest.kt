@@ -38,6 +38,29 @@ class ReaderNeuralModelVerifierTest {
         assertNull(verifier.requiredBytes(listOf(artifact.copy(bytes=0))))
         assertNull(verifier.requiredBytes(listOf(artifact.copy(bytes=Long.MAX_VALUE), artifact.copy(name="other.onnx"))))
     }
+    @Test fun onlyExactLiteRTSpeechDataNamesAreEligible() {
+        val verifier = ReaderNeuralModelVerifier
+        val names = listOf("kokoro_int8_fp16.litertlm", "kokoro_int8_gpu_fp16.litertlm", "phonon_int8.litertlm")
+        for (name in names) {
+            val item = artifact.copy(name=name)
+            assertEquals(3L, verifier.requiredBytes(listOf(item)))
+            val dir = Files.createTempDirectory("reader-litert-data").toFile()
+            try {
+                val model = File(dir,name)
+                model.writeText("abc")
+                assertTrue(verifier.verify(dir,listOf(item)))
+                model.writeText("abd")
+                assertFalse(verifier.verify(dir,listOf(item)))
+                model.writeText("abc")
+                File(dir,"extra.bin").writeText("extra")
+                assertFalse(verifier.verify(dir,listOf(item)))
+            } finally { dir.deleteRecursively() }
+        }
+        for (name in listOf("unknown.litertlm","pocket_tts_en_int8.litertlm","../phonon_int8.litertlm",
+                            "PHONON_INT8.litertlm","phonon_int8.litertlm.so","phonon_int8.litertlm\n","model.apk","model.so")) {
+            assertNull(verifier.requiredBytes(listOf(artifact.copy(name=name))))
+        }
+    }
     @Test fun rejectsSymbolicLink() {
         val base = Files.createTempDirectory("reader-model-link")
         try {

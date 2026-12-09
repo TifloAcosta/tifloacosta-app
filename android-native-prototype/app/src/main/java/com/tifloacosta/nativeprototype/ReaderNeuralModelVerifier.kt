@@ -13,6 +13,11 @@ import java.util.Locale
 internal object ReaderNeuralModelVerifier {
     data class Artifact(val name: String, val bytes: Long, val sha256: String)
     private val filename = Regex("[A-Za-z0-9][A-Za-z0-9_-]{0,127}\\.(onnx|ort|bin|json|txt|npy)")
+    // Preserve the exact filenames the compiled MediaPipe TTS runtime expects.
+    // File type eligibility never approves a package, source or runtime.
+    private val liteRTSpeechNames = setOf(
+        "kokoro_int8_fp16.litertlm", "kokoro_int8_gpu_fp16.litertlm", "phonon_int8.litertlm"
+    )
     private val hash = Regex("[a-f0-9]{64}")
 
     fun requiredBytes(artifacts: List<Artifact>): Long? {
@@ -20,7 +25,7 @@ internal object ReaderNeuralModelVerifier {
         val names = mutableSetOf<String>()
         var total = 0L
         for (a in artifacts) {
-            if (!filename.matches(a.name) || !names.add(a.name.lowercase(Locale.ROOT)) ||
+            if ((!filename.matches(a.name) && a.name !in liteRTSpeechNames) || !names.add(a.name.lowercase(Locale.ROOT)) ||
                 a.bytes <= 0 || !hash.matches(a.sha256) || a.bytes > Long.MAX_VALUE - total) return null
             total += a.bytes
         }

@@ -22,7 +22,13 @@ internal object ReaderNeuralModelTransfer {
     }
     fun transfer(source: String, artifact: ReaderNeuralModelVerifier.Artifact,
                  stage: File, resume: ReaderNeuralTransferPolicy.Resume?,
-                 shouldPause: () -> Boolean, progress: (Long, Long) -> Unit): Result {
+                 shouldPause: () -> Boolean, progress: (Long, Long) -> Unit): Result =
+        transferWith(source,artifact,stage,resume,shouldPause,progress) { URL(it).openConnection() as HttpsURLConnection }
+
+    // Injectable only for deterministic tests; production always opens HTTPS.
+    internal fun transferWith(source:String,artifact:ReaderNeuralModelVerifier.Artifact,
+        stage:File,resume:ReaderNeuralTransferPolicy.Resume?,shouldPause:()->Boolean,
+        progress:(Long,Long)->Unit,connect:(String)->HttpsURLConnection):Result {
         // Match preview transport: do not use an application-wide cookie store.
         if (CookieHandler.getDefault() != null || !ReaderNeuralTransferPolicy.validSource(source) ||
             ReaderNeuralModelVerifier.requiredBytes(listOf(artifact)) == null ||
@@ -46,7 +52,7 @@ internal object ReaderNeuralModelTransfer {
                 ReaderNeuralTransferPolicy.Resume(count, savedTag) else null)
         }
         try {
-            val connection = URL(source).openConnection() as HttpsURLConnection
+            val connection = connect(source)
             conn = connection
             connection.instanceFollowRedirects = false
             connection.useCaches = false

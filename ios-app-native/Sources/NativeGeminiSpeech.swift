@@ -8,6 +8,21 @@ private final class NativeGeminiNoRedirect: NSObject, URLSessionTaskDelegate, @u
     }
 }
 
+enum NativeGeminiStatusCopy {
+    static func text(_ index:Int)->String {
+        let language=NativeAppLanguage.code(for:UserDefaults.standard.integer(forKey:NativeAppLanguage.storageKey))
+        let rows:[String:[String]]=[
+            "es": ["Clave guardada; prueba de voz pendiente.","Motor Gemini preparado para utilizar.","Google no respondió a tiempo. Inténtalo más tarde.","No se pudo conectar con Google.","El modelo de voz no está disponible.","Google rechazó la petición de voz.","Google no está disponible en este momento.","Google devolvió audio no válido.","Prueba cancelada.","Configurar Gemini","Google rechazó la clave o sus permisos.","Cuota Gemini agotada.","Sin clave Gemini."],
+            "en": ["Key saved; voice test pending.","Gemini engine ready.","Google did not respond in time. Try again later.","Could not connect to Google.","The voice model is unavailable.","Google rejected the speech request.","Google is temporarily unavailable.","Google returned invalid audio.","Test cancelled.","Configure Gemini","Google rejected the key or its permissions.","Gemini quota exhausted.","No Gemini key."],
+            "pt": ["Chave guardada; teste de voz pendente.","Motor Gemini pronto a utilizar.","O Google não respondeu a tempo. Tenta mais tarde.","Não foi possível ligar ao Google.","O modelo de voz não está disponível.","O Google rejeitou o pedido de voz.","O Google está temporariamente indisponível.","O Google devolveu áudio inválido.","Teste cancelado.","Configurar Gemini","O Google rejeitou a chave ou as permissões.","Quota Gemini esgotada.","Sem chave Gemini."],
+            "fr": ["Clé enregistrée ; test vocal en attente.","Moteur Gemini prêt.","Google n’a pas répondu à temps. Réessaie plus tard.","Impossible de se connecter à Google.","Le modèle vocal est indisponible.","Google a rejeté la demande vocale.","Google est temporairement indisponible.","Google a renvoyé un audio invalide.","Test annulé.","Configurer Gemini","Google a rejeté la clé ou ses autorisations.","Quota Gemini épuisé.","Aucune clé Gemini."],
+            "de": ["Schlüssel gespeichert; Stimmtest ausstehend.","Gemini ist einsatzbereit.","Google hat nicht rechtzeitig geantwortet. Versuche es später erneut.","Verbindung zu Google fehlgeschlagen.","Das Stimmmodell ist nicht verfügbar.","Google hat die Sprachanfrage abgelehnt.","Google ist vorübergehend nicht verfügbar.","Google hat ungültige Audiodaten zurückgegeben.","Test abgebrochen.","Gemini konfigurieren","Google hat den Schlüssel oder dessen Berechtigungen abgelehnt.","Gemini-Kontingent erschöpft.","Kein Gemini-Schlüssel."],
+            "it": ["Chiave salvata; prova vocale in attesa.","Motore Gemini pronto.","Google non ha risposto in tempo. Riprova più tardi.","Impossibile connettersi a Google.","Il modello vocale non è disponibile.","Google ha rifiutato la richiesta vocale.","Google non è temporaneamente disponibile.","Google ha restituito audio non valido.","Prova annullata.","Configura Gemini","Google ha rifiutato la chiave o le autorizzazioni.","Quota Gemini esaurita.","Nessuna chiave Gemini."]
+        ]
+        return (rows[language] ?? rows["es"]!)[index]
+    }
+}
+
 /// Google AI Studio Gemini TTS output. Credentials never enter request URLs or logs.
 enum NativeGeminiSpeech {
     static let model = NativeGeminiInteraction.model
@@ -17,13 +32,13 @@ enum NativeGeminiSpeech {
         case missingKey, invalidResponse, emptyAudio, invalidPCM, refused, quota, unavailable
         var errorDescription: String? {
             switch self {
-            case .missingKey: return MusicLocalized.message("Configura la clave Gemini en Motores externos.")
-            case .invalidResponse: return MusicLocalized.message("Gemini no devolvió audio válido.")
+            case .missingKey: return NativeGeminiStatusCopy.text(12)
+            case .invalidResponse: return NativeGeminiStatusCopy.text(7)
             case .emptyAudio: return MusicLocalized.message("Gemini no generó audio.")
             case .invalidPCM: return MusicLocalized.message("El formato de audio no es compatible.")
-            case .refused: return MusicLocalized.message("Google rechazó la clave o sus permisos.")
-            case .quota: return MusicLocalized.message("Se ha alcanzado el límite de uso de Gemini.")
-            case .unavailable: return MusicLocalized.message("No se pudo utilizar el servicio Gemini.")
+            case .refused: return NativeGeminiStatusCopy.text(10)
+            case .quota: return NativeGeminiStatusCopy.text(11)
+            case .unavailable: return NativeGeminiStatusCopy.text(6)
             }
         }
     }
@@ -109,6 +124,7 @@ final class NativeGeminiPreview: ObservableObject {
 
     func listen(_ text:String,voice:String,onValidated:@escaping ()->Void = {},onRefused:@escaping ()->Void = {}) {
         stop()
+        guard let credential=try? NativeVoiceCredentialStore.get("gemini"),!credential.isEmpty else {message=NativeGeminiStatusCopy.text(12);return}
         let current=generation
         busy=true
         message=MusicLocalized.message("Generando audio. Se aplicarán las cuotas de tu cuenta.")
@@ -117,30 +133,30 @@ final class NativeGeminiPreview: ObservableObject {
             do {
                 let audio=try await NativeGeminiSpeech.generate(text,voice:voice)
                 try Task.checkCancellation()
-                guard generation==current else{return}
+                guard generation==current,(try? NativeVoiceCredentialStore.get("gemini"))==credential else{return}
                 try AVAudioSession.sharedInstance().setCategory(.playback,mode:.spokenAudio)
                 try AVAudioSession.sharedInstance().setActive(true)
                 let candidate=try AVAudioPlayer(data:audio)
                 guard candidate.duration>0,candidate.prepareToPlay(),candidate.play() else{throw NativeGeminiSpeech.Error.invalidResponse}
                 player=candidate;playing=true;busy=false
                 onValidated()
-                message=MusicLocalized.message("Motor Gemini preparado para utilizar.")
+                message=NativeGeminiStatusCopy.text(1)
                 while candidate.isPlaying {try await Task.sleep(for:.milliseconds(150))}
                 if generation==current {playing=false;player=nil}
             } catch {
-                guard generation==current,!Task.isCancelled else{return}
+                guard generation==current,!Task.isCancelled,(try? NativeVoiceCredentialStore.get("gemini"))==credential else{return}
                 if let speechError=error as? NativeGeminiSpeech.Error, case .refused=speechError {onRefused()}
                 if let urlError=error as? URLError {
-                    message=MusicLocalized.message(urlError.code == .timedOut ? "Google no respondió a tiempo. Inténtalo más tarde." : "No se pudo conectar con Google.")
+                    message=NativeGeminiStatusCopy.text(urlError.code == .timedOut ? 2 : 3)
                 } else if let failure=error as? NativeGeminiInteraction.Failure {
-                    let text:String
+                    let index:Int
                     switch failure {
-                    case .badRequest:text="Google rechazó la petición de voz."
-                    case .modelUnavailable:text="El modelo de voz no está disponible."
-                    case .invalidAudio:text="Google devolvió audio no válido."
-                    default:text="Google no está disponible en este momento."
+                    case .badRequest:index=5
+                    case .modelUnavailable:index=4
+                    case .invalidAudio:index=7
+                    default:index=6
                     }
-                    message=MusicLocalized.message(text)
+                    message=NativeGeminiStatusCopy.text(index)
                 } else {message=error.localizedDescription}
                 player?.stop();player=nil;playing=false
             }

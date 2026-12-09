@@ -527,6 +527,16 @@ struct NativeReaderAudioControls: View {
             choices: availableEngines.map { $0.title },
             selectedIndex: availableEngineSelection
         )
+        if !geminiValidated || !NativeVoiceCredentialStore.hasKey("gemini") {
+            if NativeVoiceCredentialStore.hasKey("gemini") {
+                Text(verbatim:NativeGeminiStatusCopy.text(0))
+            }
+            NavigationLink {
+                NativeReaderExternalVoiceDetailScreen(provider:.gemini)
+            } label: {
+                Text(verbatim:NativeGeminiStatusCopy.text(9))
+            }
+        }
         if chosenEngine == 1 {
             if NativeVoiceCredentialStore.hasKey("gemini") {
                 NativeChoiceMenu(

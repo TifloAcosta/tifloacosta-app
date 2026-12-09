@@ -60,3 +60,10 @@ test('una prueba de voz habilita el motor con la validación del modelo vigente'
  assert.match(speech,/candidate\.play\(\)/);
  assert.match(speech,/task\?\.cancel\(\)/);
 });
+
+test('la prueba pendiente ofrece acceso directo a configuración desde el motor',()=>{
+ assert.match(settings,/NativeReaderExternalVoiceDetailScreen\(provider:\.gemini\)/);
+ assert.match(settings,/NativeGeminiStatusCopy.text\(0\)/);
+ assert.match(speech,/NativeVoiceCredentialStore.get\("gemini"\)\)\s*==\s*credential/);
+ assert.match(source,/if provider == "gemini" \{UserDefaults.standard.set\(false/);
+});

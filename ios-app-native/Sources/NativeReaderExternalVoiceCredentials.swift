@@ -54,6 +54,7 @@ enum NativeVoiceCredentialStore {
         } else if status != errSecSuccess {
             throw CredentialError.storage
         }
+        if provider == "gemini" {UserDefaults.standard.set(false,forKey:"native-reader-gemini-validated-3.8-flash-tts")}
     }
 
     static func delete(_ provider: String) throws {
@@ -66,6 +67,7 @@ enum NativeVoiceCredentialStore {
         guard result == errSecSuccess || result == errSecItemNotFound else {
             throw CredentialError.storage
         }
+        if provider == "gemini" {UserDefaults.standard.set(false,forKey:"native-reader-gemini-validated-3.8-flash-tts")}
     }
 
     enum CredentialError: LocalizedError {
@@ -348,7 +350,7 @@ struct NativeReaderExternalVoiceDetailScreen: View {
             }
             if provider == .gemini {
                 Section("Gemini") {
-                Text(MusicLocalized.message(!hasGeminiKey ? "Sin clave" : geminiValidated ? "Motor Gemini preparado para utilizar." : "Clave guardada; prueba de voz pendiente."))
+                Text(verbatim:NativeGeminiStatusCopy.text(!hasGeminiKey ? 12 : geminiValidated ? 1 : 0))
                     .accessibilityAddTraits(.updatesFrequently)
                 Button("Crear clave API con guía") { showGeminiGuide = true }
                     .accessibilityHint("Abre instrucciones accesibles, Google AI Studio y permite volver a pegar la clave.")
@@ -400,7 +402,7 @@ struct NativeReaderExternalVoiceDetailScreen: View {
                 }
                 .disabled(!hasGeminiKey || geminiPreview.busy)
                 if geminiPreview.playing || geminiPreview.busy {
-                    Button("Detener") { geminiPreview.stop() }
+                    Button("Detener") { geminiPreview.stop(); geminiPreview.message=NativeGeminiStatusCopy.text(8) }
                 }
                 if !geminiPreview.message.isEmpty {
                     Text(geminiPreview.message)

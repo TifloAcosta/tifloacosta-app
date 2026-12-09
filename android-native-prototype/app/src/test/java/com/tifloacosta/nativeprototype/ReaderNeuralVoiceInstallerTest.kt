@@ -24,11 +24,44 @@ class ReaderNeuralVoiceInstallerTest {
             assertNull(service.acquireForReading("kokoro:b",emptySet()))
             assertNull(service.acquireForReading("kokoro:b",setOf("c".repeat(64))))
             assertNull(service.acquireForReading("missing",setOf(id)))
-            val lease=requireNotNull(service.acquireForReading("kokoro:b",setOf(id)))
+            // Actual installer + block 5 contracts, synthetic package only.
+            val choice=ReaderNeuralReadingGate.Choice("kokoro:b",setOf(id))
+            val persisted=checkNotNull(ReaderNeuralSelection.encode(ReaderNeuralSelection.Stored.Neural(choice)))
+            assertEquals(ReaderNeuralSelection.Stored.Neural(choice),ReaderNeuralSelection.effective(persisted,null))
+            val decision=ReaderNeuralReadingGate.resolve(choice,ReaderNeuralReadingGate.Use.READING,
+                mapOf(choice.voice to setOf(id)),setOf(id),
+                listOf(ReaderNeuralReadingGate.Runtime(choice,setOf(ReaderNeuralReadingGate.Use.READING),true)))
+            assertEquals(ReaderNeuralReadingGate.Decision.Ready(choice),decision)
+            val path=File(root,"packages/$id/model-$id/model.onnx")
+            val session=ReaderNeuralSession<ReaderNeuralRemovalOwner.Lease,java.io.FileInputStream>(
+                {service.acquireForReading(it.voice,it.packages)},{service.release(it)})
+            session.open(decision){path.inputStream()}
             assertEquals(ReaderNeuralRemovalOwner.Outcome.RETAINED,service.remove("kokoro:a"))
             assertEquals(ReaderNeuralRemovalOwner.Outcome.RETAINED,service.remove("kokoro:b"))
-            assertTrue(File(root,"packages/$id/model-$id/model.onnx").exists())
-            service.release(lease)
+            assertNull(service.acquireForReading(choice.voice,choice.packages))
+            assertEquals(emptySet<String>(),service.maintenance()?.candidates)
+            assertEquals(ReaderNeuralRemovalOwner.Outcome.BLOCKED,service.cleanupUnused(setOf(id)))
+            assertArrayEquals("abc".toByteArray(),session.withHandle{it.readBytes()})
+            val text="Hola. Adiós."
+            val cursor=checkNotNull(ReaderNeuralTextFragments.Cursor.at(text))
+            val queue=ReaderNeuralBuffer(text.length)
+            val fragment=checkNotNull(cursor.next(6))
+            val ticket=checkNotNull(queue.reserve(fragment.start,fragment.end))
+            val pcm=ReaderLocalPCM(1_440_044)
+            pcm.append(floatArrayOf(0.25f,-0.25f)){false}
+            val wav=pcm.finish{false}
+            assertEquals(2,ReaderNeuralAudioContract.validate(wav)?.frames)
+            assertTrue(queue.generated(ticket))
+            assertEquals(0,queue.position)
+            assertEquals(ticket,queue.beginPlayback())
+            queue.cancel()
+            assertFalse(queue.completed(ticket))
+            assertEquals(0,queue.position)
+            session.close{it.close()}
+            assertTrue(path.exists())
+            assertEquals(setOf(id),service.maintenance()?.candidates)
+            assertEquals(ReaderNeuralRemovalOwner.Outcome.REMOVED,service.cleanupUnused(setOf(id)))
+            assertFalse(path.exists())
         }finally{root.deleteRecursively()}
     }
 

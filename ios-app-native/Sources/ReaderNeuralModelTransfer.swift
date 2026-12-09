@@ -4,7 +4,7 @@ import FoundationNetworking
 #endif
 
 // No redirect, credentials, cookies or cached response reuse.
-private final class ReaderNeuralNoRedirect: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+private final class ReaderNeuralModelNoRedirect: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest,
@@ -48,7 +48,7 @@ enum ReaderNeuralModelTransfer {
         config.urlCache = nil
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         config.timeoutIntervalForRequest = 15
-        let session = URLSession(configuration: config, delegate: ReaderNeuralNoRedirect(), delegateQueue: nil)
+        let session = URLSession(configuration: config, delegate: ReaderNeuralModelNoRedirect(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url)
         request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")

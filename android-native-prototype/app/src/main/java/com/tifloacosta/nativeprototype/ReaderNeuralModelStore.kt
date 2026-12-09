@@ -1,0 +1,82 @@
+package com.tifloacosta.nativeprototype
+
+import androidx.annotation.RequiresApi
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardCopyOption
+import java.util.UUID
+
+/** Private, versioned data store. One owner per private root; no other writer.
+ * Staging writers must finish and close files before commit/cancel.
+ * No catalog approval, network, activation or installed-version deletion here.
+ */
+@RequiresApi(26)
+internal class ReaderNeuralModelStore(private val root: File) {
+    class Stage internal constructor(val directory: File, internal val version: String)
+    private val active = mutableSetOf<Stage>()
+    private val validKey = Regex("[a-z0-9][a-z0-9_-]{0,95}")
+    private val stagePattern = Regex("\\.stage-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")
+    private fun rootValid() = Files.isDirectory(root.toPath(), LinkOption.NOFOLLOW_LINKS)
+    private fun destination(version: String) = root.toPath().resolve("model-" + version)
+
+    @Synchronized
+    fun begin(version: String, artifacts: List<ReaderNeuralModelVerifier.Artifact>): Stage? {
+        val bytes = ReaderNeuralModelVerifier.requiredBytes(artifacts) ?: return null
+        if (!validKey.matches(version) || !rootValid() || root.usableSpace < bytes ||
+            Files.exists(destination(version), LinkOption.NOFOLLOW_LINKS)) return null
+        return try {
+            val directory = Files.createDirectory(root.toPath().resolve(".stage-" + UUID.randomUUID())).toFile()
+            Stage(directory, version).also { active.add(it) }
+        } catch (_: Exception) { null }
+    }
+
+    /** Publish only verified immutable version data, never overwrite another version. */
+    @Synchronized
+    fun commit(stage: Stage, artifacts: List<ReaderNeuralModelVerifier.Artifact>): File? {
+        if (stage !in active || !rootValid()) return null
+        val target = destination(stage.version)
+        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS) ||
+            !ReaderNeuralModelVerifier.verify(stage.directory, artifacts)) return null
+        return try {
+            Files.move(stage.directory.toPath(), target, StandardCopyOption.ATOMIC_MOVE)
+            active.remove(stage)
+            target.toFile()
+        } catch (_: Exception) { null } // Do not fall back to a partial copy.
+    }
+
+    @Synchronized
+    fun cancel(stage: Stage): Boolean {
+        if (stage !in active || !rootValid()) return false
+        if (!removeStage(stage.directory)) return false
+        active.remove(stage)
+        return true
+    }
+
+    /** At startup only, before beginning any transfer. Interrupted versions are
+     * not visible as installed. Discard abandoned staging; never touch model-*.
+     */
+    @Synchronized
+    fun discardAbandonedStages(): Boolean {
+        if (active.isNotEmpty() || !rootValid()) return false
+        val entries = root.listFiles() ?: return false
+        var success = true
+        for (entry in entries.filter { stagePattern.matches(it.name) }) {
+            if (!removeStage(entry)) success = false
+        }
+        return success
+    }
+
+    private fun removeStage(file: File): Boolean {
+        if (file.parentFile != root || !stagePattern.matches(file.name)) return false
+        return try {
+            val path = file.toPath()
+            if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return true
+            // Files.walk does not follow symbolic links by default.
+            Files.walk(path).use { paths ->
+                paths.sorted(Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
+            }
+            true
+        } catch (_: Exception) { false }
+    }
+}

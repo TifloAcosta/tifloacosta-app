@@ -10,6 +10,13 @@ struct ReaderNeuralInstallPresentationSmoke {
         for language in ["es","en","pt","fr","de","it"] {precondition(!P.status(space,language:language).isEmpty)}
         let d = P.State(phase:.downloading,completed:50,total:100)
         precondition(d.percent == 50 && d.actions == [.pause,.cancel])
+        precondition(P.progressText(d,language:"es") == "50% · 50 / 100 bytes")
+        precondition(P.progressText(.init(phase:.downloading,completed:101,total:100),language:"es") == nil)
+        for language in ["es","en","pt","fr","de","it"] {
+            precondition(P.storageText(.init(required:10,free:100),language:language)?.isEmpty == false)
+            precondition(P.storageText(.init(required:-1,free:100),language:language) == nil)
+            precondition(P.storageText(nil,language:language) == nil)
+        }
         precondition(P.State(phase:.downloading,completed:101,total:100).percent == nil)
         precondition(P.State(phase:.downloading,completed:50,total:0).percent == nil)
         precondition(P.State(phase:.paused).actions == [.resume,.cancel])

@@ -109,7 +109,7 @@ struct ReaderNeuralCatalogScreen: View {
     var body: some View {
         List {
             Text(verbatim: tr(0)).font(.headline).accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
-            Text(verbatim: tr(1))
+            if installer.approved.isEmpty { Text(verbatim: tr(1)) }
             if installer.approved.isEmpty {ReaderNeuralInstallControls(state: .init(phase: .blocked), language: language) { _ in }}
             if let catalog {
                 Picker(selection: $filter) {
@@ -180,7 +180,8 @@ struct ReaderNeuralInstallControls: View {
     var body: some View {
         VStack(alignment:.leading) {
             Text(verbatim:tr(0)).accessibilityAddTraits(.isHeader)
-            Text(verbatim:ReaderNeuralInstallPresentation.status(state,language:language)+(state.percent.map { " · \($0)%" } ?? ""))
+            Text(verbatim:ReaderNeuralInstallPresentation.status(state,language:language)+(ReaderNeuralInstallPresentation.progressText(state,language:language).map { " · "+$0 } ?? ""))
+            if let space=ReaderNeuralInstallPresentation.storageText(state.storage,language:language) { Text(verbatim:space) }
             if actionsEnabled && !state.actions.isEmpty {
                 Menu {
                     ForEach(state.actions,id: \.self) { action in

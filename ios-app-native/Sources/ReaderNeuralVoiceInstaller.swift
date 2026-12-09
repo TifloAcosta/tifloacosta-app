@@ -86,6 +86,18 @@ final class ReaderNeuralVoiceInstaller {
         }
         return required
     }
+    // Read-only estimate, calculated on the serialized worker, not the UI.
+    func storage(_ voice:String)->ReaderNeuralInstallPresentation.Storage? {
+        guard !running,let ids=voices[voice],!ids.isEmpty,Set(ids).count==ids.count else{return nil}
+        var sizes:[String:Int64]=[:]
+        for id in ids {
+            guard digest(id),let pins=packages[id],pins.allSatisfy({$0.version==id && ReaderNeuralTransferPolicy.validSource($0.source)}),
+                  let bytes=ReaderNeuralModelVerifier.requiredBytes(pins.map(\.artifact)) else{return nil}
+            sizes[id]=bytes
+        }
+        guard let required=needed(ids,sizes:sizes),let free=availableBytes(),free>=0 else{return nil}
+        return .init(required:required,free:free)
+    }
     // The intent does not approve files. Revalidate it against compiled pins.
     func pending()->ReaderNeuralPackageRegistry.State {
         let record=ReaderNeuralPackageRegistry.readPending(root)

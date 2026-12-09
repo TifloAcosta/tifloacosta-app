@@ -4,10 +4,12 @@ import Foundation
 enum ReaderNeuralInstallPresentation {
     enum Phase: Int { case blocked, available, downloading, paused, verifying, installed, failed, removing, insufficientSpace }
     enum Action: Int, Hashable { case download, pause, resume, cancel, retry, remove }
+    struct Storage: Equatable { let required:Int64; let free:Int64 }
     struct State {
         let phase: Phase
         var completed: Int64 = 0
         var total: Int64 = 0
+        var storage: Storage? = nil
         var percent: Int? {
             guard phase == .downloading || phase == .paused, total > 0,
                   completed >= 0, completed <= total else { return nil }
@@ -23,6 +25,19 @@ enum ReaderNeuralInstallPresentation {
             default: return []
             }
         }
+    }
+    static func progressText(_ state:State,language:String)->String? {
+        guard let percent=state.percent else{return nil}
+        let unit=["fr":"octets","de":"Byte","it":"byte"][language] ?? "bytes"
+        return "\(percent)% · \(state.completed) / \(state.total) \(unit)"
+    }
+    static func storageText(_ storage:Storage?,language:String)->String? {
+        guard let storage,storage.required>=0,storage.free>=0 else{return nil}
+        let labels:[String:[String]]=["es":["Espacio adicional estimado","Espacio disponible en la última comprobación"],"en":["Estimated additional space","Available space at last check"],"pt":["Espaço adicional estimado","Espaço disponível na última verificação"],"fr":["Espace supplémentaire estimé","Espace disponible lors de la dernière vérification"],"de":["Geschätzter zusätzlicher Speicherbedarf","Verfügbarer Speicher bei letzter Prüfung"],"it":["Spazio aggiuntivo stimato","Spazio disponibile all’ultima verifica"]]
+        let label=labels[language] ?? labels["es"]!
+        let format=ByteCountFormatter()
+        format.countStyle = .file
+        return label[0]+": "+format.string(fromByteCount:storage.required)+". "+label[1]+": "+format.string(fromByteCount:storage.free)
     }
     static func status(_ state:State,language:String)->String {
         let copy:[String:String]=["es":"Espacio insuficiente para instalar esta voz. Libera espacio y vuelve a intentarlo.","en":"Not enough storage to install this voice. Free up space and try again.","pt":"Espaço insuficiente para instalar esta voz. Liberta espaço e tenta novamente.","fr":"Espace insuffisant pour installer cette voix. Libère de l’espace et réessaie.","de":"Nicht genügend Speicherplatz für diese Stimme. Gib Speicherplatz frei und versuche es erneut.","it":"Spazio insufficiente per installare questa voce. Libera spazio e riprova."]

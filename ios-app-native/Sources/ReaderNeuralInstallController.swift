@@ -44,11 +44,11 @@ private actor ReaderNeuralInstallWorker {
         var pending:String?
         if case .ready(let snapshot)=journal{pending=snapshot.references.keys.first}
         return (pending,Dictionary(uniqueKeysWithValues:approved.map{voice in
-            if voice==pending{return (voice,P.State(phase:.paused))}
+            if voice==pending{return (voice,P.State(phase:.paused,storage:service.storage(voice)))}
             if let lease=service.acquireForReading(voice){
-                service.release(lease);return (voice,P.State(phase:.installed))
+                service.release(lease);return (voice,P.State(phase:.installed,storage:service.storage(voice)))
             }
-            return (voice,P.State(phase:.available))
+            return (voice,P.State(phase:.available,storage:service.storage(voice)))
         }))
     }
     func install(_ voice:String,signal:ReaderNeuralStopSignal,progress:@escaping @Sendable (Int64,Int64)->Void) async -> ReaderNeuralVoiceInstaller.Outcome {
@@ -59,6 +59,10 @@ private actor ReaderNeuralInstallWorker {
     func cancelPaused(_ voice:String)->ReaderNeuralVoiceInstaller.Outcome {
         guard !busy,let service else{return .restartRequired}
         return service.cancelPaused(voice)
+    }
+    func storage(_ voice:String)->P.Storage? {
+        guard !busy else{return nil}
+        return service?.storage(voice)
     }
     func installed(_ voice:String)->Bool {
         guard !busy,let service,let lease=service.acquireForReading(voice) else{return false}
@@ -89,8 +93,8 @@ private actor ReaderNeuralInstallWorker {
         initialized=true
         Task {let snapshot=await worker.initialize(approved);selected=snapshot.0;states=snapshot.1}
     }
-    private func set(_ voice:String,_ phase:P.Phase,done:Int64=0,total:Int64=0){
-        states[voice]=P.State(phase:phase,completed:done,total:total)
+    private func set(_ voice:String,_ phase:P.Phase,done:Int64=0,total:Int64=0,storage:P.Storage?=nil){
+        states[voice]=P.State(phase:phase,completed:done,total:total,storage:storage)
     }
     func perform(_ voice:String,_ action:P.Action) {
         guard approved.contains(voice),let state=states[voice],state.actions.contains(action),
@@ -103,12 +107,13 @@ private actor ReaderNeuralInstallWorker {
             selected=voice;set(voice,.removing)
             task=Task {
                 let result=await worker.cancelPaused(voice)
-                task=nil
+                let space=await worker.storage(voice)
                 if result == .cancelled || result == .notApproved {
                     let installed=await worker.installed(voice)
-                    selected=nil;set(voice,installed ? .installed : .available)
+                    selected=nil;set(voice,installed ? .installed : .available,storage:space)
                 }
-                else {set(voice,.failed)}
+                else {set(voice,.failed,storage:space)}
+                task=nil
             }
             return
         case .remove:
@@ -116,8 +121,9 @@ private actor ReaderNeuralInstallWorker {
             selected=voice;set(voice,.removing)
             task=Task {
                 let result=await worker.remove(voice)
+                let space=await worker.storage(voice)
                 task=nil;selected=nil
-                set(voice,(result == .removed || result == .retained) ? .available : .failed)
+                set(voice,(result == .removed || result == .retained) ? .available : .failed,storage:space)
             }
             return
         default:break
@@ -136,7 +142,8 @@ private actor ReaderNeuralInstallWorker {
                     if self.states[voice]?.percent != next.percent {self.states[voice]=next}
                 }
             }
-            signal=nil;task=nil
+            signal=nil
+            let space=await worker.storage(voice)
             let phase:P.Phase
             switch result {
             case .installed:phase = .installed
@@ -148,7 +155,8 @@ private actor ReaderNeuralInstallWorker {
             }
             if phase != .paused && phase != .failed && phase != .insufficientSpace {selected=nil}
             let prior=states[voice]
-            set(voice,phase,done:prior?.completed ?? 0,total:prior?.total ?? 0)
+            set(voice,phase,done:prior?.completed ?? 0,total:prior?.total ?? 0,storage:space)
+            task=nil
         }
     }
     func pauseOnExit(){signal?.pause()}

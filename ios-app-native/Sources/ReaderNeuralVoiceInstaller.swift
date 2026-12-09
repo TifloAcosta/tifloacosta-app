@@ -17,7 +17,8 @@ final class ReaderNeuralVoiceInstaller {
         self.owner=ReaderNeuralRemovalOwner.fixture(root:root,known:packages.mapValues{$0.map(\.artifact)})
     }
     static func production(root:URL)->ReaderNeuralVoiceInstaller {
-        ReaderNeuralVoiceInstaller(root:root,voices:[:],packages:[:]) {p,d,r,s,g in
+        let manifest=ReaderNeuralApprovedManifest.production()
+        return ReaderNeuralVoiceInstaller(root:root,voices:manifest.voices,packages:manifest.packages) {p,d,r,s,g in
             await ReaderNeuralModelTransfer.transfer(source:p.source,artifact:p.artifact,stage:d,resume:r,shouldPause:s,progress:g)
         }
     }

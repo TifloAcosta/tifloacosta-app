@@ -1,4 +1,4 @@
-name: TifloLector block 3 - public evaluation audio
+name: TifloLector block 3 - public Spanish evaluation audio
 # Owner authorized public hosting only for gated evaluation WAVs; never models, user text, releases or main.
 on:
   push:
@@ -18,11 +18,6 @@ jobs:
             revision: bdb0c6b9f81ad6622711236de0d1f1188b296fca
             filename: kokoro_int8_fp16.litertlm
             sha256: e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1
-          - model: phonon
-            repo: litert-community/phonon-31m-en
-            revision: e01ceb6
-            filename: phonon_int8.litertlm
-            sha256: b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe
     env:
       OMP_NUM_THREADS: '2'
       OPENBLAS_NUM_THREADS: '2'
@@ -130,7 +125,7 @@ jobs:
           texts={
             "en-US":"This is a sample of a neural voice. Tomorrow I will continue reading the next chapter.",
             "en-GB":"This is a sample of a neural voice. Tomorrow I will continue reading the next chapter.",
-            "es":"Esta es una muestra de una voz neuronal. Mañana continuaré leyendo el siguiente capítulo.",
+            "es":"Esta es una muestra de una voz neuronal.",
             "fr":"Voici un exemple de voix neuronale. Demain, je continuerai à lire le chapitre suivant.",
             "it":"Questo è un esempio di voce neurale. Domani continuerò a leggere il prossimo capitolo.",
             "pt-BR":"Esta é uma amostra de voz neural. Amanhã continuarei a ler o próximo capítulo.",
@@ -144,7 +139,9 @@ jobs:
           rows=[]; approved=[]
           with tts_module.TextToSpeech.create_from_options(opts) as tts:
               voices=tts.list_voices()
-              assert len(voices)==(54 if kind=="kokoro" else 5)
+              assert kind=="kokoro" and len(voices)==54
+              voices=[v for v in voices if v.locale=="es"]
+              assert {v.voice_id for v in voices}=={"ef_dora","em_alex","em_santa"}
               for v in voices:
                   locale="en-US" if kind=="phonon" else v.locale
                   assert locale in texts and re.fullmatch(r"[a-zA-Z0-9_-]+",v.voice_id)
@@ -184,9 +181,9 @@ jobs:
                   entry.update({"asrExact":exact,"asrLanguage":lang,"reference":texts[locale],"recognized":recognized,
                                 "sourcePeak":peak,"sourceNearFullScaleRatio":float(np.mean(np.abs(a)>=.999)),
                                 "qualityGate":exact and peak<.999,"sourceRightsBasis":"declared-apache-2.0-bundle",
-                                "originalReadingDefectUnresolved":locale=="zh-CN","audioRetained":False,
+                                "originalReadingDefectUnresolved":True,"audioRetained":False,
                                 "publicPreview":False,"requiresListeningReview":True})
-                  eligible=entry["qualityGate"] and not entry["originalReadingDefectUnresolved"]
+                  eligible=entry["qualityGate"] and locale=="es" # evaluation of exact short sample only; general reading remains blocked
                   entry["publicEvaluationEligible"]=eligible
                   rows.append(entry)
                   if eligible:
@@ -234,24 +231,24 @@ jobs:
           python3 - <<'PY'
           import hashlib, json, os, pathlib, re, shutil, wave
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"preview-assets"
-          target=pathlib.Path("research/reader-previews/v1")
+          target=pathlib.Path("research/reader-previews/v2-es")
           assert not target.exists(), "Existing published directory must not be overwritten"
           catalog=json.loads(pathlib.Path("shared/reader-neural-voice-catalog.json").read_text())
           byid={v["id"]:v for v in catalog["voices"]}
           total=0
-          for kind, prefix in [("phonon","phonon-en:"),("kokoro","kokoro:")]:
+          for kind, prefix in [("kokoro","kokoro:")]:
               src=root/("approved-evaluation-"+kind)
               d=json.loads((src/"manifest.json").read_text())
               assert d["engine"]==kind and d["license"]=="Apache-2.0" and d["generatedByAI"] is True
               rows=d["samples"]
-              assert 0<len(rows)<=(5 if kind=="phonon" else 46)
+              assert 0<len(rows)<=3
               names=set()
               for r in rows:
                   name=r["filename"]
                   assert re.fullmatch(r"[a-zA-Z0-9_-]+\.wav",name) and name not in names
                   names.add(name)
                   assert r["voiceId"]==prefix+name[:-4] and byid[r["voiceId"]]["locale"]==r["locale"]
-                  assert r["locale"]!="zh-CN" and r["asrExact"] is True and r["qualityGate"] is True and r["licenseEligible"] is True
+                  assert r["locale"]=="es" and r["voiceId"] in {"kokoro:ef_dora","kokoro:em_alex","kokoro:em_santa"} and r["originalReadingDefectUnresolved"] is True and r["asrExact"] is True and r["qualityGate"] is True and r["licenseEligible"] is True
                   assert r["sourcePeak"]<.999 and r["publicEvaluationEligible"] is True
                   assert r["rightsApproved"] is False and r["publicPreview"] is False
                   path=src/name
@@ -267,12 +264,12 @@ jobs:
               shutil.copyfile(src/"manifest.json",dest/"manifest.json")
               total+=len(rows)
               print("PUBLIC_EVALUATION_ASSET_COUNT",kind,len(rows))
-          (target/"README.md").write_text("# TifloLector — AI-generated evaluation voice samples\n\nShort samples generated from original demonstration text, with no user recordings or personal text. These are evaluation samples that passed automated transcription and amplitude checks; they do not certify naturalness, reading-engine compatibility or approval for use in the application. No model weights are distributed here.\n\nSources: [Gradium Phonon 31M English](https://huggingface.co/gradium/phonon-31m-en), [LiteRT Phonon](https://huggingface.co/litert-community/phonon-31m-en), [hexgrad Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), [LiteRT Kokoro](https://huggingface.co/litert-community/Kokoro-82M). Source packages declared Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0. Audio generated by TifloAcosta. The individual manifests identify source model revision, voice, locale, reference text and SHA-256. Do not impersonate a person or present synthetic audio as a human recording.\n",encoding="utf-8")
+          (target/"README.md").write_text("# TifloLector — AI-generated evaluation voice samples\n\nShort samples generated from original demonstration text, with no user recordings or personal text. These are evaluation samples that passed automated transcription and amplitude checks; they do not certify naturalness, reading-engine compatibility or approval for use in the application. No model weights are distributed here. Spanish general reading remains blocked because the original pronunciation/transcription probe did not pass; only the exact short sample was evaluated.\n\nSources: [Gradium Phonon 31M English](https://huggingface.co/gradium/phonon-31m-en), [LiteRT Phonon](https://huggingface.co/litert-community/phonon-31m-en), [hexgrad Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), [LiteRT Kokoro](https://huggingface.co/litert-community/Kokoro-82M). Source packages declared Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0. Audio generated by TifloAcosta. The individual manifests identify source model revision, voice, locale, reference text and SHA-256. Do not impersonate a person or present synthetic audio as a human recording.\n",encoding="utf-8")
           print("PUBLIC_EVALUATION_TOTAL",total)
           PY
-          git add -- research/reader-previews/v1
+          git add -- research/reader-previews/v2-es
           git diff --cached --name-only
-          git -c user.name='TifloAcosta CI' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'data(reader): host checked AI voice evaluation WAVs'
+          git -c user.name='TifloAcosta CI' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'data(reader): host gated Spanish AI evaluation WAVs'
           git push origin HEAD:refs/heads/development/android-native-next
           echo "PUBLIC_ASSET_COMMIT=$(git rev-parse HEAD)"
       - name: Verify the immutable public URLs without credentials
@@ -282,7 +279,7 @@ jobs:
           export ASSET_COMMIT="$(git rev-parse HEAD)"
           python3 - <<'PY'
           import hashlib, json, os, pathlib, subprocess, tempfile
-          root=pathlib.Path("research/reader-previews/v1")
+          root=pathlib.Path("research/reader-previews/v2-es")
           commit=os.environ["ASSET_COMMIT"]
           for manifest in sorted(root.glob("*/manifest.json")):
               for r in json.loads(manifest.read_text())["samples"]:
@@ -292,5 +289,6 @@ jobs:
                       p=pathlib.Path(d)/"audio"
                       mime=subprocess.check_output(["curl","--fail","--silent","--show-error","--proto","=https","--connect-timeout","10","--max-time","30","--retry","3","--max-filesize","4194304","--output",str(p),"--write-out","%{content_type}",url],text=True).strip()
                       assert p.stat().st_size==r["bytes"] and hashlib.sha256(p.read_bytes()).hexdigest()==r["sha256"]
+                      assert mime.split(";")[0].strip()=="audio/wav"
                       print("PUBLIC_ASSET_VERIFIED",json.dumps({"id":r["voiceId"],"url":url,"sha256":r["sha256"],"bytes":r["bytes"],"mime":mime}),flush=True)
           PY

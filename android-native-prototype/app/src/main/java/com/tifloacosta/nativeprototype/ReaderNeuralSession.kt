@@ -6,7 +6,12 @@ internal class ReaderNeuralSession<L:Any,H:Any>(
     private val acquire:(ReaderNeuralReadingGate.Choice)->L?,
     private val release:(L)->Unit
 ) {
-    enum class Reason { DENIED, UNAVAILABLE, BUSY, CLOSE_FAILED }
+    enum class Reason { DENIED, UNAVAILABLE, BUSY, CLOSE_FAILED, PARTIAL_OPEN }
+    sealed class OpenResult<out H:Any> {
+        data class Opened<H:Any>(val handle:H):OpenResult<H>()
+        data class FailedClean(val error:Throwable):OpenResult<Nothing>()
+        data class FailedPartial<H:Any>(val handle:H):OpenResult<H>()
+    }
     class Failure(val reason:Reason):Exception(reason.name)
     private var current:Pair<L,H>?=null
     private var transitioning=false
@@ -21,6 +26,21 @@ internal class ReaderNeuralSession<L:Any,H:Any>(
             catch(e:Throwable){
                 // Factory must close partially opened native resources before throwing.
                 release(lease);throw e
+            }
+        }finally{transitioning=false}
+    }
+    /** A partial native handle retains its lease and cannot synthesize. */
+    fun openRecoverable(decision:ReaderNeuralReadingGate.Decision,factory:(L)->OpenResult<H>) {
+        if(current!=null||transitioning)throw Failure(Reason.BUSY)
+        val choice=(decision as? ReaderNeuralReadingGate.Decision.Ready)?.choice?:throw Failure(Reason.DENIED)
+        transitioning=true
+        try {
+            val lease=acquire(choice)?:throw Failure(Reason.UNAVAILABLE)
+            // Runtime adapters must return an explicit outcome, including on failure.
+            when(val result=factory(lease)){
+                is OpenResult.Opened -> {current=lease to result.handle;closingFailed=false}
+                is OpenResult.FailedClean -> {release(lease);throw result.error}
+                is OpenResult.FailedPartial -> {current=lease to result.handle;closingFailed=true;throw Failure(Reason.PARTIAL_OPEN)}
             }
         }finally{transitioning=false}
     }

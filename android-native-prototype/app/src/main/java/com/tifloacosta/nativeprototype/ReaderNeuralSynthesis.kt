@@ -12,6 +12,8 @@ internal class ReaderNeuralSynthesis<L:Any,H:Any>(
     data class Audio(val wav:ByteArray,val frames:Int)
     private val session=ReaderNeuralSession<L,H>(acquire,release)
     fun open(decision:ReaderNeuralReadingGate.Decision,factory:(L)->H)=session.open(decision,factory)
+    fun openRecoverable(decision:ReaderNeuralReadingGate.Decision,
+                        factory:(L)->ReaderNeuralSession.OpenResult<H>)=session.openRecoverable(decision,factory)
     fun synthesize(text:String,cancelled:()->Boolean):Audio {
         if(text.isBlank())throw Failure(Reason.EMPTY_TEXT)
         if(cancelled())throw Failure(Reason.CANCELLED)

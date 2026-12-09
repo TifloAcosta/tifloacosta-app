@@ -28,5 +28,17 @@ fun main(){
     s.close{error("duplicate close")}
     check(events==listOf("acquire","open","closeFail","close","release"))
     fail(ReaderNeuralSession.Reason.UNAVAILABLE){s.withHandle{error("unexpected handle")}}
+    events.clear()
+    fail(ReaderNeuralSession.Reason.PARTIAL_OPEN){s.openRecoverable(ready){events.add("partial");ReaderNeuralSession.OpenResult.FailedPartial("partial")}}
+    check(events==listOf("acquire","partial"))
+    fail(ReaderNeuralSession.Reason.UNAVAILABLE){s.withHandle{error("unexpected handle")}}
+    fail(ReaderNeuralSession.Reason.BUSY){s.openRecoverable(ready){error("unexpected factory")}}
+    fail(ReaderNeuralSession.Reason.CLOSE_FAILED){s.close{check(it=="partial");events.add("retryFail");throw IllegalArgumentException()}}
+    check(events==listOf("acquire","partial","retryFail"))
+    s.close{check(it=="partial");events.add("retryOK")}
+    check(events==listOf("acquire","partial","retryFail","retryOK","release"))
+    events.clear()
+    try{s.openRecoverable(ready){ReaderNeuralSession.OpenResult.FailedClean(IllegalArgumentException())};error("unexpected success")}catch(_:IllegalArgumentException){}
+    check(events==listOf("acquire","release"))
     println("Neural session smoke passed")
 }

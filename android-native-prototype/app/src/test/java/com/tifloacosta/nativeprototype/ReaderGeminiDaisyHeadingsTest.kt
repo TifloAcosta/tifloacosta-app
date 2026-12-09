@@ -15,6 +15,19 @@ class ReaderGeminiDaisyHeadingsTest {
         assertTrue(units.all { it.text.length <= NativeGeminiAudioExport.CHUNK_SIZE })
     }
 
+    @Test fun localLongChapterKeepsOneFullNavigationLabelAndEveryFragment() {
+        val heading = "Capítulo 1: " + "Árbol 😀 ".repeat(80)
+        val second = "Capítulo 2: Segundo"
+        val source = "Prólogo.\n" + heading + "\nContenido.\n" + second + "\nFin."
+        for (limit in listOf(2, 17, 180, 1200)) {
+            val units = NativeGeminiDaisyExport.units(source, unbounded = true, fragmentLimit = limit)
+            assertEquals(source, units.joinToString("") { it.text })
+            assertEquals(listOf(heading.trim(), second), units.mapNotNull { it.heading })
+            assertTrue(units.all { it.text.length <= limit })
+            assertTrue(units.filter { it.heading != null }.all { it.text.isNotBlank() })
+        }
+    }
+
     @Test fun ordinaryLinesAreNotInventedAsChapters() {
         val source = "Introducción\nSin numerar ni marcar\nEsta es una línea normal."
         val units = NativeGeminiDaisyExport.units(source)

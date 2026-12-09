@@ -31,6 +31,38 @@ internal class ReaderNeuralModelStore(private val root: File) {
         } catch (_: Exception) { null }
     }
 
+    data class Recovery(val stage: Stage, val resume: ReaderNeuralTransferPolicy.Resume)
+
+    /** Restore before abandoned-stage cleanup. Pin and full artifact list must
+     * come from the current approved manifest, never persisted metadata.
+     * Other files may be complete; all are hash-checked again before commit.
+     */
+    @Synchronized
+    fun recover(pin: ReaderNeuralCheckpoint.Pin,
+                artifacts: List<ReaderNeuralModelVerifier.Artifact>): Recovery? {
+        val total = ReaderNeuralModelVerifier.requiredBytes(artifacts) ?: return null
+        if (active.isNotEmpty() || !rootValid() || pin.artifact !in artifacts ||
+            !validKey.matches(pin.version) ||
+            Files.exists(destination(pin.version), LinkOption.NOFOLLOW_LINKS)) return null
+        return try {
+            val saved = ReaderNeuralCheckpoint.load(root,pin) ?: return null
+            val dir = File(root,saved.stageName)
+            val expected = artifacts.associateBy { it.name }
+            var present = 0L
+            for (file in dir.listFiles() ?: return null) {
+                val a = expected[file.name] ?: return null
+                val size = if (a == pin.artifact) saved.resume.offset else a.bytes
+                if (!Files.isRegularFile(file.toPath(),LinkOption.NOFOLLOW_LINKS) ||
+                    Files.size(file.toPath()) != size || size > total - present) return null
+                present += size
+            }
+            if (root.usableSpace < total - present) return null
+            val stage = Stage(dir,pin.version)
+            active[stage] = artifacts.toList()
+            Recovery(stage,saved.resume)
+        } catch (_: Exception) { null }
+    }
+
     /** Publish only verified immutable version data, never overwrite another version. */
     @Synchronized
     fun commit(stage: Stage): File? {

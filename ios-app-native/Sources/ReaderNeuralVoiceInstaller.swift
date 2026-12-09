@@ -12,7 +12,6 @@ final class ReaderNeuralVoiceInstaller {
     private let transport:C.Transfer
     private let owner:ReaderNeuralRemovalOwner
     private var running=false
-    private var pausedVoice:String?
     private init(root:URL,voices:[String:[String]],packages:[String:[Pin]],transport:@escaping C.Transfer) {
         self.root=root;self.voices=voices;self.packages=packages;self.transport=transport
         self.owner=ReaderNeuralRemovalOwner.fixture(root:root,known:packages.mapValues{$0.map(\.artifact)})
@@ -44,13 +43,24 @@ final class ReaderNeuralVoiceInstaller {
             return dir
         } catch{return nil}
     }
+    // The intent does not approve files. Revalidate it against compiled pins.
+    func pending()->ReaderNeuralPackageRegistry.State {
+        let record=ReaderNeuralPackageRegistry.readPending(root)
+        guard case .ready(let snapshot)=record else{return record}
+        guard snapshot.references.count<=1,snapshot.references.allSatisfy({voice,ids in
+            voices[voice].map{Set($0)}==ids
+        }) else{return .invalid}
+        return record
+    }
+    private func clearPending()->Bool {
+        let state=pending()
+        return state != .invalid && ReaderNeuralPackageRegistry.writePending(root,expected:state,snapshot:.init(references:[:]))
+    }
     func install(_ voice:String,stop:()->C.Stop,progress:(Int64,Int64)->Void) async->Outcome {
         guard !running else{return .restartRequired}
         running=true;defer{running=false}
         guard let ids=voices[voice],!ids.isEmpty,Set(ids).count==ids.count,
               voice.range(of:#"\A[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}\z"#,options:.regularExpression) != nil else{return .notApproved}
-        guard pausedVoice==nil || pausedVoice==voice else{return .restartRequired}
-        pausedVoice=nil
         var sizes:[String:Int64]=[:],total:Int64=0
         for id in ids {
             guard digest(id),let pins=packages[id],pins.allSatisfy({$0.version==id && ReaderNeuralTransferPolicy.validSource($0.source)}),
@@ -61,13 +71,18 @@ final class ReaderNeuralVoiceInstaller {
         }
         let state=ReaderNeuralPackageRegistry.read(root)
         guard state != .invalid else{return .cleanupRequired}
+        let journal=pending()
+        guard journal != .invalid else{return .cleanupRequired}
+        if case .ready(let snapshot)=journal,!snapshot.references.isEmpty,Set(snapshot.references.keys) != [voice] {return .restartRequired}
+        guard ReaderNeuralPackageRegistry.writePending(root,expected:journal,snapshot:.init(references:[voice:Set(ids)]))
+        else{return .cleanupRequired}
         guard let lease=owner.reserve(Set(ids)) else{return .notApproved}
         defer{owner.release(lease)}
         var done:Int64=0
         for id in ids {
             switch stop(){
             case .cancel:return cancelPendingInternal(ids)
-            case .pause:pausedVoice=voice;return .paused
+            case .pause:return .paused
             case .proceed:break
             }
             guard let dir=packageRoot(id) else{return .cleanupRequired}
@@ -76,7 +91,7 @@ final class ReaderNeuralVoiceInstaller {
             let result=await coordinator.run(version:id,stop:stop){n,_ in progress(before+n,total)}
             switch result {
             case .installed,.alreadyInstalled:done+=sizes[id]!;progress(done,total)
-            case .paused:pausedVoice=voice;return .paused
+            case .paused:return .paused
             case .cancelled:return cancelPendingInternal(ids)
             case .cleanupRequired:return .cleanupRequired
             default:return .restartRequired
@@ -84,13 +99,13 @@ final class ReaderNeuralVoiceInstaller {
         }
         switch stop(){
         case .cancel:return cancelPendingInternal(ids)
-        case .pause:pausedVoice=voice;return .paused
+        case .pause:return .paused
         case .proceed:break
         }
         var refs:[String:Set<String>]=[:]
         if case .ready(let snapshot)=state{refs=snapshot.references}
         refs[voice]=Set(ids)
-        return ReaderNeuralPackageRegistry.write(root,expected:state,snapshot:.init(references:refs)) ? .installed : .cleanupRequired
+        return ReaderNeuralPackageRegistry.write(root,expected:state,snapshot:.init(references:refs)) && clearPending() ? .installed : .cleanupRequired
     }
     // Only the serialized transaction owner can remove its staging.
     // Never delete verified immutable packages, including unreferenced ones.
@@ -101,7 +116,7 @@ final class ReaderNeuralVoiceInstaller {
             fm.fileExists(atPath:url.path) || (try? fm.destinationOfSymbolicLink(atPath:url.path)) != nil
         }
         guard safeDirectory(root) else{return .cleanupRequired}
-        if !exists(parent){return .cancelled}
+        if !exists(parent){return clearPending() ? .cancelled : .cleanupRequired}
         guard safeDirectory(parent) else{return .cleanupRequired}
         var ok=true
         for id in ids {
@@ -111,16 +126,20 @@ final class ReaderNeuralVoiceInstaller {
             guard safeDirectory(dir) else{return .cleanupRequired}
             if !ReaderNeuralModelStore(root:dir).discardAbandonedStages() || !ReaderNeuralCheckpoint.clear(dir){ok=false}
         }
-        return ok ? .cancelled : .cleanupRequired
+        return ok && clearPending() ? .cancelled : .cleanupRequired
     }
     func cancelPaused(_ voice:String)->Outcome {
-        guard !running,pausedVoice==voice,let ids=voices[voice] else{return .notApproved}
-        let result=cancelPendingInternal(ids)
-        if result == .cancelled {pausedVoice=nil}
-        return result
+        guard !running else{return .restartRequired}
+        let journal=pending()
+        guard journal != .invalid else{return .cleanupRequired}
+        guard let ids=voices[voice],case .ready(let snapshot)=journal,snapshot.references[voice]==Set(ids) else{return .notApproved}
+        return cancelPendingInternal(ids)
     }
     func remove(_ voice:String)->ReaderNeuralRemovalOwner.Outcome {
         guard !running else{return .blocked}
+        let journal=pending()
+        guard journal != .invalid else{return .blocked}
+        if case .ready(let snapshot)=journal,!snapshot.references.isEmpty{return .blocked}
         return owner.removeVoice(voice)
     }
     func acquireForReading(_ voice:String)->ReaderNeuralRemovalOwner.Lease? {

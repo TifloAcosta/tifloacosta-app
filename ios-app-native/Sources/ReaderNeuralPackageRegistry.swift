@@ -41,7 +41,12 @@ enum ReaderNeuralPackageRegistry {
         else { return false }
         return v.isDirectory == true && v.isSymbolicLink == false
     }
-    static func read(_ root: URL) -> State {
+    static func read(_ root:URL)->State {readFile(root,filename:filename)}
+    static func readPending(_ root:URL)->State {readFile(root,filename:"pending-voice.json")}
+    static func writePending(_ root:URL,expected:State,snapshot:Snapshot)->Bool {
+        writeFile(root,expected:expected,snapshot:snapshot,filename:"pending-voice.json")
+    }
+    private static func readFile(_ root: URL,filename:String) -> State {
         guard safeRoot(root) else { return .invalid }
         let url = root.appendingPathComponent(filename)
         var info = stat()
@@ -64,8 +69,11 @@ enum ReaderNeuralPackageRegistry {
     }
 
     // Never overwrite an invalid registry with an empty one.
-    static func write(_ root: URL, expected: State, snapshot: Snapshot) -> Bool {
-        guard expected != .invalid, valid(snapshot), read(root) == expected else { return false }
+    static func write(_ root:URL,expected:State,snapshot:Snapshot)->Bool {
+        writeFile(root,expected:expected,snapshot:snapshot,filename:filename)
+    }
+    private static func writeFile(_ root: URL, expected: State, snapshot: Snapshot,filename:String) -> Bool {
+        guard expected != .invalid, valid(snapshot), readFile(root,filename:filename) == expected else { return false }
         let rows = snapshot.references.keys.sorted().map { id in
             Row(id:id,packages:snapshot.references[id]!.sorted())
         }

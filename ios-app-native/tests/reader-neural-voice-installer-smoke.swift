@@ -37,10 +37,16 @@ import Foundation
         precondition(service.acquireForReading("kokoro:a")==nil)
         let blocked=await service.install("kokoro:b",stop:{.proceed},progress:{_,_ in})
         precondition(blocked == .restartRequired)
-        precondition(service.cancelPaused("kokoro:a") == .cancelled)
+        let reopened=ReaderNeuralVoiceInstaller.fixture(root:root2,voices:["kokoro:a":[id,other],"kokoro:b":[other]],packages:[id:[p],other:[q]]) {pin,dir,_,_,_ in
+            transfers+=1;try! Data("abc".utf8).write(to:dir.appendingPathComponent(pin.artifact.name));return .complete
+        }
+        guard case .ready(let pending)=reopened.pending(),pending.references["kokoro:a"]==Set([id,other]) else{fatalError("intent not recovered")}
+        let otherBlocked=await reopened.install("kokoro:b",stop:{.proceed},progress:{_,_ in})
+        precondition(otherBlocked == .restartRequired)
+        precondition(reopened.cancelPaused("kokoro:a") == .cancelled)
         precondition(fm.fileExists(atPath:root2.appendingPathComponent("packages/"+id+"/model-"+id+"/model.onnx").path))
         pause=false
-        let resumed=await service.install("kokoro:a",stop:{.proceed},progress:{_,_ in})
+        let resumed=await reopened.install("kokoro:a",stop:{.proceed},progress:{_,_ in})
         precondition(resumed == .installed && transfers==2)
         print("Reader neural voice installer smoke passed")
     }

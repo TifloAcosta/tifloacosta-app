@@ -1,0 +1,92 @@
+import Foundation
+
+// Dedicated serialized model worker owns this instance. Never use on the UI
+// actor. All package work for one private root goes through this owner.
+final class ReaderNeuralVoiceInstaller {
+    typealias Pin=ReaderNeuralCheckpoint.Pin
+    typealias C=ReaderNeuralInstallCoordinator
+    enum Outcome: Equatable {case notApproved,installed,paused,cancelled,restartRequired,cleanupRequired}
+    private let root:URL
+    private let voices:[String:[String]]
+    private let packages:[String:[Pin]]
+    private let transport:C.Transfer
+    private let owner:ReaderNeuralRemovalOwner
+    private var running=false
+    private init(root:URL,voices:[String:[String]],packages:[String:[Pin]],transport:@escaping C.Transfer) {
+        self.root=root;self.voices=voices;self.packages=packages;self.transport=transport
+        self.owner=ReaderNeuralRemovalOwner.fixture(root:root,known:packages.mapValues{$0.map(\.artifact)})
+    }
+    static func production(root:URL)->ReaderNeuralVoiceInstaller {
+        ReaderNeuralVoiceInstaller(root:root,voices:[:],packages:[:]) {p,d,r,s,g in
+            await ReaderNeuralModelTransfer.transfer(source:p.source,artifact:p.artifact,stage:d,resume:r,shouldPause:s,progress:g)
+        }
+    }
+    static func fixture(root:URL,voices:[String:[String]],packages:[String:[Pin]],transport:@escaping C.Transfer)->ReaderNeuralVoiceInstaller {
+        ReaderNeuralVoiceInstaller(root:root,voices:voices,packages:packages,transport:transport)
+    }
+    private func digest(_ id:String)->Bool {id.range(of:#"\A[a-f0-9]{64}\z"#,options:.regularExpression) != nil}
+    private func safeDirectory(_ url:URL)->Bool {
+        guard url.isFileURL,let v=try? url.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey]) else{return false}
+        return v.isDirectory==true && v.isSymbolicLink==false
+    }
+    private func packageRoot(_ id:String)->URL? {
+        guard digest(id),safeDirectory(root) else{return nil}
+        let fm=FileManager.default
+        let parent=root.appendingPathComponent("packages",isDirectory:true)
+        let dir=parent.appendingPathComponent(id,isDirectory:true)
+        do {
+            for path in [parent,dir] {
+                if !fm.fileExists(atPath:path.path) {try fm.createDirectory(at:path,withIntermediateDirectories:false)}
+                guard safeDirectory(path) else{return nil}
+            }
+            return dir
+        } catch{return nil}
+    }
+    func install(_ voice:String,stop:()->C.Stop,progress:(Int64,Int64)->Void) async->Outcome {
+        guard !running else{return .restartRequired}
+        running=true;defer{running=false}
+        guard let ids=voices[voice],!ids.isEmpty,Set(ids).count==ids.count,
+              voice.range(of:#"\A[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}\z"#,options:.regularExpression) != nil else{return .notApproved}
+        var sizes:[String:Int64]=[:],total:Int64=0
+        for id in ids {
+            guard digest(id),let pins=packages[id],pins.allSatisfy({$0.version==id && ReaderNeuralTransferPolicy.validSource($0.source)}),
+                  let bytes=ReaderNeuralModelVerifier.requiredBytes(pins.map(\.artifact)) else{return .notApproved}
+            let (n,overflow)=total.addingReportingOverflow(bytes)
+            guard !overflow else{return .notApproved}
+            total=n;sizes[id]=bytes
+        }
+        let state=ReaderNeuralPackageRegistry.read(root)
+        guard state != .invalid else{return .cleanupRequired}
+        guard let lease=owner.reserve(Set(ids)) else{return .notApproved}
+        defer{owner.release(lease)}
+        var done:Int64=0
+        for id in ids {
+            guard let dir=packageRoot(id) else{return .cleanupRequired}
+            let coordinator=C.fixture(root:dir,pins:packages[id]!,transport:transport)
+            let before=done
+            let result=await coordinator.run(version:id,stop:stop){n,_ in progress(before+n,total)}
+            switch result {
+            case .installed,.alreadyInstalled:done+=sizes[id]!;progress(done,total)
+            case .paused:return .paused
+            case .cancelled:return .cancelled
+            case .cleanupRequired:return .cleanupRequired
+            default:return .restartRequired
+            }
+        }
+        if stop() == .cancel{return .cancelled}
+        var refs:[String:Set<String>]=[:]
+        if case .ready(let snapshot)=state{refs=snapshot.references}
+        refs[voice]=Set(ids)
+        return ReaderNeuralPackageRegistry.write(root,expected:state,snapshot:.init(references:refs)) ? .installed : .cleanupRequired
+    }
+    func remove(_ voice:String)->ReaderNeuralRemovalOwner.Outcome {
+        guard !running else{return .blocked}
+        return owner.removeVoice(voice)
+    }
+    func acquireForReading(_ voice:String)->ReaderNeuralRemovalOwner.Lease? {
+        guard !running,let ids=voices[voice],case .ready(let s)=ReaderNeuralPackageRegistry.read(root),
+              s.references[voice]==Set(ids) else{return nil}
+        return owner.acquire(Set(ids))
+    }
+    func release(_ lease:ReaderNeuralRemovalOwner.Lease){owner.release(lease)}
+}

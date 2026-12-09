@@ -103,6 +103,11 @@ jobs:
           set -euo pipefail
           swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralModelVerifier.swift ios-app-native/Sources/ReaderNeuralPackageRegistry.swift ios-app-native/Sources/ReaderNeuralRemovalOwner.swift ios-app-native/tests/reader-neural-removal-owner-smoke.swift -o "$RUNNER_TEMP/reader-neural-removal-owner"
           "$RUNNER_TEMP/reader-neural-removal-owner"
+      - name: Probar instalación compartida de voces y registro
+        run: |
+          set -euo pipefail
+          swiftc -swift-version 5 ios-app-native/Sources/ReaderNeuralModelVerifier.swift ios-app-native/Sources/ReaderNeuralTransferPolicy.swift ios-app-native/Sources/ReaderNeuralCheckpoint.swift ios-app-native/Sources/ReaderNeuralModelStore.swift ios-app-native/Sources/ReaderNeuralModelTransfer.swift ios-app-native/Sources/ReaderNeuralInstallCoordinator.swift ios-app-native/Sources/ReaderNeuralPackageRegistry.swift ios-app-native/Sources/ReaderNeuralRemovalOwner.swift ios-app-native/Sources/ReaderNeuralVoiceInstaller.swift ios-app-native/tests/reader-neural-voice-installer-smoke.swift -o "$RUNNER_TEMP/reader-neural-voice-installer"
+          "$RUNNER_TEMP/reader-neural-voice-installer"
       - name: Comprobar el orden DAISY con Swift real
         run: |
           set -euo pipefail

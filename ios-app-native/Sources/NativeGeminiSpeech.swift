@@ -1,9 +1,16 @@
 import Foundation
 import AVFoundation
 
+private final class NativeGeminiNoRedirect: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    func urlSession(_ session:URLSession,task:URLSessionTask,willPerformHTTPRedirection response:HTTPURLResponse,
+                    newRequest request:URLRequest,completionHandler:@escaping @Sendable (URLRequest?)->Void) {
+        completionHandler(nil)
+    }
+}
+
 /// Google AI Studio Gemini TTS output. Credentials never enter request URLs or logs.
 enum NativeGeminiSpeech {
-    static let model = "gemini-2.5-flash-preview-tts"
+    static let model = NativeGeminiInteraction.model
     static let voices = ["Kore", "Puck", "Aoede", "Charon", "Fenrir", "Leda", "Orus", "Zephyr"]
 
     enum Error: LocalizedError {
@@ -28,44 +35,43 @@ enum NativeGeminiSpeech {
         let fragment = String(text.prefix(1600)).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !fragment.isEmpty else { throw Error.emptyAudio }
         let chosenVoice = voices.contains(voice) ? voice : "Kore"
-        let payload: [String: Any] = [
-            "contents": [["parts": [["text": "Read exactly this text aloud, without additions: " + fragment]]]],
-            "generationConfig": [
-                "responseModalities": ["AUDIO"],
-                "speechConfig": ["voiceConfig": ["prebuiltVoiceConfig": ["voiceName": chosenVoice]]]
-            ]
-        ]
-        let endpoint = URL(string:
-            "https://generativelanguage.googleapis.com/v1beta/models/\(model):generateContent")!
+        let payload = NativeGeminiInteraction.payload(text:fragment,voice:chosenVoice)
+        let endpoint = URL(string:NativeGeminiInteraction.endpoint)!
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
-        request.timeoutInterval = 50
+        request.timeoutInterval = 90
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(key, forHTTPHeaderField: "x-goog-api-key")
         request.httpBody = try JSONSerialization.data(withJSONObject: payload)
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw Error.invalidResponse }
-        switch http.statusCode {
-        case 200..<300: break
-        case 401, 403: throw Error.refused
-        case 429: throw Error.quota
-        default: throw Error.unavailable
+        let config = URLSessionConfiguration.ephemeral
+        config.httpShouldSetCookies=false
+        config.httpCookieStorage=nil
+        config.urlCredentialStorage=nil
+        config.urlCache=nil
+        config.timeoutIntervalForRequest=90
+        config.timeoutIntervalForResource=120
+        let session=URLSession(configuration:config,delegate:NativeGeminiNoRedirect(),delegateQueue:nil)
+        defer {session.invalidateAndCancel()}
+        let (stream,response)=try await session.bytes(for:request)
+        guard let http=response as? HTTPURLResponse,http.url==endpoint else{throw Error.invalidResponse}
+        if let failure=NativeGeminiInteraction.status(http.statusCode){
+            switch failure {
+            case .refused:throw Error.refused
+            case .quota:throw Error.quota
+            case .timeout:throw URLError(.timedOut)
+            default:throw failure
+            }
         }
-        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let candidates = root["candidates"] as? [[String: Any]],
-              let content = candidates.first?["content"] as? [String: Any],
-              let parts = content["parts"] as? [[String: Any]],
-              let inline = parts.compactMap({ $0["inlineData"] as? [String: Any] }).first,
-              let encoded = inline["data"] as? String,
-              let audio = Data(base64Encoded: encoded) else {
-            throw Error.invalidResponse
+        var body=Data()
+        for try await byte in stream {
+            try Task.checkCancellation()
+            guard body.count<NativeGeminiInteraction.maxResponseBytes else{throw Error.invalidResponse}
+            body.append(byte)
         }
-        let mime = (inline["mimeType"] as? String ?? "").lowercased()
-        if audio.starts(with: Data("RIFF".utf8)) { return audio }
-        guard mime.contains("pcm") || mime.contains("l16"), audio.count.isMultiple(of: 2) else {
-            throw Error.invalidPCM
-        }
-        return wav(pcm: audio)
+        guard let root=try JSONSerialization.jsonObject(with:body) as? [String:Any],
+              let audio=Data(base64Encoded:try NativeGeminiInteraction.encodedAudio(root)),
+              NativeGeminiInteraction.validWav(audio) else{throw Error.invalidResponse}
+        return audio
     }
 
     static func wav(pcm: Data, sampleRate: UInt32 = 24000) -> Data {

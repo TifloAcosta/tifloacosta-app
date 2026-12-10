@@ -27,3 +27,12 @@ Workflow tiflolector-block5-native-speech-diagnostic.yml: inspección AAR/POM/AP
 - https://huggingface.co/litert-community/phonon-31m-en
 
 Supertonic permanece condicionado: licencia OpenRAIL-M exige condiciones de uso exigibles, copia y avisos para destinatarios; además de runtime nativo y fidelidad. Ver https://huggingface.co/supertone-oss-archive/supertonic-3/blob/main/LICENSE. Kitten, MOSS y Magpie mantienen pendientes del bloque 2 (#380), sin descartarlos por peso ni por idioma. PocketTTS permanece excluido por decisión previa del titular.
+
+## Resultado del diagnóstico — comprobado 10 diciembre 2026
+
+Ejecución https://github.com/TifloAcosta/tifloacosta-app/actions/runs/48425520329:
+
+- Android, job 148737959407: inspección correcta, pero el manifiesto real de MediaPipe Tasks Audio 1.3.0 declara minSdk 28 (target 34). No es elegible para incorporación directa en la aplicación API 26; no se elevará el mínimo ni se forzará el manifiesto. Las cuatro bibliotecas JNI directas presentan segmentos LOAD de 16384 bytes; no certifica transitivas ni APK final. No hubo síntesis móvil en Android.
+- iOS, job 148737958845: runner arm64, Xcode 26.3 (17C529). La compilación aislada para dispositivo termina con código 65 por errores de sintaxis al importar las interfaces Swift de MediaPipeTasksAudio y MediaPipeTasksCommon. La descarga de modelos y síntesis en simulador quedaron omitidas. No atribuir el fallo a los modelos ni declarar compatible el SDK; requiere alternativa compatible o diagnóstico de toolchain independiente, sin alterar la aplicación.
+- Los dos orígenes fijados devuelven HTTP 302; actualmente no son elegibles bajo la política de transferencia sin redirecciones. No autorizar excepción sin revisión de seguridad independiente.
+- Resultado: ambos modelos siguen sin aprobación para producción; las pruebas sintéticas de la infraestructura no equivalen a síntesis real. No modificar mínimos, registro de adaptadores ni manifiesto de voces. Licencias exactas y pruebas reales pendientes.

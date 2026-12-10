@@ -21,6 +21,9 @@ if (inputPath) {
                 cmake { arguments "-DTIFLO_NEURAL_CANDIDATE_DIR=" + input.absolutePath }
             }
         }
+        // Replace the empty release registry with the statically linked candidate.
+        // The independent approved manifest remains mandatory.
+        sourceSets.main.java.exclude('**/ReaderNeuralNativeAdapters.kt')
         sourceSets.debug.java.srcDir(new File(project.projectDir,'../neural-runtime-candidate/src/main/java'))
     }
     androidComponents {

@@ -1,0 +1,73 @@
+name: Block 7 - public Drive error classification contract
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/block7-public-drive-error-contract.yml']
+permissions:
+  contents: read
+jobs:
+  public-drive-contract:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 65f458a087a1e8254c924d3312ef03028bd6880b
+          persist-credentials: false
+      - name: Test production classifier and six languages without credentials or network
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          python3 - "$GITHUB_WORKSPACE/ios-app-native/Sources/NativeCinemaPublicDrive.swift" <<'PY'
+          import pathlib,sys
+          s=pathlib.Path(sys.argv[1]).read_text()
+          a=s.index("enum NativeCinemaPublicDriveError:")
+          b=s.index("final class NativeCinemaPublicDriveRedirects:",a)
+          pathlib.Path("DriveContract.swift").write_text("import Foundation\n"+s[a:b])
+          PY
+          cp "$GITHUB_WORKSPACE/ios-app-native/Sources/NativeAppLanguage.swift" .
+          cp "$GITHUB_WORKSPACE/ios-app-native/Sources/MusicLocalized.swift" .
+          cat > main.swift <<'SWIFT'
+          import Foundation
+          typealias E = NativeCinemaPublicDriveError
+          func body(_ reason: String, details: Bool = false) -> Data {
+              let value = ["error":[(details ? "details" : "errors"):[["reason":reason]]]]
+              return try! JSONSerialization.data(withJSONObject:value)
+          }
+          func check(_ status:Int,_ reason:String?,_ expected:E?,details:Bool=false) {
+              let actual=NativeCinemaDriveHTTP.failure(status:status,body:reason.map{body($0,details:details)} ?? Data())
+              precondition(actual==expected, "Unexpected classification at \(status), \(reason ?? "none")")
+          }
+          check(200,nil,nil);check(206,nil,nil)
+          check(401,nil,.unconfigured);check(403,nil,.unavailable)
+          check(403,"insufficientFilePermissions",.denied)
+          check(403,"appNotAuthorizedToFile",.denied)
+          check(403,"rateLimitExceeded",.temporarilyLimited)
+          check(403,"userRateLimitExceeded",.temporarilyLimited)
+          check(403,"downloadQuotaExceeded",.temporarilyLimited)
+          check(429,nil,.temporarilyLimited)
+          check(403,"API_KEY_IOS_APP_BLOCKED",.unconfigured,details:true)
+          check(400,"API_KEY_INVALID",.unconfigured,details:true)
+          check(403,"accessNotConfigured",.unconfigured)
+          check(404,nil,.noLongerAvailable);check(410,nil,.noLongerAvailable)
+          check(503,nil,.unavailable);check(302,nil,.unavailable)
+          precondition(NativeCinemaDriveHTTP.failure(status:403,body:Data(repeating:65,count:65537)) == .unavailable)
+          precondition(NativeCinemaDriveHTTP.failure(status:403,body:Data("not JSON".utf8)) == .unavailable)
+          let original=UserDefaults.standard.object(forKey:NativeAppLanguage.storageKey)
+          defer {
+              if let original { UserDefaults.standard.set(original,forKey:NativeAppLanguage.storageKey) }
+              else { UserDefaults.standard.removeObject(forKey:NativeAppLanguage.storageKey) }
+          }
+          var localized=Set<String>()
+          for index in NativeAppLanguage.codes.indices {
+              UserDefaults.standard.set(index,forKey:NativeAppLanguage.storageKey)
+              let message=E.temporarilyLimited.localizedDescription
+              precondition(!message.isEmpty)
+              localized.insert(message)
+          }
+          precondition(localized.count==6)
+          print("PASS: Drive status/reason classification and six app languages")
+          SWIFT
+          swiftc -O DriveContract.swift NativeAppLanguage.swift MusicLocalized.swift main.swift -o contract
+          ./contract

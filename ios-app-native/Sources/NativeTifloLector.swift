@@ -3402,8 +3402,14 @@ struct NativeVideoSubtitle {
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
-        let data = try handle.read(upToCount: 8 * 1024 * 1024 + 1) ?? Data()
-        guard data.count <= 8 * 1024 * 1024, let text = String(data: data, encoding: .utf8)
+        var data = Data()
+        let limit = 8 * 1024 * 1024
+        while data.count <= limit {
+            guard let part = try handle.read(upToCount: min(64 * 1024, limit + 1 - data.count)),
+                  !part.isEmpty else { break }
+            data.append(part)
+        }
+        guard data.count <= limit, let text = String(data: data, encoding: .utf8)
         else { throw CocoaError(.fileReadCorruptFile) }
         let parsed = NativeVideoSubtitle.parse(text)
         guard !parsed.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
@@ -3413,18 +3419,40 @@ struct NativeVideoSubtitle {
     static func parse(_ source: String) -> [Self] {
         let normalized = source.replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
-        return normalized.components(separatedBy: "\n\n").compactMap { block in
-            let lines = block.components(separatedBy: "\n")
-            guard let timing = lines.firstIndex(where: { $0.contains("-->") }) else { return nil }
+        let clean = normalized.hasPrefix("\u{FEFF}") ? String(normalized.dropFirst()) : normalized
+        var blocks: [[String]] = []
+        var block: [String] = []
+        for line in clean.components(separatedBy: "\n") {
+            if line.trimmingCharacters(in: .whitespaces).isEmpty {
+                if !block.isEmpty { blocks.append(block); block = [] }
+            } else { block.append(line) }
+        }
+        if !block.isEmpty { blocks.append(block) }
+        var result: [Self] = []
+        for lines in blocks {
+            guard let first = lines.first?.trimmingCharacters(in: .whitespaces),
+                  first != "WEBVTT", !first.hasPrefix("WEBVTT "),
+                  first != "NOTE", !first.hasPrefix("NOTE "), !first.hasPrefix("NOTE\t"),
+                  first != "STYLE", first != "REGION" else { continue }
+            let timing = first.contains("-->") ? 0 : 1
+            guard lines.indices.contains(timing) else { continue }
             let endpoints = lines[timing].components(separatedBy: "-->")
             guard endpoints.count == 2, let start = time(endpoints[0]), let end = time(endpoints[1]),
-                  end > start else { return nil }
+                  end > start else { continue }
             let text = lines.dropFirst(timing + 1).joined(separator: "\n")
                 .replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+                .replacingOccurrences(of: "&lt;", with: "<")
+                .replacingOccurrences(of: "&gt;", with: ">")
+                .replacingOccurrences(of: "&nbsp;", with: " ")
+                .replacingOccurrences(of: "&amp;", with: "&")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !text.isEmpty else { return nil }
-            return Self(start: start, end: end, text: text)
+            guard !text.isEmpty else { continue }
+            guard result.count < 50_000 else { return [] }
+            result.append(Self(start: start, end: end, text: text))
         }
+        return result.enumerated().sorted {
+            $0.element.start == $1.element.start ? $0.offset < $1.offset : $0.element.start < $1.element.start
+        }.map(\.element)
     }
 }
 

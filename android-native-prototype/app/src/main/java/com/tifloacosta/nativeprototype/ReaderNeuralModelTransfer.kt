@@ -52,19 +52,35 @@ internal object ReaderNeuralModelTransfer {
                 ReaderNeuralTransferPolicy.Resume(count, savedTag) else null)
         }
         try {
-            val connection = connect(source)
-            conn = connection
-            connection.instanceFollowRedirects = false
-            connection.useCaches = false
-            connection.connectTimeout = 15000
-            connection.readTimeout = 15000
-            connection.setRequestProperty("Accept-Encoding", "identity")
-            if (resume != null) {
-                connection.setRequestProperty("Range", "bytes=$offset-")
-                connection.setRequestProperty("If-Range", resume.etag)
+            var current = source
+            val visited = mutableSetOf(source)
+            var hops = 0
+            var connection: HttpsURLConnection
+            var status: Int
+            while (true) {
+                if (shouldPause()) return interrupted()
+                connection = connect(current)
+                conn = connection
+                connection.instanceFollowRedirects = false
+                connection.useCaches = false
+                connection.connectTimeout = 15000
+                connection.readTimeout = 15000
+                connection.setRequestProperty("Accept-Encoding", "identity")
+                if (resume != null) {
+                    connection.setRequestProperty("Range", "bytes=$offset-")
+                    connection.setRequestProperty("If-Range", resume.etag)
+                }
+                status = connection.responseCode
+                if (connection.url.toExternalForm() != current) return Result.RestartRequired
+                if (status !in 300..399) break
+                val next = ReaderNeuralPinnedRedirectPolicy.next(source,current,
+                    connection.getHeaderField("Location"),status,hops) ?: return Result.RestartRequired
+                if (!visited.add(next)) return Result.RestartRequired
+                connection.disconnect()
+                conn = null
+                current = next
+                hops++
             }
-            val status = connection.responseCode
-            if (connection.url.toExternalForm() != source) return Result.RestartRequired
             val rawLength = connection.getHeaderField("Content-Length")
             val length = rawLength?.toLongOrNull()
             if (rawLength != null && length == null) return Result.RestartRequired

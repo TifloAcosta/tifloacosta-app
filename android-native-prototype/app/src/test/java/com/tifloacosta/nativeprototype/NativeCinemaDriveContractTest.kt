@@ -24,4 +24,33 @@ class NativeCinemaDriveContractTest {
         assertNull(NativeCinemaDrive.approvedAlias("audesc-latino","wrong_root_123",root,parent,target,true))
         assertNull(NativeCinemaDrive.approvedAlias("audesc-latino","new_configured_root", "new_configured_root",parent,target,true))
     }
+    @Test fun publicDriveErrorsAreNotAllPermissions() {
+        val limited = NativeCinemaDrive.Failure.LIMITED
+        val configured = NativeCinemaDrive.Failure.CONFIGURATION
+        val denied = NativeCinemaDrive.Failure.PERMISSION
+        val unavailable = NativeCinemaDrive.Failure.UNAVAILABLE
+        fun body(reason:String, field:String="errors") =
+            """{"error":{"$field":[{"reason":"$reason"}]}}""".toByteArray()
+        assertNull(NativeCinemaDrive.classify(206))
+        assertEquals(limited, NativeCinemaDrive.classify(429))
+        assertEquals(limited, NativeCinemaDrive.classify(403,body("downloadQuotaExceeded")))
+        assertEquals(limited, NativeCinemaDrive.classify(403,body("rateLimitExceeded")))
+        assertEquals(configured, NativeCinemaDrive.classify(401))
+        assertEquals(configured, NativeCinemaDrive.classify(403,body("API_KEY_ANDROID_APP_BLOCKED","details")))
+        assertEquals(configured, NativeCinemaDrive.classify(400,body("API_KEY_INVALID","details")))
+        assertEquals(denied, NativeCinemaDrive.classify(403,body("insufficientFilePermissions")))
+        assertEquals(unavailable, NativeCinemaDrive.classify(403))
+        assertEquals(unavailable, NativeCinemaDrive.classify(403,"not JSON".toByteArray()))
+        assertEquals(unavailable, NativeCinemaDrive.classify(403,ByteArray(65537)))
+        assertEquals(NativeCinemaDrive.Failure.REMOVED, NativeCinemaDrive.classify(404))
+        assertEquals(NativeCinemaDrive.Failure.REMOVED, NativeCinemaDrive.classify(410))
+        assertEquals(unavailable, NativeCinemaDrive.classify(503))
+    }
+    @Test fun driveErrorMessagesArePresentInSixLanguages() {
+        for (key in listOf("driveLimited","driveConfiguration","drivePermission","driveRemoved","driveUnavailable")) {
+            val messages = listOf("es","en","fr","de","it","pt").map { NativeCinemaText.get(it,key) }
+            assertTrue(messages.all { it.isNotBlank() && it != key })
+            assertEquals(6,messages.toSet().size)
+        }
+    }
 }

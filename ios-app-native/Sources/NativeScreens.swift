@@ -1303,7 +1303,8 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
     }
 
     private var hasMore: Bool {
-        searches.values.contains { !$0.nextPageToken.isEmpty }
+        channels.contains { searches[$0.id] == nil } ||
+            searches.values.contains { !$0.nextPageToken.isEmpty }
     }
 
     private static func publicationDate(_ text: String?) -> Date? {
@@ -1385,16 +1386,16 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
         if account.authenticated, let subscriptionError = account.subscriptionsMessage {
             failures.append(subscriptionError)
         }
-        for offset in stride(from: 0, to: targets.count, by: 3) {
+        // Do not burst requests for all subscriptions or continue after a
+        // quota/rate-limit response. Unconsulted channels remain recoverable.
+        for (offset, channel) in targets.enumerated() {
             guard generation == loadGeneration, !Task.isCancelled else { return }
-            let batch = Array(targets[offset..<min(offset + 3, targets.count)])
-            channelProgress = "\(offset + 1)-\(offset + batch.count)/\(targets.count)"
-            async let first = consultChannel(batch[0], loadMore: loadMore, generation: generation)
-            async let second = consultChannel(batch.count > 1 ? batch[1] : nil, loadMore: loadMore, generation: generation)
-            async let third = consultChannel(batch.count > 2 ? batch[2] : nil, loadMore: loadMore, generation: generation)
-            let errors = await [first, second, third]
+            channelProgress = "\(offset + 1)/\(targets.count)"
+            let result = await consultChannel(channel, loadMore: loadMore, generation: generation)
             guard generation == loadGeneration, !Task.isCancelled else { return }
-            failures.append(contentsOf: errors.compactMap { $0 })
+            if let error = result.message { failures.append(error) }
+            if result.limited { break }
+            if offset + 1 < targets.count { try? await Task.sleep(for: .milliseconds(350)) }
         }
         gather()
         if loadMore { visibleCount += 10 }
@@ -1403,22 +1404,24 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
     }
 
     @MainActor
-    private func consultChannel(_ channel: NativeYouTubeChannel?, loadMore: Bool, generation: Int) async -> String? {
-        guard let channel, generation == loadGeneration, !Task.isCancelled else { return nil }
-        let store = loadMore ? (searches[channel.id] ?? NativeYouTubeSearchStore()) : NativeYouTubeSearchStore()
-        if loadMore {
-            guard !store.nextPageToken.isEmpty else { return nil }
+    private func consultChannel(_ channel: NativeYouTubeChannel, loadMore: Bool, generation: Int)
+        async -> (message: String?, limited: Bool) {
+        guard generation == loadGeneration, !Task.isCancelled else { return (nil, false) }
+        let previous = searches[channel.id]
+        let store = loadMore ? (previous ?? NativeYouTubeSearchStore()) : NativeYouTubeSearchStore()
+        if loadMore, previous != nil {
+            guard !store.nextPageToken.isEmpty else { return (nil, false) }
             await store.search("", channelID: channel.id, loadMore: true, recentUploads: true)
         } else {
             await store.search("", channelID: channel.id, recentUploads: true)
         }
-        guard generation == loadGeneration, !Task.isCancelled else { return nil }
+        guard generation == loadGeneration, !Task.isCancelled else { return (nil, false) }
         if store.searchFailed {
-            return channel.title + (store.message.map { ": " + $0 } ?? "")
+            return (channel.title + (store.message.map { ": " + $0 } ?? ""), store.rateLimited)
         }
         searches[channel.id] = store
         gather()
-        return nil
+        return (nil, false)
     }
 
     var body: some View {

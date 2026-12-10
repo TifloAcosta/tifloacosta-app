@@ -1,0 +1,97 @@
+name: TifloLector block 6 - Android package and DEX profile
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block6-android-package-profile.yml']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 3813badf0ea2b2725c101d89f80735b18cbf8594
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare verified native SDK and notices
+        run: bash android-native-prototype/neural-runtime-candidate/prepare.sh "$RUNNER_TEMP/neural"
+      - name: Build minified baseline and retain only local diagnostic outputs
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/base.apk"
+          cp app/build/outputs/mapping/debug/mapping.txt "$RUNNER_TEMP/base-mapping.txt"
+      - name: Build actual application debug candidate without distribution
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          cd android
+          ./gradlew --no-daemon :app:assembleDebug -PtifloNeuralCandidateDir="$RUNNER_TEMP/neural"
+      - name: Verify native libraries and notices in candidate APK
+        run: |
+          python3 - <<'PY'
+          import zipfile,pathlib,os
+          p=pathlib.Path("mobile/android/app/build/outputs/apk/debug/app-debug.apk")
+          assert p.is_file()
+          with zipfile.ZipFile(p) as z:
+              names=z.namelist()
+              for abi in ("arm64-v8a","armeabi-v7a","x86","x86_64"):
+                  for lib in ("libonnxruntime.so","libtiflo_neural_g2p.so","libsherpa-onnx-jni.so"):
+                      assert names.count("lib/"+abi+"/"+lib)==1,(abi,lib)
+              notices=sorted((pathlib.Path(os.environ["RUNNER_TEMP"])/"neural/notices").glob("*.txt"))
+              assert len(notices)==21
+              for f in notices:
+                  assert names.count("assets/"+f.name)==1,f.name
+                  assert z.read("assets/"+f.name)==f.read_bytes(),f.name
+              print("APP_ANDROID_CANDIDATE",p.stat().st_size,"four ABIs, one ORT per ABI, 21 exact notice documents")
+          PY
+      - name: Compare ZIP entries, DEX and per-ABI native code
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile,pathlib,os,re,collections
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          candidate=pathlib.Path("mobile/android/app/build/outputs/apk/debug/app-debug.apk")
+          descriptor=b"Lcom/tifloacosta/nativeprototype/ReaderNeuralCandidateRegistry;"
+          summaries={}
+          for label,path in [("baseline",root/"base.apk"),("candidate",candidate)]:
+              with zipfile.ZipFile(path) as z:
+                  groups=collections.defaultdict(lambda:[0,0,0])
+                  dex=[x for x in z.infolist() if re.fullmatch(r"classes(?:[0-9]+)?\.dex",x.filename)]
+                  assert dex
+                  for x in z.infolist():
+                      if x.is_dir():continue
+                      parts=x.filename.split("/")
+                      group="lib/"+parts[1] if len(parts)>2 and parts[0]=="lib" else ("dex" if x in dex else parts[0] if len(parts)>1 else "root")
+                      v=groups[group];v[0]+=x.file_size;v[1]+=x.compress_size;v[2]+=1
+                  present=any(descriptor in z.read(x) for x in dex)
+                  assert present==(label=="candidate"),(label,"fixed optional registry")
+                  summaries[label]=(path.stat().st_size,sum(x.file_size for x in dex))
+                  print("APK_PROFILE",label,"apk_bytes",path.stat().st_size,"dex_bytes",summaries[label][1],"dex_count",len(dex),"registry_descriptor",present)
+                  for name,v in sorted(groups.items()):print("APK_GROUP",label,name,*v)
+                  for x in z.infolist():
+                      if x.filename.startswith("lib/") and re.search(r"(onnx|sherpa|tiflo_neural)",x.filename):print("NEURAL_LIB",label,x.filename,x.file_size,x.compress_size)
+          mapping=pathlib.Path("mobile/android/app/build/outputs/mapping/debug/mapping.txt").read_text()
+          match=re.search(r"^com\.tifloacosta\.nativeprototype\.ReaderNeuralCandidateRegistry -> (.+):$",mapping,re.M)
+          # A kept class can be absent from the mapping; if listed, it must retain the exact name.
+          assert not match or match[1]=="com.tifloacosta.nativeprototype.ReaderNeuralCandidateRegistry"
+          print("APK_DELTA",summaries["candidate"][0]-summaries["baseline"][0],"DEX_DELTA",summaries["candidate"][1]-summaries["baseline"][1])
+          print("Diagnostic APK only; DEX sizes do not prove Play's optimization coverage or production compliance.")
+          PY

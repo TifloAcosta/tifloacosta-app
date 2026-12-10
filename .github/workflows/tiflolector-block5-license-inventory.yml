@@ -1,0 +1,62 @@
+name: TifloLector block 5 - exact mobile binary notices
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block5-license-inventory.yml']
+permissions: {}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Inventory license files and mobile binary provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 240 --max-filesize 100000000 \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar -o sherpa.aar
+          echo '1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc  sherpa.aar' | sha256sum -c
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 240 --max-filesize 500000000 \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/xcframework/sherpa-onnx-v2.0.4-ios-static.xcframework.zip -o sherpa-ios.zip
+          echo '4a4e58ea56acfb240003cb2fcf15c88117b3afbc75e779ab7fa12c7a005c8979  sherpa-ios.zip' | sha256sum -c
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 240 --max-filesize 500000000 \
+            https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.28.2/onnxruntime-ios-static-xcframework-1.28.2.xcframework.zip -o ort-ios.zip
+          echo '2c2299acbb461d26d4bac4bc85985d40e7c7177ed6072703ae0846d88b0b4599  ort-ios.zip' | sha256sum -c
+          python3 - <<'PY'
+          import zipfile,hashlib,re,io,urllib.request,json
+          def scan(label,z,depth=0):
+              print("ARCHIVE",label)
+              notices=[]
+              for f in z.infolist():
+                  if f.is_dir(): continue
+                  if re.search(r"licen[cs]e|notice|copyright|copying|third.party",f.filename,re.I):
+                      if f.file_size<=2000000:
+                          data=z.read(f)
+                          print("NOTICE_FILE",f.filename,f.file_size,hashlib.sha256(data).hexdigest())
+                          notices.append(f.filename)
+                  elif f.filename.endswith((".so",".a")): print("BINARY",f.filename,f.file_size)
+                  elif f.filename.endswith(".jar") and depth==0 and f.file_size<50000000:
+                      scan(label+"/"+f.filename,zipfile.ZipFile(io.BytesIO(z.read(f))),depth+1)
+              if not notices: print("NO_EMBEDDED_NOTICES",label)
+          for name in ("sherpa.aar","sherpa-ios.zip","ort-ios.zip"):
+              with zipfile.ZipFile(name) as z: scan(name,z)
+          # Inspect original Kokoro model card at its exact resolved revision,
+          # not merely the converted model's license badge.
+          endpoint="https://huggingface.co/api/models/hexgrad/Kokoro-82M"
+          with urllib.request.urlopen(endpoint,timeout=45) as r: metadata=json.load(r)
+          revision=metadata["sha"]
+          assert re.fullmatch(r"[a-f0-9]{40}",revision)
+          print("ORIGINAL_KOKORO_REV",revision,"LICENSE",metadata.get("cardData",{}).get("license"))
+          for name in ("README.md","VOICES.md","LICENSE"):
+              try:
+                  with urllib.request.urlopen(f"https://huggingface.co/hexgrad/Kokoro-82M/resolve/{revision}/{name}",timeout=45) as r: data=r.read(500001)
+              except urllib.error.HTTPError as e:
+                  print("UNAVAILABLE",name,e.code);continue
+              assert len(data)<=500000
+              print("ORIGINAL_DOC",name,len(data),hashlib.sha256(data).hexdigest())
+              for line in data.decode("utf-8").splitlines():
+                  if re.search(r"licen[cs]|copyright|attribution|Dora|Santa|Alex|credit|dataset|training|source|CC.BY",line,re.I):
+                      print(line[:700])
+          print("Inventory only; absent embedded notices do not prove absent obligations or authorize distribution.")
+          PY

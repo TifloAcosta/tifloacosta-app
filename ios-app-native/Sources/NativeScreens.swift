@@ -1386,16 +1386,22 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
         if account.authenticated, let subscriptionError = account.subscriptionsMessage {
             failures.append(subscriptionError)
         }
+        // Fill missing first pages before advancing already consulted channels.
+        // Otherwise a rate-limited feed can starve the channels at its tail.
+        let missing = targets.filter { searches[$0.id] == nil }
+        let pending = loadMore
+            ? (missing.isEmpty ? targets.filter { !(searches[$0.id]?.nextPageToken ?? "").isEmpty } : missing)
+            : targets
         // Do not burst requests for all subscriptions or continue after a
         // quota/rate-limit response. Unconsulted channels remain recoverable.
-        for (offset, channel) in targets.enumerated() {
+        for (offset, channel) in pending.enumerated() {
             guard generation == loadGeneration, !Task.isCancelled else { return }
-            channelProgress = "\(offset + 1)/\(targets.count)"
+            channelProgress = "\(offset + 1)/\(pending.count)"
             let result = await consultChannel(channel, loadMore: loadMore, generation: generation)
             guard generation == loadGeneration, !Task.isCancelled else { return }
             if let error = result.message { failures.append(error) }
             if result.limited { break }
-            if offset + 1 < targets.count { try? await Task.sleep(for: .milliseconds(350)) }
+            if offset + 1 < pending.count { try? await Task.sleep(for: .milliseconds(350)) }
         }
         gather()
         if loadMore { visibleCount += 10 }

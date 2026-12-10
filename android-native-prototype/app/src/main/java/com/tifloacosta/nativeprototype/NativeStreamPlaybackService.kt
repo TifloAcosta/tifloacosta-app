@@ -297,7 +297,7 @@ class NativeStreamPlaybackService : Service() {
                 if (SystemClock.elapsedRealtime() - lastSave >= 5000) persist()
                 updateSession()
             }
-            if (state.value.playing) handler.postDelayed(this, 1000)
+            if (state.value.playing) handler.postDelayed(this, if (state.value.cinema && state.value.videoWidth > 0) 200L else 1000L)
         }
     }
 

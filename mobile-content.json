@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T23:29:32.800Z",
+  "generatedAt": "2026-12-10T10:50:16.273Z",
   "resources": [
     {
       "kind": "resource",
@@ -9333,39 +9333,6 @@
       "publishedAt": "2026-11-30T12:00:00.000Z",
       "categories": [
         "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "conticgo-c8cdfaa2c2c47776:es",
-      "sourceId": "conticgo-c8cdfaa2c2c47776",
-      "lang": "es",
-      "title": "Gafas OXSIGHT Crystal: tecnología para ampliar el campo visual en personas con baja visión",
-      "summary": "a pérdida de visión periférica puede dificultar actividades tan habituales como caminar, reconocer obstáculos o desplazarse por espacios desconocidos. Para responder a estas necesidades existen diferentes soluciones tecnológicas. Entre ellas encontramos las gafas OXSIGHT Crystal, un dispositivo electrónico diseñado para personas que conservan visión central, pero tienen dificultades para percibir lo que ocurre a su […] La entrada Gafas OXSIGHT Crystal: tecnología para ampliar el campo visual en personas con baja visión se publicó primero en Conticgo .",
-      "body": "a pérdida de visión periférica puede dificultar actividades tan habituales como caminar, reconocer obstáculos o desplazarse por espacios desconocidos.\n\nPara responder a estas necesidades existen diferentes soluciones tecnológicas. Entre ellas encontramos las gafas OXSIGHT Crystal, un dispositivo electrónico diseñado para personas que conservan visión central, pero tienen dificultades para percibir lo que ocurre a su alrededor.\n\nEstas gafas utilizan cámaras y tecnología de procesamiento de imágenes para mejorar la información visual que recibe el usuario. Su objetivo es aprovechar el resto visual y facilitar la interpretación del entorno.\n\nEl dispositivo incorpora una cámara que captura imágenes del entorno y las transmite a dos pantallas de vídeo de alta definición situadas frente a los ojos.\n\nA continuación, un sistema de procesamiento digital interpreta y modifica las imágenes para resaltar determinados elementos y mejorar su percepción.\n\nDe esta forma, las gafas buscan facilitar la identificación de personas, objetos y posibles obstáculos dentro del campo visual disponible.\n\nUna de sus características más destacadas es su capacidad para ampliar el campo de visión horizontal hasta aproximadamente 68 grados, según la información publicada sobre el dispositivo.\n\nEstas gafas incorporan diferentes funciones para adaptar la información visual a las necesidades de cada persona.\n\nEntre sus principales características encontramos:\n\nAmpliación del campo visual: puede alcanzar hasta 68 grados en horizontal.\n\nProcesamiento digital de imágenes: mejora la representación visual del entorno.\n\nRealce de contornos y contraste: permite distinguir mejor determinados elementos.\n\nPantallas OLED: muestran las imágenes capturadas por la cámara.\n\nModos de visualización: ofrecen diferentes alternativas de presentación, como imágenes en color, blanco y negro y realce de bordes.\n\nAdaptación a la luz: incorporan una pantalla solar extraíble para reducir las molestias relacionadas con la luminosidad.\n\nAdemás, su diseño está pensado para facilitar el uso cotidiano y permitir que el usuario mantenga el contacto visual con otras personas.\n\nLas OXSIGHT Crystal están especialmente orientadas a personas con pérdida de visión periférica.\n\nEsta dificultad puede aparecer en diferentes patologías oculares, como:\n\nRetinosis pigmentaria.\n\nGlaucoma.\n\nRetinopatía diabética.\n\nAlgunas enfermedades degenerativas de la retina.\n\nCuando la visión periférica está afectada, el campo visual se reduce y pueden aparecer dificultades para detectar obstáculos, orientarse o desplazarse con seguridad.\n\nPor eso, las funciones de procesamiento y ampliación del campo visual de estas gafas buscan facilitar la percepción de los elementos que rodean al usuario.\n\nLas OXSIGHT Crystal son un ejemplo de cómo la tecnología puede ofrecer nuevas alternativas a las personas con discapacidad visual.\n\nSu funcionamiento permite procesar las imágenes del entorno y adaptarlas a las características visuales de cada usuario. Esto puede resultar especialmente interesante para quienes tienen dificultades para detectar elementos situados fuera de su zona central de visión.\n\nSin embargo, es importante recordar que estas gafas no recuperan la visión perdida ni sustituyen el entrenamiento en orientación y movilidad.\n\nComo ocurre con otras ayudas electrónicas, sus beneficios dependen de las características visuales de cada persona. Por ello, es recomendable realizar una valoración especializada antes de adquirirlas.\n\nConocer este tipo de dispositivos permite descubrir nuevas posibilidades dentro de la tiflotecnología y acercar soluciones innovadoras a las personas con baja visión.\n\nSi te ha gustado esta noticia no te pierdas las últimas novedades en tiflotectnología en nuestro apartado de noticias y redes sociales .\n\nFuentes consultadas: Association of Optometrists: OxSight releases new Crystal device , Mindful Vision: información sobre OXSIGHT , DPL News: gafas OXSIGHT y pérdida de visión periférica",
-      "sourceName": "Conticgo",
-      "originalUrl": "https://conticgo.net/gafas-oxsight-crystal-tecnologia-para-ampliar-el-campo-visual-en-personas-con-baja-vision/",
-      "publishedAt": "2026-11-30T07:00:31.000Z",
-      "categories": [
-        "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "accessible-android-a142b26ccfe6a2d6:en",
-      "sourceId": "accessible-android-a142b26ccfe6a2d6",
-      "lang": "en",
-      "title": "Beyond Pixels",
-      "summary": "Beyond Pixels is an accessible photo gallery for blind and low-vision users. It lets you browse photos and albums on your device, request AI-generated image…",
-      "body": "Published 30 November 2026 by AtheeTech\n\nBeyond Pixels is an accessible photo gallery for blind and low-vision users. It lets you browse photos and albums on your device, request AI-generated image descriptions, give photos custom names, and listen to descriptions with text-to-speech. It also supports Android screen readers and offers options for theme, font size, animations, haptics, and notifications.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nI am a blind user and the developer of Beyond Pixels. I use it with TalkBack on a OnePlus phone. In my testing, I can navigate the app, request image descriptions, and listen to them. I have not found accessibility issues in my use so far, and no user has reported any to me. This is my own testing, not an independent accessibility audit.\n\nLast Tested App version and Android version:\n\n1.0.4. Android 16\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
-      "sourceName": "Accessible Android",
-      "originalUrl": "https://accessibleandroid.com/app/beyond-pixels/",
-      "publishedAt": "2026-11-30T06:43:50.000Z",
-      "categories": [
-        "android",
-        "apps-accesibles",
-        "tecnologia-accesibilidad",
-        "ia-accesibilidad"
       ]
     }
   ]

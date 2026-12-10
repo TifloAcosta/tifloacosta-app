@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: 1e0172d86d797601834bdbc139e2f9aa29e4dd64
+          ref: af0abd52b615cabc366f71c89f5497ff604ad875
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
@@ -316,8 +316,8 @@ jobs:
             adb shell -T "run-as org.tifloacosta.probe sh -c 'cat > files/$f'" < "$RUNNER_TEMP/ProbeModels/$f"
           done
           adb shell am instrument -w org.tifloacosta.probe.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
-          grep -q 'OK (1 test)' "$RUNNER_TEMP/instrumentation.txt"
           adb logcat -d -s SHERPA_PCM:I '*:S'
+          grep -q 'OK (1 test)' "$RUNNER_TEMP/instrumentation.txt"
           PROBE
           bash -n "$RUNNER_TEMP/run-sherpa-synthesis.sh"
       - name: Enable KVM for research emulator

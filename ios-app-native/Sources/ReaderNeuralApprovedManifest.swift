@@ -64,5 +64,11 @@ enum ReaderNeuralApprovedManifest {
         return Compiled(voices:voices,packages:packages)
     }
     // No production approval until all evidence has been reviewed.
-    static func production()->Compiled {compile([]) ?? Compiled(voices:[:],packages:[:])}
+    static func production()->Compiled {
+        #if TIFLO_NEURAL_CANDIDATE
+        return compile(ReaderNeuralCandidateRegistry.developmentApprovals()) ?? Compiled(voices:[:],packages:[:])
+        #else
+        return compile([]) ?? Compiled(voices:[:],packages:[:])
+        #endif
+    }
 }

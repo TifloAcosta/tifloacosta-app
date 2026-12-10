@@ -1,0 +1,36 @@
+name: TifloLector block 5 - transitive source notices
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block5-transitive-notices.yml']
+permissions:
+  contents: read
+jobs:
+  notices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 41c9b93114467cab9aa1f3693f8a895b30e022b0
+          persist-credentials: false
+      - name: Verify all pinned full notice texts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/neural/notices"
+          python3 - <<'PY'
+          import pathlib,os,sys,hashlib
+          p=pathlib.Path("android-native-prototype/neural-runtime-candidate/prepare.sh").read_text()
+          code=p.split("python3 - \"$out\" <<'PY'\n",1)[1].split("\nPY\n",1)[0]
+          start=code.index("# Verify source notices")
+          sys.argv=["notices",os.environ["RUNNER_TEMP"]+"/neural"]
+          exec("import pathlib,sys,zipfile,hashlib,urllib.request\nroot=pathlib.Path(sys.argv[1])\n"+code[start:],{})
+          root=pathlib.Path(sys.argv[1])/"notices"
+          files=sorted(root.glob("*.txt"))
+          assert len(files)==21,len(files)
+          for f in files:
+              data=f.read_bytes()
+              assert len(data)>100
+              print("VERIFIED_NOTICE",f.name,len(data),hashlib.sha256(data).hexdigest())
+          PY

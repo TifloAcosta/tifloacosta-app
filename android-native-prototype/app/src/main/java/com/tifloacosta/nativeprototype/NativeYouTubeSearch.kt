@@ -152,6 +152,19 @@ object NativeYouTubeSearchRepository {
         }
 }
 
+private fun youtubeSearchError(language: String, error: Exception): String {
+    if (error !is NativeYouTubeSearchRepository.RateLimited)
+        return NativeYouTubeSearchStrings.get(language,"unavailable")
+    return when(language) {
+        "en" -> "YouTube has temporarily limited searches. Try again later."
+        "pt" -> "O YouTube limitou temporariamente as pesquisas. Tente novamente mais tarde."
+        "fr" -> "YouTube a temporairement limité les recherches. Réessayez plus tard."
+        "it" -> "YouTube ha temporaneamente limitato le ricerche. Riprova più tardi."
+        "de" -> "YouTube hat die Suche vorübergehend eingeschränkt. Versuche es später erneut."
+        else -> "YouTube ha limitado temporalmente las búsquedas. Inténtalo más tarde."
+    }
+}
+
 @Composable
 fun NativeYouTubeSearch(
     english: Boolean,
@@ -196,8 +209,8 @@ fun NativeYouTubeSearch(
                 channelStatus = "${channelResults.size} " + NativeYouTubeSearchStrings.get(uiLanguage, "results")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                channelStatus = NativeYouTubeSearchStrings.get(uiLanguage, "unavailable")
+            } catch (e: Exception) {
+                channelStatus = youtubeSearchError(uiLanguage,e)
             } finally { if (viewedChannel == channel) channelJob = null }
         }
     }
@@ -214,8 +227,10 @@ fun NativeYouTubeSearch(
                 page = next
                 results = (if (more) results + next.videos else next.videos).distinctBy { it.id }
                 status = "${results.size} " + NativeYouTubeSearchStrings.get(uiLanguage, "results")
-            } catch (_: Exception) {
-                status = NativeYouTubeSearchStrings.get(uiLanguage, "unavailable")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status = youtubeSearchError(uiLanguage,e)
             } finally { busy = false }
         }
     }

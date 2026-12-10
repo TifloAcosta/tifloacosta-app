@@ -5,9 +5,9 @@ import Foundation
 enum ReaderNeuralSpanishAdapter {
     struct Variant {let voice:String;let sid:Int}
     static let variants=[
-        Variant(voice:"kokoro-es:dora",sid:28),
-        Variant(voice:"kokoro-es:alex",sid:29),
-        Variant(voice:"kokoro-es:santa",sid:53)]
+        Variant(voice:"kokoro:ef_dora",sid:28),
+        Variant(voice:"kokoro:em_alex",sid:29),
+        Variant(voice:"kokoro:em_santa",sid:53)]
     struct ModelFiles {
         let model:URL;let voices:URL;let tokens:URL
         let encoder:URL;let decoder:URL;let tokenizer:URL

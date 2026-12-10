@@ -1,0 +1,88 @@
+name: TifloLector block 5 - pinned redirect policy parity
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block5-redirect-policy-probe.yml']
+permissions:
+  contents: read
+jobs:
+  kotlin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 941755fd0d8c5fc07f7666891e74549c67bd685a
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Test Kotlin candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v kotlinc
+          cat > "$RUNNER_TEMP/Probe.kt" <<'KT'
+          package com.tifloacosta.nativeprototype
+          fun main(){
+            val p=ReaderNeuralPinnedRedirectPolicy
+            val source="https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx"
+            val cdn="https://us.aws.cdn.hf.co/xorbs/default/abc?signature=opaque"
+            val cache="/api/resolve-cache/models/csukuangfj/kokoro-int8-multi-lang-v1_0/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx?etag=abc"
+            check(p.next(source,source,cdn,302,0)==cdn)
+            check(p.next(source,source,cache,307,0)=="https://huggingface.co"+cache)
+            check(p.next(source,"https://huggingface.co"+cache,cdn,302,1)==cdn)
+            for(bad in listOf("http://us.aws.cdn.hf.co/xorbs/default/a","https://us.aws.cdn.hf.co.evil.example/xorbs/a",
+              "https://user@us.aws.cdn.hf.co/xorbs/a","https://us.aws.cdn.hf.co:443/xorbs/a",
+              "https://us.aws.cdn.hf.co/xorbs/a#fragment","https://127.0.0.1/xorbs/a",
+              "https://us.aws.cdn.hf.co/xorbs/%2e%2e/a","https://us.aws.cdn.hf.co/xorbs/a?x=%0d%0a",
+              "https://us.aws.cdn.hf.co/unrelated/a","//us.aws.cdn.hf.co/xorbs/a",
+              "https://huggingface.co/unrelated/file","https://evil.example/xorbs/a",source))
+              check(p.next(source,source,bad,302,0)==null){bad}
+            check(p.next(source,source,cdn,302,4)==null)
+            check(p.next(source,source,cdn,303,0)==null)
+            check(p.next(source,source,cdn,200,0)==null)
+            check(p.next(source,cdn,cdn+"2",302,1)==null)
+            check(p.next(source.replace("model.int8.onnx","different.onnx"),source,cdn,302,0)==null)
+            println("REDIRECT_POLICY_KOTLIN PASS")
+          }
+          KT
+          kotlinc android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralPinnedRedirectPolicy.kt "$RUNNER_TEMP/Probe.kt" -include-runtime -d "$RUNNER_TEMP/probe.jar"
+          java -jar "$RUNNER_TEMP/probe.jar"
+  swift:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 00d08dcd38717fed2f322904bdcd7c179dd5281e
+          persist-credentials: false
+      - name: Test Swift candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/main.swift" <<'SWIFT'
+          import Foundation
+          let p=ReaderNeuralPinnedRedirectPolicy.self
+          let source="https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx"
+          let cdn="https://us.aws.cdn.hf.co/xorbs/default/abc?signature=opaque"
+          let cache="/api/resolve-cache/models/csukuangfj/kokoro-int8-multi-lang-v1_0/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx?etag=abc"
+          precondition(p.next(source:source,current:source,location:cdn,status:302,hops:0)==cdn)
+          precondition(p.next(source:source,current:source,location:cache,status:307,hops:0)=="https://huggingface.co"+cache)
+          precondition(p.next(source:source,current:"https://huggingface.co"+cache,location:cdn,status:302,hops:1)==cdn)
+          for bad in ["http://us.aws.cdn.hf.co/xorbs/default/a","https://us.aws.cdn.hf.co.evil.example/xorbs/a",
+            "https://user@us.aws.cdn.hf.co/xorbs/a","https://us.aws.cdn.hf.co:443/xorbs/a",
+            "https://us.aws.cdn.hf.co/xorbs/a#fragment","https://127.0.0.1/xorbs/a",
+            "https://us.aws.cdn.hf.co/xorbs/%2e%2e/a","https://us.aws.cdn.hf.co/xorbs/a?x=%0d%0a",
+            "https://us.aws.cdn.hf.co/unrelated/a","//us.aws.cdn.hf.co/xorbs/a",
+            "https://huggingface.co/unrelated/file","https://evil.example/xorbs/a",source] {
+            precondition(p.next(source:source,current:source,location:bad,status:302,hops:0)==nil,bad)
+          }
+          precondition(p.next(source:source,current:source,location:cdn,status:302,hops:4)==nil)
+          precondition(p.next(source:source,current:source,location:cdn,status:303,hops:0)==nil)
+          precondition(p.next(source:source,current:source,location:cdn,status:200,hops:0)==nil)
+          precondition(p.next(source:source,current:cdn,location:cdn+"2",status:302,hops:1)==nil)
+          precondition(p.next(source:source.replacingOccurrences(of:"model.int8.onnx",with:"different.onnx"),current:source,location:cdn,status:302,hops:0)==nil)
+          print("REDIRECT_POLICY_SWIFT PASS")
+          SWIFT
+          swiftc ios-app-native/Sources/ReaderNeuralPinnedRedirectPolicy.swift "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/probe"
+          "$RUNNER_TEMP/probe"

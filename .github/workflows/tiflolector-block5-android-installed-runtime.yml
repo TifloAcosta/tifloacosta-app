@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: d655afc9c2f757afca8f8ebc269a0a824b468b1a
+          ref: 9effa571f21cb970527298292268465386df6be4
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
@@ -154,10 +154,10 @@ jobs:
           source="$GITHUB_WORKSPACE/android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype"
           testdir=app/src/androidTest/java/com/tifloacosta/nativeprototype
           mkdir -p "$testdir"
-          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralInstallPresentation ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralSpanishAdapter ReaderNeuralSpanishText; do
+          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralInstallPresentation ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralNativeAdapters ReaderNeuralSpanishAdapter ReaderNeuralSpanishText; do
             cp "$source/$name.kt" "$testdir/"
           done
-          cp "$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralKokoroEngine.kt" "$testdir/"
+          cp "$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/"*.kt "$testdir/"
           cat > "$testdir/Probe.kt" <<'KOTLIN'
           package com.tifloacosta.nativeprototype
           import androidx.test.platform.app.InstrumentationRegistry
@@ -177,10 +177,14 @@ jobs:
                   Entry("g2p_encoder_int8.onnx","g2p_encoder_int8.onnx",7442863,"096c71ce8373bd6d4c364b9fb2b20d8bad069fe3377e8753bd0fe15547d4be7d"),
                   Entry("g2p_decoder_int8.onnx","g2p_decoder_int8.onnx",8760593,"c49ed6acd4df71eb97cd9c85c91bdb9eb8b2dfbc603c3ce76773e8177b089b1f"),
                   Entry("g2p_tokenizer.json","g2p_tokenizer.json",56791,"c91cf2b63537edbcd03a45bb27dc5be86ca8f870b972870e791655d9d947f124"))
-                val id="a".repeat(64)
-                val pins=entries.map{e->ReaderNeuralCheckpoint.Pin(id,"https://example.invalid/"+e.name,ReaderNeuralModelVerifier.Artifact(e.name,e.size,e.digest))}
-                val choices=ReaderNeuralSpanishAdapter.variants.map{ReaderNeuralReadingGate.Choice(it.voice,setOf(id))}
-                val approved=choices.associate{it.voice to it.packages}
+                val manifest=ReaderNeuralApprovedManifest.production()
+                assertEquals(setOf("kokoro:ef_dora","kokoro:em_alex","kokoro:em_santa"),manifest.voices.keys)
+                val id=manifest.packages.keys.single()
+                val pins=manifest.packages.getValue(id)
+                assertEquals(entries.map{it.name}.toSet(),pins.map{it.artifact.name}.toSet())
+                val approved=manifest.voices.mapValues{it.value.toSet()}
+                val choices=approved.map{ReaderNeuralReadingGate.Choice(it.key,it.value)}
+                assertEquals(3,choices.size)
                 var copied=0
                 val service=ReaderNeuralVoiceInstaller.fixture(root,approved.mapValues{it.value.toList()},mapOf(id to pins),
                   transport=ReaderNeuralInstallCoordinator.Transfer{pin,dir,_,_,_->
@@ -194,7 +198,8 @@ jobs:
                 assertEquals(6,copied)
                 assertTrue(ReaderNeuralSpanishAdapter.adapters(emptyMap(),id,{true},ReaderNeuralKokoroEngine::open).isEmpty())
                 assertTrue(ReaderNeuralSpanishAdapter.adapters(approved,id,{false},ReaderNeuralKokoroEngine::open).isEmpty())
-                val adapters=ReaderNeuralSpanishAdapter.adapters(approved,id,{true},ReaderNeuralKokoroEngine::open)
+                val adapters=ReaderNeuralNativeAdapters.production()
+                assertEquals(3,adapters.size)
                 val owner=ReaderNeuralRuntimeOwner(approved,adapters,
                   installed={choice->service.acquireReadingAccess(choice.voice,choice.packages)?.let{service.releaseReadingAccess(it);true}?:false},
                   acquire={service.acquireReadingAccess(it.voice,it.packages)},

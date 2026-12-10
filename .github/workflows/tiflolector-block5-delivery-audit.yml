@@ -1,0 +1,107 @@
+name: TifloLector block 5 - model provenance and bounded delivery evidence
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block5-delivery-audit.yml']
+permissions: {}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Validate exact data and document license provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.error,urllib.parse,re
+          from pathlib import Path
+          # Diagnostic only. Do not change the app's production no-redirect policy.
+          # Hosts are exact, and paths/queries of signed CDN URLs are never logged.
+          hosts={"huggingface.co","cdn-lfs.huggingface.co","cdn-lfs-us-1.huggingface.co","cdn-lfs-eu-1.huggingface.co","cas-bridge.xethub.hf.co"}
+          def validate(url):
+              u=urllib.parse.urlsplit(url)
+              if u.scheme!="https" or u.hostname not in hosts or u.username is not None or u.password is not None or u.port is not None or u.fragment:
+                  raise ValueError("Disallowed destination")
+              if any(ord(c)<32 or ord(c)==127 for c in url):
+                  raise ValueError("Control character")
+              return u.hostname
+          for bad in ["http://huggingface.co/a","https://huggingface.co.evil.example/a","https://huggingface.co@evil.example/a","https://huggingface.co:444/a","https://user@huggingface.co/a","https://127.0.0.1/a","https://huggingface.co/a#fragment"]:
+              try: validate(bad)
+              except ValueError: pass
+              else: raise AssertionError("Unsafe destination accepted")
+          class StopRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),StopRedirect())
+          entries=[
+            ("csukuangfj/kokoro-int8-multi-lang-v1_0","57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2","model.int8.onnx",114202993,"75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e"),
+            ("csukuangfj/kokoro-int8-multi-lang-v1_0","57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2","voices.bin",28200960,"1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"),
+            ("csukuangfj/kokoro-int8-multi-lang-v1_0","57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2","tokens.txt",687,"6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425"),
+            ("csukuangfj/kokoro-int8-multi-lang-v1_0","57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2","LICENSE",11358,"cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"),
+            ("northlight-ai/gpl-free-multilingual-g2p-onnx","2df88f5dbfbafc2dc6f23ea126a779578096bcea","onnx/g2p_encoder_int8.onnx",7442863,"096c71ce8373bd6d4c364b9fb2b20d8bad069fe3377e8753bd0fe15547d4be7d"),
+            ("northlight-ai/gpl-free-multilingual-g2p-onnx","2df88f5dbfbafc2dc6f23ea126a779578096bcea","onnx/g2p_decoder_int8.onnx",8760593,"c49ed6acd4df71eb97cd9c85c91bdb9eb8b2dfbc603c3ce76773e8177b089b1f"),
+            ("northlight-ai/gpl-free-multilingual-g2p-onnx","2df88f5dbfbafc2dc6f23ea126a779578096bcea","g2p_tokenizer.json",56791,"c91cf2b63537edbcd03a45bb27dc5be86ca8f870b972870e791655d9d947f124")]
+          def request(url,headers):
+              seen=set()
+              for hop in range(5):
+                  host=validate(url)
+                  if url in seen: raise ValueError("Redirect loop")
+                  seen.add(url)
+                  # Build new anonymous request for every hop. No cookies,
+                  # authorization, referer or caller-controlled headers.
+                  try: response=opener.open(urllib.request.Request(url,headers=headers),timeout=60)
+                  except urllib.error.HTTPError as error:
+                      if error.code not in (301,302,303,307,308): raise RuntimeError(f"HTTP {error.code} at {host}") from None
+                      location=error.headers.get("Location")
+                      error.close()
+                      if not location: raise ValueError("Missing redirect")
+                      print("HOP",hop,host,error.code)
+                      url=urllib.parse.urljoin(url,location)
+                      continue
+                  print("FINAL_HOST",host,"status",response.status,"hops",hop)
+                  return response
+              raise ValueError("Too many redirects")
+          for repo,rev,name,size,digest in entries:
+              url=f"https://huggingface.co/{repo}/resolve/{rev}/{name}"
+              print("ARTIFACT",repo,name)
+              h=hashlib.sha256();length=0
+              with request(url,{"Accept-Encoding":"identity"}) as r:
+                  assert r.status==200 and r.headers.get("Content-Encoding","identity").lower()=="identity"
+                  if r.headers.get("Content-Length"): assert int(r.headers["Content-Length"])==size
+                  etag=r.headers.get("ETag")
+                  while chunk:=r.read(1048576):
+                      length+=len(chunk)
+                      assert length<=size
+                      h.update(chunk)
+              assert length==size and h.hexdigest()==digest
+              print("VERIFIED",name,length,digest)
+              if size>100000:
+                  # A fresh signed URL must support exact Range/If-Range for resume.
+                  # A failure here is reported; it does not invalidate full-download integrity.
+                  if etag and re.fullmatch(r'"[!#-~]+"',etag):
+                      try:
+                          with request(url,{"Accept-Encoding":"identity","Range":f"bytes={size-4096}-","If-Range":etag}) as r:
+                              valid=r.status==206 and r.headers.get("Content-Range")==f"bytes {size-4096}-{size-1}/{size}" and r.headers.get("ETag")==etag and r.headers.get("Content-Encoding","identity").lower()=="identity"
+                              if valid: valid=len(r.read(4097))==4096
+                              print("RESUME_COMPATIBLE",name,valid)
+                      except (ValueError,RuntimeError) as e:
+                          print("RESUME_COMPATIBLE",name,False,type(e).__name__)
+                  else: print("RESUME_COMPATIBLE",name,False,"no strong validator")
+          # Fetch exact provenance and license documents for separate review.
+          repo="northlight-ai/gpl-free-multilingual-g2p-onnx"
+          rev="2df88f5dbfbafc2dc6f23ea126a779578096bcea"
+          for name in ("LICENSE","NOTICE","LICENSES.md","README.md"):
+              with request(f"https://huggingface.co/{repo}/resolve/{rev}/{name}",{"Accept-Encoding":"identity"}) as r:
+                  data=r.read(200001)
+              assert len(data)<=200000
+              text=data.decode("utf-8")
+              print("LICENSE_DOCUMENT",repo,rev,name,len(data),hashlib.sha256(data).hexdigest())
+              # Print bounded complete notice and license inventory for human review.
+              if name in ("NOTICE","LICENSES.md"): print(text[:35000])
+              elif name=="LICENSE": print(text[:1500])
+              else:
+                  for line in text.splitlines():
+                      if re.search(r"licen[cs]|dataset|training|attribution|source|GPL|SLR34|CMUdict|UniDic",line,re.I):
+                          print(line[:800])
+          print("Research only: no production download policy, approved manifest or redistribution modified.")
+          PY

@@ -1,0 +1,64 @@
+import Foundation
+import SherpaOnnx
+
+// Candidate source set only; do not link in release until licenses and
+// device tests pass. Own one frontend and one synthesizer per reader lease.
+final class ReaderNeuralKokoroEngine: ReaderNeuralSpanishAdapter.Engine {
+    private var frontend:ReaderNeuralLocalG2P?
+    private var engine:SherpaOnnxOfflineTtsWrapper?
+    private var allowed=Set<Unicode.Scalar>()
+    private let regex=try! NSRegularExpression(pattern:"[\\p{L}\\p{M}]+|[.,!?;:]|\\s+")
+    private enum Failure:Error {case unavailable,unsupported,cancelled,invalidAudio}
+    static func open(_ files:ReaderNeuralSpanishAdapter.ModelFiles)->ReaderNeuralSpanishAdapter.Open {
+        let handle=ReaderNeuralKokoroEngine()
+        do {
+            try handle.initialize(files)
+            return .ready(handle)
+        } catch {
+            // ARC releases both wrappers before returning the clean failure.
+            handle.frontend=nil;handle.engine=nil
+            return .cleanFailure(error)
+        }
+    }
+    private func initialize(_ files:ReaderNeuralSpanishAdapter.ModelFiles)throws {
+        let lines=try String(contentsOf:files.tokens,encoding:.utf8)
+        for line in lines.split(separator:"\n") {
+            if let delimiter=line.lastIndex(of:" ") {
+                let token=String(line[..<delimiter])
+                if token=="<space>" || token.isEmpty {allowed.insert(" ")}
+                else if token.unicodeScalars.count==1 {allowed.insert(token.unicodeScalars.first!)}
+            }
+        }
+        let kokoro=sherpaOnnxOfflineTtsKokoroModelConfig(model:files.model.path,voices:files.voices.path,tokens:files.tokens.path,lexicon:"")
+        let model=sherpaOnnxOfflineTtsModelConfig(kokoro:kokoro,debug:0)
+        var config=sherpaOnnxOfflineTtsConfig(model:model)
+        let tts=SherpaOnnxOfflineTtsWrapper(config:&config)
+        guard tts.tts != nil else{throw Failure.unavailable}
+        engine=tts
+        frontend=try ReaderNeuralLocalG2P(root:files.encoder.deletingLastPathComponent())
+    }
+    func render(_ text:String,sid:Int,cancelled:()->Bool)throws->[Float] {
+        guard !cancelled() else{throw Failure.cancelled}
+        guard let frontend,let engine,[28,29,53].contains(sid) else{throw Failure.unavailable}
+        let ns=text as NSString
+        var position=0,ipa=""
+        for match in regex.matches(in:text,range:NSRange(location:0,length:ns.length)) {
+            guard !cancelled() else{throw Failure.cancelled}
+            guard match.range.location==position else{throw Failure.unsupported}
+            position=NSMaxRange(match.range)
+            let part=ns.substring(with:match.range)
+            if part.rangeOfCharacter(from:.letters) != nil {ipa += try frontend.phonemes(for:part)}
+            else if part.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {ipa += " "}
+            else {ipa += part}
+        }
+        guard position==ns.length,!ipa.isEmpty,ipa.unicodeScalars.allSatisfy({allowed.contains($0)}) else{throw Failure.unsupported}
+        var gen=SherpaOnnxGenerationConfigSwift()
+        gen.sid=sid
+        gen.phonemeCodepoints=[ipa.unicodeScalars.map{Int32($0.value)}]
+        let audio=engine.generateWithConfig(text:text,config:gen,callback:nil,arg:nil)
+        guard !cancelled() else{throw Failure.cancelled}
+        guard audio.sampleRate==24000,(1...720000).contains(Int(audio.n)) else{throw Failure.invalidAudio}
+        return audio.samples
+    }
+    func close()throws {frontend=nil;engine=nil}
+}

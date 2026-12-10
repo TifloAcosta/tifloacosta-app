@@ -10,7 +10,9 @@ const home = screens.slice(
 
 test('la portada usa distribución compacta, sin separación automática de lista agrupada', () => {
   assert.match(home, /ScrollView\s*\{/);
-  assert.match(home, /LazyVStack\(spacing: 0\)/);
+  const destinations = home.slice(home.indexOf('private var destinationsPanel: some View {'));
+  assert.match(destinations, /\bVStack\(spacing: 0\)\s*\{\s*ForEach\(NativeDestination\.allCases/);
+  assert.doesNotMatch(destinations, /LazyVStack\(spacing: 0\)/);
   assert.doesNotMatch(home, /List\s*\{|listStyle\(\.insetGrouped\)/);
   assert.match(home, /frame\(maxWidth: 680\)/);
 });

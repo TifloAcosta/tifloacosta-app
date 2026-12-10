@@ -1,0 +1,361 @@
+name: TifloLector block 5 - Spanish mobile PCM and data delivery checks
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block5-spanish-mobile-probe.yml']
+permissions:
+  contents: read
+jobs:
+  ios-simulator:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: b07559d83075117da44ba2cef43f2aa164d35980
+          persist-credentials: false
+      - name: Fetch and verify exact Spanish research model, extract only required data
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 240 --max-filesize 133000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2 -o model.tar.bz2
+          python3 - <<'PY'
+          import hashlib,pathlib,shutil,tarfile
+          p=pathlib.Path("model.tar.bz2")
+          assert p.stat().st_size==132353410
+          with p.open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()=="72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653"
+          root=pathlib.Path("ProbeModels")
+          root.mkdir()
+          expected={
+              "model.int8.onnx":(114202993,"75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e"),
+              "voices.bin":(28200960,"1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"),
+              "tokens.txt":(687,"6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425")}
+          seen=set()
+          with tarfile.open(p,"r:bz2") as tar:
+              for item in tar:
+                  parts=pathlib.PurePosixPath(item.name).parts
+                  if len(parts)!=2 or parts[0]!="kokoro-int8-multi-lang-v1_0" or parts[1] not in expected: continue
+                  name=parts[1]
+                  assert item.isfile() and name not in seen and item.size==expected[name][0]
+                  with tar.extractfile(item) as src,(root/name).open("xb") as dst: shutil.copyfileobj(src,dst)
+                  with (root/name).open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()==expected[name][1]
+                  seen.add(name)
+          assert seen==set(expected)
+          PY
+      - name: Build and execute real synthesis in an isolated iOS simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cd "$RUNNER_TEMP"
+          mkdir -p SherpaSynthesis/App SherpaSynthesis/Tests
+          mv ProbeModels SherpaSynthesis/
+          cd SherpaSynthesis
+          cat > project.yml <<'YAML'
+          name: SherpaSynthesis
+          options:
+            deploymentTarget:
+              iOS: "17.0"
+          packages:
+            Sherpa:
+              url: https://github.com/k2-fsa/sherpa-onnx
+              exactVersion: 2.0.4
+          settings:
+            base:
+              CODE_SIGNING_ALLOWED: NO
+              GENERATE_INFOPLIST_FILE: YES
+              SWIFT_VERSION: 5.0
+          targets:
+            SherpaSynthesis:
+              type: application
+              platform: iOS
+              sources: [App]
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.sherpasynthesis
+              dependencies:
+                - package: Sherpa
+                  product: sherpa-onnx
+              scheme:
+                testTargets: [SherpaSynthesisTests]
+            SherpaSynthesisTests:
+              type: bundle.unit-test
+              platform: iOS
+              sources:
+                - Tests
+                - path: ProbeModels
+                  type: folder
+                  buildPhase: resources
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.sherpasynthesis.tests
+              dependencies:
+                - target: SherpaSynthesis
+                - package: Sherpa
+                  product: sherpa-onnx
+          YAML
+          cat > App/ProbeApp.swift <<'SWIFT'
+          import SwiftUI
+          @main struct ProbeApp: App {
+            var body: some Scene { WindowGroup { Text("Local synthesis diagnostic") } }
+          }
+          SWIFT
+          for name in ReaderLocalPCM ReaderNeuralAudioContract; do
+            cp "$GITHUB_WORKSPACE/ios-app-native/Sources/$name.swift" Tests/
+          done
+          cat > Tests/ProbeTests.swift <<'SWIFT'
+          import Foundation
+          import XCTest
+          import SherpaOnnx
+          final class ProbeTests: XCTestCase {
+            func testSpanishPhonemesOnMobile() throws {
+              let root=try XCTUnwrap(Bundle(for:Self.self).url(forResource:"ProbeModels",withExtension:nil))
+              let kokoro=sherpaOnnxOfflineTtsKokoroModelConfig(
+                model:root.appendingPathComponent("model.int8.onnx").path,
+                voices:root.appendingPathComponent("voices.bin").path,
+                tokens:root.appendingPathComponent("tokens.txt").path,
+                lexicon:"")
+              let modelConfig=sherpaOnnxOfflineTtsModelConfig(kokoro:kokoro,debug:0)
+              var config=sherpaOnnxOfflineTtsConfig(model:modelConfig)
+              let tts=SherpaOnnxOfflineTtsWrapper(config:&config)
+              XCTAssertNotNil(tts.tts)
+              guard tts.tts != nil else { return }
+              XCTAssertGreaterThanOrEqual(tts.numSpeakers,54)
+              // Fixed phonemes previously generated by the verified Linux G2P.
+              // This tests mobile TTS, not mobile G2P or general text coverage.
+              let phrases=[("Esta es una prueba de lectura.","ˈesta ˈes ˈuna pɾwˈeba de lektˈuɾa."),
+                           ("La canción del pingüino.","la kansjˈon dˈel pinɡwˈino."),
+                           ("El libro está abierto.","el lˈibɾo estˈa abjˈeɾto."),
+                           ("Tenerife y Güímar.","teneɾˈife i ɡwˈimaɾ.")]
+              for sid in [28,29,53] {
+                for (text,ipa) in phrases {
+                  var gen=SherpaOnnxGenerationConfigSwift()
+                  gen.sid=sid
+                  gen.phonemeCodepoints=[ipa.unicodeScalars.map{Int32($0.value)}]
+                  let start=ProcessInfo.processInfo.systemUptime
+                  let audio=tts.generateWithConfig(text:text,config:gen,callback:nil,arg:nil)
+                  XCTAssertEqual(audio.sampleRate,24000)
+                  XCTAssertGreaterThan(audio.n,12000)
+                  var pcm=ReaderLocalPCM(limit:1_440_044)
+                  try pcm.append(audio.samples,cancelled:{false})
+                  let wav=try pcm.finish(cancelled:{false})
+                  let clip=try XCTUnwrap(ReaderNeuralAudioContract.validate(wav))
+                  XCTAssertEqual(clip.frames,Int(audio.n))
+                  print("SPANISH_MOBILE_IOS sid=\(sid) text=\(text) frames=\(clip.frames) elapsed=\(ProcessInfo.processInfo.systemUptime-start)")
+                }
+              }
+            }
+          }
+          SWIFT
+          xcodegen generate
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r in json.load(sys.stdin)["devices"].values() for d in r if d["name"].startswith("iPhone") and d.get("isAvailable")))' )"
+          xcodebuild -project SherpaSynthesis.xcodeproj -scheme SherpaSynthesis -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/sherpa-synth" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
+          echo "Precomputed Spanish phonemes to PCM on iOS simulator only."
+
+  android-simulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: a403b4197745572c254209b62d01f271113619c7
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.13
+      - name: Verify the exact same model used on iOS
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 240 --max-filesize 133000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2 -o model.tar.bz2
+          python3 - <<'PY'
+          import hashlib,pathlib,shutil,tarfile
+          p=pathlib.Path("model.tar.bz2")
+          assert p.stat().st_size==132353410
+          with p.open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()=="72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653"
+          root=pathlib.Path("ProbeModels")
+          root.mkdir()
+          expected={
+              "model.int8.onnx":(114202993,"75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e"),
+              "voices.bin":(28200960,"1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"),
+              "tokens.txt":(687,"6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425")}
+          seen=set()
+          with tarfile.open(p,"r:bz2") as tar:
+              for item in tar:
+                  parts=pathlib.PurePosixPath(item.name).parts
+                  if len(parts)!=2 or parts[0]!="kokoro-int8-multi-lang-v1_0" or parts[1] not in expected: continue
+                  name=parts[1]
+                  assert item.isfile() and name not in seen and item.size==expected[name][0]
+                  with tar.extractfile(item) as src,(root/name).open("xb") as dst: shutil.copyfileobj(src,dst)
+                  with (root/name).open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()==expected[name][1]
+                  seen.add(name)
+          assert seen==set(expected)
+          PY
+      - name: Build isolated Android test app with verified Sherpa AAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p SherpaAndroid/app/libs SherpaAndroid/app/src/main SherpaAndroid/app/src/androidTest/java/org/tifloacosta/probe
+          cd SherpaAndroid
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 100000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar -o app/libs/sherpa.aar
+          echo '1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc  app/libs/sherpa.aar' | sha256sum -c
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'SherpaAndroid'
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins {
+            id 'com.android.application' version '8.13.2'
+            id 'org.jetbrains.kotlin.android' version '2.3.21'
+          }
+          android {
+            namespace 'org.tifloacosta.probe'
+            compileSdk 36
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+            defaultConfig {
+              applicationId 'org.tifloacosta.probe'
+              minSdk 26
+              targetSdk 35
+              testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+            }
+          }
+          kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+          dependencies {
+            implementation files('libs/sherpa.aar')
+            androidTestImplementation 'androidx.test:runner:1.6.2'
+            androidTestImplementation 'junit:junit:4.13.2'
+          }
+          EOF
+          echo android.useAndroidX=true > gradle.properties
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="Local test"/></manifest>' > app/src/main/AndroidManifest.xml
+          source="$GITHUB_WORKSPACE/android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype"
+          testdir=app/src/androidTest/java/com/tifloacosta/nativeprototype
+          mkdir -p "$testdir"
+          for name in ReaderLocalPCM ReaderNeuralAudioContract; do
+            cp "$source/$name.kt" "$testdir/"
+          done
+          cat > "$testdir/Probe.kt" <<'KOTLIN'
+          package com.tifloacosta.nativeprototype
+          import androidx.test.platform.app.InstrumentationRegistry
+          import com.k2fsa.sherpa.onnx.*
+          import java.io.File
+          import org.junit.Assert.*
+          import org.junit.Test
+          class Probe {
+            @Test fun spanishPhonemesOnMobile() {
+              val root=InstrumentationRegistry.getInstrumentation().targetContext.filesDir
+              val model=OfflineTtsKokoroModelConfig(
+                model=File(root,"model.int8.onnx").path,
+                voices=File(root,"voices.bin").path,tokens=File(root,"tokens.txt").path)
+              val tts=OfflineTts(config=OfflineTtsConfig(model=OfflineTtsModelConfig(kokoro=model,numThreads=2)))
+              try {
+                assertTrue(tts.numSpeakers()>=54)
+                val phrases=listOf("Esta es una prueba de lectura." to "ˈesta ˈes ˈuna pɾwˈeba de lektˈuɾa.",
+                  "La canción del pingüino." to "la kansjˈon dˈel pinɡwˈino.",
+                  "El libro está abierto." to "el lˈibɾo estˈa abjˈeɾto.",
+                  "Tenerife y Güímar." to "teneɾˈife i ɡwˈimaɾ.")
+                for(sid in listOf(28,29,53)) for((text,ipa) in phrases) {
+                  val start=System.nanoTime()
+                  val gen=GenerationConfig(sid=sid,phonemeCodepoints=arrayOf(ipa.codePoints().toArray()))
+                  val audio=tts.generateWithConfig(text,gen)
+                  assertEquals(24000,audio.sampleRate)
+                  assertTrue(audio.samples.size in 12001..719999)
+                  val pcm=ReaderLocalPCM(1_440_044)
+                  pcm.append(audio.samples){false}
+                  val clip=checkNotNull(ReaderNeuralAudioContract.validate(pcm.finish{false}))
+                  assertEquals(audio.samples.size,clip.frames)
+                  android.util.Log.i("SHERPA_PCM","SPANISH_MOBILE_ANDROID sid=$sid text=$text frames="+clip.frames+" seconds="+(System.nanoTime()-start)/1e9)
+                }
+              } finally { tts.release() }
+            }
+          }
+          KOTLIN
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          test -f app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          cat > "$RUNNER_TEMP/run-sherpa-synthesis.sh" <<'PROBE'
+          set -euo pipefail
+          cd "$RUNNER_TEMP/SherpaAndroid"
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          adb install "$PWD/app/build/outputs/apk/debug/app-debug.apk"
+          test -f app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb install "$PWD/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          adb shell run-as org.tifloacosta.probe mkdir -p files
+          for f in model.int8.onnx voices.bin tokens.txt; do
+            adb shell -T "run-as org.tifloacosta.probe sh -c 'cat > files/$f'" < "$RUNNER_TEMP/ProbeModels/$f"
+          done
+          adb shell am instrument -w org.tifloacosta.probe.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
+          grep -q 'OK (1 test)' "$RUNNER_TEMP/instrumentation.txt"
+          adb logcat -d -s SHERPA_PCM:I '*:S'
+          PROBE
+          bash -n "$RUNNER_TEMP/run-sherpa-synthesis.sh"
+      - name: Enable KVM for research emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Execute actual Android synthesis
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 26
+          arch: x86_64
+          target: default
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash "$RUNNER_TEMP/run-sherpa-synthesis.sh"
+
+  individual-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Match individual source files to tested data and inspect direct HTTP delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,urllib.request,urllib.error
+          repo="csukuangfj/kokoro-int8-multi-lang-v1_0"
+          with urllib.request.urlopen(f"https://huggingface.co/api/models/{repo}?blobs=true",timeout=30) as r:
+              meta=json.load(r)
+          revision=meta["sha"]
+          print("SOURCE_REVISION",revision)
+          expected={"model.int8.onnx":(114202993,"75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e"),
+                    "voices.bin":(28200960,"1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"),
+                    "tokens.txt":(687,"6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425"),
+                    "LICENSE":(11358,"cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30")}
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          direct=urllib.request.build_opener(NoRedirect())
+          for name,(expected_size,expected_hash) in expected.items():
+              url=f"https://huggingface.co/{repo}/resolve/{revision}/{name}"
+              try:
+                  with direct.open(urllib.request.Request(url,method="HEAD"),timeout=30) as r:
+                      status=r.status
+              except urllib.error.HTTPError as e: status=e.code
+              print("DIRECT_STATUS",name,status)
+              h=hashlib.sha256(); size=0
+              with urllib.request.urlopen(url,timeout=60) as r:
+                  assert r.url.startswith("https://")
+                  while chunk:=r.read(1048576):
+                      size+=len(chunk)
+                      assert size<=expected_size,(name,size)
+                      h.update(chunk)
+              assert size==expected_size and h.hexdigest()==expected_hash,(name,size,h.hexdigest())
+              print("SOURCE_MATCH",name,size,h.hexdigest())
+          print("Research only: matching data does not approve redirects, redistribution, or production activation.")
+          PY

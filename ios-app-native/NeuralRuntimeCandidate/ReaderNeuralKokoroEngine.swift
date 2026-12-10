@@ -8,6 +8,10 @@ final class ReaderNeuralKokoroEngine: ReaderNeuralSpanishAdapter.Engine {
     private var engine:SherpaOnnxOfflineTtsWrapper?
     private var allowed=Set<Unicode.Scalar>()
     private let regex=try! NSRegularExpression(pattern:"[\\p{L}\\p{M}]+|[.,!?;:]|\\s+")
+    private final class Cancellation {
+        let check:()->Bool
+        init(_ check:@escaping ()->Bool){self.check=check}
+    }
     private enum Failure:Error {case unavailable,unsupported,cancelled,invalidAudio}
     static func open(_ files:ReaderNeuralSpanishAdapter.ModelFiles)->ReaderNeuralSpanishAdapter.Open {
         let handle=ReaderNeuralKokoroEngine()
@@ -40,9 +44,10 @@ final class ReaderNeuralKokoroEngine: ReaderNeuralSpanishAdapter.Engine {
     func render(_ text:String,sid:Int,cancelled:()->Bool)throws->[Float] {
         guard !cancelled() else{throw Failure.cancelled}
         guard let frontend,let engine,[28,29,53].contains(sid) else{throw Failure.unavailable}
-        let ns=text as NSString
+        let prepared=try ReaderNeuralSpanishText.prepare(text)
+        let ns=prepared as NSString
         var position=0,ipa=""
-        for match in regex.matches(in:text,range:NSRange(location:0,length:ns.length)) {
+        for match in regex.matches(in:prepared,range:NSRange(location:0,length:ns.length)) {
             guard !cancelled() else{throw Failure.cancelled}
             guard match.range.location==position else{throw Failure.unsupported}
             position=NSMaxRange(match.range)
@@ -55,7 +60,16 @@ final class ReaderNeuralKokoroEngine: ReaderNeuralSpanishAdapter.Engine {
         var gen=SherpaOnnxGenerationConfigSwift()
         gen.sid=sid
         gen.phonemeCodepoints=[ipa.unicodeScalars.map{Int32($0.value)}]
-        let audio=engine.generateWithConfig(text:text,config:gen,callback:nil,arg:nil)
+        let audio=withoutActuallyEscaping(cancelled){check in
+            let box=Cancellation(check)
+            let raw=Unmanaged.passUnretained(box).toOpaque()
+            return withExtendedLifetime(box){
+                engine.generateWithConfig(text:prepared,config:gen,callback:{_,_,_,arg in
+                    guard let arg else{return 0}
+                    return Unmanaged<Cancellation>.fromOpaque(arg).takeUnretainedValue().check() ? 0 : 1
+                },arg:raw)
+            }
+        }
         guard !cancelled() else{throw Failure.cancelled}
         guard audio.sampleRate==24000,(1...720000).contains(Int(audio.n)) else{throw Failure.invalidAudio}
         return audio.samples

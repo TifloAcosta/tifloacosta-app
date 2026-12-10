@@ -51,6 +51,15 @@ internal object ReaderNeuralApprovedManifest {
         }
         return Compiled(voices.toMap(),packages.toMap())
     }
-    // Intentionally empty: no engine has satisfied the approval criteria yet.
-    fun production():Compiled = compile(emptyList()) ?: Compiled(emptyMap(),emptyMap())
+    // The optional provider is a fixed class in the app's own class loader,
+    // compiled exclusively in the opt-in debug source set. Never load code
+    // from model files, a user path, network or remote configuration.
+    interface DevelopmentProvider { fun developmentApprovals():List<Approval> }
+    internal fun bundledDevelopmentProvider():DevelopmentProvider? = try {
+        Class.forName("com.tifloacosta.nativeprototype.ReaderNeuralCandidateRegistry",
+            false,ReaderNeuralApprovedManifest::class.java.classLoader)
+            .getDeclaredConstructor().newInstance() as? DevelopmentProvider
+    } catch(_:ReflectiveOperationException){null} catch(_:LinkageError){null} catch(_:SecurityException){null}
+    fun production():Compiled = compile(bundledDevelopmentProvider()?.developmentApprovals().orEmpty())
+        ?: Compiled(emptyMap(),emptyMap())
 }

@@ -185,6 +185,32 @@ final class NativeYouTubeSearchStore: ObservableObject {
     @Published private(set) var hasSearched = false
     @Published private(set) var searchFailed = false
 
+    private static var uploadCache: [String: (date: Date, page: NativeYouTubeSearchPage)] = [:]
+    private static var blockedUntil = Date.distantPast
+    private static var blockedMessage = ""
+    private(set) var rateLimited = false
+
+    private static func recordLimit(_ response: HTTPURLResponse?, message: String, quota: Bool) {
+        let now = Date()
+        var delay: TimeInterval = quota ? 300 : 60
+        if let header = response?.value(forHTTPHeaderField: "Retry-After") {
+            if let seconds = Double(header), seconds.isFinite, seconds >= 0 {
+                delay = max(delay, seconds)
+            } else {
+                let parser = DateFormatter()
+                parser.locale = Locale(identifier: "en_US_POSIX")
+                parser.timeZone = TimeZone(secondsFromGMT: 0)
+                parser.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+                if let date = parser.date(from: header) { delay = max(delay, date.timeIntervalSince(now)) }
+            }
+        }
+        let deadline = now.addingTimeInterval(delay)
+        if deadline > blockedUntil {
+            blockedUntil = deadline
+            blockedMessage = message
+        }
+    }
+
     private var currentQuery = ""
     private var currentFilter = "video"
     private var currentChannelID: String?
@@ -218,6 +244,7 @@ final class NativeYouTubeSearchStore: ObservableObject {
     func search(_ text: String, filter: String = "video", channelID: String? = nil,
                 loadMore: Bool = false, recentUploads: Bool = false) async {
         guard !isLoading else { return }
+        rateLimited = false
         let cleanQuery = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if !loadMore && channelID == nil && cleanQuery.count < 2 {
             // Invalid new queries cannot leave an unrelated old result list.
@@ -271,21 +298,36 @@ final class NativeYouTubeSearchStore: ObservableObject {
             // El Worker solo acepta búsquedas del origen TifloAcosta.
             // URLSession no añade Origin automáticamente como un navegador.
             request.setValue("https://tifloacosta.com", forHTTPHeaderField: "Origin")
+            let cacheKey = currentRecentUploads && currentQuery.isEmpty
+                ? currentChannelID.map { $0 + ":" + requestedPageToken } : nil
+            let page: NativeYouTubeSearchPage
+            if let cacheKey, let cached = Self.uploadCache[cacheKey],
+               Date().timeIntervalSince(cached.date) < 300 {
+                page = cached.page
+            } else {
+                if Date() < Self.blockedUntil {
+                    rateLimited = true
+                    throw SearchError.message(MusicLocalized.message(Self.blockedMessage))
+                }
             let (data, response) = try await fetchWithOneTransientRetry(request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard (200...299).contains(status) else {
                 let code = (try? JSONDecoder().decode(NativeYouTubeSearchFailure.self, from: data).error) ?? ""
                 if code == "QUOTA_EXCEEDED" {
-                    throw SearchError.message(MusicLocalized.message(
-                        "YouTube ha alcanzado temporalmente su límite de búsqueda."))
+                    let key = "YouTube ha alcanzado temporalmente su límite de búsqueda."
+                    Self.recordLimit(response as? HTTPURLResponse, message: key, quota: true)
+                    rateLimited = true
+                    throw SearchError.message(MusicLocalized.message(key))
                 }
                 if code == "SEARCH_UNAVAILABLE" || status == 503 {
                     throw SearchError.message(MusicLocalized.message(
                         "El servicio de búsqueda de YouTube no está disponible."))
                 }
                 if code == "RATE_LIMITED" || status == 429 {
-                    throw SearchError.message(MusicLocalized.message(
-                        "Demasiadas búsquedas consecutivas. Inténtalo nuevamente más tarde."))
+                    let key = "Demasiadas búsquedas consecutivas. Inténtalo nuevamente más tarde."
+                    Self.recordLimit(response as? HTTPURLResponse, message: key, quota: false)
+                    rateLimited = true
+                    throw SearchError.message(MusicLocalized.message(key))
                 }
                 if code == "ORIGIN_NOT_ALLOWED" || status == 403 {
                     throw SearchError.message(MusicLocalized.message(
@@ -295,7 +337,17 @@ final class NativeYouTubeSearchStore: ObservableObject {
                     "El servicio de YouTube devolvió un error al buscar."))
             }
             try Task.checkCancellation()
-            let page = try JSONDecoder().decode(NativeYouTubeSearchPage.self, from: data)
+            page = try JSONDecoder().decode(NativeYouTubeSearchPage.self, from: data)
+                if let cacheKey {
+                    Self.uploadCache = Self.uploadCache.filter { Date().timeIntervalSince($0.value.date) < 300 }
+                    if Self.uploadCache.count >= 128,
+                       let oldest = Self.uploadCache.min(by: { $0.value.date < $1.value.date })?.key {
+                        Self.uploadCache.removeValue(forKey: oldest)
+                    }
+                    Self.uploadCache[cacheKey] = (Date(), page)
+                }
+            }
+            try Task.checkCancellation()
             // Deduplicate within the current page as well as across earlier
             // pages; one result must remain one VoiceOver focus stop.
             var videoIDs = Set(videos.map(\.id))

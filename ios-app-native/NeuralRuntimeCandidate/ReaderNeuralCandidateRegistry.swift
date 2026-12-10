@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 // Only compiled candidate build can link this provider. Approval remains
 // independent and must match all six immutable artifact identities.
@@ -11,6 +12,26 @@ enum ReaderNeuralCandidateRegistry {
         "g2p_encoder_int8.onnx":Pin(bytes:7442863,sha:"096c71ce8373bd6d4c364b9fb2b20d8bad069fe3377e8753bd0fe15547d4be7d",source:"https://huggingface.co/northlight-ai/gpl-free-multilingual-g2p-onnx/resolve/2df88f5dbfbafc2dc6f23ea126a779578096bcea/onnx/g2p_encoder_int8.onnx"),
         "g2p_decoder_int8.onnx":Pin(bytes:8760593,sha:"c49ed6acd4df71eb97cd9c85c91bdb9eb8b2dfbc603c3ce76773e8177b089b1f",source:"https://huggingface.co/northlight-ai/gpl-free-multilingual-g2p-onnx/resolve/2df88f5dbfbafc2dc6f23ea126a779578096bcea/onnx/g2p_decoder_int8.onnx"),
         "g2p_tokenizer.json":Pin(bytes:56791,sha:"c91cf2b63537edbcd03a45bb27dc5be86ca8f870b972870e791655d9d947f124",source:"https://huggingface.co/northlight-ai/gpl-free-multilingual-g2p-onnx/resolve/2df88f5dbfbafc2dc6f23ea126a779578096bcea/g2p_tokenizer.json")]
+    private static func evidence(_ record:String)->String {
+        SHA256.hash(data:Data(record.utf8)).map{String(format:"%02x",$0)}.joined()
+    }
+    // Internal evaluation only. Evidence records explicitly retain the
+    // remaining limits; the default App Store configuration has no entries.
+    static func developmentApprovals()->[ReaderNeuralApprovedManifest.Approval] {
+        let files=exact.map{name,pin in
+            let license=name.hasPrefix("g2p_") ? "c453c7b25c9128700edbf46d323dcd6945cafdc2f74e24bf006171627dd5ebf7" :
+                "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+            return ReaderNeuralApprovedManifest.DataFile(source:pin.source,artifact:.init(name:name,bytes:pin.bytes,sha256:pin.sha),license:"Apache-2.0",licenseEvidence:license)
+        }
+        let pkg=ReaderNeuralApprovedManifest.Package(files:files)
+        return ReaderNeuralSpanishAdapter.variants.map{variant in
+            .init(voice:variant.voice,packages:[pkg],
+                runtimeEvidence:evidence("Internal development only; Sherpa 2.0.4 and ORT 1.28.2: Android 48582750759 job149280706203 SUCCESS; iOS 48572033447 job149242361275 produced twelve valid clips, test deletion expectation corrected; latest iOS test pending. No production certification."),
+                readingEvidence:evidence("Internal development only; four Spanish phrases and three voices, Android normalization/cancellation/recovery verified 48582750759; iOS combined 48558656242 SUCCESS. General reading fidelity and current iOS normalization verification remain pending. No production certification."),
+                distributionEvidence:evidence("Internal development only; 48558751828 seven verified artifacts and four resumed transfers; 48563625907 exact runtime archive inventory; docs/reader-neural-kokoro-attributions.md. Public distribution not approved; full notices and dependency review required."),
+                offline:true,noAdditionalCost:true)
+        }
+    }
     static func adapters()->[ReaderNeuralNativeRuntimeOwner.Adapter] {
         let manifest=ReaderNeuralApprovedManifest.production()
         let matches=manifest.packages.filter{id,pins in

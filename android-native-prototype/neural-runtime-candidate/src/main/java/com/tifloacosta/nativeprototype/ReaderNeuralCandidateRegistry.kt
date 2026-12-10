@@ -5,7 +5,9 @@ import android.os.Build
 /** Debug-only compiled provider, never derived from downloaded metadata.
  * Exact six-file model identity must match the independent approval manifest.
  * No placeholder license or reading evidence; no unapproved voice is exposed. */
-internal object ReaderNeuralNativeAdapters {
+@androidx.annotation.Keep
+internal class ReaderNeuralCandidateRegistry : ReaderNeuralApprovedManifest.DevelopmentProvider,
+    ReaderNeuralNativeAdapters.DevelopmentProvider {
     private data class Pin(val bytes:Long,val sha:String,val source:String)
     private val exact=mapOf(
         "model_int8.onnx" to Pin(114202993L,"75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e","https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx"),
@@ -18,7 +20,7 @@ internal object ReaderNeuralNativeAdapters {
     // distribution or full reading-quality approval.
     private fun evidence(record:String)=java.security.MessageDigest.getInstance("SHA-256")
         .digest(record.toByteArray(Charsets.UTF_8)).joinToString(""){ "%02x".format(it.toInt() and 255) }
-    fun developmentApprovals():List<ReaderNeuralApprovedManifest.Approval> {
+    override fun developmentApprovals():List<ReaderNeuralApprovedManifest.Approval> {
         if(Build.VERSION.SDK_INT<26 || Build.SUPPORTED_ABIS.none{it in setOf("arm64-v8a","armeabi-v7a","x86","x86_64")})return emptyList()
         val files=exact.map{(name,pin)->
             val license=if(name.startsWith("g2p_"))"c453c7b25c9128700edbf46d323dcd6945cafdc2f74e24bf006171627dd5ebf7"
@@ -33,7 +35,7 @@ internal object ReaderNeuralNativeAdapters {
                 evidence("Internal development only; 48558751828 seven verified artifacts and four resumed transfers; 48563625907 exact runtime archive inventory; docs/reader-neural-kokoro-attributions.md. Public distribution not approved; full notices and dependency review required."),true,true)
         }
     }
-    fun production():List<ReaderNeuralRuntimeOwner.Adapter<ReaderNeuralVoiceInstaller.ReadingAccess,Any>> {
+    override fun adapters():List<ReaderNeuralRuntimeOwner.Adapter<ReaderNeuralVoiceInstaller.ReadingAccess,Any>> {
         if(Build.VERSION.SDK_INT<26 || Build.SUPPORTED_ABIS.none{it in setOf("arm64-v8a","armeabi-v7a","x86","x86_64")})return emptyList()
         val manifest=ReaderNeuralApprovedManifest.production()
         val approved=manifest.voices.mapValues{it.value.toSet()}

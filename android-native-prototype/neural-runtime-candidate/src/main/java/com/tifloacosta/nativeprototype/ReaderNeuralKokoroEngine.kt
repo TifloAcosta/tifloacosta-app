@@ -1,0 +1,87 @@
+package com.tifloacosta.nativeprototype
+
+import com.k2fsa.sherpa.onnx.*
+import java.text.Normalizer
+import java.util.Locale
+import org.json.JSONObject
+
+/** Bundled native provider candidate, deliberately outside release source set.
+ * Only open under ReaderNeuralSpanishAdapter and its verified package lease. */
+internal object ReaderNeuralNativeG2P {
+    init { System.loadLibrary("tiflo_neural_g2p") }
+    external fun openNative(path:String):Long
+    external fun inferNative(handle:Long,ids:LongArray):LongArray
+    external fun closeNative(handle:Long)
+}
+
+internal class ReaderNeuralKokoroEngine private constructor(
+    private val files:ReaderNeuralSpanishAdapter.ModelFiles
+):ReaderNeuralSpanishAdapter.Engine {
+    private var tts:OfflineTts?=null
+    private var frontend=0L
+    private lateinit var src:JSONObject
+    private lateinit var dst:Map<Long,String>
+    private lateinit var allowed:Set<Int>
+    companion object {
+        fun open(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open {
+            val engine=ReaderNeuralKokoroEngine(files)
+            return try {
+                engine.initialize()
+                ReaderNeuralSpanishAdapter.Open.Ready(engine)
+            }catch(error:Throwable){
+                try{engine.close();ReaderNeuralSpanishAdapter.Open.CleanFailure(error)}
+                catch(_:Throwable){ReaderNeuralSpanishAdapter.Open.PartialFailure(engine)}
+            }
+        }
+    }
+    private fun initialize(){
+        val tok=JSONObject(files.tokenizer.readText())
+        src=tok.getJSONObject("src_vocab")
+        val target=tok.getJSONObject("tgt_vocab")
+        dst=target.keys().asSequence().associate{target.getInt(it).toLong() to it}
+        allowed=files.tokens.readLines().filter{it.isNotEmpty()}.mapNotNull{line->
+            val token=line.substringBeforeLast(' ')
+            if(token.codePointCount(0,token.length)==1)token.codePointAt(0)
+            else if(token=="<space>"||token.isEmpty())32 else null
+        }.toSet()
+        check(files.encoder.parentFile==files.decoder.parentFile)
+        val model=OfflineTtsKokoroModelConfig(model=files.model.path,voices=files.voices.path,tokens=files.tokens.path)
+        tts=OfflineTts(config=OfflineTtsConfig(model=OfflineTtsModelConfig(kokoro=model,numThreads=2)))
+        frontend=ReaderNeuralNativeG2P.openNative(checkNotNull(files.encoder.parentFile).path)
+        check(frontend!=0L)
+    }
+    private fun phonemes(word:String):String {
+        val ids=mutableListOf(src.getLong("<es>"))
+        Normalizer.normalize(word.lowercase(Locale.ROOT),Normalizer.Form.NFC).codePoints().forEach{cp->
+            val ch=String(Character.toChars(cp))
+            if(src.has(ch))ids.add(src.getLong(ch))
+            else ch.toByteArray(Charsets.UTF_8).forEach{b->ids.add(src.getLong("<byte_%02x>".format(Locale.ROOT,b.toInt() and 255)))}
+        }
+        ids.add(2)
+        return ReaderNeuralNativeG2P.inferNative(frontend,ids.toLongArray()).joinToString(""){checkNotNull(dst[it])}
+            .also{check(it.isNotBlank())}
+    }
+    override fun render(text:String,sid:Int,cancelled:()->Boolean):FloatArray {
+        check(!cancelled() && frontend!=0L && sid in listOf(28,29,53))
+        val engine=checkNotNull(tts)
+        val pieces=Regex("[\\p{L}\\p{M}]+|[.,!?;:]|\\s+").findAll(text).map{it.value}.toList()
+        // Fail closed on digits and unsupported punctuation until a normalizer
+        // is validated. Do not silently drop any source content.
+        check(pieces.joinToString("")==text)
+        val ipa=pieces.joinToString(""){p->
+            check(!cancelled())
+            if(p.codePoints().anyMatch{Character.isLetter(it)})phonemes(p)
+            else if(p.isBlank())" " else p
+        }
+        check(ipa.isNotBlank()&&ipa.codePoints().allMatch{it in allowed})
+        val audio=engine.generateWithConfig(text,GenerationConfig(sid=sid,phonemeCodepoints=arrayOf(ipa.codePoints().toArray())))
+        // Native in-flight cancellation is a separate release gate. Never
+        // return audio after cancellation, even if the native call finishes.
+        check(!cancelled()&&audio.sampleRate==24000&&audio.samples.size in 1..720000)
+        return audio.samples
+    }
+    override fun close(){
+        if(frontend!=0L){ReaderNeuralNativeG2P.closeNative(frontend);frontend=0}
+        tts?.release();tts=null
+    }
+}

@@ -1,0 +1,146 @@
+name: TifloLector block 5 - actual Kokoro synthesis with Sherpa
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block5-sherpa-synthesis.yml']
+permissions: {}
+jobs:
+  ios-simulator:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - name: Fetch and verify exact English research model, extract only required data
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 240 --max-filesize 320000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-en-v0_19.tar.bz2 -o model.tar.bz2
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 7000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt -o lexicon-en-us.txt
+          python3 - <<'PY'
+          import hashlib, pathlib, shutil, tarfile
+          for name,size,digest in [
+              ("model.tar.bz2",319625534,"912804855a04745fa77a30be545b3f9a5d15c4d66db00b88cbcd4921df605ac7"),
+              ("lexicon-en-us.txt",6305773,"8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a")]:
+              p=pathlib.Path(name)
+              assert p.stat().st_size==size
+              with p.open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()==digest
+          root=pathlib.Path("ProbeModels")
+          root.mkdir()
+          shutil.copyfile("lexicon-en-us.txt",root/"lexicon-en-us.txt")
+          wanted={"model.onnx","voices.bin","tokens.txt"}
+          seen=set()
+          with tarfile.open("model.tar.bz2","r:bz2") as tar:
+              for item in tar:
+                  parts=pathlib.PurePosixPath(item.name).parts
+                  if len(parts)!=2 or parts[0]!="kokoro-en-v0_19" or parts[1] not in wanted: continue
+                  assert item.isfile() and parts[1] not in seen and 0<item.size<=400000000
+                  with tar.extractfile(item) as src,(root/parts[1]).open("xb") as dst: shutil.copyfileobj(src,dst)
+                  seen.add(parts[1])
+          assert seen==wanted,seen
+          for p in root.iterdir():
+              with p.open("rb") as f: print(p.name,p.stat().st_size,hashlib.file_digest(f,"sha256").hexdigest())
+          PY
+      - name: Build and execute real synthesis in an isolated iOS simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cd "$RUNNER_TEMP"
+          mkdir -p SherpaSynthesis/App SherpaSynthesis/Tests
+          mv ProbeModels SherpaSynthesis/
+          cd SherpaSynthesis
+          cat > project.yml <<'YAML'
+          name: SherpaSynthesis
+          options:
+            deploymentTarget:
+              iOS: "17.0"
+          packages:
+            Sherpa:
+              url: https://github.com/k2-fsa/sherpa-onnx
+              exactVersion: 2.0.4
+          settings:
+            base:
+              CODE_SIGNING_ALLOWED: NO
+              GENERATE_INFOPLIST_FILE: YES
+              SWIFT_VERSION: 5.0
+          targets:
+            SherpaSynthesis:
+              type: application
+              platform: iOS
+              sources: [App]
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.sherpasynthesis
+              dependencies:
+                - package: Sherpa
+                  product: sherpa-onnx
+              scheme:
+                testTargets: [SherpaSynthesisTests]
+            SherpaSynthesisTests:
+              type: bundle.unit-test
+              platform: iOS
+              sources:
+                - Tests
+                - path: ProbeModels
+                  type: folder
+                  buildPhase: resources
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.sherpasynthesis.tests
+              dependencies:
+                - target: SherpaSynthesis
+                - package: Sherpa
+                  product: sherpa-onnx
+          YAML
+          cat > App/ProbeApp.swift <<'SWIFT'
+          import SwiftUI
+          @main struct ProbeApp: App {
+            var body: some Scene { WindowGroup { Text("Local synthesis diagnostic") } }
+          }
+          SWIFT
+          cat > Tests/ProbeTests.swift <<'SWIFT'
+          import Foundation
+          import XCTest
+          import SherpaOnnx
+          final class ProbeTests: XCTestCase {
+            func testActualEnglishKokoroPCM() throws {
+              let root = try XCTUnwrap(Bundle(for:Self.self).url(forResource:"ProbeModels",withExtension:nil))
+              let model = root.appendingPathComponent("model.onnx").path
+              let voices = root.appendingPathComponent("voices.bin").path
+              let tokens = root.appendingPathComponent("tokens.txt").path
+              let lexicon = root.appendingPathComponent("lexicon-en-us.txt").path
+              for path in [model,voices,tokens,lexicon] {
+                XCTAssertTrue(FileManager.default.fileExists(atPath:path))
+              }
+              let kokoro = sherpaOnnxOfflineTtsKokoroModelConfig(model:model,voices:voices,tokens:tokens,lexicon:lexicon)
+              let modelConfig = sherpaOnnxOfflineTtsModelConfig(kokoro:kokoro,debug:0)
+              var config = sherpaOnnxOfflineTtsConfig(model:modelConfig)
+              let tts = SherpaOnnxOfflineTtsWrapper(config:&config)
+              XCTAssertNotNil(tts.tts)
+              guard tts.tts != nil else { return }
+              XCTAssertGreaterThanOrEqual(tts.numSpeakers,2)
+              for (sid,text) in [(0,"This is a local reading test."),(1,"The book is open. Please read the next sentence.")] {
+                let start=ProcessInfo.processInfo.systemUptime
+                let audio=tts.generate(text:text,sid:sid,speed:1.0)
+                let elapsed=ProcessInfo.processInfo.systemUptime-start
+                XCTAssertEqual(audio.sampleRate,24000)
+                XCTAssertGreaterThan(audio.n,12000)
+                XCTAssertLessThan(audio.n,720000)
+                let samples=audio.samples
+                XCTAssertEqual(samples.count,Int(audio.n))
+                XCTAssertTrue(samples.allSatisfy{$0.isFinite})
+                XCTAssertTrue(samples.contains{abs($0)>0.001})
+                let duration=Double(audio.n)/Double(audio.sampleRate)
+                print("SHERPA_PCM sid=\(sid) frames=\(audio.n) rate=\(audio.sampleRate) audioSeconds=\(duration) elapsed=\(elapsed)")
+              }
+            }
+          }
+          SWIFT
+          xcodegen generate
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r in json.load(sys.stdin)["devices"].values() for d in r if d["name"].startswith("iPhone") and d.get("isAvailable")))' )"
+          xcodebuild -project SherpaSynthesis.xcodeproj -scheme SherpaSynthesis -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/sherpa-synth" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
+          echo "Simulator English PCM only; no physical performance, Spanish fidelity, full reading integration or distribution approval."

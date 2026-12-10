@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: df3f189286fe13dc2a96251b760c26efa62e4c2e
+          ref: 701e9cfcc364b5f2bec69e85339747943fa3f159
           persist-credentials: false
       - name: Fetch and verify exact Spanish research model, extract only required data
         shell: bash
@@ -123,6 +123,7 @@ jobs:
                 base:
                   PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.sherpasynthesis.tests
                   SWIFT_OBJC_BRIDGING_HEADER: Tests/ReaderNeuralLocalG2P.h
+                  SWIFT_ACTIVE_COMPILATION_CONDITIONS: TIFLO_NEURAL_CANDIDATE
               dependencies:
                 - target: SherpaSynthesis
                 - package: Sherpa
@@ -139,7 +140,7 @@ jobs:
           for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralNativeAdapters ReaderNeuralSpanishAdapter ReaderNeuralSpanishText; do
             cp "$GITHUB_WORKSPACE/ios-app-native/Sources/$name.swift" Tests/
           done
-          cp "$GITHUB_WORKSPACE/ios-app-native/NeuralRuntimeCandidate/"* Tests/
+          cp "$GITHUB_WORKSPACE/ios-app-native/NeuralRuntimeCandidate/ReaderNeural"* Tests/
           cat > Tests/ProbeTests.swift <<'SWIFT'
           import Foundation
           import CryptoKit
@@ -160,10 +161,14 @@ jobs:
                 ("g2p_tokenizer.json","g2p_tokenizer.json",56791,"c91cf2b63537edbcd03a45bb27dc5be86ca8f870b972870e791655d9d947f124")]
               // Test fixture only. Real data hashes and actual installer/lease;
               // the synthetic package ID is NOT production approval.
-              let id=String(repeating:"a",count:64)
-              let pins=entries.map{entry in ReaderNeuralCheckpoint.Pin(version:id,source:"https://example.invalid/"+entry.1,artifact:.init(name:entry.1,bytes:entry.2,sha256:entry.3))}
-              let choices=ReaderNeuralSpanishAdapter.variants.map{G.Choice(voice:$0.voice,packages:[id])}
-              let approved=Dictionary(uniqueKeysWithValues:choices.map{($0.voice,$0.packages)})
+              let manifest=ReaderNeuralApprovedManifest.production()
+              XCTAssertEqual(Set(manifest.voices.keys),Set(["kokoro:ef_dora","kokoro:em_alex","kokoro:em_santa"]))
+              XCTAssertEqual(manifest.packages.count,1)
+              let id=try XCTUnwrap(manifest.packages.keys.first)
+              let pins=try XCTUnwrap(manifest.packages[id])
+              XCTAssertEqual(Set(pins.map{$0.artifact.name}),Set(entries.map{$0.1}))
+              let approved=manifest.voices.mapValues{Set($0)}
+              let choices=approved.sorted{$0.key<$1.key}.map{G.Choice(voice:$0.key,packages:$0.value)}
               let voices=approved.mapValues{Array($0)}
               var copied=0
               let service=ReaderNeuralVoiceInstaller.fixture(root:root,voices:voices,packages:[id:pins]){pin,dir,_,_,_ in
@@ -178,7 +183,8 @@ jobs:
               XCTAssertEqual(copied,6)
               XCTAssertTrue(ReaderNeuralSpanishAdapter.adapters(approved:[:],packageID:id,compatible:{true},open:ReaderNeuralKokoroEngine.open).isEmpty)
               XCTAssertTrue(ReaderNeuralSpanishAdapter.adapters(approved:approved,packageID:id,compatible:{false},open:ReaderNeuralKokoroEngine.open).isEmpty)
-              let adapters=ReaderNeuralSpanishAdapter.adapters(approved:approved,packageID:id,compatible:{true},open:ReaderNeuralKokoroEngine.open)
+              let adapters=ReaderNeuralNativeAdapters.production()
+              XCTAssertEqual(adapters.count,3)
               let owner=ReaderNeuralNativeRuntimeOwner(approved:approved,adapters:adapters,
                 installed:{choice in
                   guard let access=service.acquireReadingAccess(choice.voice,expectedPackages:choice.packages) else{return false}

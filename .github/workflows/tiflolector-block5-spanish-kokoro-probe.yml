@@ -1,0 +1,177 @@
+name: TifloLector block 5 - Spanish Kokoro phoneme-to-audio probe
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block5-spanish-kokoro-probe.yml']
+permissions: {}
+jobs:
+  phoneme-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install research-only ONNX CPU dependencies
+        run: python -m pip install --disable-pip-version-check 'numpy==2.2.6' 'onnxruntime==1.23.2' 'sherpa-onnx==2.0.4'
+      - name: Download pinned data and license evidence, then generate phonemes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          python - <<'PY'
+          import hashlib, json, pathlib, time, unicodedata, urllib.request
+          import numpy as np
+          import onnxruntime as ort
+          repo = "northlight-ai/gpl-free-multilingual-g2p-onnx"
+          revision = "2df88f5dbfbafc2dc6f23ea126a779578096bcea"
+          files = ["onnx/g2p_encoder_int8.onnx","onnx/g2p_decoder_int8.onnx",
+                   "g2p_tokenizer.json","kokoro_vocab_schema.json","LICENSE","NOTICE","LICENSES.md"]
+          def fetch(url, limit):
+              with urllib.request.urlopen(url, timeout=60) as response:
+                  assert response.url.startswith("https://")
+                  data=response.read(limit+1)
+                  assert len(data)<=limit
+                  return data
+          meta=json.loads(fetch(f"https://huggingface.co/api/models/{repo}/revision/{revision}?blobs=true",4_000_000))
+          assert meta["sha"]==revision
+          assert meta.get("cardData",{}).get("license")=="apache-2.0"
+          siblings={item["rfilename"]:item for item in meta["siblings"]}
+          for name in files:
+              entry=siblings[name]
+              data=fetch(f"https://huggingface.co/{repo}/resolve/{revision}/{name}",20_000_000)
+              if "size" in entry:
+                  assert len(data)==entry["size"],name
+              if name.endswith(".onnx"):
+                  assert hashlib.sha256(data).hexdigest()==entry["lfs"]["sha256"],name
+              else:
+                  git_blob=hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest()
+                  assert git_blob==entry["blobId"],name
+              p=pathlib.Path(name)
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(data)
+              print("PINNED_DATA",name,len(data),hashlib.sha256(data).hexdigest())
+          assert "Apache License" in pathlib.Path("LICENSE").read_text()
+          tok=json.loads(pathlib.Path("g2p_tokenizer.json").read_text())
+          src=tok["src_vocab"]
+          dst={v:k for k,v in tok["tgt_vocab"].items()}
+          opts=ort.SessionOptions()
+          opts.intra_op_num_threads=2
+          opts.inter_op_num_threads=1
+          encoder=ort.InferenceSession(files[0],sess_options=opts,providers=["CPUExecutionProvider"])
+          decoder=ort.InferenceSession(files[1],sess_options=opts,providers=["CPUExecutionProvider"])
+          def phonemes(word, language):
+              sequence=[src["<"+language+">"]]
+              for ch in unicodedata.normalize("NFC",word.lower()):
+                  if ch in src: sequence.append(src[ch])
+                  else: sequence.extend(src[f"<byte_{b:02x}>"] for b in ch.encode())
+              sequence.append(2)
+              ids=np.asarray([sequence],dtype=np.int64)
+              mask=np.ones(ids.shape,dtype=np.float32)
+              memory=encoder.run(None,{"src_ids":ids,"src_mask":mask})[0]
+              output=[1]
+              for step in range(48):
+                  pred=decoder.run(None,{"tgt_ids":np.asarray([output],dtype=np.int64),"memory":memory,"src_mask":mask})[0]
+                  token=int(np.argmax(pred[0,-1]))
+                  if token==2:
+                      value="".join(dst[i] for i in output[1:])
+                      assert value.strip() and all(not unicodedata.category(c).startswith("C") for c in value),word
+                      return value
+                  assert token not in (0,1), (word,token)
+                  output.append(token)
+              raise AssertionError(f"No end token: {word}")
+          corpus={
+              "es":["canción","pingüino","cielo","zapato","queso","guitarra","México","Tenerife","vergüenza","lectura","audiodescripción","ferrocarril","hiperconectividad","veintidós","ciento","Güímar"],
+              "fr":["bonjour","lecteur","château","audiodescription"],
+              "en":["reading","accessibility","phonemizer","neural"],
+              "ja":["こんにちは","ありがとう"]
+          }
+          for lang, words in corpus.items():
+              for word in words:
+                  start=time.monotonic()
+                  result=phonemes(word,lang)
+                  print("G2P",lang,word,repr(result),"ms",round((time.monotonic()-start)*1000,2))
+          print("Word-level diagnostic only: no dialect, number normalization, homograph handling, complete sentence fidelity, device performance, or Kokoro vocabulary mapping certification.")
+          import re, shutil, tarfile, sherpa_onnx
+          # Exact archive previously published by the model distributor. No
+          # bundled phonemizer, dictionaries or executable code are extracted.
+          url="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2"
+          archive=pathlib.Path("kokoro.tar.bz2")
+          digest=hashlib.sha256()
+          size=0
+          with urllib.request.urlopen(url,timeout=90) as response,archive.open("xb") as out:
+              assert response.url.startswith("https://")
+              while chunk:=response.read(1048576):
+                  size+=len(chunk)
+                  assert size<=132353410
+                  digest.update(chunk)
+                  out.write(chunk)
+          assert size==132353410 and digest.hexdigest()=="72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653"
+          root=pathlib.Path("kokoro")
+          root.mkdir()
+          wanted={"model.int8.onnx","voices.bin","tokens.txt","LICENSE"}
+          seen=set()
+          with tarfile.open(archive,"r:bz2") as tar:
+              for item in tar:
+                  parts=pathlib.PurePosixPath(item.name).parts
+                  if len(parts)!=2 or parts[0]!="kokoro-int8-multi-lang-v1_0" or parts[1] not in wanted: continue
+                  assert item.isfile() and parts[1] not in seen and 0<item.size<=150000000
+                  with tar.extractfile(item) as source,(root/parts[1]).open("xb") as out:
+                      shutil.copyfileobj(source,out)
+                  seen.add(parts[1])
+          assert {"model.int8.onnx","voices.bin","tokens.txt"}<=seen,seen
+          for p in root.iterdir():
+              with p.open("rb") as stream: print("KOKORO_DATA",p.name,p.stat().st_size,hashlib.file_digest(stream,"sha256").hexdigest())
+          if "LICENSE" in seen: print("KOKORO_LICENSE_FIRST_LINE", (root/"LICENSE").read_text().splitlines()[0])
+          # Match the actual model's token file, rather than silently dropping
+          # unfamiliar phonemes. A literal leading space token is supported.
+          allowed=set()
+          for line in (root/"tokens.txt").read_text().splitlines():
+              if not line: continue
+              token,sep,index=line.rpartition(" ")
+              assert sep and index.strip().isdigit(),repr(line)
+              if len(token)==1: allowed.add(token)
+              elif token in ("<space>",""): allowed.add(" ")
+          print("VOCAB",repr("".join(sorted(allowed))))
+          model=str(root/"model.int8.onnx")
+          metadata=ort.InferenceSession(model,sess_options=opts,providers=["CPUExecutionProvider"]).get_modelmeta().custom_metadata_map
+          print("MODEL_METADATA",metadata)
+          config=sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
+              kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(model=model,voices=str(root/"voices.bin"),tokens=str(root/"tokens.txt")),
+              num_threads=2,debug=True,provider="cpu"))
+          assert config.validate()
+          tts=sherpa_onnx.OfflineTts(config)
+          assert tts.num_speakers>=54
+          # Deliberately only short, original alphabetic texts. General text
+          # normalization and dialect-specific G2P remain unimplemented.
+          sentences=["Esta es una prueba de lectura.","La canción del pingüino.","El libro está abierto.","Tenerife y Güímar."]
+          covered=[]
+          missing=[]
+          for text in sentences:
+              pieces=re.findall(r"[^\W\d_]+|[.,!?;:]|\s+",text,flags=re.UNICODE)
+              assert "".join(pieces)==text
+              ipa="".join(" " if x.isspace() else phonemes(x,"es") if x.isalpha() else x for x in pieces)
+              unknown=sorted(set(ipa)-allowed)
+              print("SPANISH_IPA",text,repr(ipa),"unknown",repr(unknown))
+              if unknown:
+                  missing.append((text,unknown))
+              else:
+                  covered.append((text,ipa))
+          # Require every input to be covered; no phoneme substitutions or
+          # silent loss of text. Use documented speaker IDs 28,29,53.
+          assert not missing,missing
+          for sid in (28,29,53):
+              for text,ipa in covered:
+                  gen=sherpa_onnx.GenerationConfig()
+                  gen.sid=sid
+                  gen.speed=1.0
+                  gen.phoneme_codepoints=[[ord(ch) for ch in ipa]]
+                  start=time.monotonic()
+                  audio=tts.generate(text,gen)
+                  elapsed=time.monotonic()-start
+                  samples=np.asarray(audio.samples)
+                  assert audio.sample_rate==24000 and 12000<samples.size<720000
+                  assert np.isfinite(samples).all() and np.max(np.abs(samples))>0.001
+                  print("SPANISH_PCM",sid,text,samples.size,round(elapsed,3))
+          print("Synthetic Spanish phrase-to-PCM evidence only; no human listening, regional fidelity, number normalization, mobile execution, or license approval.")
+          PY

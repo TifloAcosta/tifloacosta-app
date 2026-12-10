@@ -126,3 +126,5 @@ dependencies {
 }
 
 apply(from = "../shazam/gradle.gradle")
+
+apply(from = "../neural-runtime-candidate/gradle.gradle")

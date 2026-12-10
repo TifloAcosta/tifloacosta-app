@@ -254,7 +254,10 @@ struct NativeHomeScreen: View {
                 .foregroundStyle(TifloVisual.primaryText)
                 .accessibilityAddTraits(.isHeader)
 
-            LazyVStack(spacing: 0) {
+            // The home menu has only eleven entries. Keep every accessibility
+            // element instantiated even beyond the viewport: lazy loading can
+            // leave VoiceOver without a successor at the visible boundary.
+            VStack(spacing: 0) {
                 ForEach(NativeDestination.allCases.filter { $0 != .privacidad && $0 != .contacto && $0 != .recibidos }) { destination in
                     NavigationLink(value: destination) {
                         HStack(spacing: 12) {

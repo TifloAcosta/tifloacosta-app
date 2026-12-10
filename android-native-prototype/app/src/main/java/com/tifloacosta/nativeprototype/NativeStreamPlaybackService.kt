@@ -18,7 +18,8 @@ internal data class NativeStreamState(
     val preparing: Boolean = false, val position: Int = 0, val duration: Int = 0,
     val failed: Boolean = false, val musicId: String = "", val queueIndex: Int = 0,
     val queueSize: Int = 0, val shuffle: Boolean = false, val repeat: NativeMusicRepeat = NativeMusicRepeat.OFF,
-    val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false, val onlineMusic: Boolean = false, val cinema: Boolean = false, val videoWidth: Int = 0, val videoHeight: Int = 0, val podcast: Boolean = false
+    val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false, val onlineMusic: Boolean = false, val cinema: Boolean = false, val videoWidth: Int = 0, val videoHeight: Int = 0, val podcast: Boolean = false,
+    val driveFailure: NativeCinemaDrive.Failure? = null
 )
 
 /** Stream playback lives outside Compose. Explicit play is required after process death. */
@@ -504,7 +505,10 @@ class NativeStreamPlaybackService : Service() {
                 if (generation != driveGeneration || driveRequest !== request) return@withContext
                 driveLoad = null
                 val media = result.getOrNull()
-                if (media == null || !pendingPlay || !NativePlaybackOwner.arbiter.owns(lease)) { fail(); return@withContext }
+                if (media == null || !pendingPlay || !NativePlaybackOwner.arbiter.owns(lease)) {
+                    fail((result.exceptionOrNull() as? NativeCinemaDrive.HttpFailure)?.kind)
+                    return@withContext
+                }
                 driveMedia = media
                 prepare()
             }
@@ -631,7 +635,7 @@ class NativeStreamPlaybackService : Service() {
                 prepared = true
                 val duration = it.duration.coerceAtLeast(0)
                 val position = if (duration > 0) state.value.position.coerceIn(0, duration) else 0
-                state.value = state.value.copy(preparing = false, duration = duration, position = position, failed = false, videoWidth = if(state.value.cinema) it.videoWidth else 0, videoHeight = if(state.value.cinema) it.videoHeight else 0)
+                state.value = state.value.copy(preparing = false, duration = duration, position = position, failed = false, driveFailure = null, videoWidth = if(state.value.cinema) it.videoWidth else 0, videoHeight = if(state.value.cinema) it.videoHeight else 0)
                 if (state.value.musicId.isNotBlank()) applyEqualizer()
                 if (duration == 0 && state.value.musicId.isBlank() && !state.value.onlineMusic) prefs.edit().remove(key(if(state.value.cinema) "cinema:"+url else url)).apply()
                 if (position > 0 && runCatching { it.seekTo(position) }.isFailure) { fail(); return@setOnPreparedListener }
@@ -720,7 +724,7 @@ class NativeStreamPlaybackService : Service() {
         if (!prepared) {
             if (driveLoad != null) return
             if (player == null) {
-                state.value = state.value.copy(preparing = true, failed = false)
+                state.value = state.value.copy(preparing = true, failed = false, driveFailure = null)
                 showForeground()
                 if (driveRequest != null) prepareDrive() else prepare()
             } else {
@@ -746,7 +750,7 @@ class NativeStreamPlaybackService : Service() {
                 recorded = true
                 ioScope.launch { runCatching { NativeMusicStore(applicationContext).use { it.recordPlayback(id) } } }
             }
-            state.value = state.value.copy(playing = true, failed = false, preparing = false)
+            state.value = state.value.copy(playing = true, failed = false, driveFailure = null, preparing = false)
             handler.removeCallbacks(ticker)
             handler.post(ticker)
             updateNotification()
@@ -825,7 +829,7 @@ class NativeStreamPlaybackService : Service() {
         runCatching { old?.release() }
     }
 
-    private fun fail() {
+    private fun fail(driveFailure: NativeCinemaDrive.Failure? = cinemaSource?.driveFailure) {
         cancelDriveLoad()
         // MediaPlayer may already be in Error; retain the last valid sampled position.
         pendingPlay = false
@@ -836,7 +840,7 @@ class NativeStreamPlaybackService : Service() {
         releasePlayer()
         NativePlaybackOwner.arbiter.release(lease)
         abandonFocus()
-        state.value = state.value.copy(failed = true, preparing = false, playing = false, videoWidth = 0, videoHeight = 0)
+        state.value = state.value.copy(failed = true, preparing = false, playing = false, videoWidth = 0, videoHeight = 0, driveFailure = driveFailure)
         updateNotification()
     }
 

@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: 6ea2949e676943205f82bc2c9ca739d3c3054bd5
+          ref: 9d86c6056fa765f95dc10d207162df068c8589f3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -57,12 +57,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: 6ea2949e676943205f82bc2c9ca739d3c3054bd5
+          ref: 9d86c6056fa765f95dc10d207162df068c8589f3
           persist-credentials: false
           path: notice-source
       - uses: actions/checkout@v5
         with:
-          ref: b091848782a8384efd3f622477f2e9f542d5f570
+          ref: 1e40e2c08de7ecd15addb680e925914a3d9b450d
           persist-credentials: false
           path: ios-source
       - name: Prepare notices and separate development project

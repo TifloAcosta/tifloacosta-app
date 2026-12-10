@@ -1,0 +1,244 @@
+name: TifloLector block 5 - iOS local linguistic frontend
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block5-ios-g2p-probe.yml']
+permissions: {}
+jobs:
+  ios-simulator:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - name: Verify pinned linguistic models and tokenizer
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir ProbeModels
+          python3 - <<'PY'
+          import hashlib,pathlib,urllib.request
+          base="https://huggingface.co/northlight-ai/gpl-free-multilingual-g2p-onnx/resolve/2df88f5dbfbafc2dc6f23ea126a779578096bcea/"
+          entries=[
+              ("onnx/g2p_encoder_int8.onnx",7442863,"096c71ce8373bd6d4c364b9fb2b20d8bad069fe3377e8753bd0fe15547d4be7d"),
+              ("onnx/g2p_decoder_int8.onnx",8760593,"c49ed6acd4df71eb97cd9c85c91bdb9eb8b2dfbc603c3ce76773e8177b089b1f"),
+              ("g2p_tokenizer.json",56791,"c91cf2b63537edbcd03a45bb27dc5be86ca8f870b972870e791655d9d947f124")]
+          for path,size,digest in entries:
+              with urllib.request.urlopen(base+path,timeout=60) as r:
+                  assert r.url.startswith("https://")
+                  data=r.read(size+1)
+              assert len(data)==size and hashlib.sha256(data).hexdigest()==digest
+              (pathlib.Path("ProbeModels")/pathlib.Path(path).name).write_bytes(data)
+          PY
+      - name: Build and execute real synthesis in an isolated iOS simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cd "$RUNNER_TEMP"
+          mkdir -p SherpaSynthesis/App SherpaSynthesis/Tests
+          mv ProbeModels SherpaSynthesis/
+          cd SherpaSynthesis
+          cat > project.yml <<'YAML'
+          name: SherpaSynthesis
+          options:
+            deploymentTarget:
+              iOS: "17.0"
+          packages:
+            ORT:
+              url: https://github.com/csukuangfj/onnxruntime-libs
+              exactVersion: 1.28.2
+          settings:
+            base:
+              CODE_SIGNING_ALLOWED: NO
+              GENERATE_INFOPLIST_FILE: YES
+              SWIFT_VERSION: 5.0
+              CLANG_CXX_LANGUAGE_STANDARD: c++17
+          targets:
+            SherpaSynthesis:
+              type: application
+              platform: iOS
+              sources: [App]
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.sherpasynthesis
+              dependencies:
+                - package: ORT
+                  product: onnxruntime-ios
+              scheme:
+                testTargets: [SherpaSynthesisTests]
+            SherpaSynthesisTests:
+              type: bundle.unit-test
+              platform: iOS
+              sources:
+                - Tests
+                - path: ProbeModels
+                  type: folder
+                  buildPhase: resources
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.sherpasynthesis.tests
+              dependencies:
+                - target: SherpaSynthesis
+                - package: ORT
+                  product: onnxruntime-ios
+          YAML
+          cat > App/ProbeApp.swift <<'SWIFT'
+          import SwiftUI
+          @main struct ProbeApp: App {
+            var body: some Scene { WindowGroup { Text("Local synthesis diagnostic") } }
+          }
+          SWIFT
+          cat > Tests/ProbeTests.mm <<'OBJC'
+          #import <XCTest/XCTest.h>
+          @import onnxruntime;
+          #include <cmath>
+          #include <cstdint>
+          #include <memory>
+          #include <stdexcept>
+          #include <vector>
+          namespace {
+          const OrtApi *api() { return OrtGetApiBase()->GetApi(ORT_API_VERSION); }
+          void checked(OrtStatus *s) {
+            if (!s) return;
+            std::string message(api()->GetErrorMessage(s));
+            api()->ReleaseStatus(s);
+            throw std::runtime_error(message);
+          }
+          template<class T, void (*Release)(T*)> using Ptr=std::unique_ptr<T,decltype(Release)>;
+          void dropEnv(OrtEnv *p){api()->ReleaseEnv(p);}
+          void dropOptions(OrtSessionOptions *p){api()->ReleaseSessionOptions(p);}
+          void dropSession(OrtSession *p){api()->ReleaseSession(p);}
+          void dropValue(OrtValue *p){api()->ReleaseValue(p);}
+          void dropMemory(OrtMemoryInfo *p){api()->ReleaseMemoryInfo(p);}
+          void dropShape(OrtTensorTypeAndShapeInfo *p){api()->ReleaseTensorTypeAndShapeInfo(p);}
+          using Value=Ptr<OrtValue,dropValue>;
+          Value tensor(OrtMemoryInfo *memory,void *data,size_t bytes,int64_t count,ONNXTensorElementDataType type){
+            int64_t shape[]={1,count}; OrtValue *raw=nullptr;
+            checked(api()->CreateTensorWithDataAsOrtValue(memory,data,bytes,shape,2,type,&raw));
+            return Value(raw,dropValue);
+          }
+          Value run(OrtSession *session,const char *const *names,const OrtValue *const *inputs,size_t count){
+            OrtAllocator *allocator=nullptr; checked(api()->GetAllocatorWithDefaultOptions(&allocator));
+            char *rawName=nullptr; checked(api()->SessionGetOutputName(session,0,allocator,&rawName));
+            std::string outputName(rawName); checked(api()->AllocatorFree(allocator,rawName));
+            const char *name=outputName.c_str(); OrtValue *output=nullptr;
+            checked(api()->Run(session,nullptr,names,inputs,count,&name,1,&output));
+            return Value(output,dropValue);
+          }
+          NSString *phonemes(NSString *word,NSString *lang,NSDictionary *src,NSDictionary *dst,
+                             OrtSession *encoder,OrtSession *decoder,OrtMemoryInfo *memory){
+            NSMutableString *tag=[NSMutableString stringWithFormat:@"<%@>",lang];
+            NSNumber *language=src[tag]; if(!language)throw std::runtime_error("Missing language token");
+            std::vector<int64_t> ids{language.longLongValue};
+            NSString *normalized=[[word lowercaseString] precomposedStringWithCanonicalMapping];
+            NSData *scalars=[normalized dataUsingEncoding:NSUTF32LittleEndianStringEncoding];
+            const uint8_t *raw=(const uint8_t*)scalars.bytes;
+            if(scalars.length%4)throw std::runtime_error("Invalid scalars");
+            for(NSUInteger i=0;i<scalars.length;i+=4){
+              NSString *ch=[[NSString alloc] initWithBytes:raw+i length:4 encoding:NSUTF32LittleEndianStringEncoding];
+              NSNumber *token=src[ch];
+              if(token){ids.push_back(token.longLongValue);continue;}
+              NSData *utf8=[ch dataUsingEncoding:NSUTF8StringEncoding];
+              const uint8_t *bytes=(const uint8_t*)utf8.bytes;
+              for(NSUInteger j=0;j<utf8.length;j++){
+                NSNumber *fallback=src[[NSString stringWithFormat:@"<byte_%02x>",bytes[j]]];
+                if(!fallback)throw std::runtime_error("Missing byte token");
+                ids.push_back(fallback.longLongValue);
+              }
+            }
+            ids.push_back(2);
+            std::vector<float> mask(ids.size(),1.0f);
+            auto input=tensor(memory,ids.data(),ids.size()*sizeof(int64_t),ids.size(),ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64);
+            auto m=tensor(memory,mask.data(),mask.size()*sizeof(float),mask.size(),ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT);
+            const char *encNames[]={"src_ids","src_mask"};
+            const OrtValue *encInputs[]={input.get(),m.get()};
+            auto encoded=run(encoder,encNames,encInputs,2);
+            std::vector<int64_t> output{1};
+            for(int step=0;step<48;step++){
+              auto prefix=tensor(memory,output.data(),output.size()*sizeof(int64_t),output.size(),ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64);
+              const char *names[]={"tgt_ids","memory","src_mask"};
+              const OrtValue *inputs[]={prefix.get(),encoded.get(),m.get()};
+              auto logits=run(decoder,names,inputs,3);
+              OrtTensorTypeAndShapeInfo *rawShape=nullptr;
+              checked(api()->GetTensorTypeAndShape(logits.get(),&rawShape));
+              Ptr<OrtTensorTypeAndShapeInfo,dropShape> shape(rawShape,dropShape);
+              size_t rank=0; checked(api()->GetDimensionsCount(shape.get(),&rank));
+              if(rank!=3)throw std::runtime_error("Unexpected decoder rank");
+              int64_t dims[3];checked(api()->GetDimensions(shape.get(),dims,3));
+              ONNXTensorElementDataType type;checked(api()->GetTensorElementType(shape.get(),&type));
+              if(type!=ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT||dims[0]!=1||dims[1]!=(int64_t)output.size()||dims[2]<=0||dims[2]>100000)throw std::runtime_error("Unexpected logits shape/type");
+              float *values=nullptr;checked(api()->GetTensorMutableData(logits.get(),reinterpret_cast<void**>(&values)));
+              size_t start=(output.size()-1)*dims[2];int64_t best=0;
+              for(int64_t i=0;i<dims[2];i++){
+                if(!std::isfinite(values[start+i]))throw std::runtime_error("Nonfinite logits");
+                if(values[start+i]>values[start+best])best=i;
+              }
+              if(best==2){
+                NSMutableString *answer=[NSMutableString string];
+                for(size_t i=1;i<output.size();i++){
+                  NSString *part=dst[@(output[i])];
+                  if(!part)throw std::runtime_error("Unknown phoneme token");
+                  [answer appendString:part];
+                }
+                if(!answer.length)throw std::runtime_error("Empty phonemes");
+                return answer;
+              }
+              if(best==0||best==1)throw std::runtime_error("Unexpected special token");
+              output.push_back(best);
+            }
+            throw std::runtime_error("No end token");
+          }
+          }
+          @interface ProbeTests : XCTestCase
+          @end
+          @implementation ProbeTests
+          - (void)testMobileG2P {
+            try {
+              NSURL *root=[[NSBundle bundleForClass:self.class] URLForResource:@"ProbeModels" withExtension:nil];
+              XCTAssertNotNil(root);
+              if(!root)return;
+              NSData *data=[NSData dataWithContentsOfURL:[root URLByAppendingPathComponent:@"g2p_tokenizer.json"]];
+              XCTAssertNotNil(data);
+              if(!data)return;
+              NSError *error=nil;
+              NSDictionary *tokenizer=[NSJSONSerialization JSONObjectWithData:data options:0 error:&error];
+              XCTAssertNil(error);
+              NSDictionary *src=tokenizer[@"src_vocab"];
+              NSDictionary *target=tokenizer[@"tgt_vocab"];
+              NSMutableDictionary *dst=[NSMutableDictionary dictionary];
+              for(NSString *key in target)dst[target[key]]=key;
+              OrtEnv *e=nullptr; checked(api()->CreateEnv(ORT_LOGGING_LEVEL_WARNING,"local-g2p",&e));
+              Ptr<OrtEnv,dropEnv> env(e,dropEnv);
+              OrtSessionOptions *o=nullptr;checked(api()->CreateSessionOptions(&o));
+              Ptr<OrtSessionOptions,dropOptions> options(o,dropOptions);
+              checked(api()->SetIntraOpNumThreads(o,2)); checked(api()->SetInterOpNumThreads(o,1));
+              OrtSession *enc=nullptr;
+              checked(api()->CreateSession(e,[root URLByAppendingPathComponent:@"g2p_encoder_int8.onnx"].path.UTF8String,o,&enc));
+              Ptr<OrtSession,dropSession> encoder(enc,dropSession);
+              OrtSession *dec=nullptr;
+              checked(api()->CreateSession(e,[root URLByAppendingPathComponent:@"g2p_decoder_int8.onnx"].path.UTF8String,o,&dec));
+              Ptr<OrtSession,dropSession> decoder(dec,dropSession);
+              OrtMemoryInfo *m=nullptr;checked(api()->CreateCpuMemoryInfo(OrtArenaAllocator,OrtMemTypeDefault,&m));
+              Ptr<OrtMemoryInfo,dropMemory> memory(m,dropMemory);
+              NSArray *words=@[@[@"es",@"canción",@"kansjˈon"],@[@"es",@"pingüino",@"pinɡwˈino"],
+                @[@"es",@"cielo",@"sjˈelo"],@[@"es",@"zapato",@"sapˈato"],@[@"es",@"Tenerife",@"teneɾˈife"],
+                @[@"es",@"Güímar",@"ɡwˈimaɾ"],@[@"es",@"audiodescripción",@"audjodeskɾˈipsjon"],
+                @[@"fr",@"bonjour",@"bɔ̃ʒuʁ"],@[@"en",@"reading",@"ɹˈidɪŋ"],@[@"ja",@"ありがとう",@"aɾʲiɡatoː"]];
+              for(NSArray *entry in words){
+                CFTimeInterval start=CFAbsoluteTimeGetCurrent();
+                NSString *result=phonemes(entry[1],entry[0],src,dst,enc,dec,m);
+                XCTAssertEqualObjects(result,entry[2]);
+                NSLog(@"MOBILE_G2P_IOS %@ %@ %@ ms=%.2f",entry[0],entry[1],result,(CFAbsoluteTimeGetCurrent()-start)*1000);
+              }
+            } catch(const std::exception &error){XCTFail(@"ORT failure: %s",error.what());}
+          }
+          @end
+          OBJC
+          xcodegen generate
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r in json.load(sys.stdin)["devices"].values() for d in r if d["name"].startswith("iPhone") and d.get("isAvailable")))' )"
+          xcodebuild -project SherpaSynthesis.xcodeproj -scheme SherpaSynthesis -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/sherpa-synth" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
+          echo "Isolated iOS G2P parity only, not full text reading or production approval."

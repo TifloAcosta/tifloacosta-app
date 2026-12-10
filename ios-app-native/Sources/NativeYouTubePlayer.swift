@@ -426,6 +426,7 @@ final class NativeYouTubeSearchStore: ObservableObject {
 @MainActor
 final class NativeYouTubePlayerEngine: ObservableObject {
     @Published private(set) var ready = false
+    @Published private(set) var muted: Bool? = nil
     @Published private(set) var playing = false
     @Published private(set) var currentTime = 0.0
     @Published private(set) var duration = 0.0
@@ -445,6 +446,7 @@ final class NativeYouTubePlayerEngine: ObservableObject {
     func report(_ data: [String: Any]) {
         guard webView != nil else { return }
         if let isReady = data["ready"] as? Bool { ready = isReady }
+        if let value = data["muted"] as? Bool { muted = value }
         if let state = data["state"] as? Int {
             if state == 1 {
                 hasPlayed = true
@@ -486,6 +488,28 @@ final class NativeYouTubePlayerEngine: ObservableObject {
         }
     }
 
+    func toggleMute() {
+        guard let muted else { return }
+        run(muted ? "if(window.tifloPlayer){tifloPlayer.unMute()}" : "if(window.tifloPlayer){tifloPlayer.mute()}")
+    }
+
+    var muteActionTitle: String {
+        let activate = muted == true
+        switch NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) {
+        case "en": return activate ? "Unmute video" : "Mute video"
+        case "pt": return activate ? "Ativar som do vídeo" : "Silenciar vídeo"
+        case "fr": return activate ? "Réactiver le son de la vidéo" : "Couper le son de la vidéo"
+        case "it": return activate ? "Riattiva audio del video" : "Disattiva audio del video"
+        case "de": return activate ? "Videoton einschalten" : "Videoton stummschalten"
+        default: return activate ? "Activar sonido del vídeo" : "Silenciar vídeo"
+        }
+    }
+
+    func handOffToExternalPlayer() {
+        pauseForOtherAudio()
+        NativeRemotePlaybackOwner.release(.youtube)
+    }
+
     func pauseForOtherAudio() {
         externallyPaused = true
         run("if(window.tifloPlayer){tifloPlayer.pauseVideo()}")
@@ -500,6 +524,7 @@ final class NativeYouTubePlayerEngine: ObservableObject {
         currentTime = 0
         duration = 0
         error = nil
+        muted = nil
         run("if(window.tifloPlayer){tifloPlayer.loadVideoById('\(id)')}")
     }
     func seek(seconds: Int) {
@@ -571,7 +596,8 @@ private struct NativeYouTubeOfficialPlayer: UIViewRepresentable {
           if(!window.tifloPlayer || !tifloPlayer.getPlayerState)return;
           try{window.webkit.messageHandlers.tifloPlayerEvents.postMessage({
             ready:true,state:tifloPlayer.getPlayerState(),
-            current:tifloPlayer.getCurrentTime(),duration:tifloPlayer.getDuration()
+            current:tifloPlayer.getCurrentTime(),duration:tifloPlayer.getDuration(),
+            muted:typeof tifloPlayer.isMuted==="function"?tifloPlayer.isMuted():null
           });}catch(e){}
         }
         function onYouTubeIframeAPIReady(){
@@ -745,6 +771,10 @@ struct NativeYouTubePlayerScreen: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .disabled(!engine.ready)
+                    if engine.ready, engine.muted != nil {
+                        Button(engine.muteActionTitle) { engine.toggleMute() }
+                            .buttonStyle(TifloSecondaryActionStyle())
+                    }
 
                     AnyLayout(
                         dynamicTypeSize.isAccessibilitySize
@@ -893,7 +923,12 @@ struct NativeYouTubePlayerScreen: View {
                 }
                 Button("Compartir vídeo") { NativeShare.present(url: currentVideo.url) }
                     .buttonStyle(TifloSecondaryActionStyle())
-                Button("Abrir en YouTube") { openURL(currentVideo.url) }
+                Button("Abrir en YouTube") {
+                    personalLibrary.rememberPlayback(currentVideo, seconds: engine.currentTime,
+                                                     duration: engine.duration)
+                    engine.handOffToExternalPlayer()
+                    openURL(currentVideo.url)
+                }
                     .buttonStyle(TifloSecondaryActionStyle())
             }
             .padding(16)

@@ -3,7 +3,8 @@ import Foundation
 import FoundationNetworking
 #endif
 
-// No redirect, credentials, cookies or cached response reuse.
+// Automatic redirects are disabled; only explicit pinned hops are allowed.
+// No credentials, cookies or cached response reuse.
 private final class ReaderNeuralModelNoRedirect: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse,
@@ -75,8 +76,36 @@ enum ReaderNeuralModelTransfer {
             return .interrupted(.init(offset: count, etag: tag))
         }
         do {
-            let (bytes, response) = try await session.bytes(for: request)
-            guard let response = response as? HTTPURLResponse, response.url == url else { return .restartRequired }
+            var current = source
+            var visited: Set<String> = [source]
+            var hops = 0
+            let bytes: URLSession.AsyncBytes
+            let response: HTTPURLResponse
+            while true {
+                if shouldPause() || Task.isCancelled { return interrupted() }
+                let (stream, rawResponse) = try await session.bytes(for: request)
+                guard let http = rawResponse as? HTTPURLResponse,
+                      http.url == request.url else { return .restartRequired }
+                if !(300...399).contains(http.statusCode) {
+                    bytes = stream
+                    response = http
+                    break
+                }
+                // Do not drain an untrusted redirect body. The next request is
+                // rebuilt from scratch, forwarding only Range and If-Range.
+                stream.task.cancel()
+                guard let next = ReaderNeuralPinnedRedirectPolicy.next(source:source,current:current,
+                    location:http.value(forHTTPHeaderField:"Location"),status:http.statusCode,hops:hops),
+                    visited.insert(next).inserted,let nextURL=URL(string:next) else { return .restartRequired }
+                current=next
+                hops += 1
+                request=URLRequest(url:nextURL)
+                request.setValue("identity",forHTTPHeaderField:"Accept-Encoding")
+                if let resume {
+                    request.setValue("bytes=\(offset)-",forHTTPHeaderField:"Range")
+                    request.setValue(resume.etag,forHTTPHeaderField:"If-Range")
+                }
+            }
             let rawLength = response.value(forHTTPHeaderField: "Content-Length")
             let length = rawLength.flatMap(Int64.init)
             if rawLength != nil && length == nil { return .restartRequired }

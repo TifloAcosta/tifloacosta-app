@@ -35,7 +35,7 @@ final class NativeCinemaDriveResourceLoader: NSObject, AVAssetResourceLoaderDele
         let configuration = URLSessionConfiguration.ephemeral
         configuration.allowsCellularAccess = allowsCellular
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        self.session = URLSession(configuration: configuration)
+        self.session = URLSession(configuration: configuration, delegate: NativeCinemaPublicDriveRedirects(), delegateQueue: nil)
         super.init()
     }
 
@@ -80,11 +80,8 @@ final class NativeCinemaDriveResourceLoader: NSObject, AVAssetResourceLoaderDele
               http.url?.scheme == "https", http.url?.host == "www.googleapis.com" else {
             throw NativeCinemaPublicDriveError.badResponse
         }
-        if http.statusCode == 401 || http.statusCode == 403 {
-            throw NativeCinemaPublicDriveError.denied
-        }
-        if http.statusCode == 404 || http.statusCode == 410 {
-            throw NativeCinemaPublicDriveError.noLongerAvailable
+        if let failure = NativeCinemaDriveHTTP.failure(status: http.statusCode, body: data) {
+            throw failure
         }
         // For large media, refusing a 200 response avoids treating a
         // full-file transfer as a chunk or silently downloading the movie.
@@ -93,8 +90,22 @@ final class NativeCinemaDriveResourceLoader: NSObject, AVAssetResourceLoaderDele
             throw NativeCinemaPublicDriveError.badResponse
         }
         let contentRange = http.value(forHTTPHeaderField: "Content-Range") ?? ""
-        let total = contentRange.split(separator: "/").last.flatMap {
-            Int64(String($0))
+        // Verify that the returned bytes actually start where AVFoundation
+        // asked to read. A short response is only EOF at the declared total.
+        let parts = contentRange.split(separator: " ")
+        guard parts.count == 2, parts[0].lowercased() == "bytes" else {
+            throw NativeCinemaPublicDriveError.badResponse
+        }
+        let bounds = parts[1].split(separator: "/")
+        guard bounds.count == 2, let total = Int64(bounds[1]), total > 0 else {
+            throw NativeCinemaPublicDriveError.badResponse
+        }
+        let interval = bounds[0].split(separator: "-")
+        guard interval.count == 2, let first = Int64(interval[0]),
+              let last = Int64(interval[1]), first == offset,
+              last >= first, last < total, last - first + 1 == Int64(data.count),
+              Int64(data.count) == length || last == total - 1 else {
+            throw NativeCinemaPublicDriveError.badResponse
         }
         return (data, total)
     }

@@ -864,6 +864,27 @@ final class LocalizationNavigationTests: XCTestCase {
         close.tap()
     }
 
+    // Regression: the home menu must expose successors without reopening
+    // the app. XCUI scroll/tap is not a real VoiceOver flick.
+    func testHomeNavigationBeyondDownloadLink() {
+        let app = XCUIApplication()
+        for index in 0..<6 {
+            launch(app, index: index)
+            let first = app.descendants(matching: .any).matching(identifier: "tiflo.home.Actualidad").firstMatch
+            XCTAssertTrue(first.waitForExistence(timeout: 30))
+            for key in roots {
+                let matches = app.descendants(matching: .any).matching(identifier: "tiflo.home." + key)
+                XCTAssertEqual(matches.count, 1, "Unique home element before scrolling: \(index) / \(key)")
+            }
+            for key in ["Descargar desde un enlace", "Favoritos", "Vídeos", "Podcast", "Configuración",
+                        "Podcast", "Vídeos", "Favoritos", "Descargar desde un enlace"] {
+                let row = app.descendants(matching: .any).matching(identifier: "tiflo.home." + key).firstMatch
+                XCTAssertTrue(reveal(app, row), "Home successor unreachable: \(index) / \(key)")
+                XCTAssertTrue(row.isEnabled)
+            }
+        }
+    }
+
     func testSpanish() { audit("es", index: 0) }
     func testEnglish() { audit("en", index: 1) }
     func testPortuguese() { audit("pt", index: 2) }

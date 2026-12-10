@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: 9effa571f21cb970527298292268465386df6be4
+          ref: 3813badf0ea2b2725c101d89f80735b18cbf8594
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -39,7 +39,7 @@ jobs:
       - name: Verify native libraries and notices in candidate APK
         run: |
           python3 - <<'PY'
-          import zipfile,pathlib
+          import zipfile,pathlib,os
           p=pathlib.Path("mobile/android/app/build/outputs/apk/debug/app-debug.apk")
           assert p.is_file()
           with zipfile.ZipFile(p) as z:
@@ -47,9 +47,12 @@ jobs:
               for abi in ("arm64-v8a","armeabi-v7a","x86","x86_64"):
                   for lib in ("libonnxruntime.so","libtiflo_neural_g2p.so","libsherpa-onnx-jni.so"):
                       assert names.count("lib/"+abi+"/"+lib)==1,(abi,lib)
-              for f in ("sherpa-license.txt","onnxruntime-license.txt","onnxruntime-third-party-notices.txt","kokoro-license.txt","kokoro-original-readme.txt","kokoro-original-voices.txt","g2p-license.txt","g2p-notice.txt","g2p-licenses.txt"):
-                  assert "assets/"+f in names,f
-              print("APP_ANDROID_CANDIDATE",p.stat().st_size,"four ABIs, one ORT per ABI, nine notice documents")
+              notices=sorted((pathlib.Path(os.environ["RUNNER_TEMP"])/"neural/notices").glob("*.txt"))
+              assert len(notices)==21
+              for f in notices:
+                  assert names.count("assets/"+f.name)==1,f.name
+                  assert z.read("assets/"+f.name)==f.read_bytes(),f.name
+              print("APP_ANDROID_CANDIDATE",p.stat().st_size,"four ABIs, one ORT per ABI, 21 exact notice documents")
           PY
   ios:
     runs-on: macos-15
@@ -57,12 +60,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: 9effa571f21cb970527298292268465386df6be4
+          ref: 3813badf0ea2b2725c101d89f80735b18cbf8594
           persist-credentials: false
           path: notice-source
       - uses: actions/checkout@v5
         with:
-          ref: 701e9cfcc364b5f2bec69e85339747943fa3f159
+          ref: 40183506a51a1e55111316587902d78d0807d6c0
           persist-credentials: false
           path: ios-source
       - name: Prepare notices and separate development project
@@ -95,7 +98,10 @@ jobs:
           import os,pathlib
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"ios-neural/Build/Products/Debug-iphoneos/TifloAcostaNative.app"
           assert root.is_dir()
-          for f in ("sherpa-license.txt","onnxruntime-license.txt","onnxruntime-third-party-notices.txt","kokoro-license.txt","kokoro-original-readme.txt","kokoro-original-voices.txt","g2p-license.txt","g2p-notice.txt","g2p-licenses.txt"):
-              assert any(root.rglob(f)),f
-          print("APP_IOS_CANDIDATE nine notice documents")
+          notices=sorted((pathlib.Path(os.environ["RUNNER_TEMP"])/"neural/notices").glob("*.txt"))
+          assert len(notices)==21
+          for f in notices:
+              assert (root/f.name).is_file(),f.name
+              assert (root/f.name).read_bytes()==f.read_bytes(),f.name
+          print("APP_IOS_CANDIDATE 21 exact notice documents")
           PY

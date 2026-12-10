@@ -1,0 +1,115 @@
+name: TifloLector block 5 - Sherpa 2.0.4 mobile SDK probe
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block5-sherpa-probe.yml']
+permissions: {}
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Verify published AAR and inspect manifest and all direct native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 100000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar -o sherpa.aar
+          echo '1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc  sherpa.aar' | sha256sum -c
+          python3 - <<'PY'
+          import io, pathlib, re, subprocess, xml.etree.ElementTree as ET, zipfile
+          with zipfile.ZipFile("sherpa.aar") as z:
+              root=ET.fromstring(z.read("AndroidManifest.xml"))
+              sdk=root.find("uses-sdk")
+              minimum=sdk.get("{http://schemas.android.com/apk/res/android}minSdkVersion") if sdk is not None else None
+              print("Declared minimum API:",minimum)
+              with zipfile.ZipFile(io.BytesIO(z.read("classes.jar"))) as c:
+                  tts=[x for x in c.namelist() if x.endswith(".class") and "OfflineTts" in x]
+                  assert tts, "No OfflineTts classes"
+                  print("TTS classes:",tts)
+              abis=set()
+              bad=[]
+              for name in z.namelist():
+                  match=re.fullmatch(r"jni/([A-Za-z0-9_-]+)/([A-Za-z0-9_.-]+[.]so)",name)
+                  if not match: continue
+                  abi,filename=match.groups()
+                  abis.add(abi)
+                  path=pathlib.Path("inspection")/abi/filename
+                  path.parent.mkdir(parents=True,exist_ok=True)
+                  path.write_bytes(z.read(name))
+                  output=subprocess.check_output(["readelf","-lW",str(path)],text=True)
+                  aligns=[int(line.split()[-1],16) for line in output.splitlines() if line.strip().startswith("LOAD ")]
+                  print(abi,filename,aligns)
+                  if not aligns or min(aligns)<16384: bad.append(name)
+              assert abis=={"arm64-v8a","armeabi-v7a","x86","x86_64"}, abis
+              assert not bad,bad
+              assert minimum and minimum.isdigit(), "Minimum API not established"
+              print("Base API26 candidate:",int(minimum)<=26)
+              print("AAR inspection only; no final app compatibility or model synthesis certified.")
+          PY
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Verify pinned static XCFramework and inspect supported slices
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 500000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/xcframework/sherpa-onnx-v2.0.4-ios-static.xcframework.zip -o sherpa.zip
+          echo '4a4e58ea56acfb240003cb2fcf15c88117b3afbc75e779ab7fa12c7a005c8979  sherpa.zip' | shasum -a 256 -c
+          python3 - <<'PY'
+          import plistlib, zipfile
+          with zipfile.ZipFile("sherpa.zip") as z:
+              names=[n for n in z.namelist() if n.endswith(".xcframework/Info.plist")]
+              assert len(names)==1,names
+              libs=plistlib.loads(z.read(names[0]))["AvailableLibraries"]
+              for lib in libs: print(lib)
+              assert any(l["SupportedPlatform"]=="ios" and not l.get("SupportedPlatformVariant") and "arm64" in l["SupportedArchitectures"] for l in libs)
+              assert any(l["SupportedPlatform"]=="ios" and l.get("SupportedPlatformVariant")=="simulator" and "arm64" in l["SupportedArchitectures"] for l in libs)
+          PY
+      - name: Compile isolated unsigned iOS 17 app referencing pinned Sherpa package
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cd "$RUNNER_TEMP"
+          mkdir -p SherpaProbe/App
+          cd SherpaProbe
+          cat > project.yml <<'YAML'
+          name: SherpaProbe
+          options:
+            deploymentTarget:
+              iOS: "17.0"
+          packages:
+            Sherpa:
+              url: https://github.com/k2-fsa/sherpa-onnx
+              exactVersion: 2.0.4
+          targets:
+            SherpaProbe:
+              type: application
+              platform: iOS
+              sources: [App]
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.sherpaprobe
+                  CODE_SIGNING_ALLOWED: NO
+                  GENERATE_INFOPLIST_FILE: YES
+              dependencies:
+                - package: Sherpa
+                  product: sherpa-onnx
+          YAML
+          cat > App/ProbeApp.swift <<'SWIFT'
+          import SwiftUI
+          import SherpaOnnx
+          @main struct ProbeApp: App {
+              var body: some Scene { WindowGroup { Text("Sherpa SDK diagnostic") } }
+          }
+          SWIFT
+          xcodegen generate
+          xcodebuild -project SherpaProbe.xcodeproj -scheme SherpaProbe -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/sherpa-device" CODE_SIGNING_ALLOWED=NO build
+          echo "SDK import/build only, no real TTS, signing, distribution or production activation."

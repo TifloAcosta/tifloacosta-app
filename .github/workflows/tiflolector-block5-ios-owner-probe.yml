@@ -1,0 +1,188 @@
+name: TifloLector block 5 - iOS Sherpa reading owner integration
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block5-ios-owner-probe.yml']
+permissions:
+  contents: read
+jobs:
+  ios-simulator:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: b07559d83075117da44ba2cef43f2aa164d35980
+          persist-credentials: false
+      - name: Fetch and verify exact English research model, extract only required data
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 240 --max-filesize 320000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-en-v0_19.tar.bz2 -o model.tar.bz2
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 7000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt -o lexicon-en-us.txt
+          python3 - <<'PY'
+          import hashlib, pathlib, shutil, tarfile
+          for name,size,digest in [
+              ("model.tar.bz2",319625534,"912804855a04745fa77a30be545b3f9a5d15c4d66db00b88cbcd4921df605ac7"),
+              ("lexicon-en-us.txt",6305773,"8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a")]:
+              p=pathlib.Path(name)
+              assert p.stat().st_size==size
+              with p.open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()==digest
+          root=pathlib.Path("ProbeModels")
+          root.mkdir()
+          shutil.copyfile("lexicon-en-us.txt",root/"lexicon-en-us.txt")
+          wanted={"model.onnx","voices.bin","tokens.txt"}
+          seen=set()
+          with tarfile.open("model.tar.bz2","r:bz2") as tar:
+              for item in tar:
+                  parts=pathlib.PurePosixPath(item.name).parts
+                  if len(parts)!=2 or parts[0]!="kokoro-en-v0_19" or parts[1] not in wanted: continue
+                  assert item.isfile() and parts[1] not in seen and 0<item.size<=400000000
+                  with tar.extractfile(item) as src,(root/parts[1]).open("xb") as dst: shutil.copyfileobj(src,dst)
+                  seen.add(parts[1])
+          assert seen==wanted,seen
+          for p in root.iterdir():
+              with p.open("rb") as f: print(p.name,p.stat().st_size,hashlib.file_digest(f,"sha256").hexdigest())
+          PY
+      - name: Build and execute real synthesis in an isolated iOS simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cd "$RUNNER_TEMP"
+          mkdir -p SherpaSynthesis/App SherpaSynthesis/Tests
+          mv ProbeModels SherpaSynthesis/
+          cd SherpaSynthesis
+          cat > project.yml <<'YAML'
+          name: SherpaSynthesis
+          options:
+            deploymentTarget:
+              iOS: "17.0"
+          packages:
+            Sherpa:
+              url: https://github.com/k2-fsa/sherpa-onnx
+              exactVersion: 2.0.4
+          settings:
+            base:
+              CODE_SIGNING_ALLOWED: NO
+              GENERATE_INFOPLIST_FILE: YES
+              SWIFT_VERSION: 5.0
+          targets:
+            SherpaSynthesis:
+              type: application
+              platform: iOS
+              sources: [App]
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.sherpasynthesis
+              dependencies:
+                - package: Sherpa
+                  product: sherpa-onnx
+              scheme:
+                testTargets: [SherpaSynthesisTests]
+            SherpaSynthesisTests:
+              type: bundle.unit-test
+              platform: iOS
+              sources:
+                - Tests
+                - path: ProbeModels
+                  type: folder
+                  buildPhase: resources
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.sherpasynthesis.tests
+              dependencies:
+                - target: SherpaSynthesis
+                - package: Sherpa
+                  product: sherpa-onnx
+          YAML
+          cat > App/ProbeApp.swift <<'SWIFT'
+          import SwiftUI
+          @main struct ProbeApp: App {
+            var body: some Scene { WindowGroup { Text("Local synthesis diagnostic") } }
+          }
+          SWIFT
+          # Compile unchanged production contracts, without activating any production model.
+          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner; do
+            cp "$GITHUB_WORKSPACE/ios-app-native/Sources/$name.swift" Tests/
+          done
+          cat > Tests/ProbeTests.swift <<'SWIFT'
+          import Foundation
+          import XCTest
+          import SherpaOnnx
+          final class ProbeTests: XCTestCase {
+            private final class Handle {
+              var engine: SherpaOnnxOfflineTtsWrapper?
+              init(_ engine: SherpaOnnxOfflineTtsWrapper) { self.engine = engine }
+            }
+            private enum ProbeFailure: Error { case invalidLease, unavailable, invalidRate }
+            func testRealRuntimeThroughReadingOwner() throws {
+              typealias Gate = ReaderNeuralReadingGate
+              typealias Owner = ReaderNeuralRuntimeOwner<URL, Handle>
+              let root = try XCTUnwrap(Bundle(for:Self.self).url(forResource:"ProbeModels",withExtension:nil))
+              let model = root.appendingPathComponent("model.onnx").path
+              let voices = root.appendingPathComponent("voices.bin").path
+              let tokens = root.appendingPathComponent("tokens.txt").path
+              let lexicon = root.appendingPathComponent("lexicon-en-us.txt").path
+              for path in [model,voices,tokens,lexicon] { XCTAssertTrue(FileManager.default.fileExists(atPath:path)) }
+              // Synthetic package identity and lease, only for this diagnostic.
+              let packages: Set<String> = [String(repeating:"a",count:64)]
+              let choices = (0...1).map { Gate.Choice(voice:"research-kokoro-\($0)", packages:packages) }
+              var held = 0
+              let adapters: [Owner.Adapter] = choices.enumerated().map { sid, choice in
+                Owner.Adapter(runtime:.init(choice:choice,uses:[.reading,.preview,.audio,.daisy],offline:true),
+                  fragmentLimit:240,
+                  open:{ lease in
+                    guard lease == root else { return .failedClean(ProbeFailure.invalidLease) }
+                    let kokoro = sherpaOnnxOfflineTtsKokoroModelConfig(model:model,voices:voices,tokens:tokens,lexicon:lexicon)
+                    let modelConfig = sherpaOnnxOfflineTtsModelConfig(kokoro:kokoro,debug:0)
+                    var config = sherpaOnnxOfflineTtsConfig(model:modelConfig)
+                    let engine = SherpaOnnxOfflineTtsWrapper(config:&config)
+                    guard engine.tts != nil else { return .failedClean(ProbeFailure.unavailable) }
+                    return .opened(Handle(engine))
+                  }, render:{ handle,text,cancelled in
+                    guard !cancelled() else { throw ReaderNeuralSynthesis<URL,Handle>.Failure.cancelled }
+                    guard let engine=handle.engine else { throw ProbeFailure.unavailable }
+                    let audio=engine.generate(text:text,sid:sid,speed:1.0)
+                    guard !cancelled() else { throw ReaderNeuralSynthesis<URL,Handle>.Failure.cancelled }
+                    guard audio.sampleRate == 24000 else { throw ProbeFailure.invalidRate }
+                    var pcm=ReaderLocalPCM(limit:1_440_044)
+                    try pcm.append(audio.samples,cancelled:cancelled)
+                    return try pcm.finish(cancelled:cancelled)
+                  }, close:{ handle in handle.engine=nil })
+              }
+              let owner = Owner(approved:Dictionary(uniqueKeysWithValues:choices.map{($0.voice,$0.packages)}),
+                adapters:adapters,installed:{_ in true},acquire:{_ in held += 1; return root },
+                release:{_ in held -= 1 })
+              XCTAssertEqual(owner.choices(use:.reading).count,2)
+              for (sid,choice) in choices.enumerated() {
+                let stored=ReaderNeuralSelection.Stored.neural(choice)
+                guard case .started(let id,let limit)=owner.start(stored,use:.reading) else { XCTFail("No session");return }
+                XCTAssertEqual(limit,240)
+                XCTAssertEqual(held,1)
+                XCTAssertEqual(owner.start(stored,use:.reading),.busy)
+                let start=ProcessInfo.processInfo.systemUptime
+                let wav=try owner.render(id,text:"This is a local reading test.",cancelled:{false})
+                let clip=try XCTUnwrap(ReaderNeuralAudioContract.validate(wav))
+                XCTAssertGreaterThan(clip.frames,12000)
+                print("SHERPA_OWNER sid=\(sid) frames=\(clip.frames) seconds=\(ProcessInfo.processInfo.systemUptime-start)")
+                XCTAssertThrowsError(try owner.render(id,text:"The book is open.",cancelled:{true}))
+                let second=try owner.render(id,text:"The book is open.",cancelled:{false})
+                XCTAssertNotNil(ReaderNeuralAudioContract.validate(second))
+                XCTAssertTrue(try owner.close(id))
+                XCTAssertEqual(held,0)
+                XCTAssertFalse(owner.hasSession)
+                XCTAssertThrowsError(try owner.render(id,text:"Stale reading.",cancelled:{false}))
+              }
+            }
+          }
+          SWIFT
+          xcodegen generate
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r in json.load(sys.stdin)["devices"].values() for d in r if d["name"].startswith("iPhone") and d.get("isAvailable")))' )"
+          xcodebuild -project SherpaSynthesis.xcodeproj -scheme SherpaSynthesis -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/sherpa-synth" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
+          echo "Research adapter through real contracts with synthetic leases; no production installer, in-flight native cancellation, physical performance or distribution approval."

@@ -109,6 +109,7 @@ struct ReaderNeuralCatalogScreen: View {
     var body: some View {
         List {
             Text(verbatim: tr(0)).font(.headline).accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+            ReaderNeuralNotices(language:language)
             if installer.approved.isEmpty { Text(verbatim: tr(1)) }
             if installer.approved.isEmpty {ReaderNeuralInstallControls(state: .init(phase: .blocked), language: language) { _ in }}
             else if let summary=installer.maintenance {

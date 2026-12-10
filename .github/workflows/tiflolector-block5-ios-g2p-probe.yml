@@ -57,6 +57,8 @@ jobs:
               GENERATE_INFOPLIST_FILE: YES
               SWIFT_VERSION: 5.0
               CLANG_CXX_LANGUAGE_STANDARD: c++17
+              CLANG_ENABLE_MODULES: YES
+              OTHER_CPLUSPLUSFLAGS: '$(inherited) -fmodules -fcxx-modules'
           targets:
             SherpaSynthesis:
               type: application
@@ -99,6 +101,7 @@ jobs:
           #include <cstdint>
           #include <memory>
           #include <stdexcept>
+          #include <string>
           #include <vector>
           namespace {
           const OrtApi *api() { return OrtGetApiBase()->GetApi(ORT_API_VERSION); }

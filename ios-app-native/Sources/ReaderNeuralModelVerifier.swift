@@ -54,10 +54,15 @@ enum ReaderNeuralModelVerifier {
                 defer { try? handle.close() }
                 var digest = SHA256()
                 var count: Int64 = 0
-                while let data = try handle.read(upToCount: 64 * 1024), !data.isEmpty {
-                    guard Int64(data.count) <= artifact.bytes - count else { return false }
-                    count += Int64(data.count)
-                    digest.update(data: data)
+                while true {
+                    let hasMore = try autoreleasepool { () throws -> Bool in
+                        guard let data = try handle.read(upToCount: 64 * 1024), !data.isEmpty else { return false }
+                        guard Int64(data.count) <= artifact.bytes - count else { throw CocoaError(.fileReadCorruptFile) }
+                        count += Int64(data.count)
+                        digest.update(data: data)
+                        return true
+                    }
+                    if !hasMore { break }
                 }
                 guard count == artifact.bytes,
                       digest.finalize().map({ String(format: "%02x", $0) }).joined() == artifact.sha256

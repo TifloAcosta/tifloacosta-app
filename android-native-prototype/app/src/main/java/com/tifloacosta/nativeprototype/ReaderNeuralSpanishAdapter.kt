@@ -9,7 +9,7 @@ import java.io.File
  */
 internal object ReaderNeuralSpanishAdapter {
     data class Variant(val voice:String,val sid:Int)
-    val variants=listOf(Variant("kokoro-es:dora",28),Variant("kokoro-es:alex",29),Variant("kokoro-es:santa",53))
+    val variants=listOf(Variant("kokoro:ef_dora",28),Variant("kokoro:em_alex",29),Variant("kokoro:em_santa",53))
     data class ModelFiles(val model:File,val voices:File,val tokens:File,val encoder:File,val decoder:File,val tokenizer:File)
     interface Engine {
         fun render(text:String,sid:Int,cancelled:()->Boolean):FloatArray

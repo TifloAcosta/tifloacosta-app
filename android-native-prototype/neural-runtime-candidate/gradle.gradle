@@ -15,29 +15,13 @@ if (inputPath) {
     if (sha.digest().encodeHex().toString() != '1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc')
         throw new GradleException('Unverified Sherpa AAR')
     def isLibrary=project.plugins.hasPlugin('com.android.library')
-    // Generate the debug manifest from the audited common compiler, leaving
-    // every release/default source untouched. Never invent release approval.
-    def commonManifest = new File(project.projectDir,
-        isLibrary ? '../app/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralApprovedManifest.kt' :
-                    'src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralApprovedManifest.kt')
-    def original = commonManifest.getText('UTF-8')
-    def marker = 'fun production():Compiled = compile(emptyList()) ?: Compiled(emptyMap(),emptyMap())'
-    if (original.count(marker) != 1) throw new GradleException('Unexpected default model manifest')
-    def generatedRoot = layout.buildDirectory.dir('generated/neural-candidate').get().asFile
-    def generated = new File(generatedRoot,'com/tifloacosta/nativeprototype/DevelopmentModelManifest.kt')
-    generated.parentFile.mkdirs()
-    generated.setText(original.replace(marker,
-        'fun production():Compiled = compile(ReaderNeuralNativeAdapters.developmentApprovals()) ?: Compiled(emptyMap(),emptyMap())'),'UTF-8')
     android {
         defaultConfig {
             externalNativeBuild {
                 cmake { arguments "-DTIFLO_NEURAL_CANDIDATE_DIR=" + input.absolutePath }
             }
         }
-        // Replace the empty release registry with the statically linked candidate.
-        // The independent approved manifest remains mandatory.
-        sourceSets.main.java.exclude('**/ReaderNeuralNativeAdapters.kt', '**/ReaderNeuralApprovedManifest.kt')
-        sourceSets.debug.java.srcDir(generatedRoot)
+        // Add only the packaged debug provider; common registry is unique.
         sourceSets.debug.java.srcDir(new File(project.projectDir,'../neural-runtime-candidate/src/main/java'))
     }
     androidComponents {

@@ -78,4 +78,41 @@ class ReaderNeuralModelTransferTest {
             assertFalse(r.read);assertTrue(r.closed)
         }finally{root.deleteRecursively()}
     }
+    @Test fun exactPinnedRedirectRebuildsRequestAndPreservesResume() {
+        val pinned="https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx"
+        val cdn="https://us.aws.cdn.hf.co/xorbs/default/fixture?signature=opaque"
+        val root=Files.createTempDirectory("neural-pinned-redirect").toFile()
+        try {
+            File(root,artifact.name).writeBytes(ByteArray(65536){7})
+            val resume=ReaderNeuralTransferPolicy.Resume(65536,etag)
+            val redirect=Response(pinned,302,mapOf("Location" to cdn),byteArrayOf(99))
+            val final=Response(cdn,206,mapOf("Content-Range" to "bytes 65536-65536/65537","Content-Length" to "1","ETag" to etag),byteArrayOf(7))
+            val urls=mutableListOf<String>()
+            val result=ReaderNeuralModelTransfer.transferWith(pinned,artifact,root,resume,{false},{_,_->}){
+                urls.add(it)
+                when(it){pinned->redirect;cdn->final;else->error("unexpected request")}
+            }
+            assertEquals(ReaderNeuralModelTransfer.Result.Complete,result)
+            assertEquals(listOf(pinned,cdn),urls)
+            assertFalse(redirect.read);assertTrue(redirect.closed)
+            assertEquals("bytes=65536-",final.getRequestProperty("Range"))
+            assertEquals(etag,final.getRequestProperty("If-Range"))
+            assertNull(final.getRequestProperty("Authorization"));assertNull(final.getRequestProperty("Cookie"))
+            assertEquals(65537L,File(root,artifact.name).length())
+            assertFalse(ReaderNeuralModelVerifier.verify(root,listOf(artifact)))
+        } finally {root.deleteRecursively()}
+    }
+    @Test fun pinnedRedirectRejectsUnreviewedTargetBeforeOpeningFile() {
+        val pinned="https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx"
+        val root=Files.createTempDirectory("neural-pinned-hostile").toFile()
+        try {
+            val redirect=Response(pinned,302,mapOf("Location" to "https://evil.example/xorbs/default/a"),byteArrayOf(99))
+            var calls=0
+            assertEquals(ReaderNeuralModelTransfer.Result.RestartRequired,
+                ReaderNeuralModelTransfer.transferWith(pinned,artifact,root,null,{false},{_,_->}){calls++;redirect})
+            assertEquals(1,calls);assertFalse(redirect.read);assertTrue(redirect.closed)
+            assertFalse(File(root,artifact.name).exists())
+        } finally {root.deleteRecursively()}
+    }
+
 }

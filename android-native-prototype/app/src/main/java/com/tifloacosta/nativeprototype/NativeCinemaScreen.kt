@@ -62,6 +62,11 @@ internal object NativeCinemaDirectory {
 internal object NativeCinemaText {
     private val languages = listOf("es","en","fr","de","it","pt")
     private val rows = mapOf(
+        "driveLimited" to listOf("Google Drive ha limitado temporalmente el acceso. Inténtalo más tarde.","Google Drive has temporarily limited access. Try again later.","Google Drive a temporairement limité l’accès. Réessayez plus tard.","Google Drive hat den Zugriff vorübergehend eingeschränkt. Versuche es später erneut.","Google Drive ha temporaneamente limitato l’accesso. Riprova più tardi.","O Google Drive limitou temporariamente o acesso. Tente novamente mais tarde."),
+        "driveConfiguration" to listOf("El catálogo público de Google Drive necesita revisar su configuración.","The public Google Drive catalogue needs its configuration checked.","La configuration du catalogue public Google Drive doit être vérifiée.","Die Konfiguration des öffentlichen Google-Drive-Katalogs muss überprüft werden.","Occorre verificare la configurazione del catalogo pubblico di Google Drive.","É necessário verificar a configuração do catálogo público do Google Drive."),
+        "drivePermission" to listOf("Google Drive no permite acceder a esta obra con los permisos publicados.","Google Drive does not allow access to this title with its published permissions.","Google Drive ne permet pas l’accès à cette œuvre avec les autorisations publiées.","Google Drive erlaubt den Zugriff auf diesen Titel mit den veröffentlichten Berechtigungen nicht.","Google Drive non consente l’accesso a quest’opera con le autorizzazioni pubblicate.","O Google Drive não permite o acesso a esta obra com as permissões publicadas."),
+        "driveRemoved" to listOf("Esta obra ya no está disponible en el catálogo.","This title is no longer available in the catalogue.","Cette œuvre n’est plus disponible dans le catalogue.","Dieser Titel ist nicht mehr im Katalog verfügbar.","Quest’opera non è più disponibile nel catalogo.","Esta obra já não está disponível no catálogo."),
+        "driveUnavailable" to listOf("No se ha podido contactar con Google Drive.","Could not contact Google Drive.","Impossible de contacter Google Drive.","Google Drive konnte nicht erreicht werden.","Impossibile contattare Google Drive.","Não foi possível contactar o Google Drive."),
         "history" to listOf("Historial de Multicines","Cinema history","Historique cinéma","Kinoverlauf","Cronologia cinema","Histórico de cinema"),
         "favorites" to listOf("Favoritos","Favorites","Favoris","Favoriten","Preferiti","Favoritos"),
         "addFavorite" to listOf("Añadir a favoritos","Add to favorites","Ajouter aux favoris","Zu Favoriten hinzufügen","Aggiungi ai preferiti","Adicionar aos favoritos"),
@@ -122,6 +127,18 @@ internal object NativeCinemaText {
         "thanks" to listOf("Agradecimientos","Acknowledgements","Remerciements","Danksagung","Ringraziamenti","Agradecimentos")
     )
     fun get(language: String, key: String) = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]
+}
+
+private fun cinemaPlaybackError(language:String,stream:NativeStreamState):String {
+    val key = when(stream.driveFailure) {
+        NativeCinemaDrive.Failure.LIMITED -> "driveLimited"
+        NativeCinemaDrive.Failure.CONFIGURATION -> "driveConfiguration"
+        NativeCinemaDrive.Failure.PERMISSION -> "drivePermission"
+        NativeCinemaDrive.Failure.REMOVED -> "driveRemoved"
+        NativeCinemaDrive.Failure.UNAVAILABLE -> "driveUnavailable"
+        null -> return NativeMusicText.get(language,"error")
+    }
+    return NativeCinemaText.get(language,key)
 }
 
 @Composable
@@ -313,7 +330,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                 if(stream.cinema) {
                     NativeCinemaVideoSurface(stream)
                     NativeStreamTransport()
-                    if(stream.failed) Text(m("error"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                    if(stream.failed) Text(cinemaPlaybackError(language,stream),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                     if(stream.duration>0) {
                         TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position-30000).coerceAtLeast(0))}) {Text(t("rewind"))}
                         TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position.toLong()+30000).coerceAtMost(stream.duration.toLong()).toInt())}) {Text(t("forward"))}
@@ -499,7 +516,7 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
                 if(stream.cinema) {
                     NativeCinemaVideoSurface(stream)
                     NativeStreamTransport()
-                    if(stream.failed) Text(m("error"),modifier=Modifier.semantics {liveRegion=LiveRegionMode.Polite})
+                    if(stream.failed) Text(cinemaPlaybackError(language,stream),modifier=Modifier.semantics {liveRegion=LiveRegionMode.Polite})
                     if(stream.duration>0) {
                         TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position-30000).coerceAtLeast(0))}) {Text(t("rewind"))}
                         TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position.toLong()+30000).coerceAtMost(stream.duration.toLong()).toInt())}) {Text(t("forward"))}
@@ -580,7 +597,7 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
                 if(job!=null)TextButton(onClick={job?.cancel()}){Text(m("cancel"))}
                 if(status.isNotBlank())Text(status,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
                 if(job==null&&status.isBlank())Text(if(filtered.isEmpty())t("noWorks")else t("resultCount")+": "+filtered.size)
-                if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport();if(stream.failed) Text(m("error"),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})}
+                if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport();if(stream.failed) Text(cinemaPlaybackError(language,stream),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})}
             }
             items(filtered.take(count),key={it.id}){work->
                 Column(Modifier.fillMaxWidth()){
@@ -658,7 +675,7 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
                 if(entries.isEmpty())Text(t("emptySaved"))
                 if (stream.cinema && stream.url.startsWith("https://tapeterritory.com/")) TapeTerritoryCredit(language)
                 if(error.isNotBlank())Text(error,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
-                if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport();if(stream.failed)Text(NativeMusicText.get(language,"error"),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})}
+                if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport();if(stream.failed)Text(cinemaPlaybackError(language,stream),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})}
             }
             items(entries,key={it.key}){entry->
                 Column{

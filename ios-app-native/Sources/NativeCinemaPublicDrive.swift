@@ -32,7 +32,7 @@ struct NativeCinemaPublicDrivePage: Sendable {
 
 enum NativeCinemaPublicDriveError: LocalizedError, Equatable {
     case unconfigured, invalidFolder, badResponse, denied, noLongerAvailable,
-         unavailable, oversized, unsupported
+         unavailable, temporarilyLimited, oversized, unsupported
 
     var errorDescription: String? {
         switch self {
@@ -48,6 +48,16 @@ enum NativeCinemaPublicDriveError: LocalizedError, Equatable {
             return MusicLocalized.message("Esta obra ya no está disponible en el catálogo.")
         case .unavailable:
             return MusicLocalized.message("No se ha podido contactar con Google Drive.")
+        case .temporarilyLimited:
+            // Use the selected app language, not the device locale.
+            switch NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) {
+            case "en": return "Google Drive has temporarily limited access. Try again later."
+            case "pt": return "O Google Drive limitou temporariamente o acesso. Tente novamente mais tarde."
+            case "fr": return "Google Drive a temporairement limité l’accès. Réessayez plus tard."
+            case "it": return "Google Drive ha temporaneamente limitato l’accesso. Riprova più tardi."
+            case "de": return "Google Drive hat den Zugriff vorübergehend eingeschränkt. Versuche es später erneut."
+            default: return "Google Drive ha limitado temporalmente el acceso. Inténtalo más tarde."
+            }
         case .oversized:
             return MusicLocalized.message("El archivo supera el tamaño máximo permitido de 2 GB.")
         case .unsupported:
@@ -56,7 +66,39 @@ enum NativeCinemaPublicDriveError: LocalizedError, Equatable {
     }
 }
 
-private final class NativeCinemaPublicDriveRedirects: NSObject, URLSessionTaskDelegate {
+// Shared by catalogue and progressive media. Never display or log the raw
+// response, URLs, resource keys or credential-bearing diagnostic metadata.
+enum NativeCinemaDriveHTTP {
+    static func failure(status: Int, body: Data = Data()) -> NativeCinemaPublicDriveError? {
+        if (200..<300).contains(status) { return nil }
+        if status == 404 || status == 410 { return .noLongerAvailable }
+        if status == 429 { return .temporarilyLimited }
+        if status == 401 { return .unconfigured }
+        var reasons = Set<String>()
+        if body.count <= 64 * 1024,
+           let document = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any],
+           let error = document["error"] as? [String: Any] {
+            for item in (error["errors"] as? [[String: Any]] ?? []) + (error["details"] as? [[String: Any]] ?? []) {
+                if let reason = item["reason"] as? String { reasons.insert(reason.lowercased()) }
+            }
+        }
+        let limits: Set<String> = ["ratelimitexceeded", "userratelimitexceeded", "dailylimitexceeded",
+            "downloadquotaexceeded", "quotaexceeded", "sharingratelimitexceeded", "rate_limit_exceeded",
+            "resource_exhausted", "quota_exceeded"]
+        let configuration: Set<String> = ["keyinvalid", "accessnotconfigured", "iprefererblocked",
+            "billingnotactive", "api_key_invalid", "api_key_service_blocked", "api_key_ios_app_blocked",
+            "api_key_http_referrer_blocked", "api_key_ip_address_blocked", "service_disabled"]
+        let permission: Set<String> = ["insufficientfilepermissions", "appnotauthorizedtofile",
+            "cannotdownloadfile", "filenotdownloadable", "downloadrestrictedforrevision"]
+        if !reasons.isDisjoint(with: limits) { return .temporarilyLimited }
+        if !reasons.isDisjoint(with: configuration) { return .unconfigured }
+        if status == 403 && !reasons.isDisjoint(with: permission) { return .denied }
+        // Unclassified 403 is not evidence that the publisher removed access.
+        return .unavailable
+    }
+}
+
+final class NativeCinemaPublicDriveRedirects: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest,
@@ -170,16 +212,13 @@ final class NativeCinemaPublicDrive {
         return request
     }
 
-    private func validated(_ response: URLResponse) throws {
+    private func validated(_ response: URLResponse, body: Data = Data()) throws {
         guard let http = response as? HTTPURLResponse,
               http.url?.scheme == "https", http.url?.host == "www.googleapis.com" else {
             throw NativeCinemaPublicDriveError.badResponse
         }
-        switch http.statusCode {
-        case 200..<300: return
-        case 401, 403: throw NativeCinemaPublicDriveError.denied
-        case 404, 410: throw NativeCinemaPublicDriveError.noLongerAvailable
-        default: throw NativeCinemaPublicDriveError.unavailable
+        if let failure = NativeCinemaDriveHTTP.failure(status: http.statusCode, body: body) {
+            throw failure
         }
     }
 
@@ -224,7 +263,7 @@ final class NativeCinemaPublicDrive {
             URLQueryItem(name: "supportsAllDrives", value: "true")
         ])
         let (aliasData, aliasResponse) = try await session.data(for: request(aliasURL, resourceKeys: ancestors + [aliasEntry]))
-        try validated(aliasResponse)
+        try validated(aliasResponse, body: aliasData)
         guard aliasData.count < Self.metadataLimit,
               let alias = try JSONSerialization.jsonObject(with: aliasData) as? [String: Any],
               alias["id"] as? String == policy.alias,
@@ -244,7 +283,7 @@ final class NativeCinemaPublicDrive {
             URLQueryItem(name: "supportsAllDrives", value: "true")
         ])
         let (data, response) = try await session.data(for: request(url, resourceKeys: ancestors + [placeholder]))
-        try validated(response)
+        try validated(response, body: data)
         guard data.count < Self.metadataLimit,
               let meta = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               meta["id"] as? String == target, meta["mimeType"] as? String == targetMime,
@@ -286,7 +325,7 @@ final class NativeCinemaPublicDrive {
         let url = try endpoint(query: query)
         let (data, response) = try await session.data(for: request(
             url, resourceKeys: ancestors + [folder]))
-        try validated(response)
+        try validated(response, body: data)
         guard data.count < Self.metadataLimit,
               let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let records = root["files"] as? [[String: Any]] else {
@@ -354,7 +393,13 @@ final class NativeCinemaPublicDrive {
         var req = request(url, resourceKeys: ancestors + [item])
         req.allowsCellularAccess = allowsCellular
         let (file, response) = try await session.download(for: req)
-        try validated(response)
+        var errorBody = Data()
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode),
+           let handle = try? FileHandle(forReadingFrom: file) {
+            defer { try? handle.close() }
+            errorBody = (try? handle.read(upToCount: 64 * 1024 + 1)) ?? Data()
+        }
+        try validated(response, body: errorBody)
         let size = (try FileManager.default.attributesOfItem(
             atPath: file.path)[.size] as? NSNumber)?.int64Value ?? 0
         guard size > 0, size <= Self.sizeLimit else {

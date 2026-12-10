@@ -1,0 +1,287 @@
+name: TifloLector block 6 - iOS bounded verifier autorelease experiment
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block6-ios-verifier-memory.yml']
+permissions:
+  contents: read
+jobs:
+  ios-verifier-memory:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 701e9cfcc364b5f2bec69e85339747943fa3f159
+          persist-credentials: false
+      - name: Fetch and verify exact Spanish research model, extract only required data
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 240 --max-filesize 133000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2 -o model.tar.bz2
+          python3 - <<'PY'
+          import hashlib,pathlib,shutil,tarfile
+          p=pathlib.Path("model.tar.bz2")
+          assert p.stat().st_size==132353410
+          with p.open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()=="72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653"
+          root=pathlib.Path("ProbeModels")
+          root.mkdir()
+          expected={
+              "model.int8.onnx":(114202993,"75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e"),
+              "voices.bin":(28200960,"1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"),
+              "tokens.txt":(687,"6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425")}
+          seen=set()
+          with tarfile.open(p,"r:bz2") as tar:
+              for item in tar:
+                  parts=pathlib.PurePosixPath(item.name).parts
+                  if len(parts)!=2 or parts[0]!="kokoro-int8-multi-lang-v1_0" or parts[1] not in expected: continue
+                  name=parts[1]
+                  assert item.isfile() and name not in seen and item.size==expected[name][0]
+                  with tar.extractfile(item) as src,(root/name).open("xb") as dst: shutil.copyfileobj(src,dst)
+                  with (root/name).open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()==expected[name][1]
+                  seen.add(name)
+          assert seen==set(expected)
+          PY
+      - name: Verify pinned linguistic models and tokenizer
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p ProbeModels
+          python3 - <<'PY'
+          import hashlib,pathlib,urllib.request
+          base="https://huggingface.co/northlight-ai/gpl-free-multilingual-g2p-onnx/resolve/2df88f5dbfbafc2dc6f23ea126a779578096bcea/"
+          entries=[
+              ("onnx/g2p_encoder_int8.onnx",7442863,"096c71ce8373bd6d4c364b9fb2b20d8bad069fe3377e8753bd0fe15547d4be7d"),
+              ("onnx/g2p_decoder_int8.onnx",8760593,"c49ed6acd4df71eb97cd9c85c91bdb9eb8b2dfbc603c3ce76773e8177b089b1f"),
+              ("g2p_tokenizer.json",56791,"c91cf2b63537edbcd03a45bb27dc5be86ca8f870b972870e791655d9d947f124")]
+          for path,size,digest in entries:
+              with urllib.request.urlopen(base+path,timeout=60) as r:
+                  assert r.url.startswith("https://")
+                  data=r.read(size+1)
+              assert len(data)==size and hashlib.sha256(data).hexdigest()==digest
+              (pathlib.Path("ProbeModels")/pathlib.Path(path).name).write_bytes(data)
+          PY
+      - name: Build and execute real synthesis in an isolated iOS simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cd "$RUNNER_TEMP"
+          mkdir -p SherpaSynthesis/App SherpaSynthesis/Tests
+          mv ProbeModels SherpaSynthesis/
+          cd SherpaSynthesis
+          cat > project.yml <<'YAML'
+          name: SherpaSynthesis
+          options:
+            deploymentTarget:
+              iOS: "17.0"
+          packages:
+            Sherpa:
+              url: https://github.com/k2-fsa/sherpa-onnx
+              exactVersion: 2.0.4
+            ORT:
+              url: https://github.com/csukuangfj/onnxruntime-libs
+              exactVersion: 1.28.2
+          settings:
+            base:
+              CODE_SIGNING_ALLOWED: NO
+              GENERATE_INFOPLIST_FILE: YES
+              SWIFT_VERSION: 5.0
+              CLANG_CXX_LANGUAGE_STANDARD: c++17
+              CLANG_ENABLE_MODULES: YES
+              OTHER_CPLUSPLUSFLAGS: '$(inherited) -fmodules -fcxx-modules'
+          targets:
+            SherpaSynthesis:
+              type: application
+              platform: iOS
+              sources: [App]
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.sherpasynthesis
+              dependencies:
+                - package: Sherpa
+                  product: sherpa-onnx
+                - package: ORT
+                  product: onnxruntime-ios
+              scheme:
+                testTargets: [SherpaSynthesisTests]
+            SherpaSynthesisTests:
+              type: bundle.unit-test
+              platform: iOS
+              sources:
+                - Tests
+                - path: ProbeModels
+                  type: folder
+                  buildPhase: resources
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.tifloacosta.sherpasynthesis.tests
+                  SWIFT_OBJC_BRIDGING_HEADER: Tests/ReaderNeuralLocalG2P.h
+                  SWIFT_ACTIVE_COMPILATION_CONDITIONS: TIFLO_NEURAL_CANDIDATE
+              dependencies:
+                - target: SherpaSynthesis
+                - package: Sherpa
+                  product: sherpa-onnx
+                - package: ORT
+                  product: onnxruntime-ios
+          YAML
+          cat > App/ProbeApp.swift <<'SWIFT'
+          import SwiftUI
+          @main struct ProbeApp: App {
+            var body: some Scene { WindowGroup { Text("Local synthesis diagnostic") } }
+          }
+          SWIFT
+          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralNativeAdapters ReaderNeuralSpanishAdapter ReaderNeuralSpanishText; do
+            cp "$GITHUB_WORKSPACE/ios-app-native/Sources/$name.swift" Tests/
+          done
+          cp "$GITHUB_WORKSPACE/ios-app-native/NeuralRuntimeCandidate/ReaderNeural"* Tests/
+          # Isolated experiment: bound the lifetime of Foundation objects per hash read.
+          python3 - Tests/ReaderNeuralModelVerifier.swift <<'PY'
+          import pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          s=p.read_text()
+          old="""                while let data = try handle.read(upToCount: 64 * 1024), !data.isEmpty {
+                    guard Int64(data.count) <= artifact.bytes - count else { return false }
+                    count += Int64(data.count)
+                    digest.update(data: data)
+                }"""
+          new="""                while true {
+                    let hasMore = try autoreleasepool { () throws -> Bool in
+                        guard let data = try handle.read(upToCount: 64 * 1024), !data.isEmpty else { return false }
+                        guard Int64(data.count) <= artifact.bytes - count else { throw CocoaError(.fileReadCorruptFile) }
+                        count += Int64(data.count)
+                        digest.update(data: data)
+                        return true
+                    }
+                    if !hasMore { break }
+                }"""
+          assert s.count(old)==1
+          p.write_text(s.replace(old,new))
+          PY
+          cat > Tests/ProbeTests.swift <<'SWIFT'
+          import Foundation
+          import CryptoKit
+          import XCTest
+          import Darwin
+          final class ProbeTests:XCTestCase {
+            private func sample(_ stage:String) {
+              var info=task_vm_info_data_t()
+              var count=mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+              let capacity=Int(count)
+              let result=withUnsafeMutablePointer(to:&info) { ptr in
+                ptr.withMemoryRebound(to:integer_t.self,capacity:capacity) {
+                  task_info(mach_task_self_,task_flavor_t(TASK_VM_INFO),$0,&count)
+                }
+              }
+              if result == KERN_SUCCESS {
+                print("PROFILE \(stage) footprintBytes=\(info.phys_footprint) residentBytes=\(info.resident_size) residentPeakBytes=\(info.resident_size_peak) virtualBytes=\(info.virtual_size)")
+              } else {
+                print("PROFILE \(stage) task_info_unavailable=\(result)")
+              }
+            }
+            func testInstalledRealRuntime() async throws {
+              sample("before_install")
+              typealias G=ReaderNeuralReadingGate
+              let models=try XCTUnwrap(Bundle(for:Self.self).url(forResource:"ProbeModels",withExtension:nil))
+              let root=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+              try FileManager.default.createDirectory(at:root,withIntermediateDirectories:false)
+              defer{try? FileManager.default.removeItem(at:root)}
+              let entries:[(String,String,Int64,String)]=[
+                ("model.int8.onnx","model_int8.onnx",114202993,"75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e"),
+                ("voices.bin","voices.bin",28200960,"1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"),
+                ("tokens.txt","tokens.txt",687,"6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425"),
+                ("g2p_encoder_int8.onnx","g2p_encoder_int8.onnx",7442863,"096c71ce8373bd6d4c364b9fb2b20d8bad069fe3377e8753bd0fe15547d4be7d"),
+                ("g2p_decoder_int8.onnx","g2p_decoder_int8.onnx",8760593,"c49ed6acd4df71eb97cd9c85c91bdb9eb8b2dfbc603c3ce76773e8177b089b1f"),
+                ("g2p_tokenizer.json","g2p_tokenizer.json",56791,"c91cf2b63537edbcd03a45bb27dc5be86ca8f870b972870e791655d9d947f124")]
+              // Test fixture only. Real data hashes and actual installer/lease;
+              // the synthetic package ID is NOT production approval.
+              let manifest=ReaderNeuralApprovedManifest.production()
+              XCTAssertEqual(Set(manifest.voices.keys),Set(["kokoro:ef_dora","kokoro:em_alex","kokoro:em_santa"]))
+              XCTAssertEqual(manifest.packages.count,1)
+              let id=try XCTUnwrap(manifest.packages.keys.first)
+              let pins=try XCTUnwrap(manifest.packages[id])
+              XCTAssertEqual(Set(pins.map{$0.artifact.name}),Set(entries.map{$0.1}))
+              let approved=manifest.voices.mapValues{Set($0)}
+              let choices=approved.sorted{$0.key<$1.key}.map{G.Choice(voice:$0.key,packages:$0.value)}
+              let voices=approved.mapValues{Array($0)}
+              var copied=0
+              let service=ReaderNeuralVoiceInstaller.fixture(root:root,voices:voices,packages:[id:pins]){pin,dir,_,_,_ in
+                guard let entry=entries.first(where:{$0.1==pin.artifact.name}) else{return .restartRequired}
+                do{try FileManager.default.copyItem(at:models.appendingPathComponent(entry.0),to:dir.appendingPathComponent(entry.1));copied+=1;return .complete}
+                catch{return .restartRequired}
+              }
+              for choice in choices {
+                let result=await service.install(choice.voice,stop:{.proceed},progress:{_,_ in})
+                XCTAssertEqual(result,.installed)
+              }
+              XCTAssertEqual(copied,6)
+              sample("after_install")
+              XCTAssertTrue(ReaderNeuralSpanishAdapter.adapters(approved:[:],packageID:id,compatible:{true},open:ReaderNeuralKokoroEngine.open).isEmpty)
+              XCTAssertTrue(ReaderNeuralSpanishAdapter.adapters(approved:approved,packageID:id,compatible:{false},open:ReaderNeuralKokoroEngine.open).isEmpty)
+              let adapters=ReaderNeuralNativeAdapters.production()
+              XCTAssertEqual(adapters.count,3)
+              let owner=ReaderNeuralNativeRuntimeOwner(approved:approved,adapters:adapters,
+                installed:{choice in
+                  guard let access=service.acquireReadingAccess(choice.voice,expectedPackages:choice.packages) else{return false}
+                  service.releaseReadingAccess(access);return true
+                },acquire:{service.acquireReadingAccess($0.voice,expectedPackages:$0.packages)},
+                release:{service.releaseReadingAccess($0)})
+              XCTAssertEqual(owner.choices(use:.reading).count,3)
+              for choice in choices {
+                sample("before_open_"+choice.voice)
+                let openTime=ProcessInfo.processInfo.systemUptime
+                guard case .started(let token,_)=owner.start(.neural(choice),use:.reading) else{XCTFail("Real package session unavailable");return}
+                print("PROFILE_OPEN \(choice.voice) seconds=\(ProcessInfo.processInfo.systemUptime-openTime)")
+                sample("after_open_"+choice.voice)
+                for text in ["Esta es una prueba de lectura.","La canción del pingüino.","El libro está abierto.","Tenerife y Güímar."]{
+                  let start=ProcessInfo.processInfo.systemUptime
+                  let clip=try XCTUnwrap(ReaderNeuralAudioContract.validate(owner.render(token,text:text,cancelled:{false})))
+                  XCTAssertGreaterThan(clip.frames,12000)
+                  print("INSTALLED_IOS \(choice.voice) frames=\(clip.frames) seconds=\(ProcessInfo.processInfo.systemUptime-start)")
+                }
+                sample("after_four_clips_"+choice.voice)
+                for index in 0..<8 {
+                  let phrase=["Esta es una lectura de prueba con números, 123 y 45.","El capítulo siguiente comienza con una explicación detallada."][index%2]
+                  let begin=ProcessInfo.processInfo.systemUptime
+                  let clip=try XCTUnwrap(ReaderNeuralAudioContract.validate(owner.render(token,text:phrase,cancelled:{false})))
+                  print("PROFILE_RENDER \(choice.voice) index=\(index) frames=\(clip.frames) seconds=\(ProcessInfo.processInfo.systemUptime-begin)")
+                  sample("clip_"+choice.voice+"_"+String(index))
+                }
+                XCTAssertEqual(try ReaderNeuralSpanishText.prepare("Hay 123 libros."),"Hay ciento veintitrés libros.")
+                XCTAssertEqual(try ReaderNeuralSpanishText.prepare("012"),"cero uno dos")
+                XCTAssertEqual(try ReaderNeuralSpanishText.prepare("3,5%"),"tres coma cinco por ciento")
+                XCTAssertEqual(try ReaderNeuralSpanishText.prepare("20€"),"veinte euros")
+                XCTAssertEqual(try ReaderNeuralSpanishText.prepare("2026"),"dos mil veintiséis")
+                for text in ["Hay 123 libros.","Un 3,5%.","Son 20 euros."] {
+                  XCTAssertNotNil(ReaderNeuralAudioContract.validate(try owner.render(token,text:text,cancelled:{false})))
+                }
+                XCTAssertThrowsError(try owner.render(token,text:"Hola. 🐈",cancelled:{false}))
+                var checks=0
+                XCTAssertThrowsError(try owner.render(token,text:"Esta es una prueba de lectura.",cancelled:{checks+=1;return checks>=6}))
+                XCTAssertNotNil(ReaderNeuralAudioContract.validate(try owner.render(token,text:"El libro está abierto.",cancelled:{false})))
+                XCTAssertThrowsError(try owner.render(token,text:"Hola.",cancelled:{true}))
+                sample("before_close_"+choice.voice)
+                let closeTime=ProcessInfo.processInfo.systemUptime
+                XCTAssertTrue(try owner.close(token))
+                print("PROFILE_CLOSE \(choice.voice) seconds=\(ProcessInfo.processInfo.systemUptime-closeTime)")
+                sample("after_close_"+choice.voice)
+                XCTAssertThrowsError(try owner.render(token,text:"Hola.",cancelled:{false}))
+              }
+              for choice in choices.dropLast() { XCTAssertEqual(service.remove(choice.voice),.retained) }
+              XCTAssertEqual(service.remove(choices.last!.voice),.removed)
+              XCTAssertEqual(service.maintenance()?.candidates,[])
+              sample("after_remove_all")
+              XCTAssertFalse(FileManager.default.fileExists(atPath:root.appendingPathComponent("packages/"+id+"/model-"+id).path))
+            }
+          }
+          SWIFT
+          xcodegen generate
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r in json.load(sys.stdin)["devices"].values() for d in r if d["name"].startswith("iPhone") and d.get("isAvailable")))' )"
+          xcodebuild -project SherpaSynthesis.xcodeproj -scheme SherpaSynthesis -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/sherpa-synth" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
+          echo "Verified data installed and leased by real reader installer with candidate native runtime; no production approval."

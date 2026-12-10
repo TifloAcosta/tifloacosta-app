@@ -30,9 +30,14 @@ internal object NativeDaisyPackageVerifier {
                     val audio = entry.name.endsWith(".mp3", ignoreCase = true)
                     val bytes = source.getInputStream(entry).use { input ->
                         if (audio) {
-                            val header = ByteArray(64)
-                            val length = input.read(header)
-                            if (length < 0) ByteArray(0) else header.copyOf(length)
+                            val header = ByteArray(4096)
+                            var length = 0
+                            while (length < header.size) {
+                                val read = input.read(header, length, header.size - length)
+                                if (read <= 0) break
+                                length += read
+                            }
+                            header.copyOf(length)
                         } else {
                             val buffer = ByteArrayOutputStream()
                             val chunk = ByteArray(16384)
@@ -86,20 +91,29 @@ internal object NativeDaisyPackageVerifier {
             val raw = files[name] ?: throw IOException("DAISY: falta $name.")
             // DAISY's external public DTD is declared for readers, but verification
             // never fetches the DTD and never allows general external entities.
-            val sanitized = raw.toString(Charsets.UTF_8)
-                .replace(Regex("<!DOCTYPE[^>]*>", RegexOption.IGNORE_CASE), "")
-            val factory = DocumentBuilderFactory.newInstance().apply {
-                isNamespaceAware = true
-                setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-                setFeature("http://xml.org/sax/features/external-general-entities", false)
-                setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-                setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
-                isXIncludeAware = false
-                isExpandEntityReferences = false
+            val expectedDoctype = when (name) {
+                "book.xml" -> """<!DOCTYPE dtbook PUBLIC "-//NISO//DTD dtbook 2005-1//EN" "http://www.daisy.org/z3986/2005/dtbook-2005-1.dtd">"""
+                "sync.smil" -> """<!DOCTYPE smil PUBLIC "-//NISO//DTD dtbsmil 2005-1//EN" "http://www.daisy.org/z3986/2005/dtbsmil-2005-1.dtd">"""
+                "book.ncx" -> """<!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd">"""
+                "book.opf" -> """<!DOCTYPE package PUBLIC "+//ISBN 0-9673008-1-9//DTD OEB 1.2 Package//EN" "http://openebook.org/dtds/oeb-1.2/oebpkg12.dtd">"""
+                else -> throw IOException("DAISY: XML desconocido.")
             }
+            // Accept only the generated public declaration, with no internal subset.
+            // Parse characters (not reinterpreted bytes), reject all other DTD/entity
+            // declarations, and refuse external resolution even if a parser requests it.
+            val sanitized = raw.toString(Charsets.UTF_8).replaceFirst(expectedDoctype, "")
+            if (Regex("<!\\s*(DOCTYPE|ENTITY)\\b", RegexOption.IGNORE_CASE).containsMatchIn(sanitized))
+                throw IOException("DAISY: declaración XML no permitida.")
             return try {
-                factory.newDocumentBuilder().parse(ByteArrayInputStream(
-                    sanitized.toByteArray(Charsets.UTF_8)))
+                val factory = DocumentBuilderFactory.newInstance().apply {
+                    isNamespaceAware = true
+                    isValidating = false
+                }
+                val builder = factory.newDocumentBuilder()
+                builder.setEntityResolver { _, _ ->
+                    throw org.xml.sax.SAXException("DAISY: recurso externo no permitido.")
+                }
+                builder.parse(org.xml.sax.InputSource(java.io.StringReader(sanitized)))
             } catch (_: Exception) {
                 throw IOException("DAISY: XML inválido en $name.")
             }

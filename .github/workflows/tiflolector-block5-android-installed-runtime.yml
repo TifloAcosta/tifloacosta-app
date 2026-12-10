@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: 6ae395604e102146dd1cdbbfcae38a1493f6fb73
+          ref: d655afc9c2f757afca8f8ebc269a0a824b468b1a
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
@@ -154,7 +154,7 @@ jobs:
           source="$GITHUB_WORKSPACE/android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype"
           testdir=app/src/androidTest/java/com/tifloacosta/nativeprototype
           mkdir -p "$testdir"
-          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralInstallPresentation ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralSpanishAdapter; do
+          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralInstallPresentation ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralSpanishAdapter ReaderNeuralSpanishText; do
             cp "$source/$name.kt" "$testdir/"
           done
           cp "$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralKokoroEngine.kt" "$testdir/"
@@ -209,7 +209,18 @@ jobs:
                     assertTrue(clip.frames>12000)
                     android.util.Log.i("SHERPA_PCM","INSTALLED_ANDROID "+choice.voice+" frames="+clip.frames+" seconds="+(System.nanoTime()-t)/1e9)
                   }
-                  assertTrue(runCatching{owner.render(start.id,"Hay 123 libros."){false}}.isFailure)
+                  assertEquals("Hay ciento veintitrés libros.",ReaderNeuralSpanishText.prepare("Hay 123 libros."))
+                  assertEquals("cero uno dos",ReaderNeuralSpanishText.prepare("012"))
+                  assertEquals("tres coma cinco por ciento",ReaderNeuralSpanishText.prepare("3,5%"))
+                  assertEquals("veinte euros",ReaderNeuralSpanishText.prepare("20€"))
+                  assertEquals("dos mil veintiséis",ReaderNeuralSpanishText.prepare("2026"))
+                  for(text in listOf("Hay 123 libros.","Un 3,5%.","Son 20 euros.")){
+                    assertNotNull(ReaderNeuralAudioContract.validate(owner.render(start.id,text){false}))
+                  }
+                  assertTrue(runCatching{owner.render(start.id,"Hola. 🐈"){false}}.isFailure)
+                  var checks=0
+                  assertTrue(runCatching{owner.render(start.id,"Esta es una prueba de lectura."){++checks>=6}}.isFailure)
+                  assertNotNull(ReaderNeuralAudioContract.validate(owner.render(start.id,"El libro está abierto."){false}))
                   assertTrue(runCatching{owner.render(start.id,"Hola."){true}}.isFailure)
                   assertTrue(owner.close(start.id))
                   assertTrue(runCatching{owner.render(start.id,"Hola."){false}}.isFailure)

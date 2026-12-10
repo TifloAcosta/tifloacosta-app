@@ -1,0 +1,312 @@
+name: TifloLector block 6 - Android speech synthesis thread profile
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block6-android-thread-profile.yml']
+permissions:
+  contents: read
+jobs:
+  android-thread-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 9effa571f21cb970527298292268465386df6be4
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.13
+      - name: Verify the exact same model used on iOS
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 240 --max-filesize 133000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2 -o model.tar.bz2
+          python3 - <<'PY'
+          import hashlib,pathlib,shutil,tarfile
+          p=pathlib.Path("model.tar.bz2")
+          assert p.stat().st_size==132353410
+          with p.open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()=="72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653"
+          root=pathlib.Path("ProbeModels")
+          root.mkdir()
+          expected={
+              "model.int8.onnx":(114202993,"75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e"),
+              "voices.bin":(28200960,"1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"),
+              "tokens.txt":(687,"6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425")}
+          seen=set()
+          with tarfile.open(p,"r:bz2") as tar:
+              for item in tar:
+                  parts=pathlib.PurePosixPath(item.name).parts
+                  if len(parts)!=2 or parts[0]!="kokoro-int8-multi-lang-v1_0" or parts[1] not in expected: continue
+                  name=parts[1]
+                  assert item.isfile() and name not in seen and item.size==expected[name][0]
+                  with tar.extractfile(item) as src,(root/name).open("xb") as dst: shutil.copyfileobj(src,dst)
+                  with (root/name).open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()==expected[name][1]
+                  seen.add(name)
+          assert seen==set(expected)
+          PY
+      - name: Verify pinned linguistic models and tokenizer
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p ProbeModels
+          python3 - <<'PY'
+          import hashlib,pathlib,urllib.request
+          base="https://huggingface.co/northlight-ai/gpl-free-multilingual-g2p-onnx/resolve/2df88f5dbfbafc2dc6f23ea126a779578096bcea/"
+          entries=[
+              ("onnx/g2p_encoder_int8.onnx",7442863,"096c71ce8373bd6d4c364b9fb2b20d8bad069fe3377e8753bd0fe15547d4be7d"),
+              ("onnx/g2p_decoder_int8.onnx",8760593,"c49ed6acd4df71eb97cd9c85c91bdb9eb8b2dfbc603c3ce76773e8177b089b1f"),
+              ("g2p_tokenizer.json",56791,"c91cf2b63537edbcd03a45bb27dc5be86ca8f870b972870e791655d9d947f124")]
+          for path,size,digest in entries:
+              with urllib.request.urlopen(base+path,timeout=60) as r:
+                  assert r.url.startswith("https://")
+                  data=r.read(size+1)
+              assert len(data)==size and hashlib.sha256(data).hexdigest()==digest
+              (pathlib.Path("ProbeModels")/pathlib.Path(path).name).write_bytes(data)
+          PY
+      - name: Build isolated Android test app with verified Sherpa AAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p SherpaAndroid/app/libs SherpaAndroid/app/src/main SherpaAndroid/app/src/androidTest/java/org/tifloacosta/probe
+          cd SherpaAndroid
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 100000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar -o app/libs/sherpa.aar
+          echo '1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc  app/libs/sherpa.aar' | sha256sum -c
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'SherpaAndroid'
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins {
+            id 'com.android.application' version '8.13.2'
+            id 'org.jetbrains.kotlin.android' version '2.3.21'
+          }
+          android {
+            namespace 'org.tifloacosta.probe'
+            compileSdk 36
+            ndkVersion '28.2.13676358'
+            externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } }
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+            defaultConfig {
+              applicationId 'org.tifloacosta.probe'
+              minSdk 26
+              ndk { abiFilters 'x86_64' }
+              targetSdk 35
+              testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+            }
+          }
+          kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+          dependencies {
+            implementation files('libs/sherpa.aar')
+            implementation 'androidx.annotation:annotation:1.9.1'
+            androidTestImplementation 'androidx.test:runner:1.6.2'
+            androidTestImplementation 'junit:junit:4.13.2'
+          }
+          EOF
+          echo android.useAndroidX=true > gradle.properties
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="Local test"/></manifest>' > app/src/main/AndroidManifest.xml
+          # Reuse the exact native ORT version shipped inside the verified Sherpa AAR.
+          # Only headers are extracted from the upstream SDK, no second .so.
+          mkdir -p app/src/main/cpp/ort
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 300000000 https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.28.2/onnxruntime-android-1.28.2.zip -o ort.zip
+          echo '01518867f78241138b6aa25925802e843a4fa9085af8d303d49e35bbb52aff4d  ort.zip' | sha256sum -c
+          python3 - <<'PY'
+          import pathlib,zipfile
+          root=pathlib.Path("app/src/main/cpp/ort")
+          with zipfile.ZipFile("ort.zip") as z:
+              for item in z.infolist():
+                  parts=pathlib.PurePosixPath(item.filename).parts
+                  if len(parts)<2 or parts[-2]!="headers" or not parts[-1].endswith(".h"):continue
+                  assert item.file_size<5000000 and not (root/parts[-1]).exists()
+                  (root/parts[-1]).write_bytes(z.read(item))
+          assert (root/"onnxruntime_c_api.h").is_file()
+          PY
+          cat > app/src/main/cpp/CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.22.1)
+          project(tiflo_neural_g2p LANGUAGES CXX)
+          add_library(tiflo_neural_g2p SHARED probe.cpp)
+          target_compile_features(tiflo_neural_g2p PRIVATE cxx_std_17)
+          target_include_directories(tiflo_neural_g2p PRIVATE ort)
+          target_link_libraries(tiflo_neural_g2p PRIVATE dl)
+          target_link_options(tiflo_neural_g2p PRIVATE -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384)
+          CMAKE
+          cp "$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/src/main/cpp/g2p.cpp" app/src/main/cpp/probe.cpp
+          sdkroot="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK unavailable}}"
+          if [[ ! -f "$sdkroot/ndk/28.2.13676358/source.properties" || ! -x "$sdkroot/cmake/3.22.1/bin/cmake" ]]; then
+            manager="$(find "$sdkroot/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort -V | tail -n 1)"
+            test -x "$manager"
+            "$manager" --sdk_root="$sdkroot" 'ndk;28.2.13676358' 'cmake;3.22.1'
+          fi
+          test -f "$sdkroot/ndk/28.2.13676358/source.properties"
+          test -x "$sdkroot/cmake/3.22.1/bin/cmake"
+          source="$GITHUB_WORKSPACE/android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype"
+          testdir=app/src/androidTest/java/com/tifloacosta/nativeprototype
+          mkdir -p "$testdir"
+          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralInstallPresentation ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralNativeAdapters ReaderNeuralSpanishAdapter ReaderNeuralSpanishText; do
+            cp "$source/$name.kt" "$testdir/"
+          done
+          cp "$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/"*.kt "$testdir/"
+          # Only modify the temporary candidate test copy.
+          python3 - "$testdir/ReaderNeuralKokoroEngine.kt" <<'PY'
+          import pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          s=p.read_text()
+          old="    companion object {\n        fun open("
+          assert s.count(old)==1 and s.count("kokoro=model,numThreads=2")==1
+          s=s.replace(old,"    companion object {\n        var probeThreads=2\n        fun open(")
+          s=s.replace("kokoro=model,numThreads=2","kokoro=model,numThreads=probeThreads")
+          p.write_text(s)
+          PY
+          cat > "$testdir/Probe.kt" <<'KOTLIN'
+          package com.tifloacosta.nativeprototype
+          import androidx.test.platform.app.InstrumentationRegistry
+          import java.io.File
+          import org.junit.Assert.*
+          import org.junit.Test
+          class Probe {
+            private fun sample(stage:String) {
+              val keys=setOf("VmRSS","RssAnon","VmSwap","VmHWM","RssFile","RssShmem")
+              val stats=runCatching { File("/proc/self/status").readLines().mapNotNull{line->
+                val key=line.substringBefore(':')
+                if(key in keys) key+"="+line.substringAfter(':').trim().replace(" ","") else null
+              }.joinToString(" ") }.getOrDefault("proc_unavailable")
+              val info=android.os.Debug.MemoryInfo()
+              android.os.Debug.getMemoryInfo(info)
+              val runtime=Runtime.getRuntime()
+              android.util.Log.i("SHERPA_PCM","PROFILE "+stage+" "+stats+" PssKiB="+info.totalPss+" JavaUsedBytes="+(runtime.totalMemory()-runtime.freeMemory())+" NativeAllocatedBytes="+android.os.Debug.getNativeHeapAllocatedSize())
+            }
+            @Test fun installedRealRuntime() {
+              sample("before_install")
+              val models=InstrumentationRegistry.getInstrumentation().targetContext.filesDir
+              val root=File(models,"installed-probe").apply{deleteRecursively();mkdir()}
+              try{
+                data class Entry(val original:String,val name:String,val size:Long,val digest:String)
+                val entries=listOf(
+                  Entry("model.int8.onnx","model_int8.onnx",114202993,"75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e"),
+                  Entry("voices.bin","voices.bin",28200960,"1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"),
+                  Entry("tokens.txt","tokens.txt",687,"6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425"),
+                  Entry("g2p_encoder_int8.onnx","g2p_encoder_int8.onnx",7442863,"096c71ce8373bd6d4c364b9fb2b20d8bad069fe3377e8753bd0fe15547d4be7d"),
+                  Entry("g2p_decoder_int8.onnx","g2p_decoder_int8.onnx",8760593,"c49ed6acd4df71eb97cd9c85c91bdb9eb8b2dfbc603c3ce76773e8177b089b1f"),
+                  Entry("g2p_tokenizer.json","g2p_tokenizer.json",56791,"c91cf2b63537edbcd03a45bb27dc5be86ca8f870b972870e791655d9d947f124"))
+                val manifest=ReaderNeuralApprovedManifest.production()
+                assertEquals(setOf("kokoro:ef_dora","kokoro:em_alex","kokoro:em_santa"),manifest.voices.keys)
+                val id=manifest.packages.keys.single()
+                val pins=manifest.packages.getValue(id)
+                assertEquals(entries.map{it.name}.toSet(),pins.map{it.artifact.name}.toSet())
+                val approved=manifest.voices.mapValues{it.value.toSet()}
+                val choices=approved.map{ReaderNeuralReadingGate.Choice(it.key,it.value)}
+                assertEquals(3,choices.size)
+                var copied=0
+                val service=ReaderNeuralVoiceInstaller.fixture(root,approved.mapValues{it.value.toList()},mapOf(id to pins),
+                  transport=ReaderNeuralInstallCoordinator.Transfer{pin,dir,_,_,_->
+                    val entry=entries.single{it.name==pin.artifact.name}
+                    File(models,entry.original).copyTo(File(dir,entry.name))
+                    copied++
+                    ReaderNeuralModelTransfer.Result.Complete
+                  })
+                for(choice in choices)assertEquals(ReaderNeuralVoiceInstaller.Outcome.INSTALLED,
+                  service.install(choice.voice,{ReaderNeuralInstallCoordinator.Stop.CONTINUE},{_,_->}))
+                assertEquals(6,copied)
+                sample("after_install")
+                assertTrue(ReaderNeuralSpanishAdapter.adapters(emptyMap(),id,{true},ReaderNeuralKokoroEngine::open).isEmpty())
+                assertTrue(ReaderNeuralSpanishAdapter.adapters(approved,id,{false},ReaderNeuralKokoroEngine::open).isEmpty())
+                val adapters=ReaderNeuralNativeAdapters.production()
+                assertEquals(3,adapters.size)
+                val owner=ReaderNeuralRuntimeOwner(approved,adapters,
+                  installed={choice->service.acquireReadingAccess(choice.voice,choice.packages)?.let{service.releaseReadingAccess(it);true}?:false},
+                  acquire={service.acquireReadingAccess(it.voice,it.packages)},
+                  release={service.releaseReadingAccess(it)})
+                assertEquals(3,owner.choices(ReaderNeuralReadingGate.Use.READING).size)
+                android.util.Log.i("SHERPA_PCM","THREAD_ENV availableProcessors="+Runtime.getRuntime().availableProcessors())
+                val phrases=listOf("Esta es una lectura de prueba con números, 123 y 45.","El capítulo siguiente comienza con una explicación detallada.","La canción del pingüino.","Tenerife y Güímar.")
+                val orders=listOf(listOf(2,1,4),listOf(1,4,2),listOf(4,2,1))
+                for((voiceIndex,choice) in choices.sortedBy{it.voice}.withIndex()){
+                  val referenceFrames=mutableMapOf<Int,Int>()
+                  for(threads in orders[voiceIndex]){
+                    ReaderNeuralKokoroEngine.probeThreads=threads
+                    val tag=choice.voice+"_t"+threads
+                    sample("before_open_"+tag)
+                    val openTime=System.nanoTime()
+                    val start=owner.start(ReaderNeuralSelection.Stored.Neural(choice),ReaderNeuralReadingGate.Use.READING)
+                    check(start is ReaderNeuralRuntimeOwner.Start.Started)
+                    android.util.Log.i("SHERPA_PCM","THREAD_OPEN "+tag+" seconds="+(System.nanoTime()-openTime)/1e9)
+                    try {
+                      assertNotNull(ReaderNeuralAudioContract.validate(owner.render(start.id,"Esta es una prueba de lectura."){false}))
+                      for((index,phrase) in phrases.withIndex()){
+                        val begin=System.nanoTime()
+                        val clip=checkNotNull(ReaderNeuralAudioContract.validate(owner.render(start.id,phrase){false}))
+                        val reference=referenceFrames.getOrPut(index){clip.frames}
+                        assertTrue(kotlin.math.abs(clip.frames-reference)<=2400)
+                        android.util.Log.i("SHERPA_PCM","THREAD_RENDER "+tag+" index="+index+" frames="+clip.frames+" seconds="+(System.nanoTime()-begin)/1e9)
+                        sample("clip_"+tag+"_"+index)
+                      }
+                      assertTrue(runCatching{owner.render(start.id,"Hola."){true}}.isFailure)
+                    }finally{
+                      assertTrue(owner.close(start.id))
+                      sample("after_close_"+tag)
+                    }
+                    assertTrue(runCatching{owner.render(start.id,"Hola."){false}}.isFailure)
+                  }
+                }
+                ReaderNeuralKokoroEngine.probeThreads=2
+                for(choice in choices.dropLast(1))assertEquals(ReaderNeuralRemovalOwner.Outcome.RETAINED,service.remove(choice.voice))
+                assertEquals(ReaderNeuralRemovalOwner.Outcome.REMOVED,service.remove(choices.last().voice))
+                assertTrue(service.maintenance()?.candidates?.isEmpty()==true)
+                sample("after_remove_all")
+                assertFalse(File(root,"packages/$id/model-$id").exists())
+              }finally{root.deleteRecursively()}
+            }
+          }
+          KOTLIN
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("app/build/outputs/apk/debug/app-debug.apk") as z:
+              names=z.namelist()
+              assert [n for n in names if n.endswith("/libonnxruntime.so")]==["lib/x86_64/libonnxruntime.so"]
+              assert "lib/x86_64/libtiflo_neural_g2p.so" in names
+          PY
+          test -f app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          cat > "$RUNNER_TEMP/run-sherpa-synthesis.sh" <<'PROBE'
+          set -euo pipefail
+          cd "$RUNNER_TEMP/SherpaAndroid"
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          adb install "$PWD/app/build/outputs/apk/debug/app-debug.apk"
+          test -f app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb install "$PWD/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          adb shell run-as org.tifloacosta.probe mkdir -p files
+          for f in model.int8.onnx voices.bin tokens.txt g2p_encoder_int8.onnx g2p_decoder_int8.onnx g2p_tokenizer.json; do
+            adb shell -T "run-as org.tifloacosta.probe sh -c 'cat > files/$f'" < "$RUNNER_TEMP/ProbeModels/$f"
+          done
+          adb shell am instrument -w org.tifloacosta.probe.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
+          grep -q 'OK (1 test)' "$RUNNER_TEMP/instrumentation.txt"
+          adb logcat -d -s SHERPA_PCM:I '*:S'
+          PROBE
+          bash -n "$RUNNER_TEMP/run-sherpa-synthesis.sh"
+      - name: Enable KVM for research emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Execute actual Android synthesis
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 26
+          arch: x86_64
+          target: default
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash "$RUNNER_TEMP/run-sherpa-synthesis.sh"
+

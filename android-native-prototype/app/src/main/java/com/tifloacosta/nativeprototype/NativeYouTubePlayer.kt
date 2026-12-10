@@ -171,7 +171,7 @@ fun NativeYouTubePlayer(
                     }
                 } catch (_: Exception) { }
             }
-            delay(950)
+            delay(if (state.playing) 200 else 950)
         }
     }
 
@@ -311,6 +311,9 @@ fun NativeYouTubePlayer(
                     NativeYouTubePlayerStrings.blockedMessage(uiLanguage, state.error)
                 )
             }
+            NativeVideoSubtitleControls(mediaKey=videoId,
+                positionMs=(state.seconds.coerceAtLeast(0.0)*1000).toLong(),
+                playing=state.playing && !yielded,language=uiLanguage)
             val enabled = state.ready && state.error == 0
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = enabled, onClick = {

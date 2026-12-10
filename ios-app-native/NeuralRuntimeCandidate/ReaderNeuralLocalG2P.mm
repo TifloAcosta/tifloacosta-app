@@ -101,12 +101,17 @@ NSString *phonemes(NSString *word,NSString *lang,NSDictionary *src,NSDictionary 
 }
 }
 
+namespace {
+struct PersistentFrontend {
+    G2pOrtOwned<OrtEnv,dropEnv> env{nullptr,dropEnv};
+    G2pOrtOwned<OrtSessionOptions,dropOptions> options{nullptr,dropOptions};
+    G2pOrtOwned<OrtSession,dropSession> encoder{nullptr,dropSession};
+    G2pOrtOwned<OrtSession,dropSession> decoder{nullptr,dropSession};
+    G2pOrtOwned<OrtMemoryInfo,dropMemory> memory{nullptr,dropMemory};
+};
+}
 @implementation ReaderNeuralLocalG2P {
-    G2pOrtOwned<OrtEnv,dropEnv> _env{nullptr,dropEnv};
-    G2pOrtOwned<OrtSessionOptions,dropOptions> _options{nullptr,dropOptions};
-    G2pOrtOwned<OrtSession,dropSession> _encoder{nullptr,dropSession};
-    G2pOrtOwned<OrtSession,dropSession> _decoder{nullptr,dropSession};
-    G2pOrtOwned<OrtMemoryInfo,dropMemory> _memory{nullptr,dropMemory};
+    std::unique_ptr<PersistentFrontend> _state;
     NSDictionary *_src;
     NSDictionary *_dst;
 }
@@ -122,12 +127,13 @@ NSString *phonemes(NSString *word,NSString *lang,NSDictionary *src,NSDictionary 
         NSMutableDictionary *dst=[NSMutableDictionary dictionary];
         for(NSString *key in target)dst[target[key]]=key;
         _dst=[dst copy];
-        OrtEnv *e=nullptr;checked(api()->CreateEnv(ORT_LOGGING_LEVEL_WARNING,"local-g2p",&e));_env.reset(e);
-        OrtSessionOptions *o=nullptr;checked(api()->CreateSessionOptions(&o));_options.reset(o);
+        _state=std::make_unique<PersistentFrontend>();
+        OrtEnv *e=nullptr;checked(api()->CreateEnv(ORT_LOGGING_LEVEL_WARNING,"local-g2p",&e));_state->env.reset(e);
+        OrtSessionOptions *o=nullptr;checked(api()->CreateSessionOptions(&o));_state->options.reset(o);
         checked(api()->SetIntraOpNumThreads(o,2));checked(api()->SetInterOpNumThreads(o,1));
-        OrtSession *enc=nullptr;checked(api()->CreateSession(e,[root URLByAppendingPathComponent:@"g2p_encoder_int8.onnx"].path.UTF8String,o,&enc));_encoder.reset(enc);
-        OrtSession *dec=nullptr;checked(api()->CreateSession(e,[root URLByAppendingPathComponent:@"g2p_decoder_int8.onnx"].path.UTF8String,o,&dec));_decoder.reset(dec);
-        OrtMemoryInfo *m=nullptr;checked(api()->CreateCpuMemoryInfo(OrtArenaAllocator,OrtMemTypeDefault,&m));_memory.reset(m);
+        OrtSession *enc=nullptr;checked(api()->CreateSession(e,[root URLByAppendingPathComponent:@"g2p_encoder_int8.onnx"].path.UTF8String,o,&enc));_state->encoder.reset(enc);
+        OrtSession *dec=nullptr;checked(api()->CreateSession(e,[root URLByAppendingPathComponent:@"g2p_decoder_int8.onnx"].path.UTF8String,o,&dec));_state->decoder.reset(dec);
+        OrtMemoryInfo *m=nullptr;checked(api()->CreateCpuMemoryInfo(OrtArenaAllocator,OrtMemTypeDefault,&m));_state->memory.reset(m);
         return self;
     } catch(const std::exception &failure){
         if(error)*error=[NSError errorWithDomain:@"ReaderNeuralLocalG2P" code:1 userInfo:@{NSLocalizedDescriptionKey:@(failure.what())}];
@@ -136,8 +142,8 @@ NSString *phonemes(NSString *word,NSString *lang,NSDictionary *src,NSDictionary 
 }
 - (nullable NSString *)phonemesForWord:(NSString *)word error:(NSError **)error {
     try {
-        if(!_encoder||!_decoder||!_memory)throw std::runtime_error("Closed frontend");
-        return phonemes(word,@"es",_src,_dst,_encoder.get(),_decoder.get(),_memory.get());
+        if(!_state||!_state->encoder||!_state->decoder||!_state->memory)throw std::runtime_error("Closed frontend");
+        return phonemes(word,@"es",_src,_dst,_state->encoder.get(),_state->decoder.get(),_state->memory.get());
     } catch(const std::exception &failure){
         if(error)*error=[NSError errorWithDomain:@"ReaderNeuralLocalG2P" code:2 userInfo:@{NSLocalizedDescriptionKey:@(failure.what())}];
         return nil;

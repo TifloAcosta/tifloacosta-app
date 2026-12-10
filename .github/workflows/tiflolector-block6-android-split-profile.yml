@@ -1,0 +1,90 @@
+name: TifloLector block 6 - Android per-device split package profile
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block6-android-split-profile.yml']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 3813badf0ea2b2725c101d89f80735b18cbf8594
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare verified native SDK and notices
+        run: bash android-native-prototype/neural-runtime-candidate/prepare.sh "$RUNNER_TEMP/neural"
+      - name: Build minified baseline and retain only local diagnostic outputs
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:bundleDebug
+          cp app/build/outputs/bundle/debug/app-debug.aab "$RUNNER_TEMP/base.aab"
+      - name: Build actual application debug candidate without distribution
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          cd android
+          ./gradlew --no-daemon :app:bundleDebug -PtifloNeuralCandidateDir="$RUNNER_TEMP/neural"
+      - name: Measure local per-device APK selection and preserve API 24
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 50000000 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+          echo "378b5434cd1378bef6b2bc527b8c7f0ff2584b273830335bce54d6d0813c8584  $RUNNER_TEMP/bundletool.jar" | sha256sum -c
+          cp mobile/android/app/build/outputs/bundle/debug/app-debug.aab "$RUNNER_TEMP/candidate.aab"
+          cd "$RUNNER_TEMP"
+          # Local temporary signing only, not a Play or release key.
+          for label in base candidate; do
+            java -jar bundletool.jar build-apks --bundle="$label.aab" --output="$label.apks" --overwrite
+            java -jar bundletool.jar dump manifest --bundle="$label.aab" --module=base > "$label-manifest.xml"
+          done
+          python3 - <<'PY'
+          import json, pathlib,xml.etree.ElementTree as ET
+          android="{http://schemas.android.com/apk/res/android}"
+          for label in ("base","candidate"):
+              node=ET.parse(label+"-manifest.xml").getroot().find("uses-sdk")
+              assert node is not None and node.get(android+"minSdkVersion")=="24",label
+          for api,abi in [(24,"armeabi-v7a"),(26,"armeabi-v7a"),(26,"arm64-v8a"),(35,"arm64-v8a"),(35,"x86_64")]:
+              pathlib.Path(f"spec-{api}-{abi}.json").write_text(json.dumps({"supportedAbis":[abi],"supportedLocales":["es"],"screenDensity":420,"sdkVersion":api}))
+          PY
+          for spec in spec-*.json; do
+            for label in base candidate; do
+              java -jar bundletool.jar extract-apks --apks="$label.apks" --device-spec="$spec" --output-dir="$label-${spec%.json}"
+            done
+          done
+          python3 - <<'PY'
+          import pathlib,zipfile
+          for spec in sorted(pathlib.Path(".").glob("spec-*.json")):
+              sizes={}
+              for label in ("base","candidate"):
+                  apks=sorted(pathlib.Path(label+"-"+spec.stem).glob("*.apk"))
+                  assert apks
+                  sizes[label]=sum(p.stat().st_size for p in apks)
+                  libs=[]
+                  for p in apks:
+                      with zipfile.ZipFile(p) as z:
+                          libs.extend(n for n in z.namelist() if n.startswith("lib/") and ("onnx" in n or "tiflo_neural" in n))
+                  assert bool(libs)==(label=="candidate"),(spec,label,libs)
+                  print("DEVICE_SPLIT",spec.stem,label,"bytes",sizes[label],"apks",len(apks),"neural_libs",len(libs))
+                  for n in libs: print("DEVICE_LIB",spec.stem,n)
+              print("DEVICE_DELTA",spec.stem,sizes["candidate"]-sizes["base"])
+          print("Local split selection and APK bytes, not Play download estimate; SDK 24 includes native libraries but the development registry disables the engine below API 26.")
+          PY

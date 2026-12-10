@@ -70,6 +70,10 @@ jobs:
           android {
             namespace 'org.tifloacosta.probe'
             compileSdk 36
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
             defaultConfig {
               applicationId 'org.tifloacosta.probe'
               minSdk 26
@@ -77,6 +81,7 @@ jobs:
               testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
             }
           }
+          kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
           dependencies {
             implementation files('libs/sherpa.aar')
             androidTestImplementation 'androidx.test:runner:1.6.2'
@@ -136,7 +141,7 @@ jobs:
             adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell run-as org.tifloacosta.probe mkdir -p files
             for f in model.onnx voices.bin tokens.txt lexicon-en-us.txt; do
-              adb shell -T run-as org.tifloacosta.probe sh -c "'cat > files/$f'" < "$RUNNER_TEMP/ProbeModels/$f"
+              adb shell -T "run-as org.tifloacosta.probe sh -c 'cat > files/$f'" < "$RUNNER_TEMP/ProbeModels/$f"
             done
             adb shell am instrument -w org.tifloacosta.probe.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
             grep -q 'OK (1 test)' "$RUNNER_TEMP/instrumentation.txt"
@@ -225,12 +230,26 @@ jobs:
           java -jar bundletool.jar validate --bundle="$bundle"
           java -jar bundletool.jar dump manifest --bundle="$bundle" --module=base
           java -jar bundletool.jar dump manifest --bundle="$bundle" --module=engine
+          # Generate the complete split set before choosing device-specific APKs.
+          java -jar bundletool.jar build-apks --bundle="$bundle" --output=all.apks
+          unzip -l all.apks
+          failed=0
           for sdk in 26 28; do
             printf '{"supportedAbis":["arm64-v8a"],"supportedLocales":["en"],"screenDensity":420,"sdkVersion":%s}\n' "$sdk" > "spec-$sdk.json"
-            java -jar bundletool.jar build-apks --bundle="$bundle" --output="device-$sdk.apks" --device-spec="spec-$sdk.json"
-            java -jar bundletool.jar extract-apks --apks="device-$sdk.apks" --output-dir="splits-$sdk" --device-spec="spec-$sdk.json"
-            find "splits-$sdk" -type f
+            if java -jar bundletool.jar extract-apks --apks=all.apks --output-dir="splits-$sdk" --device-spec="spec-$sdk.json"; then
+              find "splits-$sdk" -type f
+            else
+              echo "Default selection failed for API $sdk"
+              failed=1
+              # Isolate the base for diagnosis only. A successful explicit
+              # selection cannot establish correct automatic delivery.
+              if [[ "$sdk" == 26 ]]; then
+                java -jar bundletool.jar extract-apks --apks=all.apks --output-dir=base-only-26 --device-spec=spec-26.json --modules=base || true
+              fi
+            fi
           done
+          test "$failed" = 0
+          test -n "$(find splits-26 -name '*base*apk' -print)"
           test -z "$(find splits-26 -name '*engine*apk' -print)"
           test -n "$(find splits-28 -name '*engine*apk' -print)"
           echo "Conditional split packaging only; no Play publication, device installation or actual MediaPipe synthesis certified."

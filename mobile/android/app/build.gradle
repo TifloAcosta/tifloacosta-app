@@ -135,3 +135,18 @@ try {
 // The library compiles against the optional SDK; the application packages its AAR.
 def tifloShazamAar = providers.gradleProperty('tifloShazamAar').orNull
 if (tifloShazamAar) dependencies.add('implementation', files(rootProject.file(tifloShazamAar)))
+
+// Candidate SDK is packaged only in explicitly requested debug builds.
+def neuralInput = providers.gradleProperty('tifloNeuralCandidateDir').orNull
+if (neuralInput) {
+    def candidate = rootProject.file(neuralInput).canonicalFile
+    def sdk = new File(candidate,'sherpa.aar')
+    if (!sdk.isFile()) throw new GradleException('Missing verified candidate SDK')
+    android.sourceSets.debug.assets.srcDir(new File(candidate,'notices'))
+    dependencies.add('debugImplementation', files(sdk))
+    androidComponents {
+        beforeVariants(selector().all()) { variant ->
+            if (variant.buildType != 'debug') variant.enable=false
+        }
+    }
+}

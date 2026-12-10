@@ -154,7 +154,7 @@ jobs:
           source="$GITHUB_WORKSPACE/android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype"
           testdir=app/src/androidTest/java/com/tifloacosta/nativeprototype
           mkdir -p "$testdir"
-          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralSpanishAdapter; do
+          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralInstallPresentation ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralSpanishAdapter; do
             cp "$source/$name.kt" "$testdir/"
           done
           cp "$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralKokoroEngine.kt" "$testdir/"
@@ -190,7 +190,7 @@ jobs:
                     ReaderNeuralModelTransfer.Result.Complete
                   })
                 for(choice in choices)assertEquals(ReaderNeuralVoiceInstaller.Outcome.INSTALLED,
-                  service.install(choice.voice,{ReaderNeuralInstallCoordinator.Stop.PROCEED},{_,_->}))
+                  service.install(choice.voice,{ReaderNeuralInstallCoordinator.Stop.CONTINUE},{_,_->}))
                 assertEquals(6,copied)
                 assertTrue(ReaderNeuralSpanishAdapter.adapters(emptyMap(),id,{true},ReaderNeuralKokoroEngine::open).isEmpty())
                 assertTrue(ReaderNeuralSpanishAdapter.adapters(approved,id,{false},ReaderNeuralKokoroEngine::open).isEmpty())
@@ -214,9 +214,9 @@ jobs:
                   assertTrue(owner.close(start.id))
                   assertTrue(runCatching{owner.render(start.id,"Hola."){false}}.isFailure)
                 }
-                for(choice in choices)service.remove(choice.voice)
-                assertEquals(setOf(id),service.maintenance()?.candidates)
-                assertEquals(ReaderNeuralRemovalOwner.Outcome.REMOVED,service.cleanupUnused(setOf(id)))
+                for(choice in choices.dropLast(1))assertEquals(ReaderNeuralRemovalOwner.Outcome.RETAINED,service.remove(choice.voice))
+                assertEquals(ReaderNeuralRemovalOwner.Outcome.REMOVED,service.remove(choices.last().voice))
+                assertTrue(service.maintenance()?.candidates?.isEmpty()==true)
                 assertFalse(File(root,"packages/$id/model-$id").exists())
               }finally{root.deleteRecursively()}
             }

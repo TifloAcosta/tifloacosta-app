@@ -11,7 +11,22 @@ final class NeuralFixtureProtocol: URLProtocol, @unchecked Sendable {
         guard let url=request.url else{client?.urlProtocol(self,didFailWithError:URLError(.badURL));return}
         let etag="\"immutable-v1\""
         var code=200,headers=["Content-Length":"65537","ETag":etag],body=Data(repeating:7,count:65537)
-        switch url.lastPathComponent {
+        if url.host=="huggingface.co" {
+            code=302
+            headers=["Location":"https://us.aws.cdn.hf.co/xorbs/default/fixture?signature=opaque","Content-Length":"0"]
+            body=Data()
+        } else if url.host=="us.aws.cdn.hf.co" {
+            guard request.value(forHTTPHeaderField:"Authorization")==nil,
+                  request.value(forHTTPHeaderField:"Cookie")==nil,
+                  request.value(forHTTPHeaderField:"Range")=="bytes=65536-",
+                  request.value(forHTTPHeaderField:"If-Range")==etag else {
+                client?.urlProtocol(self,didFailWithError:URLError(.badServerResponse));return
+            }
+            code=206;headers=["Content-Length":"1","Content-Range":"bytes 65536-65536/65537","ETag":etag]
+            body=Data([7])
+        } else if url.lastPathComponent=="hostile.onnx" {
+            code=302;headers=["Location":"https://evil.example/xorbs/default/a","Content-Length":"0"];body=Data()
+        } else { switch url.lastPathComponent {
         case "compressed.onnx":headers["Content-Encoding"]="gzip"
         case "oversized.onnx":headers["Content-Length"]="65538"
         default:
@@ -22,6 +37,7 @@ final class NeuralFixtureProtocol: URLProtocol, @unchecked Sendable {
                 code=206;headers=["Content-Length":"1","Content-Range":"bytes 65536-65536/65537","ETag":url.lastPathComponent=="changed.onnx" ? "\"changed\"" : etag]
                 body=Data([7])
             }
+        }
         }
         let response=HTTPURLResponse(url:url,statusCode:code,httpVersion:"HTTP/1.1",headerFields:headers)!
         client?.urlProtocol(self,didReceive:response,cacheStoragePolicy:.notAllowed)
@@ -59,6 +75,16 @@ final class NeuralFixtureProtocol: URLProtocol, @unchecked Sendable {
             guard case .restartRequired=result else{fatalError("invalid response accepted")}
             precondition(!fm.fileExists(atPath:file.path))
         }
+        let pinned="https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx"
+        try partial.write(to:file)
+        let redirect=await ReaderNeuralModelTransfer.transferWith(source:pinned,artifact:artifact,stage:root,resume:resume,shouldPause:{false},progress:{_,_ in},protocolClasses:[NeuralFixtureProtocol.self])
+        guard case .complete=redirect else{fatalError("Pinned resumed redirect rejected")}
+        let redirected=try Data(contentsOf:file)
+        precondition(redirected==full)
+        try fm.removeItem(at:file)
+        let hostile=await ReaderNeuralModelTransfer.transferWith(source:"https://example.invalid/v1/hostile.onnx",artifact:artifact,stage:root,resume:nil,shouldPause:{false},progress:{_,_ in},protocolClasses:[NeuralFixtureProtocol.self])
+        guard case .restartRequired=hostile else{fatalError("Unreviewed redirect accepted")}
+        precondition(!fm.fileExists(atPath:file.path))
         print("Neural transfer integration fixtures passed")
         if ProcessInfo.processInfo.environment["TIFLO_NEURAL_HTTPS_PROBE"] == "1" {
             // Explicit CI diagnostic only, never downloads models or user data.

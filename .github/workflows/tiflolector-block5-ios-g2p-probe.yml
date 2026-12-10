@@ -111,14 +111,14 @@ jobs:
             api()->ReleaseStatus(s);
             throw std::runtime_error(message);
           }
-          template<class T, void (*Release)(T*)> using Ptr=std::unique_ptr<T,decltype(Release)>;
+          template<class T, void (*Release)(T*)> using G2pOrtOwned=std::unique_ptr<T,decltype(Release)>;
           void dropEnv(OrtEnv *p){api()->ReleaseEnv(p);}
           void dropOptions(OrtSessionOptions *p){api()->ReleaseSessionOptions(p);}
           void dropSession(OrtSession *p){api()->ReleaseSession(p);}
           void dropValue(OrtValue *p){api()->ReleaseValue(p);}
           void dropMemory(OrtMemoryInfo *p){api()->ReleaseMemoryInfo(p);}
           void dropShape(OrtTensorTypeAndShapeInfo *p){api()->ReleaseTensorTypeAndShapeInfo(p);}
-          using Value=Ptr<OrtValue,dropValue>;
+          using Value=G2pOrtOwned<OrtValue,dropValue>;
           Value tensor(OrtMemoryInfo *memory,void *data,size_t bytes,int64_t count,ONNXTensorElementDataType type){
             int64_t shape[]={1,count}; OrtValue *raw=nullptr;
             checked(api()->CreateTensorWithDataAsOrtValue(memory,data,bytes,shape,2,type,&raw));
@@ -168,7 +168,7 @@ jobs:
               auto logits=run(decoder,names,inputs,3);
               OrtTensorTypeAndShapeInfo *rawShape=nullptr;
               checked(api()->GetTensorTypeAndShape(logits.get(),&rawShape));
-              Ptr<OrtTensorTypeAndShapeInfo,dropShape> shape(rawShape,dropShape);
+              G2pOrtOwned<OrtTensorTypeAndShapeInfo,dropShape> shape(rawShape,dropShape);
               size_t rank=0; checked(api()->GetDimensionsCount(shape.get(),&rank));
               if(rank!=3)throw std::runtime_error("Unexpected decoder rank");
               int64_t dims[3];checked(api()->GetDimensions(shape.get(),dims,3));
@@ -215,18 +215,18 @@ jobs:
               NSMutableDictionary *dst=[NSMutableDictionary dictionary];
               for(NSString *key in target)dst[target[key]]=key;
               OrtEnv *e=nullptr; checked(api()->CreateEnv(ORT_LOGGING_LEVEL_WARNING,"local-g2p",&e));
-              Ptr<OrtEnv,dropEnv> env(e,dropEnv);
+              G2pOrtOwned<OrtEnv,dropEnv> env(e,dropEnv);
               OrtSessionOptions *o=nullptr;checked(api()->CreateSessionOptions(&o));
-              Ptr<OrtSessionOptions,dropOptions> options(o,dropOptions);
+              G2pOrtOwned<OrtSessionOptions,dropOptions> options(o,dropOptions);
               checked(api()->SetIntraOpNumThreads(o,2)); checked(api()->SetInterOpNumThreads(o,1));
               OrtSession *enc=nullptr;
               checked(api()->CreateSession(e,[root URLByAppendingPathComponent:@"g2p_encoder_int8.onnx"].path.UTF8String,o,&enc));
-              Ptr<OrtSession,dropSession> encoder(enc,dropSession);
+              G2pOrtOwned<OrtSession,dropSession> encoder(enc,dropSession);
               OrtSession *dec=nullptr;
               checked(api()->CreateSession(e,[root URLByAppendingPathComponent:@"g2p_decoder_int8.onnx"].path.UTF8String,o,&dec));
-              Ptr<OrtSession,dropSession> decoder(dec,dropSession);
+              G2pOrtOwned<OrtSession,dropSession> decoder(dec,dropSession);
               OrtMemoryInfo *m=nullptr;checked(api()->CreateCpuMemoryInfo(OrtArenaAllocator,OrtMemTypeDefault,&m));
-              Ptr<OrtMemoryInfo,dropMemory> memory(m,dropMemory);
+              G2pOrtOwned<OrtMemoryInfo,dropMemory> memory(m,dropMemory);
               NSArray *words=@[@[@"es",@"canción",@"kansjˈon"],@[@"es",@"pingüino",@"pinɡwˈino"],
                 @[@"es",@"cielo",@"sjˈelo"],@[@"es",@"zapato",@"sapˈato"],@[@"es",@"Tenerife",@"teneɾˈife"],
                 @[@"es",@"Güímar",@"ɡwˈimaɾ"],@[@"es",@"audiodescripción",@"audjodeskɾˈipsjon"],

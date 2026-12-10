@@ -211,6 +211,7 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
         item("header") {
             TextButton(onClick = { preview.stop(); onBack() }) { Text(tr(7)) }
             Text(tr(0),style = MaterialTheme.typography.headlineSmall,modifier = Modifier.semantics { heading() })
+            ReaderNeuralNotices(language)
             if(installer?.hasApprovals()!=true)Text(tr(1))
             if (ReaderNeuralInstallPresentation.supportsInstaller(Build.VERSION.SDK_INT)) {
                 if(installer?.hasApprovals()!=true)ReaderNeuralInstallControls(ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED), language) { _ -> }

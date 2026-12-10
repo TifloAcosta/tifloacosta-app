@@ -80,7 +80,7 @@ function nativeSnapshot(){
   try {
     if(!ready||!yt) return JSON.stringify({ready:false,error:ytError});
     return JSON.stringify({ready:true,error:ytError,state:yt.getPlayerState(),
-      position:yt.getCurrentTime(),duration:yt.getDuration()});
+      position:yt.getCurrentTime(),duration:yt.getDuration(),muted:typeof yt.isMuted==='function'?yt.isMuted():null});
   }catch(e){return JSON.stringify({ready:false,error:ytError});}
 }
 </script><script src="https://www.youtube.com/iframe_api"></script>
@@ -92,7 +92,8 @@ private data class YouTubeState(
     val playing: Boolean = false,
     val seconds: Double = 0.0,
     val length: Double = 0.0,
-    val error: Int = 0
+    val error: Int = 0,
+    val muted: Boolean? = null
 )
 
 private fun timeText(value: Double): String {
@@ -159,14 +160,14 @@ fun NativeYouTubePlayer(
                         playing = json.optInt("state", -1) == 1,
                         seconds = json.optDouble("position", 0.0),
                         length = json.optDouble("duration", 0.0),
-                        error = json.optInt("error", 0)
+                        error = json.optInt("error", 0),
+                        muted = if(json.isNull("muted")) null else json.optBoolean("muted")
                     )
                     if (state.playing && !wasPlaying) {
                         if (yielded) view?.evaluateJavascript("if(window.ready && window.yt){yt.pauseVideo();}", null)
                         else NativePlaybackOwner.arbiter.claim(videoLease)
                     } else if (!state.playing && wasPlaying) {
                         NativePlaybackOwner.arbiter.release(videoLease)
-                        yielded = false
                     }
                 } catch (_: Exception) { }
             }
@@ -180,15 +181,30 @@ fun NativeYouTubePlayer(
         )
     }
 
+    fun playPause() {
+        if (state.playing) issue("yt.pauseVideo();") else {
+            yielded = false
+            NativePlaybackOwner.arbiter.claim(videoLease)
+            issue("yt.playVideo();")
+        }
+    }
+    fun openExternal() {
+        if (item.openUrl.isBlank()) return
+        yielded = true
+        issue("yt.pauseVideo();")
+        NativePlaybackOwner.arbiter.release(videoLease)
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(item.openUrl))
+        try {
+            context.startActivity(Intent(intent).setPackage("com.google.android.youtube"))
+        } catch (_: android.content.ActivityNotFoundException) {
+            try { context.startActivity(intent) }
+            catch (_: android.content.ActivityNotFoundException) { }
+        }
+    }
+
     val runAction: (Int) -> Unit = { which ->
         when (which) {
-            0 -> {
-                if (state.playing) issue("yt.pauseVideo();") else {
-                    yielded = false
-                    NativePlaybackOwner.arbiter.claim(videoLease)
-                    issue("yt.playVideo();")
-                }
-            }
+            0 -> playPause()
             1 -> issue("yt.seekTo(Math.max(0,yt.getCurrentTime()-30),true);")
             2 -> issue("yt.seekTo(yt.getCurrentTime()+30,true);")
             3, 4, 5 -> {
@@ -214,8 +230,7 @@ fun NativeYouTubePlayer(
                     }, NativeYouTubeRowStrings.get(uiLanguage, "shareVideo")))
                 }
             }
-            7 -> if (item.openUrl.isNotBlank())
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.openUrl)))
+            7 -> openExternal()
         }
     }
 
@@ -304,9 +319,23 @@ fun NativeYouTubePlayer(
                     Text(actions[1])
                 }
                 Button(enabled = enabled, onClick = {
-                    issue(if (state.playing) "yt.pauseVideo();" else "yt.playVideo();")
+                    playPause()
                 }) {
                     Text(NativeYouTubePlayerStrings.get(uiLanguage, if (state.playing) "pause" else "play"))
+                }
+            }
+            state.muted?.let { muted ->
+                TextButton(enabled = enabled, onClick = {
+                    issue(if (muted) "yt.unMute();" else "yt.mute();")
+                }) {
+                    Text(when(uiLanguage) {
+                        "en" -> if(muted) "Unmute video" else "Mute video"
+                        "pt" -> if(muted) "Ativar som do vídeo" else "Silenciar vídeo"
+                        "fr" -> if(muted) "Réactiver le son de la vidéo" else "Couper le son de la vidéo"
+                        "it" -> if(muted) "Riattiva audio del video" else "Disattiva audio del video"
+                        "de" -> if(muted) "Videoton einschalten" else "Videoton stummschalten"
+                        else -> if(muted) "Activar sonido del vídeo" else "Silenciar vídeo"
+                    })
                 }
             }
             Button(enabled = enabled, onClick = {
@@ -382,7 +411,7 @@ fun NativeYouTubePlayer(
         }
         if (item.openUrl.isNotBlank()) {
             TextButton(onClick = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.openUrl)))
+                openExternal()
             }) {
                 Text(NativeYouTubePlayerStrings.get(uiLanguage, "alternative"))
             }

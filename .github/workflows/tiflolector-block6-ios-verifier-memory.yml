@@ -146,22 +146,26 @@ jobs:
           import pathlib,sys
           p=pathlib.Path(sys.argv[1])
           s=p.read_text()
-          old="""                while let data = try handle.read(upToCount: 64 * 1024), !data.isEmpty {
-                    guard Int64(data.count) <= artifact.bytes - count else { return false }
-                    count += Int64(data.count)
-                    digest.update(data: data)
-                }"""
-          new="""                while true {
-                    let hasMore = try autoreleasepool { () throws -> Bool in
-                        guard let data = try handle.read(upToCount: 64 * 1024), !data.isEmpty else { return false }
-                        guard Int64(data.count) <= artifact.bytes - count else { throw CocoaError(.fileReadCorruptFile) }
-                        count += Int64(data.count)
-                        digest.update(data: data)
-                        return true
-                    }
-                    if !hasMore { break }
-                }"""
-          assert s.count(old)==1
+          # YAML removes ten spaces from all shell lines, so construct Swift
+          # indentation explicitly rather than matching a multiline literal.
+          old="\n".join(" "*n+line for n,line in [
+              (16,"while let data = try handle.read(upToCount: 64 * 1024), !data.isEmpty {"),
+              (20,"guard Int64(data.count) <= artifact.bytes - count else { return false }"),
+              (20,"count += Int64(data.count)"),
+              (20,"digest.update(data: data)"),
+              (16,"}")])
+          new="\n".join(" "*n+line for n,line in [
+              (16,"while true {"),
+              (20,"let hasMore = try autoreleasepool { () throws -> Bool in"),
+              (24,"guard let data = try handle.read(upToCount: 64 * 1024), !data.isEmpty else { return false }"),
+              (24,"guard Int64(data.count) <= artifact.bytes - count else { throw CocoaError(.fileReadCorruptFile) }"),
+              (24,"count += Int64(data.count)"),
+              (24,"digest.update(data: data)"),
+              (24,"return true"),
+              (20,"}"),
+              (20,"if !hasMore { break }"),
+              (16,"}")])
+          assert s.count(old)==1, "Frozen verifier loop changed"
           p.write_text(s.replace(old,new))
           PY
           cat > Tests/ProbeTests.swift <<'SWIFT'

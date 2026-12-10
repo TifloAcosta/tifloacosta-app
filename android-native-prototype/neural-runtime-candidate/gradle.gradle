@@ -1,0 +1,35 @@
+// Opt-in development candidate only. No release variant is permitted with this flag.
+def inputPath = providers.gradleProperty('tifloNeuralCandidateDir').orNull
+if (inputPath) {
+    def input = rootProject.file(inputPath).canonicalFile
+    def aar = new File(input,'sherpa.aar')
+    def headers = new File(input,'headers/onnxruntime_c_api.h')
+    def notices = new File(input,'notices')
+    if (!aar.isFile() || !headers.isFile() || !notices.isDirectory())
+        throw new GradleException('Run neural-runtime-candidate/prepare.sh before requesting candidate compilation')
+    def sha = java.security.MessageDigest.getInstance('SHA-256')
+    aar.withInputStream { stream ->
+        byte[] buffer = new byte[65536]
+        for (int n; (n=stream.read(buffer)) != -1;) sha.update(buffer,0,n)
+    }
+    if (sha.digest().encodeHex().toString() != '1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc')
+        throw new GradleException('Unverified Sherpa AAR')
+    def isLibrary=project.plugins.hasPlugin('com.android.library')
+    android {
+        defaultConfig {
+            externalNativeBuild {
+                cmake { arguments "-DTIFLO_NEURAL_CANDIDATE_DIR=" + input.absolutePath }
+            }
+        }
+        sourceSets.debug.java.srcDir(new File(project.projectDir,'../neural-runtime-candidate/src/main/java'))
+    }
+    androidComponents {
+        beforeVariants(selector().all()) { variant ->
+            if (variant.buildType != 'debug') variant.enable=false
+        }
+    }
+    dependencies {
+        if (isLibrary) debugCompileOnly zipTree(aar).matching { include 'classes.jar' }
+        else debugImplementation files(aar)
+    }
+}

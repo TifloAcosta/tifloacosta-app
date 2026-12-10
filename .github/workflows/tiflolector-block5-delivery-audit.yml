@@ -22,7 +22,7 @@ jobs:
           def validate(url):
               u=urllib.parse.urlsplit(url)
               if u.scheme!="https" or u.hostname not in hosts or u.username is not None or u.password is not None or u.port is not None or u.fragment:
-                  raise ValueError("Disallowed destination")
+                  raise ValueError("Disallowed destination host: "+str(u.hostname))
               if any(ord(c)<32 or ord(c)==127 for c in url):
                   raise ValueError("Control character")
               return u.hostname
@@ -61,6 +61,22 @@ jobs:
                   print("FINAL_HOST",host,"status",response.status,"hops",hop)
                   return response
               raise ValueError("Too many redirects")
+          # Fetch exact provenance and license documents for separate review.
+          repo="northlight-ai/gpl-free-multilingual-g2p-onnx"
+          rev="2df88f5dbfbafc2dc6f23ea126a779578096bcea"
+          for name in ("LICENSE","NOTICE","LICENSES.md","README.md"):
+              with request(f"https://huggingface.co/{repo}/resolve/{rev}/{name}",{"Accept-Encoding":"identity"}) as r:
+                  data=r.read(200001)
+              assert len(data)<=200000
+              text=data.decode("utf-8")
+              print("LICENSE_DOCUMENT",repo,rev,name,len(data),hashlib.sha256(data).hexdigest())
+              # Print bounded complete notice and license inventory for human review.
+              if name in ("NOTICE","LICENSES.md"): print(text[:35000])
+              elif name=="LICENSE": print(text[:1500])
+              else:
+                  for line in text.splitlines():
+                      if re.search(r"licen[cs]|dataset|training|attribution|source|GPL|SLR34|CMUdict|UniDic",line,re.I):
+                          print(line[:800])
           for repo,rev,name,size,digest in entries:
               url=f"https://huggingface.co/{repo}/resolve/{rev}/{name}"
               print("ARTIFACT",repo,name)
@@ -87,21 +103,5 @@ jobs:
                       except (ValueError,RuntimeError) as e:
                           print("RESUME_COMPATIBLE",name,False,type(e).__name__)
                   else: print("RESUME_COMPATIBLE",name,False,"no strong validator")
-          # Fetch exact provenance and license documents for separate review.
-          repo="northlight-ai/gpl-free-multilingual-g2p-onnx"
-          rev="2df88f5dbfbafc2dc6f23ea126a779578096bcea"
-          for name in ("LICENSE","NOTICE","LICENSES.md","README.md"):
-              with request(f"https://huggingface.co/{repo}/resolve/{rev}/{name}",{"Accept-Encoding":"identity"}) as r:
-                  data=r.read(200001)
-              assert len(data)<=200000
-              text=data.decode("utf-8")
-              print("LICENSE_DOCUMENT",repo,rev,name,len(data),hashlib.sha256(data).hexdigest())
-              # Print bounded complete notice and license inventory for human review.
-              if name in ("NOTICE","LICENSES.md"): print(text[:35000])
-              elif name=="LICENSE": print(text[:1500])
-              else:
-                  for line in text.splitlines():
-                      if re.search(r"licen[cs]|dataset|training|attribution|source|GPL|SLR34|CMUdict|UniDic",line,re.I):
-                          print(line[:800])
           print("Research only: no production download policy, approved manifest or redistribution modified.")
           PY

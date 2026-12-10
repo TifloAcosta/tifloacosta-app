@@ -24,8 +24,8 @@ test('refresh preserves valid channel results on failure and discards results ou
   const load = screens.split('private func load(loadMore: Bool = false, reloadSubscriptions: Bool = false)')[1].split('var body: some View')[0];
   assert.ok(load.includes('if previousChannelSignature != channelSignature'));
   assert.ok(load.includes('searches = searches.filter { targetIDs.contains($0.key) }'));
-  assert.ok(load.includes('let store = loadMore ? (searches[channel.id] ?? NativeYouTubeSearchStore()) : NativeYouTubeSearchStore()'));
-  assert.match(load, /if store.searchFailed \{[\s\S]*?return channel.title[\s\S]*?\}\s*searches\[channel.id\] = store/);
+  assert.ok(load.includes('let store = loadMore ? (previous ?? NativeYouTubeSearchStore()) : NativeYouTubeSearchStore()'));
+  assert.match(load, /if store.searchFailed \{[\s\S]*?return \(channel.title[\s\S]*?\}\s*searches\[channel.id\] = store/);
 });
 test('news detects official links in both body and summary and deduplicates by video ID', () => {
   const linked = news.split('static func linkedVideos(')[1].split('static func articleText(')[0];
@@ -36,9 +36,13 @@ test('news detects official links in both body and summary and deduplicates by v
 
 test('followed updates wait for an in-flight subscription page and bound channel concurrency', () => {
   assert.ok(screens.includes('while account.subscriptionsBusy, ContinuousClock.now < deadline'));
-  assert.ok(screens.includes('stride(from: 0, to: targets.count, by: 3)'));
-  assert.ok(screens.includes('async let first = consultChannel'));
-  assert.ok(screens.includes('async let third = consultChannel'));
+  assert.ok(screens.includes('let missing = targets.filter { searches[$0.id] == nil }'));
+  assert.ok(screens.includes('for (offset, channel) in pending.enumerated()'));
+  assert.ok(screens.includes('let result = await consultChannel(channel, loadMore: loadMore, generation: generation)'));
+  assert.ok(screens.includes('if result.limited { break }'));
+  assert.ok(screens.includes('Task.sleep(for: .milliseconds(350))'));
+  assert.doesNotMatch(screens, /async let \w+ = consultChannel/);
+  assert.match(screens, /if loadMore, previous != nil[\s\S]*?loadMore: true, recentUploads: true[\s\S]*?else \{[\s\S]*?recentUploads: true/);
   assert.ok(screens.includes('account.sessionGeneration'));
   assert.ok(screens.includes('!loading && !account.subscriptionsBusy && channels.isEmpty && message == nil'));
 });

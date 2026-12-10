@@ -1,0 +1,110 @@
+name: TifloLector block 6 - Apple Foundation verifier memory A/B without simulator
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block6-apple-verifier-ab.yml']
+permissions:
+  contents: read
+jobs:
+  apple-verifier-ab:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 701e9cfcc364b5f2bec69e85339747943fa3f159
+          persist-credentials: false
+      - name: Compare original and scoped autorelease implementations
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p verifier-input
+          # Identical local bytes, not a model approval or inference test.
+          python3 - <<'PY'
+          import hashlib,pathlib,json
+          root=pathlib.Path("verifier-input")
+          entries=[]
+          for name,size in [("model_int8.onnx",114202993),("voices.bin",28200960),("tokens.txt",687),("g2p_encoder_int8.onnx",7442863),("g2p_decoder_int8.onnx",8760593),("g2p_tokenizer.json",56791)]:
+              digest=hashlib.sha256()
+              with (root/name).open("wb") as f:
+                  remaining=size
+                  while remaining:
+                      chunk=b"\x5a"*min(65536,remaining)
+                      f.write(chunk);digest.update(chunk);remaining-=len(chunk)
+              entries.append({"name":name,"bytes":size,"sha256":digest.hexdigest()})
+          pathlib.Path("manifest.json").write_text(json.dumps(entries))
+          PY
+          cp "$GITHUB_WORKSPACE/ios-app-native/Sources/ReaderNeuralModelVerifier.swift" Original.swift
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path("Original.swift")
+          s=p.read_text()
+          old="""                while let data = try handle.read(upToCount: 64 * 1024), !data.isEmpty {
+                              guard Int64(data.count) <= artifact.bytes - count else { return false }
+                              count += Int64(data.count)
+                              digest.update(data: data)
+                          }"""
+          # Build indentation explicitly; YAML indentation does not enter Swift.
+          old="\n".join(" "*n+line for n,line in [(16,"while let data = try handle.read(upToCount: 64 * 1024), !data.isEmpty {"),(20,"guard Int64(data.count) <= artifact.bytes - count else { return false }"),(20,"count += Int64(data.count)"),(20,"digest.update(data: data)"),(16,"}")])
+          new="\n".join(" "*n+line for n,line in [(16,"while true {"),(20,"let hasMore = try autoreleasepool { () throws -> Bool in"),(24,"guard let data = try handle.read(upToCount: 64 * 1024), !data.isEmpty else { return false }"),(24,"guard Int64(data.count) <= artifact.bytes - count else { throw CocoaError(.fileReadCorruptFile) }"),(24,"count += Int64(data.count)"),(24,"digest.update(data: data)"),(24,"return true"),(20,"}"),(20,"if !hasMore { break }"),(16,"}")])
+          assert s.count(old)==1
+          pathlib.Path("Scoped.swift").write_text(s.replace(old,new))
+          PY
+          cat > main.swift <<'SWIFT'
+          import Foundation
+          import Darwin
+          struct Entry:Decodable { let name:String;let bytes:Int64;let sha256:String }
+          let root=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
+          let manifest=try JSONDecoder().decode([Entry].self,from:Data(contentsOf:URL(fileURLWithPath:"manifest.json")))
+          let artifacts=manifest.map{ReaderNeuralModelVerifier.Artifact(name:$0.name,bytes:$0.bytes,sha256:$0.sha256)}
+          func sample(_ stage:String) {
+              var info=task_vm_info_data_t()
+              var count=mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+              let capacity=Int(count)
+              let result=withUnsafeMutablePointer(to:&info){ptr in
+                  ptr.withMemoryRebound(to:integer_t.self,capacity:capacity){
+                      task_info(mach_task_self_,task_flavor_t(TASK_VM_INFO),$0,&count)
+                  }
+              }
+              precondition(result==KERN_SUCCESS)
+              print("MEMORY \(stage) footprint=\(info.phys_footprint) resident=\(info.resident_size) peak=\(info.resident_size_peak)")
+          }
+          sample("start")
+          let before=ProcessInfo.processInfo.systemUptime
+          // Emulate an enclosing autorelease pool held across repeat operations.
+          autoreleasepool {
+              for i in 1...8 {
+                  precondition(ReaderNeuralModelVerifier.verify(root,artifacts:artifacts))
+                  sample("verified_\(i)")
+              }
+          }
+          sample("after_pool")
+          print("elapsed=\(ProcessInfo.processInfo.systemUptime-before)")
+          // Same security contract for both versions: wrong hash, extra file, symlink.
+          let first=artifacts[0]
+          var incorrect=artifacts
+          incorrect[0]=.init(name:first.name,bytes:first.bytes,sha256:String(repeating:"0",count:64))
+          precondition(!ReaderNeuralModelVerifier.verify(root,artifacts:incorrect))
+          let extra=root.appendingPathComponent("extra.txt")
+          try Data([1]).write(to:extra)
+          precondition(!ReaderNeuralModelVerifier.verify(root,artifacts:artifacts))
+          try FileManager.default.removeItem(at:extra)
+          let file=root.appendingPathComponent(first.name)
+          let moved=root.deletingLastPathComponent().appendingPathComponent("moved-model")
+          try FileManager.default.moveItem(at:file,to:moved)
+          try FileManager.default.createSymbolicLink(at:file,withDestinationURL:moved)
+          precondition(!ReaderNeuralModelVerifier.verify(root,artifacts:artifacts))
+          try FileManager.default.removeItem(at:file)
+          try FileManager.default.moveItem(at:moved,to:file)
+          precondition(ReaderNeuralModelVerifier.verify(root,artifacts:artifacts))
+          print("SECURITY PASS")
+          SWIFT
+          # Swift's whitespace rule around = must be symmetric.
+          sed -i '' 's/incorrect\[0\]=\.init/incorrect[0] = .init/' main.swift
+          swiftc -O Original.swift main.swift -o original
+          swiftc -O Scoped.swift main.swift -o scoped
+          for variant in original scoped scoped original; do
+            echo "VARIANT $variant"
+            "./$variant" "$PWD/verifier-input"
+          done

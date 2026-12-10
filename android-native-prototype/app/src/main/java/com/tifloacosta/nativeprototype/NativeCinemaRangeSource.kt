@@ -13,10 +13,11 @@ import java.net.SocketTimeoutException
  * player URL, Intent extras, notifications or platform redirect handling. */
 internal class NativeCinemaRangeSource private constructor(
     @Volatile private var connection: (() -> HttpsURLConnection)?,
-    expectedSize: Long
+    expectedSize: Long,
+    private val publicDrive: Boolean = false
 ) : MediaDataSource() {
     constructor(url: String, username: String, password: String) : this(authenticated(url,username,password),-1)
-    constructor(config: NativeCinemaDrive.Config, id: String, media: NativeCinemaDrive.ValidatedMedia) : this({ NativeCinemaDrive.connection(config,id,true,media.resourceKeys) },media.size)
+    constructor(config: NativeCinemaDrive.Config, id: String, media: NativeCinemaDrive.ValidatedMedia) : this({ NativeCinemaDrive.connection(config,id,true,media.resourceKeys) },media.size,true)
     companion object {
         private const val READ_AHEAD_BYTES = 1024 * 1024
         private val TRANSIENT_STATUSES = setOf(408, 500, 502, 503, 504)
@@ -29,6 +30,8 @@ internal class NativeCinemaRangeSource private constructor(
             return { (URL(url).openConnection() as HttpsURLConnection).apply { setRequestProperty("Authorization",authorization) } }
         }
     }
+    @Volatile var driveFailure: NativeCinemaDrive.Failure? = null
+        private set
     @Volatile private var closed = false
     @Volatile private var active: HttpsURLConnection? = null
     private var total = expectedSize
@@ -60,7 +63,14 @@ internal class NativeCinemaRangeSource private constructor(
             c.setRequestProperty("Range","bytes=$offset-${offset+length-1}")
             val status = c.responseCode
             if (status in TRANSIENT_STATUSES) throw TemporaryResponse()
-            if (status != 206) throw IOException("Media unavailable")
+            if (status != 206) {
+                if (publicDrive) {
+                    val failure = NativeCinemaDrive.httpFailure(c,status)
+                    driveFailure = failure.kind
+                    throw failure
+                }
+                throw IOException("Media unavailable")
+            }
             val match = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)").matchEntire(c.getHeaderField("Content-Range").orEmpty()) ?: throw IOException("Invalid range")
             val first = match.groupValues[1].toLong()
             val last = match.groupValues[2].toLong()
@@ -79,6 +89,7 @@ internal class NativeCinemaRangeSource private constructor(
             }
             if (closed) throw IOException("Closed")
             total=size
+            driveFailure=null
             return bytes
         } finally { active=null; c.disconnect() }
     }

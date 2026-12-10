@@ -97,14 +97,20 @@ internal object NativeStreamingLocalM4a {
                 }
             }
 
-            fun feed(pcm: ByteArray, end: Boolean = false) {
+            suspend fun feed(pcm: ByteArray, end: Boolean = false) {
                 var position = 0
-                do {
+                var endQueued = false
+                var unavailable = 0
+                while (position < pcm.size || (end && !endQueued)) {
+                    currentCoroutineContext().ensureActive()
                     val slot = encoder.dequeueInputBuffer(10000)
                     if (slot < 0) {
                         drain(false)
+                        if (++unavailable > 2000)
+                            throw IOException("No responde la entrada del codificador M4A.")
                         continue
                     }
+                    unavailable = 0
                     val input = encoder.getInputBuffer(slot)
                         ?: throw IOException("No se puede enviar audio al codificador.")
                     input.clear()
@@ -119,8 +125,9 @@ internal object NativeStreamingLocalM4a {
                         if (isFinal) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
                     position += count
                     samplesSubmitted += count / 2
+                    if (isFinal) endQueued = true
                     drain(false)
-                } while (position < pcm.size)
+                }
             }
 
             fragments().forEachIndexed { index, part ->

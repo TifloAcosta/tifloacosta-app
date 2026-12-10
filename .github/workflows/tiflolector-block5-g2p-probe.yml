@@ -1,0 +1,95 @@
+name: TifloLector block 5 - multilingual G2P research probe
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-block5-g2p-probe.yml']
+permissions: {}
+jobs:
+  phoneme-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install research-only ONNX CPU dependencies
+        run: python -m pip install --disable-pip-version-check 'numpy==2.2.6' 'onnxruntime==1.23.2'
+      - name: Download pinned data and license evidence, then generate phonemes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          python - <<'PY'
+          import hashlib, json, pathlib, time, unicodedata, urllib.request
+          import numpy as np
+          import onnxruntime as ort
+          repo = "northlight-ai/gpl-free-multilingual-g2p-onnx"
+          revision = "2df88f5dbfbafc2dc6f23ea126a779578096bcea"
+          files = ["onnx/g2p_encoder_int8.onnx","onnx/g2p_decoder_int8.onnx",
+                   "g2p_tokenizer.json","kokoro_vocab_schema.json","LICENSE","NOTICE","LICENSES.md"]
+          def fetch(url, limit):
+              with urllib.request.urlopen(url, timeout=60) as response:
+                  assert response.url.startswith("https://")
+                  data=response.read(limit+1)
+                  assert len(data)<=limit
+                  return data
+          meta=json.loads(fetch(f"https://huggingface.co/api/models/{repo}/revision/{revision}?blobs=true",4_000_000))
+          assert meta["sha"]==revision
+          assert meta.get("cardData",{}).get("license")=="apache-2.0"
+          siblings={item["rfilename"]:item for item in meta["siblings"]}
+          for name in files:
+              entry=siblings[name]
+              data=fetch(f"https://huggingface.co/{repo}/resolve/{revision}/{name}",20_000_000)
+              if "size" in entry:
+                  assert len(data)==entry["size"],name
+              if name.endswith(".onnx"):
+                  assert hashlib.sha256(data).hexdigest()==entry["lfs"]["sha256"],name
+              else:
+                  git_blob=hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest()
+                  assert git_blob==entry["blobId"],name
+              p=pathlib.Path(name)
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(data)
+              print("PINNED_DATA",name,len(data),hashlib.sha256(data).hexdigest())
+          assert "Apache License" in pathlib.Path("LICENSE").read_text()
+          tok=json.loads(pathlib.Path("g2p_tokenizer.json").read_text())
+          src=tok["src_vocab"]
+          dst={v:k for k,v in tok["tgt_vocab"].items()}
+          opts=ort.SessionOptions()
+          opts.intra_op_num_threads=2
+          opts.inter_op_num_threads=1
+          encoder=ort.InferenceSession(files[0],sess_options=opts,providers=["CPUExecutionProvider"])
+          decoder=ort.InferenceSession(files[1],sess_options=opts,providers=["CPUExecutionProvider"])
+          def phonemes(word, language):
+              sequence=[src["<"+language+">"]]
+              for ch in unicodedata.normalize("NFC",word.lower()):
+                  if ch in src: sequence.append(src[ch])
+                  else: sequence.extend(src[f"<byte_{b:02x}>"] for b in ch.encode())
+              sequence.append(2)
+              ids=np.asarray([sequence],dtype=np.int64)
+              mask=np.ones(ids.shape,dtype=np.float32)
+              memory=encoder.run(None,{"src_ids":ids,"src_mask":mask})[0]
+              output=[1]
+              for step in range(48):
+                  pred=decoder.run(None,{"tgt_ids":np.asarray([output],dtype=np.int64),"memory":memory,"src_mask":mask})[0]
+                  token=int(np.argmax(pred[0,-1]))
+                  if token==2:
+                      value="".join(dst[i] for i in output[1:])
+                      assert value.strip() and all(not unicodedata.category(c).startswith("C") for c in value),word
+                      return value
+                  assert token not in (0,1), (word,token)
+                  output.append(token)
+              raise AssertionError(f"No end token: {word}")
+          corpus={
+              "es":["canción","pingüino","cielo","zapato","queso","guitarra","México","Tenerife","vergüenza","lectura","audiodescripción","ferrocarril","hiperconectividad","veintidós","ciento","Güímar"],
+              "fr":["bonjour","lecteur","château","audiodescription"],
+              "en":["reading","accessibility","phonemizer","neural"],
+              "ja":["こんにちは","ありがとう"]
+          }
+          for lang, words in corpus.items():
+              for word in words:
+                  start=time.monotonic()
+                  result=phonemes(word,lang)
+                  print("G2P",lang,word,repr(result),"ms",round((time.monotonic()-start)*1000,2))
+          print("Word-level diagnostic only: no dialect, number normalization, homograph handling, complete sentence fidelity, device performance, or Kokoro vocabulary mapping certification.")
+          PY

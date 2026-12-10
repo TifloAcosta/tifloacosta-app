@@ -264,7 +264,14 @@ jobs:
           }
           extern "C" JNIEXPORT void JNICALL Java_com_tifloacosta_nativeprototype_NativeG2P_closeNative(JNIEnv*,jobject,jlong handle){delete reinterpret_cast<Frontend*>(handle);}
           CPP
-          sdkmanager 'ndk;28.2.13676358' 'cmake;3.22.1'
+          sdkroot="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK unavailable}}"
+          if [[ ! -f "$sdkroot/ndk/28.2.13676358/source.properties" || ! -x "$sdkroot/cmake/3.22.1/bin/cmake" ]]; then
+            manager="$(find "$sdkroot/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort -V | tail -n 1)"
+            test -x "$manager"
+            "$manager" --sdk_root="$sdkroot" 'ndk;28.2.13676358' 'cmake;3.22.1'
+          fi
+          test -f "$sdkroot/ndk/28.2.13676358/source.properties"
+          test -x "$sdkroot/cmake/3.22.1/bin/cmake"
           source="$GITHUB_WORKSPACE/android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype"
           testdir=app/src/androidTest/java/com/tifloacosta/nativeprototype
           mkdir -p "$testdir"

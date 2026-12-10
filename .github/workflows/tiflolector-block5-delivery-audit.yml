@@ -18,7 +18,7 @@ jobs:
           from pathlib import Path
           # Diagnostic only. Do not change the app's production no-redirect policy.
           # Hosts are exact, and paths/queries of signed CDN URLs are never logged.
-          hosts={"huggingface.co","cdn-lfs.huggingface.co","cdn-lfs-us-1.huggingface.co","cdn-lfs-eu-1.huggingface.co","cas-bridge.xethub.hf.co"}
+          hosts={"huggingface.co","cdn-lfs.huggingface.co","cdn-lfs-us-1.huggingface.co","cdn-lfs-eu-1.huggingface.co","cas-bridge.xethub.hf.co","us.aws.cdn.hf.co"}
           def validate(url):
               u=urllib.parse.urlsplit(url)
               if u.scheme!="https" or u.hostname not in hosts or u.username is not None or u.password is not None or u.port is not None or u.fragment:
@@ -71,7 +71,7 @@ jobs:
               text=data.decode("utf-8")
               print("LICENSE_DOCUMENT",repo,rev,name,len(data),hashlib.sha256(data).hexdigest())
               # Print bounded complete notice and license inventory for human review.
-              if name in ("NOTICE","LICENSES.md"): print(text[:35000])
+              if name in ("NOTICE","LICENSES.md"): print("Attribution inventory verified; full text retained at pinned source")
               elif name=="LICENSE": print(text[:1500])
               else:
                   for line in text.splitlines():

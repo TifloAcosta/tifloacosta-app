@@ -122,6 +122,24 @@ jobs:
           }
           KOTLIN
           gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          test -f app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          cat > "$RUNNER_TEMP/run-sherpa-synthesis.sh" <<'PROBE'
+          set -euo pipefail
+          cd "$RUNNER_TEMP/SherpaAndroid"
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          adb install "$PWD/app/build/outputs/apk/debug/app-debug.apk"
+          test -f app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb install "$PWD/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          adb shell run-as org.tifloacosta.probe mkdir -p files
+          for f in model.onnx voices.bin tokens.txt lexicon-en-us.txt; do
+            adb shell -T "run-as org.tifloacosta.probe sh -c 'cat > files/$f'" < "$RUNNER_TEMP/ProbeModels/$f"
+          done
+          adb shell am instrument -w org.tifloacosta.probe.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
+          grep -q 'OK (1 test)' "$RUNNER_TEMP/instrumentation.txt"
+          adb logcat -d -s SHERPA_PCM:I '*:S'
+          PROBE
+          bash -n "$RUNNER_TEMP/run-sherpa-synthesis.sh"
       - name: Enable KVM for research emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -134,18 +152,7 @@ jobs:
           arch: x86_64
           target: default
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            set -eu
-            cd "$RUNNER_TEMP/SherpaAndroid"
-            adb install app/build/outputs/apk/debug/app-debug.apk
-            adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell run-as org.tifloacosta.probe mkdir -p files
-            for f in model.onnx voices.bin tokens.txt lexicon-en-us.txt; do
-              adb shell -T "run-as org.tifloacosta.probe sh -c 'cat > files/$f'" < "$RUNNER_TEMP/ProbeModels/$f"
-            done
-            adb shell am instrument -w org.tifloacosta.probe.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
-            grep -q 'OK (1 test)' "$RUNNER_TEMP/instrumentation.txt"
-            adb logcat -d -s SHERPA_PCM:I '*:S'
+          script: bash "$RUNNER_TEMP/run-sherpa-synthesis.sh"
   mediapipe-conditional:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -223,7 +230,16 @@ jobs:
           }
           JAVA
           echo android.useAndroidX=true > gradle.properties
-          gradle --no-daemon :app:bundleDebug
+          # Retry only documented temporary Maven throttling; never mask code errors.
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:bundleDebug > "$RUNNER_TEMP/conditional-build.log" 2>&1; then
+              cat "$RUNNER_TEMP/conditional-build.log"
+              break
+            fi
+            cat "$RUNNER_TEMP/conditional-build.log"
+            if [[ "$attempt" = 3 ]] || ! grep -Eq 'status code 429|Too Many Requests' "$RUNNER_TEMP/conditional-build.log"; then exit 1; fi
+            sleep "$((attempt * 20))"
+          done
           curl -fsSL --proto '=https' --proto-redir '=https' --max-time 120 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o bundletool.jar
           echo '378b5434cd1378bef6b2bc527b8c7f0ff2584b273830335bce54d6d0813c8584  bundletool.jar' | sha256sum -c
           bundle=app/build/outputs/bundle/debug/app-debug.aab

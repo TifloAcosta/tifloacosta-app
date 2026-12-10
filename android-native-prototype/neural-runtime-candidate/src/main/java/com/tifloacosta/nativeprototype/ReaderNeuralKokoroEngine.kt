@@ -64,17 +64,18 @@ internal class ReaderNeuralKokoroEngine private constructor(
     override fun render(text:String,sid:Int,cancelled:()->Boolean):FloatArray {
         check(!cancelled() && frontend!=0L && sid in listOf(28,29,53))
         val engine=checkNotNull(tts)
-        val pieces=Regex("[\\p{L}\\p{M}]+|[.,!?;:]|\\s+").findAll(text).map{it.value}.toList()
+        val prepared=ReaderNeuralSpanishText.prepare(text)
+        val pieces=Regex("[\\p{L}\\p{M}]+|[.,!?;:]|\\s+").findAll(prepared).map{it.value}.toList()
         // Fail closed on digits and unsupported punctuation until a normalizer
         // is validated. Do not silently drop any source content.
-        check(pieces.joinToString("")==text)
+        check(pieces.joinToString("")==prepared)
         val ipa=pieces.joinToString(""){p->
             check(!cancelled())
             if(p.codePoints().anyMatch{Character.isLetter(it)})phonemes(p)
             else if(p.isBlank())" " else p
         }
         check(ipa.isNotBlank()&&ipa.codePoints().allMatch{it in allowed})
-        val audio=engine.generateWithConfig(text,GenerationConfig(sid=sid,phonemeCodepoints=arrayOf(ipa.codePoints().toArray())))
+        val audio=engine.generateWithConfigAndCallback(prepared,GenerationConfig(sid=sid,phonemeCodepoints=arrayOf(ipa.codePoints().toArray()))){if(cancelled())0 else 1}
         // Native in-flight cancellation is a separate release gate. Never
         // return audio after cancellation, even if the native call finishes.
         check(!cancelled()&&audio.sampleRate==24000&&audio.samples.size in 1..720000)

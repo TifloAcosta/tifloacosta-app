@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.ensureActive
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -38,9 +41,47 @@ data class YouTubeNativeSearchPage(
 )
 
 object NativeYouTubeSearchRepository {
+    internal class RateLimited : java.io.IOException("YouTube search temporarily limited")
+    private val requestLock = Mutex()
+    private data class CachedPage(val time: Long, val page: YouTubeNativeSearchPage)
+    private val channelCache = linkedMapOf<Pair<String,String>, CachedPage>()
+    private var blockedUntil = 0L
+    private fun recordLimit(connection: HttpURLConnection, quota: Boolean) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val header = connection.getHeaderField("Retry-After")
+        val delayMillis = header?.trim()?.toLongOrNull()?.takeIf { it >= 0 }?.let {
+            it.coerceAtMost((Long.MAX_VALUE - now) / 1000) * 1000
+        } ?: header?.let {
+            runCatching {
+                val parser = java.text.SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", java.util.Locale.US)
+                parser.isLenient = false
+                (parser.parse(it)?.time ?: 0L) - System.currentTimeMillis()
+            }.getOrNull()
+        } ?: 0L
+        blockedUntil = maxOf(blockedUntil, now + maxOf(if (quota) 300_000L else 60_000L, delayMillis))
+    }
+    private fun failureCode(connection: HttpURLConnection): String = runCatching {
+        connection.errorStream?.use { stream ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(4096)
+            while (out.size() <= 65536) {
+                val n = stream.read(buffer,0,minOf(buffer.size,65537-out.size()))
+                if (n <= 0) break
+                out.write(buffer,0,n)
+            }
+            if (out.size() > 65536) "" else JSONObject(out.toString("UTF-8")).optString("error")
+        }.orEmpty()
+    }.getOrDefault("")
     suspend fun search(query: String, token: String = "", filter: String = "video", channelId: String? = null): YouTubeNativeSearchPage =
         withContext(Dispatchers.IO) {
+          requestLock.withLock {
             require(filter in setOf("video", "channel", "all"))
+            val cacheKey = channelId?.let { it to token }
+            val now = android.os.SystemClock.elapsedRealtime()
+            channelCache.entries.removeAll { now - it.value.time >= 300_000L }
+            cacheKey?.let { channelCache[it] }?.let { return@withLock it.page }
+            if (now < blockedUntil) throw RateLimited()
+            coroutineContext.ensureActive()
             val base = "https://youtube-auth.tifloacosta.com"
             val url = if (channelId == null) {
                 require(query.trim().length >= 2 && query.length <= 150)
@@ -48,7 +89,7 @@ object NativeYouTubeSearchRepository {
                     .append("&filter=").append(filter)
             } else {
                 require(channelId.matches(Regex("UC[A-Za-z0-9_-]{22}")))
-                StringBuilder("$base/channel-videos?channelId=").append(channelId)
+                StringBuilder("$base/channel-videos?channelId=").append(channelId).append("&uploads=1")
             }
             if (token.isNotBlank()) url.append("&pageToken=")
                 .append(URLEncoder.encode(token, "UTF-8"))
@@ -56,13 +97,24 @@ object NativeYouTubeSearchRepository {
             connection.connectTimeout = 12_000
             connection.readTimeout = 12_000
             connection.instanceFollowRedirects = false
+            connection.setRequestProperty("Accept","application/json")
+            connection.setRequestProperty("Origin","https://tifloacosta.com")
             try {
-                check(connection.responseCode == 200) { "YouTube search unavailable" }
+                val httpStatus = connection.responseCode
+                if (httpStatus != 200) {
+                    val code = failureCode(connection)
+                    if (httpStatus == 429 || code == "RATE_LIMITED" || code == "QUOTA_EXCEEDED") {
+                        recordLimit(connection,code == "QUOTA_EXCEEDED")
+                        throw RateLimited()
+                    }
+                    throw java.io.IOException("YouTube search unavailable")
+                }
                 val input = connection.inputStream.use { stream ->
                     val buffer = ByteArray(8192)
                     val out = java.io.ByteArrayOutputStream()
                     var count = 0
                     while (true) {
+                        coroutineContext.ensureActive()
                         val n = stream.read(buffer)
                         if (n < 0) break
                         count += n
@@ -88,8 +140,15 @@ object NativeYouTubeSearchRepository {
                         url = "https://www.youtube.com/" + path + id
                     )
                 }
-                YouTubeNativeSearchPage(list, input.optString("nextPageToken"))
+                val page = YouTubeNativeSearchPage(list.distinctBy { it.id },
+                    input.optString("nextPageToken").takeUnless { it == token }.orEmpty())
+                if (cacheKey != null) {
+                    if (channelCache.size >= 128) channelCache.keys.firstOrNull()?.let { channelCache.remove(it) }
+                    channelCache[cacheKey] = CachedPage(android.os.SystemClock.elapsedRealtime(),page)
+                }
+                page
             } finally { connection.disconnect() }
+          }
         }
 }
 

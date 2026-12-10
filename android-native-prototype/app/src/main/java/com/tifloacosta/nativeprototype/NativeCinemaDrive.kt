@@ -13,6 +13,48 @@ import kotlinx.coroutines.withContext
 
 /** Public Drive access only. No account tokens, redirects or embedded fallback key. */
 internal object NativeCinemaDrive {
+    internal enum class Failure { LIMITED, CONFIGURATION, PERMISSION, REMOVED, UNAVAILABLE }
+    internal class HttpFailure(val kind: Failure): java.io.IOException("Public Drive request failed")
+    internal fun classify(status: Int, body: ByteArray = ByteArray(0)): Failure? {
+        if (status in 200..299) return null
+        if (status == 404 || status == 410) return Failure.REMOVED
+        if (status == 429) return Failure.LIMITED
+        if (status == 401) return Failure.CONFIGURATION
+        val reasons = mutableSetOf<String>()
+        if (body.size <= 64 * 1024) {
+            val error = runCatching { JSONObject(body.toString(Charsets.UTF_8)).optJSONObject("error") }.getOrNull()
+            for (field in listOf("errors", "details")) {
+                val entries = error?.optJSONArray(field) ?: continue
+                for (i in 0 until entries.length()) {
+                    entries.optJSONObject(i)?.optString("reason")?.lowercase(java.util.Locale.ROOT)?.let(reasons::add)
+                }
+            }
+        }
+        if (reasons.any { it in setOf("ratelimitexceeded","userratelimitexceeded","dailylimitexceeded",
+                "downloadquotaexceeded","quotaexceeded","sharingratelimitexceeded","rate_limit_exceeded",
+                "resource_exhausted","quota_exceeded") }) return Failure.LIMITED
+        if (reasons.any { it in setOf("keyinvalid","accessnotconfigured","iprefererblocked","billingnotactive",
+                "api_key_invalid","api_key_service_blocked","api_key_android_app_blocked",
+                "api_key_http_referrer_blocked","api_key_ip_address_blocked","service_disabled") }) return Failure.CONFIGURATION
+        if (status == 403 && reasons.any { it in setOf("insufficientfilepermissions","appnotauthorizedtofile",
+                "cannotdownloadfile","filenotdownloadable","downloadrestrictedforrevision") }) return Failure.PERMISSION
+        return Failure.UNAVAILABLE
+    }
+    internal fun httpFailure(connection: HttpsURLConnection, status: Int): HttpFailure {
+        val body = runCatching {
+            connection.errorStream?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                while (out.size() <= 64 * 1024) {
+                    val n = input.read(buffer, 0, minOf(buffer.size, 64 * 1024 + 1 - out.size()))
+                    if (n <= 0) break
+                    out.write(buffer,0,n)
+                }
+                out.toByteArray()
+            } ?: ByteArray(0)
+        }.getOrDefault(ByteArray(0))
+        return HttpFailure(classify(status,body) ?: Failure.UNAVAILABLE)
+    }
     private val idPattern = Regex("[A-Za-z0-9_-]{10,200}")
     private val keyPattern = Regex("AIza[A-Za-z0-9_-]{26,196}")
     internal data class Config(val key: String, val packageName: String, val certificate: String) {
@@ -98,7 +140,8 @@ internal object NativeCinemaDrive {
     private suspend fun metadata(config: Config, id: String, keys: Map<String,String>): JSONObject = withContext(Dispatchers.IO) {
         val c = connection(config,id,false,keys)
         try {
-            check(c.responseCode == 200)
+            val status = c.responseCode
+            if (status != 200) throw httpFailure(c,status)
             val data = c.inputStream.use { input ->
                 val out = java.io.ByteArrayOutputStream()
                 val buffer = ByteArray(4096)
@@ -134,7 +177,8 @@ internal object NativeCinemaDrive {
                 c.setRequestProperty("X-Android-Package",config.packageName)
                 c.setRequestProperty("X-Android-Cert",config.certificate)
                 if(keys.isNotEmpty()) c.setRequestProperty("X-Goog-Drive-Resource-Keys",resourceHeader(keys))
-                check(c.responseCode==200)
+                val status = c.responseCode
+                if (status != 200) throw httpFailure(c,status)
                 val response = c.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                     val buffer = CharArray(4096)
                     val out = StringBuilder()

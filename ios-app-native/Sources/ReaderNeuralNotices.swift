@@ -1,0 +1,48 @@
+import Foundation
+import SwiftUI
+
+// Only fixed, packaged local notices. Do not fetch embedded URLs.
+struct ReaderNeuralNotices:View {
+    let language:String
+    private let files=["g2p-license","g2p-licenses","g2p-notice","hclust-cpp-license","kaldi-decoder-license","kaldi-hmm-gmm-license","kaldi-native-fbank-license","kaldi-native-io-license","kaldifst-license","kissfft-bsd-license","kissfft-copying-license","kissfft-unlicense-license","kokoro-license","kokoro-original-readme","kokoro-original-voices","onnxruntime-license","onnxruntime-third-party-notices","openfst-license","sherpa-license","simple-sentencepiece-license","utf8proc-license"]
+    private var title:String {
+        ["es":"Licencias y atribuciones","en":"Licenses and attributions","pt":"Licenças e atribuições","fr":"Licences et attributions","de":"Lizenzen und Namensnennungen","it":"Licenze e attribuzioni"][language] ?? "Licencias y atribuciones"
+    }
+    private var available:[String] {files.filter{Bundle.main.url(forResource:$0,withExtension:"txt") != nil}}
+    var body:some View {
+        if !available.isEmpty {
+            NavigationLink {
+                List(available,id:\.self){name in
+                    NavigationLink {
+                        ReaderNeuralNoticeText(name:name,language:language)
+                    } label:{Text(verbatim:name.replacingOccurrences(of:"-",with:" "))}
+                }.navigationTitle(Text(verbatim:title))
+            } label:{Text(verbatim:title)}
+        }
+    }
+}
+private struct ReaderNeuralNoticeText:View {
+    let name:String
+    let language:String
+    @State private var parts:[String]=[]
+    var body:some View {
+        List {
+            ForEach(Array(parts.enumerated()),id:\.offset){entry in Text(verbatim:entry.element).textSelection(.enabled)}
+        }
+        .navigationTitle(Text(verbatim:name.replacingOccurrences(of:"-",with:" ")))
+        .task {
+            let resource=Bundle.main.url(forResource:name,withExtension:"txt")
+            parts=await Task.detached {
+                guard let resource,let content=try? String(contentsOf:resource,encoding:.utf8) else {
+                    return [ReaderNeuralCopy.text(8,language:language)]
+                }
+                var start=content.startIndex,result:[String]=[]
+                while start<content.endIndex {
+                    let end=content.index(start,offsetBy:1800,limitedBy:content.endIndex) ?? content.endIndex
+                    result.append(String(content[start..<end]));start=end
+                }
+                return result
+            }.value
+        }
+    }
+}

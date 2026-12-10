@@ -27,3 +27,17 @@ set_property(TARGET chromaprint PROPERTY SOVERSION)
 if(ANDROID)
     target_link_options(chromaprint PRIVATE "-Wl,-z,max-page-size=16384")
 endif()
+
+
+# Optional development-only candidate; default builds are unchanged.
+set(TIFLO_NEURAL_CANDIDATE_DIR "" CACHE PATH "Verified build-time candidate inputs")
+if(ANDROID AND NOT TIFLO_NEURAL_CANDIDATE_DIR STREQUAL "")
+    if(NOT EXISTS "${TIFLO_NEURAL_CANDIDATE_DIR}/headers/onnxruntime_c_api.h")
+        message(FATAL_ERROR "Prepare the pinned neural candidate before building")
+    endif()
+    add_library(tiflo_neural_g2p SHARED ../neural-runtime-candidate/src/main/cpp/g2p.cpp)
+    target_compile_features(tiflo_neural_g2p PRIVATE cxx_std_17)
+    target_include_directories(tiflo_neural_g2p PRIVATE "${TIFLO_NEURAL_CANDIDATE_DIR}/headers")
+    target_link_libraries(tiflo_neural_g2p PRIVATE dl)
+    target_link_options(tiflo_neural_g2p PRIVATE -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384)
+endif()

@@ -199,9 +199,9 @@ jobs:
                 XCTAssertTrue(try owner.close(token))
                 XCTAssertThrowsError(try owner.render(token,text:"Hola.",cancelled:{false}))
               }
-              for choice in choices { _=service.remove(choice.voice) }
-              XCTAssertEqual(service.maintenance()?.candidates,[id])
-              XCTAssertEqual(service.cleanupUnused([id]),.removed)
+              for choice in choices.dropLast() { XCTAssertEqual(service.remove(choice.voice),.retained) }
+              XCTAssertEqual(service.remove(choices.last!.voice),.removed)
+              XCTAssertEqual(service.maintenance()?.candidates,[])
               XCTAssertFalse(FileManager.default.fileExists(atPath:root.appendingPathComponent("packages/"+id+"/model-"+id).path))
             }
           }

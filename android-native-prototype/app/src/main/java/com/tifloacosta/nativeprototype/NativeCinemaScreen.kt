@@ -163,6 +163,8 @@ private fun NativeCinemaVideoSurface(stream: NativeStreamState) {
         },
         modifier = Modifier.fillMaxWidth().aspectRatio((stream.videoWidth.toFloat()/stream.videoHeight).coerceIn(0.5f,3f))
     )
+    NativeVideoSubtitleControls(mediaKey=stream.url,positionMs=stream.position.toLong(),
+        playing=stream.playing,language=LocalNativeUiLanguage.current)
 }
 
 @Composable

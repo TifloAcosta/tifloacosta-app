@@ -53,6 +53,43 @@ class NativeCinemaAccessibilityContractTest {
         assertTrue(nativeCinemaFolderListing(hits,listOf("not-a-folder")).titles.isEmpty())
     }
 
+    @Test fun indexFreshnessIsRecheckedAtTheBoundary() {
+        val generated = 1_000_000L
+        val ttl = 12 * 3600 * 1000L
+        assertTrue(nativeCinemaIndexIsFresh(generated,generated))
+        assertTrue(nativeCinemaIndexIsFresh(generated,generated+ttl-1))
+        assertFalse(nativeCinemaIndexIsFresh(generated,generated+ttl))
+        assertFalse(nativeCinemaIndexIsFresh(generated,generated-1))
+    }
+
+    @Test fun publishedIndexRootCannotReplaceAnApprovedRoot() {
+        val hit = NativeCinemaHit("audesc-es","sample-id","Film.mp3",listOf("Root"),false,listOf("approved-root"))
+        val snapshot = NativeCinemaSnapshot(1_000L,listOf(hit),false)
+        nativeCinemaRequireApprovedIndexRoot(snapshot,"approved-root")
+        nativeCinemaRequireApprovedIndexRoot(snapshot,null) // metadata-only configuration
+        assertTrue(runCatching {
+            nativeCinemaRequireApprovedIndexRoot(snapshot,"different-root")
+        }.exceptionOrNull() is NativeCinemaIndexRootMismatch)
+        assertTrue(runCatching {
+            nativeCinemaRequireApprovedIndexRoot(snapshot.copy(hits=emptyList()),"approved-root")
+        }.exceptionOrNull() is NativeCinemaIndexRootMismatch)
+        val index = source("NativeCinemaIndex.kt")
+        assertTrue(index.indexOf("nativeCinemaRequireApprovedIndexRoot(result,approvedRoot)") <
+            index.indexOf("atomic.startWrite()"))
+        assertTrue(index.contains("nativeCinemaRequireApprovedIndexRoot(old,approvedRoot)"))
+        assertTrue(index.contains("nativeCinemaIndexIsFresh(previous.second.generated,now)"))
+        assertTrue(index.contains("connection.useCaches = false"))
+    }
+
+    @Test fun uncertainEmptyResultsAndRootMismatchAreLocalized() {
+        for (key in listOf("indexRootMismatch","noConfirmedResults")) {
+            val messages = listOf("es","en","fr","de","it","pt").map { NativeCinemaText.get(it,key) }
+            assertEquals(6,messages.toSet().size)
+            assertTrue(messages.all { it.isNotBlank() })
+        }
+        assertTrue(source("NativeCinemaScreen.kt").contains("hits.isEmpty() -> t(if(partial || stale)"))
+    }
+
     @Test fun refreshConfirmationIsLocalized() {
         val messages = listOf("es","en","fr","de","it","pt").map {
             NativeCinemaText.get(it,"refreshed")

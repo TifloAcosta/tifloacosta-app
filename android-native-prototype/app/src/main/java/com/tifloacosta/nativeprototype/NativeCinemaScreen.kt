@@ -545,7 +545,7 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
                             NativeStreamPlaybackService.startCinemaParts(context,parts,work.parts.indexOf(part),account)
                         }
                         catch(_:Exception){status=m("error")}
-                    },modifier=Modifier.fillMaxWidth()) {Text(NativePodcastStrings.get(language,"play")+": "+label)}
+                    },modifier=Modifier.fillMaxWidth().semantics { contentDescription = NativePodcastStrings.get(language,"play")+": "+label }) {Text(NativePodcastStrings.get(language,"play")+": "+label)}
                 }
             }
             if(works!=null && selected==null) {
@@ -614,13 +614,14 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
                     Text(work.title,modifier=Modifier.semantics{heading()})
                     if(work.detail.isNotBlank())Text(work.detail)
                     work.urls.forEachIndexed{index,url->
+                        val actionLabel = if(work.external)t("externalTitle")+": "+work.title else NativePodcastStrings.get(language,"play")+": "+work.title+if(work.urls.size>1)" · "+t("part")+" "+(index+1)else ""
                         Button(onClick={
                             try{
                                 if(work.external)context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))
                                 else NativeStreamPlaybackService.startCinemaParts(context, internationalParts(work, language), index)
                             }catch(_:Exception){status=m("error")}
-                        },modifier=Modifier.fillMaxWidth()){
-                            Text(if(work.external)t("externalTitle")else NativePodcastStrings.get(language,"play")+": "+work.title+if(work.urls.size>1)" · "+t("part")+" "+(index+1)else "")
+                        },modifier=Modifier.fillMaxWidth().semantics { contentDescription = actionLabel }){
+                            Text(actionLabel)
                         }
                     }
                 }
@@ -728,16 +729,16 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
                             NativeStreamPlaybackService.startDriveCinema(context,config,hit,root)
                             error=""
                         }catch(_:Exception){error=NativeMusicText.get(language,"error")}
-                    },modifier=Modifier.fillMaxWidth()){Text(t("resume")+": "+entry.title)}
+                    },modifier=Modifier.fillMaxWidth().semantics { contentDescription = t("resume")+": "+entry.title }){Text(t("resume")+": "+entry.title)}
                     else Button(
                         enabled = !loading && !clearing,
                         onClick = {
                             if (entry.source == "audiocinemateca") accountKey = entry.key
                             else resumeInternational(entry)
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = t("resume") + ": " + entry.title }
                     ) { Text(t("resume") + ": " + entry.title) }
-                    OutlinedButton(enabled = !loading && !clearing, onClick={NativeCinemaSaved.remove(context,favorites,entry.key)},modifier=Modifier.fillMaxWidth()){Text(t(if(favorites)"removeFavorite" else "removeSaved")+": "+entry.title)}
+                    OutlinedButton(enabled = !loading && !clearing, onClick={NativeCinemaSaved.remove(context,favorites,entry.key)},modifier=Modifier.fillMaxWidth().semantics { contentDescription = t(if(favorites)"removeFavorite" else "removeSaved")+": "+entry.title }){Text(t(if(favorites)"removeFavorite" else "removeSaved")+": "+entry.title)}
                 }
             }
         }

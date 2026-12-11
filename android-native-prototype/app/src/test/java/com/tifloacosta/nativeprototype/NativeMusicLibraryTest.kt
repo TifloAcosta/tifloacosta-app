@@ -4,6 +4,35 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NativeMusicLibraryTest {
+    @Test fun insertionOrderPreservesInputAndTitleOrderIsIndependent() {
+        val one=NativeMusicTrack(id="a",uri="content://a",fileName="z.mp3",title="Z")
+        val two=NativeMusicTrack(id="b",uri="content://b",fileName="a.mp3",title="A")
+        assertEquals(listOf(one,two),NativeMusicLibrary.sorted(listOf(one,two),"added"))
+        assertEquals(listOf(two,one),NativeMusicLibrary.sorted(listOf(one,two),"song"))
+    }
+
+    @Test fun collectionResumeAndCopyRemovalContracts() {
+        fun source(name:String):String {
+            val relative="src/main/java/com/tifloacosta/nativeprototype/"+name
+            return requireNotNull(listOf(java.io.File(relative),java.io.File("app",relative),java.io.File("android-native-prototype/app",relative)).firstOrNull{it.isFile}).readText()
+        }
+        val playback=source("NativeStreamPlaybackService.kt")
+        assertTrue(playback.contains("musicCollectionPrefix(musicCollection)"))
+        assertTrue(playback.contains("persistedMusicCollection != musicCollection"))
+        assertTrue(playback.contains("restored.restore(resume.queue,available.toSet())"))
+        val screen=source("NativeMusicScreen.kt")
+        assertTrue(screen.contains("collection=collectionKey"))
+        assertTrue(screen.contains("resumeMusic(context,collectionKey,visible.map { it.id })"))
+        assertTrue(screen.contains("store.playlistTrackIds(listId)==original"))
+        assertTrue(screen.contains("original.filterIndexed { index,_ -> index !in positions }"))
+        assertTrue(screen.contains("NativeMusicOwnedFiles.removeSelected(context,ids)"))
+        val copy=source("NativeMusicOwnedFiles.kt").substringAfter("fun removeSelected(").substringBefore("fun validBaseName(")
+        assertTrue(copy.contains("Uri.parse(track.uri).path!=owned.absolutePath"))
+        assertTrue(copy.contains("other.id!=id && file(context,other)==owned"))
+        assertTrue(copy.indexOf("store.remove(id)") < copy.indexOf("owned.delete()"))
+        assertFalse(copy.contains("deleteRecursively"))
+    }
+
     @Test fun bulkRemovalIsScopedAndDoesNotDeleteFiles() {
         fun source(name: String): String {
             val relative = "src/main/java/com/tifloacosta/nativeprototype/" + name

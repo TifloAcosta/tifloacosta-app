@@ -2083,6 +2083,7 @@ private struct NativeYouTubeAccountCollectionScreen: View {
     @State private var loaded = false
     @State private var failed = false
     @State private var request: Task<Void,Never>?
+    @State private var requestID = UUID()
     @State private var playing: NativeYouTubeVideo?
 
     private var externalURL: URL? {
@@ -2102,18 +2103,20 @@ private struct NativeYouTubeAccountCollectionScreen: View {
         guard account.authenticated,!busy,(!more || !token.isEmpty) else {return}
         let generation=account.sessionGeneration
         let pageToken=more ? token : ""
+        let currentRequest=UUID()
+        requestID=currentRequest
         busy=true
         failed=false
         request=Task { @MainActor in
-            defer {if account.sessionGeneration==generation {busy=false;request=nil}}
+            defer {if account.sessionGeneration==generation && requestID==currentRequest {busy=false;request=nil}}
             do {
                 let page=try await account.accountCollection(kind:kind,playlistID:playlistID,pageToken:pageToken)
-                guard !Task.isCancelled,account.sessionGeneration==generation else{return}
+                guard !Task.isCancelled,account.sessionGeneration==generation,requestID==currentRequest else{return}
                 items=more ? items+page.items : page.items
                 token=page.nextPageToken==pageToken ? "" : page.nextPageToken
                 loaded=true
             } catch {
-                if !Task.isCancelled,account.sessionGeneration==generation {failed=true}
+                if !Task.isCancelled,account.sessionGeneration==generation,requestID==currentRequest {failed=true}
             }
         }
     }
@@ -2141,8 +2144,8 @@ private struct NativeYouTubeAccountCollectionScreen: View {
         .tifloScreenSurface()
         .sheet(item:$playing){video in NavigationStack{NativeYouTubePlayerScreen(video:video)}}
         .onChange(of:account.sessionGeneration){_,_ in
-            request?.cancel();request=nil;items=[];token="";busy=false;loaded=false;failed=false;playing=nil
+            requestID=UUID();request?.cancel();request=nil;items=[];token="";busy=false;loaded=false;failed=false;playing=nil
         }
-        .onDisappear{request?.cancel();request=nil;busy=false}
+        .onDisappear{requestID=UUID();request?.cancel();request=nil;busy=false}
     }
 }

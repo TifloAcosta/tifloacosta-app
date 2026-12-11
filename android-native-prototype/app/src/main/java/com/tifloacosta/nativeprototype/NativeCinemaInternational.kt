@@ -45,6 +45,24 @@ internal object NativeCinemaInternational {
         }
         require(results.isNotEmpty());return results
     }
+    /** Resolve the exact downloadable described soundtrack from the publisher's film page.
+     * Do not infer the audio URL from the HLS manifest or reconstruct a media filename. */
+    fun tapeSoundtrack(html:String):String? {
+        val pattern=Regex("""(?is)<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>\s*Download the soundtrack\s*</a>""")
+        val urls=pattern.findAll(html).mapNotNull{match->
+            val href=match.groupValues[1].replace("&amp;","&")
+            val resolved=runCatching{URI("https://tapeterritory.com/").resolve(href).toASCIIString()}.getOrNull()?:return@mapNotNull null
+            val url=safe(resolved,"tapeterritory.com")?:return@mapNotNull null
+            if(url.path.matches(Regex("/restored-audio/[A-Za-z0-9_.-]+[.]described[.]m4a")))url.toASCIIString() else null
+        }.distinct().toList()
+        return urls.singleOrNull()
+    }
+
+    suspend fun tapeSoundtrack(work:NativeInternationalWork):String? {
+        require(work.id.matches(Regex("[a-z0-9-]+")) && work.urls==listOf("https://tapeterritory.com/apple/"+work.id+"/described.m3u8"))
+        return tapeSoundtrack(read("https://tapeterritory.com/film/"+work.id,1_000_000))
+    }
+
     fun arte(json:String,now:Long):List<NativeInternationalWork>{
         val programs=JSONObject(json).getJSONArray("programs");val seen=HashSet<String>();val out=mutableListOf<NativeInternationalWork>()
         for(i in 0 until programs.length()){

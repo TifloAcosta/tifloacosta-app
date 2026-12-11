@@ -22,7 +22,8 @@ data class CatalogItem(
     val newsDate: String = "",
     val folderPath: List<String> = emptyList(),
     val searchText: String = "",
-    val readerUrl: String = ""
+    val readerUrl: String = "",
+    val playlistItemId: String? = null
 )
 
 data class Catalog(val news: List<CatalogItem> = emptyList(), val resources: List<CatalogItem> = emptyList(), val videos: List<CatalogItem> = emptyList())

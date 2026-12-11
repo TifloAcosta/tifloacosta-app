@@ -440,11 +440,17 @@ private func nativeCacheText(_ key: Int) -> String {
         ["Almacenamiento","Storage","Stockage","Speicher","Archiviazione","Armazenamento"],
         ["Caché de los catálogos de Multicines","Cinema catalogue caches","Caches des catalogues de cinéma","Caches der Kinokataloge","Cache dei cataloghi cinema","Cache dos catálogos de cinema"],
         ["Limpiar caché","Clear cache","Vider le cache","Cache leeren","Svuota cache","Limpar cache"],
-        ["Solo se eliminará la caché regenerable de los catálogos de Multicines. Se conservarán cuentas, archivos personales y descargas. Los catálogos deberán volver a descargarse.","Only regenerable cinema catalogue caches will be removed. Accounts, personal files and downloads are kept. Catalogues must be fetched again.","Seuls les caches régénérables des catalogues de cinéma seront supprimés. Comptes, fichiers personnels et téléchargements sont conservés. Les catalogues devront être téléchargés à nouveau.","Nur erneuerbare Kinokatalog-Caches werden gelöscht. Konten, persönliche Dateien und Downloads bleiben erhalten. Kataloge müssen erneut geladen werden.","Saranno rimosse solo le cache rigenerabili dei cataloghi cinema. Account, file personali e download saranno conservati. I cataloghi dovranno essere scaricati di nuovo.","Apenas as caches regeneráveis dos catálogos de cinema serão removidas. Contas, ficheiros pessoais e transferências serão mantidos. Os catálogos terão de ser descarregados novamente."],
+        ["Se eliminarán índices regenerables y archivos de trabajo abandonados de al menos 24 horas. Se conservan Recursos, archivos personales, descargas y conversiones terminadas.","Regenerable indexes and abandoned work files at least 24 hours old will be removed. Resources, personal files, downloads and completed conversions are kept.","Les index régénérables et fichiers de travail abandonnés depuis au moins 24 heures seront supprimés. Ressources, fichiers personnels, téléchargements et conversions terminées sont conservés.","Erneuerbare Indizes und verwaiste Arbeitsdateien ab 24 Stunden werden entfernt. Ressourcen, persönliche Dateien, Downloads und fertige Konvertierungen bleiben erhalten.","Saranno rimossi indici rigenerabili e file di lavoro abbandonati da almeno 24 ore. Risorse, file personali, download e conversioni finite restano.","Serão removidos índices regeneráveis e ficheiros de trabalho abandonados há pelo menos 24 horas. Recursos, ficheiros pessoais, descargas e conversões concluídas mantêm-se."],
         ["Bytes eliminados","Bytes removed","Octets supprimés","Gelöschte Bytes","Byte rimossi","Bytes removidos"],
         ["El catálogo está en uso. Inténtalo más tarde.","The catalogue is in use. Try again later.","Le catalogue est utilisé. Réessayez plus tard.","Der Katalog wird verwendet. Versuche es später erneut.","Il catalogo è in uso. Riprova più tardi.","O catálogo está em uso. Tente mais tarde."],
         ["No se pudo eliminar toda la caché seleccionada.","Some selected cache files could not be removed.","Impossible de supprimer tout le cache sélectionné.","Ein Teil des ausgewählten Caches konnte nicht gelöscht werden.","Impossibile rimuovere tutta la cache selezionata.","Não foi possível remover toda a cache selecionada."],
-        ["Actualizar información","Refresh information","Actualiser les informations","Informationen aktualisieren","Aggiorna informazioni","Atualizar informações"]
+        ["Actualizar información","Refresh information","Actualiser les informations","Informationen aktualisieren","Aggiorna informazioni","Atualizar informações"],
+        ["Archivos temporales recuperables","Recoverable temporary files","Fichiers temporaires récupérables","Freigebbare temporäre Dateien","File temporanei recuperabili","Ficheiros temporários recuperáveis"],
+        ["Espacio recuperable comprobado","Verified reclaimable storage","Espace récupérable vérifié","Geprüfter freigebbarer Speicher","Spazio recuperabile verificato","Espaço recuperável verificado"],
+        ["Limpieza automática de temporales","Automatic temporary cleanup","Nettoyage automatique des temporaires","Automatische Bereinigung temporärer Dateien","Pulizia automatica dei temporanei","Limpeza automática de temporários"],
+        ["Al abrir la aplicación, como máximo una vez al día, elimina archivos de trabajo abandonados de al menos siete días. Desactivada inicialmente.","On launch, at most daily, removes abandoned work files at least seven days old. Off by default.","Au lancement, au plus une fois par jour, supprime les fichiers de travail abandonnés depuis sept jours. Désactivé par défaut.","Beim Start, höchstens täglich, werden verwaiste Arbeitsdateien ab sieben Tagen entfernt. Standardmäßig aus.","All’avvio, al massimo una volta al giorno, elimina file di lavoro abbandonati da sette giorni. Disattivata per impostazione predefinita.","Ao abrir, no máximo uma vez por dia, elimina ficheiros de trabalho abandonados há sete dias. Desativada inicialmente."],
+        ["Operaciones activas omitidas; el total es parcial.","Active operations skipped; total is partial.","Opérations actives ignorées ; total partiel.","Aktive Vorgänge übersprungen; Teilsumme.","Operazioni attive escluse; totale parziale.","Operações ativas omitidas; total parcial."],
+        ["Índice multimedia de Actualidad","News multimedia index","Index multimédia d’actualité","Multimedia-Nachrichtenindex","Indice multimediale delle notizie","Índice multimédia da atualidade"]
     ][key][index]
 }
 
@@ -452,6 +458,10 @@ private func nativeCacheText(_ key: Int) -> String {
 private struct NativeStorageCacheScreen: View {
     @State private var result: NativeCinemaDriveIndex.CacheCleanupResult?
     @State private var audioResult: NativeCinemaDriveIndex.CacheCleanupResult?
+    @State private var temporary: NativeCinemaDriveIndex.CacheCleanupResult?
+    @State private var mediaResult: NativeCinemaDriveIndex.CacheCleanupResult?
+    @EnvironmentObject private var media: NativeMediaStore
+    @AppStorage(NativeTemporaryCache.automaticKey) private var automatic = false
     @State private var busy = false
     @State private var confirm = false
 
@@ -463,10 +473,15 @@ private struct NativeStorageCacheScreen: View {
         let audio = await NativeAudiocinematecaCache.shared.manageCache(clear: clear)
         result = value
         audioResult = audio
-        if clear || value.skipped || audio.skipped {
-            let announcement = nativeCacheText(4) + ": " + String(value.removed + audio.removed) +
-                (value.skipped || audio.skipped ? ". " + nativeCacheText(5) : "") +
-                (value.failed || audio.failed ? ". " + nativeCacheText(6) : "")
+        let scratch = await NativeTemporaryCache.shared.manage(clear: clear)
+        let publicMedia = media.manageCache(clear: clear)
+        temporary = scratch
+        mediaResult = publicMedia
+        let values = [value,audio,scratch,publicMedia]
+        if clear || values.contains(where: { $0.skipped }) {
+            let announcement = nativeCacheText(4) + ": " + String(values.reduce(0) { $0 + $1.removed }) +
+                (values.contains(where: { $0.skipped }) ? ". " + nativeCacheText(12) : "") +
+                (values.contains(where: { $0.failed }) ? ". " + nativeCacheText(6) : "")
             UIAccessibility.post(notification: .announcement, argument: announcement)
         }
     }
@@ -482,10 +497,21 @@ private struct NativeStorageCacheScreen: View {
                     Text("Audiocinemateca")
                     if audioResult.skipped { Text(nativeCacheText(5)) }
                     else { Text(ByteCountFormatter.string(fromByteCount: audioResult.remaining, countStyle: .file)) }
-                    Text(nativeCacheText(4) + ": " + String(result.removed + audioResult.removed))
-                    if result.failed || audioResult.failed { Text(nativeCacheText(6)) }
+                    if let temporary, let mediaResult {
+                        Text(nativeCacheText(13))
+                        Text(ByteCountFormatter.string(fromByteCount: mediaResult.remaining, countStyle: .file))
+                        Text(nativeCacheText(8))
+                        Text(ByteCountFormatter.string(fromByteCount: temporary.remaining, countStyle: .file))
+                        let values = [result,audioResult,temporary,mediaResult]
+                        Text(nativeCacheText(9) + ": " + ByteCountFormatter.string(fromByteCount: values.reduce(0) { $0 + $1.remaining }, countStyle: .file))
+                        Text(nativeCacheText(4) + ": " + String(values.reduce(0) { $0 + $1.removed }))
+                        if values.contains(where: { $0.skipped }) { Text(nativeCacheText(12)) }
+                        if values.contains(where: { $0.failed }) { Text(nativeCacheText(6)) }
+                    }
                 }
                 Text(nativeCacheText(3))
+                Toggle(nativeCacheText(10), isOn: $automatic).disabled(busy)
+                Text(nativeCacheText(11))
                 Button { Task { await perform(false) } } label: { Text(nativeCacheText(7)) }
                     .disabled(busy)
                 Button { confirm = true } label: { Text(nativeCacheText(2)) }

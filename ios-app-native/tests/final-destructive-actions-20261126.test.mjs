@@ -13,6 +13,20 @@ test('Destructive actions identify the item before deletion', () => {
   assert.ok(cinema.includes('pendingRemoval = recent; confirm = true'));
   assert.ok(cinema.includes('Button("Eliminar del historial", role: .destructive) { store.remove(recent.id)'));
   const activity = read('NativeReadingActivityScreen.swift');
-  assert.ok(activity.includes('Button("Borrar historial de consulta", role: .destructive) { confirmClear = true }'));
-  assert.ok(activity.includes('.confirmationDialog("¿Borrar el historial de consulta de Actualidad y Recursos?"'));
+  assert.ok(activity.includes('pendingItem = item; confirmClear = true'));
+  assert.ok(activity.includes('labels[0] + " · " + pendingItem.title'));
+  for (const scope of ['true', 'false']) {
+    assert.ok(activity.includes('pendingItem = nil; sectionOnly = ' + scope + '; confirmClear = true'));
+  }
+  assert.ok(activity.includes('.confirmationDialog(Text(verbatim: scopeTitle), isPresented: $confirmClear'));
+  assert.ok(activity.includes('sectionCount'));
+  assert.ok(activity.includes('activity.recentlyRead.count'));
+  assert.ok(activity.includes('Lecturas de Actualidad') && activity.includes('Lecturas de Recursos'));
+  const dialog = activity.slice(activity.indexOf('.confirmationDialog('));
+  assert.ok(dialog.includes('role: .destructive'));
+  assert.ok(dialog.includes('role: .cancel'));
+  assert.ok(dialog.includes('activity.removeFromHistory(kind: kind, item: pendingItem)'));
+  assert.ok(dialog.includes('else if sectionOnly { failed = !activity.removeFromHistory(kind: kind) }'));
+  assert.ok(dialog.includes('else { activity.clearHistory();'));
+  assert.doesNotMatch(activity.split('.confirmationDialog(')[0], /activity\.(?:clearHistory|removeFromHistory)\(/);
 });

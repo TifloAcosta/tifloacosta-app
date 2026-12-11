@@ -9,6 +9,7 @@ struct NativeReadingActivityScreen: View {
     @State private var confirmClear = false
 
     @Environment(\.locale) private var locale
+    @State private var pendingItem: NativeCatalogItem?
     @State private var sectionOnly = false
     @State private var failed = false
 
@@ -25,6 +26,7 @@ struct NativeReadingActivityScreen: View {
 
     private var sectionCount: Int { activity.recentlyRead.filter { $0.kind == kind }.count }
     private var scopeTitle: String {
+        if let pendingItem { return labels[0] + " · " + pendingItem.title }
         let section = MusicLocalized.message(kind == .news ? "Lecturas de Actualidad" : "Lecturas de Recursos")
         return sectionOnly ? labels[1] + " · " + section + " (\(sectionCount))" :
             labels[2] + " · " + MusicLocalized.message("Lecturas de Actualidad") + " + " +
@@ -84,28 +86,29 @@ struct NativeReadingActivityScreen: View {
                 ForEach(recent) { item in
                     NavigationLink(item.title) { detail(item) }
                         .accessibilityAction(named: Text(verbatim: labels[0])) {
-                            failed = !activity.removeFromHistory(kind: kind, item: item)
+                            pendingItem = item; confirmClear = true
                         }
                         .swipeActions(allowsFullSwipe: false) {
                             Button(role: .destructive) {
-                                failed = !activity.removeFromHistory(kind: kind, item: item)
+                                pendingItem = item; confirmClear = true
                             } label: { Text(verbatim: labels[0]) }
                         }
                 }
                 if failed { Text(verbatim: labels[3]) }
                 if sectionCount > 0 {
-                    Button(labels[1], role: .destructive) { sectionOnly = true; confirmClear = true }
+                    Button(labels[1], role: .destructive) { pendingItem = nil; sectionOnly = true; confirmClear = true }
                 }
                 if !activity.recentlyRead.isEmpty {
-                    Button(labels[2], role: .destructive) { sectionOnly = false; confirmClear = true }
+                    Button(labels[2], role: .destructive) { pendingItem = nil; sectionOnly = false; confirmClear = true }
                 }
             }
         }
         .tifloScreenSurface()
         .navigationTitle(MusicLocalized.message(kind == .news ? "Lecturas de Actualidad" : "Lecturas de Recursos"))
         .confirmationDialog(Text(verbatim: scopeTitle), isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("Borrar historial de consulta", role: .destructive) {
-                if sectionOnly { failed = !activity.removeFromHistory(kind: kind) }
+            Button(pendingItem == nil ? MusicLocalized.message("Borrar historial de consulta") : labels[0], role: .destructive) {
+                if let pendingItem { failed = !activity.removeFromHistory(kind: kind, item: pendingItem) }
+                else if sectionOnly { failed = !activity.removeFromHistory(kind: kind) }
                 else { activity.clearHistory(); failed = false }
             }
             Button("Cancelar", role: .cancel) {}

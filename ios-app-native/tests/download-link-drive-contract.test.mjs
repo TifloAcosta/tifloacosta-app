@@ -65,3 +65,18 @@ test('download instructions precede the address and are localized with matching 
     for (const key of keys) assert.ok(catalog.includes(JSON.stringify(key) + ' = '), lang + ': ' + key);
   }
 });
+
+test('bulk deletion affects only selected regular app-owned downloads and requires confirmation', () => {
+    const screen = read('NativeDownloads.swift');
+    const deletion = screen.slice(screen.indexOf('private func removeOwnedFile'),screen.indexOf('struct NativeDownloadsScreen: View'));
+    assert.match(deletion,/url\.deletingLastPathComponent\(\) == folder\.standardizedFileURL/);
+    assert.match(deletion,/downloads\.contains\(where: \{ \$0\.id == item\.id \}\)/);
+    assert.match(deletion,/values\.isRegularFile == true, values\.isSymbolicLink != true/);
+    assert.match(deletion,/guard !busy/);
+    assert.match(deletion,/try removeOwnedFile\(item\); removed \+= 1/);
+    assert.match(deletion,/catch \{ failed \+= 1 \}/);
+    assert.match(screen,/pendingBulkDeletion = store\.downloads/);
+    assert.match(screen,/\.confirmationDialog\(nativeDownloadBulkText\(0\)/);
+    assert.match(screen,/guard !store\.busy && !importing/);
+    assert.match(screen,/store\.deleteSelected\(pendingBulkDeletion\)/);
+});

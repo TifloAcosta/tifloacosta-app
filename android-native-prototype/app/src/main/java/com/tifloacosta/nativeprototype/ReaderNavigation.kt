@@ -40,16 +40,19 @@ internal object ReaderNavigation {
         return text.substring(start, end).take(65)
     }
 
-    /** Each action moves ten percentage POINTS relative to actual read progress. */
+    /** Each action moves five percentage POINTS of the actual book length. */
     fun percentageStep(offset: Int, length: Int, forward: Boolean): Int {
         if (length <= 0) return 0
         val here = offset.coerceIn(0, length)
-        val currentPercent = ReaderUnits.percent(here, length)
-        val target = (currentPercent + if (forward) 10 else -10).coerceIn(0, 100)
-        val targetOffset = ((target.toLong() * length + 50) / 100L).toInt().coerceIn(0, length)
-        return if (forward && targetOffset <= here && here < length) here + 1
-        else if (!forward && targetOffset >= here && here > 0) here - 1
-        else targetOffset
+        val step = ((length.toLong() * 5 + 50) / 100).coerceAtLeast(1)
+        return (here.toLong() + if (forward) step else -step).coerceIn(0, length.toLong()).toInt()
+    }
+
+    /** Previous chapter means the one before the current chapter, even mid-chapter. */
+    fun chapterStep(chapters: List<Int>, offset: Int, forward: Boolean): Int? {
+        val ordered = chapters.distinct().sorted()
+        val current = ordered.indexOfLast { it <= offset }
+        return ordered.getOrNull(if (forward) current + 1 else current - 1)
     }
 
     /** Move to the closest saved mark, never changing playback state. */

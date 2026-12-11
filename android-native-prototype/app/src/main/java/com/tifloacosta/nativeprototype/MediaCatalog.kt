@@ -110,6 +110,23 @@ object MediaLogic {
 object MediaRepository {
     private const val URL_MEDIA = "https://tifloacosta.com/actualidad-media.json"
     private const val FILE_CACHE = "native-prototype-media.json"
+    private val cacheLock = kotlinx.coroutines.sync.Mutex()
+
+    /** Exact public multimedia feed; independent of user news sources and downloads. */
+    suspend fun manageCache(context: Context, clear: Boolean): NativeTemporaryCache.Result = withContext(Dispatchers.IO) {
+        if (!cacheLock.tryLock()) return@withContext NativeTemporaryCache.Result(0,0,true,false)
+        try {
+            val file = context.getFileStreamPath(FILE_CACHE)
+            if (!file.exists()) return@withContext NativeTemporaryCache.Result(0,0,false,false)
+            if (!file.isFile || file.canonicalFile != file.absoluteFile) return@withContext NativeTemporaryCache.Result(0,0,false,true)
+            val bytes = file.length()
+            if (!clear) NativeTemporaryCache.Result(bytes,0,false,false)
+            else if (file.delete()) NativeTemporaryCache.Result(0,bytes,false,false)
+            else NativeTemporaryCache.Result(bytes,0,false,true)
+        } catch (_: java.io.IOException) { NativeTemporaryCache.Result(0,0,false,true) }
+        finally { cacheLock.unlock() }
+    }
+
 
     internal fun parse(text: String): List<MediaItem> {
         val list = JSONArray(text)
@@ -134,6 +151,8 @@ object MediaRepository {
     }
 
     suspend fun load(context: Context): MediaLoad = withContext(Dispatchers.IO) {
+        cacheLock.lock()
+        try {
         val cache = context.getFileStreamPath(FILE_CACHE)
         try {
             val connection = URL(URL_MEDIA).openConnection() as HttpURLConnection
@@ -158,5 +177,6 @@ object MediaRepository {
                 MediaLoad(status = "No se pudieron cargar los canales multimedia.")
             }
         }
+        } finally { cacheLock.unlock() }
     }
 }

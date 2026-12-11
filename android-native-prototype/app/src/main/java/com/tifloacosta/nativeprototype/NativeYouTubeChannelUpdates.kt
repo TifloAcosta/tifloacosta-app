@@ -62,10 +62,11 @@ internal fun NativeYouTubeChannelUpdates(language:String,english:Boolean,account
                         status=account.subscriptionMessage
                         return@launch
                     }
-                    if(refresh){checked=emptySet();collected=emptyList()}
+                    if(refresh){checked=emptySet() /* keep useful results if the next request fails */ }
                 }
                 val channels=account.subscribedChannels.distinctBy{it.first}
                 val batch=channels.filter{it.first !in checked}.take(5)
+                if(batch.isEmpty()){status=if(collected.isEmpty())tr(7) else "";return@launch}
                 var failed=false
                 for((id,_) in batch){
                     if(!account.authenticated)break
@@ -91,7 +92,7 @@ internal fun NativeYouTubeChannelUpdates(language:String,english:Boolean,account
         if(!account.authenticated){
             Button(onClick=onAuthorize){Text(NativeYouTubeSearchStrings.get(language,"signIn"))}
         }else{
-            Button(enabled=!busy&&!account.subscriptionsBusy,onClick={consult()}){Text(tr(if(checked.isEmpty())1 else 2))}
+            Button(enabled=!busy&&!account.subscriptionsBusy && (account.subscribedChannels.isEmpty() || account.subscribedChannels.any{it.first !in checked}),onClick={consult()}){Text(tr(if(checked.isEmpty())1 else 2))}
             TextButton(enabled=!busy&&!account.subscriptionsBusy,onClick={consult(true)}){Text(tr(3))}
             if(account.subscriptionsNextPageToken.isNotBlank()){
                 TextButton(enabled=!busy&&!account.subscriptionsBusy,onClick={

@@ -119,6 +119,8 @@ dependencies {
     // Bundled Latin OCR works offline without a first-run model download.
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("com.google.android.gms:play-services-tasks:18.2.0")
+    // Query Play eligibility only; installation remains a user action in Google Play.
+    implementation("com.google.android.play:app-update:2.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     testImplementation("junit:junit:4.13.2")
     // JVM-only implementation of Android org.json for native catalog parser tests.

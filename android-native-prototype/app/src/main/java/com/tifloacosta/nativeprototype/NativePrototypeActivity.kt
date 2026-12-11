@@ -470,6 +470,7 @@ private fun PrototypeHome(
                 )
                 Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NativeStoreUpdateNotice(language)
                     Button(onClick = { section = NativeDestinations.SEARCH }, modifier = Modifier.fillMaxWidth()) {
                         Text(NativeUiText.get(language, "search"))
                     }

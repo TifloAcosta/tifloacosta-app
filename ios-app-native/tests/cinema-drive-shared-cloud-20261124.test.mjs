@@ -9,9 +9,11 @@ const storage = read('NativeCloudStorage.swift');
 const auth = read('NativeCloudAccount.swift');
 const library = read('NativeAccessibleCinemaLibrary.swift');
 
-test('Audesc España and Audesc Latino reuse one authorized Drive explorer', () => {
+test('Audesc public provider uses the public explorer, not the personal authorized Drive explorer', () => {
   assert.match(screen, /\["audesc-es", "audesc-latino"\]\.contains\(source\.id\)/);
-  assert.match(screen, /NativeCinemaDriveBrowser\(\s*sourceID: source\.id/);
+  const provider = screen.slice(screen.indexOf('private struct NativeCinemaProviderScreen: View'));
+  assert.match(provider, /NativeCinemaPublishedDriveBrowser\(\s*sourceID: source\.id/);
+  assert.doesNotMatch(provider, /NativeCinemaDriveBrowser\(/);
   assert.match(browser, /NativeCloudAccountStore\.shared/);
   assert.match(browser, /NativeCloudStorage\(provider: \.googleDrive, accessToken: token\)/);
   assert.match(auth, /https:\/\/www\.googleapis\.com\/auth\/drive\.file/);

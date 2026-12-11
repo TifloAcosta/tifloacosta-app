@@ -13,10 +13,14 @@ test('VoiceOver selection is captured in UTF-16 and not the entire document', ()
   assert.match(component, /guard view.text != accessibleText else \{ return \}/);
 });
 
-test('copying uses only the selected fragment and reports success accessibly', () => {
-  assert.match(reader, /selectedText: \$selectedTextToCopy/);
-  assert.match(reader, /Button\("Copiar texto seleccionado"\)/);
-  assert.match(reader, /UIPasteboard.general.string = selectedTextToCopy/);
-  assert.match(reader, /\.disabled\(selectedTextToCopy.isEmpty\)/);
-  assert.match(reader, /UIAccessibility.post\(notification: \.announcement, argument: selectionCopyMessage\)/);
+test('copying uses the absolute selected range and reports success accessibly', () => {
+  assert.match(reader, /NativeReaderSelectionPanel\(\s*text: selectionCapturedText/);
+  assert.match(component, /Button\("Copiar texto seleccionado"\)/);
+  assert.match(component, /UIPasteboard\.general\.string = source\.substring\(with: NSRange\(location: lower, length: upper - lower\)\)/);
+  assert.match(component, /\.disabled\(upper == lower\)/);
+  assert.match(component, /speak\(MusicLocalized\.message\("Texto seleccionado copiado\."\)\)/);
+  assert.match(component, /UIAccessibility\.post\(notification: \.announcement, argument: message\)/);
+  assert.match(component, /windowStart \+ NSMaxRange\(range\)/);
+  assert.match(component, /windowStart \+ 8000/);
+  assert.match(component, /rangeOfComposedCharacterSequence/);
 });

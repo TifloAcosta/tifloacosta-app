@@ -5995,7 +5995,6 @@ struct NativeReadingScreen: View {
         }
     }
 
-    @ViewBuilder
     private func openTextSelection() {
         guard tracks.isEmpty, !latest.body.isEmpty else { return }
         checkpointLiveTextPosition()
@@ -6314,23 +6313,10 @@ struct NativeReadingScreen: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Selecciona el texto que necesites con VoiceOver. Después utiliza el botón Copiar texto seleccionado.")
                         .font(.footnote)
-                    NativeReaderSelectableText(
+                    NativeReaderSelectionPanel(
                         text: selectionCapturedText,
-                        requestedOffset: selectionCapturedOffset,
-                        selectedText: $selectedTextToCopy
+                        requestedOffset: selectionCapturedOffset
                     )
-                    Button("Copiar texto seleccionado") {
-                        guard !selectedTextToCopy.isEmpty else { return }
-                        UIPasteboard.general.string = selectedTextToCopy
-                        selectionCopyMessage = MusicLocalized.message("Texto seleccionado copiado.")
-                        UIAccessibility.post(notification: .announcement, argument: selectionCopyMessage)
-                    }
-                    .disabled(selectedTextToCopy.isEmpty)
-                    .buttonStyle(.borderedProminent)
-                    if !selectionCopyMessage.isEmpty {
-                        Text(selectionCopyMessage)
-                            .font(.footnote)
-                    }
                 }
                 .padding(.horizontal, 14)
                 .tifloScreenSurface()

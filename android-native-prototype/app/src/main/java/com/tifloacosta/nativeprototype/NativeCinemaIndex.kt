@@ -16,6 +16,30 @@ import kotlinx.coroutines.withContext
 internal data class NativeCinemaHit(val source: String, val id: String, val name: String, val folders: List<String>, val video: Boolean, val folderIds: List<String> = emptyList())
 internal data class NativeCinemaSnapshot(val generated: Long, val hits: List<NativeCinemaHit>, val stale: Boolean)
 
+/** Folder paths are derived only from the validated published index, not from personal Drive. */
+internal data class NativeCinemaIndexedFolder(val id: String, val name: String)
+internal data class NativeCinemaFolderListing(val folders: List<NativeCinemaIndexedFolder>, val titles: List<NativeCinemaHit>)
+
+internal fun nativeCinemaFolderListing(hits: List<NativeCinemaHit>, relativePath: List<String>): NativeCinemaFolderListing {
+    val folders = linkedMapOf<String, NativeCinemaIndexedFolder>()
+    val titles = mutableListOf<NativeCinemaHit>()
+    for (hit in hits) {
+        if (hit.folderIds.size != hit.folders.size || hit.folderIds.isEmpty()) continue
+        val path = hit.folderIds.drop(1)
+        if (path.size < relativePath.size || path.take(relativePath.size) != relativePath) continue
+        if (path.size == relativePath.size) {
+            titles.add(hit)
+        } else {
+            val child = path[relativePath.size]
+            folders.putIfAbsent(child, NativeCinemaIndexedFolder(child, hit.folders[relativePath.size + 1]))
+        }
+    }
+    return NativeCinemaFolderListing(
+        folders.values.sortedWith(compareBy<NativeCinemaIndexedFolder> { it.name.lowercase(Locale.ROOT) }.thenBy { it.id }),
+        titles.sortedWith(compareBy<NativeCinemaHit> { it.name.lowercase(Locale.ROOT) }.thenBy { it.id })
+    )
+}
+
 internal object NativeCinemaIndex {
     private val sources = setOf("audesc-es", "audesc-latino")
     private val idPattern = Regex("[A-Za-z0-9_-]{10,200}")

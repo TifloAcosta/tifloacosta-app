@@ -1096,7 +1096,7 @@ final class NativeReaderLibrary: ObservableObject {
             documents[i].lastPercent = percent
             hasUnsavedReadingPosition = true
         }
-        if markPause {
+        if markPause && (UserDefaults.standard.object(forKey: "native-reader-pause-bookmark-v1") as? Bool ?? true) {
             documents[i].pausedTextBookmark = NativeTextBookmark(offset: value, percent: percent)
             hasUnsavedReadingPosition = true
         }
@@ -1115,7 +1115,7 @@ final class NativeReaderLibrary: ObservableObject {
             documents[i].lastAudioSeconds = position
             hasUnsavedReadingPosition = true
         }
-        if markPause {
+        if markPause && (UserDefaults.standard.object(forKey: "native-reader-pause-bookmark-v1") as? Bool ?? true) {
             documents[i].pausedAudioBookmark = NativeAudioBookmark(track: track, percent: value, seconds: position)
             hasUnsavedReadingPosition = true
         }

@@ -560,7 +560,7 @@ struct NativeChoiceMenu: View {
 
 /// A bounded, non-lazy page of ordinary accessible buttons replaces the
 /// system's long context menu, which can lose later items to VoiceOver.
-private struct NativeAccessibleChoicePages: View {
+struct NativeAccessibleChoicePages: View {
     static let pageSize = 12
     let title: String
     let choices: [String]

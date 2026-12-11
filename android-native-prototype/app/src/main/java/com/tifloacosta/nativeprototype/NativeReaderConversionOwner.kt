@@ -21,7 +21,7 @@ import java.util.UUID
 /** Process-owned job, never a Compose screen's scope. An interrupted conversion
  * is reported, not automatically repeated or charged again. */
 internal object NativeReaderConversionOwner {
-    data class State(val busy:Boolean=false,val title:String="",val status:String="",val result:ReaderBook?=null)
+    data class State(val busy:Boolean=false,val title:String="",val status:String="",val result:ReaderBook?=null,val checkpoint:Boolean=false)
     data class Request(val book:ReaderBook,val engine:Int,val voice:String,val formatIndex:Int,
         val localNeural:Boolean,val phononLanguage:String,val language:String)
     val state=MutableStateFlow(State())
@@ -53,8 +53,20 @@ internal object NativeReaderConversionOwner {
         }else if(old=="complete"){
             state.value=State(status=conversionCopy(language,3))
         }
+        state.value=state.value.copy(checkpoint=NativeGeminiConversionCheckpoint.exists(context))
     }
     fun cancel(){task?.cancel()}
+    fun manageCheckpoint(context:Context,language:String,discard:Boolean){
+        if(task!=null)return
+        val app=context.applicationContext
+        val success=runCatching{
+            if(discard)NativeGeminiConversionCheckpoint.discard(app)
+            else NativeGeminiConversionCheckpoint.authorizeRetry(app)
+        }.getOrDefault(false)
+        state.value=state.value.copy(status=checkpointCopy(language,if(success)if(discard)4 else 3 else 5),
+            checkpoint=NativeGeminiConversionCheckpoint.exists(app))
+    }
+
     fun start(context:Context,request:Request){
         val app=context.applicationContext
         initialize(app,request.language)
@@ -121,8 +133,12 @@ internal object NativeReaderConversionOwner {
                     }
                 }else {
                     withContext(Dispatchers.IO){
-                        val bytes=if(wantsDaisy)NativeGeminiDaisyExport.generate(app,text,r.book.title,r.voice,progress)
-                            else NativeGeminiAudioExport.generate(app,text,r.voice,format,progress)
+                        val checkpoint=NativeGeminiConversionCheckpoint.open(app,r.book.id,text,r.voice,r.formatIndex)
+                        val render:suspend (String,String)->ByteArray={part,voice->
+                            checkpoint.render(part,voice){fragment,chosen->NativeGeminiSpeech.generate(app,fragment,chosen)}
+                        }
+                        val bytes=if(wantsDaisy)NativeGeminiDaisyExport.generateWithSynthesizer(text,r.book.title,r.voice,progress,render)
+                            else NativeGeminiAudioExport.generateWithSynthesizer(app,text,r.voice,format,progress,render)
                         ensureActive()
                         val file=File.createTempFile("reader-conversion-","."+extension,app.cacheDir)
                         try{file.writeBytes(bytes);file}catch(e:Exception){file.delete();throw e}
@@ -137,10 +153,17 @@ internal object NativeReaderConversionOwner {
                 }
                 state.value=State(false,r.book.title,conversionCopy(r.language,3),saved)
                 prefs(app).edit().putString("state","complete").commit()
+                if(!r.localNeural && r.engine==1)withContext(Dispatchers.IO){NativeGeminiConversionCheckpoint.discard(app)}
                 notify(app,r.language,true,saved.id)
             }catch(e:CancellationException){
                 state.value=State(status=if(interrupted)conversionCopy(r.language,2) else label("cancelled"))
                 prefs(app).edit().putString("state",if(interrupted)"interrupted" else "cancelled").commit()
+            }catch(e:NativeGeminiConversionCheckpoint.PendingRequest){
+                state.value=State(status=checkpointCopy(r.language,6),checkpoint=true)
+                prefs(app).edit().putString("state","interrupted").commit()
+            }catch(e:NativeGeminiConversionCheckpoint.DifferentRequest){
+                state.value=State(status=checkpointCopy(r.language,7),checkpoint=true)
+                prefs(app).edit().putString("state","interrupted").commit()
             }catch(e:Exception){
                 state.value=State(status=if(r.localNeural)ReaderNeuralSelectionCopy.text(3,r.language) else if(r.engine==1)NativeReaderGeminiStrings.failure(r.language,e) else conversionCopy(r.language,4))
                 prefs(app).edit().putString("state","failed").commit()
@@ -151,7 +174,7 @@ internal object NativeReaderConversionOwner {
                 serviceReady=null
                 app.stopService(Intent(app,NativeReaderConversionService::class.java))
                 task=null
-                state.value=state.value.copy(busy=false)
+                state.value=state.value.copy(busy=false,checkpoint=NativeGeminiConversionCheckpoint.exists(app))
             }
         }
         task?.start()
@@ -187,13 +210,43 @@ internal fun conversionCopy(language:String,key:Int):String {
 
 @Composable
 internal fun NativeReaderConversionSummary(language:String,state:NativeReaderConversionOwner.State) {
-    if(state.busy||state.status.isNotEmpty()){
+    val context=androidx.compose.ui.platform.LocalContext.current
+    var confirm by remember{mutableStateOf(0)}
+    if(state.busy||state.status.isNotEmpty()||state.checkpoint){
         Text(conversionCopy(language,0),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics{heading()})
         if(state.title.isNotBlank())Text(state.title)
         Text(state.status,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+        if(!state.busy&&state.checkpoint){
+            Text(checkpointCopy(language,0))
+            TextButton(onClick={confirm=1}){Text(checkpointCopy(language,1))}
+            TextButton(onClick={confirm=2}){Text(checkpointCopy(language,2))}
+        }
         if(state.busy){
             Text(conversionCopy(language,1))
             TextButton(onClick={NativeReaderConversionOwner.cancel()}){Text(NativeReaderToolsStrings.get(language,"cancel"))}
         }
     }
+    if(confirm!=0)AlertDialog(
+        onDismissRequest={confirm=0},
+        title={Text(checkpointCopy(language,if(confirm==1)8 else 2))},
+        confirmButton={TextButton(onClick={
+            NativeReaderConversionOwner.manageCheckpoint(context,language,confirm==2);confirm=0
+        }){Text(checkpointCopy(language,confirm))}},
+        dismissButton={TextButton(onClick={confirm=0}){Text(NativeReaderToolsStrings.get(language,"cancel"))}}
+    )
+}
+
+private fun checkpointCopy(language:String,key:Int):String{
+    val i=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    return listOf(
+        listOf("Hay fragmentos de una conversión Gemini guardados. Vuelve a convertir el mismo libro con la misma voz y formato para recuperarlos.","Saved Gemini conversion fragments. Convert the same book with the same voice and format to reuse them.","Fragments Gemini enregistrés. Relancez le même livre avec la même voix et le même format.","Gemini-Fragmente gespeichert. Konvertiere dasselbe Buch mit derselben Stimme und demselben Format.","Frammenti Gemini salvati. Converti lo stesso libro con la stessa voce e formato.","Fragmentos Gemini guardados. Converta o mesmo livro com a mesma voz e formato."),
+        listOf("Autorizar repetir solicitud no confirmada","Allow retry of unconfirmed request","Autoriser la répétition de la requête non confirmée","Unbestätigte Anfrage erneut erlauben","Autorizza ripetizione richiesta non confermata","Autorizar repetir pedido não confirmado"),
+        listOf("Descartar fragmentos guardados","Discard saved fragments","Supprimer les fragments enregistrés","Gespeicherte Fragmente verwerfen","Elimina frammenti salvati","Descartar fragmentos guardados"),
+        listOf("Reintento autorizado. Inicia de nuevo la misma conversión.","Retry authorized. Start the same conversion again.","Nouvel essai autorisé. Relancez la même conversion.","Erneuter Versuch erlaubt. Starte dieselbe Konvertierung.","Ripetizione autorizzata. Riavvia la stessa conversione.","Nova tentativa autorizada. Inicie a mesma conversão."),
+        listOf("Fragmentos descartados.","Fragments discarded.","Fragments supprimés.","Fragmente verworfen.","Frammenti eliminati.","Fragmentos descartados."),
+        listOf("No se pudo completar la operación.","Operation could not be completed.","Impossible de terminer l’opération.","Vorgang fehlgeschlagen.","Operazione non riuscita.","Não foi possível concluir a operação."),
+        listOf("Gemini pudo haber consumido cuota en una solicitud sin respuesta confirmada. Autoriza expresamente repetirla si quieres continuar.","Gemini may have used quota for an unconfirmed request. Explicitly allow a retry to continue.","Gemini a pu utiliser du quota pour une requête non confirmée. Autorisez sa répétition.","Gemini könnte Kontingent verbraucht haben. Erlaube ausdrücklich einen erneuten Versuch.","Gemini potrebbe aver consumato quota. Autorizza espressamente la ripetizione.","O Gemini pode ter consumido quota. Autorize expressamente a repetição."),
+        listOf("Existe otra conversión Gemini guardada. Recupera esa conversión o descarta sus fragmentos.","Another Gemini conversion is saved. Resume it or discard its fragments.","Une autre conversion Gemini est enregistrée. Reprenez-la ou supprimez ses fragments.","Eine andere Gemini-Konvertierung ist gespeichert. Setze sie fort oder verwirf ihre Fragmente.","Un’altra conversione Gemini è salvata. Riprendila o elimina i frammenti.","Existe outra conversão Gemini guardada. Retome-a ou descarte os fragmentos."),
+        listOf("¿Autorizar una nueva solicitud que podría volver a consumir cuota?","Allow a new request that might use quota again?","Autoriser une requête pouvant consommer à nouveau du quota ?","Neue Anfrage erlauben, die erneut Kontingent verbrauchen kann?","Autorizzare una richiesta che potrebbe consumare altra quota?","Autorizar um pedido que pode consumir quota novamente?")
+    )[key][i]
 }

@@ -690,6 +690,12 @@ struct NativeYouTubePlayerScreen: View {
     @StateObject private var engine = NativeYouTubePlayerEngine()
     @ObservedObject private var personalLibrary = NativeYouTubePersonalLibrary.shared
     @State private var resumeApplied = false
+    @State private var observedLocalPlayback = false
+    @State private var lastLocalCheckpoint = Date.distantPast
+    @State private var lastLocalPosition: Double = 0
+    @State private var lastLocalDuration: Double = 0
+    private var mayRecordProgress: Bool { personalLibrary.progressRecording && !account.authenticated }
+
     @State private var detailsVideo: NativeYouTubeVideo?
     @State private var choosingSubtitles = false
     @State private var announceSubtitles = false
@@ -708,12 +714,24 @@ struct NativeYouTubePlayerScreen: View {
         _currentPlaylistIndex = State(initialValue: index)
     }
 
+    private func saveLocalProgress() {
+        guard mayRecordProgress, observedLocalPlayback else { return }
+        personalLibrary.rememberPlayback(currentVideo, seconds: lastLocalPosition, duration: lastLocalDuration)
+    }
+
+    private func resetLocalProgressObservation() {
+        observedLocalPlayback = false
+        lastLocalPosition = 0
+        lastLocalDuration = 0
+        lastLocalCheckpoint = .distantPast
+    }
+
     private func advancePlaylist() {
         guard playlist.indices.contains(currentPlaylistIndex) else { return }
         let next = currentPlaylistIndex + 1
         guard playlist.indices.contains(next) else { return }
-        personalLibrary.rememberPlayback(currentVideo, seconds: engine.currentTime,
-                                         duration: engine.duration)
+        saveLocalProgress()
+        resetLocalProgressObservation()
         currentPlaylistIndex = next
         currentVideo = playlist[next]
         resumeApplied = true // A playlist always starts the next video at its beginning.
@@ -746,6 +764,7 @@ struct NativeYouTubePlayerScreen: View {
                     .onChange(of: engine.ready) { _, ready in
                         guard ready, !resumeApplied else { return }
                         resumeApplied = true
+                        guard mayRecordProgress else { return }
                         let seconds = personalLibrary.resumeSeconds(currentVideo.id)
                         if seconds >= 5 {
                             engine.seek(toSeconds: seconds)
@@ -839,7 +858,7 @@ struct NativeYouTubePlayerScreen: View {
                 }
                 .buttonStyle(TifloSecondaryActionStyle())
 
-                if personalLibrary.resumeSeconds(currentVideo.id) > 0 {
+                if mayRecordProgress && personalLibrary.resumeSeconds(currentVideo.id) > 0 {
                     Button("Empezar vídeo desde el principio") {
                         engine.seek(toSeconds: 0)
                         personalLibrary.clearProgress(currentVideo.id)
@@ -924,8 +943,7 @@ struct NativeYouTubePlayerScreen: View {
                 Button("Compartir vídeo") { NativeShare.present(url: currentVideo.url) }
                     .buttonStyle(TifloSecondaryActionStyle())
                 Button("Abrir en YouTube") {
-                    personalLibrary.rememberPlayback(currentVideo, seconds: engine.currentTime,
-                                                     duration: engine.duration)
+                    saveLocalProgress()
                     engine.handOffToExternalPlayer()
                     openURL(currentVideo.url)
                 }
@@ -955,7 +973,22 @@ struct NativeYouTubePlayerScreen: View {
             activeSubtitle = ""
             subtitleStatus = nil
         }
+        .onChange(of: account.sessionGeneration) { _, _ in resetLocalProgressObservation() }
+        .onChange(of: personalLibrary.progressRecording) { _, _ in resetLocalProgressObservation() }
+        .onChange(of: engine.playing) { _, playing in
+            if playing && mayRecordProgress { observedLocalPlayback = true }
+            else if !playing { saveLocalProgress() }
+        }
         .onChange(of: engine.currentTime) { _, time in
+            if mayRecordProgress && observedLocalPlayback && time.isFinite &&
+                engine.duration.isFinite && engine.duration > 0 && time >= 0 && time <= engine.duration {
+                lastLocalPosition = time
+                lastLocalDuration = engine.duration
+                if Date().timeIntervalSince(lastLocalCheckpoint) >= 15 {
+                    saveLocalProgress()
+                    lastLocalCheckpoint = Date()
+                }
+            }
             guard time.isFinite, !subtitles.isEmpty else { return }
             let caption = subtitles.filter { $0.start <= time && time < $0.end }
                 .map(\.text).joined(separator: "\n")
@@ -973,8 +1006,7 @@ struct NativeYouTubePlayerScreen: View {
             await account.loadState(videoID: currentVideo.id)
         }
         .onDisappear {
-            personalLibrary.rememberPlayback(currentVideo, seconds: engine.currentTime,
-                                             duration: engine.duration)
+            saveLocalProgress()
             engine.stop()
         }
     }

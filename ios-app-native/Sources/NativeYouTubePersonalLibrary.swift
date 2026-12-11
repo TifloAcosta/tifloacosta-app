@@ -26,6 +26,9 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
     static let shared = NativeYouTubePersonalLibrary()
     @Published private(set) var videos: [NativeSavedYouTubeVideo] = []
     @Published private(set) var followedChannels: [NativeSavedYouTubeChannel] = []
+    @Published private(set) var progressRecording = UserDefaults.standard.bool(forKey: "native-youtube-progress-opt-in-v1")
+    private let recordingKey = "native-youtube-progress-opt-in-v1"
+    private let retention: TimeInterval = 30 * 24 * 60 * 60
     private let key = "native-youtube-personal-library-v1"
     private let followedKey = "native-youtube-followed-channels-v1"
 
@@ -80,8 +83,58 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
         }
     }
 
+    func setProgressRecording(_ enabled: Bool) {
+        if !enabled { clearAllProgress() }
+        progressRecording = enabled
+        UserDefaults.standard.set(enabled, forKey: recordingKey)
+        if enabled { pruneProgress() }
+    }
+
+    private func isCurrent(_ entry: NativeSavedYouTubeVideo) -> Bool {
+        guard let date = entry.lastWatchedAt else { return false }
+        let age = Date().timeIntervalSince(date)
+        return age >= 0 && age <= retention && entry.resumeSeconds.isFinite && entry.resumeSeconds >= 5
+    }
+
+    func pruneProgress() {
+        guard progressRecording else { return }
+        var changed = false
+        for index in videos.indices where videos[index].resumeSeconds != 0 && !isCurrent(videos[index]) {
+            videos[index].resumeSeconds = 0
+            videos[index].lastWatchedAt = nil
+            changed = true
+        }
+        if changed {
+            videos.removeAll { !$0.watchLater && $0.resumeSeconds == 0 }
+            save()
+        }
+    }
+
+    func clearAllProgress() {
+        for index in videos.indices {
+            videos[index].resumeSeconds = 0
+            videos[index].lastWatchedAt = nil
+        }
+        videos.removeAll { !$0.watchLater }
+        save()
+    }
+
+    func clearWatchLater() {
+        for index in videos.indices { videos[index].watchLater = false }
+        videos.removeAll { $0.resumeSeconds == 0 }
+        save()
+    }
+
+    func clearFollowedChannels() {
+        followedChannels = []
+        if let data = try? JSONEncoder().encode(followedChannels) {
+            UserDefaults.standard.set(data, forKey: followedKey)
+        }
+    }
+
     var continueWatching: [NativeSavedYouTubeVideo] {
-        videos.filter { $0.resumeSeconds > 0 && !$0.resumeSeconds.isNaN }
+        guard progressRecording else { return [] }
+        return videos.filter { isCurrent($0) }
             .sorted { ($0.lastWatchedAt ?? .distantPast) > ($1.lastWatchedAt ?? .distantPast) }
     }
 
@@ -90,7 +143,8 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
     }
 
     func resumeSeconds(_ id: String) -> Double {
-        videos.first(where: { $0.id == id })?.resumeSeconds ?? 0
+        guard progressRecording, let entry = videos.first(where: { $0.id == id }), isCurrent(entry) else { return 0 }
+        return entry.resumeSeconds
     }
 
     private func record(_ video: NativeYouTubeVideo) -> NativeSavedYouTubeVideo {
@@ -123,9 +177,10 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
     }
 
     func rememberPlayback(_ video: NativeYouTubeVideo, seconds: Double, duration: Double) {
-        guard NativeYouTubeVideo.validID(video.id),
-              seconds.isFinite, duration.isFinite, duration > 0 else { return }
-        let value = seconds >= duration - 10 ? 0 : min(duration, max(0, seconds))
+        guard progressRecording, NativeYouTubeVideo.validID(video.id),
+              seconds.isFinite, duration.isFinite, duration > 0, seconds >= 0, seconds <= duration else { return }
+        let value = seconds < 5 || seconds >= duration - 5 ? 0 : seconds
+        pruneProgress()
         if let index = videos.firstIndex(where: { $0.id == video.id }) {
             videos[index].resumeSeconds = value
             videos[index].lastWatchedAt = Date()
@@ -161,7 +216,28 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
     func clearProgress(_ id: String) {
         guard let index = videos.firstIndex(where: { $0.id == id }) else { return }
         videos[index].resumeSeconds = 0
+        videos[index].lastWatchedAt = nil
         if !videos[index].watchLater { videos.remove(at: index) }
         save()
+    }
+}
+
+
+enum NativeYouTubePrivacyCopy {
+    static func text(_ key: Int, language: String) -> String {
+        let index = ["es","en","fr","de","it","pt"].firstIndex(of: language) ?? 0
+        return [
+            ["Guardar posición de reproducción","Save playback position","Enregistrer la position de lecture","Wiedergabeposition speichern","Salva posizione di riproduzione","Guardar posição de reprodução"],
+            ["Desactivar y borrar posiciones","Turn off and clear positions","Désactiver et effacer les positions","Deaktivieren und Positionen löschen","Disattiva e cancella posizioni","Desativar e limpar posições"],
+            ["Opcional. Historial local independiente de YouTube. Las posiciones caducan a los 30 días y se eliminan al volver a usar la función.","Optional local history, separate from YouTube. Positions expire after 30 days and are removed on next use.","Historique local facultatif, indépendant de YouTube. Les positions expirent après 30 jours et sont supprimées à la prochaine utilisation.","Optionaler lokaler Verlauf, unabhängig von YouTube. Positionen verfallen nach 30 Tagen und werden bei erneuter Nutzung gelöscht.","Cronologia locale facoltativa, indipendente da YouTube. Le posizioni scadono dopo 30 giorni e vengono eliminate al prossimo utilizzo.","Histórico local opcional, independente do YouTube. As posições expiram após 30 dias e são eliminadas na próxima utilização."],
+            ["Cierra la sesión de Google para usar este historial local independiente.","Sign out of Google to use this separate local history.","Déconnectez-vous de Google pour utiliser cet historique local indépendant.","Melde dich bei Google ab, um diesen unabhängigen lokalen Verlauf zu nutzen.","Esci da Google per usare questa cronologia locale separata.","Termine a sessão Google para usar este histórico local independente."],
+            ["Borrar posiciones","Clear positions","Effacer les positions","Positionen löschen","Cancella posizioni","Limpar posições"],
+            ["Eliminar posición","Remove position","Supprimer la position","Position löschen","Elimina posizione","Eliminar posição"],
+            ["Borrar lista","Clear list","Effacer la liste","Liste löschen","Cancella elenco","Limpar lista"],
+            ["¿Borrar todos los elementos de esta lista?","Clear all entries in this list?","Effacer tous les éléments de cette liste ?","Alle Einträge dieser Liste löschen?","Cancellare tutti gli elementi di questo elenco?","Limpar todos os elementos desta lista?"],
+            ["Cancelar","Cancel","Annuler","Abbrechen","Annulla","Cancelar"],
+            ["Lista local, independiente de la cuenta de YouTube.","Local list, separate from the YouTube account.","Liste locale, distincte du compte YouTube.","Lokale Liste, unabhängig vom YouTube-Konto.","Elenco locale, separato dall’account YouTube.","Lista local, independente da conta YouTube."],
+            ["Las posiciones guardadas anteriormente se conservan hasta que decidas recuperarlas o borrarlas. No se registran nuevas posiciones mientras esté desactivado.","Previously saved positions are retained until you choose to recover or delete them. No new positions are recorded while disabled.","Les positions précédentes sont conservées jusqu’à leur récupération ou suppression. Aucune nouvelle position n’est enregistrée si la fonction est désactivée.","Frühere Positionen bleiben erhalten, bis du sie wiederherstellst oder löschst. Bei deaktivierter Funktion werden keine neuen Positionen gespeichert.","Le posizioni precedenti vengono conservate fino al recupero o alla cancellazione. Nessuna nuova posizione viene registrata quando la funzione è disattivata.","As posições anteriores são mantidas até serem recuperadas ou eliminadas. Nenhuma nova posição é guardada quando a função está desativada."]
+        ][key][index]
     }
 }

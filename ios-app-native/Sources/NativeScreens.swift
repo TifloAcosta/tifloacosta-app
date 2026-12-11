@@ -1339,6 +1339,11 @@ private struct NativeTifloAcostaChannelVideosScreen: View {
 /// Los contenidos personales se consultan por separado, con controles de VoiceOver.
 private struct NativeYouTubePersonalVideosScreen: View {
     let showWatchLater: Bool
+    @EnvironmentObject private var account: NativeYouTubeAccountStore
+    @AppStorage("native-ios-language") private var languageIndex = 0
+    @State private var confirmClear = false
+    @State private var confirmDisable = false
+    private func tr(_ key: Int) -> String { NativeYouTubePrivacyCopy.text(key, language: NativeAppLanguage.code(for: languageIndex)) }
     @ObservedObject private var personalVideos = NativeYouTubePersonalLibrary.shared
     @State private var selectedVideo: NativeYouTubeVideo?
     @State private var commentingOnVideo: NativeYouTubeVideo?
@@ -1347,6 +1352,8 @@ private struct NativeYouTubePersonalVideosScreen: View {
         List {
             if showWatchLater {
             Section("Ver después") {
+                Text(tr(9))
+                if !personalVideos.watchLater.isEmpty { Button(tr(6), role: .destructive) { confirmClear = true } }
                 if personalVideos.watchLater.isEmpty {
                     Text("No has guardado vídeos para ver después.")
                 }
@@ -1362,6 +1369,17 @@ private struct NativeYouTubePersonalVideosScreen: View {
 
             } else {
             Section("Continuar viendo") {
+                Text(tr(2))
+                if account.authenticated { Text(tr(3)) }
+                else if !personalVideos.progressRecording {
+                    Button(tr(0)) { personalVideos.setProgressRecording(true) }
+                }
+                if personalVideos.progressRecording { Button(tr(1), role: .destructive) { confirmDisable = true } }
+                if personalVideos.videos.contains(where: { $0.resumeSeconds > 0 }) {
+                    if !personalVideos.progressRecording { Text(tr(10)) }
+                    Button(tr(4), role: .destructive) { confirmClear = true }
+                }
+                if personalVideos.progressRecording && !account.authenticated {
                 if personalVideos.continueWatching.isEmpty {
                     Text("No hay vídeos con una reproducción pendiente.")
                 }
@@ -1372,11 +1390,25 @@ private struct NativeYouTubePersonalVideosScreen: View {
                             onComment: { commentingOnVideo = $0 }
                         )
                         .accessibilityHint(MusicLocalized.format("Retoma el vídeo desde %@.", NativeYouTubeTime.spoken(saved.resumeSeconds)))
+                        .accessibilityAction(named: Text(tr(5))) { personalVideos.clearProgress(saved.id) }
+                        Button(tr(5) + ": " + saved.title, role: .destructive) { personalVideos.clearProgress(saved.id) }
                     }
+                }
                 }
             }
 
             }
+        }
+        .onAppear { personalVideos.pruneProgress() }
+        .confirmationDialog(tr(7), isPresented: $confirmClear, titleVisibility: .visible) {
+            Button(showWatchLater ? tr(6) : tr(4), role: .destructive) {
+                if showWatchLater { personalVideos.clearWatchLater() } else { personalVideos.clearAllProgress() }
+            }
+            Button(tr(8), role: .cancel) {}
+        }
+        .confirmationDialog(tr(1), isPresented: $confirmDisable, titleVisibility: .visible) {
+            Button(tr(1), role: .destructive) { personalVideos.setProgressRecording(false) }
+            Button(tr(8), role: .cancel) {}
         }
         .tifloScreenSurface()
         .navigationTitle(MusicLocalized.message(showWatchLater ? "Ver después" : "Continuar viendo"))
@@ -1390,11 +1422,16 @@ private struct NativeYouTubePersonalVideosScreen: View {
 }
 
 private struct NativeYouTubeLocalChannelsScreen: View {
+    @AppStorage("native-ios-language") private var languageIndex = 0
+    @State private var confirmClear = false
+    private func tr(_ key: Int) -> String { NativeYouTubePrivacyCopy.text(key, language: NativeAppLanguage.code(for: languageIndex)) }
     @ObservedObject private var personalVideos = NativeYouTubePersonalLibrary.shared
 
     var body: some View {
         List {
             Section("Canales seguidos sin cuenta Google") {
+                Text(tr(9))
+                if !personalVideos.followedChannels.isEmpty { Button(tr(6), role: .destructive) { confirmClear = true } }
                 if personalVideos.followedChannels.isEmpty {
                     Text("No hay canales seguidos. Busca un canal y elige Seguir canal en sus acciones.")
                 }
@@ -1413,6 +1450,10 @@ private struct NativeYouTubeLocalChannelsScreen: View {
         }
         .tifloScreenSurface()
         .navigationTitle("Canales seguidos")
+        .confirmationDialog(tr(7), isPresented: $confirmClear, titleVisibility: .visible) {
+            Button(tr(6), role: .destructive) { personalVideos.clearFollowedChannels() }
+            Button(tr(8), role: .cancel) {}
+        }
     }
 }
 

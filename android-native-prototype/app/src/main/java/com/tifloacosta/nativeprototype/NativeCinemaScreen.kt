@@ -231,6 +231,10 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
         NativeCinemaIndexScreen(NativeCinemaDirectory.sources.filter { it.id.startsWith("audesc-") }, language) { page = "audesc" }
         return
     }
+    if(page=="personal" || page=="offlinePersonal"){
+        NativeCinemaPersonalScreen(language,offlineOnly=page=="offlinePersonal"){page="home"}
+        return
+    }
     if(page=="history" || page=="favorites"){
         NativeCinemaSavedScreen(language,page=="favorites"){page="home"}
         return
@@ -252,6 +256,8 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
                     Button(onClick = { page = "platforms" }, modifier = Modifier.fillMaxWidth()) { Text(t("platforms")) }
                     OutlinedButton(onClick={page="history"},modifier=Modifier.fillMaxWidth()){Text(t("history"))}
                     OutlinedButton(onClick={page="favorites"},modifier=Modifier.fillMaxWidth()){Text(t("favorites"))}
+                    OutlinedButton(onClick={page="personal"},modifier=Modifier.fillMaxWidth()){Text(nativeCinemaPersonalText(language,0))}
+                    OutlinedButton(onClick={page="offlinePersonal"},modifier=Modifier.fillMaxWidth()){Text(nativeCinemaPersonalText(language,1))}
                 }
                 "platforms" -> items(NativeCinemaDirectory.languages, key = { it }) { lang ->
                     OutlinedButton(onClick = { selectedLanguage = lang; page = "language" }, modifier = Modifier.fillMaxWidth()) { Text(t(lang)) }

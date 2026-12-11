@@ -429,7 +429,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                     invalidateGeminiRequest()
                     player?.release()
                     player = null
-                    geminiAudioFile?.delete()
+                    NativeTemporaryCache.release(geminiAudioFile)
                     geminiAudioFile = null
                     tts?.stop()
                 }
@@ -477,7 +477,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         resetPhononBuffer()
         player?.release()
         player = null
-        geminiAudioFile?.delete()
+        NativeTemporaryCache.release(geminiAudioFile)
         geminiAudioFile = null
         clearSystemSpeech()
         tts?.stop()
@@ -1089,7 +1089,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         geminiNextOffset = boundary
         player?.release()
         player = null
-        geminiAudioFile?.delete()
+        NativeTemporaryCache.release(geminiAudioFile)
         geminiAudioFile = null
         val chosen = getSharedPreferences("native-reader-preferences", MODE_PRIVATE)
             .getString("gemini.voice", "Kore") ?: "Kore"
@@ -1099,7 +1099,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                 handler.post {
                     if (generation != geminiGeneration || !playing || !geminiEnabled) return@post
                     try {
-                        val file = File.createTempFile("tiflo-reader-gemini-", ".wav", cacheDir)
+                        val file = NativeTemporaryCache.create(cacheDir,"tiflo-reader-gemini-", ".wav")
+                        geminiAudioFile = file
                         file.writeBytes(data)
                         val media = MediaPlayer()
                         media.setAudioAttributes(audioAttributes)
@@ -1113,7 +1114,6 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                         }
                         media.prepare()
                         player = media
-                        geminiAudioFile = file
                         media.start()
                         publish()
                     } catch (_: Exception) {
@@ -1192,7 +1192,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         resetPhononBuffer()
         player?.release()
         player = null
-        geminiAudioFile?.delete()
+        NativeTemporaryCache.release(geminiAudioFile)
         geminiAudioFile = null
         tts?.stop()
         book = null
@@ -1399,7 +1399,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         clearSystemSpeech()
         invalidateGeminiRequest()
         player?.release()
-        geminiAudioFile?.delete()
+        NativeTemporaryCache.release(geminiAudioFile)
         geminiWorker.shutdownNow()
         phononDestroyed = true
         handler.removeCallbacks(phononMonitor)

@@ -428,7 +428,8 @@ private fun nativeCacheText(language: String, key: Int): String {
         listOf("Espacio recuperable comprobado","Verified reclaimable storage","Espace récupérable vérifié","Geprüfter freigebbarer Speicher","Spazio recuperabile verificato","Espaço recuperável verificado"),
         listOf("Limpieza automática de temporales","Automatic temporary cleanup","Nettoyage automatique des temporaires","Automatische Bereinigung temporärer Dateien","Pulizia automatica dei temporanei","Limpeza automática de temporários"),
         listOf("Al abrir la aplicación, como máximo una vez al día, elimina archivos de trabajo abandonados de al menos siete días. Desactivada inicialmente.","On launch, at most daily, removes abandoned work files at least seven days old. Off by default.","Au lancement, au plus une fois par jour, supprime les fichiers de travail abandonnés depuis sept jours. Désactivé par défaut.","Beim Start, höchstens täglich, werden verwaiste Arbeitsdateien ab sieben Tagen entfernt. Standardmäßig aus.","All’avvio, al massimo una volta al giorno, elimina file di lavoro abbandonati da sette giorni. Disattivata per impostazione predefinita.","Ao abrir, no máximo uma vez por dia, elimina ficheiros de trabalho abandonados há sete dias. Desativada inicialmente."),
-        listOf("Operaciones activas omitidas; el total es parcial.","Active operations skipped; total is partial.","Opérations actives ignorées ; total partiel.","Aktive Vorgänge übersprungen; Teilsumme.","Operazioni attive escluse; totale parziale.","Operações ativas omitidas; total parcial.")
+        listOf("Operaciones activas omitidas; el total es parcial.","Active operations skipped; total is partial.","Opérations actives ignorées ; total partiel.","Aktive Vorgänge übersprungen; Teilsumme.","Operazioni attive escluse; totale parziale.","Operações ativas omitidas; total parcial."),
+        listOf("Índice multimedia de Actualidad","News multimedia index","Index multimédia d’actualité","Multimedia-Nachrichtenindex","Indice multimediale delle notizie","Índice multimédia da atualidade")
     )[key][index]
 }
 
@@ -438,6 +439,7 @@ private fun NativeStorageCacheScreen(language: String) {
     val scope = rememberCoroutineScope()
     var result by remember { mutableStateOf<NativeCinemaIndex.CleanupResult?>(null) }
     var temporary by remember { mutableStateOf<NativeTemporaryCache.Result?>(null) }
+    var media by remember { mutableStateOf<NativeTemporaryCache.Result?>(null) }
     var automatic by remember { mutableStateOf(NativeTemporaryCache.automatic(context)) }
     var busy by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
@@ -448,6 +450,7 @@ private fun NativeStorageCacheScreen(language: String) {
             try {
                 result = NativeCinemaIndex.manageCache(context,clear)
                 temporary = NativeTemporaryCache.manage(context,clear)
+                media = MediaRepository.manageCache(context,clear)
             }
             finally { busy = false }
         }
@@ -465,12 +468,14 @@ private fun NativeStorageCacheScreen(language: String) {
     temporary?.let { value ->
         Text(nativeCacheText(language,8))
         Text(android.text.format.Formatter.formatFileSize(context,value.remaining))
-        result?.let { index ->
-            Text(nativeCacheText(language,9)+": "+android.text.format.Formatter.formatFileSize(context,index.remaining+value.remaining))
-            Text(nativeCacheText(language,4)+": "+(index.removed+value.removed),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
-            if(index.skipped||value.skipped)Text(nativeCacheText(language,12))
-            if(value.failed)Text(nativeCacheText(language,6))
-        }
+        result?.let { index -> media?.let { publicMedia ->
+            Text(nativeCacheText(language,13))
+            Text(android.text.format.Formatter.formatFileSize(context,publicMedia.remaining))
+            Text(nativeCacheText(language,9)+": "+android.text.format.Formatter.formatFileSize(context,index.remaining+value.remaining+publicMedia.remaining))
+            Text(nativeCacheText(language,4)+": "+(index.removed+value.removed+publicMedia.removed),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+            if(index.skipped||value.skipped||publicMedia.skipped)Text(nativeCacheText(language,12))
+            if(value.failed||publicMedia.failed)Text(nativeCacheText(language,6))
+        } }
     }
     Text(nativeCacheText(language,3))
     androidx.compose.foundation.layout.Row(Modifier.semantics(mergeDescendants=true){}) {

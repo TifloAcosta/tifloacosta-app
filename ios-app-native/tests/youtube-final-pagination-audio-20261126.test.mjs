@@ -36,3 +36,28 @@ test('native mute reflects iframe state and external handoff pauses before relea
  assert.match(s,/func handOffToExternalPlayer\(\) \{\s+pauseForOtherAudio\(\)\s+NativeRemotePlaybackOwner.release\(\.youtube\)/);
  assert.match(s,/engine.handOffToExternalPlayer\(\)\s+openURL\(currentVideo.url\)/);
 });
+
+
+test('Opening the iframe does not activate the native audio session or repeatedly reclaim it',()=>{
+ const s=read('NativeYouTubePlayer.swift');
+ const claim=s.split('private func claimAudioIfNeeded()')[1].split('private func run(')[0];
+ assert.match(claim,/guard NativeRemotePlaybackOwner\.current != \.youtube else \{ return \}/);
+ assert.match(claim,/NativeRemotePlaybackOwner\.claim\(\.youtube\)\s+preparePlaybackAudio\?\(\)/);
+ const make=s.split('func makeUIView(context: Context) -> WKWebView')[1].split('func updateUIView')[0];
+ assert.match(make,/engine\.preparePlaybackAudio = \{ \[weak coordinator = context\.coordinator\]/);
+ assert.match(s,/if externallyPaused \|\| !playing \{ claimAudioIfNeeded\(\) \}/);
+ assert.match(s,/if let owner, owner != \.youtube \{/);
+ assert.match(s,/if playing != \(state == 1 && !externallyPaused\)/);
+});
+
+test('WebKit mode is user-selected, applied only while paused and reports actual support',()=>{
+ const s=read('NativeYouTubePlayer.swift');
+ assert.match(s,/guard ready, !playing, let webAudioMode else \{ return \}/);
+ assert.match(s,/webAudioMode == "playback" \? "ambient" : "playback"/);
+ assert.match(s,/navigator\.audioSession\.type = 'playback'/);
+ assert.match(s,/navigator\.audioSession\.type = 'ambient'/);
+ assert.match(s,/audioMode:navigator\.audioSession\?navigator\.audioSession\.type:null/);
+ assert.match(s,/if engine\.ready, engine\.webAudioMode != nil/);
+ assert.match(s,/Button\(engine\.webAudioModeActionTitle\)[\s\S]*?\.disabled\(engine\.playing\)/);
+ assert.doesNotMatch(s,/outputVolume\s*=|setVolume\(/);
+});

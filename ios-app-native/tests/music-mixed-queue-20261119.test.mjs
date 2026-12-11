@@ -150,7 +150,7 @@ test('local and mixed music progress reports position in actual queue without co
 
 test('multi-song removal is confirmed and distinguishes library from virtual folder references', () => {
     const screen = source('NativeMyMusic.swift');
-    const storage = screen.slice(screen.indexOf('func removeSelected(_ ids:'),screen.indexOf('func audioURL(for file:'));
+    const storage = screen.slice(screen.indexOf('func removeSelected(_ ids:'),screen.indexOf('struct CopyRemovalResult'));
     assert.match(storage,/guard readyForGlobalRestore/);
     assert.match(storage,/if let folderID/);
     assert.match(storage,/folders\[index\].trackIds.removeAll/);
@@ -162,6 +162,41 @@ test('multi-song removal is confirmed and distinguishes library from virtual fol
     assert.match(storage,/files = oldFiles; folders = oldFolders; playlists = oldLists/);
     assert.ok(screen.includes('MusicBulkSelectionRequest(files: visibleFiles, folderID: nil)'));
     assert.ok(screen.includes('MusicBulkSelectionRequest(files: songs, folderID: folder.id)'));
-    assert.ok(screen.includes('.confirmationDialog(nativeMusicBulkLabel(folderOnly ? 5 : 6)'));
+    assert.ok(screen.includes('.confirmationDialog(nativeMusicBulkLabel(deleteCopies ? 12 : (folderOnly ? 5 : 6))'));
     assert.ok(screen.includes('library.removeSelected(pending, folderID: folderOnly ? request.folderID : nil)'));
+});
+
+test('collection playback stores independent ordered queues and filters removed members', () => {
+    const player = source('NativeMusicPlayer.swift');
+    const screen = source('NativeMyMusic.swift');
+    const mixed = source('NativeMixedMusicQueue.swift');
+    assert.ok(player.includes('Self.collectionKey(currentCollection)'));
+    assert.ok(player.includes('allowed?.contains(track.fileName) != false'));
+    assert.ok(player.includes('collection: currentCollection, shuffle: shuffleEnabled, repeatMode: repeatMode'));
+    assert.ok(player.includes('self.savePlayback()'));
+    for (const prefix of ['library','folder:','album:','smart:']) assert.ok(screen.includes('musicResumeButton("' + prefix));
+    assert.ok(mixed.includes('let entries: [UUID]; let current: UUID; let seconds: TimeInterval'));
+    assert.ok(mixed.includes('value.entries.compactMap { lookup[$0] }'));
+    assert.ok(screen.includes('mixedQueue.resume(entries: library.playlistEntries(playlist)'));
+    assert.ok(screen.includes('startIndex: index'));
+});
+test('playlist bulk deletion preserves occurrence identity and does not delete media', () => {
+    const screen = source('NativeMyMusic.swift');
+    const method = screen.slice(screen.indexOf('func removePlaylistEntries('),screen.indexOf('func movePlaylistEntry('));
+    assert.ok(screen.includes('Stable occurrence identity for legacy local-only lists'));
+    assert.ok(method.includes('entries.filter { !entryIDs.contains($0.id) }'));
+    assert.match(method,/remaining\.compactMap\(\\\.localId\)/);
+    assert.doesNotMatch(method,/removeItem|deleteFile/);
+    assert.ok(screen.includes('library.removePlaylistEntries(playlistID: request.id, entryIDs: confirmed)'));
+});
+test('physical copy deletion is separate and validates private regular file and shared references', () => {
+    const screen = source('NativeMyMusic.swift');
+    const method = screen.slice(screen.indexOf('func removePrivateCopies('),screen.indexOf('func audioURL(for file:'));
+    assert.ok(method.includes('url.deletingLastPathComponent() == directory.standardizedFileURL'));
+    assert.ok(method.includes('url.resolvingSymlinksInPath()'));
+    assert.ok(method.includes('!files.contains(where: { $0.id != id'));
+    assert.ok(method.includes('FileAttributeType == .typeRegular'));
+    assert.ok(method.indexOf('try removeSelected([id], folderID: nil)') < method.indexOf('try manager.removeItem(at: url)'));
+    assert.ok(screen.includes('library.removePrivateCopies(pending)'));
+    assert.ok(screen.includes('deleteCopies ? 13'));
 });

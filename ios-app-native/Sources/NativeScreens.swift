@@ -473,27 +473,45 @@ struct NativeChoiceMenu: View {
     let title: String
     let choices: [String]
     @Binding var selectedIndex: Int
+    @State private var showChoices = false
 
     private var validIndex: Int { min(max(0, selectedIndex), max(choices.count - 1, 0)) }
     private var currentValue: String { choices.indices.contains(validIndex) ? choices[validIndex] : "" }
 
     var body: some View {
-        Menu {
-            ForEach(choices.indices, id: \.self) { index in
-                Button {
-                    if index != selectedIndex {
-                        selectedIndex = index
+        Group {
+            if choices.count > NativeAccessibleChoicePages.pageSize {
+                Button { showChoices = true } label: { choiceLabel }
+                    .buttonStyle(.plain)
+            } else {
+                Menu {
+                    ForEach(choices.indices, id: \.self) { index in
+                        Button {
+                            if index != selectedIndex { selectedIndex = index }
+                        } label: {
+                            if index == validIndex {
+                                Label(LocalizedStringKey(choices[index]), systemImage: "checkmark")
+                            } else {
+                                Text(LocalizedStringKey(choices[index]))
+                            }
+                        }
+                        .accessibilityAddTraits(index == validIndex ? .isSelected : [])
                     }
-                } label: {
-                    if index == validIndex {
-                        Label(LocalizedStringKey(choices[index]), systemImage: "checkmark")
-                    } else {
-                        Text(LocalizedStringKey(choices[index]))
-                    }
-                }
-                .accessibilityAddTraits(index == validIndex ? .isSelected : [])
+                } label: { choiceLabel }
+                .menuOrder(.fixed)
             }
-        } label: {
+        }
+        .disabled(choices.isEmpty)
+        .accessibilityLabel(Text(LocalizedStringKey(title)))
+        .accessibilityValue(Text(LocalizedStringKey(currentValue)))
+        .sheet(isPresented: $showChoices) {
+            NavigationStack {
+                NativeAccessibleChoicePages(title: title, choices: choices, selectedIndex: $selectedIndex)
+            }
+        }
+    }
+
+    private var choiceLabel: some View {
             HStack(alignment: .center, spacing: 12) {
                 RoundedRectangle(cornerRadius: 3)
                     .fill(TifloVisual.actionTint)
@@ -537,11 +555,87 @@ struct NativeChoiceMenu: View {
                     .strokeBorder(TifloVisual.selectorBorder, lineWidth: 1.5)
             )
             .contentShape(RoundedRectangle(cornerRadius: TifloVisual.controlCornerRadius))
+    }
+}
+
+/// A bounded, non-lazy page of ordinary accessible buttons replaces the
+/// system's long context menu, which can lose later items to VoiceOver.
+private struct NativeAccessibleChoicePages: View {
+    static let pageSize = 12
+    let title: String
+    let choices: [String]
+    @Binding var selectedIndex: Int
+    @Environment(\.dismiss) private var dismiss
+    @State private var page = 0
+    @AccessibilityFocusState private var pageFocused: Bool
+    @AppStorage(NativeAppLanguage.storageKey) private var languageIndex = 0
+
+    private var pageCount: Int { max(1, (choices.count + Self.pageSize - 1) / Self.pageSize) }
+    private var currentPage: Int { min(max(0, page), pageCount - 1) }
+    private var first: Int { min(choices.count, currentPage * Self.pageSize) }
+    private var last: Int { min(choices.count, first + Self.pageSize) }
+    private func copy(_ index: Int) -> String {
+        let language = NativeAppLanguage.code(for: languageIndex)
+        let column = ["es","en","fr","de","it","pt"].firstIndex(of: language) ?? 0
+        return [
+            ["Página anterior","Previous page","Page précédente","Vorherige Seite","Pagina precedente","Página anterior"],
+            ["Página siguiente","Next page","Page suivante","Nächste Seite","Pagina successiva","Página seguinte"],
+            ["Página %d de %d","Page %d of %d","Page %d sur %d","Seite %d von %d","Pagina %d di %d","Página %d de %d"]
+        ][index][column]
+    }
+    private func changePage(_ direction: Int) {
+        page = min(max(0, currentPage + direction), pageCount - 1)
+        pageFocused = true
+    }
+    private var pageControls: some View {
+        HStack {
+            Button(copy(0)) { changePage(-1) }.disabled(currentPage == 0)
+            Spacer()
+            Button(copy(1)) { changePage(1) }.disabled(currentPage + 1 >= pageCount)
         }
-        .menuOrder(.fixed)
-        .disabled(choices.isEmpty)
-        .accessibilityLabel(Text(LocalizedStringKey(title)))
-        .accessibilityValue(Text(LocalizedStringKey(currentValue)))
+    }
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(String(format: copy(2), currentPage + 1, pageCount))
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($pageFocused)
+                        .id("choice-page-heading")
+                    pageControls
+                    ForEach(first..<last, id: \.self) { index in
+                        Button {
+                            guard choices.indices.contains(index) else { return }
+                            selectedIndex = index
+                            dismiss()
+                        } label: {
+                            HStack {
+                                Text(LocalizedStringKey(choices[index]))
+                                Spacer()
+                                if selectedIndex == index {
+                                    Image(systemName: "checkmark").accessibilityHidden(true)
+                                }
+                            }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        .accessibilityAddTraits(selectedIndex == index ? .isSelected : [])
+                    }
+                    pageControls
+                }
+                .padding()
+            }
+            .onChange(of: currentPage) { _,_ in
+                proxy.scrollTo("choice-page-heading", anchor: .top)
+                pageFocused = true
+            }
+        }
+        .navigationTitle(LocalizedStringKey(title))
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
+        }
+        .onAppear {
+            page = min(max(0, selectedIndex / Self.pageSize), pageCount - 1)
+            pageFocused = true
+        }
     }
 }
 

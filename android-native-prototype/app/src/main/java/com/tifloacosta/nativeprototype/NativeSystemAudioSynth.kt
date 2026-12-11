@@ -24,7 +24,7 @@ import kotlin.coroutines.resumeWithException
 internal class NativeSystemAudioSynth(private val context: Context) : AutoCloseable {
     private var tts: TextToSpeech? = null
 
-    suspend fun render(text: String, voice: String): ByteArray {
+    private suspend fun selectEngine(voice:String):TextToSpeech {
         val engine = tts ?: run {
             val initialized = CompletableDeferred<Int>()
             val created = TextToSpeech(context.applicationContext) { status ->
@@ -47,6 +47,19 @@ internal class NativeSystemAudioSynth(private val context: Context) : AutoClosea
             engine.voices?.firstOrNull { it.name == name }?.let { engine.voice = it }
         }
         if (engine.voice == null) engine.language = Locale.getDefault()
+        return engine
+    }
+
+    suspend fun checkpointIdentity(voice:String):String{
+        val engine=selectEngine(voice)
+        val actual=engine.voice?.name ?: throw IOException("System voice unavailable")
+        val provider=engine.defaultEngine ?: ""
+        val version=runCatching{context.packageManager.getPackageInfo(provider,0).versionName}.getOrNull().orEmpty()
+        return "system:"+provider+":"+version+":"+actual
+    }
+
+    suspend fun render(text: String, voice: String): ByteArray {
+        val engine=selectEngine(voice)
         val temp = File.createTempFile("tiflo-system-", ".wav", context.cacheDir)
         val utteranceId = UUID.randomUUID().toString()
         try {

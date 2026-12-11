@@ -119,7 +119,7 @@ internal object NativeReaderConversionOwner {
                         2->ReaderNeuralExport.Format.WAV
                         else->ReaderNeuralExport.Format.DAISY
                     }
-                    owner.exportLocal(UUID.fromString(r.book.id),text,r.book.title,localFormat,progress)
+                    owner.exportLocal(UUID.fromString(r.book.id),text,r.book.title,localFormat,progress,checkpointBookId=r.book.id)
                 }else if(r.engine==0 || r.engine==2){
                     withContext(Dispatchers.IO){
                         val generate:suspend(suspend(String,String)->ByteArray)->File={render->
@@ -128,8 +128,16 @@ internal object NativeReaderConversionOwner {
                             else if(format==NativeGeminiAudioExport.Format.M4A) NativeStreamingLocalM4a.generate(app,text,r.voice,progress,render)
                             else NativeStreamingLocalWav.generate(app,text,r.voice,progress,render)
                         }
-                        if(r.engine==0)NativeSystemAudioSynth(app).use{synth->generate{part,voice->synth.render(part,voice)}}
-                        else NativePhononAudioSynth(app,r.phononLanguage).use{synth->generate{part,voice->synth.render(part,voice)}}
+                        if(r.engine==0)NativeSystemAudioSynth(app).use{synth->
+                            val identity=synth.checkpointIdentity(r.voice)
+                            val checkpoint=NativeGeminiConversionCheckpoint.openLocal(app,r.book.id,text,r.voice,
+                                r.formatIndex.toString(),identity)
+                            generate{part,voice->checkpoint.render(part,voice){fragment,chosen->synth.render(fragment,chosen)}}
+                        }else NativePhononAudioSynth(app,r.phononLanguage).use{synth->
+                            val checkpoint=NativeGeminiConversionCheckpoint.openLocal(app,r.book.id,text,r.voice,
+                                r.formatIndex.toString(),"phonon:"+r.phononLanguage)
+                            generate{part,voice->checkpoint.render(part,voice){fragment,chosen->synth.render(fragment,chosen)}}
+                        }
                     }
                 }else {
                     withContext(Dispatchers.IO){
@@ -153,7 +161,7 @@ internal object NativeReaderConversionOwner {
                 }
                 state.value=State(false,r.book.title,conversionCopy(r.language,3),saved)
                 prefs(app).edit().putString("state","complete").commit()
-                if(!r.localNeural && r.engine==1)withContext(Dispatchers.IO){NativeGeminiConversionCheckpoint.discard(app)}
+                withContext(Dispatchers.IO){NativeGeminiConversionCheckpoint.discard(app)}
                 notify(app,r.language,true,saved.id)
             }catch(e:CancellationException){
                 state.value=State(status=if(interrupted)conversionCopy(r.language,2) else label("cancelled"))
@@ -239,14 +247,14 @@ internal fun NativeReaderConversionSummary(language:String,state:NativeReaderCon
 private fun checkpointCopy(language:String,key:Int):String{
     val i=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
     return listOf(
-        listOf("Hay fragmentos de una conversión Gemini guardados. Vuelve a convertir el mismo libro con la misma voz y formato para recuperarlos.","Saved Gemini conversion fragments. Convert the same book with the same voice and format to reuse them.","Fragments Gemini enregistrés. Relancez le même livre avec la même voix et le même format.","Gemini-Fragmente gespeichert. Konvertiere dasselbe Buch mit derselben Stimme und demselben Format.","Frammenti Gemini salvati. Converti lo stesso libro con la stessa voce e formato.","Fragmentos Gemini guardados. Converta o mesmo livro com a mesma voz e formato."),
+        listOf("Hay fragmentos de una conversión guardados. Vuelve a convertir el mismo libro con el mismo motor, voz y formato para recuperarlos.","Saved conversion fragments. Convert the same book with the same engine, voice and format to reuse them.","Fragments enregistrés. Relancez le même livre avec le même moteur, la même voix et le même format.","Fragmente gespeichert. Konvertiere dasselbe Buch mit demselben Motor, derselben Stimme und demselben Format.","Frammenti salvati. Converti lo stesso libro con lo stesso motore, voce e formato.","Fragmentos guardados. Converta o mesmo livro com o mesmo motor, voz e formato."),
         listOf("Autorizar repetir solicitud no confirmada","Allow retry of unconfirmed request","Autoriser la répétition de la requête non confirmée","Unbestätigte Anfrage erneut erlauben","Autorizza ripetizione richiesta non confermata","Autorizar repetir pedido não confirmado"),
         listOf("Descartar fragmentos guardados","Discard saved fragments","Supprimer les fragments enregistrés","Gespeicherte Fragmente verwerfen","Elimina frammenti salvati","Descartar fragmentos guardados"),
         listOf("Reintento autorizado. Inicia de nuevo la misma conversión.","Retry authorized. Start the same conversion again.","Nouvel essai autorisé. Relancez la même conversion.","Erneuter Versuch erlaubt. Starte dieselbe Konvertierung.","Ripetizione autorizzata. Riavvia la stessa conversione.","Nova tentativa autorizada. Inicie a mesma conversão."),
         listOf("Fragmentos descartados.","Fragments discarded.","Fragments supprimés.","Fragmente verworfen.","Frammenti eliminati.","Fragmentos descartados."),
         listOf("No se pudo completar la operación.","Operation could not be completed.","Impossible de terminer l’opération.","Vorgang fehlgeschlagen.","Operazione non riuscita.","Não foi possível concluir a operação."),
         listOf("Gemini pudo haber consumido cuota en una solicitud sin respuesta confirmada. Autoriza expresamente repetirla si quieres continuar.","Gemini may have used quota for an unconfirmed request. Explicitly allow a retry to continue.","Gemini a pu utiliser du quota pour une requête non confirmée. Autorisez sa répétition.","Gemini könnte Kontingent verbraucht haben. Erlaube ausdrücklich einen erneuten Versuch.","Gemini potrebbe aver consumato quota. Autorizza espressamente la ripetizione.","O Gemini pode ter consumido quota. Autorize expressamente a repetição."),
-        listOf("Existe otra conversión Gemini guardada. Recupera esa conversión o descarta sus fragmentos.","Another Gemini conversion is saved. Resume it or discard its fragments.","Une autre conversion Gemini est enregistrée. Reprenez-la ou supprimez ses fragments.","Eine andere Gemini-Konvertierung ist gespeichert. Setze sie fort oder verwirf ihre Fragmente.","Un’altra conversione Gemini è salvata. Riprendila o elimina i frammenti.","Existe outra conversão Gemini guardada. Retome-a ou descarte os fragmentos."),
+        listOf("Existe otra conversión guardada. Recupera esa conversión o descarta sus fragmentos.","Another conversion is saved. Resume it or discard its fragments.","Une autre conversion est enregistrée. Reprenez-la ou supprimez ses fragments.","Eine andere Konvertierung ist gespeichert. Setze sie fort oder verwirf ihre Fragmente.","Un’altra conversione è salvata. Riprendila o elimina i frammenti.","Existe outra conversão guardada. Retome-a ou descarte os fragmentos."),
         listOf("¿Autorizar una nueva solicitud que podría volver a consumir cuota?","Allow a new request that might use quota again?","Autoriser une requête pouvant consommer à nouveau du quota ?","Neue Anfrage erlauben, die erneut Kontingent verbrauchen kann?","Autorizzare una richiesta che potrebbe consumare altra quota?","Autorizar um pedido que pode consumir quota novamente?")
     )[key][i]
 }

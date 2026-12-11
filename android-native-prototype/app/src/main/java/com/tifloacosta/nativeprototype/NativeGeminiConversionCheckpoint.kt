@@ -9,11 +9,11 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 /**
- * One user-owned, resumable Gemini conversion. No text, API key or account
+ * One user-owned, resumable audio conversion. No text, API key or account
  * credential is written to the journal. Only checked WAV segments and hashes.
  * A request whose outcome is unknown must not be repeated without consent.
  */
-internal class NativeGeminiConversionCheckpoint(private val directory:File, private val identity:String){
+internal class NativeGeminiConversionCheckpoint(private val directory:File, private val identity:String, private val remote:Boolean=true){
     class PendingRequest:IOException("Unconfirmed Gemini request")
     class DifferentRequest:IOException("Different saved conversion")
     class InvalidCheckpoint:IOException("Invalid saved conversion")
@@ -46,6 +46,12 @@ internal class NativeGeminiConversionCheckpoint(private val directory:File, priv
             val identity=hash("gemini-checkpoint-v1",NativeGeminiSpeech.MODEL,bookId,text,voice,format.toString())
             return NativeGeminiConversionCheckpoint(directory(context),identity).apply{prepare()}
         }
+        fun openLocal(context:Context,bookId:String,text:String,voice:String,format:String,engineIdentity:String):NativeGeminiConversionCheckpoint{
+            val version=runCatching{context.packageManager.getPackageInfo(context.packageName,0).versionName}.getOrNull().orEmpty()
+            val identity=hash("local-checkpoint-v1",bookId,text,voice,format,engineIdentity,
+                android.os.Build.FINGERPRINT,version,java.util.Locale.getDefault().toLanguageTag())
+            return NativeGeminiConversionCheckpoint(directory(context),identity,false).apply{prepare()}
+        }
     }
     private fun write(file:File,data:ByteArray){
         val atomic=AtomicFile(file)
@@ -76,17 +82,19 @@ internal class NativeGeminiConversionCheckpoint(private val directory:File, priv
             if(pending.exists())pending.delete()
             return wav
         }
-        if(pending.exists())throw PendingRequest()
-        val used=directory.listFiles()?.sumOf{it.length()}?:0L
-        if(used+CLIP_LIMIT+32>LIMIT)throw IOException("Conversion journal storage limit")
+        if(remote && pending.exists())throw PendingRequest()
+        if(remote){
+            val used=directory.listFiles()?.sumOf{it.length()}?:0L
+            if(used+CLIP_LIMIT+32>LIMIT)throw IOException("Conversion journal storage limit")
+        }
         if(directory.usableSpace<CLIP_LIMIT*2L)throw IOException("Insufficient storage")
         // Atomic and durable before calling Gemini. If killed after the
         // network request but before saving its response, the marker remains.
-        write(pending,byteArrayOf(1))
+        if(remote)write(pending,byteArrayOf(1))
         val wav=synthesize(part,voice)
         if(wav.size>CLIP_LIMIT||NativeGeminiAudioExport.pcm(wav).isEmpty())throw IOException("Invalid conversion audio")
         write(clip,digest(wav)+wav)
-        if(!pending.delete())throw IOException("Cannot commit segment marker")
+        if(remote && !pending.delete())throw IOException("Cannot commit segment marker")
         currentCoroutineContext().ensureActive()
         return wav
     }

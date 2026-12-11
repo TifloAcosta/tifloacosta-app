@@ -107,7 +107,7 @@ internal class ReaderNeuralInstallController private constructor(context:Context
      * Cancellation still closes the lease; a failed native close exposes a
      * recovery token, not a successful output file. Progress runs on worker. */
     suspend fun exportLocal(book:UUID?,text:String,title:String,format:ReaderNeuralExport.Format,
-                            progress:suspend (Int,Int)->Unit):File {
+                            progress:suspend (Int,Int)->Unit,checkpointBookId:String?=null):File {
         var generated:File?=null
         try {
             return withContext(localDispatcher) {
@@ -124,10 +124,19 @@ internal class ReaderNeuralInstallController private constructor(context:Context
                     ReaderNeuralRuntimeOwner.Start.Failed->throw LocalExportFailure("failed")
                 }
                 try {
+                    val checkpoint=checkpointBookId?.let{
+                        val identity=ReaderNeuralSelection.encode(stored) ?: throw LocalExportFailure("denied")
+                        NativeGeminiConversionCheckpoint.openLocal(appContext,it,text,stored.choice.voice,format.name,
+                            identity+":"+opened.limit)
+                    }
                     val result=ReaderNeuralExport.generate(appContext,text,title,stored.choice.voice,format,opened.limit,progress){part->
                         val context=currentCoroutineContext()
                         context.ensureActive()
-                        owner.render(opened.id,part){!context.isActive}
+                        if(checkpoint!=null)checkpoint.render(part,stored.choice.voice){fragment,_->
+                            val wav=owner.render(opened.id,fragment){!context.isActive}
+                            if(ReaderNeuralAudioContract.validate(wav)==null)throw LocalExportFailure("failed")
+                            wav
+                        }else owner.render(opened.id,part){!context.isActive}
                     }
                     generated=result
                     currentCoroutineContext().ensureActive()

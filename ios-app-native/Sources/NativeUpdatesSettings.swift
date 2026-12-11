@@ -438,9 +438,9 @@ private func nativeCacheText(_ key: Int) -> String {
     let index = ["es","en","fr","de","it","pt"].firstIndex(of: code) ?? 0
     return [
         ["Almacenamiento","Storage","Stockage","Speicher","Archiviazione","Armazenamento"],
-        ["Caché del catálogo público de Multicines","Public cinema catalogue cache","Cache du catalogue public de cinéma","Cache des öffentlichen Kinokatalogs","Cache del catalogo pubblico cinema","Cache do catálogo público de cinema"],
+        ["Caché de los catálogos de Multicines","Cinema catalogue caches","Caches des catalogues de cinéma","Caches der Kinokataloge","Cache dei cataloghi cinema","Cache dos catálogos de cinema"],
         ["Limpiar caché","Clear cache","Vider le cache","Cache leeren","Svuota cache","Limpar cache"],
-        ["Solo se eliminarán índices públicos regenerables. No se borrarán archivos personales ni descargas. Los catálogos deberán volver a descargarse.","Only regenerable public indexes will be removed. Personal files and downloads are kept. Catalogues must be fetched again.","Seuls les index publics régénérables seront supprimés. Les fichiers personnels et téléchargements sont conservés. Les catalogues devront être téléchargés à nouveau.","Nur erneuerbare öffentliche Indizes werden gelöscht. Persönliche Dateien und Downloads bleiben erhalten. Kataloge müssen erneut geladen werden.","Saranno rimossi solo gli indici pubblici rigenerabili. File personali e download saranno conservati. I cataloghi dovranno essere scaricati di nuovo.","Apenas índices públicos regeneráveis serão removidos. Ficheiros pessoais e transferências serão mantidos. Os catálogos terão de ser descarregados novamente."],
+        ["Solo se eliminará la caché regenerable de los catálogos de Multicines. Se conservarán cuentas, archivos personales y descargas. Los catálogos deberán volver a descargarse.","Only regenerable cinema catalogue caches will be removed. Accounts, personal files and downloads are kept. Catalogues must be fetched again.","Seuls les caches régénérables des catalogues de cinéma seront supprimés. Comptes, fichiers personnels et téléchargements sont conservés. Les catalogues devront être téléchargés à nouveau.","Nur erneuerbare Kinokatalog-Caches werden gelöscht. Konten, persönliche Dateien und Downloads bleiben erhalten. Kataloge müssen erneut geladen werden.","Saranno rimosse solo le cache rigenerabili dei cataloghi cinema. Account, file personali e download saranno conservati. I cataloghi dovranno essere scaricati di nuovo.","Apenas as caches regeneráveis dos catálogos de cinema serão removidas. Contas, ficheiros pessoais e transferências serão mantidos. Os catálogos terão de ser descarregados novamente."],
         ["Bytes eliminados","Bytes removed","Octets supprimés","Gelöschte Bytes","Byte rimossi","Bytes removidos"],
         ["El catálogo está en uso. Inténtalo más tarde.","The catalogue is in use. Try again later.","Le catalogue est utilisé. Réessayez plus tard.","Der Katalog wird verwendet. Versuche es später erneut.","Il catalogo è in uso. Riprova più tardi.","O catálogo está em uso. Tente mais tarde."],
         ["No se pudo eliminar toda la caché seleccionada.","Some selected cache files could not be removed.","Impossible de supprimer tout le cache sélectionné.","Ein Teil des ausgewählten Caches konnte nicht gelöscht werden.","Impossibile rimuovere tutta la cache selezionata.","Não foi possível remover toda a cache selecionada."],
@@ -451,6 +451,7 @@ private func nativeCacheText(_ key: Int) -> String {
 @MainActor
 private struct NativeStorageCacheScreen: View {
     @State private var result: NativeCinemaDriveIndex.CacheCleanupResult?
+    @State private var audioResult: NativeCinemaDriveIndex.CacheCleanupResult?
     @State private var busy = false
     @State private var confirm = false
 
@@ -459,10 +460,13 @@ private struct NativeStorageCacheScreen: View {
         busy = true
         defer { busy = false }
         let value = await NativeCinemaDriveIndex.shared.manageCache(clear: clear)
+        let audio = await NativeAudiocinematecaCache.shared.manageCache(clear: clear)
         result = value
-        if clear || value.skipped {
-            let announcement = value.skipped ? nativeCacheText(5) :
-                nativeCacheText(4) + ": " + String(value.removed) + (value.failed ? ". " + nativeCacheText(6) : "")
+        audioResult = audio
+        if clear || value.skipped || audio.skipped {
+            let announcement = nativeCacheText(4) + ": " + String(value.removed + audio.removed) +
+                (value.skipped || audio.skipped ? ". " + nativeCacheText(5) : "") +
+                (value.failed || audio.failed ? ". " + nativeCacheText(6) : "")
             UIAccessibility.post(notification: .announcement, argument: announcement)
         }
     }
@@ -471,14 +475,15 @@ private struct NativeStorageCacheScreen: View {
         List {
             Section {
                 Text(nativeCacheText(1))
-                if let result {
-                    if result.skipped {
-                        Text(nativeCacheText(5))
-                    } else {
-                        Text(ByteCountFormatter.string(fromByteCount: result.remaining, countStyle: .file))
-                        Text(nativeCacheText(4) + ": " + String(result.removed))
-                        if result.failed { Text(nativeCacheText(6)) }
-                    }
+                if let result, let audioResult {
+                    Text("Universo Audesc")
+                    if result.skipped { Text(nativeCacheText(5)) }
+                    else { Text(ByteCountFormatter.string(fromByteCount: result.remaining, countStyle: .file)) }
+                    Text("Audiocinemateca")
+                    if audioResult.skipped { Text(nativeCacheText(5)) }
+                    else { Text(ByteCountFormatter.string(fromByteCount: audioResult.remaining, countStyle: .file)) }
+                    Text(nativeCacheText(4) + ": " + String(result.removed + audioResult.removed))
+                    if result.failed || audioResult.failed { Text(nativeCacheText(6)) }
                 }
                 Text(nativeCacheText(3))
                 Button { Task { await perform(false) } } label: { Text(nativeCacheText(7)) }

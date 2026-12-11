@@ -12,6 +12,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
+private data class PlaylistEdit(val operation:String,val playlistID:String?=null,val itemID:String?=null,val name:String="")
+
 @Composable
 internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,language:String,english:Boolean,
     onAuthorize:()->Unit,onPlay:(CatalogItem)->Unit,
@@ -32,10 +34,16 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
     var parentResults by remember(generation){mutableStateOf<List<CatalogItem>>(emptyList())}
     var parentToken by remember(generation){mutableStateOf("")}
     var parentLoaded by remember(generation){mutableStateOf(false)}
+    var edit by remember(generation){mutableStateOf<PlaylistEdit?>(null)}
+    var draft by remember(generation){mutableStateOf("")}
+    var mutationNotice by remember(generation){mutableStateOf("")}
     fun tr(key:Int)=youtubeAccountCollectionCopy(language,key)
+    fun mt(key:Int)=youtubePlaylistEditCopy(language,key)
+    fun propose(value:PlaylistEdit){if(!busy && account.authenticated){draft=if(value.operation=="rename")value.name else "";edit=value}}
+    fun editLabel(operation:String)=mt(when(operation){"create"->0;"rename"->1;"delete"->2;"add"->3;else->4})
 
     fun reset(){
-        requestID++;job?.cancel();job=null;results=emptyList();token="";busy=false;loaded=false;failed=false
+        requestID++;job?.cancel();job=null;results=emptyList();token="";busy=false;loaded=false;failed=false;edit=null;mutationNotice=""
     }
     fun choose(next:String,label:String,id:String?=null){
         if(next=="playlist-items" && kind=="playlists"){
@@ -73,10 +81,34 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
         }
     }
 
+    fun mutate(value:PlaylistEdit){
+        if(!account.authenticated || busy)return
+        val video=if(value.operation=="add")MediaLogic.youTubeVideoId(draft.trim()).orEmpty() else ""
+        if(value.operation=="add" && video.isEmpty())return
+        if(value.operation in setOf("create","rename") && draft.trim().isEmpty())return
+        val name=draft.trim()
+        edit=null;busy=true;mutationNotice=""
+        val current=++requestID
+        fun isCurrent()=generation==account.sessionGeneration && current==requestID
+        job=scope.launch{
+            try{
+                account.mutatePlaylist(value.operation,value.playlistID,
+                    if(value.operation in setOf("create","rename"))name else null,
+                    video.takeIf{it.isNotBlank()},value.itemID)
+                if(isCurrent())mutationNotice=mt(7)
+            }catch(e:CancellationException){throw e}
+            catch(_:Exception){if(isCurrent())mutationNotice=mt(8)}
+            finally{if(isCurrent()){
+                // A failed response may still mean that YouTube committed the write.
+                results=emptyList();token="";loaded=false;failed=false;busy=false;job=null
+            }}
+        }
+    }
+
     DisposableEffect(generation){onDispose{requestID++;job?.cancel()}}
-    BackHandler{back()}
+    BackHandler{if(!busy)back()}
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-        TextButton(onClick={back()}){Text(NativeUiText.get(language,"back"))}
+        TextButton(enabled=!busy,onClick={back()}){Text(NativeUiText.get(language,"back"))}
         Text(if(kind.isBlank())tr(0) else title,style=MaterialTheme.typography.titleMedium,
             modifier=Modifier.semantics{heading()})
         if(!account.authenticated){
@@ -96,6 +128,9 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
             }
             TextButton(onClick={nativeExternal(context,external)}){Text(tr(8))}
             if(account.authenticated){
+                if(kind=="playlists")TextButton(enabled=!busy,onClick={propose(PlaylistEdit("create"))}){Text(mt(0))}
+                if(kind=="playlist-items" && playlistID?.startsWith("PL")==true)TextButton(enabled=!busy,onClick={propose(PlaylistEdit("add",playlistID))}){Text(mt(3))}
+                if(mutationNotice.isNotBlank())Text(mutationNotice,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
                 Button(enabled=!busy,onClick={load(false)}){Text(tr(4))}
                 if(busy)CircularProgressIndicator()
                 if(failed)Text(tr(7),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
@@ -104,10 +139,18 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
                     items(results.size){index->
                         val item=results[index]
                         if(item.category=="youtube-playlist"){
-                            TextButton(onClick={choose("playlist-items",item.title,item.id)}){Text(item.title)}
-                        }else NativeYouTubeListRow(item,english,account,onAuthorize,onPlay={
-                            if(onPlayQueue!=null)onPlayQueue(results.toList(),index,true) else onPlay(item)
-                        })
+                            TextButton(enabled=!busy,onClick={choose("playlist-items",item.title,item.id)}){Text(item.title)}
+                            if(item.id.startsWith("PL")){
+                                TextButton(enabled=!busy,onClick={propose(PlaylistEdit("rename",item.id,name=item.title))}){Text(mt(1)+": "+item.title)}
+                                TextButton(enabled=!busy,onClick={propose(PlaylistEdit("delete",item.id,name=item.title))}){Text(mt(2)+": "+item.title)}
+                            }
+                        }else{
+                            NativeYouTubeListRow(item,english,account,onAuthorize,onPlay={
+                                if(!busy){if(onPlayQueue!=null)onPlayQueue(results.toList(),index,true) else onPlay(item)}
+                            })
+                            if(kind=="playlist-items" && playlistID?.startsWith("PL")==true && item.playlistItemId!=null)
+                                TextButton(enabled=!busy,onClick={propose(PlaylistEdit("remove",playlistID,item.playlistItemId,item.title))}){Text(mt(4)+": "+item.title)}
+                        }
                     }
                     if(token.isNotBlank())item{
                         TextButton(enabled=!busy,onClick={load(true)}){Text(tr(5))}
@@ -115,6 +158,23 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
                 }
             }
         }
+    }
+    edit?.let{value->
+        val input=value.operation in setOf("create","rename","add")
+        val valid=when(value.operation){
+            "create","rename"->draft.trim().isNotEmpty()
+            "add"->MediaLogic.youTubeVideoId(draft.trim())!=null
+            else->true
+        }
+        AlertDialog(onDismissRequest={edit=null},title={Text(editLabel(value.operation))},
+            text={Column{
+                if(value.name.isNotBlank())Text(value.name)
+                Text(mt(9))
+                if(input)OutlinedTextField(value=draft,onValueChange={draft=it.take(if(value.operation=="add")2048 else 150)},singleLine=true,
+                    label={Text(if(value.operation=="add")mt(6) else mt(5))})
+            }},
+            confirmButton={TextButton(enabled=valid,onClick={mutate(value)}){Text(mt(10))}},
+            dismissButton={TextButton(onClick={edit=null}){Text(mt(11))}})
     }
 }
 
@@ -131,5 +191,23 @@ internal fun youtubeAccountCollectionCopy(language:String,key:Int):String{
         listOf("No se pudo consultar la lista. Revisa la conexión y los permisos o ábrela en YouTube.","Could not load the list. Check the connection and permissions or open it in YouTube.","Impossible de consulter la liste. Vérifiez la connexion et les autorisations ou ouvrez-la sur YouTube.","Liste konnte nicht geladen werden. Prüfe Verbindung und Berechtigungen oder öffne sie in YouTube.","Impossibile caricare la lista. Controlla connessione e autorizzazioni o aprila su YouTube.","Não foi possível consultar a lista. Verifique a ligação e as permissões ou abra-a no YouTube."),
         listOf("Abrir en YouTube","Open in YouTube","Ouvrir sur YouTube","In YouTube öffnen","Apri su YouTube","Abrir no YouTube"),
         listOf("Identifícate con Google para consultar tus listas privadas.","Sign in with Google to view your private lists.","Connectez-vous avec Google pour consulter vos listes privées.","Melde dich bei Google an, um private Listen abzurufen.","Accedi con Google per consultare le playlist private.","Inicie sessão com Google para consultar listas privadas.")
+    )[key][i]
+}
+
+internal fun youtubePlaylistEditCopy(language:String,key:Int):String{
+    val i=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    return listOf(
+        listOf("Crear lista privada","Create private playlist","Créer une playlist privée","Private Playlist erstellen","Crea playlist privata","Criar lista privada"),
+        listOf("Cambiar nombre","Rename","Renommer","Umbenennen","Rinomina","Mudar nome"),
+        listOf("Eliminar lista","Delete playlist","Supprimer la playlist","Playlist löschen","Elimina playlist","Eliminar lista"),
+        listOf("Añadir vídeo por enlace","Add video by link","Ajouter une vidéo par lien","Video per Link hinzufügen","Aggiungi video tramite link","Adicionar vídeo por ligação"),
+        listOf("Quitar de la lista","Remove from playlist","Retirer de la playlist","Aus Playlist entfernen","Rimuovi dalla playlist","Remover da lista"),
+        listOf("Nombre de la lista","Playlist name","Nom de la playlist","Name der Playlist","Nome playlist","Nome da lista"),
+        listOf("Enlace del vídeo de YouTube","YouTube video link","Lien de la vidéo YouTube","YouTube-Videolink","Link video YouTube","Ligação do vídeo do YouTube"),
+        listOf("Cambio confirmado. Consulta de nuevo la lista.","Change confirmed. Load the list again.","Modification confirmée. Rechargez la liste.","Änderung bestätigt. Liste erneut abrufen.","Modifica confermata. Ricarica la playlist.","Alteração confirmada. Consulte novamente a lista."),
+        listOf("No se pudo confirmar el cambio. Consulta la lista antes de repetirlo.","Change could not be confirmed. Reload before retrying.","Modification non confirmée. Rechargez avant de réessayer.","Änderung nicht bestätigt. Vor erneutem Versuch Liste abrufen.","Modifica non confermata. Ricarica prima di riprovare.","Alteração não confirmada. Consulte a lista antes de repetir."),
+        listOf("Esta acción modifica tu cuenta de YouTube.","This changes your YouTube account.","Cette action modifie votre compte YouTube.","Dies ändert dein YouTube-Konto.","Questa azione modifica il tuo account YouTube.","Esta ação altera a sua conta YouTube."),
+        listOf("Confirmar","Confirm","Confirmer","Bestätigen","Conferma","Confirmar"),
+        listOf("Cancelar","Cancel","Annuler","Abbrechen","Annulla","Cancelar")
     )[key][i]
 }

@@ -17,6 +17,34 @@ internal object NativeMusicOwnedFiles {
         return file.takeIf { it.parentFile?.parentFile == root && it.isFile }
     }
 
+    data class Removal(val removed: Int, val bytes: Long, val skipped: Int, val failed: Int)
+
+    /** Explicitly delete only a private imported copy with no other catalogue reference. */
+    @Synchronized
+    fun removeSelected(context: Context, ids: Set<String>): Removal {
+        var removed=0
+        var bytes=0L
+        var skipped=0
+        var failed=0
+        NativeMusicStore(context).use { store ->
+            for(id in ids) {
+                if(NativeStreamPlaybackService.state.value.musicId.isNotBlank()) { skipped++; continue }
+                val track=store.tracksByIds(listOf(id))[id]
+                val owned=track?.let { file(context,it) }
+                if(track==null || owned==null || Uri.parse(track.uri).path!=owned.absolutePath ||
+                    store.tracks().any { other -> other.id!=id && file(context,other)==owned }) {
+                    skipped++;continue
+                }
+                // Remove the reference first; if that fails the file must survive.
+                val size=owned.length()
+                if(!store.remove(id)) { failed++;continue }
+                if(owned.delete()) { removed++;bytes+=size;owned.parentFile?.delete() }
+                else { failed++;runCatching { store.insert(track) } }
+            }
+        }
+        return Removal(removed,bytes,skipped,failed)
+    }
+
     fun validBaseName(name: String): Boolean =
         name.isNotBlank() && name == name.trim() && name != "." && name != ".." &&
             name.toByteArray(Charsets.UTF_8).size <= 180 &&

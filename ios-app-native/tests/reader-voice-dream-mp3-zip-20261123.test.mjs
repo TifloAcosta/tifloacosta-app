@@ -108,9 +108,10 @@ test('audio export inherits actual reader engine and voice and loads one off-mai
   assert.ok(sheet.includes('audioExportSystemVoice = ""'));
   assert.ok(sheet.includes('audioExportHeadingVoice = ""'));
   assert.ok(sheet.includes('.disabled(audioExportBusy)'));
-  assert.ok(sheet.includes('audioExportTask?.cancel()'));
+  assert.ok(sheet.includes('audioConversion.cancel()'));
   assert.match(sheet,/\.task\(id: audioExportEngine\)/);
-  assert.match(sheet,/Button\("Cerrar"\) \{ showAudioExport = false \}\s*\.disabled\(audioExportBusy\)/);
+  assert.match(sheet,/Button\("Cerrar"\) \{ showAudioExport = false \}/);
+  assert.doesNotMatch(sheet,/Button\("Cerrar"\) \{ showAudioExport = false \}\s*\.disabled\(audioExportBusy\)/);
   assert.match(sheet,/audioExportEngine == \.system && !audioExportVoiceIsAvailable/);
   assert.match(reader,/voice = audioExportSystemVoice\b/);
   assert.doesNotMatch(sheet,/"Voz del documento"/);

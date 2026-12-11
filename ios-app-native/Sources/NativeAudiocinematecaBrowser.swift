@@ -217,6 +217,7 @@ struct NativeAudiocinematecaPlaybackRow: View {
                     startPlayback()
                 }
             }
+            NativeAudiocinematecaDownloadRow(entry: entry, part: part, label: label)
             if failed { Text("No se pudo reproducir este archivo. Comprueba que el formato es compatible.") }
         }
     }

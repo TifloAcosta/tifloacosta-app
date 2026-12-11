@@ -1,3 +1,4 @@
+import CryptoKit
 import SwiftUI
 import UniformTypeIdentifiers
 import ZIPFoundation
@@ -484,9 +485,25 @@ private final class NativeMusicLibrary: ObservableObject {
     }
 
     func playlistEntries(_ playlist: MusicPlaylist) -> [MusicPlaylistEntry] {
-        playlist.orderedEntries ?? playlist.trackIds.compactMap { id in
-            files.first(where: { $0.id == id }).map(MusicPlaylistEntry.local)
+        playlist.orderedEntries ?? playlist.trackIds.enumerated().compactMap { offset, id in
+            guard let file = files.first(where: { $0.id == id }) else { return nil }
+            // Stable occurrence identity for legacy local-only lists.
+            let bytes = Array(SHA256.hash(data: Data((playlist.id.uuidString + ":" + String(offset) + ":" + id.uuidString).utf8)))
+            let occurrence = UUID(uuid: (bytes[0],bytes[1],bytes[2],bytes[3],bytes[4],bytes[5],bytes[6],bytes[7],bytes[8],bytes[9],bytes[10],bytes[11],bytes[12],bytes[13],bytes[14],bytes[15]))
+            return MusicPlaylistEntry(id: occurrence, provider: .local, localId: id, appleMusicSongId: nil, title: file.name, artist: file.artist)
         }
+    }
+
+    func removePlaylistEntries(playlistID: UUID, entryIDs: Set<UUID>) throws -> Int {
+        guard NativeMixedMusicQueue.shared.entries.isEmpty, NativeMusicPlayer.shared.currentName.isEmpty,
+              let index = playlists.firstIndex(where: { $0.id == playlistID }) else { throw CocoaError(.fileWriteNoPermission) }
+        let old = playlists[index]
+        let entries = playlistEntries(old)
+        let remaining = entries.filter { !entryIDs.contains($0.id) }
+        playlists[index].orderedEntries = remaining
+        playlists[index].trackIds = remaining.compactMap(\.localId)
+        do { try save(); return entries.count - remaining.count }
+        catch { playlists[index] = old; try? save(); throw error }
     }
 
     func movePlaylistEntry(playlistID: UUID, entryID: UUID, by offset: Int) {
@@ -1151,6 +1168,7 @@ struct NativeMyMusicScreen: View {
     @State private var editingGenreValue = ""
     @State private var pendingRemoval: MusicLocalFile?
     @State private var bulkRequest: MusicBulkSelectionRequest?
+    @State private var playlistBulkRequest: MusicPlaylistBulkRequest?
     @State private var pendingCollectionRemoval: (id: UUID, name: String, kind: String)?
     @State private var exportingBackup = false
     @State private var importingBackup = false
@@ -1615,6 +1633,10 @@ struct NativeMyMusicScreen: View {
                         albumKeysByURL: albumKeysByURL)
                 }
                 .disabled(library.playlistEntries(playlist).isEmpty)
+                if !library.playlistEntries(playlist).isEmpty {
+                    Button { playlistBulkRequest = MusicPlaylistBulkRequest(id: playlist.id, entries: library.playlistEntries(playlist)) }
+                    label: { Text(nativeMusicBulkLabel(0)) }
+                }
                 if let title = mixedQueue.savedTitle(playlistID: playlist.id, entries: library.playlistEntries(playlist)) {
                     Button(MusicLocalized.message("Continuar escuchando") + ": " + title) {
                         mixedQueue.resume(entries: library.playlistEntries(playlist), playlistID: playlist.id,
@@ -1796,6 +1818,9 @@ struct NativeMyMusicScreen: View {
             .navigationTitle(LocalizedStringKey(musicPage.rawValue))
             .sheet(item: $bulkRequest) { request in
                 NavigationStack { NativeMusicBulkSelectionScreen(request: request, library: library) }
+            }
+            .sheet(item: $playlistBulkRequest) { request in
+                NavigationStack { NativeMusicPlaylistBulkScreen(request: request, library: library) }
             }
             .onReceive(network.$path) { _ in stopOnlineIfConnectionIsRestricted() }
             .onChange(of: allowCellularPlayback) { _, _ in stopOnlineIfConnectionIsRestricted() }
@@ -2194,7 +2219,8 @@ private func nativeMusicBulkLabel(_ key: Int) -> String {
         ["Se quitarán los registros seleccionados de la biblioteca y sus listas y carpetas. No se borrarán los archivos.","Selected library records and their list and folder references will be removed. Files will not be deleted.","Les entrées sélectionnées et leurs références seront retirées. Les fichiers seront conservés.","Die ausgewählten Bibliothekseinträge und Verweise werden entfernt. Dateien bleiben erhalten.","Saranno rimosse le voci selezionate e i riferimenti. I file non saranno eliminati.","Os registos selecionados e as referências serão removidos. Os ficheiros serão mantidos."],
         ["Solo se quitarán de esta carpeta virtual.","Only this virtual folder membership will be removed.","Seuls les liens de ce dossier virtuel seront retirés.","Nur die Zuordnung zu diesem virtuellen Ordner wird entfernt.","Saranno rimossi solo da questa cartella virtuale.","Serão removidas apenas desta pasta virtual."],
         ["Detén la reproducción para eliminar de la biblioteca.","Stop playback to remove from the library.","Arrêtez la lecture pour retirer de la bibliothèque.","Beende die Wiedergabe zum Entfernen aus der Bibliothek.","Interrompi la riproduzione per rimuovere dalla libreria.","Pare a reprodução para remover da biblioteca."],
-        ["Eliminadas","Removed","Retirés","Entfernt","Rimossi","Removidas"]
+        ["Eliminadas","Removed","Retirés","Entfernt","Rimossi","Removidas"],
+        ["Solo se quitarán las posiciones seleccionadas de esta lista. Se conservan las canciones y sus archivos.","Only the selected playlist occurrences are removed. Songs and files are kept.","Seules les occurrences sélectionnées de cette liste seront retirées. Les fichiers sont conservés.","Nur ausgewählte Einträge dieser Liste werden entfernt. Titel und Dateien bleiben erhalten.","Saranno rimosse solo le occorrenze selezionate dalla lista. I brani e i file saranno conservati.","Serão removidas apenas as ocorrências selecionadas desta lista. As faixas e ficheiros serão mantidos."]
     ][key][index]
 }
 
@@ -2218,6 +2244,54 @@ private func nativeMusicOrderLabel() -> String {
     case "it": return "Ordine di riproduzione"
     case "pt": return "Ordem de reprodução"
     default: return "Orden de reproducción"
+    }
+}
+
+
+private struct MusicPlaylistBulkRequest: Identifiable {
+    let id: UUID
+    let entries: [MusicPlaylistEntry]
+}
+
+@MainActor
+private struct NativeMusicPlaylistBulkScreen: View {
+    let request: MusicPlaylistBulkRequest
+    @ObservedObject var library: NativeMusicLibrary
+    @ObservedObject private var player = NativeMusicPlayer.shared
+    @ObservedObject private var queue = NativeMixedMusicQueue.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var ids: Set<UUID> = []
+    @State private var confirmed: Set<UUID> = []
+    @State private var confirm = false
+    @State private var result: String?
+    var body: some View {
+        List {
+            Text(nativeMusicBulkLabel(2) + ": \(ids.count)")
+            Button { ids = Set(request.entries.map(\.id)) } label: { Text(nativeMusicBulkLabel(3)) }
+            Button { ids = [] } label: { Text(nativeMusicBulkLabel(4)) }
+            Button(role: .destructive) { confirmed = ids; confirm = true }
+            label: { Text(MusicLocalized.message("Quitar de la lista")) }
+            .disabled(ids.isEmpty || !player.currentName.isEmpty || !queue.entries.isEmpty)
+            ForEach(Array(request.entries.enumerated()), id: \.element.id) { index, entry in
+                Toggle(isOn: Binding(get: { ids.contains(entry.id) }, set: { checked in
+                    if checked { ids.insert(entry.id) } else { ids.remove(entry.id) }
+                })) { Text("\(index + 1). \(entry.title)") }
+            }
+        }
+        .navigationTitle(nativeMusicBulkLabel(0))
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Text(nativeMusicBulkLabel(1)) } } }
+        .confirmationDialog(MusicLocalized.message("Quitar de la lista") + ": \(confirmed.count)", isPresented: $confirm, titleVisibility: .visible) {
+            Button(role: .destructive) {
+                do {
+                    let count = try library.removePlaylistEntries(playlistID: request.id, entryIDs: confirmed)
+                    result = nativeMusicBulkLabel(10) + ": \(count)"
+                } catch { result = error.localizedDescription }
+            } label: { Text(MusicLocalized.message("Quitar de la lista")) }
+            Button("Cancelar", role: .cancel) {}
+        } message: { Text(nativeMusicBulkLabel(11)) }
+        .alert("Resultado", isPresented: Binding(get: { result != nil }, set: { if !$0 { result = nil } })) {
+            Button("Aceptar") { result = nil; dismiss() }
+        } message: { Text(result ?? "") }
     }
 }
 

@@ -23,9 +23,23 @@ struct NativeCloudFolderBrowserScreen: View {
     @State private var importingID: String?
     @State private var error: String?
     @State private var pendingDownload: NativeCloudItem?
+    @State private var allowsCellularPlayback = false
+    @ObservedObject private var cinemaPlayer = NativeCinemaAudioPlayer.shared
 
     var body: some View {
         List {
+            if onCinemaImport != nil {
+                Toggle(nativeCinemaOwnedText(28), isOn: $allowsCellularPlayback)
+                if cinemaPlayer.currentCloudReference?.hasPrefix("private-cloud:") == true {
+                    Text(cinemaPlayer.currentTitle)
+                    if let error = cinemaPlayer.playbackError { Text(error) }
+                    if cinemaPlayer.currentCloudIsVideo, let video = cinemaPlayer.videoPlayer {
+                        NativeCinemaVideoSurface(player: video).frame(height: 210).accessibilityHidden(true)
+                        NativeVideoCaptionControls(player: video)
+                    }
+                    NativeCinemaTransportControls(player: cinemaPlayer, library: .shared)
+                }
+            }
             Section("Cuenta") {
                 if !accounts.isAvailable(provider) {
                     Text("La conexión todavía no está configurada en esta compilación.")
@@ -68,6 +82,9 @@ struct NativeCloudFolderBrowserScreen: View {
                             Button(MusicLocalized.format("Importar %@", item.name)) { requestImport(item) }
                                 .disabled(busy || importingID != nil)
                                 .accessibilityLabel(MusicLocalized.format("Importar %@ desde %@", item.name, provider.title))
+                            if onCinemaImport != nil {
+                                Button(nativeCinemaOwnedText(27) + ": " + item.name) { playCinema(item) }.disabled(importingID != nil)
+                            }
                         }
                     }
                     if nextCursor != nil {
@@ -155,6 +172,12 @@ struct NativeCloudFolderBrowserScreen: View {
         } catch {
             self.error = error.localizedDescription
         }
+    }
+
+    private func playCinema(_ item: NativeCloudItem) {
+        guard let revision = accounts.sessionRevision(for: provider) else { return }
+        do { try cinemaPlayer.openPrivateCloudItem(item, revision: revision, allowsCellular: allowsCellularPlayback) }
+        catch { self.error = error.localizedDescription }
     }
 
     private func requestImport(_ item: NativeCloudItem) {

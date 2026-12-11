@@ -38,7 +38,13 @@ internal fun nativeCinemaPersonalText(language:String,key:Int):String {
         listOf("Todas las obras","All titles","Toutes les œuvres","Alle Titel","Tutte le opere","Todas as obras"),
         listOf("Copias eliminadas","Copies deleted","Copies supprimées","Gelöschte Kopien","Copie eliminate","Cópias eliminadas"),
         listOf("Bytes de archivos eliminados","Deleted file bytes","Octets supprimés","Gelöschte Dateibytes","Byte dei file eliminati","Bytes dos ficheiros eliminados"),
-        listOf("Selecciona únicamente archivos que tengas derecho a conservar. Esta colección no descarga catálogos externos.","Select only files you are entitled to keep. This collection does not download external catalogues.","Sélectionnez uniquement les fichiers que vous pouvez conserver. Aucun catalogue externe n’est téléchargé.","Wähle nur Dateien, die du behalten darfst. Externe Kataloge werden nicht heruntergeladen.","Seleziona solo file che puoi conservare. Non vengono scaricati cataloghi esterni.","Seleciona apenas ficheiros que podes conservar. Não são descarregados catálogos externos.")
+        listOf("Selecciona únicamente archivos que tengas derecho a conservar. Esta colección no descarga catálogos externos.","Select only files you are entitled to keep. This collection does not download external catalogues.","Sélectionnez uniquement les fichiers que vous pouvez conserver. Aucun catalogue externe n’est téléchargé.","Wähle nur Dateien, die du behalten darfst. Externe Kataloge werden nicht heruntergeladen.","Seleziona solo file che puoi conservare. Non vengono scaricati cataloghi esterni.","Seleciona apenas ficheiros que podes conservar. Não são descarregados catálogos externos."),
+        listOf("Descargar para escuchar sin conexión","Download for offline listening","Télécharger pour écouter hors ligne","Zum Offline-Hören herunterladen","Scarica per ascoltare offline","Descarregar para ouvir offline"),
+        listOf("Copia privada de Audiocinemateca. No redistribuir. Una descarga individual a la vez.","Private Audiocinemateca copy. Do not redistribute. One individual download at a time.","Copie privée Audiocinemateca. Ne pas redistribuer. Un téléchargement à la fois.","Private Audiocinemateca-Kopie. Nicht weitergeben. Ein Download zur Zeit.","Copia privata Audiocinemateca. Non ridistribuire. Un download alla volta.","Cópia privada Audiocinemateca. Não redistribuir. Uma descarga de cada vez."),
+        listOf("Descargar solo por Wi-Fi","Download over Wi-Fi only","Télécharger uniquement en Wi-Fi","Nur über WLAN herunterladen","Scarica solo via Wi-Fi","Descarregar apenas por Wi-Fi"),
+        listOf("Autorizar datos móviles esta vez","Allow mobile data this time","Autoriser les données mobiles cette fois","Mobile Daten diesmal erlauben","Consenti dati mobili questa volta","Autorizar dados móveis desta vez"),
+        listOf("Descarga completada","Download complete","Téléchargement terminé","Download abgeschlossen","Download completato","Descarga concluída"),
+        listOf("Ya disponible sin conexión","Already available offline","Déjà disponible hors ligne","Bereits offline verfügbar","Già disponibile offline","Já disponível offline")
     )[key][index]
 }
 
@@ -86,7 +92,7 @@ internal fun NativeCinemaPersonalScreen(language:String,offlineOnly:Boolean=fals
     }
     fun back(){if(job!=null)job?.cancel() else if(folder!=null)folder=null else onBack()}
     BackHandler{back()}
-    val visible=data.items.filter{(folder==null||it.folder==folder)&&(!showFavorites||it.favorite)&&it.title.contains(query,ignoreCase=true)}
+    val visible=data.items.filter{(offlineOnly||it.providerKey==null)&&NativeCinemaPersonal.file(c,it)!=null&&(folder==null||it.folder==folder)&&(!showFavorites||it.favorite)&&it.title.contains(query,ignoreCase=true)}
         .sortedBy{it.title.lowercase(java.util.Locale.ROOT)}
     Scaffold{padding->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -94,7 +100,7 @@ internal fun NativeCinemaPersonalScreen(language:String,offlineOnly:Boolean=fals
                 TextButton(onClick={back()}){Text(NativeUiText.get(language,"back"))}
                 Text(t(if(offlineOnly)1 else 0),style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})
                 if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport()}
-                Text(t(20))
+                if(!offlineOnly) Text(t(20))
                 if(!offlineOnly){
                     Button(onClick={picker.launch(arrayOf("audio/*","video/*"))},enabled=job==null){Text(t(2))}
                     OutlinedButton(onClick={treePicker.launch(null)},enabled=job==null){Text(t(3))}
@@ -116,6 +122,7 @@ internal fun NativeCinemaPersonalScreen(language:String,offlineOnly:Boolean=fals
             items(visible,key={it.id}){row->
                 Column{
                     Text(row.title,modifier=Modifier.semantics{heading()})
+                    if(row.providerKey!=null)Text("Audiocinemateca")
                     Text(android.text.format.Formatter.formatFileSize(c,row.size))
                     Button(onClick={try{NativeStreamPlaybackService.startPersonalCinema(c,row.id)}catch(_:Exception){status=m("error")}},enabled=job==null){Text(cinema("resume")+": "+row.title)}
                     TextButton(onClick={runWork{withContext(Dispatchers.IO){NativeCinemaPersonal.favorite(c,row.id)}}},enabled=job==null){Text(cinema(if(row.favorite)"removeFavorite" else "addFavorite")+": "+row.title)}

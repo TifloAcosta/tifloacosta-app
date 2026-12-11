@@ -33,7 +33,9 @@ test('conversion task belongs to app owner, captures settings, publishes validat
     assert.ok(owner.includes('UserDefaults.standard.set("running",forKey:Self.recordKey)'));
     assert.ok(owner.includes('if old == "running"'));
     assert.ok(owner.includes('beginBackgroundTask'));
-    assert.ok(owner.includes('self?.cancel()'));
+    assert.match(owner, /private func expireConversion\(_ id: UUID\) \{\s+guard activeConversionID == id, busy else \{ return \}[\s\S]*?cancel\(\)/);
+    assert.ok(owner.includes('self?.expireConversion(id)'));
+    assert.ok(owner.includes('self.expireConversion(conversionID)'));
     assert.ok(owner.indexOf('try await library.importFile')<owner.indexOf('savedURL = persistentURL'));
     assert.ok(owner.includes('settings.authorizationStatus == .authorized'));
     assert.ok(reader.includes('audioConversion.start(bookID:document.id'));

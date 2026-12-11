@@ -23,6 +23,7 @@ import {
   unsubscribe,
   listMySubscriptions,
   listAccountCollection,
+  mutateAccountPlaylist,
   searchVideos,
   listPlaylistVideos,
   getPublicVideoDetails
@@ -420,6 +421,20 @@ export async function handleRequest(request, env, deps = {}) {
         url.searchParams.get('kind') || '', url.searchParams.get('playlistId') || '',
         url.searchParams.get('pageToken') || '', fetchImpl);
       return json(page,200,privateHeaders);
+    } catch (error) {
+      return errorResponse(error,privateHeaders);
+    }
+  }
+
+  if (url.pathname === '/account-playlist' && request.method === 'POST') {
+    const privateHeaders = {...cors, 'Cache-Control':'private, no-store', 'Pragma':'no-cache'};
+    // Native clients only, same existing session audience and OAuth scope.
+    if (!nativeCredential(request) || !actionOriginAllowed(request,env)) return json({error:'CSRF_INVALID'},403,privateHeaders);
+    try {
+      const {accessToken,native} = await authenticatedContext(request,env,fetchImpl);
+      if (!native) throw appError('SESSION_EXPIRED',401);
+      const body = await readJson(request);
+      return json(await mutateAccountPlaylist(accessToken,body,fetchImpl),200,privateHeaders);
     } catch (error) {
       return errorResponse(error,privateHeaders);
     }

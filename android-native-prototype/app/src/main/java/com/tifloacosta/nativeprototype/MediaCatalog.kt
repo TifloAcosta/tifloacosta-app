@@ -113,7 +113,7 @@ object MediaRepository {
     private val cacheLock = kotlinx.coroutines.sync.Mutex()
 
     /** Exact public multimedia feed; independent of user news sources and downloads. */
-    suspend fun manageCache(context: Context, clear: Boolean): NativeTemporaryCache.Result = withContext(Dispatchers.IO) {
+    internal suspend fun manageCache(context: Context, clear: Boolean): NativeTemporaryCache.Result = withContext(Dispatchers.IO) {
         if (!cacheLock.tryLock()) return@withContext NativeTemporaryCache.Result(0,0,true,false)
         try {
             val file = context.getFileStreamPath(FILE_CACHE)

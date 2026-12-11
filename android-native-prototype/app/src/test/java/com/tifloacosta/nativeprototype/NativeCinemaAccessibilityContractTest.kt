@@ -106,7 +106,13 @@ class NativeCinemaAccessibilityContractTest {
         assertTrue(source("NativePrototypeActivity.kt").contains("NativeTemporaryCache.automaticIfDue(applicationContext)"))
         assertTrue(source("NativeGeminiAudioExport.kt").contains("NativeTemporaryCache.release(file)"))
         assertTrue(source("NativeReaderPlaybackService.kt").contains("NativeTemporaryCache.release(geminiAudioFile)"))
-        assertTrue(source("NativeSecondaryScreens.kt").contains("index.remaining+value.remaining"))
+        assertTrue(source("NativeSecondaryScreens.kt").contains("index.remaining+value.remaining+publicMedia.remaining"))
+        val multimedia=source("MediaCatalog.kt")
+        assertTrue(multimedia.contains("FILE_CACHE = \"native-prototype-media.json\""))
+        assertTrue(multimedia.contains("cacheLock.tryLock()"))
+        assertTrue(multimedia.contains("cacheLock.lock()"))
+        assertTrue(multimedia.contains("file.canonicalFile != file.absoluteFile"))
+        assertTrue(multimedia.contains("finally { cacheLock.unlock() }"))
     }
 
     @Test fun catalogueCanRefreshWithoutSearchTerms() {

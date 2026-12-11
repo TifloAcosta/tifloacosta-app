@@ -2273,6 +2273,7 @@ final class NativeReadingSpeech: ObservableObject {
 final class NativeReaderAudioConversionOwner: ObservableObject {
     static let shared = NativeReaderAudioConversionOwner()
     private static let recordKey = "native-reader-conversion-state-v1"
+    private static let resultIDKey = "native-reader-conversion-result-id-v1"
     @Published private(set) var busy = false
     @Published private(set) var status = ""
     @Published private(set) var title = ""
@@ -2286,11 +2287,36 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
         if old == "running" {
             status = nativeConversionStatusText(2)
             UserDefaults.standard.set("interrupted",forKey:Self.recordKey)
-        } else if old == "interrupted" {
+        } else if old == "interrupted" || old == "publishing" {
             status = nativeConversionStatusText(2)
         } else if old == "complete" {
             status = MusicLocalized.message("Conversión completada. Archivo guardado en la biblioteca.")
         }
+    }
+
+    /// Recovery never reruns synthesis. Only recognize an exact library ID
+    /// already committed by the import transaction.
+    func recoverResult(in library: NativeReaderLibrary) {
+        guard !busy else { return }
+        let defaults = UserDefaults.standard
+        let record = defaults.string(forKey: Self.recordKey)
+        guard record == "complete" || record == "publishing" || record == "interrupted",
+              let raw = defaults.string(forKey: Self.resultIDKey),
+              let id = UUID(uuidString: raw) else { return }
+        guard let document = library.documents.first(where: { $0.id == id }),
+              let relativePath = document.originalRelativePath,
+              let url = NativeReaderFormats.storedURL(for: relativePath),
+              FileManager.default.fileExists(atPath: url.path) else {
+            savedURL = nil
+            if record == "publishing" {
+                defaults.set("interrupted", forKey: Self.recordKey)
+                status = nativeConversionStatusText(2)
+            }
+            return
+        }
+        savedURL = url
+        status = MusicLocalized.message("Conversión completada. Archivo guardado en la biblioteca.")
+        defaults.set("complete", forKey: Self.recordKey)
     }
 
     func cancel() { task?.cancel() }
@@ -2311,6 +2337,7 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
         self.title = title
         savedURL = nil
         status = MusicLocalized.message("Preparando exportación…")
+        UserDefaults.standard.removeObject(forKey: Self.resultIDKey)
         UserDefaults.standard.set("running",forKey:Self.recordKey)
         background = UIApplication.shared.beginBackgroundTask(withName: "TifloLector conversion") { [weak self] in
             Task { @MainActor in
@@ -2356,6 +2383,10 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                 case .voiceDreamMP3Zip: formatLabel = "ZIP de MP3"
                 }
                 let savedTitle = "\(title) - \(formatLabel)"
+                // Record the exact result identity before import. A crash after
+                // commit must not cause another conversion or duplicate file.
+                UserDefaults.standard.set(savedID.uuidString, forKey: Self.resultIDKey)
+                UserDefaults.standard.set("publishing", forKey: Self.recordKey)
                 try await library.importFile(from: url, sharingID: savedID, preferredTitle: savedTitle)
                 guard let stored = library.documents.first(where: { $0.id == savedID }),
                       let relativePath = stored.originalRelativePath,
@@ -2407,6 +2438,7 @@ private func nativeConversionStatusText(_ key:Int) -> String {
 }
 
 private struct NativeReaderConversionSummary: View {
+    @EnvironmentObject private var library: NativeReaderLibrary
     @ObservedObject private var conversion = NativeReaderAudioConversionOwner.shared
     var body: some View {
         if conversion.busy || !conversion.status.isEmpty {
@@ -2420,6 +2452,7 @@ private struct NativeReaderConversionSummary: View {
                     Button("Compartir"){ NativeShare.present(url:url) }
                 }
             } header: { Text(nativeConversionStatusText(0)) }
+            .onAppear { conversion.recoverResult(in: library) }
         }
     }
 }

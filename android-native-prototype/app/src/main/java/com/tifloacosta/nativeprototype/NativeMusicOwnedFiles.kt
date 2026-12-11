@@ -35,11 +35,18 @@ internal object NativeMusicOwnedFiles {
                     store.tracks().any { other -> other.id!=id && file(context,other)==owned }) {
                     skipped++;continue
                 }
-                // Remove the reference first; if that fails the file must survive.
+                // Stage in the same private directory, then remove the reference.
+                // A failed catalogue operation restores the original filename.
                 val size=owned.length()
-                if(!store.remove(id)) { failed++;continue }
-                if(owned.delete()) { removed++;bytes+=size;owned.parentFile?.delete() }
-                else { failed++;runCatching { store.insert(track) } }
+                val staged=File(owned.parentFile,".pending-delete-"+java.util.UUID.randomUUID())
+                if(!owned.renameTo(staged)) { failed++;continue }
+                val unreferenced=runCatching { store.remove(id) }.getOrDefault(false)
+                if(!unreferenced) {
+                    if(!staged.renameTo(owned)) throw java.io.IOException("Could not restore private copy")
+                    failed++;continue
+                }
+                if(staged.delete()) { removed++;bytes+=size;owned.parentFile?.delete() }
+                else { failed++ }
             }
         }
         return Removal(removed,bytes,skipped,failed)

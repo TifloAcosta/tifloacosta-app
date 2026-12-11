@@ -27,17 +27,28 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
     var loaded by remember(generation){mutableStateOf(false)}
     var failed by remember(generation){mutableStateOf(false)}
     var job by remember(generation){mutableStateOf<Job?>(null)}
+    var requestID by remember(generation){mutableLongStateOf(0L)}
+    var parentResults by remember(generation){mutableStateOf<List<CatalogItem>>(emptyList())}
+    var parentToken by remember(generation){mutableStateOf("")}
+    var parentLoaded by remember(generation){mutableStateOf(false)}
     fun tr(key:Int)=youtubeAccountCollectionCopy(language,key)
 
     fun reset(){
-        job?.cancel();job=null;results=emptyList();token="";busy=false;loaded=false;failed=false
+        requestID++;job?.cancel();job=null;results=emptyList();token="";busy=false;loaded=false;failed=false
     }
     fun choose(next:String,label:String,id:String?=null){
+        if(next=="playlist-items" && kind=="playlists"){
+            parentResults=results;parentToken=token;parentLoaded=loaded
+        }
         reset();kind=next;title=label;playlistID=id
     }
     fun back(){
-        if(kind=="playlist-items")choose("playlists",tr(1))
-        else if(kind.isNotBlank()){reset();kind="";playlistID=null;title=""}
+        if(kind=="playlist-items"){
+            choose("playlists",tr(1))
+            results=parentResults;token=parentToken;loaded=parentLoaded
+            parentResults=emptyList();parentToken="";parentLoaded=false
+        }
+        else if(kind.isNotBlank()){reset();kind="";playlistID=null;title="";parentResults=emptyList();parentToken="";parentLoaded=false}
         else onBack()
     }
     fun load(more:Boolean){
@@ -46,20 +57,22 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
         val currentKind=kind
         val id=playlistID
         val cursor=if(more)token else ""
+        val currentRequest=++requestID
+        fun isCurrent()=generation==account.sessionGeneration && requestID==currentRequest && kind==currentKind && playlistID==id
         job=scope.launch{
             try{
                 val page=account.accountCollection(currentKind,id,cursor)
-                if(generation!=account.sessionGeneration || kind!=currentKind || playlistID!=id)return@launch
+                if(!isCurrent())return@launch
                 results=if(more)results+page.videos else page.videos
-                token=page.nextPage
+                token=page.nextPage.takeUnless{it==cursor}.orEmpty()
                 loaded=true
             }catch(e:CancellationException){throw e}
-            catch(_:Exception){if(generation==account.sessionGeneration)failed=true}
-            finally{if(generation==account.sessionGeneration){busy=false;job=null}}
+            catch(_:Exception){if(isCurrent())failed=true}
+            finally{if(isCurrent()){busy=false;job=null}}
         }
     }
 
-    DisposableEffect(generation){onDispose{job?.cancel()}}
+    DisposableEffect(generation){onDispose{requestID++;job?.cancel()}}
     BackHandler{back()}
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
         TextButton(onClick={back()}){Text(NativeUiText.get(language,"back"))}

@@ -39,7 +39,8 @@ test('Markdown hash prefixes are never read in headings, selectable text, or bra
   assert.match(source, /speechText = NativeReaderHeadingDisplay\.mask\(in: body, format: format\)/);
   assert.match(source, /for paragraph in speechText\.components/);
   assert.match(source, /title: NativeReaderHeadingDisplay\.title\(spokenLine\)/);
-  assert.match(source, /NativeReaderSelectableText\(\s*text: textLayout\.speechText/);
+  assert.match(source,/selectionCapturedText = textLayout\.speechText/);
+  assert.match(source, /NativeReaderSelectableText\(\s*text: selectionCapturedText/);
   assert.match(source, /NativeReaderContinuousBrailleText\(\s*text: textLayout\.speechText/);
   assert.match(selectable, /view\.text = accessibleText/);
   assert.match(braille, /context\.coordinator\.visibleText = text/);

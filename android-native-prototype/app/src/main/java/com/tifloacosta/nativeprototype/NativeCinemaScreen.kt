@@ -798,8 +798,32 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
     var loading by remember { mutableStateOf(false) }
     var confirming by remember(favorites) { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
+    var pendingRemoval by remember(favorites) { mutableStateOf<NativeCinemaSavedEntry?>(null) }
     val column = listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
     val clearLabel = listOf("Vaciar historial de Multicines","Clear cinema history","Vider l’historique cinéma","Kinoverlauf löschen","Cancella cronologia cinema","Limpar histórico de cinema")[column]
+    pendingRemoval?.let { entry ->
+        val removeLabel = t(if(favorites) "removeFavorite" else "removeSaved")
+        AlertDialog(
+            onDismissRequest = { pendingRemoval = null },
+            title = { Text(removeLabel) },
+            text = { Text(entry.title) },
+            dismissButton = { TextButton(onClick = { pendingRemoval = null }) { Text(NativeMusicText.get(language,"cancel")) } },
+            confirmButton = { TextButton(onClick = {
+                pendingRemoval = null
+                if (!loading && !clearing) {
+                    clearing = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            withContext(Dispatchers.IO) { NativeCinemaSaved.remove(context,favorites,entry.key) }
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                        catch (_: Exception) { error = NativeMusicText.get(language,"error") }
+                        finally { clearing = false }
+                    }
+                }
+            }) { Text(removeLabel) } }
+        )
+    }
     if (confirming && !favorites) AlertDialog(
         onDismissRequest = { confirming = false },
         title = { Text(clearLabel) },
@@ -893,7 +917,7 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
                         },
                         modifier = Modifier.fillMaxWidth().semantics { contentDescription = t("resume") + ": " + entry.title }
                     ) { Text(t("resume") + ": " + entry.title) }
-                    OutlinedButton(enabled = !loading && !clearing, onClick={NativeCinemaSaved.remove(context,favorites,entry.key)},modifier=Modifier.fillMaxWidth().semantics { contentDescription = t(if(favorites)"removeFavorite" else "removeSaved")+": "+entry.title }){Text(t(if(favorites)"removeFavorite" else "removeSaved")+": "+entry.title)}
+                    OutlinedButton(enabled = !loading && !clearing, onClick={pendingRemoval=entry},modifier=Modifier.fillMaxWidth().semantics { contentDescription = t(if(favorites)"removeFavorite" else "removeSaved")+": "+entry.title }){Text(t(if(favorites)"removeFavorite" else "removeSaved")+": "+entry.title)}
                 }
             }
         }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -38,6 +39,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 
 private val SPEEDS = listOf(.75f, .9f, 1f, 1.25f, 1.5f)
 
@@ -63,6 +67,7 @@ fun ReaderCompactChoice(
     if (choices.isEmpty()) return
     val current = selected.coerceIn(0, choices.lastIndex)
     var expanded by remember { mutableStateOf(false) }
+    val paged = choices.size > 12
     Box(modifier = Modifier.fillMaxWidth()) {
         OutlinedButton(
             onClick = { expanded = true },
@@ -71,7 +76,7 @@ fun ReaderCompactChoice(
             Text("$label: ${choices[current]}", modifier = Modifier.weight(1f))
             Text("▾", modifier = Modifier.clearAndSetSemantics { })
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        if (!paged) DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             choices.forEachIndexed { index, choice ->
                 DropdownMenuItem(
                     text = { Text(choice) },
@@ -81,6 +86,49 @@ fun ReaderCompactChoice(
                         if (index != current) onSelected(index)
                     }
                 )
+            }
+        }
+    }
+    if (paged && expanded) {
+        ReaderPagedChoiceDialog(label, choices, current, onDismiss={expanded=false}) { index ->
+            expanded=false
+            if (index in choices.indices && index != current) onSelected(index)
+        }
+    }
+}
+
+@Composable
+private fun ReaderPagedChoiceDialog(label:String,choices:List<String>,selected:Int,onDismiss:()->Unit,onSelected:(Int)->Unit) {
+    val language=LocalNativeUiLanguage.current
+    val column=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    val previous=listOf("Página anterior","Previous page","Page précédente","Vorherige Seite","Pagina precedente","Página anterior")[column]
+    val next=listOf("Página siguiente","Next page","Page suivante","Nächste Seite","Pagina successiva","Página seguinte")[column]
+    val close=listOf("Cerrar","Close","Fermer","Schließen","Chiudi","Fechar")[column]
+    val count=((choices.size+11)/12).coerceAtLeast(1)
+    var page by remember { mutableIntStateOf(selected/12) }
+    val current=page.coerceIn(0,count-1)
+    val first=(current*12).coerceAtMost(choices.size)
+    val last=(first+12).coerceAtMost(choices.size)
+    val format=listOf("Página %d de %d","Page %d of %d","Page %d sur %d","Seite %d von %d","Pagina %d di %d","Página %d de %d")[column]
+    val scroll=rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(current){scroll.scrollTo(0)}
+    androidx.compose.ui.window.Dialog(onDismissRequest=onDismiss) {
+        androidx.compose.material3.Surface(shape=MaterialTheme.shapes.large) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                Text(label,style=MaterialTheme.typography.titleLarge,modifier=Modifier.semantics{heading()})
+                Text(String.format(format,current+1,count),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                    TextButton(onClick={page=current-1},enabled=current>0){Text(previous)}
+                    TextButton(onClick={page=current+1},enabled=current+1<count){Text(next)}
+                }
+                Column(Modifier.heightIn(max=300.dp).verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                    for(index in first until last){
+                        TextButton(onClick={onSelected(index)},modifier=Modifier.fillMaxWidth().semantics{this.selected=index==selected}) {
+                            Text(choices[index])
+                        }
+                    }
+                }
+                TextButton(onClick=onDismiss,modifier=Modifier.fillMaxWidth()){Text(close)}
             }
         }
     }

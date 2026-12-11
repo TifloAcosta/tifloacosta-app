@@ -196,3 +196,148 @@ final class NativeCinemaDriveResourceLoader: NSObject, AVAssetResourceLoaderDele
         session.invalidateAndCancel()
     }
 }
+
+
+/// Private authenticated range playback, separate from the public publisher route.
+final class NativeCinemaPrivateCloudLoader: NSObject, AVAssetResourceLoaderDelegate {
+    private let item: NativeCloudItem
+    private let revision: UUID
+    private let allowsCellular: Bool
+    private let fileID = UUID().uuidString
+    private let fileExtension: String
+    private let total: Int64
+    private let loaderQueue = DispatchQueue(label: "com.tifloacosta.cinema.private-cloud-loader")
+    private var active: [ObjectIdentifier: Task<Void,Never>] = [:]
+    private static let chunkLimit: Int64 = 256 * 1024
+
+    @MainActor init?(item: NativeCloudItem, revision: UUID, allowsCellular: Bool) {
+        let ext = (item.name as NSString).pathExtension.lowercased()
+        guard item.provider.enabledForRelease, !item.isFolder,
+              let size = item.size, size > 0,
+              ["mp3","m4a","m4b","aac","wav","aif","aiff","caf","flac","mp4","m4v","mov"].contains(ext),
+              NativeCloudAccountStore.shared.connected.contains(item.provider),
+              NativeCloudAccountStore.shared.sessionRevision(for: item.provider) == revision else { return nil }
+        self.item = item
+        self.revision = revision
+        self.allowsCellular = allowsCellular
+        self.fileExtension = ext
+        self.total = size
+        super.init()
+    }
+
+    var isVideo: Bool { ["mp4","m4v","mov"].contains(fileExtension) }
+    var reference: String { "private-cloud:" + NativeCinemaRecent.digest(item.provider.rawValue + ":" + item.id) }
+
+    func makeAsset() -> AVURLAsset {
+        var parts = URLComponents()
+        parts.scheme = "tiflocinema"
+        parts.host = "private-cloud"
+        parts.path = "/media/" + fileID + "." + fileExtension
+        let asset = AVURLAsset(url: parts.url!)
+        asset.resourceLoader.setDelegate(self, queue: loaderQueue)
+        return asset
+    }
+
+    @MainActor private func fetch(offset: Int64, length: Int64) async throws -> (Data, Int64?) {
+        let accounts = NativeCloudAccountStore.shared
+        guard accounts.connected.contains(item.provider), accounts.sessionRevision(for: item.provider) == revision else {
+            throw NativeCloudStorageError.unauthorized
+        }
+        let token = try await accounts.validAccessToken(for: item.provider)
+        let storage = try NativeCloudStorage(provider: item.provider, accessToken: token)
+        guard accounts.sessionRevision(for: item.provider) == revision else { throw NativeCloudStorageError.unauthorized }
+        let (data,total) = try await storage.cinemaRange(item, offset: offset, length: length, allowsCellular: allowsCellular)
+        try Task.checkCancellation()
+        guard accounts.connected.contains(item.provider), accounts.sessionRevision(for: item.provider) == revision else {
+            throw NativeCloudStorageError.unauthorized
+        }
+        return (data,total)
+    }
+
+    func resourceLoader(_ resourceLoader: AVAssetResourceLoader,
+                        shouldWaitForLoadingOfRequestedResource loadingRequest:
+                            AVAssetResourceLoadingRequest) -> Bool {
+        guard let url = loadingRequest.request.url,
+              url.scheme == "tiflocinema",
+              url.host == "private-cloud",
+              url.path == "/media/" + fileID + "." + fileExtension else {
+            return false
+        }
+        let requestID = ObjectIdentifier(loadingRequest)
+        active[requestID] = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let dataRequest = loadingRequest.dataRequest
+                let initialOffset = max(0, max(dataRequest?.requestedOffset ?? 0,
+                                               dataRequest?.currentOffset ?? 0))
+                let wanted = Int64(max(0, dataRequest?.requestedLength ?? 0))
+                // A content-information-only request still fetches one byte
+                // to obtain the authoritative total via Content-Range.
+                let count = dataRequest == nil ? 1 : wanted
+                var offset = initialOffset
+                let upper = initialOffset.addingReportingOverflow(count)
+                guard !upper.overflow else {
+                    throw NativeCloudStorageError.invalidResponse
+                }
+                var totalLength = Optional(self.total)
+                while offset < upper.partialValue {
+                    try Task.checkCancellation()
+                    let remaining = upper.partialValue - offset
+                    let chunkSize = min(remaining, Self.chunkLimit, self.total - offset)
+                    if chunkSize <= 0 { break }
+                    let (chunk, remoteLength) = try await self.fetch(
+                        offset: offset, length: chunkSize
+                    )
+                    if let remoteLength, remoteLength > 0 {
+                        totalLength = remoteLength
+                    }
+                    let accepted = self.loaderQueue.sync { () -> Bool in
+                        guard !loadingRequest.isCancelled else { return false }
+                        if let information = loadingRequest.contentInformationRequest {
+                            information.contentType =
+                                UTType(filenameExtension: self.fileExtension)?.identifier ??
+                                UTType.audio.identifier
+                            information.contentLength = totalLength ?? 0
+                            information.isByteRangeAccessSupported = true
+                        }
+                        dataRequest?.respond(with: chunk)
+                        return true
+                    }
+                    if !accepted { break }
+                    offset += Int64(chunk.count)
+                    // Fewer bytes than requested means end of media.
+                    if Int64(chunk.count) < chunkSize { break }
+                }
+                self.loaderQueue.async {
+                    self.active.removeValue(forKey: requestID)
+                    if !loadingRequest.isCancelled { loadingRequest.finishLoading() }
+                }
+            } catch {
+                self.loaderQueue.async {
+                    self.active.removeValue(forKey: requestID)
+                    if !loadingRequest.isCancelled {
+                        loadingRequest.finishLoading(with: error)
+                    }
+                }
+            }
+        }
+        return true
+    }
+
+    func resourceLoader(_ resourceLoader: AVAssetResourceLoader,
+                        didCancel loadingRequest: AVAssetResourceLoadingRequest) {
+        active.removeValue(forKey: ObjectIdentifier(loadingRequest))?.cancel()
+    }
+
+    func cancel() {
+        loaderQueue.sync {
+            for task in active.values { task.cancel() }
+            active.removeAll()
+        }
+
+    }
+
+    deinit {
+
+    }
+}

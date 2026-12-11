@@ -378,6 +378,42 @@ class NativeReaderStore(private val context: Context) {
         }
     }
 
+    /** A generated audio file is already staged and must not be loaded in RAM. */
+    @Synchronized internal fun importGeneratedAudio(file:File,title:String,extension:String,keepWorking:()->Boolean):ReaderBook {
+        require(file.isFile && file.length()>0 && extension in setOf("mp3","m4a","wav","zip"))
+        if(extension=="zip"){
+            NativeDaisyPackageVerifier.validateFile(file)
+            if(!keepWorking())throw InterruptedException("Operación cancelada.")
+            return importCompressed(title,"zip"){file.inputStream()}
+        }
+        val metadata=android.media.MediaMetadataRetriever()
+        try {
+            metadata.setDataSource(file.absolutePath)
+            require((metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0)>0)
+        }finally{metadata.release()}
+        val id=UUID.randomUUID().toString()
+        val name=id+".000."+extension
+        val original=File(folder,id+".source."+extension)
+        val track=File(folder,name)
+        val body=File(folder,id+".txt")
+        try{
+            for(destination in listOf(original,track)){
+                check(!destination.exists())
+                val count=file.inputStream().use{input->destination.outputStream().use{output->
+                    NativeReaderArchives.copyToDisk(input,output,destination,file.length(),keepWorking)
+                }}
+                require(count==file.length())
+            }
+            if(!keepWorking())throw InterruptedException("Operación cancelada.")
+            body.writeText("",Charsets.UTF_8)
+            val book=ReaderBook(id=id,title=title.take(180),length=0,format=extension,tracks=listOf(name))
+            synchronized(NativeReaderPersistence.lock){save(list()+book)}
+            return book
+        }catch(e:Exception){
+            original.delete();track.delete();body.delete();throw e
+        }
+    }
+
     @Synchronized fun importBytes(title: String, ext: String, bytes: ByteArray,
         progress: ((Int, Int) -> Unit)? = null): ReaderBook {
         if (ext in setOf("zip", "daisy", "7z", "rar")) {

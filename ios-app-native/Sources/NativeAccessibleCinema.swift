@@ -370,6 +370,7 @@ struct NativeAccessibleCinemaScreen: View {
             }
             NavigationLink("Plataformas") { NativeCinemaPlatformsScreen() }
             NavigationLink("Mi colección personal") { NativeCinemaContentScreen(mode: .collection) }
+            NavigationLink { NativeCinemaOwnedCollectionScreen(offlineOnly: true) } label: { Text(nativeCinemaOwnedText(1)) }
             NavigationLink("Historial de Multicines") { NativeCinemaHistoryScreen() }
             NavigationLink("Dónde ver una película") { NativeCinemaContentScreen(mode: .discovery) }
         }
@@ -1217,6 +1218,7 @@ private struct NativeCinemaContentScreen: View {
             }
             if mode == .collection {
                 Section("Mi colección personal") {
+                    NavigationLink { NativeCinemaOwnedCollectionScreen(offlineOnly: false) } label: { Text(nativeCinemaOwnedText(0)) }
                     NavigationLink("Importar") {
                         List {
                             Section {
@@ -1733,5 +1735,230 @@ private struct NativeCinemaProviderScreen: View {
         }
         .tifloScreenSurface()
         .navigationTitle(MusicLocalized.message(source.name))
+    }
+}
+
+
+private func nativeCinemaOwnedText(_ key: Int) -> String {
+    let code = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+    let index = ["es","en","fr","de","it","pt"].firstIndex(of: code) ?? 0
+    return [
+        ["Organizar colección personal","Organize personal collection","Organiser la collection personnelle","Persönliche Sammlung organisieren","Organizza collezione personale","Organizar coleção pessoal"],
+        ["Disponibles sin conexión","Available offline","Disponibles hors ligne","Offline verfügbar","Disponibili offline","Disponíveis offline"],
+        ["Importar archivos propios","Import your own files","Importer vos fichiers","Eigene Dateien importieren","Importa i tuoi file","Importar ficheiros próprios"],
+        ["Importar carpeta propia","Import your own folder","Importer votre dossier","Eigenen Ordner importieren","Importa la tua cartella","Importar pasta própria"],
+        ["Crear carpeta virtual","Create virtual folder","Créer un dossier virtuel","Virtuellen Ordner erstellen","Crea cartella virtuale","Criar pasta virtual"],
+        ["Renombrar carpeta","Rename folder","Renommer le dossier","Ordner umbenennen","Rinomina cartella","Mudar nome da pasta"],
+        ["Eliminar carpeta virtual","Remove virtual folder","Supprimer le dossier virtuel","Virtuellen Ordner entfernen","Rimuovi cartella virtuale","Remover pasta virtual"],
+        ["Las obras se conservan en la colección.","Titles remain in the collection.","Les œuvres restent dans la collection.","Titel bleiben in der Sammlung.","Le opere restano nella collezione.","As obras ficam na coleção."],
+        ["Mover a carpeta","Move to folder","Déplacer vers un dossier","In Ordner verschieben","Sposta nella cartella","Mover para pasta"],
+        ["Sin carpeta","No folder","Sans dossier","Ohne Ordner","Senza cartella","Sem pasta"],
+        ["Eliminar copia local","Delete local copy","Supprimer la copie locale","Lokale Kopie löschen","Elimina copia locale","Eliminar cópia local"],
+        ["Eliminar todas las copias visibles","Delete all visible copies","Supprimer toutes les copies visibles","Alle sichtbaren Kopien löschen","Elimina tutte le copie visibili","Eliminar todas as cópias visíveis"],
+        ["Se borrarán solo las copias de TifloAcosta. Los originales no se modifican. La obra activa se conserva.","Only TifloAcosta copies are deleted. Originals are unchanged. The active title is kept.","Seules les copies TifloAcosta seront supprimées. Les originaux et l’œuvre active sont conservés.","Nur TifloAcosta-Kopien werden gelöscht. Originale und aktiver Titel bleiben erhalten.","Saranno eliminate solo le copie TifloAcosta. Originali e opera attiva restano.","Só as cópias TifloAcosta serão eliminadas. Originais e obra ativa mantêm-se."],
+        ["Archivos incorporados","Imported files","Fichiers importés","Importierte Dateien","File importati","Ficheiros importados"],
+        ["Duplicados omitidos","Duplicates skipped","Doublons ignorés","Duplikate übersprungen","Duplicati ignorati","Duplicados ignorados"],
+        ["Errores","Errors","Erreurs","Fehler","Errori","Erros"],
+        ["Nombre de carpeta","Folder name","Nom du dossier","Ordnername","Nome cartella","Nome da pasta"],
+        ["Todas las obras","All titles","Toutes les œuvres","Alle Titel","Tutte le opere","Todas as obras"],
+        ["Copias eliminadas","Copies deleted","Copies supprimées","Gelöschte Kopien","Copie eliminate","Cópias eliminadas"],
+        ["Bytes de archivos eliminados","Deleted file bytes","Octets supprimés","Gelöschte Dateibytes","Byte dei file eliminati","Bytes dos ficheiros eliminados"],
+        ["Selecciona únicamente archivos que tengas derecho a conservar. Esta colección no descarga catálogos externos.","Select only files you are entitled to keep. This collection does not download external catalogues.","Sélectionnez uniquement les fichiers que vous pouvez conserver. Aucun catalogue externe n’est téléchargé.","Wähle nur Dateien, die du behalten darfst. Externe Kataloge werden nicht heruntergeladen.","Seleziona solo file che puoi conservare. Non vengono scaricati cataloghi esterni.","Seleciona apenas ficheiros que podes conservar. Não são descarregados catálogos externos."]
+    ][key][index]
+}
+
+@MainActor
+private struct NativeCinemaOwnedCollectionScreen: View {
+    let offlineOnly: Bool
+    @ObservedObject private var library = NativeCinemaLocalLibrary.shared
+    @ObservedObject private var player = NativeCinemaAudioPlayer.shared
+    @ObservedObject private var favorites = NativeCinemaRecentStore.shared
+    @State private var folderID: UUID?
+    @State private var onlyFavorites = false
+    @State private var query = ""
+    @State private var selectingFiles = false
+    @State private var selectingFolder = false
+    @State private var importTask: Task<Void,Never>?
+    @State private var status = ""
+    @State private var language: AccessibleCinemaLanguage = .spain
+    @State private var kind: AccessibleCinemaKind = .film
+    @State private var editFolder = false
+    @State private var renaming: UUID?
+    @State private var folderName = ""
+    @State private var deleteFolder: NativeCinemaPersonalFolder?
+    @State private var movingItem: NativeCinemaLocalItem?
+    @State private var deleteIDs: Set<UUID> = []
+    @State private var confirmCopies = false
+
+    private func t(_ key: Int) -> String { nativeCinemaOwnedText(key) }
+
+    private var visible: [NativeCinemaLocalItem] {
+        let membership = library.personalFolders.first(where: { $0.id == folderID })?.itemIDs
+        return library.items.filter { item in
+            (folderID == nil || membership?.contains(item.id) == true)
+                && (!onlyFavorites || favorites.isFavorite(.personal(item)))
+                && (query.isEmpty || item.title.localizedCaseInsensitiveContains(query))
+                && library.fileURL(for: item) != nil
+        }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+
+    private func run(_ operation: () throws -> Void) {
+        do { try operation() } catch { status = error.localizedDescription }
+    }
+
+    private func startImport(_ result: Result<[URL],Error>, tree: Bool) {
+        guard importTask == nil else { return }
+        let urls: [URL]
+        do { urls = try result.get() } catch { status = error.localizedDescription; return }
+        let target = folderID
+        let selectedLanguage = language, selectedKind = kind
+        importTask = Task { @MainActor in
+            var imported = 0, duplicates = 0, failures = 0
+            defer { importTask = nil }
+            func add(_ url: URL, folder: UUID?) async throws {
+                try Task.checkCancellation()
+                do {
+                    if try await library.importOwned(from: url, folderID: folder, language: selectedLanguage, kind: selectedKind) { imported += 1 }
+                    else { duplicates += 1 }
+                } catch is CancellationError { throw CancellationError() }
+                catch { failures += 1 }
+                status = t(13) + ": \(imported). " + t(14) + ": \(duplicates). " + t(15) + ": \(failures)"
+            }
+            do {
+                for url in urls {
+                    try Task.checkCancellation()
+                    if !tree { try await add(url, folder: target); continue }
+                    let scoped = url.startAccessingSecurityScopedResource()
+                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                    let worker = Task.detached(priority: .utility) { () throws -> [(URL,String)] in
+                        let keys: [URLResourceKey] = [.isRegularFileKey,.isSymbolicLinkKey]
+                        guard let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles,.skipsPackageDescendants]) else { throw NativeCinemaLocalError.invalidFile }
+                        var rows: [(URL,String)] = []
+                        let allowed = Set(["mp3","m4a","m4b","aac","wav","aif","aiff","caf","flac","mp4","m4v","mov"])
+                        for case let file as URL in enumerator {
+                            try Task.checkCancellation()
+                            let values = try file.resourceValues(forKeys: Set(keys))
+                            if values.isSymbolicLink == true { enumerator.skipDescendants(); continue }
+                            guard values.isRegularFile == true, allowed.contains(file.pathExtension.lowercased()) else { continue }
+                            let rootParts = url.standardizedFileURL.pathComponents
+                            let fileParts = file.deletingLastPathComponent().standardizedFileURL.pathComponents
+                            guard fileParts.starts(with: rootParts) else { continue }
+                            let relative = ([url.lastPathComponent] + Array(fileParts.dropFirst(rootParts.count))).joined(separator: "/")
+                            rows.append((file,relative))
+                            guard rows.count <= 10000 else { throw NativeCinemaLocalError.invalidFile }
+                        }
+                        return rows
+                    }
+                    let rows = try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
+                    var folders: [String:UUID] = [:]
+                    for (file,path) in rows {
+                        try Task.checkCancellation()
+                        let destination: UUID
+                        if let existing = folders[path] { destination = existing }
+                        else {
+                            destination = try library.createPersonalFolder(path)
+                            folders[path] = destination
+                        }
+                        try await add(file, folder: destination)
+                    }
+                }
+            } catch is CancellationError { status += ". " + MusicLocalized.message("Cancelar") }
+            catch { status += ". " + error.localizedDescription }
+            if !status.isEmpty { UIAccessibility.post(notification: .announcement, argument: status) }
+        }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Text(t(20))
+                if !offlineOnly {
+                    Picker("Idioma de audiodescripción", selection: $language) {
+                        ForEach(Array(AccessibleCinemaLanguage.allCases.dropFirst()), id: \.self) { value in Text(MusicLocalized.message(value.rawValue)).tag(value) }
+                    }
+                    Picker("Tipo de contenido", selection: $kind) {
+                        ForEach(Array(AccessibleCinemaKind.allCases.dropFirst()), id: \.self) { value in Text(MusicLocalized.message(value.rawValue)).tag(value) }
+                    }
+                    Button { selectingFiles = true } label: { Text(t(2)) }.disabled(importTask != nil)
+                    Button { selectingFolder = true } label: { Text(t(3)) }.disabled(importTask != nil)
+                    Button { renaming = nil; folderName = ""; editFolder = true } label: { Text(t(4)) }.disabled(importTask != nil)
+                }
+                if importTask != nil {
+                    ProgressView()
+                    Button("Cancelar") { importTask?.cancel() }
+                }
+                if !status.isEmpty { Text(status).accessibilityAddTraits(.updatesFrequently) }
+                Toggle("Favoritos", isOn: $onlyFavorites)
+                if folderID != nil { Button { folderID = nil } label: { Text(t(17)) } }
+            }
+            if !offlineOnly && folderID == nil {
+                ForEach(library.personalFolders) { folder in
+                    Button { folderID = folder.id } label: {
+                        Text(folder.name + " (\(library.items.filter { folder.itemIDs.contains($0.id) }.count))")
+                    }
+                    .accessibilityAction(named: Text(t(5))) { renaming = folder.id; folderName = folder.name; editFolder = true }
+                    .accessibilityAction(named: Text(t(6))) { deleteFolder = folder }
+                    .swipeActions(allowsFullSwipe: false) {
+                        Button(role: .destructive) { deleteFolder = folder } label: { Text(t(6)) }
+                        Button { renaming = folder.id; folderName = folder.name; editFolder = true } label: { Text(t(5)) }
+                    }
+                }
+            }
+            ForEach(visible) { item in
+                NavigationLink { NativeCinemaPersonalDetailScreen(itemID: item.id) } label: {
+                    VStack(alignment: .leading) {
+                        Text(item.title)
+                        Text(ByteCountFormatter.string(fromByteCount: library.personalSize(item), countStyle: .file))
+                    }
+                }
+                .accessibilityAction(named: Text(MusicLocalized.message(favorites.isFavorite(.personal(item)) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
+                    favorites.toggleFavorite(.personal(item))
+                }
+                .accessibilityAction(named: Text(t(8))) { if !offlineOnly { movingItem = item } }
+                .accessibilityAction(named: Text(t(10))) {
+                    if importTask == nil && player.currentID != item.id { deleteIDs = [item.id]; confirmCopies = true }
+                }
+                .swipeActions(allowsFullSwipe: false) {
+                    if player.currentID != item.id && importTask == nil {
+                        Button(role: .destructive) { deleteIDs = [item.id]; confirmCopies = true } label: { Text(t(10)) }
+                    }
+                    if !offlineOnly { Button { movingItem = item } label: { Text(t(8)) } }
+                }
+            }
+            if !visible.isEmpty {
+                Button(role: .destructive) { deleteIDs = Set(visible.map(\.id)); confirmCopies = true }
+                    label: { Text(t(11)) }.disabled(importTask != nil)
+            }
+        }
+        .tifloScreenSurface()
+        .navigationTitle(t(offlineOnly ? 1 : 0))
+        .searchable(text: $query, prompt: "Título de la obra")
+        .fileImporter(isPresented: $selectingFiles, allowedContentTypes: [.audio,.movie], allowsMultipleSelection: true) { startImport($0, tree: false) }
+        .fileImporter(isPresented: $selectingFolder, allowedContentTypes: [.folder], allowsMultipleSelection: false) { startImport($0, tree: true) }
+        .alert(t(renaming == nil ? 4 : 5), isPresented: $editFolder) {
+            TextField(t(16), text: $folderName)
+            Button("Guardar") { run { if let renaming { try library.renamePersonalFolder(renaming,name: folderName) } else { _ = try library.createPersonalFolder(folderName) } } }
+            Button("Cancelar", role: .cancel) {}
+        }
+        .confirmationDialog(t(6) + ": " + (deleteFolder?.name ?? ""), isPresented: Binding(get: { deleteFolder != nil }, set: { if !$0 { deleteFolder = nil } }), titleVisibility: .visible) {
+            Button(role: .destructive) { if let folder = deleteFolder { run { try library.removePersonalFolder(folder.id) } }; deleteFolder = nil } label: { Text(t(6)) }
+            Button("Cancelar", role: .cancel) { deleteFolder = nil }
+        } message: { Text(t(7)) }
+        .confirmationDialog(t(8), isPresented: Binding(get: { movingItem != nil }, set: { if !$0 { movingItem = nil } }), titleVisibility: .visible) {
+            Button { if let item = movingItem { run { try library.movePersonalItem(item.id, folderID: nil) } }; movingItem = nil } label: { Text(t(9)) }
+            ForEach(library.personalFolders) { folder in
+                Button(folder.name) { if let item = movingItem { run { try library.movePersonalItem(item.id, folderID: folder.id) } }; movingItem = nil }
+            }
+            Button("Cancelar", role: .cancel) { movingItem = nil }
+        }
+        .confirmationDialog(t(10) + ": \(deleteIDs.count)", isPresented: $confirmCopies, titleVisibility: .visible) {
+            Button(role: .destructive) {
+                let value = library.removeOwnedCopies(deleteIDs)
+                status = t(18) + ": \(value.removed). " + t(19) + ": \(value.bytes). " + t(15) + ": \(value.failed)"
+                deleteIDs = []
+                UIAccessibility.post(notification: .announcement, argument: status)
+            } label: { Text(t(10)) }
+            Button("Cancelar", role: .cancel) { deleteIDs = [] }
+        } message: { Text(t(12)) }
     }
 }

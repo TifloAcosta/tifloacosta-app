@@ -101,6 +101,9 @@ internal object NativeCinemaText {
         "partial" to listOf("Búsqueda incompleta: algún catálogo no está disponible.","Incomplete search: a catalogue is unavailable.","Recherche incomplète : un catalogue est indisponible.","Unvollständige Suche: Ein Katalog ist nicht verfügbar.","Ricerca incompleta: un catalogo non è disponibile.","Pesquisa incompleta: um catálogo não está disponível."),
         "resultCount" to listOf("Obras encontradas","Titles found","Œuvres trouvées","Gefundene Titel","Titoli trovati","Obras encontradas"),
         "cancelled" to listOf("Búsqueda cancelada","Search cancelled","Recherche annulée","Suche abgebrochen","Ricerca annullata","Pesquisa cancelada"),
+        "browseLiveFolders" to listOf("Explorar carpeta de Google Drive","Browse Google Drive folder","Explorer le dossier Google Drive","Google-Drive-Ordner durchsuchen","Esplora cartella Google Drive","Explorar pasta do Google Drive"),
+        "refreshFolder" to listOf("Actualizar esta carpeta","Refresh this folder","Actualiser ce dossier","Diesen Ordner aktualisieren","Aggiorna questa cartella","Atualizar esta pasta"),
+        "liveFolderPartial" to listOf("Listado parcial. Algunos elementos o accesos directos no se han incluido. Consulta también el índice.","Partial listing. Some items or shortcuts were not included. Also check the index.","Liste partielle. Certains éléments ou raccourcis sont absents. Consultez aussi l’index.","Unvollständige Liste. Einige Elemente oder Verknüpfungen fehlen. Prüfe auch den Index.","Elenco parziale. Alcuni elementi o collegamenti non sono inclusi. Consulta anche l’indice.","Lista parcial. Alguns elementos ou atalhos não foram incluídos. Consulte também o índice."),
         "browseIndexFolders" to listOf("Explorar carpetas del índice","Browse indexed folders","Explorer les dossiers indexés","Indexierte Ordner durchsuchen","Esplora cartelle indicizzate","Explorar pastas indexadas"),
         "indexedFoldersInfo" to listOf("Carpetas del índice público. Actualiza el catálogo para consultar la versión publicada más reciente.","Public index folders. Refresh the catalogue for the latest published version.","Dossiers de l’index public. Actualisez le catalogue pour consulter la dernière version publiée.","Ordner des öffentlichen Index. Aktualisiere den Katalog für die neueste veröffentlichte Version.","Cartelle dell’indice pubblico. Aggiorna il catalogo per consultare l’ultima versione pubblicata.","Pastas do índice público. Atualize o catálogo para consultar a versão publicada mais recente."),
         "openFolder" to listOf("Abrir carpeta","Open folder","Ouvrir le dossier","Ordner öffnen","Apri cartella","Abrir pasta"),
@@ -187,7 +190,7 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
     fun back() {
         status = ""
         when (page) {
-            "catalogue", "indexedFolders", "audiocinemateca", "international" -> page = "source"
+            "catalogue", "indexedFolders", "liveFolders", "audiocinemateca", "international" -> page = "source"
             "audescSearch" -> page = "audesc"
             "source" -> { selectedSource = ""; page = if (selectedLanguage == "spanish" && source?.id?.startsWith("audesc-") == true) "audesc" else "language" }
             "audesc" -> page = "language"
@@ -206,6 +209,10 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
     BackHandler { back() }
     if (page == "catalogue" && source != null) {
         NativeCinemaIndexScreen(listOf(source), language) { page = "source" }
+        return
+    }
+    if (page == "liveFolders" && source != null) {
+        NativeCinemaLiveFolderScreen(source, language) { page = "source" }
         return
     }
     if (page == "indexedFolders" && source != null) {
@@ -271,6 +278,7 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
                         if (source.id.startsWith("audesc-")) {
                             Text(t("thanks") + ": Alfredo Amate")
                             Button(onClick = { page = "catalogue" }, modifier = Modifier.fillMaxWidth()) { Text(t("searchCatalogue")) }
+                            OutlinedButton(onClick = { page = "liveFolders" }, modifier = Modifier.fillMaxWidth()) { Text(t("browseLiveFolders")) }
                             OutlinedButton(onClick = { page = "indexedFolders" }, modifier = Modifier.fillMaxWidth()) { Text(t("browseIndexFolders")) }
                         } else {
                             if(source.id in setOf("tape-territory","movies-for-the-blind","arte")) Button(onClick={page="international"},modifier=Modifier.fillMaxWidth()) {Text(t("searchCatalogue"))}
@@ -286,6 +294,117 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
             }
             if (activeStream.cinema) item { NativeCinemaVideoSurface(activeStream); NativeStreamTransport() }
             if (status.isNotBlank()) item { Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        }
+    }
+}
+
+@Composable
+private fun NativeCinemaLiveFolderScreen(source: NativeCinemaSource, language: String, onBack: () -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    fun t(key: String) = NativeCinemaText.get(language,key)
+    fun m(key: String) = NativeMusicText.get(language,key)
+    var path by remember { mutableStateOf(emptyList<NativeCinemaIndexedFolder>()) }
+    var folders by remember { mutableStateOf(emptyList<NativeCinemaIndexedFolder>()) }
+    var titles by remember { mutableStateOf(emptyList<NativeCinemaHit>()) }
+    var cursor by remember { mutableStateOf<String?>(null) }
+    var seenCursors by remember { mutableStateOf(emptySet<String>()) }
+    var incomplete by remember { mutableStateOf(false) }
+    var completed by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val stream by NativeStreamPlaybackService.state.collectAsState()
+    val savedRevision by NativeCinemaSaved.revision.collectAsState()
+    val favorites = remember(savedRevision) { NativeCinemaSaved.entries(context,true).map { it.key }.toSet() }
+
+    fun load(reset: Boolean) {
+        if (job != null || (!reset && cursor == null)) return
+        val currentPath = path
+        val token = if (reset) null else cursor
+        if (reset) {
+            folders = emptyList(); titles = emptyList(); cursor = null
+            seenCursors = emptySet(); incomplete = false; completed = false
+        }
+        status = m("loading")
+        job = scope.launch {
+            try {
+                val page = NativeCinemaDrive.listPublicFolder(context,source.id,currentPath,token)
+                ensureActive()
+                val next = page.nextCursor
+                if (next != null && next in seenCursors) {
+                    cursor = null; incomplete = true
+                } else {
+                    cursor = next
+                    if (next != null) seenCursors = seenCursors + next
+                }
+                folders = (folders + page.listing.folders).distinctBy { it.id }
+                titles = (titles + page.listing.titles).distinctBy { it.id }
+                incomplete = incomplete || page.incomplete
+                completed = true
+                status = ""
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                status = t("cancelled"); throw e
+            } catch (e: NativeCinemaDrive.HttpFailure) {
+                status = t(when(e.kind) {
+                    NativeCinemaDrive.Failure.LIMITED -> "driveLimited"
+                    NativeCinemaDrive.Failure.CONFIGURATION -> "driveConfiguration"
+                    NativeCinemaDrive.Failure.PERMISSION -> "drivePermission"
+                    NativeCinemaDrive.Failure.REMOVED -> "driveRemoved"
+                    NativeCinemaDrive.Failure.UNAVAILABLE -> "driveUnavailable"
+                })
+            } catch (_: Exception) {
+                status = t("driveUnavailable")
+            } finally { job = null }
+        }
+    }
+
+    fun back() {
+        if (path.isEmpty()) onBack()
+        else if (job == null) { path = path.dropLast(1); load(true) }
+    }
+
+    LaunchedEffect(source.id) { load(true) }
+    BackHandler { back() }
+    Scaffold { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            item {
+                TextButton(onClick={ back() },enabled=path.isEmpty() || job==null) { Text(NativeUiText.get(language,"back")) }
+                Text(source.name,style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics { heading() })
+                if (path.isNotEmpty()) {
+                    Text(path.joinToString(" / ") { it.name },modifier=Modifier.semantics { heading() })
+                    TextButton(onClick={ back() },enabled=job==null) { Text(t("parentFolder")) }
+                }
+                OutlinedButton(onClick={ load(true) },enabled=job==null,modifier=Modifier.fillMaxWidth()) { Text(t("refreshFolder")) }
+                if(job!=null) TextButton(onClick={ job?.cancel() }) { Text(m("cancel")) }
+                if(status.isNotBlank()) Text(status,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                if(incomplete) Text(t("liveFolderPartial"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                if(completed && cursor==null && folders.isEmpty() && titles.isEmpty()) Text(t(if(incomplete) "noConfirmedResults" else "noWorks"))
+                if(stream.cinema) {
+                    NativeCinemaVideoSurface(stream)
+                    NativeStreamTransport()
+                    if(stream.failed) Text(cinemaPlaybackError(language,stream),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                }
+            }
+            items(folders,key={"folder:"+it.id}) { folder ->
+                val label=t("openFolder")+": "+folder.name
+                OutlinedButton(onClick={ path=path+folder; load(true) },enabled=job==null,modifier=Modifier.fillMaxWidth().semantics { contentDescription=label }) { Text(label) }
+            }
+            items(titles,key={"title:"+it.id}) { hit ->
+                Column {
+                    Text(hit.name,modifier=Modifier.semantics { heading() })
+                    val playLabel=NativePodcastStrings.get(language,"play")+": "+hit.name
+                    Button(onClick={
+                        try {
+                            val config=NativeCinemaDrive.config(context) ?: error("configuration")
+                            val root=NativeCinemaDrive.approvedRoot(context,source.id) ?: error("root")
+                            NativeStreamPlaybackService.startDriveCinema(context,config,hit,root)
+                        } catch (_: Exception) { status=t("driveConfiguration") }
+                    },modifier=Modifier.fillMaxWidth().semantics { contentDescription=playLabel }) { Text(playLabel) }
+                    val favoriteLabel=t(if(NativeCinemaSaved.driveKey(hit) in favorites) "removeFavorite" else "addFavorite")+": "+hit.name
+                    OutlinedButton(onClick={ NativeCinemaSaved.toggle(context,hit) },modifier=Modifier.fillMaxWidth().semantics { contentDescription=favoriteLabel }) { Text(favoriteLabel) }
+                }
+            }
+            if(cursor!=null) item { Button(onClick={ load(false) },enabled=job==null) { Text(t("more")) } }
         }
     }
 }

@@ -68,6 +68,7 @@ struct NativeTapeTerritoryScreen: View {
     var body: some View {
         List {
             Link("Audiodescripción de Tape Territory", destination: URL(string: "https://tapeterritory.com/audio-described")!)
+            Link(destination: URL(string: "https://tapeterritory.com/audio-described")!) { Text(nativeCinemaOwnedText(29)) }
             if loading { ProgressView("Cargando catálogo de Tape Territory") }
             if playbackFailed { Text("No se pudo reproducir este archivo. Comprueba que el formato es compatible.") }
             if failed {

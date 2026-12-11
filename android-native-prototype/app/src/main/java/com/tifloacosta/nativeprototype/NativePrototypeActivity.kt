@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -290,6 +291,34 @@ private fun PrototypeHome(
     var selectedItem by remember { mutableStateOf<CatalogItem?>(null) }
     var selectedMediaItem by remember { mutableStateOf<MediaItem?>(null) }
     var playingMediaItem by remember { mutableStateOf<MediaItem?>(null) }
+    var videoQueue by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var videoQueueIndex by remember { mutableIntStateOf(-1) }
+    var videoQueuePrivate by remember { mutableStateOf(false) }
+    var videoQueueSession by remember { mutableStateOf(account.sessionGeneration) }
+    var videoQueueAutoStart by remember { mutableStateOf(false) }
+    var videoPlaybackSerial by remember { mutableIntStateOf(0) }
+    fun closeVideo(){playingMediaItem=null;videoQueue=emptyList();videoQueueIndex=-1;videoQueuePrivate=false;videoQueueAutoStart=false}
+    fun startVideoQueue(items:List<CatalogItem>, index:Int, privateCollection:Boolean){
+        val entries=items.mapIndexedNotNull { sourceIndex,item ->
+            val url=item.url.ifBlank { if(item.id.matches(Regex("[A-Za-z0-9_-]{11}"))) "https://www.youtube.com/watch?v="+item.id else "" }
+            if(MediaLogic.youTubeVideoId(url)==null) null else sourceIndex to MediaItem(item.id,"video",item.title,"YouTube","https://www.youtube.com/",url,"",item.language,item.newsDate,item.summary)
+        }
+        val selected=entries.indexOfFirst{it.first==index}
+        if(selected<0 || (privateCollection && !account.authenticated))return
+        videoQueue=entries.map{it.second};videoQueueIndex=selected;videoQueuePrivate=privateCollection
+        videoQueueSession=account.sessionGeneration;videoQueueAutoStart=false;videoPlaybackSerial++
+        playingMediaItem=videoQueue[selected]
+    }
+    fun moveVideoQueue(delta:Int){
+        if(videoQueuePrivate && (videoQueueSession!=account.sessionGeneration || !account.authenticated)){closeVideo();return}
+        val next=videoQueueIndex+delta
+        if(next !in videoQueue.indices || videoQueueIndex !in videoQueue.indices)return
+        videoQueueIndex=next;videoQueueAutoStart=true;videoPlaybackSerial++
+        playingMediaItem=videoQueue[next]
+    }
+    LaunchedEffect(account.sessionGeneration){
+        if(videoQueuePrivate && videoQueueSession!=account.sessionGeneration)closeVideo()
+    }
     var localVideosOpen by rememberSaveable { mutableStateOf(false) }
     var resumeVideosOpen by rememberSaveable { mutableStateOf(false) }
     var channelUpdatesOpen by rememberSaveable { mutableStateOf(false) }
@@ -364,7 +393,7 @@ private fun PrototypeHome(
     val third = NativeUiText.get(language, "videos")
     val readerLabel = "TifloLector"
 
-    BackHandler(enabled = playingMediaItem != null) { playingMediaItem = null }
+    BackHandler(enabled = playingMediaItem != null) { closeVideo() }
 
     BackHandler(
         enabled = section != PrototypeNavigation.HOME &&
@@ -466,13 +495,25 @@ private fun PrototypeHome(
 
     val activeVideo = playingMediaItem
     if (activeVideo != null) {
-        NativeYouTubePlayer(
-            item = activeVideo,
-            english = english,
-            account = account,
-            onAuthorize = onSignIn,
-            onBack = { playingMediaItem = null }
-        )
+        val queued=videoQueueIndex in videoQueue.indices && videoQueue[videoQueueIndex]==activeVideo &&
+            (!videoQueuePrivate || (account.authenticated && videoQueueSession==account.sessionGeneration))
+        if(videoQueuePrivate && !queued) {
+            LaunchedEffect(Unit){closeVideo()}
+            return
+        }
+        key(videoPlaybackSerial,activeVideo.originalUrl) {
+            NativeYouTubePlayer(
+                item = activeVideo,
+                english = english,
+                account = account,
+                onAuthorize = onSignIn,
+                onBack = { closeVideo() },
+                queuePosition = if(queued) (videoQueueIndex+1 to videoQueue.size) else null,
+                onPreviousVideo = if(queued && videoQueueIndex>0) ({moveVideoQueue(-1)}) else null,
+                onNextVideo = if(queued && videoQueueIndex<videoQueue.lastIndex) ({moveVideoQueue(1)}) else null,
+                autoStart = queued && videoQueueAutoStart
+            )
+        }
         return
     }
 
@@ -692,7 +733,8 @@ private fun PrototypeHome(
                 TextButton(onClick={resumeVideosOpen=true},modifier=Modifier.fillMaxWidth()){Text(resumeCopy(language,0))}
                 TextButton(onClick={localChannelUpdates=false;channelUpdatesOpen=true},modifier=Modifier.fillMaxWidth()){Text(channelUpdatesCopy(language,0))}
                 TextButton(onClick={localChannelUpdates=true;channelUpdatesOpen=true},modifier=Modifier.fillMaxWidth()){Text(localChannelCopy(language,3))}
-                NativeYouTubeSearch(english, account, onSignIn) { item ->
+                NativeYouTubeSearch(english, account, onSignIn, onPlayQueue=::startVideoQueue) { item ->
+                    closeVideo()
                     playingMediaItem = MediaItem(item.id, "video", item.title,
                         "YouTube", "https://www.youtube.com/", item.url,
                         "", item.language, "", item.summary)
@@ -720,22 +762,14 @@ private fun PrototypeHome(
                     itemsIndexed(
                         videoCatalog.take(visibleCount),
                         key = { i, item -> "video-$i-${item.id}" }
-                    ) { _, item ->
+                    ) { index, item ->
                         NativeYouTubeListRow(
                             item = item,
                             english = english,
                             account = account,
                             onAuthorize = onSignIn,
                             onPlay = {
-                                val original = if (item.url.isNotBlank()) item.url
-                                    else if (item.id.matches(Regex("[A-Za-z0-9_-]{11}")))
-                                        "https://www.youtube.com/watch?v=" + item.id else ""
-                                playingMediaItem = MediaItem(
-                                    id = item.id, type = "video", title = item.title,
-                                    sourceName = "TifloAcosta", sourceUrl = "https://www.youtube.com/",
-                                    originalUrl = original, directMediaUrl = "",
-                                    language = item.language, publishedAt = "", summary = item.summary
-                                )
+                                startVideoQueue(videoCatalog.take(visibleCount),index,false)
                             }
                         )
                     }

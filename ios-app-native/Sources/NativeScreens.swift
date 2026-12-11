@@ -338,6 +338,7 @@ struct NativeHomeScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: TifloVisual.sectionSpacing) {
                     brandHeader
+                    NativeStoreUpdateNotice(language: NativeAppLanguage.code(for: languageIndex))
                     searchPanel
                     guidePanel
                     destinationsPanel

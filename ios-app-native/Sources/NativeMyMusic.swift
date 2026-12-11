@@ -1615,6 +1615,13 @@ struct NativeMyMusicScreen: View {
                         albumKeysByURL: albumKeysByURL)
                 }
                 .disabled(library.playlistEntries(playlist).isEmpty)
+                if let title = mixedQueue.savedTitle(playlistID: playlist.id, entries: library.playlistEntries(playlist)) {
+                    Button(MusicLocalized.message("Continuar escuchando") + ": " + title) {
+                        mixedQueue.resume(entries: library.playlistEntries(playlist), playlistID: playlist.id,
+                            localURLs: Dictionary(uniqueKeysWithValues: library.files.map { ($0.id, library.audioURL(for: $0)) }),
+                            albumKeysByURL: albumKeysByURL)
+                    }
+                }
                 Button(MusicLocalized.format("Guardar ecualización para lista %@", playlist.name)) {
                     player.saveForPlaylist(playlist.id)
                 }
@@ -1649,9 +1656,9 @@ struct NativeMyMusicScreen: View {
                             Button(file.name) {
                                 let entries = library.playlistEntries(playlist)
                                 if let index = entries.firstIndex(where: { $0.id == entry.id }) {
-                                    mixedQueue.play(entries: Array(entries.dropFirst(index)), playlistID: playlist.id,
+                                    mixedQueue.play(entries: entries, playlistID: playlist.id,
                                         localURLs: Dictionary(uniqueKeysWithValues: library.files.map { ($0.id, library.audioURL(for: $0)) }),
-                                        albumKeysByURL: albumKeysByURL)
+                                        albumKeysByURL: albumKeysByURL, startIndex: index)
                                 }
                             }
                         } else {

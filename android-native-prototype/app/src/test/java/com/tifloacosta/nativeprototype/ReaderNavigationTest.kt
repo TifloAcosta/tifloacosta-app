@@ -6,11 +6,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReaderNavigationTest {
-    @Test fun tenPercentIsRelativeToCurrentReadingProgress() {
-        assertEquals(47, ReaderNavigation.percentageStep(37, 100, true))
-        assertEquals(27, ReaderNavigation.percentageStep(37, 100, false))
+    @Test fun fivePercentIsRelativeToCurrentReadingProgress() {
+        assertEquals(42, ReaderNavigation.percentageStep(37, 100, true))
+        assertEquals(32, ReaderNavigation.percentageStep(37, 100, false))
         assertEquals(100, ReaderNavigation.percentageStep(96, 100, true))
         assertEquals(0, ReaderNavigation.percentageStep(3, 100, false))
+    }
+
+    @Test fun previousChapterSkipsStartOfCurrentChapter() {
+        val chapters = listOf(0,100,200,300,400)
+        assertEquals(300,ReaderNavigation.chapterStep(chapters,455,false))
+        assertEquals(200,ReaderNavigation.chapterStep(chapters,312,false))
+        assertEquals(400,ReaderNavigation.chapterStep(chapters,355,true))
+        assertEquals(300,ReaderNavigation.chapterStep(chapters,400,false))
+        assertEquals(null,ReaderNavigation.chapterStep(chapters,45,false))
+        assertEquals(null,ReaderNavigation.chapterStep(chapters,455,true))
+        assertEquals(100,ReaderNavigation.chapterStep(chapters,45,true))
+        assertEquals(423,ReaderNavigation.percentageStep(373,1000,true))
+        assertEquals(323,ReaderNavigation.percentageStep(373,1000,false))
     }
 
     @Test fun percentagesAreSafeForEmptyAndSmallDocuments() {

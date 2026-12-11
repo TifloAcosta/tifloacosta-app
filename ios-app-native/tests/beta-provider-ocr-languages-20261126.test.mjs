@@ -11,7 +11,14 @@ test('Beta: service filters, prompts and format help are translated in five lang
 });
 test('Beta: music providers preserve the native appearance and localized category labels', () => {
  for (const n of ['NativeRadioBrowser','NativeJamendoMusic','NativeAppleMusic','NativeAudiusMusic','NativeInternetArchiveMusic']) assert.ok(read(n + '.swift').includes('.tifloScreenSurface()'),n);
- assert.ok(read('NativeRadioBrowser.swift').includes('Text(MusicLocalized.message($0.title)).tag($0.id)'));
+ const radio = read('NativeRadioBrowser.swift');
+ const common = read('NativeScreens.swift');
+ for (const kind of ['countries','languages','genres']) {
+  assert.ok(radio.includes('labels: ["Todos"] + RadioFilterOption.' + kind + '.map(\\.title)'));
+ }
+ assert.match(common,/NativeChoiceMenu\(title: title, choices: \(missing \? \["—"\] : \[\]\) \+ labels/);
+ assert.ok(common.includes('Text(LocalizedStringKey(choices[index]))'));
+ assert.ok(common.includes('Text(LocalizedStringKey(currentValue))'));
  assert.ok(read('NativeJamendoMusic.swift').includes('NavigationLink(MusicLocalized.message(genre.title))'));
  assert.ok(read('NativeReaderSettings.swift').includes('Text(LocalizedStringKey(group.details))'));
  assert.ok(read('NativeShareInbox.swift').includes('MusicLocalized.format("%@. Archivo %@ de %@"'));

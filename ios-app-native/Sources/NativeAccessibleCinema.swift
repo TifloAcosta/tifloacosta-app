@@ -161,7 +161,7 @@ private struct AccessibleCinemaSource: Identifiable {
         let effectiveAccess: String
         if id == "audesc-es" || id == "audesc-latino" {
             effectiveAccess = NativeCinemaPublicDrive.configuredKey != nil && NativeCinemaPublicDrive.publisherRoot(for: id) != nil
-                ? "Catálogo público de Google Drive." : "Explorar carpeta de Google Drive"
+                ? "Catálogo público de Google Drive." : "El catálogo público de Google Drive necesita terminar su configuración."
         } else { effectiveAccess = access }
         let parts = [description, format, effectiveAccess, geographicNotice].filter { !$0.isEmpty }
         return parts.map { MusicLocalized.message($0) }.joined(separator: " ")
@@ -1486,13 +1486,140 @@ private struct NativeCinemaAudescScreen: View {
                 }
             }
             Section("Información y agradecimientos") {
-                Text("Los catálogos públicos se actualizan desde Google Drive cuando la conexión pública está configurada. También puedes elegir carpetas autorizadas con tu propia cuenta.")
+                Text("Catálogo público de Google Drive.")
                     .accessibilityIdentifier("tiflo.cinema.audesc.info")
                 Text(MusicLocalized.format("Gracias a %@ por su disposición y colaboración con Multicines Accesibles.", "Alfredo Amate"))
             }
         }
         .tifloScreenSurface()
         .navigationTitle("Universo Audesc")
+    }
+}
+
+/// A provider-scoped index search. The live public folder browser is a separate route.
+@MainActor
+private struct NativeCinemaProviderIndexScreen: View {
+    let source: AccessibleCinemaSource
+    private struct SearchRequest {
+        let id = UUID()
+        let term: String
+        let refresh: Bool
+    }
+    @State private var query = ""
+    @State private var request: SearchRequest?
+    @State private var results: [NativeCinemaDriveSearchHit] = []
+    @State private var loading = false
+    @State private var completed = false
+    @State private var stale = false
+    @State private var incomplete = false
+    @State private var failure: String?
+    @State private var limit = 50
+    @State private var playback: NativeCinemaPlaybackRequest?
+    @StateObject private var recents = NativeCinemaRecentStore.shared
+
+    private func reset() {
+        request = nil
+        loading = false
+        completed = false
+        stale = false
+        incomplete = false
+        failure = nil
+        results = []
+        limit = 50
+    }
+
+    private func search(refresh: Bool) {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return }
+        reset()
+        loading = true
+        request = SearchRequest(term: term, refresh: refresh)
+    }
+
+    var body: some View {
+        List {
+            Section("Explorar catálogo audiodescrito") {
+                TextField("Buscar plataformas y contenidos audiodescritos", text: $query)
+                    .submitLabel(.search)
+                    .onSubmit { search(refresh: false) }
+                Button("Buscar obras") { search(refresh: false) }
+                    .disabled(loading || query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Actualizar índice de Universo Audesc") { search(refresh: true) }
+                    .disabled(loading || query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if loading {
+                    ProgressView("Consultando catálogos…")
+                    Button("Cancelar") { request = nil; loading = false }
+                }
+            }
+            if loading || completed || !results.isEmpty || failure != nil {
+                Section("Resultados de catálogos") {
+                    ForEach(results.prefix(limit)) { hit in
+                        let selection = NativeCinemaPlaybackSelection.drive(hit)
+                        Button { playback = NativeCinemaPlaybackRequest(selection: selection) } label: {
+                            Text(selection.label)
+                        }
+                        .accessibilityAction(named: Text("Reproducir desde el principio")) {
+                            playback = NativeCinemaPlaybackRequest(selection: selection, fromBeginning: true)
+                        }
+                        .accessibilityAction(named: Text(MusicLocalized.message(recents.isFavorite(selection) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
+                            recents.toggleFavorite(selection)
+                        }
+                    }
+                    if results.count > limit {
+                        Button("Cargar más resultados") { limit += 50 }
+                    }
+                    if stale {
+                        Text(MusicLocalized.message("Índice anterior, pendiente de actualizar: ") + source.name)
+                            .accessibilityAddTraits(.updatesFrequently)
+                    }
+                    if incomplete {
+                        Text(MusicLocalized.message("Búsqueda parcial: ") + source.name)
+                            .accessibilityAddTraits(.updatesFrequently)
+                    }
+                    if let failure {
+                        Text(failure).accessibilityAddTraits(.updatesFrequently)
+                    }
+                    if completed {
+                        Text(MusicLocalized.format("Resultados: %d", results.count))
+                            .accessibilityAddTraits(.updatesFrequently)
+                        if results.isEmpty && !stale && !incomplete && failure == nil {
+                            Text("No se encontraron obras en los catálogos consultados.")
+                        } else if results.isEmpty {
+                            Text("No hay resultados confirmados. Consulta también las plataformas originales.")
+                        }
+                    }
+                }
+            }
+        }
+        .tifloScreenSurface()
+        .navigationTitle(MusicLocalized.message(source.name))
+        .onChange(of: query) { _, _ in reset() }
+        .sheet(item: $playback) { selected in
+            NavigationStack { NativeCinemaDirectPlaybackScreen(request: selected) }
+        }
+        .task(id: request?.id) {
+            guard let active = request else { return }
+            defer { if request?.id == active.id { loading = false } }
+            do {
+                let found = try await NativeCinemaPublicDrive().searchPublished(
+                    sourceID: source.id, query: active.term, kind: .all, refresh: active.refresh
+                ) { partial, _ in
+                    guard !Task.isCancelled, request?.id == active.id else { return }
+                    results = partial.hits
+                    stale = partial.stale
+                    incomplete = partial.incomplete
+                }
+                guard !Task.isCancelled, request?.id == active.id else { return }
+                results = found.hits
+                stale = found.stale
+                incomplete = found.incomplete
+                completed = true
+            } catch {
+                guard !Task.isCancelled, request?.id == active.id else { return }
+                failure = (error as? NativeCinemaPublicDriveError ?? .unavailable).localizedDescription
+                completed = true
+            }
+        }
     }
 }
 
@@ -1516,17 +1643,17 @@ private struct NativeCinemaProviderScreen: View {
                         if ["audesc-es", "audesc-latino"].contains(source.id) {
                             if NativeCinemaPublicDrive.configuredKey != nil && NativeCinemaPublicDrive.publisherRoot(for: source.id) != nil {
                                     NavigationLink("Explorar catálogo audiodescrito") {
+                                        NativeCinemaProviderIndexScreen(source: source)
+                                    }
+                                    NavigationLink("Explorar carpeta de Google Drive") {
                                         NativeCinemaPublishedDriveBrowser(
                                             sourceID: source.id,
                                             sourceName: MusicLocalized.message(source.name))
                                     }
+                                    .frame(minHeight: 44, alignment: .leading)
+                            } else {
+                                Text(MusicLocalized.message("El catálogo público de Google Drive necesita terminar su configuración."))
                             }
-                            NavigationLink("Explorar carpeta de Google Drive") {
-                                NativeCinemaDriveBrowser(
-                                    sourceID: source.id,
-                                    sourceName: MusicLocalized.message(source.name))
-                            }
-                            .frame(minHeight: 44, alignment: .leading)
                             if let originalFolder = NativeCinemaPublicDrive.originalFolderURL(
                                 for: source.id) {
                                 Link("Abrir carpeta original en Google Drive",

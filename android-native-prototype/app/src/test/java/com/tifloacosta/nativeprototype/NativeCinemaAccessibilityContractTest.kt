@@ -18,7 +18,7 @@ class NativeCinemaAccessibilityContractTest {
         assertTrue(store.contains("size==info.second"))
         assertTrue(store.contains("ensureActive()"))
         assertTrue(store.contains("temporary.renameTo(destination)"))
-        assertTrue(store.contains("finally{temporary.delete()}"))
+        assertTrue(store.contains("finally{NativeTemporaryCache.release(temporary)}"))
         assertTrue(store.contains("it.digest==hash&&it.size==size"))
         assertTrue(store.contains("it.canonicalFile==it.absoluteFile"))
         assertTrue(store.contains("items=s.items.map{if(it.folder==id)it.copy(folder=null)else it}"))
@@ -45,7 +45,7 @@ class NativeCinemaAccessibilityContractTest {
         assertTrue(store.contains("conn.instanceFollowRedirects=false"))
         assertTrue(store.contains("require(size==sizeExpected)"))
         assertTrue(store.contains("finally{conn.disconnect()}"))
-        assertTrue(store.contains("finally{temporary.delete()}"))
+        assertTrue(store.contains("finally{NativeTemporaryCache.release(temporary)}"))
         assertTrue(store.contains("conn.setRequestProperty(\"If-Range\",validator)"))
         assertTrue(store.contains("code==206 && conn.getHeaderField(\"ETag\")==validator"))
         assertTrue(store.contains("retries>=2||validator==null"))
@@ -69,6 +69,44 @@ class NativeCinemaAccessibilityContractTest {
         val store=source("NativeCinemaPersonal.kt")
         assertTrue(store.contains("downloadProvider(c,url,key,work.title.take(250),\"m4a\",null,"))
         assertTrue(store.contains("if(account!=null)conn.setRequestProperty(\"Authorization\""))
+    }
+
+    @Test fun staleCleanupPreservesActiveRecentAndCompletedFiles() {
+        val root=java.nio.file.Files.createTempDirectory("tiflo-cleanup-test").toFile()
+        val now=System.currentTimeMillis()
+        val day=NativeTemporaryCache.dayMillis
+        fun file(name:String,bytes:Int,age:Long):File = File(root,name).apply {
+            writeBytes(ByteArray(bytes));assertTrue(setLastModified(now-age))
+        }
+        val old=file("tiflo-audio-123.m4a",12,8*day)
+        val active=file("tiflo-audio-124.m4a",15,8*day)
+        val recent=file("tiflo-audio-125.m4a",20,day/2)
+        val completed=file("tiflo-daisy-123.zip",30,8*day)
+        val unknown=file("private-book.pdf",40,8*day)
+        val candidates=listOf(root to Regex("tiflo-audio-[0-9]+[.]m4a"))
+        NativeTemporaryCache.claim(active)
+        try {
+            val inspection=NativeTemporaryCache.scanDirectories(candidates,false,day,now)
+            assertEquals(12L,inspection.remaining);assertTrue(inspection.skipped);assertTrue(old.exists())
+            val result=NativeTemporaryCache.scanDirectories(candidates,true,day,now)
+            assertEquals(12L,result.removed);assertFalse(old.exists())
+            assertTrue(active.exists());assertTrue(recent.exists());assertTrue(completed.exists());assertTrue(unknown.exists())
+            assertEquals(0L,result.remaining)
+            assertFalse(NativeTemporaryCache.oldEnough(now+1,now,day))
+        } finally {NativeTemporaryCache.release(active);root.deleteRecursively()}
+    }
+
+    @Test fun automaticCleanupIsOptInAndProtectsWorkOwners() {
+        val cleanup=source("NativeTemporaryCache.kt")
+        assertTrue(cleanup.contains("getBoolean(\"enabled\",false)"))
+        assertTrue(cleanup.contains("scan(c,true,7*dayMillis,now)"))
+        assertTrue(cleanup.contains("file.absolutePath in active"))
+        assertTrue(cleanup.contains("file.canonicalFile!=file.absoluteFile"))
+        assertFalse(cleanup.contains("deleteRecursively"))
+        assertTrue(source("NativePrototypeActivity.kt").contains("NativeTemporaryCache.automaticIfDue(applicationContext)"))
+        assertTrue(source("NativeGeminiAudioExport.kt").contains("NativeTemporaryCache.release(file)"))
+        assertTrue(source("NativeReaderPlaybackService.kt").contains("NativeTemporaryCache.release(geminiAudioFile)"))
+        assertTrue(source("NativeSecondaryScreens.kt").contains("index.remaining+value.remaining"))
     }
 
     @Test fun catalogueCanRefreshWithoutSearchTerms() {

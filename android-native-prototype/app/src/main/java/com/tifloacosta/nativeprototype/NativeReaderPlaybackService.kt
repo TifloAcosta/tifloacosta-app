@@ -46,7 +46,9 @@ data class NativePlaybackSnapshot(
     val sleepMinutes: Int = 0,
     val audioMarks: List<ReaderAudioMark> = emptyList(),
     val textMarks: List<Int> = emptyList(),
-    val synchronizedText: String = ""
+    val synchronizedText: String = "",
+    val pausedTextOffset: Int? = null,
+    val pausedAudioMark: ReaderAudioMark? = null
 )
 
 /** Single audio owner independent of Compose. Keeps DAISY and TTS alive on lock screen. */
@@ -56,6 +58,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         const val ACTION_START_TEXT = "reader.START_TEXT"
         const val ACTION_PLAY = "reader.PLAY"
         const val ACTION_PAUSE = "reader.PAUSE"
+        const val ACTION_PAUSE_QUIET = "reader.PAUSE_QUIET"
         const val ACTION_STOP = "reader.STOP"
         const val ACTION_TOGGLE = "reader.TOGGLE"
         const val ACTION_PREVIOUS = "reader.PREVIOUS"
@@ -309,7 +312,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         session = MediaSession(this, "TifloLector").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() { resumeReading() }
-                override fun onPause() { pauseReading() }
+                override fun onPause() { pauseReading(markPause = true) }
                 override fun onStop() { stopReading() }
                 override fun onSkipToNext() { nextSegment() }
                 override fun onSkipToPrevious() { previousSegment() }
@@ -398,8 +401,9 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                 setSleepTimer(intent.getIntExtra(EXTRA_SLEEP, 0))
             }
             ACTION_PLAY -> resumeReading()
-            ACTION_PAUSE -> pauseReading()
-            ACTION_TOGGLE -> if (playing) pauseReading() else resumeReading()
+            ACTION_PAUSE -> pauseReading(markPause = true)
+            ACTION_PAUSE_QUIET -> pauseReading()
+            ACTION_TOGGLE -> if (playing) pauseReading(markPause = true) else resumeReading()
             ACTION_STOP -> stopReading()
             ACTION_PREVIOUS -> previousSegment()
             ACTION_NEXT -> nextSegment()
@@ -1132,7 +1136,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun pauseReading(releaseFocus: Boolean = true) {
+    private fun pauseReading(releaseFocus: Boolean = true, markPause: Boolean = false) {
+        val savePause = playing && markPause && getSharedPreferences("native-reader-preferences", MODE_PRIVATE).getBoolean("pause.bookmark",false)
         if (releaseFocus) {
             focusRecovery.cancel()
             NativePlaybackOwner.arbiter.release(playbackLease)
@@ -1171,7 +1176,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         playing = false
         releasePlaybackWakeLock()
         handler.removeCallbacks(ticker)
-        persist()
+        persist(markPause=savePause)
         publish()
         stopForegroundIfIdle()
         if (releaseFocus && focused) {
@@ -1284,7 +1289,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun persist() {
+    private fun persist(markPause:Boolean=false) {
         val current = book ?: return
         try {
             // Fetch + modify + save under one metadata lock. Do not replace
@@ -1293,8 +1298,10 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                 val now = if (playing) System.currentTimeMillis() else latest.lastReadAt
                 if (kind == "audio") latest.copy(
                     trackIndex = segmentIndex, audioPositionMs = positionMs,
-                    lastReadAt = now
-                ) else latest.copy(offset = textOffset, lastReadAt = now)
+                    lastReadAt = now,
+                    pausedAudioMark = if(markPause) ReaderAudioMark(segmentIndex,positionMs) else latest.pausedAudioMark
+                ) else latest.copy(offset = textOffset, lastReadAt = now,
+                    pausedTextOffset = if(markPause) textOffset else latest.pausedTextOffset)
             } ?: return
             book = updated
             lastProgressWriteMs = android.os.SystemClock.elapsedRealtime()
@@ -1316,6 +1323,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                 current.marks.map { ReaderAudioMark(current.trackIndex, it) }
             },
             textMarks = current.marks,
+            pausedTextOffset=current.pausedTextOffset,
+            pausedAudioMark=current.pausedAudioMark,
             synchronizedText = if (kind == "audio") {
                 segments.getOrNull(segmentIndex)?.synchronizedText.orEmpty()
             } else ""

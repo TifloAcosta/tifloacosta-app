@@ -981,7 +981,7 @@ private struct NativeCinemaContentScreen: View {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let prepared = NativeCinemaRules.PreparedQuery(query)
         let matches = personalLibrary.items.filter { item in
-            (NativeCinemaRules.permits(selectedLanguage, all: .all, actual: item.language) ||
+            item.providerKey == nil && (NativeCinemaRules.permits(selectedLanguage, all: .all, actual: item.language) ||
              (selectedLanguage == .spanish && selectedLanguage.includes(item.language)))
                 && NativeCinemaRules.permits(selectedKind, all: .all, actual: item.kind)
                 && prepared.matches([item.title])
@@ -1739,7 +1739,7 @@ private struct NativeCinemaProviderScreen: View {
 }
 
 
-private func nativeCinemaOwnedText(_ key: Int) -> String {
+func nativeCinemaOwnedText(_ key: Int) -> String {
     let code = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
     let index = ["es","en","fr","de","it","pt"].firstIndex(of: code) ?? 0
     return [
@@ -1763,7 +1763,13 @@ private func nativeCinemaOwnedText(_ key: Int) -> String {
         ["Todas las obras","All titles","Toutes les œuvres","Alle Titel","Tutte le opere","Todas as obras"],
         ["Copias eliminadas","Copies deleted","Copies supprimées","Gelöschte Kopien","Copie eliminate","Cópias eliminadas"],
         ["Bytes de archivos eliminados","Deleted file bytes","Octets supprimés","Gelöschte Dateibytes","Byte dei file eliminati","Bytes dos ficheiros eliminados"],
-        ["Selecciona únicamente archivos que tengas derecho a conservar. Esta colección no descarga catálogos externos.","Select only files you are entitled to keep. This collection does not download external catalogues.","Sélectionnez uniquement les fichiers que vous pouvez conserver. Aucun catalogue externe n’est téléchargé.","Wähle nur Dateien, die du behalten darfst. Externe Kataloge werden nicht heruntergeladen.","Seleziona solo file che puoi conservare. Non vengono scaricati cataloghi esterni.","Seleciona apenas ficheiros que podes conservar. Não são descarregados catálogos externos."]
+        ["Selecciona únicamente archivos que tengas derecho a conservar. Esta colección no descarga catálogos externos.","Select only files you are entitled to keep. This collection does not download external catalogues.","Sélectionnez uniquement les fichiers que vous pouvez conserver. Aucun catalogue externe n’est téléchargé.","Wähle nur Dateien, die du behalten darfst. Externe Kataloge werden nicht heruntergeladen.","Seleziona solo file che puoi conservare. Non vengono scaricati cataloghi esterni.","Seleciona apenas ficheiros que podes conservar. Não são descarregados catálogos externos."],
+        ["Descargar para escuchar sin conexión","Download for offline listening","Télécharger pour écouter hors ligne","Zum Offline-Hören herunterladen","Scarica per ascoltare offline","Descarregar para ouvir offline"],
+        ["Copia privada de Audiocinemateca. No redistribuir. Una descarga individual a la vez.","Private Audiocinemateca copy. Do not redistribute. One individual download at a time.","Copie privée Audiocinemateca. Ne pas redistribuer. Un téléchargement à la fois.","Private Audiocinemateca-Kopie. Nicht weitergeben. Ein Download zur Zeit.","Copia privata Audiocinemateca. Non ridistribuire. Un download alla volta.","Cópia privada Audiocinemateca. Não redistribuir. Uma descarga de cada vez."],
+        ["Descargar solo por Wi-Fi","Download over Wi-Fi only","Télécharger uniquement en Wi-Fi","Nur über WLAN herunterladen","Scarica solo via Wi-Fi","Descarregar apenas por Wi-Fi"],
+        ["Autorizar datos móviles esta vez","Allow mobile data this time","Autoriser les données mobiles cette fois","Mobile Daten diesmal erlauben","Consenti dati mobili questa volta","Autorizar dados móveis desta vez"],
+        ["Descarga completada","Download complete","Téléchargement terminé","Download abgeschlossen","Download completato","Descarga concluída"],
+        ["Ya disponible sin conexión","Already available offline","Déjà disponible hors ligne","Bereits offline verfügbar","Già disponibile offline","Já disponível offline"]
     ][key][index]
 }
 
@@ -1795,7 +1801,7 @@ private struct NativeCinemaOwnedCollectionScreen: View {
     private var visible: [NativeCinemaLocalItem] {
         let membership = library.personalFolders.first(where: { $0.id == folderID })?.itemIDs
         return library.items.filter { item in
-            (folderID == nil || membership?.contains(item.id) == true)
+            (offlineOnly || item.providerKey == nil) && (folderID == nil || membership?.contains(item.id) == true)
                 && (!onlyFavorites || favorites.isFavorite(.personal(item)))
                 && (query.isEmpty || item.title.localizedCaseInsensitiveContains(query))
                 && library.fileURL(for: item) != nil
@@ -1871,7 +1877,7 @@ private struct NativeCinemaOwnedCollectionScreen: View {
     var body: some View {
         List {
             Section {
-                Text(t(20))
+                if !offlineOnly { Text(t(20)) }
                 if !offlineOnly {
                     Picker("Idioma de audiodescripción", selection: $language) {
                         ForEach(Array(AccessibleCinemaLanguage.allCases.dropFirst()), id: \.self) { value in Text(MusicLocalized.message(value.rawValue)).tag(value) }
@@ -1920,6 +1926,7 @@ private struct NativeCinemaOwnedCollectionScreen: View {
                 NavigationLink { NativeCinemaPersonalDetailScreen(itemID: item.id) } label: {
                     VStack(alignment: .leading) {
                         Text(item.title)
+                        if item.providerKey != nil { Text("Audiocinemateca") }
                         Text(ByteCountFormatter.string(fromByteCount: library.personalSize(item), countStyle: .file))
                     }
                 }

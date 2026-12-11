@@ -83,7 +83,8 @@ test('YouTube teardown does not overwrite a new playback owner audio session', (
   assert.match(youtube, /private var ownerAtConfiguration: NativeRemotePlaybackOwner\.Destination\?/);
   assert.match(youtube, /ownerAtConfiguration = NativeRemotePlaybackOwner\.current/);
   assert.match(youtube, /let owner = NativeRemotePlaybackOwner\.current/);
-  assert.match(youtube, /if let owner, owner != \.youtube, owner != ownerAtConfiguration \{/);
+  assert.match(youtube, /if let owner, owner != \.youtube \{/);
+  assert.match(youtube, /if session\.category == \.playback && session\.mode == \.moviePlayback && session\.categoryOptions == \[\.mixWithOthers\] \{\s+try\? session\.setCategory\(prior\.category, mode: prior\.mode, options: prior\.options\)/);
   assert.match(youtube, /previousAudio = nil[\s\S]{0,70}ownerAtConfiguration = nil[\s\S]{0,70}return/);
   assert.match(youtube, /static func dismantleUIView\([\s\S]{0,500}coordinator\.restoreAudioConfiguration\(\)/);
 });

@@ -46,8 +46,24 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
     }
 
 
-    /// Component of the global preferences transaction. Preserve current
-    /// watch-later choices and positions for matching IDs; add missing records.
+    // Playback history is private to this installation. Backup snapshots carry
+    // explicit Watch Later choices, never playback positions or viewing dates.
+    static func bookmarkOnly(_ entries: [NativeSavedYouTubeVideo]) -> [NativeSavedYouTubeVideo] {
+        entries.filter(\.watchLater).map { entry in
+            var sanitized = entry
+            sanitized.resumeSeconds = 0
+            sanitized.lastWatchedAt = nil
+            return sanitized
+        }
+    }
+
+    var backupBookmarks: [NativeSavedYouTubeVideo] {
+        Self.bookmarkOnly(videos)
+    }
+
+    /// Preserve existing local positions and explicit bookmarks for matching IDs.
+    /// Import bookmarks from legacy backups, but never import viewing history.
+
     func prepareBackupLibrary(_ backup: NativeBackupPreferencesSnapshot, recovery: NativeBackupRecoveryBuilder? = nil) throws
         -> (apply: () throws -> Void, rollback: () throws -> Void) {
         let oldVideos = videos, oldChannels = followedChannels
@@ -57,7 +73,7 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
             identifiers: backup.youtubeVideos.filter { videoIDs.contains($0.id) }.map(\.id))
         recovery?.recordPreserved(section: "preferences", kind: "youtube-channel",
             identifiers: backup.youtubeChannels.filter { channelIDs.contains($0.id) }.map(\.id))
-        let nextVideos = videos + backup.youtubeVideos.filter { videoIDs.insert($0.id).inserted }
+        let nextVideos = videos + Self.bookmarkOnly(backup.youtubeVideos).filter { videoIDs.insert($0.id).inserted }
         let nextChannels = (followedChannels + backup.youtubeChannels.filter {
             channelIDs.insert($0.id).inserted
         }).sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }

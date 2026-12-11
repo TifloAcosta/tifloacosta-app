@@ -85,7 +85,7 @@ test('radio and preferences preserve explicit personal data without copying acco
     assert.match(radio, /NativeBackupReferencePolicy.eligible\(station.url_resolved\) \? station.url_resolved : nil/);
     assert.match(radio, /requiresDirectoryLookup: entries.filter/);
     assert.match(personal, /favorites: favorites.keys, savedForLater: activity.savedForLater/);
-    assert.match(personal, /recentlyRead: activity.recentlyRead, youtubeVideos: youtube.videos/);
+    assert.match(personal, /recentlyRead: activity.recentlyRead, youtubeVideos: youtube.backupBookmarks/);
     assert.match(personal, /voiceProfiles: try NativeReaderVoiceProfileStore.backupProfiles/);
     assert.match(voiceProfiles, /where key.hasPrefix\(prefix\)/);
     assert.match(voiceProfiles, /JSONDecoder\(\).decode\(NativeReaderVoiceProfile.self, from: data\)/);
@@ -510,4 +510,19 @@ test('backup collection rechecks the live-store and foreground gates at each arc
     assert.match(ui, /if cloud \{\s*try Task\.checkCancellation\(\)\s*guard canCollect/);
     const automatic = section(coordinator, 'func runAutomaticBackupIfDue(', 'func synchronizedHistory(');
     assert.match(automatic, /canCollectSnapshot: \{ canCollectSnapshot\(\) && !ProcessInfo\.processInfo\.isLowPowerModeEnabled \}/);
+});
+
+
+test('YouTube backups contain explicit bookmarks only; old snapshots cannot restore playback history', () => {
+    const youtube = read('NativeYouTubePersonalLibrary.swift');
+    const personal = read('NativeBackupPersonalData.swift');
+    const clean = youtube.split('static func bookmarkOnly(')[1].split('var backupBookmarks:')[0];
+    assert.match(clean, /entries\.filter\(\\\.watchLater\)/);
+    assert.match(clean, /sanitized\.resumeSeconds = 0/);
+    assert.match(clean, /sanitized\.lastWatchedAt = nil/);
+    assert.match(youtube, /Self\.bookmarkOnly\(videos\)/);
+    assert.match(youtube, /let nextVideos = videos \+ Self\.bookmarkOnly\(backup\.youtubeVideos\)/);
+    assert.match(personal, /youtubeVideos: youtube\.backupBookmarks/);
+    assert.doesNotMatch(personal, /youtubeVideos: youtube\.videos\b/);
+    assert.doesNotMatch(personal, /"native-youtube-progress-opt-in-v1"/);
 });

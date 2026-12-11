@@ -118,7 +118,7 @@ struct NativeBackupPreferencesSnapshot: Codable {
         let youtube = NativeYouTubePersonalLibrary.shared
         return Self(schemaVersion: 1, integers: integers, booleans: booleans, numbers: numbers,
                     strings: strings, favorites: favorites.keys, savedForLater: activity.savedForLater,
-                    recentlyRead: activity.recentlyRead, youtubeVideos: youtube.videos,
+                    recentlyRead: activity.recentlyRead, youtubeVideos: youtube.backupBookmarks,
                     youtubeChannels: youtube.followedChannels,
                     voiceProfiles: try NativeReaderVoiceProfileStore.backupProfiles(defaults: defaults))
     }

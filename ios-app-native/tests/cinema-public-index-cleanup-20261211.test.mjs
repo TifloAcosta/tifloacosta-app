@@ -24,9 +24,9 @@ test('settings expose explicit confirmation and report result', () => {
     assert.ok(settings.includes('NativeStorageCacheScreen()'));
     assert.ok(settings.includes('NativeCinemaDriveIndex.shared.manageCache(clear: clear)'));
     assert.ok(settings.includes('.confirmationDialog(nativeCacheText(2)'));
-    assert.ok(settings.includes('String(value.removed + audio.removed)'));
-    assert.ok(settings.includes('value.skipped'));
-    assert.ok(settings.includes('value.failed'));
+    assert.ok(settings.includes('String(values.reduce(0) { $0 + $1.removed })'));
+    assert.ok(settings.includes('values.contains(where: { $0.skipped })'));
+    assert.ok(settings.includes('values.contains(where: { $0.failed })'));
 });
 
 test('Audiocinemateca cache cleanup is limited to its catalogue and waits for active requests', () => {
@@ -41,6 +41,48 @@ test('Audiocinemateca cache cleanup is limited to its catalogue and waits for ac
     assert.equal(source.split('defer { activeRequests -= 1 }').length - 1, 2);
     const settings = read('NativeUpdatesSettings.swift');
     assert.ok(settings.includes('NativeAudiocinematecaCache.shared.manageCache(clear: clear)'));
-    assert.ok(settings.includes('result.removed + audioResult.removed'));
+    assert.ok(settings.includes('values.reduce(0) { $0 + $1.removed }'));
     assert.ok(settings.includes('if audioResult.skipped'));
+});
+
+
+test('only allowlisted stale work paths are eligible and active owners are protected', () => {
+    const settings = read('NativeUpdatesSettings.swift');
+    const cleanup = settings.slice(settings.indexOf('final class NativeTemporaryCache'));
+    for (const path of ['TifloCinemaPersonal','TifloCinemaAudiocinemateca','TifloLectorExport','TifloDaisy-','[.]mp3chunks$','[.]part$']) {
+        assert.ok(cleanup.includes(path));
+    }
+    assert.ok(cleanup.includes('active.contains(url.standardizedFileURL.path)'));
+    assert.ok(cleanup.includes('values.isSymbolicLink != true'));
+    assert.ok(cleanup.includes('childValues.isSymbolicLink != true'));
+    assert.ok(cleanup.includes('Self.oldEnough(modified, now: now, age: age)'));
+    assert.ok(cleanup.includes('modified <= now'));
+    assert.ok(cleanup.includes('UserDefaults.standard.bool(forKey: Self.automaticKey)'));
+    assert.ok(cleanup.includes('age: 7 * self.day'));
+    assert.ok(!cleanup.includes('RecursosSinConexion'));
+    assert.ok(!cleanup.includes('RecursosParaExportar'));
+    for (const [file,lease] of [
+        ['NativeAccessibleCinemaLibrary.swift','temporary'],
+        ['NativeGeminiAudioExport.swift','temp'],
+        ['NativeGeminiDaisyExport.swift','working']
+    ]) {
+        const owner=read(file);
+        assert.ok(owner.includes('NativeTemporaryCache.shared.claim(' + lease + ')'));
+        assert.ok(owner.includes('defer { NativeTemporaryCache.shared.release(' + lease + ') }'));
+    }
+    assert.ok(read('TifloAcostaNativeApp.swift').includes('await NativeTemporaryCache.shared.automaticIfDue()'));
+    assert.ok(settings.includes('@AppStorage(NativeTemporaryCache.automaticKey) private var automatic = false'));
+    assert.ok(settings.includes('values.reduce(0) { $0 + $1.remaining }'));
+});
+
+test('Actualidad multimedia index cleanup is scoped to the public cache and refuses active refresh', () => {
+    const source=read('NativeMedia.swift');
+    const cleanup=source.slice(source.indexOf('func manageCache(clear:'), source.indexOf('func refresh() async'));
+    assert.ok(source.includes('tifloacosta-native-media.json'));
+    assert.ok(cleanup.includes('guard !loading'));
+    assert.ok(cleanup.includes('attributes[.type] as? FileAttributeType == .typeRegular'));
+    assert.ok(cleanup.includes('cacheURL.resolvingSymlinksInPath()'));
+    assert.ok(cleanup.includes('try manager.removeItem(at: cacheURL)'));
+    assert.ok(!cleanup.includes('items.removeAll'));
+    assert.ok(!cleanup.includes('NativePodcastDownloads'));
 });

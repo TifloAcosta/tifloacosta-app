@@ -44,7 +44,9 @@ internal fun nativeCinemaPersonalText(language:String,key:Int):String {
         listOf("Descargar solo por Wi-Fi","Download over Wi-Fi only","Télécharger uniquement en Wi-Fi","Nur über WLAN herunterladen","Scarica solo via Wi-Fi","Descarregar apenas por Wi-Fi"),
         listOf("Autorizar datos móviles esta vez","Allow mobile data this time","Autoriser les données mobiles cette fois","Mobile Daten diesmal erlauben","Consenti dati mobili questa volta","Autorizar dados móveis desta vez"),
         listOf("Descarga completada","Download complete","Téléchargement terminé","Download abgeschlossen","Download completato","Descarga concluída"),
-        listOf("Ya disponible sin conexión","Already available offline","Déjà disponible hors ligne","Bereits offline verfügbar","Già disponibile offline","Já disponível offline")
+        listOf("Ya disponible sin conexión","Already available offline","Déjà disponible hors ligne","Bereits offline verfügbar","Già disponibile offline","Já disponível offline"),
+        listOf("Reproducir archivo sin importar","Play file without importing","Lire sans importer","Datei ohne Import abspielen","Riproduci senza importare","Reproduzir sem importar"),
+        listOf("El proveedor de archivos decide si necesita descargarlo antes. Puedes importar una copia si no admite reproducción directa.","The file provider decides whether it needs to download first. Import a copy if direct playback is unavailable.","Le fournisseur décide si le téléchargement préalable est nécessaire. Importez une copie si la lecture directe est indisponible.","Der Dateianbieter entscheidet, ob ein Download nötig ist. Importiere bei Bedarf eine Kopie.","Il fornitore decide se occorre scaricare prima. Importa una copia se la riproduzione diretta non è disponibile.","O fornecedor decide se precisa de descarregar primeiro. Importe uma cópia se a reprodução direta não estiver disponível.")
     )[key][index]
 }
 
@@ -87,6 +89,12 @@ internal fun NativeCinemaPersonalScreen(language:String,offlineOnly:Boolean=fals
             }
         }
     }
+    val documentPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
+        if(uri!=null && job==null)runWork{
+            val title=withContext(Dispatchers.IO){c.contentResolver.query(uri,arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),null,null,null)?.use{if(it.moveToFirst())it.getString(0)else null} ?: uri.lastPathSegment.orEmpty()}
+            NativeStreamPlaybackService.startPersonalDocumentCinema(c,title,uri)
+        }
+    }
     val treePicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()){uri->
         if(uri!=null)runWork{NativeCinemaPersonal.importTree(c,uri){a,b,d->withContext(Dispatchers.Main){report(a,b,d)}}}
     }
@@ -103,6 +111,8 @@ internal fun NativeCinemaPersonalScreen(language:String,offlineOnly:Boolean=fals
                 if(!offlineOnly) Text(t(20))
                 if(!offlineOnly){
                     Button(onClick={picker.launch(arrayOf("audio/*","video/*"))},enabled=job==null){Text(t(2))}
+                    OutlinedButton(onClick={documentPicker.launch(arrayOf("audio/*","video/*"))},enabled=job==null){Text(t(27))}
+                    Text(t(28))
                     OutlinedButton(onClick={treePicker.launch(null)},enabled=job==null){Text(t(3))}
                     OutlinedButton(onClick={renaming=null;editing=true},enabled=job==null){Text(t(4))}
                 }

@@ -31,6 +31,7 @@ actor NativeAudiocinematecaCache {
         let entries: [NativeAudiocinematecaCatalogueIndex.Entry]
         let stale: Bool
     }
+    private var activeRequests = 0
     private var searchSnapshot: (stamp: String, version: String, date: Date, entries: [NativeAudiocinematecaCatalogueIndex.Entry])?
     private struct Snapshot: Codable {
         let accountID: String
@@ -48,6 +49,38 @@ actor NativeAudiocinematecaCache {
             try FileManager.default.removeItem(at: url)
         }
     }
+    /// User-requested cleanup is actor-isolated. Active authenticated searches
+    /// and refreshes may suspend, so defer deletion until all of them finish.
+    func manageCache(clear: Bool) -> NativeCinemaDriveIndex.CacheCleanupResult {
+        guard activeRequests == 0 else {
+            return .init(remaining: 0, removed: 0, skipped: true, failed: false)
+        }
+        let manager = FileManager.default
+        if clear { searchSnapshot = nil }
+        guard let url = try? Self.location() else {
+            return .init(remaining: 0, removed: 0, skipped: false, failed: true)
+        }
+        do {
+            let attributes = try manager.attributesOfItem(atPath: url.path)
+            guard attributes[.type] as? FileAttributeType == .typeRegular,
+                  let size = (attributes[.size] as? NSNumber)?.int64Value else {
+                return .init(remaining: 0, removed: 0, skipped: false, failed: true)
+            }
+            guard clear else { return .init(remaining: size, removed: 0, skipped: false, failed: false) }
+            do {
+                try manager.removeItem(at: url)
+                return .init(remaining: 0, removed: size, skipped: false, failed: false)
+            } catch {
+                return .init(remaining: size, removed: 0, skipped: false, failed: true)
+            }
+        } catch {
+            let ns = error as NSError
+            let missing = ns.domain == NSCocoaErrorDomain &&
+                [NSFileNoSuchFileError, NSFileReadNoSuchFileError].contains(ns.code)
+            return .init(remaining: 0, removed: 0, skipped: false, failed: !missing)
+        }
+    }
+
     private func digest(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
@@ -71,6 +104,8 @@ actor NativeAudiocinematecaCache {
         searchSnapshot = (accountStamp(account), version, Date(), entries)
     }
     func searchEntries(account: NativeAudiocinematecaCredentials.Account) async throws -> SearchCatalogue {
+        activeRequests += 1
+        defer { activeRequests -= 1 }
         guard let current = NativeAudiocinematecaCredentials.load(),
               current.username == account.username, current.password == account.password else {
             searchSnapshot = nil
@@ -102,6 +137,8 @@ actor NativeAudiocinematecaCache {
     }
 
     func refresh(account: NativeAudiocinematecaCredentials.Account) async throws -> [NativeAudiocinematecaCatalogueIndex.Entry] {
+        activeRequests += 1
+        defer { activeRequests -= 1 }
         do {
             return try await refreshAuthenticated(account: account)
         } catch NativeAudiocinematecaCatalogueError.denied {

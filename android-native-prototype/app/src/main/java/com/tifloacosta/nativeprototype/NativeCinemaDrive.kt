@@ -201,6 +201,114 @@ internal object NativeCinemaDrive {
         }
         false
     }
+    internal data class LiveFolderPage(
+        val listing: NativeCinemaFolderListing,
+        val nextCursor: String?,
+        val incomplete: Boolean
+    )
+
+    /** Only physical children of an independently validated public folder are listed.
+     * Shortcuts are deliberately not followed in this browser; the index route still
+     * resolves individually approved aliases through revalidate(). */
+    suspend fun listPublicFolder(
+        context: Context, source: String, path: List<NativeCinemaIndexedFolder>, cursor: String? = null
+    ): LiveFolderPage = withContext(Dispatchers.IO) {
+        val config = config(context) ?: throw HttpFailure(Failure.CONFIGURATION)
+        val root = approvedRoot(context,source) ?: throw HttpFailure(Failure.CONFIGURATION)
+        require(path.size < 100 && (cursor == null || cursor.length in 1..2047))
+        val chain = listOf(root) + path.map { it.id }
+        require(chain.all(::validId) && chain.distinct().size == chain.size)
+        val keys = linkedMapOf<String,String>()
+        val names = mutableListOf<String>()
+        chain.forEachIndexed { index,id ->
+            coroutineContext.ensureActive()
+            val parent = chain.getOrNull(index-1)
+            val meta = metadata(config,id,keys)
+            if(parent != null) {
+                val direct = meta.optJSONArray("parents")?.let { p ->
+                    (0 until p.length()).any { p.getString(it)==parent }
+                } == true
+                require(direct || listedChild(config,parent,id,keys))
+            }
+            validateNode(id,null,true,meta)
+            val name = meta.getString("name")
+            require(name.length in 1..499)
+            names.add(name)
+            readKey(meta,"resourceKey")?.let { keys[id]=it }
+        }
+        val parent = chain.last()
+        val q = java.net.URLEncoder.encode("'$parent' in parents and trashed = false","UTF-8")
+        val suffix = cursor?.let { "&pageToken="+java.net.URLEncoder.encode(it,"UTF-8") }.orEmpty()
+        val c = URL("https://www.googleapis.com/drive/v3/files?q=$q&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,trashed)&pageSize=100&orderBy=folder,name_natural&supportsAllDrives=true&includeItemsFromAllDrives=true$suffix").openConnection() as HttpsURLConnection
+        try {
+            c.instanceFollowRedirects = false
+            c.useCaches = false
+            c.connectTimeout = 10000
+            c.readTimeout = 15000
+            c.setRequestProperty("X-Goog-Api-Key",config.key)
+            c.setRequestProperty("X-Android-Package",config.packageName)
+            c.setRequestProperty("X-Android-Cert",config.certificate)
+            if(keys.isNotEmpty()) c.setRequestProperty("X-Goog-Drive-Resource-Keys",resourceHeader(keys))
+            val status = c.responseCode
+            if(status != 200) throw httpFailure(c,status)
+            val response = c.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                val buffer = CharArray(4096)
+                val out = StringBuilder()
+                while(true) {
+                    coroutineContext.ensureActive()
+                    val n = reader.read(buffer)
+                    if(n<0) break
+                    require(out.length+n <= 2_000_000)
+                    out.append(buffer,0,n)
+                }
+                JSONObject(out.toString())
+            }
+            decodePublicFolderPage(source,chain,names,response,cursor)
+        } finally { c.disconnect() }
+    }
+
+    internal fun decodePublicFolderPage(
+        source: String, chain: List<String>, names: List<String>, response: JSONObject, cursor: String?
+    ): LiveFolderPage {
+        require(source in setOf("audesc-es","audesc-latino"))
+        require(chain.size in 1..100 && chain.size == names.size &&
+            chain.all(::validId) && chain.distinct().size == chain.size)
+        val folders = mutableListOf<NativeCinemaIndexedFolder>()
+        val titles = mutableListOf<NativeCinemaHit>()
+        val seen = hashSetOf<String>()
+        var incomplete = response.optBoolean("incompleteSearch",false)
+        val files = response.getJSONArray("files")
+        require(files.length() <= 100)
+        val audio = setOf("mp3","m4a","m4b","aac","wav","aif","aiff","caf","flac")
+        val video = setOf("mp4","m4v","mov")
+        for(i in 0 until files.length()) {
+            val item = files.getJSONObject(i)
+            val id = item.getString("id")
+            val name = item.getString("name")
+            val mime = item.getString("mimeType")
+            if(!validId(id) || id in chain || !seen.add(id) ||
+                name.length !in 1..499 || item.optBoolean("trashed",true)) {
+                incomplete = true
+                continue
+            }
+            if(mime == "application/vnd.google-apps.shortcut") {
+                incomplete = true
+                continue
+            }
+            if(mime == "application/vnd.google-apps.folder") {
+                folders.add(NativeCinemaIndexedFolder(id,name))
+                continue
+            }
+            val ext = name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
+            if(ext in audio + video && (mime.startsWith("audio/") || mime.startsWith("video/") || mime == "application/octet-stream")) {
+                titles.add(NativeCinemaHit(source,id,name,names,ext in video,chain))
+            }
+        }
+        val next = response.optString("nextPageToken","").takeIf { it.isNotBlank() }
+        require(next == null || (next.length < 2048 && next != cursor))
+        return LiveFolderPage(NativeCinemaFolderListing(folders,titles),next,incomplete)
+    }
+
     suspend fun revalidate(config: Config, hit: NativeCinemaHit, approvedRoot: String): ValidatedMedia = withContext(Dispatchers.IO) {
         require(hit.folderIds.firstOrNull() == approvedRoot && hit.folderIds.size in 1..100)
         require(hit.source in setOf("audesc-es","audesc-latino") && validId(approvedRoot))

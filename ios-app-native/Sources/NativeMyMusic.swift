@@ -1057,6 +1057,7 @@ struct NativeMyMusicScreen: View {
     @State private var isImporting = false
     @State private var isImportingFolder = false
     @State private var searchText = ""
+    @AppStorage("mi-musica-library-order-v1") private var musicOrder = "title"
     @State private var newFolderName = ""
     @State private var showingFolderEditor = false
     @State private var showingPlaylistEditor = false
@@ -1195,11 +1196,37 @@ struct NativeMyMusicScreen: View {
 
     private var visibleFiles: [MusicLocalFile] {
         let query = searchText.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
-        return library.files.filter {
+        return orderedMusicFiles(library.files.filter {
             query.isEmpty || [$0.name, $0.artist ?? "", $0.album ?? ""].contains {
                 $0.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).contains(query)
             }
-        }
+        })
+    }
+
+    private func orderedMusicFiles(_ files: [MusicLocalFile]) -> [MusicLocalFile] {
+        files.enumerated().sorted { a, b in
+            if musicOrder == "added" {
+                // Older imports may not contain dates. Keep their recorded array order.
+                let left = a.element.importedAt ?? .distantPast
+                let right = b.element.importedAt ?? .distantPast
+                return left == right ? a.offset < b.offset : left < right
+            }
+            if musicOrder == "artist" {
+                let result = (a.element.artist ?? "").localizedStandardCompare(b.element.artist ?? "")
+                if result != .orderedSame { return result == .orderedAscending }
+            }
+            let result = a.element.name.localizedStandardCompare(b.element.name)
+            return result == .orderedSame ? a.element.id.uuidString < b.element.id.uuidString : result == .orderedAscending
+        }.map { $0.element }
+    }
+
+    private var musicOrderControl: some View {
+        Picker(selection: $musicOrder) {
+            Text(MusicLocalized.message("Título")).tag("title")
+            Text(MusicLocalized.message("Intérprete")).tag("artist")
+            Text(nativeMusicAddedOrderLabel()).tag("added")
+        } label: { Text(nativeMusicOrderLabel()) }
+        .pickerStyle(.menu)
     }
 
     private var musicAlbums: [MusicAlbumGroup] {
@@ -1483,6 +1510,7 @@ struct NativeMyMusicScreen: View {
     private var musicLibrarySection: some View {
         Section("Mi biblioteca") {
             let duplicates = possibleDuplicateSongs
+            musicOrderControl
             if library.files.isEmpty {
                 Text("Todavía no hay canciones. Usa Organizar mi música para importarlas.")
             } else {
@@ -1500,7 +1528,7 @@ struct NativeMyMusicScreen: View {
     private var musicAlbumsSection: some View {
         Section("Álbumes") {
             ForEach(musicAlbums) { album in
-                let songs = library.files.filter { $0.albumKey == album.id }
+                let songs = orderedMusicFiles(library.files.filter { $0.albumKey == album.id })
                 DisclosureGroup(album.name) {
                 ForEach(songs) { file in
                     musicTrackRow(file, duplicates: possibleDuplicateSongs, in: songs)
@@ -1519,8 +1547,9 @@ struct NativeMyMusicScreen: View {
 
     private var musicFoldersSection: some View {
         Section("Mis carpetas") {
+            musicOrderControl
             ForEach(library.folders) { folder in
-                let songs = library.files.filter { folder.trackIds.contains($0.id) }
+                let songs = orderedMusicFiles(library.files.filter { folder.trackIds.contains($0.id) })
                 DisclosureGroup {
                     if !songs.isEmpty {
                         Button { bulkRequest = MusicBulkSelectionRequest(files: songs, folderID: folder.id) }
@@ -1639,7 +1668,7 @@ struct NativeMyMusicScreen: View {
     private var musicSmartFoldersSection: some View {
         Section("Carpetas inteligentes") {
             ForEach(library.smartFolders) { folder in
-                let matches = library.matchingTracks(for: folder)
+                let matches = orderedMusicFiles(library.matchingTracks(for: folder))
                 DisclosureGroup(MusicLocalized.format("%@, criterio: %@ %@, %d canciones", folder.name, MusicLocalized.message(folder.ruleKind.label), folder.titleContains, matches.count)) {
                 ForEach(matches) { file in
                     musicTrackRow(file, duplicates: possibleDuplicateSongs, in: matches)
@@ -2147,6 +2176,29 @@ private func nativeMusicBulkLabel(_ key: Int) -> String {
         ["Detén la reproducción para eliminar de la biblioteca.","Stop playback to remove from the library.","Arrêtez la lecture pour retirer de la bibliothèque.","Beende die Wiedergabe zum Entfernen aus der Bibliothek.","Interrompi la riproduzione per rimuovere dalla libreria.","Pare a reprodução para remover da biblioteca."],
         ["Eliminadas","Removed","Retirés","Entfernt","Rimossi","Removidas"]
     ][key][index]
+}
+
+
+private func nativeMusicAddedOrderLabel() -> String {
+    switch NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) {
+    case "en": return "Order added"
+    case "fr": return "Ordre d’ajout"
+    case "de": return "Reihenfolge des Hinzufügens"
+    case "it": return "Ordine di aggiunta"
+    case "pt": return "Ordem de adição"
+    default: return "Orden de incorporación"
+    }
+}
+
+private func nativeMusicOrderLabel() -> String {
+    switch NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) {
+    case "en": return "Playback order"
+    case "fr": return "Ordre de lecture"
+    case "de": return "Wiedergabereihenfolge"
+    case "it": return "Ordine di riproduzione"
+    case "pt": return "Ordem de reprodução"
+    default: return "Orden de reproducción"
+    }
 }
 
 enum NativeMusicBackupValidation {

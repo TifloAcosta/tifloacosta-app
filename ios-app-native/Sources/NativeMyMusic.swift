@@ -620,6 +620,39 @@ private final class NativeMusicLibrary: ObservableObject {
         }
     }
 
+    struct CopyRemovalResult {
+        var removed = 0
+        var bytes: Int64 = 0
+        var skipped = 0
+        var failed = 0
+    }
+
+    /// Explicit deletion only of regular files in the private import directory.
+    /// Reference removal succeeds first; failed unlink preserves the file.
+    func removePrivateCopies(_ ids: Set<UUID>) throws -> CopyRemovalResult {
+        guard readyForGlobalRestore, NativeMusicPlayer.shared.currentName.isEmpty,
+              NativeMixedMusicQueue.shared.entries.isEmpty else { throw CocoaError(.fileWriteNoPermission) }
+        var result = CopyRemovalResult()
+        let manager = FileManager.default
+        for id in ids {
+            guard let file = files.first(where: { $0.id == id }) else { result.skipped += 1; continue }
+            let url = audioURL(for: file).standardizedFileURL
+            guard url.deletingLastPathComponent() == directory.standardizedFileURL,
+                  url.resolvingSymlinksInPath() == directory.resolvingSymlinksInPath().appendingPathComponent(url.lastPathComponent),
+                  !files.contains(where: { $0.id != id && audioURL(for: $0).standardizedFileURL == url }),
+                  let attributes = try? manager.attributesOfItem(atPath: url.path),
+                  attributes[.type] as? FileAttributeType == .typeRegular,
+                  let size = (attributes[.size] as? NSNumber)?.int64Value else { result.skipped += 1; continue }
+            do {
+                guard try removeSelected([id], folderID: nil) == 1 else { result.failed += 1; continue }
+                try manager.removeItem(at: url)
+                result.removed += 1
+                result.bytes += size
+            } catch { result.failed += 1 }
+        }
+        return result
+    }
+
     func audioURL(for file: MusicLocalFile) -> URL {
         directory.appendingPathComponent(file.fileName)
     }
@@ -2153,6 +2186,7 @@ private struct NativeMusicBulkSelectionScreen: View {
     @State private var ids: Set<UUID> = []
     @State private var pending: Set<UUID> = []
     @State private var folderOnly = false
+    @State private var deleteCopies = false
     @State private var confirm = false
     @State private var result: String?
     private var canRemoveLibrary: Bool {
@@ -2166,12 +2200,15 @@ private struct NativeMusicBulkSelectionScreen: View {
                 Button { ids = Set(request.files.map(\.id)) } label: { Text(nativeMusicBulkLabel(3)) }
                 Button { ids = [] } label: { Text(nativeMusicBulkLabel(4)) }
                 if request.folderID != nil {
-                    Button { pending = ids; folderOnly = true; confirm = true }
+                    Button { pending = ids; folderOnly = true; deleteCopies = false; confirm = true }
                     label: { Text(nativeMusicBulkLabel(5)) }
                     .disabled(ids.isEmpty)
                 }
-                Button(role: .destructive) { pending = ids; folderOnly = false; confirm = true }
+                Button(role: .destructive) { pending = ids; folderOnly = false; deleteCopies = false; confirm = true }
                 label: { Text(nativeMusicBulkLabel(6)) }
+                .disabled(ids.isEmpty || !canRemoveLibrary)
+                Button(role: .destructive) { pending = ids; folderOnly = false; deleteCopies = true; confirm = true }
+                label: { Text(nativeMusicBulkLabel(12)) }
                 .disabled(ids.isEmpty || !canRemoveLibrary)
                 if !canRemoveLibrary { Text(nativeMusicBulkLabel(9)) }
             }
@@ -2187,18 +2224,23 @@ private struct NativeMusicBulkSelectionScreen: View {
                 Button { dismiss() } label: { Text(nativeMusicBulkLabel(1)) }
             }
         }
-        .confirmationDialog(nativeMusicBulkLabel(folderOnly ? 5 : 6) + ": \(pending.count)",
+        .confirmationDialog(nativeMusicBulkLabel(deleteCopies ? 12 : (folderOnly ? 5 : 6)) + ": \(pending.count)",
                             isPresented: $confirm, titleVisibility: .visible) {
             Button(role: .destructive) {
                 do {
-                    let count = try library.removeSelected(pending, folderID: folderOnly ? request.folderID : nil)
-                    result = nativeMusicBulkLabel(10) + ": \(count) / \(pending.count)"
+                    if deleteCopies {
+                        let value = try library.removePrivateCopies(pending)
+                        result = nativeMusicBulkLabel(10) + ": \(value.removed). " + nativeMusicBulkLabel(14) + ": \(value.bytes). " + nativeMusicBulkLabel(15) + ": \(value.skipped). " + nativeMusicBulkLabel(16) + ": \(value.failed)"
+                    } else {
+                        let count = try library.removeSelected(pending, folderID: folderOnly ? request.folderID : nil)
+                        result = nativeMusicBulkLabel(10) + ": \(count) / \(pending.count)"
+                    }
                     ids = []
                 } catch { result = error.localizedDescription }
                 pending = []
-            } label: { Text(nativeMusicBulkLabel(folderOnly ? 5 : 6)) }
+            } label: { Text(nativeMusicBulkLabel(deleteCopies ? 12 : (folderOnly ? 5 : 6))) }
             Button("Cancelar", role: .cancel) { pending = [] }
-        } message: { Text(nativeMusicBulkLabel(folderOnly ? 8 : 7)) }
+        } message: { Text(nativeMusicBulkLabel(deleteCopies ? 13 : (folderOnly ? 8 : 7))) }
         .alert("Resultado", isPresented: Binding(get: { result != nil }, set: { if !$0 { result = nil } })) {
             Button("Aceptar") { result = nil; dismiss() }
         } message: { Text(result ?? "") }
@@ -2220,7 +2262,12 @@ private func nativeMusicBulkLabel(_ key: Int) -> String {
         ["Solo se quitarán de esta carpeta virtual.","Only this virtual folder membership will be removed.","Seuls les liens de ce dossier virtuel seront retirés.","Nur die Zuordnung zu diesem virtuellen Ordner wird entfernt.","Saranno rimossi solo da questa cartella virtuale.","Serão removidas apenas desta pasta virtual."],
         ["Detén la reproducción para eliminar de la biblioteca.","Stop playback to remove from the library.","Arrêtez la lecture pour retirer de la bibliothèque.","Beende die Wiedergabe zum Entfernen aus der Bibliothek.","Interrompi la riproduzione per rimuovere dalla libreria.","Pare a reprodução para remover da biblioteca."],
         ["Eliminadas","Removed","Retirés","Entfernt","Rimossi","Removidas"],
-        ["Solo se quitarán las posiciones seleccionadas de esta lista. Se conservan las canciones y sus archivos.","Only the selected playlist occurrences are removed. Songs and files are kept.","Seules les occurrences sélectionnées de cette liste seront retirées. Les fichiers sont conservés.","Nur ausgewählte Einträge dieser Liste werden entfernt. Titel und Dateien bleiben erhalten.","Saranno rimosse solo le occorrenze selezionate dalla lista. I brani e i file saranno conservati.","Serão removidas apenas as ocorrências selecionadas desta lista. As faixas e ficheiros serão mantidos."]
+        ["Solo se quitarán las posiciones seleccionadas de esta lista. Se conservan las canciones y sus archivos.","Only the selected playlist occurrences are removed. Songs and files are kept.","Seules les occurrences sélectionnées de cette liste seront retirées. Les fichiers sont conservés.","Nur ausgewählte Einträge dieser Liste werden entfernt. Titel und Dateien bleiben erhalten.","Saranno rimosse solo le occorrenze selezionate dalla lista. I brani e i file saranno conservati.","Serão removidas apenas as ocorrências selecionadas desta lista. As faixas e ficheiros serão mantidos."],
+        ["Eliminar copias privadas","Delete private copies","Supprimer les copies privées","Private Kopien löschen","Elimina copie private","Eliminar cópias privadas"],
+        ["Se borrarán definitivamente las copias privadas seleccionadas y sus registros. Se conservarán los originales externos. Las copias compartidas se omitirán.","Selected private copies and their records will be permanently deleted. External originals and shared copies are kept.","Les copies privées et leurs entrées seront supprimées définitivement. Les originaux externes et les copies partagées sont conservés.","Ausgewählte private Kopien und Einträge werden endgültig gelöscht. Externe Originale und geteilte Kopien bleiben erhalten.","Le copie private e i relativi record saranno eliminati definitivamente. Originali esterni e copie condivise restano.","As cópias privadas e os registos serão eliminados definitivamente. Originais externos e cópias partilhadas serão mantidos."],
+        ["Bytes de archivos eliminados","Deleted file bytes","Octets supprimés","Gelöschte Dateibytes","Byte dei file eliminati","Bytes dos ficheiros eliminados"],
+        ["Omitidas","Skipped","Ignorées","Übersprungen","Saltate","Ignoradas"],
+        ["Errores","Errors","Erreurs","Fehler","Errori","Erros"]
     ][key][index]
 }
 

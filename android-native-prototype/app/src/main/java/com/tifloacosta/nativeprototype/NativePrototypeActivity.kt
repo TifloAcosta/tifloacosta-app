@@ -297,7 +297,7 @@ private fun PrototypeHome(
     var videoQueueSession by remember { mutableStateOf(account.sessionGeneration) }
     var videoQueueAutoStart by remember { mutableStateOf(false) }
     var videoPlaybackSerial by remember { mutableIntStateOf(0) }
-    fun closeVideo(){playingMediaItem=null;videoQueue=emptyList();videoQueueIndex=-1;videoQueuePrivate=false;videoQueueAutoStart=false}
+    fun closeVideo(){videoPlaybackSerial++;playingMediaItem=null;videoQueue=emptyList();videoQueueIndex=-1;videoQueuePrivate=false;videoQueueAutoStart=false}
     fun startVideoQueue(items:List<CatalogItem>, index:Int, privateCollection:Boolean){
         val entries=items.mapIndexedNotNull { sourceIndex,item ->
             val url=item.url.ifBlank { if(item.id.matches(Regex("[A-Za-z0-9_-]{11}"))) "https://www.youtube.com/watch?v="+item.id else "" }
@@ -309,7 +309,8 @@ private fun PrototypeHome(
         videoQueueSession=account.sessionGeneration;videoQueueAutoStart=false;videoPlaybackSerial++
         playingMediaItem=videoQueue[selected]
     }
-    fun moveVideoQueue(delta:Int){
+    fun moveVideoQueue(delta:Int, expectedSerial:Int){
+        if(expectedSerial!=videoPlaybackSerial)return
         if(videoQueuePrivate && (videoQueueSession!=account.sessionGeneration || !account.authenticated)){closeVideo();return}
         val next=videoQueueIndex+delta
         if(next !in videoQueue.indices || videoQueueIndex !in videoQueue.indices)return
@@ -501,7 +502,8 @@ private fun PrototypeHome(
             LaunchedEffect(Unit){closeVideo()}
             return
         }
-        key(videoPlaybackSerial,activeVideo.originalUrl) {
+        val playerSerial=videoPlaybackSerial
+        key(playerSerial,activeVideo.originalUrl) {
             NativeYouTubePlayer(
                 item = activeVideo,
                 english = english,
@@ -509,8 +511,8 @@ private fun PrototypeHome(
                 onAuthorize = onSignIn,
                 onBack = { closeVideo() },
                 queuePosition = if(queued) (videoQueueIndex+1 to videoQueue.size) else null,
-                onPreviousVideo = if(queued && videoQueueIndex>0) ({moveVideoQueue(-1)}) else null,
-                onNextVideo = if(queued && videoQueueIndex<videoQueue.lastIndex) ({moveVideoQueue(1)}) else null,
+                onPreviousVideo = if(queued && videoQueueIndex>0) ({moveVideoQueue(-1,playerSerial)}) else null,
+                onNextVideo = if(queued && videoQueueIndex<videoQueue.lastIndex) ({moveVideoQueue(1,playerSerial)}) else null,
                 autoStart = queued && videoQueueAutoStart
             )
         }

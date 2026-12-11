@@ -284,44 +284,87 @@ final class NativeCinemaLocalLibrary: ObservableObject {
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         let session = URLSession(configuration: configuration, delegate: NativeCinemaDownloadNoRedirect(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: part.url)
-        request.timeoutInterval = 30
-        request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
-        request.setValue("Basic " + Data((account.username + ":" + account.password).utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
-        let (bytes,response) = try await session.bytes(for: request)
-        guard let http = response as? HTTPURLResponse,
-              http.url == part.url, http.statusCode == 200,
-              let mime = http.mimeType?.lowercased(), mime.hasPrefix("audio/") || mime == "application/octet-stream",
-              http.expectedContentLength > 0, http.expectedContentLength <= Self.maximumFileSize else {
-            throw NativeAudiocinematecaCatalogueError.invalidResponse
-        }
-        let expected = http.expectedContentLength
-        if let capacity = try? root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage,
-           capacity < expected { throw CocoaError(.fileWriteOutOfSpace) }
         guard manager.createFile(atPath: temporary.path, contents: nil) else { throw NativeCinemaLocalError.invalidFile }
         let handle = try FileHandle(forWritingTo: temporary)
         defer { try? handle.close() }
+        var expected: Int64 = -1
         var size: Int64 = 0
+        var validator: String?
+        var retries = 0
         var hash = SHA256()
-        var buffer = Data()
-        buffer.reserveCapacity(65536)
-        for try await byte in bytes {
-            size += 1
-            guard size <= expected else { throw NativeCinemaLocalError.invalidFile }
-            buffer.append(byte)
-            if buffer.count == 65536 {
+        while expected < 0 || size < expected {
+            try Task.checkCancellation()
+            guard let current = NativeAudiocinematecaCredentials.load(),
+                  current.username == account.username, current.password == account.password else {
+                throw NativeAudiocinematecaCatalogueError.invalidAccount
+            }
+            var request = URLRequest(url: part.url)
+            request.timeoutInterval = 30
+            request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+            request.setValue("Basic " + Data((account.username + ":" + account.password).utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
+            let offset = size
+            if offset > 0 {
+                guard let validator, expected > offset else { throw NativeCinemaLocalError.invalidFile }
+                request.setValue("bytes=\(offset)-", forHTTPHeaderField: "Range")
+                request.setValue(validator, forHTTPHeaderField: "If-Range")
+            }
+            do {
+                let (bytes,response) = try await session.bytes(for: request)
+                guard let http = response as? HTTPURLResponse, http.url == part.url,
+                      let mime = http.mimeType?.lowercased(), mime.hasPrefix("audio/") || mime == "application/octet-stream" else {
+                    throw NativeAudiocinematecaCatalogueError.invalidResponse
+                }
+                if offset == 0 {
+                    guard http.statusCode == 200, http.expectedContentLength > 0,
+                          http.expectedContentLength <= Self.maximumFileSize else {
+                        throw NativeAudiocinematecaCatalogueError.invalidResponse
+                    }
+                    expected = http.expectedContentLength
+                    if let tag = http.value(forHTTPHeaderField: "ETag"),
+                       tag.hasPrefix("\""), tag.hasSuffix("\""), tag.count <= 512 { validator = tag }
+                    if let capacity = try? root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage,
+                       capacity < expected { throw CocoaError(.fileWriteOutOfSpace) }
+                } else {
+                    guard http.statusCode == 206,
+                          http.value(forHTTPHeaderField: "ETag") == validator,
+                          http.value(forHTTPHeaderField: "Content-Range") == "bytes \(offset)-\(expected - 1)/\(expected)",
+                          http.expectedContentLength == expected - offset,
+                          try handle.offset() == UInt64(offset) else {
+                        throw NativeAudiocinematecaCatalogueError.invalidResponse
+                    }
+                }
+                var buffer = Data()
+                buffer.reserveCapacity(65536)
+                for try await byte in bytes {
+                    guard size + Int64(buffer.count) < expected else { throw NativeCinemaLocalError.invalidFile }
+                    buffer.append(byte)
+                    if buffer.count == 65536 {
+                        try Task.checkCancellation()
+                        try handle.write(contentsOf: buffer)
+                        hash.update(data: buffer)
+                        size += Int64(buffer.count)
+                        buffer.removeAll(keepingCapacity: true)
+                        let percent = Int(size * 100 / expected)
+                        if providerProgress != percent { providerProgress = percent }
+                    }
+                }
                 try Task.checkCancellation()
                 try handle.write(contentsOf: buffer)
                 hash.update(data: buffer)
-                buffer.removeAll(keepingCapacity: true)
-                let percent = Int(size * 100 / expected)
-                if providerProgress != percent { providerProgress = percent }
+                size += Int64(buffer.count)
+                if size != expected { throw URLError(.networkConnectionLost) }
+            } catch let error as URLError {
+                try Task.checkCancellation()
+                // Resume from the last committed byte, not the unflushed buffer.
+                guard [.networkConnectionLost,.timedOut,.notConnectedToInternet].contains(error.code),
+                      retries < 2, validator != nil, size > 0, size < expected,
+                      try handle.offset() == UInt64(size) else { throw error }
+                retries += 1
+                try await Task.sleep(for: .milliseconds(750 * retries))
             }
         }
         try Task.checkCancellation()
         guard size == expected else { throw NativeCinemaLocalError.invalidFile }
-        try handle.write(contentsOf: buffer)
-        hash.update(data: buffer)
         try handle.synchronize()
         let duration = try await AVURLAsset(url: temporary).load(.duration).seconds
         guard duration.isFinite, duration > 0,

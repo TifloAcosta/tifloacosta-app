@@ -233,3 +233,55 @@ struct NativeAudiocinematecaPlaybackRow: View {
         }
     }
 }
+
+
+@MainActor
+struct NativeAudiocinematecaDownloadRow: View {
+    let entry: NativeAudiocinematecaCatalogueIndex.Entry
+    let part: NativeAudiocinematecaCatalogueIndex.Part
+    let label: String
+    @ObservedObject private var library = NativeCinemaLocalLibrary.shared
+    @ObservedObject private var player = NativeCinemaAudioPlayer.shared
+    @State private var confirm = false
+    @State private var task: Task<Void,Never>?
+    @State private var status = ""
+    private var reference: String { NativeAudiocinematecaPlaybackRow.reference(entry: entry, part: part) }
+    var body: some View {
+        VStack(alignment: .leading) {
+            if let item = library.downloadedProviderItem(reference) {
+                Text(nativeCinemaOwnedText(26))
+                Button(MusicLocalized.message("Reproducir") + " — " + nativeCinemaOwnedText(1)) {
+                    do { try player.open(item, library: library) } catch { status = error.localizedDescription }
+                }
+            } else {
+                Button(nativeCinemaOwnedText(21) + ": " + label) { confirm = true }
+                    .disabled(library.providerDownloadKey != nil || task != nil)
+            }
+            if library.providerDownloadKey == reference, let progress = library.providerProgress {
+                ProgressView(value: Double(progress), total: 100) {
+                    Text(nativeCinemaOwnedText(21))
+                } currentValueLabel: { Text("\(progress) %") }
+                if task != nil { Button("Cancelar") { task?.cancel() } }
+            }
+            if !status.isEmpty { Text(status) }
+        }
+        .confirmationDialog(nativeCinemaOwnedText(21), isPresented: $confirm, titleVisibility: .visible) {
+            Button(nativeCinemaOwnedText(23)) { download(false) }
+            Button(nativeCinemaOwnedText(24)) { download(true) }
+            Button("Cancelar", role: .cancel) {}
+        } message: { Text(nativeCinemaOwnedText(22)) }
+        .onDisappear { task?.cancel() }
+    }
+    private func download(_ cellular: Bool) {
+        guard task == nil, library.providerDownloadKey == nil else { return }
+        status = ""
+        task = Task { @MainActor in
+            defer { task = nil }
+            do {
+                let added = try await library.downloadAudiocinemateca(entry: entry, part: part, key: reference, allowsCellular: cellular)
+                status = nativeCinemaOwnedText(added ? 25 : 26)
+            } catch is CancellationError { status = MusicLocalized.message("Cancelar") }
+            catch { status = error.localizedDescription }
+        }
+    }
+}

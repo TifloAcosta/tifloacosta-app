@@ -14,7 +14,8 @@ import kotlinx.coroutines.*
 
 @Composable
 internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,language:String,english:Boolean,
-    onAuthorize:()->Unit,onPlay:(CatalogItem)->Unit,onBack:()->Unit){
+    onAuthorize:()->Unit,onPlay:(CatalogItem)->Unit,
+    onPlayQueue:((List<CatalogItem>,Int,Boolean)->Unit)?=null,onBack:()->Unit){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     val generation=account.sessionGeneration
@@ -104,7 +105,9 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
                         val item=results[index]
                         if(item.category=="youtube-playlist"){
                             TextButton(onClick={choose("playlist-items",item.title,item.id)}){Text(item.title)}
-                        }else NativeYouTubeListRow(item,english,account,onAuthorize,onPlay={onPlay(item)})
+                        }else NativeYouTubeListRow(item,english,account,onAuthorize,onPlay={
+                            if(onPlayQueue!=null)onPlayQueue(results.toList(),index,true) else onPlay(item)
+                        })
                     }
                     if(token.isNotBlank())item{
                         TextButton(enabled=!busy,onClick={load(true)}){Text(tr(5))}

@@ -76,6 +76,8 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     var removing by remember { mutableStateOf<NativeMusicTrack?>(null) }
     var selectingMultiple by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(emptySet<String>()) }
+    var selectedPositions by remember { mutableStateOf(emptySet<Int>()) }
+    var listRemoval by remember { mutableStateOf<Triple<String,List<String>,Set<Int>>?>(null) }
     var bulkRemoval by remember { mutableStateOf<Pair<String?,Set<String>>?>(null) }
     fun bulkLabel(key: Int) = nativeMusicBulkLabel(language,key)
 
@@ -216,6 +218,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     LaunchedEffect(mode, group, query) {
         selectingMultiple = false
         selectedIds = emptySet()
+        selectedPositions = emptySet()
     }
 
     LaunchedEffect(visible, resumeTrackId, mode, group, query) {
@@ -356,9 +359,24 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                     TextButton(onClick = { deletingList = entry }, enabled = job == null && entry != null) { Text(t("removeList")) }
                 }
                 val allIds = membership[listId].orEmpty()
+                item {
+                    OutlinedButton(onClick={selectingMultiple=!selectingMultiple;selectedPositions=emptySet()},enabled=job==null){Text(bulkLabel(if(selectingMultiple) 1 else 0))}
+                    if(selectingMultiple){
+                        Text(bulkLabel(2)+": "+selectedPositions.size)
+                        TextButton(onClick={selectedPositions=allIds.indices.filter { allIds[it] in filteredById }.toSet()}){Text(bulkLabel(3))}
+                        TextButton(onClick={selectedPositions=emptySet()}){Text(bulkLabel(4))}
+                        Button(onClick={listRemoval=Triple(listId,allIds.toList(),selectedPositions.toSet())},enabled=job==null && selectedPositions.isNotEmpty() && playback.musicId.isBlank()){Text(t("removeFromList"))}
+                        if(playback.musicId.isNotBlank()) Text(bulkLabel(9))
+                    }
+                }
                 items(allIds.size, key = { index -> "$listId:$index" }) { index ->
                     val track = filteredById[allIds[index]]
-                    if (track != null) Column {
+                    if(track!=null && selectingMultiple){
+                        Row(Modifier.fillMaxWidth().toggleable(value=index in selectedPositions,enabled=job==null,role=Role.Checkbox,onValueChange={ checked -> selectedPositions=if(checked) selectedPositions+index else selectedPositions-index })){
+                            Checkbox(checked=index in selectedPositions,onCheckedChange=null,enabled=job==null)
+                            Text((index+1).toString()+". "+track.title)
+                        }
+                    } else if (track != null) Column {
                         OutlinedButton(onClick = { selectedOccurrence = allIds.take(index).count { id -> id in filteredById }; selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {
                             Text(listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" — "))
                         }
@@ -641,6 +659,23 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
             }) { Text(t("save")) } },
             dismissButton = { TextButton(onClick = { editing = null }) { Text(t("cancel")) } })
     }
+    listRemoval?.let { (listId,original,positions) ->
+        AlertDialog(onDismissRequest={listRemoval=null},title={Text(t("removeFromList")+": "+positions.size)},
+            text={Text(bulkLabel(11))},dismissButton={TextButton(onClick={listRemoval=null}){Text(t("cancel"))}},
+            confirmButton={TextButton(enabled=job==null && playback.musicId.isBlank(),onClick={
+                listRemoval=null
+                runWork {
+                    withContext(Dispatchers.IO){
+                        check(NativeStreamPlaybackService.state.value.musicId.isBlank())
+                        NativeMusicStore(context).use { store ->
+                            check(store.playlistTrackIds(listId)==original)
+                            store.replacePlaylist(listId,original.filterIndexed { index,_ -> index !in positions })
+                        }
+                    }
+                    selectedPositions=emptySet();selectingMultiple=false;status=bulkLabel(10)+": "+positions.size
+                }
+            }){Text(t("removeFromList"))}})
+    }
     bulkRemoval?.let { (folderId, ids) ->
         val label = bulkLabel(if(folderId==null) 6 else 5)
         AlertDialog(onDismissRequest={bulkRemoval=null},title={Text(label+": "+ids.size)},
@@ -685,6 +720,7 @@ private fun nativeMusicBulkLabel(language: String,key: Int): String {
         listOf("Se quitarán los registros seleccionados de la biblioteca y sus listas y carpetas. No se borrarán los archivos.","Selected library records and their list and folder references will be removed. Files will not be deleted.","Les entrées sélectionnées et leurs références seront retirées. Les fichiers seront conservés.","Die ausgewählten Bibliothekseinträge und Verweise werden entfernt. Dateien bleiben erhalten.","Saranno rimosse le voci selezionate e i riferimenti. I file non saranno eliminati.","Os registos selecionados e as referências serão removidos. Os ficheiros serão mantidos."),
         listOf("Solo se quitarán de esta carpeta virtual.","Only this virtual folder membership will be removed.","Seuls les liens de ce dossier virtuel seront retirés.","Nur die Zuordnung zu diesem virtuellen Ordner wird entfernt.","Saranno rimossi solo da questa cartella virtuale.","Serão removidas apenas desta pasta virtual."),
         listOf("Detén la reproducción para eliminar de la biblioteca.","Stop playback to remove from the library.","Arrêtez la lecture pour retirer de la bibliothèque.","Beende die Wiedergabe zum Entfernen aus der Bibliothek.","Interrompi la riproduzione per rimuovere dalla libreria.","Pare a reprodução para remover da biblioteca."),
-        listOf("Eliminadas","Removed","Retirés","Entfernt","Rimossi","Removidas")
+        listOf("Eliminadas","Removed","Retirés","Entfernt","Rimossi","Removidas"),
+        listOf("Solo se quitarán las posiciones seleccionadas de esta lista. Se conservan las canciones y sus archivos.","Only the selected occurrences in this playlist are removed. Songs and files are kept.","Seules les occurrences sélectionnées de cette liste seront retirées. Les fichiers sont conservés.","Nur ausgewählte Einträge dieser Liste werden entfernt. Titel und Dateien bleiben erhalten.","Saranno rimosse solo le occorrenze selezionate dalla lista. I brani e i file saranno conservati.","Serão removidas apenas as ocorrências selecionadas desta lista. As faixas e ficheiros serão mantidos.")
     )[key][index]
 }

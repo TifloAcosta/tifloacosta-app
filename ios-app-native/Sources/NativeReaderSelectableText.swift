@@ -35,6 +35,15 @@ struct NativeReaderSelectableText: UIViewRepresentable {
         view.selectedRange = NSRange(location: utf16Offset, length: 0)
         context.coordinator.previousRange = view.selectedRange
         context.coordinator.settingInitialSelection = false
+        let initialRange = view.selectedRange
+        DispatchQueue.main.async { [weak view] in
+            guard let view, view.window != nil, view.selectedRange == initialRange else { return }
+            view.layoutIfNeeded()
+            view.scrollRangeToVisible(initialRange)
+            if UIAccessibility.isVoiceOverRunning {
+                UIAccessibility.post(notification: .screenChanged, argument: view)
+            }
+        }
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
@@ -60,7 +69,11 @@ struct NativeReaderSelectableText: UIViewRepresentable {
             let exact = contents.substring(with: range)
             if parent.selectedText != exact { parent.selectedText = exact }
 
-            guard UIAccessibility.isVoiceOverRunning, range.length > previous.length else { return }
+            guard UIAccessibility.isVoiceOverRunning, range != previous else { return }
+            if range.length <= previous.length {
+                UIAccessibility.post(notification: .announcement, argument: exact + ". " + MusicLocalized.message("Seleccionado"))
+                return
+            }
             let addedRange: NSRange
             if previous.length == 0 {
                 addedRange = range

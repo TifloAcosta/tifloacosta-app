@@ -62,8 +62,9 @@ test('se declara reproducción de audio en segundo plano', () => {
 test('la navegación accesible del lector salta de cinco en cinco por ciento', () => {
   assert.match(reader, /Avanzar cinco por ciento/);
   assert.match(reader, /Retroceder cinco por ciento/);
-  assert.match(reader, /currentPercent \+ 5/);
-  assert.match(reader, /currentPercent - 5/);
+  assert.ok(reader.includes('live + (direction > 0 ? 5 : -5)'));
+  assert.ok(reader.includes('moveFivePercentagePoints(1)'));
+  assert.ok(reader.includes('moveFivePercentagePoints(-1)'));
   assert.doesNotMatch(reader, /Avanzar diez por ciento|Retroceder diez por ciento/);
 });
 

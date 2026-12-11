@@ -72,7 +72,7 @@ test('live playback flicks use exact current cursor and resume audio without res
   const audio=part('private func selectAudioLocation(','private func changeTrack(');
   assert.match(audio,/if resumeIfPlaying && wasPlaying \{[\s\S]*?sleepDeadline = previousDeadline[\s\S]*?play\(\)/);
   const value=part('private var navigationAccessibilityValue: String {','private func textNavigationFeedback(');
-  assert.match(value,/if speech\.isPlaying && !navigationFeedback\.isEmpty/);
+  assert.match(value,/if speech\.isPlaying \{ return navigationFailure \? navigationFeedback : "" \}/);
   const row=part('private var playbackRow: some View {','@ViewBuilder\n    private var trackButtons');
   assert.match(row,/guard speech\.isPlaying else \{ return \}/);
 });

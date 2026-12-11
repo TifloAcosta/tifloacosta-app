@@ -6,6 +6,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReaderNavigationTest {
+    @Test fun longReaderChoicesUseExplicitAccessiblePages() {
+        fun source(name:String):String {
+            val relative="src/main/java/com/tifloacosta/nativeprototype/"+name
+            return requireNotNull(listOf(java.io.File(relative),java.io.File("app",relative),java.io.File("android-native-prototype/app",relative)).firstOrNull{it.isFile}).readText()
+        }
+        val controls=source("NativeReaderSettings.kt")
+        assertTrue(controls.contains("val paged = choices.size > 12"))
+        assertTrue(controls.contains("ReaderPagedChoiceDialog(label, choices, current"))
+        assertTrue(controls.contains("val count=((choices.size+11)/12).coerceAtLeast(1)"))
+        assertTrue(controls.contains("for(index in first until last)"))
+        assertTrue(controls.contains("page=current+1"))
+        assertTrue(controls.contains("enabled=current+1<count"))
+        assertTrue(controls.contains("this.selected=index==selected"))
+        assertTrue(controls.contains("scroll.scrollTo(0)"))
+        val audio=source("NativeReaderAudio.kt")
+        assertTrue(audio.contains("ReaderNavigation.percentageStep(here-minimum,maximum-minimum,forward)"))
+        assertTrue(audio.contains("ReaderNavigation.chapterStep(chapterPoints,here,forward)"))
+        assertTrue(audio.contains("prefs.edit().putInt(\"audio.navigation.\"+book.id,navigationMode)"))
+    }
+
     @Test fun fivePercentIsRelativeToCurrentReadingProgress() {
         assertEquals(42, ReaderNavigation.percentageStep(37, 100, true))
         assertEquals(32, ReaderNavigation.percentageStep(37, 100, false))

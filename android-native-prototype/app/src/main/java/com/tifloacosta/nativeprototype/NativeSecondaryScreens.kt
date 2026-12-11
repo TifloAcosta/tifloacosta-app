@@ -38,6 +38,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -331,6 +336,7 @@ private fun NativeSettingsScreen(english: Boolean) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             TextButton(onClick = { details = "" }) { Text(NativeUiText.get(uiLanguage, "back")) }
             Text(if (details == "guide") NativeUsageGuideStrings.get(uiLanguage, "guide")
+                else if (details == "storage") nativeCacheText(uiLanguage,0)
                 else NativeUiText.get(uiLanguage, details),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() })
@@ -338,6 +344,7 @@ private fun NativeSettingsScreen(english: Boolean) {
                 "privacy" -> NativePrivacyScreen()
                 "accessibility" -> NativeAccessibilityScreen()
                 "guide" -> NativeUsageGuideScreen()
+                "storage" -> NativeStorageCacheScreen(uiLanguage)
                 else -> NativeContactScreen()
             }
         }
@@ -373,6 +380,9 @@ private fun NativeSettingsScreen(english: Boolean) {
         ) {
             Text(NativeUiText.get(uiLanguage, "largerText"))
         }
+        Button(onClick = { details = "storage" }, modifier = Modifier.fillMaxWidth()) {
+            Text(nativeCacheText(uiLanguage,0))
+        }
         Button(onClick = { details = "guide" }, modifier = Modifier.fillMaxWidth()) {
             Text(NativeUsageGuideStrings.get(uiLanguage, "guide"))
         }
@@ -400,4 +410,55 @@ private fun NativeSettingsScreen(english: Boolean) {
             runCatching { context.startActivity(intent) }
         }) { Text(NativeUiText.get(uiLanguage, "androidPermissions")) }
     }
+}
+
+private fun nativeCacheText(language: String, key: Int): String {
+    val index = listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    return listOf(
+        listOf("Almacenamiento","Storage","Stockage","Speicher","Archiviazione","Armazenamento"),
+        listOf("Caché del catálogo público de Multicines","Public cinema catalogue cache","Cache du catalogue public de cinéma","Cache des öffentlichen Kinokatalogs","Cache del catalogo pubblico cinema","Cache do catálogo público de cinema"),
+        listOf("Limpiar caché","Clear cache","Vider le cache","Cache leeren","Svuota cache","Limpar cache"),
+        listOf("Solo se eliminarán índices públicos regenerables. No se borrarán archivos personales ni descargas. Los catálogos deberán volver a descargarse.","Only regenerable public indexes will be removed. Personal files and downloads are kept. Catalogues must be fetched again.","Seuls les index publics régénérables seront supprimés. Les fichiers personnels et téléchargements sont conservés. Les catalogues devront être téléchargés à nouveau.","Nur erneuerbare öffentliche Indizes werden gelöscht. Persönliche Dateien und Downloads bleiben erhalten. Kataloge müssen erneut geladen werden.","Saranno rimossi solo gli indici pubblici rigenerabili. File personali e download saranno conservati. I cataloghi dovranno essere scaricati di nuovo.","Apenas índices públicos regeneráveis serão removidos. Ficheiros pessoais e transferências serão mantidos. Os catálogos terão de ser descarregados novamente."),
+        listOf("Bytes eliminados","Bytes removed","Octets supprimés","Gelöschte Bytes","Byte rimossi","Bytes removidos"),
+        listOf("El catálogo está en uso. Inténtalo más tarde.","The catalogue is in use. Try again later.","Le catalogue est utilisé. Réessayez plus tard.","Der Katalog wird verwendet. Versuche es später erneut.","Il catalogo è in uso. Riprova più tardi.","O catálogo está em uso. Tente mais tarde."),
+        listOf("No se pudo eliminar toda la caché seleccionada.","Some selected cache files could not be removed.","Impossible de supprimer tout le cache sélectionné.","Ein Teil des ausgewählten Caches konnte nicht gelöscht werden.","Impossibile rimuovere tutta la cache selezionata.","Não foi possível remover toda a cache selecionada."),
+        listOf("Actualizar información","Refresh information","Actualiser les informations","Informationen aktualisieren","Aggiorna informazioni","Atualizar informações")
+    )[key][index]
+}
+
+@Composable
+private fun NativeStorageCacheScreen(language: String) {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    var result by remember { mutableStateOf<NativeCinemaIndex.CleanupResult?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+    fun perform(clear: Boolean) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try { result = NativeCinemaIndex.manageCache(context,clear) }
+            finally { busy = false }
+        }
+    }
+    LaunchedEffect(Unit) { perform(false) }
+    Text(nativeCacheText(language,1))
+    result?.let { value ->
+        if (value.skipped) Text(nativeCacheText(language,5),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+        else {
+            Text(android.text.format.Formatter.formatFileSize(context,value.remaining))
+            Text(nativeCacheText(language,4)+": "+value.removed,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+            if(value.failed) Text(nativeCacheText(language,6),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+        }
+    }
+    Text(nativeCacheText(language,3))
+    OutlinedButton(onClick={ perform(false) },enabled=!busy) { Text(nativeCacheText(language,7)) }
+    Button(onClick={ confirm=true },enabled=!busy) { Text(nativeCacheText(language,2)) }
+    if(confirm) AlertDialog(
+        onDismissRequest={confirm=false},
+        title={Text(nativeCacheText(language,2))},
+        text={Text(nativeCacheText(language,3))},
+        confirmButton={TextButton(onClick={confirm=false;perform(true)}){Text(nativeCacheText(language,2))}},
+        dismissButton={TextButton(onClick={confirm=false}){Text(NativeMusicText.get(language,"cancel"))}}
+    )
 }

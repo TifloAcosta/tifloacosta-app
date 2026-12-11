@@ -291,6 +291,7 @@ private fun PrototypeHome(
     var selectedMediaItem by remember { mutableStateOf<MediaItem?>(null) }
     var playingMediaItem by remember { mutableStateOf<MediaItem?>(null) }
     var localVideosOpen by rememberSaveable { mutableStateOf(false) }
+    var resumeVideosOpen by rememberSaveable { mutableStateOf(false) }
 
     var catalogRefresh by remember { mutableIntStateOf(0) }
     LaunchedEffect(catalogRefresh) {
@@ -402,6 +403,48 @@ private fun PrototypeHome(
             title={Text(localVideoCopy(language,7))},
             confirmButton={TextButton(onClick={error=!saved.clear();confirmClear=false}){Text(localVideoCopy(language,6))}},
             dismissButton={TextButton(onClick={confirmClear=false}){Text(localVideoCopy(language,8))}}
+        )
+        return
+    }
+
+    if(section == PrototypeNavigation.VIDEOS && resumeVideosOpen && playingMediaItem==null){
+        val history=remember(context){NativeYouTubeResume.get(context)}
+        var confirmClear by remember{mutableStateOf(false)}
+        var confirmDisable by remember{mutableStateOf(false)}
+        var error by remember{mutableStateOf(false)}
+        LaunchedEffect(Unit){history.prune()}
+        BackHandler{resumeVideosOpen=false}
+        Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            TextButton(onClick={resumeVideosOpen=false}){Text(localVideoCopy(language,9))}
+            Text(resumeCopy(language,0),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics{heading()})
+            Text(resumeCopy(language,2))
+            if(account.authenticated)Text(resumeCopy(language,7))
+            else {
+                if(!history.enabled)TextButton(onClick={error=!history.setRecording(true)}){Text(resumeCopy(language,1))}
+                else{
+                    TextButton(onClick={confirmDisable=true}){Text(resumeCopy(language,6))}
+                    if(history.entries.isEmpty())Text(resumeCopy(language,3))
+                    else TextButton(onClick={confirmClear=true}){Text(localVideoCopy(language,6))}
+                    LazyColumn(Modifier.weight(1f)){
+                        itemsIndexed(history.entries,key={_,entry->entry.id}){_,entry->
+                            TextButton(onClick={playingMediaItem=entry.media()}){
+                                Text(entry.title+", "+resumeCopy(language,5)+" "+(entry.seconds.toLong()/60)+":"+((entry.seconds.toLong()%60).toString().padStart(2,'0')))
+                            }
+                            TextButton(onClick={error=!history.remove(entry.id)}){Text(resumeCopy(language,4)+": "+entry.title)}
+                        }
+                    }
+                }
+            }
+            if(error)Text(localVideoCopy(language,5),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+        }
+        if(confirmClear || confirmDisable)AlertDialog(
+            onDismissRequest={confirmClear=false;confirmDisable=false},
+            title={Text(resumeCopy(language,8))},
+            confirmButton={TextButton(onClick={
+                error=if(confirmDisable)!history.setRecording(false) else !history.clear()
+                confirmClear=false;confirmDisable=false
+            }){Text(localVideoCopy(language,6))}},
+            dismissButton={TextButton(onClick={confirmClear=false;confirmDisable=false}){Text(localVideoCopy(language,8))}}
         )
         return
     }
@@ -631,6 +674,7 @@ private fun PrototypeHome(
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text(historyLabel) }
                 TextButton(onClick={localVideosOpen=true},modifier=Modifier.fillMaxWidth()){Text(localVideoCopy(language,0))}
+                TextButton(onClick={resumeVideosOpen=true},modifier=Modifier.fillMaxWidth()){Text(resumeCopy(language,0))}
                 NativeYouTubeSearch(english, account, onSignIn) { item ->
                     playingMediaItem = MediaItem(item.id, "video", item.title,
                         "YouTube", "https://www.youtube.com/", item.url,

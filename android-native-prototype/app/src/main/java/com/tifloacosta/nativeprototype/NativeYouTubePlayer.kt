@@ -115,6 +115,15 @@ fun NativeYouTubePlayer(
     val videoId = remember(item.originalUrl) { MediaLogic.youTubeVideoId(item.originalUrl) }
     var view by remember(videoId) { mutableStateOf<WebView?>(null) }
     var state by remember(videoId) { mutableStateOf(YouTubeState()) }
+    val resumeStore=remember(context){NativeYouTubeResume.get(context)}
+    val resumeAllowed=resumeStore.enabled && !account.authenticated
+    val savedPosition=remember(videoId,resumeAllowed){if(resumeAllowed && videoId!=null)resumeStore.get(videoId)?.seconds else null}
+    var resumeOffered by remember(videoId,savedPosition){mutableStateOf(savedPosition!=null)}
+    var observedPlayback by remember(videoId){mutableStateOf(false)}
+    var lastWrite by remember(videoId){mutableStateOf(0L)}
+    var lastGood by remember(videoId){mutableStateOf<YouTubeState?>(null)}
+    val canRecord by androidx.compose.runtime.rememberUpdatedState(resumeAllowed)
+    var disposed by remember(videoId){mutableStateOf(false)}
     var seeking by remember(videoId) { mutableStateOf(false) }
     var seekValue by remember(videoId) { mutableFloatStateOf(0f) }
     var gestureIndex by remember(videoId) { mutableIntStateOf(0) }
@@ -134,8 +143,16 @@ fun NativeYouTubePlayer(
         if (videoId != null && account.authenticated) account.loadVideoState(videoId)
     }
 
+    fun savePosition() {
+        val valid=lastGood
+        if(canRecord && observedPlayback && videoId!=null && valid!=null)
+            resumeStore.remember(videoId,item.title,valid.seconds,valid.length)
+    }
+
     DisposableEffect(videoId) {
         onDispose {
+            disposed=true
+            savePosition()
             NativePlaybackOwner.arbiter.release(videoLease)
             view?.apply {
                 stopLoading()
@@ -151,6 +168,7 @@ fun NativeYouTubePlayer(
             view?.evaluateJavascript(
                 "(typeof nativeSnapshot === 'function' ? nativeSnapshot() : '{}')"
             ) { raw ->
+                if(disposed)return@evaluateJavascript
                 try {
                     val jsonText = JSONTokener(raw).nextValue() as? String ?: "{}"
                     val json = JSONObject(jsonText)
@@ -163,6 +181,16 @@ fun NativeYouTubePlayer(
                         error = json.optInt("error", 0),
                         muted = if(json.isNull("muted")) null else json.optBoolean("muted")
                     )
+                    if(state.ready && state.error==0 && NativeVideoResumePolicy.position(state.seconds,state.length)!=null){
+                        if(state.playing && !yielded){observedPlayback=true;resumeOffered=false}
+                        if(observedPlayback){
+                            lastGood=state
+                            val now=android.os.SystemClock.elapsedRealtime()
+                            if(canRecord && (wasPlaying && !state.playing || state.playing && now-lastWrite>=15000)){
+                                savePosition();lastWrite=now
+                            }
+                        }
+                    }
                     if (state.playing && !wasPlaying) {
                         if (yielded) view?.evaluateJavascript("if(window.ready && window.yt){yt.pauseVideo();}", null)
                         else NativePlaybackOwner.arbiter.claim(videoLease)
@@ -190,6 +218,7 @@ fun NativeYouTubePlayer(
     }
     fun openExternal() {
         if (item.openUrl.isBlank()) return
+        savePosition()
         yielded = true
         issue("yt.pauseVideo();")
         NativePlaybackOwner.arbiter.release(videoLease)
@@ -315,6 +344,12 @@ fun NativeYouTubePlayer(
                 positionMs=(state.seconds.coerceAtLeast(0.0)*1000).toLong(),
                 playing=state.playing && !yielded,language=uiLanguage)
             val enabled = state.ready && state.error == 0
+            if(resumeAllowed && resumeOffered && savedPosition!=null){
+                TextButton(enabled=enabled,onClick={
+                    val target=savedPosition.coerceIn(0.0,state.length.coerceAtLeast(0.0))
+                    if(target>0){issue("yt.seekTo("+target+",true);");resumeOffered=false}
+                }){Text(resumeCopy(uiLanguage,5)+" "+timeText(savedPosition))}
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = enabled, onClick = {
                     issue("yt.seekTo(Math.max(0,yt.getCurrentTime()-30),true);")

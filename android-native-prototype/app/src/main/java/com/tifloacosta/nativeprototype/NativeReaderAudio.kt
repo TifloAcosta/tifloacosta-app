@@ -333,6 +333,13 @@ fun NativeReaderAudioScreen(
             Button(onClick = { bookmark() }, enabled = active) {
                 Text(NativeReaderAudioStrings.get(uiLanguage, "saveMark"))
             }
+            val pauseMark = if(active) state.pausedAudioMark else book.pausedAudioMark
+            pauseMark?.takeIf{it.segmentIndex in segments.indices}?.let { mark ->
+                TextButton(onClick={
+                    if(active){seekAudio(mark.segmentIndex,mark.positionMs);if(!reading)command(NativeReaderPlaybackService.ACTION_PLAY)}
+                    else NativeReaderPlaybackService.start(context,book.id,audio=true,speedPercent=speeds[speedIndex],sleepMinutes=sleepTimes[sleepIndex],segmentIndex=mark.segmentIndex,positionMs=mark.positionMs)
+                }){Text(nativePauseBookmarkText(uiLanguage,2)+", "+NativeReaderAudioStrings.get(uiLanguage,"section")+" "+(mark.segmentIndex+1)+", "+(mark.positionMs/1000)+" s")}
+            }
             marks.forEachIndexed { index, mark ->
                 TextButton(onClick = {
                     // The service can jump to a target section and exact saved clip offset.

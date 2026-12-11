@@ -418,11 +418,16 @@ private fun nativeCacheText(language: String, key: Int): String {
         listOf("Almacenamiento","Storage","Stockage","Speicher","Archiviazione","Armazenamento"),
         listOf("Caché del catálogo público de Multicines","Public cinema catalogue cache","Cache du catalogue public de cinéma","Cache des öffentlichen Kinokatalogs","Cache del catalogo pubblico cinema","Cache do catálogo público de cinema"),
         listOf("Limpiar caché","Clear cache","Vider le cache","Cache leeren","Svuota cache","Limpar cache"),
-        listOf("Solo se eliminarán índices públicos regenerables. No se borrarán archivos personales ni descargas. Los catálogos deberán volver a descargarse.","Only regenerable public indexes will be removed. Personal files and downloads are kept. Catalogues must be fetched again.","Seuls les index publics régénérables seront supprimés. Les fichiers personnels et téléchargements sont conservés. Les catalogues devront être téléchargés à nouveau.","Nur erneuerbare öffentliche Indizes werden gelöscht. Persönliche Dateien und Downloads bleiben erhalten. Kataloge müssen erneut geladen werden.","Saranno rimossi solo gli indici pubblici rigenerabili. File personali e download saranno conservati. I cataloghi dovranno essere scaricati di nuovo.","Apenas índices públicos regeneráveis serão removidos. Ficheiros pessoais e transferências serão mantidos. Os catálogos terão de ser descarregados novamente."),
+        listOf("Se eliminarán índices regenerables y archivos de trabajo abandonados de al menos 24 horas. Se conservan Recursos, archivos personales, descargas y conversiones terminadas.","Regenerable indexes and abandoned work files at least 24 hours old will be removed. Resources, personal files, downloads and completed conversions are kept.","Les index régénérables et fichiers de travail abandonnés depuis au moins 24 heures seront supprimés. Ressources, fichiers personnels, téléchargements et conversions terminées sont conservés.","Erneuerbare Indizes und verwaiste Arbeitsdateien ab 24 Stunden werden entfernt. Ressourcen, persönliche Dateien, Downloads und fertige Konvertierungen bleiben erhalten.","Saranno rimossi indici rigenerabili e file di lavoro abbandonati da almeno 24 ore. Risorse, file personali, download e conversioni finite restano.","Serão removidos índices regeneráveis e ficheiros de trabalho abandonados há pelo menos 24 horas. Recursos, ficheiros pessoais, descargas e conversões concluídas mantêm-se."),
         listOf("Bytes eliminados","Bytes removed","Octets supprimés","Gelöschte Bytes","Byte rimossi","Bytes removidos"),
         listOf("El catálogo está en uso. Inténtalo más tarde.","The catalogue is in use. Try again later.","Le catalogue est utilisé. Réessayez plus tard.","Der Katalog wird verwendet. Versuche es später erneut.","Il catalogo è in uso. Riprova più tardi.","O catálogo está em uso. Tente mais tarde."),
         listOf("No se pudo eliminar toda la caché seleccionada.","Some selected cache files could not be removed.","Impossible de supprimer tout le cache sélectionné.","Ein Teil des ausgewählten Caches konnte nicht gelöscht werden.","Impossibile rimuovere tutta la cache selezionata.","Não foi possível remover toda a cache selecionada."),
-        listOf("Actualizar información","Refresh information","Actualiser les informations","Informationen aktualisieren","Aggiorna informazioni","Atualizar informações")
+        listOf("Actualizar información","Refresh information","Actualiser les informations","Informationen aktualisieren","Aggiorna informazioni","Atualizar informações"),
+        listOf("Archivos temporales recuperables","Recoverable temporary files","Fichiers temporaires récupérables","Freigebbare temporäre Dateien","File temporanei recuperabili","Ficheiros temporários recuperáveis"),
+        listOf("Espacio recuperable comprobado","Verified reclaimable storage","Espace récupérable vérifié","Geprüfter freigebbarer Speicher","Spazio recuperabile verificato","Espaço recuperável verificado"),
+        listOf("Limpieza automática de temporales","Automatic temporary cleanup","Nettoyage automatique des temporaires","Automatische Bereinigung temporärer Dateien","Pulizia automatica dei temporanei","Limpeza automática de temporários"),
+        listOf("Al abrir la aplicación, como máximo una vez al día, elimina archivos de trabajo abandonados de al menos siete días. Desactivada inicialmente.","On launch, at most daily, removes abandoned work files at least seven days old. Off by default.","Au lancement, au plus une fois par jour, supprime les fichiers de travail abandonnés depuis sept jours. Désactivé par défaut.","Beim Start, höchstens täglich, werden verwaiste Arbeitsdateien ab sieben Tagen entfernt. Standardmäßig aus.","All’avvio, al massimo una volta al giorno, elimina file di lavoro abbandonati da sette giorni. Disattivata per impostazione predefinita.","Ao abrir, no máximo uma vez por dia, elimina ficheiros de trabalho abandonados há sete dias. Desativada inicialmente."),
+        listOf("Operaciones activas omitidas; el total es parcial.","Active operations skipped; total is partial.","Opérations actives ignorées ; total partiel.","Aktive Vorgänge übersprungen; Teilsumme.","Operazioni attive escluse; totale parziale.","Operações ativas omitidas; total parcial.")
     )[key][index]
 }
 
@@ -431,13 +436,18 @@ private fun NativeStorageCacheScreen(language: String) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var result by remember { mutableStateOf<NativeCinemaIndex.CleanupResult?>(null) }
+    var temporary by remember { mutableStateOf<NativeTemporaryCache.Result?>(null) }
+    var automatic by remember { mutableStateOf(NativeTemporaryCache.automatic(context)) }
     var busy by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     fun perform(clear: Boolean) {
         if (busy) return
         busy = true
         scope.launch {
-            try { result = NativeCinemaIndex.manageCache(context,clear) }
+            try {
+                result = NativeCinemaIndex.manageCache(context,clear)
+                temporary = NativeTemporaryCache.manage(context,clear)
+            }
             finally { busy = false }
         }
     }
@@ -447,11 +457,26 @@ private fun NativeStorageCacheScreen(language: String) {
         if (value.skipped) Text(nativeCacheText(language,5),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
         else {
             Text(android.text.format.Formatter.formatFileSize(context,value.remaining))
-            Text(nativeCacheText(language,4)+": "+value.removed,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+
             if(value.failed) Text(nativeCacheText(language,6),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
         }
     }
+    temporary?.let { value ->
+        Text(nativeCacheText(language,8))
+        Text(android.text.format.Formatter.formatFileSize(context,value.remaining))
+        result?.let { index ->
+            Text(nativeCacheText(language,9)+": "+android.text.format.Formatter.formatFileSize(context,index.remaining+value.remaining))
+            Text(nativeCacheText(language,4)+": "+(index.removed+value.removed),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+            if(index.skipped||value.skipped)Text(nativeCacheText(language,12))
+            if(value.failed)Text(nativeCacheText(language,6))
+        }
+    }
     Text(nativeCacheText(language,3))
+    androidx.compose.foundation.layout.Row(Modifier.semantics(mergeDescendants=true){}) {
+        Text(nativeCacheText(language,10),modifier=Modifier.weight(1f))
+        androidx.compose.material3.Switch(checked=automatic,onCheckedChange={automatic=it;NativeTemporaryCache.setAutomatic(context,it)},enabled=!busy,modifier=Modifier.semantics{contentDescription=nativeCacheText(language,10)})
+    }
+    Text(nativeCacheText(language,11))
     OutlinedButton(onClick={ perform(false) },enabled=!busy) { Text(nativeCacheText(language,7)) }
     Button(onClick={ confirm=true },enabled=!busy) { Text(nativeCacheText(language,2)) }
     if(confirm) AlertDialog(

@@ -47,7 +47,10 @@ internal fun nativeCinemaPersonalText(language:String,key:Int):String {
         listOf("Ya disponible sin conexión","Already available offline","Déjà disponible hors ligne","Bereits offline verfügbar","Già disponibile offline","Já disponível offline"),
         listOf("Reproducir archivo sin importar","Play file without importing","Lire sans importer","Datei ohne Import abspielen","Riproduci senza importare","Reproduzir sem importar"),
         listOf("El proveedor de archivos decide si necesita descargarlo antes. Puedes importar una copia si no admite reproducción directa.","The file provider decides whether it needs to download first. Import a copy if direct playback is unavailable.","Le fournisseur décide si le téléchargement préalable est nécessaire. Importez une copie si la lecture directe est indisponible.","Der Dateianbieter entscheidet, ob ein Download nötig ist. Importiere bei Bedarf eine Kopie.","Il fornitore decide se occorre scaricare prima. Importa una copia se la riproduzione diretta non è disponibile.","O fornecedor decide se precisa de descarregar primeiro. Importe uma cópia se a reprodução direta não estiver disponível."),
-        listOf("Descargas oficiales de Tape Territory","Official Tape Territory downloads","Téléchargements officiels de Tape Territory","Offizielle Downloads von Tape Territory","Download ufficiali di Tape Territory","Descargas oficiais de Tape Territory")
+        listOf("Descargas oficiales de Tape Territory","Official Tape Territory downloads","Téléchargements officiels de Tape Territory","Offizielle Downloads von Tape Territory","Download ufficiali di Tape Territory","Descargas oficiais de Tape Territory"),
+        listOf("Descargar audio audiodescrito","Download described audio","Télécharger l’audio décrit","Audiodeskription herunterladen","Scarica audio descritto","Descarregar áudio audiodescrito"),
+        listOf("Se guardará la banda sonora audiodescrita oficial, sin vídeo, para escuchar sin conexión.","The official described soundtrack, without video, will be saved for offline listening.","La bande sonore audiodécrite officielle sera enregistrée sans vidéo.","Die offizielle audiodeskribierte Tonspur ohne Video wird gespeichert.","Verrà salvata la traccia audiodescritta ufficiale, senza video.","Será guardada a banda sonora audiodescrita oficial, sem vídeo."),
+        listOf("Descarga directa no disponible. Utiliza las descargas oficiales del proveedor.","Direct download unavailable. Use the publisher’s official downloads.","Téléchargement direct indisponible. Utilisez les téléchargements officiels.","Direkter Download nicht verfügbar. Verwende die offiziellen Downloads.","Download diretto non disponibile. Usa i download ufficiali.","Descarga direta indisponível. Utilize as descargas oficiais.")
     )[key][index]
 }
 
@@ -133,7 +136,7 @@ internal fun NativeCinemaPersonalScreen(language:String,offlineOnly:Boolean=fals
             items(visible,key={it.id}){row->
                 Column{
                     Text(row.title,modifier=Modifier.semantics{heading()})
-                    if(row.providerKey!=null)Text("Audiocinemateca")
+                    if(row.providerKey!=null)Text(if(row.providerKey.startsWith("tape-territory:"))"Tape Territory" else "Audiocinemateca")
                     Text(android.text.format.Formatter.formatFileSize(c,row.size))
                     Button(onClick={try{NativeStreamPlaybackService.startPersonalCinema(c,row.id)}catch(_:Exception){status=m("error")}},enabled=job==null){Text(cinema("resume")+": "+row.title)}
                     TextButton(onClick={runWork{withContext(Dispatchers.IO){NativeCinemaPersonal.favorite(c,row.id)}}},enabled=job==null){Text(cinema(if(row.favorite)"removeFavorite" else "addFavorite")+": "+row.title)}

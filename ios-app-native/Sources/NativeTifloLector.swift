@@ -2279,6 +2279,7 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
     @Published private(set) var savedURL: URL?
     private var task: Task<Void,Never>?
     private var background = UIBackgroundTaskIdentifier.invalid
+    private var expired = false
 
     private init() {
         let old = UserDefaults.standard.string(forKey: Self.recordKey)
@@ -2306,12 +2307,15 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                prepare: @escaping @MainActor () async -> Void) {
         guard task == nil, !text.isEmpty else { return }
         busy = true
+        expired = false
         self.title = title
         savedURL = nil
         status = MusicLocalized.message("Preparando exportación…")
         UserDefaults.standard.set("running",forKey:Self.recordKey)
         background = UIApplication.shared.beginBackgroundTask(withName: "TifloLector conversion") { [weak self] in
             Task { @MainActor in
+                self?.expired = true
+                UserDefaults.standard.set("interrupted",forKey:Self.recordKey)
                 self?.cancel()
                 self?.endBackground()
             }
@@ -2364,8 +2368,8 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                 UserDefaults.standard.set("complete",forKey:Self.recordKey)
                 notify(success:true)
             } catch is CancellationError {
-                status = MusicLocalized.message("Exportación cancelada.")
-                UserDefaults.standard.set("cancelled",forKey:Self.recordKey)
+                status = expired ? nativeConversionStatusText(2) : MusicLocalized.message("Exportación cancelada.")
+                UserDefaults.standard.set(expired ? "interrupted" : "cancelled",forKey:Self.recordKey)
             } catch {
                 status = useLocal ? ReaderNeuralSelectionCopy.text(3) : MusicLocalized.format("Error al exportar: %@",error.localizedDescription)
                 UserDefaults.standard.set("failed",forKey:Self.recordKey)
@@ -5216,18 +5220,20 @@ struct NativeReadingScreen: View {
                 }
                 }
                 .disabled(audioExportBusy)
-                NativeReaderConversionSummary()
                 Section("Estado") {
-                    Text(!audioConversion.status.isEmpty ? audioConversion.status : (audioExportProgress.isEmpty ? MusicLocalized.message("Selecciona el formato y el motor.") : audioExportProgress))
+                    Text(!audioExportProgress.isEmpty ? audioExportProgress : (audioConversion.status.isEmpty ? MusicLocalized.message("Selecciona el formato y el motor.") : audioConversion.status))
                         .accessibilityAddTraits(.updatesFrequently)
                     Button(MusicLocalized.message(audioExportBusy ? "Generando…" : "Convertir y guardar")) {
                         exportGeneratedAudio()
                     }
                     .disabled(audioExportBusy || (!audioExportLocal && audioExportEngine == .system && !audioExportVoiceIsAvailable))
                     if audioExportBusy {
+                        Text(nativeConversionStatusText(1)).font(.footnote)
                         Button("Cancelar generación", role: .cancel) {
                             audioConversion.cancel()
                         }
+                    } else if let url=audioConversion.savedURL, FileManager.default.fileExists(atPath:url.path) {
+                        Button("Compartir") { NativeShare.present(url: url) }
                     }
                 }
             }

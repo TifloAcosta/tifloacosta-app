@@ -197,6 +197,8 @@ final class NativeCinemaLocalLibrary: ObservableObject {
         let filename = id.uuidString + "." + ext
         let destination = root.appendingPathComponent(filename)
         let temporary = root.appendingPathComponent(id.uuidString + ".part")
+        NativeTemporaryCache.shared.claim(temporary)
+        defer { NativeTemporaryCache.shared.release(temporary) }
         let worker = Task.detached(priority: .utility) { () throws -> String in
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -297,7 +299,8 @@ final class NativeCinemaLocalLibrary: ObservableObject {
         let filename = id.uuidString + "." + fileExtension
         let destination = root.appendingPathComponent(filename)
         let temporary = root.appendingPathComponent(id.uuidString + ".part." + fileExtension)
-        defer { try? manager.removeItem(at: temporary) }
+        NativeTemporaryCache.shared.claim(temporary)
+        defer { NativeTemporaryCache.shared.release(temporary) }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies = false
         configuration.urlCredentialStorage = nil

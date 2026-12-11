@@ -226,6 +226,30 @@ internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
             buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
         }
 
+    /** Transactional removal of library references only; shared and original files stay untouched. */
+    fun removeSelected(ids: Set<String>): Int {
+        val db = writableDatabase
+        var removed = 0
+        db.beginTransaction()
+        try {
+            for (id in ids) removed += db.delete("tracks", "id = ?", arrayOf(id))
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        return removed
+    }
+
+    /** Removes only the virtual folder membership, not the library record. */
+    fun removeSelectedFromFolder(folderId: String, ids: Set<String>): Int {
+        val db = writableDatabase
+        var removed = 0
+        db.beginTransaction()
+        try {
+            for (id in ids) removed += db.delete("folder_tracks", "folder_id = ? AND track_id = ?", arrayOf(folderId,id))
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        return removed
+    }
+
     /** Removes the catalogue record only; never deletes the source document. */
     fun remove(id: String): Boolean =
         writableDatabase.delete("tracks", "id = ?", arrayOf(id)) == 1

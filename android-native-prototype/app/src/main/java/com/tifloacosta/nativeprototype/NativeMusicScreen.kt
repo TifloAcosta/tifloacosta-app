@@ -243,8 +243,23 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
         focusTrack = null
     }
 
+    val collectionKey = when(mode) {
+        "lists" -> "playlist:" + group.orEmpty()
+        "folders" -> "folder:" + group.orEmpty()
+        "all" -> "library"
+        else -> mode + ":" + group.orEmpty()
+    }
+    val collectionResume = remember(collectionKey,resumeRevision,visible) {
+        NativeStreamPlaybackService.lastMusic(context,collectionKey)?.takeIf { resume ->
+            val ids = visible.map { it.id }
+            val counts = ids.groupingBy { it }.eachCount()
+            resume.queue.current in ids &&
+                resume.queue.ids.groupingBy { it }.eachCount().none { (id,count) -> (counts[id] ?: 0) in 1 until count }
+        }
+    }
     fun startSelection(index: Int) {
-        if (index in visible.indices) NativeStreamPlaybackService.startMusic(context, visible.map { it.id }, index, if (mode == "lists") group.orEmpty() else "")
+        if (index in visible.indices) NativeStreamPlaybackService.startMusic(context, visible.map { it.id }, index,
+            if (mode == "lists") group.orEmpty() else "", collection=collectionKey)
     }
     LaunchedEffect(playback.musicId, playback.playing) {
         if (playback.musicId.isNotBlank() && playback.playing) {
@@ -262,6 +277,11 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
             }
             if (playback.musicId.isNotBlank()) item {
                 NativeMusicTransport(language)
+            }
+            if (collectionResume != null && query.isBlank() && (mode !in listOf("folders","lists","albums","artists","smart") || group!=null)) item {
+                Button(enabled=job==null,onClick={
+                    NativeStreamPlaybackService.resumeMusic(context,collectionKey,visible.map { it.id })
+                }) { Text(t("resumeLibrary")+collectionResume.title) }
             }
             val savedTrack = tracks.firstOrNull { it.id == resumeTrackId }
             if (savedTrack != null) item {

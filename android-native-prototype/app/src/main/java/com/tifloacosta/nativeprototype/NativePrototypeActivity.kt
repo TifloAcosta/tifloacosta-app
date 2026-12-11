@@ -120,6 +120,7 @@ class NativePrototypeActivity : ComponentActivity() {
         if (savedInstanceState == null) acceptSharedFiles(intent)
         requestedSection = intent?.getStringExtra("tifloacosta-open-section")
         setContent {
+            LaunchedEffect(Unit) { NativeTemporaryCache.automaticIfDue(applicationContext) }
             val dark = when (selectedTheme) {
                 "dark" -> true
                 "light" -> false

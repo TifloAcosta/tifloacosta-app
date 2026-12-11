@@ -2006,6 +2006,19 @@ enum NativeMusicSharedAudio {
 /// Uses the same private portable models as the music exporter. This is a
 /// read-only validation step; the legacy importer creates new UUIDs and must
 /// not be called by the global restore transaction.
+/// Queue position only; skipped or repeated songs are not counted as listened.
+private func nativeMusicQueueProgress(_ index: Int, _ total: Int) -> String {
+    let remaining = max(0, total - index)
+    switch NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) {
+    case "en": return "Song \(index) of \(total). \(remaining) remaining after this song."
+    case "fr": return "Morceau \(index) sur \(total). \(remaining) après ce morceau."
+    case "de": return "Titel \(index) von \(total). \(remaining) weitere Titel danach."
+    case "it": return "Brano \(index) di \(total). \(remaining) dopo questo brano."
+    case "pt": return "Faixa \(index) de \(total). Restam \(remaining) depois desta faixa."
+    default: return "Canción \(index) de \(total). Quedan \(remaining) después de esta canción."
+    }
+}
+
 enum NativeMusicBackupValidation {
     static func validate(data: Data, mediaPaths: Set<String>) throws {
         let backup = try JSONDecoder().decode(MusicIndexBackup.self, from: data)
@@ -2057,19 +2070,5 @@ enum NativeMusicBackupValidation {
         }
         // Audio profile payloads and smart-folder rules are decoded and
         // range-checked by their eventual apply adapters before persistence.
-    }
-}
-
-
-/// Queue position only; skipped or repeated songs are not counted as listened.
-private func nativeMusicQueueProgress(_ index: Int, _ total: Int) -> String {
-    let remaining = max(0, total - index)
-    switch NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) {
-    case "en": return "Song \(index) of \(total). \(remaining) remaining after this song."
-    case "fr": return "Morceau \(index) sur \(total). \(remaining) après ce morceau."
-    case "de": return "Titel \(index) von \(total). \(remaining) weitere Titel danach."
-    case "it": return "Brano \(index) di \(total). \(remaining) dopo questo brano."
-    case "pt": return "Faixa \(index) de \(total). Restam \(remaining) depois desta faixa."
-    default: return "Canción \(index) de \(total). Quedan \(remaining) después de esta canción."
     }
 }

@@ -4030,6 +4030,7 @@ struct NativeReadingScreen: View {
     @State private var didAttemptAutomaticDaisyRepair = false
     @State private var showWordTools = false
     @State private var showTextSelection = false
+    @State private var daisySelectionTask: Task<Void, Never>?
     @State private var selectionCapturedOffset = 0
     @State private var selectionCapturedText = ""
     @State private var selectedTextToCopy = ""
@@ -6012,8 +6013,61 @@ struct NativeReadingScreen: View {
         }
     }
 
+    private var canSelectDaisyText: Bool {
+        latest.fileExtension?.lowercased() == "daisy" && !tracks.isEmpty &&
+            library.originalURL(for: document) != nil
+    }
+
     private func openTextSelection() {
-        guard tracks.isEmpty, !latest.body.isEmpty else { return }
+        if !tracks.isEmpty {
+            guard canSelectDaisyText, daisySelectionTask == nil,
+                  let original = library.originalURL(for: document) else { return }
+            if speech.isPlaying { pausePlayback() }
+            let currentTrack = trackIndex
+            let stored = currentTrack == latest.lastTrackIndex ? latest.lastAudioSeconds : nil
+            let seconds = speech.hasAudio ? speech.audioElapsed : (pendingDaisyAudioSeconds ?? stored)
+            guard let seconds, seconds.isFinite, seconds >= 0 else {
+                actionMessage = nativeDaisySelectionCopy(1)
+                UIAccessibility.post(notification: .announcement, argument: actionMessage)
+                return
+            }
+            let paths = tracks
+            let id = document.id
+            actionMessage = nativeDaisySelectionCopy(0)
+            daisySelectionTask = Task { @MainActor in
+                defer { daisySelectionTask = nil }
+                let worker = Task.detached(priority: .utility) {
+                    try NativeReaderFormats.recoverDaisySelection(original, documentID: id,
+                        trackPaths: paths, track: currentTrack, seconds: seconds)
+                }
+                do {
+                    let result = try await withTaskCancellationHandler {
+                        try await worker.value
+                    } onCancel: { worker.cancel() }
+                    try Task.checkCancellation()
+                    guard library.documents.contains(where: { $0.id == id }),
+                          tracks == paths, trackIndex == currentTrack,
+                          !speech.isPlaying,
+                          let text = result, !text.isEmpty else {
+                        actionMessage = nativeDaisySelectionCopy(1)
+                        UIAccessibility.post(notification: .announcement, argument: actionMessage)
+                        return
+                    }
+                    selectionCapturedText = text
+                    selectionCapturedOffset = 0
+                    selectedTextToCopy = ""
+                    selectionCopyMessage = ""
+                    actionMessage = nil
+                    showTextSelection = true
+                } catch is CancellationError { actionMessage = nil }
+                catch {
+                    actionMessage = nativeDaisySelectionCopy(1)
+                    UIAccessibility.post(notification: .announcement, argument: actionMessage)
+                }
+            }
+            return
+        }
+        guard !latest.body.isEmpty else { return }
         checkpointLiveTextPosition()
         if speech.isPlaying { pausePlayback() }
         selectionCapturedOffset = max(0,min(readingOffset, textLayout.speechText.count))
@@ -6060,6 +6114,10 @@ struct NativeReadingScreen: View {
             } else {
                 Button("Compartir documento original") { shareCurrentDocument() }
             }
+        }
+        if canSelectDaisyText {
+            if daisySelectionTask == nil { Button("Seleccionar y copiar texto") { openTextSelection() } }
+            else { Button("Cancelar") { daisySelectionTask?.cancel() } }
         }
         if !latest.body.isEmpty {
             Button("Convertir documento") { showDocumentConversion = true }
@@ -6528,7 +6586,7 @@ struct NativeReadingScreen: View {
         .accessibilityAction(named: Text("Volver al principio")) { returnToBeginning() }
         .accessibilityAction(named: Text("Añadir marca")) { addBookmarkFromReaderSelection() }
         .accessibilityAction(named: Text("Seleccionar y copiar texto")) {
-            if tracks.isEmpty && !latest.body.isEmpty { openTextSelection() }
+            if (tracks.isEmpty && !latest.body.isEmpty) || canSelectDaisyText { openTextSelection() }
         }
         .accessibilityAction(named: Text("Ir a posición")) { showAbsolutePosition = true }
         .accessibilityAction(named: Text("Avanzar cinco por ciento")) {
@@ -6538,4 +6596,14 @@ struct NativeReadingScreen: View {
             moveFivePercentagePoints(-1)
         }
     }
+}
+
+
+private func nativeDaisySelectionCopy(_ key: Int) -> String {
+    let code = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+    let i = ["es","en","fr","de","it","pt"].firstIndex(of: code) ?? 0
+    return [
+        ["Buscando el texto sincronizado de esta posición DAISY…","Finding synchronized text at this DAISY position…","Recherche du texte synchronisé à cette position DAISY…","Synchronisierten Text an dieser DAISY-Position suchen…","Ricerca del testo sincronizzato in questa posizione DAISY…","A procurar texto sincronizado nesta posição DAISY…"],
+        ["No hay texto sincronizado verificable en esta posición DAISY.","No verifiable synchronized text at this DAISY position.","Aucun texte synchronisé vérifiable à cette position DAISY.","Kein überprüfbarer synchronisierter Text an dieser DAISY-Position.","Nessun testo sincronizzato verificabile in questa posizione DAISY.","Não há texto sincronizado verificável nesta posição DAISY."]
+    ][key][i]
 }

@@ -21,6 +21,7 @@ private struct NativeDaisySMILSource {
     let ancestorIDs: [String]
     // A SMIL <text> anchor refers to its enclosing par's audio, not to an ancestor of audio.
     var textAnchorIDs: [String] = []
+    var textReferences: [String] = []
 
     func matches(_ fragment: String) -> Bool {
         (ancestorIDs + textAnchorIDs).contains { $0.caseInsensitiveCompare(fragment) == .orderedSame }
@@ -34,6 +35,7 @@ private final class NativeDaisySMILAudioDelegate: NSObject, XMLParserDelegate {
         let depth: Int
         let firstSource: Int
         var textIDs: [String] = []
+        var textReferences: [String] = []
     }
     private var parallels: [ParallelFrame] = []
 
@@ -52,8 +54,9 @@ private final class NativeDaisySMILAudioDelegate: NSObject, XMLParserDelegate {
         if tag == "par" {
             parallels.append(.init(depth: elementIDs.count, firstSource: sources.count))
         }
-        if tag == "text", let id, !parallels.isEmpty {
-            parallels[parallels.count - 1].textIDs.append(id)
+        if tag == "text", !parallels.isEmpty {
+            if let id { parallels[parallels.count - 1].textIDs.append(id) }
+            if let src = value(["src"]) { parallels[parallels.count - 1].textReferences.append(src) }
         }
         guard tag == "audio", let file = value(["src"]) else { return }
         sources.append(.init(file: file,
@@ -68,6 +71,9 @@ private final class NativeDaisySMILAudioDelegate: NSObject, XMLParserDelegate {
             parallels.removeLast()
             if sources.indices.contains(frame.firstSource) {
                 sources[frame.firstSource].textAnchorIDs.append(contentsOf: frame.textIDs)
+                for index in frame.firstSource..<sources.count {
+                    sources[index].textReferences.append(contentsOf: frame.textReferences)
+                }
             }
         }
         if !elementIDs.isEmpty { elementIDs.removeLast() }
@@ -405,6 +411,47 @@ enum NativeDaisyAudioOrder {
         return clips
     }
 
+    /// Only actual text anchors associated with an explicit audio interval.
+    /// No nearest-heading approximation, no OCR or invented transcript.
+    static func synchronizedText(in directory: URL, packagePaths: [String],
+                                 audioPaths: [String], track: Int, at time: TimeInterval) -> String? {
+        guard audioPaths.indices.contains(track), time.isFinite, time >= 0 else { return nil }
+        var matched = Set<String>()
+        for located in orderedSources(in: directory, packagePaths: packagePaths, audioPaths: audioPaths) {
+            if Task.isCancelled { return nil }
+            let source = located.source
+            guard member(source.file, relativeTo: located.smil, in: audioPaths) == audioPaths[track],
+                  let begin = source.begin == nil ? 0 : seconds(source.begin),
+                  let end = seconds(source.end), end > begin, time >= begin, time < end else { continue }
+            let refs = Set(source.textReferences)
+            guard refs.count == 1, let reference = refs.first else { return nil }
+            let parts = reference.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
+            guard parts.count == 2, !parts[0].isEmpty,
+                  let fragment = String(parts[1]).removingPercentEncoding, !fragment.isEmpty,
+                  let relative = String(parts[0]).removingPercentEncoding,
+                  !relative.hasPrefix("/"), !relative.contains(":"), !relative.contains("?"),
+                  !relative.contains("\\") else { return nil }
+            // Resolve exact package path; never use basename fallback for text.
+            let parent = (located.smil as NSString).deletingLastPathComponent
+            let candidate = URL(fileURLWithPath: "/" + parent, isDirectory: true)
+                .appendingPathComponent(relative).standardizedFileURL.path
+            let names = packagePaths.filter { "/" + $0 == candidate }
+            guard names.count == 1, let path = names.first, !isNCC(path),
+                  ["html","htm","xhtml","xml"].contains(URL(fileURLWithPath: path).pathExtension.lowercased()) else { return nil }
+            let url = directory.appendingPathComponent(path)
+            guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+                  size <= 8 * 1024 * 1024, let data = try? Data(contentsOf: url) else { return nil }
+            let delegate = NativeDaisyExactTextDelegate(fragment: fragment)
+            let parser = XMLParser(data: data)
+            parser.shouldResolveExternalEntities = false
+            parser.delegate = delegate
+            guard parser.parse(), let text = delegate.exactText else { return nil }
+            matched.insert(text)
+        }
+        // Repeated or overlapping audio clips must agree on their text.
+        return matched.count == 1 ? matched.first : nil
+    }
+
     static func orderedAudioFiles(in directory: URL, packagePaths: [String],
                                   audioPaths: [String]) -> [String] {
         guard !audioPaths.isEmpty else { return [] }
@@ -425,5 +472,42 @@ enum NativeDaisyAudioOrder {
             orderedAudio.append(path)
         }
         return orderedAudio
+    }
+}
+
+
+private final class NativeDaisyExactTextDelegate: NSObject, XMLParserDelegate {
+    private let fragment: String
+    private var depth = 0
+    private var captureDepth: Int?
+    private var matches = 0
+    private var text = ""
+    init(fragment: String) { self.fragment = fragment }
+    var exactText: String? {
+        let result = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return matches == 1 && !result.isEmpty ? result : nil
+    }
+    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
+                qualifiedName qName: String?, attributes attributeDict: [String: String]) {
+        depth += 1
+        if attributeDict["id"] == fragment || attributeDict["xml:id"] == fragment {
+            matches += 1
+            if matches == 1 { captureDepth = depth }
+        }
+        if captureDepth != nil,
+           ["p","br","div","li","sent","h1","h2","h3","h4","h5","h6"].contains(elementName.lowercased()) {
+            text += "\n"
+        }
+    }
+    func parser(_ parser: XMLParser, foundCharacters string: String) {
+        if captureDepth != nil { text += string }
+    }
+    func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) {
+        if let string = String(data: CDATABlock, encoding: .utf8) { self.parser(parser, foundCharacters: string) }
+    }
+    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?,
+                qualifiedName qName: String?) {
+        if captureDepth == depth { captureDepth = nil }
+        depth -= 1
     }
 }

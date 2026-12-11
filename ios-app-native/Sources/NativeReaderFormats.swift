@@ -12,6 +12,7 @@ struct NativeReaderImportedPayload {
     let trackPaths: [String]
     var daisyNavigation: [NativeDaisyNavigationPoint] = []
     var daisyClips: [NativeDaisyAudioClip] = []
+    var daisySelectionText: String? = nil
     var textLinks: [NativeReaderTextLink] = []
     var ocrAttemptedPages: Int = 0
     var ocrUnreadablePages: Int = 0
@@ -434,6 +435,14 @@ enum NativeReaderFormats {
         return payload.daisyNavigation
     }
 
+    static func recoverDaisySelection(_ original: URL, documentID: UUID,
+                                      trackPaths: [String], track: Int, seconds: TimeInterval) throws -> String? {
+        guard trackPaths.indices.contains(track), seconds.isFinite, seconds >= 0 else { return nil }
+        let payload = try readPackage(original, documentID: documentID, ext: "daisy",
+                                      existingTrackPaths: trackPaths, selectionAt: (track, seconds))
+        return payload.daisySelectionText
+    }
+
     /// Compare the full recordings in bounded chunks, not their names or sizes
     /// alone. A changed track order must not silently invalidate saved positions.
     private static func sameRecording(_ first: URL, _ second: URL) throws -> Bool {
@@ -451,7 +460,8 @@ enum NativeReaderFormats {
     }
 
     private static func readPackage(_ url: URL, documentID: UUID, ext: String,
-                                    existingTrackPaths: [String]? = nil) throws -> NativeReaderImportedPayload {
+                                    existingTrackPaths: [String]? = nil,
+                                    selectionAt: (track: Int, seconds: TimeInterval)? = nil) throws -> NativeReaderImportedPayload {
         guard let archive = Archive(url: url, accessMode: .read) else {
             throw NativeReaderFormatError.invalidArchive
         }
@@ -584,6 +594,7 @@ enum NativeReaderFormats {
         var media: [String] = []
         var daisyNavigation: [NativeDaisyNavigationPoint] = []
         var daisyClips: [NativeDaisyAudioClip] = []
+        var daisySelectionText: String?
         var textLinks: [NativeReaderTextLink] = []
         switch ext {
         case "docx":
@@ -770,6 +781,11 @@ enum NativeReaderFormats {
                     }
                 }
                 media = existingTrackPaths
+                if let selectionAt {
+                    daisySelectionText = NativeDaisyAudioOrder.synchronizedText(
+                        in: directory, packagePaths: all, audioPaths: audioFiles,
+                        track: selectionAt.track, at: selectionAt.seconds)
+                }
             } else {
                 for path in audioFiles {
                     try Task.checkCancellation()
@@ -783,6 +799,6 @@ enum NativeReaderFormats {
         }
         return .init(body: body, fileExtension: format, trackPaths: media,
                      daisyNavigation: daisyNavigation, daisyClips: daisyClips,
-                     textLinks: textLinks)
+                     daisySelectionText: daisySelectionText, textLinks: textLinks)
     }
 }

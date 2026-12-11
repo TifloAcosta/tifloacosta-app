@@ -982,6 +982,7 @@ private fun NativeReadingScreen(
     val ttsUnit = effectiveUnitType.takeIf { it in 0..2 } ?: 1
     val units = remember(fullText, ttsUnit) { ReaderUnits.split(fullText, ttsUnit) }
     val visibleMarks = if (active) playback.textMarks else book.marks
+    val pauseMark = if(active) playback.pausedTextOffset else book.pausedTextOffset
     val displayOffset = if (active) playback.textOffset else offset
     val currentIndex = ReaderUnits.indexForOffset(units, displayOffset)
     val current = units.getOrNull(currentIndex)
@@ -1233,7 +1234,7 @@ private fun NativeReadingScreen(
             modifier = Modifier.semantics { heading() })
         if(neuralBookId!=null)ReaderNeuralVoiceSelectionControls(neuralBookId){
             neuralActive=neuralReadingRequested(context,neuralBookId)
-            if(active){send(NativeReaderPlaybackService.ACTION_PAUSE);send(NativeReaderPlaybackService.ACTION_VOICE)}
+            if(active){send(NativeReaderPlaybackService.ACTION_PAUSE_QUIET);send(NativeReaderPlaybackService.ACTION_VOICE)}
         }
         if(!neuralActive){
         ReaderCompactChoice(
@@ -1285,7 +1286,7 @@ private fun NativeReadingScreen(
                 speed = perBookRate,
                 filter = 0,
                 onBeforePreview = {
-                    if (active && playing) send(NativeReaderPlaybackService.ACTION_PAUSE)
+                    if (active && playing) send(NativeReaderPlaybackService.ACTION_PAUSE_QUIET)
                 },
                 onVoiceSelected = { chosen ->
                     voiceName = chosen
@@ -1295,7 +1296,7 @@ private fun NativeReadingScreen(
             )
             }
             TextButton(onClick = {
-                if (active) send(NativeReaderPlaybackService.ACTION_PAUSE)
+                if (active) send(NativeReaderPlaybackService.ACTION_PAUSE_QUIET)
                 showPronunciation = true
             }) { Text(NativeReaderInlineStrings.get(uiLanguage, "pronunciation")) }
         }
@@ -1372,7 +1373,12 @@ private fun NativeReadingScreen(
             }
             }
             if (showMarks) {
-                if (visibleMarks.isEmpty()) Text(NativeReaderPlaybackStrings.get(uiLanguage, "noBookmarks"))
+                if (visibleMarks.isEmpty() && pauseMark==null) Text(NativeReaderPlaybackStrings.get(uiLanguage, "noBookmarks"))
+                pauseMark?.let { mark ->
+                    OutlinedButton(onClick={setOffset(mark);if(!playing){if(active)send(NativeReaderPlaybackService.ACTION_PLAY)else startSpeech()}}){
+                        Text(nativePauseBookmarkText(uiLanguage,2)+", "+ReaderUnits.percent(mark,fullText.length)+"%")
+                    }
+                }
                 visibleMarks.forEach { mark ->
                     OutlinedButton(onClick = { setOffset(mark) }) {
                         Text(NativeReaderInlineStrings.get(uiLanguage, "goTo") +

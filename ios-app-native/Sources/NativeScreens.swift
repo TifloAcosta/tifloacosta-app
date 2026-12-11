@@ -2142,7 +2142,11 @@ private struct NativeYouTubeAccountCollectionScreen: View {
         }
         .navigationTitle(title)
         .tifloScreenSurface()
-        .sheet(item:$playing){video in NavigationStack{NativeYouTubePlayerScreen(video:video)}}
+        .sheet(item:$playing){video in
+            NavigationStack {
+                NativeYouTubePlayerScreen(video:video, playlist:items.compactMap { NativeYouTubeVideo(result:$0) })
+            }
+        }
         .onChange(of:account.sessionGeneration){_,_ in
             requestID=UUID();request?.cancel();request=nil;items=[];token="";busy=false;loaded=false;failed=false;playing=nil
         }

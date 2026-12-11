@@ -9,7 +9,11 @@ test('Un documento permite abrir un texto seleccionable y copiar solo un fragmen
   const selectable = read('NativeReaderSelectableText.swift');
   assert.match(reader, /Button\("Seleccionar y copiar texto"\)/);
   assert.match(reader, /\.accessibilityAction\(named: Text\("Seleccionar y copiar texto"\)\)/);
-  assert.match(reader, /\.sheet\(isPresented: \$showTextSelection\)/);
+  assert.match(reader, /\.sheet\(isPresented: \$showTextSelection, onDismiss:/);
+  assert.match(reader,/checkpointLiveTextPosition\(\)[\s\S]*?selectionCapturedOffset = max/);
+  assert.match(reader,/if speech\.isPlaying \{ pausePlayback\(\) \}/);
+  assert.match(reader,/requestedOffset: selectionCapturedOffset/);
+  assert.match(selectable,/scrollRangeToVisible\(initialRange\)/);
   assert.match(selectable, /UIViewRepresentable/);
   assert.match(selectable, /view\.isEditable = false/);
   assert.match(selectable, /view\.isSelectable = true/);

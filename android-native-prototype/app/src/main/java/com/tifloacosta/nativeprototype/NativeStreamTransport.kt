@@ -25,13 +25,32 @@ internal fun NativeStreamTransport() {
     Surface(tonalElevation = 3.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
             Text(stream.title, maxLines = 2, style = MaterialTheme.typography.titleSmall)
-            if (stream.duration > 0) Text(streamTime(stream.position) + " / " + streamTime(stream.duration))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { NativeStreamPlaybackService.toggle(context) }) {
-                    Text(label(if (stream.playing || stream.preparing) "pause" else "play"))
+            if (stream.duration > 0) {
+                val time = streamTime(stream.position) + " / " + streamTime(stream.duration)
+                if (stream.cinema && !stream.preparing && !stream.failed) {
+                    Slider(
+                        value = stream.position.coerceIn(0, stream.duration).toFloat(),
+                        onValueChange = { NativeStreamPlaybackService.seek(context, it.toInt()) },
+                        valueRange = 0f..stream.duration.toFloat(),
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            contentDescription = NativeMusicText.get(language, "position")
+                            stateDescription = time
+                        }
+                    )
+                } else {
+                    Text(time)
                 }
-                TextButton(onClick = { NativeStreamPlaybackService.stop(context) }) {
-                    Text(NativeStreamLabels.stop(language))
+            }
+            val playLabel = label(if (stream.playing || stream.preparing) "pause" else "play")
+            val stopLabel = if (stream.cinema) NativeMusicText.get(language, "acoustClose") else NativeStreamLabels.stop(language)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { NativeStreamPlaybackService.toggle(context) },
+                    modifier = Modifier.semantics { contentDescription = playLabel }) {
+                    Text(playLabel)
+                }
+                TextButton(onClick = { NativeStreamPlaybackService.stop(context) },
+                    modifier = Modifier.semantics { contentDescription = stopLabel }) {
+                    Text(stopLabel)
                 }
             }
         }

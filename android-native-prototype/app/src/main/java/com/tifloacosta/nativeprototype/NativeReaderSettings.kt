@@ -509,3 +509,99 @@ fun NativeReaderGeneralSettings(
         }
     }
 }
+
+
+/** Stable keys are shared across text and audio; layout changes never alter reading state. */
+internal data class NativeReaderLayoutControl(
+    val id:String, val label:String, val content:@Composable ()->Unit
+)
+
+private val nativeReaderLayoutDefaults=listOf("details","daisy","convert","select","speed","sleep","audio","visual")
+
+private fun nativeReaderLayoutText(language:String,key:Int):String {
+    val index=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    return listOf(
+        listOf("Personalizar pantalla del libro","Customize book screen","Personnaliser l’écran du livre","Buchansicht anpassen","Personalizza schermata del libro","Personalizar ecrã do livro"),
+        listOf("Mostrar controles ocultos","Show hidden controls","Afficher les commandes masquées","Ausgeblendete Steuerelemente anzeigen","Mostra controlli nascosti","Mostrar controlos ocultos"),
+        listOf("Ocultar controles adicionales","Hide additional controls","Masquer les commandes supplémentaires","Zusätzliche Steuerelemente ausblenden","Nascondi controlli aggiuntivi","Ocultar controlos adicionais"),
+        listOf("Restablecer controles","Reset controls","Réinitialiser les commandes","Steuerelemente zurücksetzen","Ripristina controlli","Repor controlos"),
+        listOf("Subir","Move up","Monter","Nach oben","Sposta su","Mover para cima"),
+        listOf("Bajar","Move down","Descendre","Nach unten","Sposta giù","Mover para baixo"),
+        listOf("Mostrar","Show","Afficher","Anzeigen","Mostra","Mostrar"),
+        listOf("Cerrar","Close","Fermer","Schließen","Chiudi","Fechar")
+    )[key][index]
+}
+
+@Composable
+internal fun NativeReaderCustomizableControls(language:String,controls:List<NativeReaderLayoutControl>) {
+    val context=LocalContext.current
+    val prefs=remember(context){context.getSharedPreferences("native-reader-control-layout-v1",0)}
+    var storedOrder by remember(prefs){mutableStateOf(prefs.getString("order","").orEmpty())}
+    var storedHidden by remember(prefs){mutableStateOf(prefs.getString("hidden","").orEmpty())}
+    var showHidden by remember{mutableStateOf(false)}
+    var showSettings by remember{mutableStateOf(false)}
+    val order=(storedOrder.split(",")+nativeReaderLayoutDefaults)
+        .filter{it in nativeReaderLayoutDefaults}.distinct()
+    val hidden=storedHidden.split(",").filter{it in nativeReaderLayoutDefaults}.toSet()
+    val available=order.mapNotNull{id->controls.firstOrNull{it.id==id}}
+    fun tr(key:Int)=nativeReaderLayoutText(language,key)
+    fun saveOrder(value:List<String>){
+        storedOrder=value.joinToString(",")
+        prefs.edit().putString("order",storedOrder).apply()
+    }
+    fun saveHidden(value:Set<String>){
+        storedHidden=value.sorted().joinToString(",")
+        prefs.edit().putString("hidden",storedHidden).apply()
+    }
+    fun move(id:String,direction:Int){
+        val from=available.indexOfFirst{it.id==id}
+        val target=available.getOrNull(from+direction)?:return
+        if(from<0)return
+        val next=order.toMutableList()
+        val a=next.indexOf(id);val b=next.indexOf(target.id)
+        if(a<0||b<0)return
+        next[a]=target.id;next[b]=id
+        saveOrder(next)
+    }
+    Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+        available.filter{it.id !in hidden}.forEach{control->
+            androidx.compose.runtime.key(control.id){control.content()}
+        }
+        if(available.any{it.id in hidden}){
+            TextButton(onClick={showHidden=!showHidden}){Text(tr(if(showHidden)2 else 1))}
+            if(showHidden)available.filter{it.id in hidden}.forEach{control->
+                androidx.compose.runtime.key(control.id){control.content()}
+            }
+        }
+        TextButton(onClick={showSettings=true}){Text(tr(0))}
+    }
+    if(showSettings){
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest={showSettings=false},
+            title={Text(tr(0))},
+            text={
+                Column(Modifier.heightIn(max=400.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    available.forEachIndexed{index,control->
+                        androidx.compose.runtime.key(control.id){
+                            androidx.compose.foundation.layout.Row(
+                                verticalAlignment=androidx.compose.ui.Alignment.CenterVertically
+                            ){
+                                androidx.compose.material3.Checkbox(
+                                    checked=control.id !in hidden,
+                                    onCheckedChange={show->saveHidden(if(show)hidden-control.id else hidden+control.id)},
+                                    modifier=Modifier.semantics{contentDescription=tr(6)+": "+control.label}
+                                )
+                                Text(control.label,modifier=Modifier.clearAndSetSemantics{})
+                            }
+                            TextButton(onClick={move(control.id,-1)},enabled=index>0){Text(tr(4)+": "+control.label)}
+                            TextButton(onClick={move(control.id,1)},enabled=index<available.lastIndex){Text(tr(5)+": "+control.label)}
+                        }
+                    }
+                    TextButton(onClick={saveOrder(emptyList());saveHidden(emptySet())}){Text(tr(3))}
+                }
+            },
+            confirmButton={TextButton(onClick={showSettings=false}){Text(tr(7))}}
+        )
+    }
+}

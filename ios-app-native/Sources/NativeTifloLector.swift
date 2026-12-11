@@ -3725,6 +3725,7 @@ struct NativeReadingScreen: View {
     @State private var audioExportPhononVoice = ""
     @State private var audioExportHeadingVoice = ""
     @State private var showDocumentActions = false
+    @State private var showAbsolutePosition = false
     @State private var showDocumentInformation = false
     @State private var showSavedMarks = false
     private enum BookmarkDeletion {
@@ -5318,11 +5319,6 @@ struct NativeReadingScreen: View {
                 choices: Self.sleepChoices,
                 selectedIndex: $sleepIndex
             )
-            NativeChoiceMenu(
-                title: "Ir a posición",
-                choices: Self.percentages,
-                selectedIndex: positionBinding
-            )
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -5598,6 +5594,7 @@ struct NativeReadingScreen: View {
 
     @ViewBuilder
     private var documentActions: some View {
+        Button("Ir a posición") { showAbsolutePosition = true }
         Button("Información de la obra") { showDocumentInformation = true }
         if !latest.body.isEmpty {
             if let positionBeforeSearch {
@@ -5902,6 +5899,11 @@ struct NativeReadingScreen: View {
             }
         }
         .sheet(isPresented: $showSavedMarks) { bookmarksSheetContent }
+        .sheet(isPresented: $showAbsolutePosition) {
+            NavigationStack {
+                NativeAccessibleChoicePages(title: "Ir a posición", choices: Self.percentages, selectedIndex: positionBinding)
+            }
+        }
         .sheet(isPresented: $showDocumentSearch) { documentSearchSheetContent }
         .sheet(isPresented: $showTextSelection) {
             NavigationStack {
@@ -6121,6 +6123,7 @@ struct NativeReadingScreen: View {
         .accessibilityAction(named: Text("Seleccionar y copiar texto")) {
             if !latest.body.isEmpty { showTextSelection = true }
         }
+        .accessibilityAction(named: Text("Ir a posición")) { showAbsolutePosition = true }
         .accessibilityAction(named: Text("Avanzar cinco por ciento")) {
             moveFivePercentagePoints(1)
         }

@@ -1896,11 +1896,14 @@ struct NativeMyMusicScreen: View {
                 NavigationStack {
                     Form {
                         TextField("Nombre de la carpeta", text: $newSmartFolderName)
-                        Picker("Criterio de carpeta inteligente", selection: $selectedSmartRule) {
-                            ForEach(MusicSmartRuleKind.allCases) { rule in
-                                Text(LocalizedStringKey(rule.label)).tag(rule)
-                            }
-                        }
+                        NativeChoiceMenu(title: "Criterio de carpeta inteligente",
+                            choices: MusicSmartRuleKind.allCases.map(\.label),
+                            selectedIndex: Binding(
+                                get: { MusicSmartRuleKind.allCases.firstIndex(of: selectedSmartRule) ?? 0 },
+                                set: { index in
+                                    guard MusicSmartRuleKind.allCases.indices.contains(index) else { return }
+                                    selectedSmartRule = MusicSmartRuleKind.allCases[index]
+                                }))
                         TextField("Valor del criterio", text: $newSmartFolderKeyword)
                         Text("Para fecha, escribe AAAA-MM-DD. Para reproducciones, escribe el número mínimo.")
                         Text("Su contenido se actualiza automáticamente al añadir o retirar canciones.")

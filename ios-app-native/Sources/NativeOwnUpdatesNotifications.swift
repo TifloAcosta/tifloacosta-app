@@ -187,6 +187,8 @@ private struct NativeStoreLookupResponse: Decodable {
             // No refresh(): it can prompt for authentication. Sandbox and TestFlight never announce.
             guard case .verified(let transaction) = try await AppTransaction.shared,
                   transaction.environment == .production,
+                  transaction.bundleID == "com.tifloacosta.app",
+                  transaction.appID == UInt64(appID),
                   let storefront = await Storefront.current,
                   let country = NativeStoreUpdatePolicy.country(storefront.countryCode) else { return }
             var components = URLComponents(string: "https://itunes.apple.com/lookup")

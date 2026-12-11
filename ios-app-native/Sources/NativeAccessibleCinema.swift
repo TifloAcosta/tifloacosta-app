@@ -87,12 +87,21 @@ struct NativeVideoCaptionControls: View {
     var body: some View {
         VStack(alignment: .leading) {
             if let group, !group.options.isEmpty {
-                Picker("Subtítulos", selection: $selection) {
-                    if group.allowsEmptySelection { Text("Desactivado").tag(-1) }
-                    ForEach(group.options.indices, id: \.self) { index in
-                        Text(group.options[index].displayName).tag(index)
-                    }
-                }
+                // A required group with no current track must not silently
+                // select its first option when the menu style changes.
+                let includesOff = group.allowsEmptySelection
+                let showsUnselected = !includesOff && selection == -1
+                let offset = (includesOff || showsUnselected) ? 1 : 0
+                let labels = (includesOff ? ["Desactivado"] : (showsUnselected ? ["—"] : []))
+                    + group.options.map(\.displayName)
+                NativeChoiceMenu(title: "Subtítulos", choices: labels,
+                    selectedIndex: Binding(
+                        get: { max(0, selection + offset) },
+                        set: { index in
+                            let track = index - offset
+                            if track == -1 && includesOff { selection = -1 }
+                            else if group.options.indices.contains(track) { selection = track }
+                        }))
                 Toggle("Leer subtítulos con VoiceOver", isOn: $announces)
                 if !captions.text.isEmpty { Text(captions.text) }
             }

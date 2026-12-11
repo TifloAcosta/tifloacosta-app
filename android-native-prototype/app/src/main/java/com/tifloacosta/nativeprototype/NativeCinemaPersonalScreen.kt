@@ -80,7 +80,7 @@ internal fun NativeCinemaPersonalScreen(language:String,offlineOnly:Boolean=fals
         if(uris.isNotEmpty())runWork{
             var a=0;var b=0;var d=0
             for(uri in uris.distinct()){
-                ensureActive()
+                currentCoroutineContext().ensureActive()
                 try{if(NativeCinemaPersonal.importFile(c,uri,target))a++ else b++}
                 catch(e:CancellationException){throw e}catch(_:Exception){d++}
                 report(a,b,d)

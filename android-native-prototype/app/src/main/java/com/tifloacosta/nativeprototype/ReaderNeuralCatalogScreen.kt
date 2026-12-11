@@ -186,7 +186,6 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
         runCatching { context.assets.open("reader-neural-voice-catalog.json").use { ReaderNeuralCatalog.decode(it.readBytes()) } }.getOrNull()
     }
     var selected by remember { mutableStateOf("") }
-    var expanded by remember { mutableStateOf(false) }
     val locale = Locale.forLanguageTag(language)
     fun tr(index: Int) = ReaderNeuralCopy.text(index,language)
     fun label(tag: String) = Locale.forLanguageTag(tag).getDisplayName(locale).ifBlank { tag }
@@ -226,14 +225,17 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
         else {
             item("filter") {
                 Column {
-                    OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(tr(2) + ": " + if (selected.isEmpty()) tr(3) else label(selected))
-                    }
-                    DropdownMenu(expanded = expanded,onDismissRequest = { expanded = false }) {
-                        (listOf("") + filters).forEach { tag ->
-                            DropdownMenuItem(text = { Text(if (tag.isEmpty()) tr(3) else label(tag)) }, onClick = {
-                                preview.stop(); selected = tag; expanded = false
-                            })
+                    val tags = listOf("") + filters
+                    ReaderCompactChoice(
+                        label = tr(2),
+                        choices = tags.map { if (it.isEmpty()) tr(3) else label(it) },
+                        selected = tags.indexOf(selected).coerceAtLeast(0)
+                    ) { index ->
+                        tags.getOrNull(index)?.let { tag ->
+                            if (tag != selected) {
+                                preview.stop()
+                                selected = tag
+                            }
                         }
                     }
                     Text(tr(20) + ": " + catalog.filtered(selected).size)

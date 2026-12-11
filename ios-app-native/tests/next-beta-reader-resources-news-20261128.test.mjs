@@ -100,3 +100,22 @@ test('resource system rotors enumerate the entire model, including offscreen hea
     assert.match(docs, /\.accessibilityHeading\(headingTrait\(level\)\)/);
     assert.match(docs, /LazyVStack/);
 });
+
+
+test('website discovery validates all bounded candidates and lets users select only one feed', () => {
+    const feed = news.slice(news.indexOf('private enum NativePersonalNewsFeed'),news.indexOf('private final class NativePersonalNewsXML'));
+    const ui = news.slice(news.indexOf('private struct NativePersonalNewsScreen'));
+    assert.ok(feed.includes('static func sourceAddress('));
+    assert.ok(feed.includes('webURL("https://" + value)'));
+    assert.ok(feed.includes('for feed in urls.prefix(6)'));
+    assert.ok(feed.includes('seen.insert(result.id).inserted'));
+    assert.ok(feed.includes('try await validate(advertisedFeeds'));
+    assert.ok(feed.includes('if found.isEmpty, let components'));
+    assert.ok(feed.includes('guard sources.count == 1'));
+    assert.ok(ui.includes('if adding && choices.count > 1'));
+    assert.ok(ui.includes('pendingSources = choices'));
+    assert.ok(ui.indexOf('pendingSources = choices') < ui.indexOf('storeSource(source, adding: adding)'));
+    assert.ok(ui.includes('storeSource(candidate, adding: true)'));
+    assert.ok(ui.includes('Text(candidate.url.absoluteString)'));
+    assert.ok(ui.includes('Button("Cancelar", role: .cancel) { pendingSources = []; discoveryNotice = "" }'));
+});

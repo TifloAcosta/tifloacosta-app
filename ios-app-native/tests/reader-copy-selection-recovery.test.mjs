@@ -20,10 +20,12 @@ test('Un documento permite abrir un texto seleccionable y copiar solo un fragmen
   assert.match(selectable, /view\.selectedRange = NSRange\(location: utf16Offset, length: 0\)/);
 });
 
-test('Buscar en el documento está visible inmediatamente después de Añadir marca', () => {
+test('Buscar en el documento sigue inmediatamente después de Añadir marca por defecto', () => {
   const reader = read('NativeTifloLector.swift');
-  const controls = reader.slice(reader.indexOf('private var quickControls:'), reader.indexOf('private var readerFooterControls:'));
-  assert.match(controls, /Button\("Añadir marca"\)/);
-  assert.match(controls, /Button\("Buscar en el documento"\)/);
-  assert.ok(controls.indexOf('Button("Añadir marca")') < controls.indexOf('Button("Buscar en el documento")'));
+  const defaults = reader.slice(reader.indexOf('private var layoutDefaults:'), reader.indexOf('private var layoutOrder:'));
+  assert.match(defaults, /"addMark", "search"/);
+  const controls = reader.slice(reader.indexOf('private func readerLayoutControl('), reader.indexOf('private var readerLayoutSettings:'));
+  assert.match(controls, /case "addMark": Button\("Añadir marca"\) \{ addBookmarkFromReaderSelection\(\) \}/);
+  assert.match(controls, /case "search": Button\("Buscar en el documento"\) \{ openDocumentSearch\(\) \}/);
+  assert.match(reader, /case "search": return !latest.body.isEmpty/);
 });

@@ -12,9 +12,11 @@ test('temporary Pocket TTS trial is absent from published voice settings', () =>
 
 test('reader controls and settings precede uninterrupted text', () => {
   const chrome = reader.slice(reader.indexOf('private var readerChrome:'), reader.indexOf('private var readerWithSheets:'));
-  const positions = ['quickControls', 'readerFooterControls', 'translatedReadingContent'].map(s => chrome.indexOf(s));
-  assert.ok(positions.every(n => n >= 0));
-  assert.ok(positions[0] < positions[1] && positions[1] < positions[2]);
+  assert.match(chrome, /quickControls\s+Divider\(\)\.accessibilityHidden\(true\)\s+translatedReadingContent/);
+  const controls = reader.slice(reader.indexOf('private var quickControls:'), reader.indexOf('// The button, VoiceOver reader action'));
+  assert.ok(controls.includes('playbackRow'));
+  assert.ok(controls.includes('readerLayoutControl(id)'));
+  assert.ok(controls.includes('Button(layoutText(0)) { showReaderLayoutSettings = true }'));
 });
 
 test('a saved DAISY can be shared as the full original ZIP', () => {

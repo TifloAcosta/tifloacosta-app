@@ -19,12 +19,16 @@ test('Navegación adaptable no conserva un modo inexistente del libro anterior',
   assert.match(source, /unit: unit/);
 });
 
-test('Navegación, marcas y apagado preceden al texto; ajustes secundarios quedan después', () => {
-  const controls = source.slice(source.indexOf('private var quickControls: some View'), source.indexOf('private func readerFragment('));
-  const labels = ['title: "Modo de navegación"', 'Button("Añadir marca")', 'title: "Apagado automático"', 'Button("Marcas guardadas")', 'Button("Audio")', 'Button("Visual")'];
-  const indices = labels.map(s => controls.indexOf(s));
+test('Navegación, marcas y apagado preceden a ajustes secundarios por defecto', () => {
+  const defaults = source.slice(source.indexOf('private var layoutDefaults:'), source.indexOf('private var layoutOrder:'));
+  const ids = ['"navigation"', '"addMark"', '"sleep"', '"marks"', '"audio"', '"visual"'];
+  const indices = ids.map(s => defaults.indexOf(s));
   assert.ok(indices.every(i => i >= 0));
   assert.ok(indices.every((v, i) => i === 0 || v > indices[i-1]));
+  const renderer = source.slice(source.indexOf('private func readerLayoutControl('), source.indexOf('private var readerLayoutSettings:'));
+  for (const label of ['title: "Modo de navegación"', 'Button("Añadir marca")', 'title: "Apagado automático"', 'Button("Marcas guardadas")', 'Button("Audio")', 'Button("Visual")']) {
+    assert.ok(renderer.includes(label));
+  }
   assert.match(source, /LabeledContent\("Páginas identificadas"/);
   assert.match(source, /Tiempo restante estimado/);
 });

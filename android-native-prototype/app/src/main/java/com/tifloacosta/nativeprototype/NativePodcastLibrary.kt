@@ -252,6 +252,25 @@ internal class NativePodcastLibrary(context: Context) {
         }
     }
 
+    fun removeHistory(context: Context, requested: Set<String>): Int = synchronized(historyLock) {
+        val current = playbackHistory()
+        val active = NativeStreamPlaybackService.state.value.url
+        val targets = current.map { it.url }.filter { it in requested && it != active }.toSet()
+        if (targets.isEmpty()) return@synchronized 0
+        val positions = context.getSharedPreferences("native-stream-positions", Context.MODE_PRIVATE)
+        val editor = positions.edit()
+        targets.forEach { url -> editor.remove(NativeCinemaSaved.key(url)) }
+        val removeResume = positions.getString("podcast-resume-url", null).orEmpty() in targets
+        if (removeResume) editor.remove("podcast-resume-url").remove("podcast-resume-title").remove("podcast-resume-queued")
+        check(editor.commit())
+        if (removeResume) NativeStreamPlaybackService.podcastResumeRevision.value++
+        val data = JSONArray()
+        current.filterNot { it.url in targets }.forEach { data.put(JSONObject().put("title", it.title).put("url", it.url)) }
+        check(prefs.edit().putString("playback-history",data.toString()).commit())
+        historyRevision.value++
+        targets.size
+    }
+
     fun recordPlayback(episode: NativeEpisode) = synchronized(historyLock) {
         val current = playbackHistory()
         if (current.firstOrNull() == episode) return@synchronized

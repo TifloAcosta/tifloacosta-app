@@ -86,8 +86,24 @@ internal class NativePodcastDownloads(context: Context) {
     fun remove(id: Long) = synchronized(lock) {
         val current = records()
         if (current.none { it.id == id }) return@synchronized
-        manager.remove(id)
+        val removed = manager.remove(id)
+        if (removed == 0) {
+            val query = DownloadManager.Query().setFilterById(id)
+            check(manager.query(query)?.use { !it.moveToFirst() } == true)
+        }
         save(current.filterNot { it.id == id })
+    }
+
+    fun removeFinished(record: NativePodcastDownload): Boolean = synchronized(lock) {
+        if (records().none { it.id == record.id && it.episode.url == record.episode.url }) return@synchronized false
+        if (NativeStreamPlaybackService.state.value.url == record.episode.url) return@synchronized false
+        val safe = manager.query(DownloadManager.Query().setFilterById(record.id))?.use { cursor ->
+            !cursor.moveToFirst() || cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) in
+                setOf(DownloadManager.STATUS_SUCCESSFUL, DownloadManager.STATUS_FAILED)
+        } == true
+        if (!safe) return@synchronized false
+        remove(record.id)
+        true
     }
 
     fun removePlayedCopy(url: String) {

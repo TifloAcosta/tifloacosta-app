@@ -582,6 +582,50 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var followedTitle by remember { mutableStateOf("") }
     var followedBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var removalFiles by remember { mutableStateOf<List<NativePodcastDownload>>(emptyList()) }
+    var removalHistory by remember { mutableStateOf<List<NativeEpisode>>(emptyList()) }
+    var removing by remember { mutableStateOf(false) }
+    var removalResult by remember { mutableStateOf("") }
+    val deleteStrings = podcastRemovalLabels(uiLanguage)
+    if (removalFiles.isNotEmpty() || removalHistory.isNotEmpty()) {
+        val files = removalFiles
+        val history = removalHistory
+        val count = files.size + history.size
+        val action = if (files.isNotEmpty()) deleteStrings[0] else deleteStrings[1]
+        fun cancelRemoval() { removalFiles = emptyList(); removalHistory = emptyList() }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { cancelRemoval() },
+            title = { Text(action + " (" + count + ")") },
+            text = {
+                val name = files.singleOrNull()?.episode?.title ?: history.singleOrNull()?.title
+                Text((name?.plus("\n") ?: "") + deleteStrings[2])
+            },
+            dismissButton = { TextButton(onClick = { cancelRemoval() }) { Text(NativeMusicText.get(uiLanguage,"cancel")) } },
+            confirmButton = { TextButton(onClick = {
+                cancelRemoval()
+                removing = true
+                removalResult = ""
+                scope.launch {
+                    try {
+                        val removed = withContext(Dispatchers.IO) {
+                            if (files.isNotEmpty()) {
+                                var done = 0
+                                for (file in files) {
+                                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                                    if (runCatching { downloads.removeFinished(file) }.getOrDefault(false)) done++
+                                }
+                                done
+                            } else library.removeHistory(context,history.map { it.url }.toSet())
+                        }
+                        removalResult = deleteStrings[3] + " " + removed + "/" + count +
+                            if (removed < count) " · " + deleteStrings[4] else ""
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: Exception) { removalResult = deleteStrings[4] }
+                    finally { removing = false }
+                }
+            }) { Text(action) } }
+        )
+    }
     LaunchedEffect(downloadChanges) {
         while (true) {
             downloadedEpisodes = try {
@@ -1100,6 +1144,10 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 }, modifier = Modifier.semantics { contentDescription = label("removePlayedDownloads") })
                 Text(label("removePlayedDownloads"))
             }
+            if (downloadedEpisodes.isNotEmpty()) TextButton(enabled = !removing, onClick = {
+                removalFiles = downloadedEpisodes.toList()
+            }) { Text(deleteStrings[0] + " (" + downloadedEpisodes.size + ")") }
+            if (removalResult.isNotEmpty()) Text(removalResult, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (downloadedEpisodes.isEmpty()) Text(label("noDownloads"))
             for (record in downloadedEpisodes) {
                 val episode = record.episode
@@ -1109,16 +1157,8 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 } else {
                     Text(label(if (record.status == DownloadManager.STATUS_FAILED) "downloadError" else "downloadPending"))
                 }
-                TextButton(onClick = {
-                    scope.launch {
-                        try {
-                            withContext(Dispatchers.IO) { downloads.remove(record.id) }
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            libraryNotice = label("downloadError")
-                        }
-                    }
+                TextButton(enabled = !removing, onClick = {
+                    removalFiles = listOf(record)
                 }) { Text(label("removeDownload") + episode.title) }
             }
         }
@@ -1126,9 +1166,16 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
             Text(label(if (showHistory) "hideHistory" else "podcastHistory"))
         }
         if (showHistory) {
+            if (playbackHistory.isNotEmpty()) TextButton(enabled = !removing, onClick = {
+                removalHistory = playbackHistory.toList()
+            }) { Text(deleteStrings[1] + " (" + playbackHistory.size + ")") }
+            if (!showDownloads && removalResult.isNotEmpty()) Text(removalResult, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (playbackHistory.isEmpty()) Text(label("emptyHistory"))
             playbackHistory.take(historyLimit).forEach { episode ->
                 TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
+                TextButton(enabled = !removing, onClick = { removalHistory = listOf(episode) }) {
+                    Text(deleteStrings[1] + " · " + episode.title)
+                }
             }
             if (playbackHistory.size > historyLimit) {
                 TextButton(onClick = { historyLimit += 10 }) { Text(label("more")) }
@@ -1421,4 +1468,13 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 }
             }
     }
+}
+
+private fun podcastRemovalLabels(language: String) = when (language) {
+    "es" -> listOf("Eliminar descargas de podcast","Eliminar del historial y borrar el progreso","Se conservan el episodio activo y las descargas en curso. Los favoritos y las suscripciones se mantienen.","Eliminados","Hay elementos activos o que no se pudieron eliminar.")
+    "fr" -> listOf("Supprimer les téléchargements de podcasts","Effacer l’historique et la progression","L’épisode actif, les téléchargements en cours, les favoris et les abonnements sont conservés.","Supprimés","Certains éléments sont actifs ou n’ont pas pu être supprimés.")
+    "de" -> listOf("Podcast-Downloads löschen","Verlauf und Fortschritt löschen","Aktive Folge, laufende Downloads, Favoriten und Abos bleiben erhalten.","Gelöscht","Einträge aktiv oder nicht löschbar.")
+    "it" -> listOf("Elimina download dei podcast","Elimina dalla cronologia e cancella i progressi","Episodio attivo, download in corso, preferiti e iscrizioni verranno conservati.","Eliminati","Alcuni elementi sono attivi o non eliminabili.")
+    "pt" -> listOf("Eliminar transferências de podcasts","Remover do histórico e apagar progresso","O episódio ativo, as transferências em curso, os favoritos e as subscrições serão mantidos.","Eliminados","Alguns itens estão ativos ou não puderam ser eliminados.")
+    else -> listOf("Delete podcast downloads","Remove from history and clear progress","The active episode, ongoing downloads, favorites and subscriptions are kept.","Removed","Some items are active or could not be removed.")
 }

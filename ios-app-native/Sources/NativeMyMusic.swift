@@ -2267,7 +2267,8 @@ private func nativeMusicBulkLabel(_ key: Int) -> String {
         ["Se borrarán definitivamente las copias privadas seleccionadas y sus registros. Se conservarán los originales externos. Las copias compartidas se omitirán.","Selected private copies and their records will be permanently deleted. External originals and shared copies are kept.","Les copies privées et leurs entrées seront supprimées définitivement. Les originaux externes et les copies partagées sont conservés.","Ausgewählte private Kopien und Einträge werden endgültig gelöscht. Externe Originale und geteilte Kopien bleiben erhalten.","Le copie private e i relativi record saranno eliminati definitivamente. Originali esterni e copie condivise restano.","As cópias privadas e os registos serão eliminados definitivamente. Originais externos e cópias partilhadas serão mantidos."],
         ["Bytes de archivos eliminados","Deleted file bytes","Octets supprimés","Gelöschte Dateibytes","Byte dei file eliminati","Bytes dos ficheiros eliminados"],
         ["Omitidas","Skipped","Ignorées","Übersprungen","Saltate","Ignoradas"],
-        ["Errores","Errors","Erreurs","Fehler","Errori","Erros"]
+        ["Errores","Errors","Erreurs","Fehler","Errori","Erros"],
+        ["Quitar de la lista","Remove from playlist","Retirer de la liste","Aus Wiedergabeliste entfernen","Rimuovi dalla playlist","Remover da lista"]
     ][key][index]
 }
 
@@ -2317,7 +2318,7 @@ private struct NativeMusicPlaylistBulkScreen: View {
             Button { ids = Set(request.entries.map(\.id)) } label: { Text(nativeMusicBulkLabel(3)) }
             Button { ids = [] } label: { Text(nativeMusicBulkLabel(4)) }
             Button(role: .destructive) { confirmed = ids; confirm = true }
-            label: { Text(MusicLocalized.message("Quitar de la lista")) }
+            label: { Text(nativeMusicBulkLabel(17)) }
             .disabled(ids.isEmpty || !player.currentName.isEmpty || !queue.entries.isEmpty)
             ForEach(Array(request.entries.enumerated()), id: \.element.id) { index, entry in
                 Toggle(isOn: Binding(get: { ids.contains(entry.id) }, set: { checked in
@@ -2327,13 +2328,13 @@ private struct NativeMusicPlaylistBulkScreen: View {
         }
         .navigationTitle(nativeMusicBulkLabel(0))
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Text(nativeMusicBulkLabel(1)) } } }
-        .confirmationDialog(MusicLocalized.message("Quitar de la lista") + ": \(confirmed.count)", isPresented: $confirm, titleVisibility: .visible) {
+        .confirmationDialog(nativeMusicBulkLabel(17) + ": \(confirmed.count)", isPresented: $confirm, titleVisibility: .visible) {
             Button(role: .destructive) {
                 do {
                     let count = try library.removePlaylistEntries(playlistID: request.id, entryIDs: confirmed)
                     result = nativeMusicBulkLabel(10) + ": \(count)"
                 } catch { result = error.localizedDescription }
-            } label: { Text(MusicLocalized.message("Quitar de la lista")) }
+            } label: { Text(nativeMusicBulkLabel(17)) }
             Button("Cancelar", role: .cancel) {}
         } message: { Text(nativeMusicBulkLabel(11)) }
         .alert("Resultado", isPresented: Binding(get: { result != nil }, set: { if !$0 { result = nil } })) {

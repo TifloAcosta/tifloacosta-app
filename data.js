@@ -1,5 +1,29 @@
 window.TIFLO_RESOURCES = [
   {
+    "id": "es-pildoras-2026-27",
+    "lang": "es",
+    "category": "Píldoras",
+    "year": 2026,
+    "title": "Píldoras 27",
+    "searchText": "Píldoras tecnológicas 27 de 2026 Gemini 4 Live vídeo proactivo Aira ChatGPT Dots llamadas Apple HomeView inteligencia artificial accesibilidad NVDA audiolibros YouTube diez noticias",
+    "url": "https://tifloacosta.com/docs/es/pildoras/2026/pildoras-27-2026.html",
+    "openUrl": "https://tifloacosta.com/docs/es/pildoras/2026/pildoras-27-2026.html",
+    "new": true,
+    "newsDate": "2026-12-11T13:02:00Z"
+  },
+  {
+    "id": "en-pildoras-2026-27",
+    "lang": "en",
+    "category": "Pills",
+    "year": 2026,
+    "title": "Technology Pills 27",
+    "searchText": "Technology Pills 27 of 2026 Gemini 4 Live proactive video Aira ChatGPT Dots phone calls Apple HomeView artificial intelligence accessibility NVDA YouTube audiobooks ten news stories",
+    "url": "https://tifloacosta.com/docs/en/pildoras/2026/tech-pills-27-2026.html",
+    "openUrl": "https://tifloacosta.com/docs/en/pildoras/2026/tech-pills-27-2026.html",
+    "new": true,
+    "newsDate": "2026-12-11T13:02:00Z"
+  },
+  {
     "id": "en-medical-study-diabetes-2026",
     "lang": "en",
     "category": "Medical Studies",

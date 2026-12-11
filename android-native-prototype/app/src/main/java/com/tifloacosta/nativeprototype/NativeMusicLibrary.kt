@@ -34,6 +34,8 @@ internal object NativeMusicLibrary {
     }
 
     fun sorted(tracks: List<NativeMusicTrack>, field: String): List<NativeMusicTrack> {
+        // The store returns rows in insertion order; filtering preserves it.
+        if (field == "added") return tracks.toList()
         val fallback = compareBy<NativeMusicTrack> { it.title.lowercase(Locale.ROOT) }.thenBy { it.id }
         val comparator = when (field) {
             "artist" -> compareBy<NativeMusicTrack> { it.artist.lowercase(Locale.ROOT) }.then(fallback)

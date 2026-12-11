@@ -19,12 +19,16 @@ test('Ver después guarda metadatos públicos sin cuenta Google', () => {
 
 test('Progreso del vídeo se retoma y descarta el punto al terminar', () => {
   assert.match(library, /func rememberPlayback\(/);
-  assert.match(library, /seconds >= duration - 10 \? 0/);
+  assert.match(library, /seconds < 5 \|\| seconds >= duration - 5 \? 0 : seconds/);
+  assert.match(library, /seconds\.isFinite, duration\.isFinite, duration > 0, seconds >= 0, seconds <= duration/);
   assert.match(library, /func clearProgress\(/);
   assert.match(player, /func seek\(toSeconds seconds: Double\)/);
   assert.match(player, /\.onChange\(of: engine\.ready\)/);
   assert.match(player, /engine\.seek\(toSeconds: seconds\)/);
-  assert.match(player, /personalLibrary\.rememberPlayback\(currentVideo, seconds: engine\.currentTime/);
+  assert.match(player, /personalLibrary\.rememberPlayback\(currentVideo, seconds: lastLocalPosition, duration: lastLocalDuration\)/);
+  assert.match(player, /guard mayRecordProgress, observedLocalPlayback else \{ return \}/);
+  assert.match(player, /personalLibrary\.progressRecording && !account\.authenticated/);
+  assert.match(player, /if playing && mayRecordProgress \{ observedLocalPlayback = true \}/);
 });
 
 test('El rotor permite guardar en Ver después sin abrir el vídeo', () => {
@@ -75,4 +79,29 @@ test('Mis suscripciones incluye sus novedades, sin mezclar seguimiento local y G
   assert.match(screens, /NativeYouTubeFollowedUpdatesScreen\(useYouTubeSubscriptions: false\)/);
   assert.match(screens, /return \(useYouTubeSubscriptions \? subscriptions : subscriptions \+ local\)/);
   assert.match(screens, /\.filter \{ seen.insert\(\$0.id\).inserted \}/);
+});
+
+
+test('Progress recording is opt-in and legacy positions remain dormant until an explicit decision', () => {
+  assert.match(library, /UserDefaults\.standard\.bool\(forKey: "native-youtube-progress-opt-in-v1"\)/);
+  assert.match(library, /guard progressRecording else \{ return \[\] \}/);
+  assert.match(library, /guard progressRecording, let entry/);
+  assert.match(library, /guard progressRecording, NativeYouTubeVideo\.validID/);
+  assert.match(library, /if !enabled \{ clearAllProgress\(\) \}/);
+  assert.match(library, /retention: TimeInterval = 30 \* 24 \* 60 \* 60/);
+  assert.match(library, /age >= 0 && age <= retention/);
+  assert.match(screens, /Button\(tr\(0\)\) \{ personalVideos\.setProgressRecording\(true\) \}/);
+  assert.match(screens, /personalVideos\.setProgressRecording\(false\)/);
+  assert.match(screens, /personalVideos\.clearAllProgress\(\)/);
+});
+
+test('Clearing progress and watch later preserves the other collection', () => {
+  const progress = library.split('func clearAllProgress()')[1].split('func clearWatchLater()')[0];
+  const saved = library.split('func clearWatchLater()')[1].split('func clearFollowedChannels()')[0];
+  assert.match(progress, /resumeSeconds = 0/);
+  assert.match(progress, /videos\.removeAll \{ !\$0\.watchLater \}/);
+  assert.match(saved, /watchLater = false/);
+  assert.match(saved, /videos\.removeAll \{ \$0\.resumeSeconds == 0 \}/);
+  assert.match(screens, /personalVideos\.clearFollowedChannels\(\)/);
+  assert.match(screens, /personalVideos\.clearProgress\(saved\.id\)/);
 });

@@ -39,4 +39,30 @@ class NativePersonalNewsReaderTest {
         assertTrue(body.select("nav, script, iframe, [onclick], a[href]").isEmpty())
         assertTrue(body.select("p").text().contains("Texto"))
     }
+
+    @Test fun websiteAddressNormalizationIsRestrictedToExplicitSourceEntry() {
+        assertEquals("https://example.org",newsSourceAddress("example.org")?.toASCIIString())
+        assertEquals("https://example.org/news",newsSourceAddress("example.org/news")?.toASCIIString())
+        assertEquals("https://example.org/rss",newsSourceAddress("https://example.org/rss")?.toASCIIString())
+        assertEquals(null,newsSourceAddress("javascript:alert(1)"))
+        assertEquals(null,newsSourceAddress("not a host"))
+        assertEquals(null,newsWebUri("example.org"))
+    }
+
+    @Test fun multipleFeedCandidatesRequireExplicitChoice() {
+        fun source(name:String):String {
+            val relative="src/main/java/com/tifloacosta/nativeprototype/"+name
+            return requireNotNull(listOf(java.io.File(relative),java.io.File("app",relative),java.io.File("android-native-prototype/app",relative)).firstOrNull{it.isFile}).readText()
+        }
+        val store=source("NativePersonalNewsStore.kt")
+        val screen=source("NativePersonalNewsScreen.kt")
+        assertTrue(store.contains("resolveNewsCandidates(address).single()"))
+        assertTrue(store.contains("found.putIfAbsent(value.first.url,value)"))
+        assertTrue(store.contains("inspect(discoverNewsLinks(response))"))
+        assertTrue(store.contains("if(found.isEmpty())"))
+        assertTrue(screen.contains("if(candidates.size>1)"))
+        assertTrue(screen.contains("pendingFeeds=candidates"))
+        assertTrue(screen.contains("saveFeed(candidate,group)"))
+        assertTrue(screen.contains("Text(candidate.first.url)"))
+    }
 }

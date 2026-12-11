@@ -37,7 +37,9 @@ data class ReaderBook(
     val daisyNavigation: List<ReaderDaisyNavPoint> = emptyList(),
     val lastReadAt: Long = 0L,
     val lastOpenedAt: Long = 0L,
-    val finished: Boolean = false
+    val finished: Boolean = false,
+    val pausedTextOffset: Int? = null,
+    val pausedAudioMark: ReaderAudioMark? = null
 )
 
 data class ReadingUnit(val start: Int, val end: Int, val text: String)
@@ -158,6 +160,12 @@ class NativeReaderStore(private val context: Context) {
                     lastReadAt = obj.optLong("lastReadAt", 0).coerceAtLeast(0),
                     lastOpenedAt = obj.optLong("lastOpenedAt", 0).coerceAtLeast(0),
                     finished = obj.optBoolean("finished", false),
+                    pausedTextOffset = obj.optInt("pausedTextOffset", -1).takeIf { it in 0..obj.optInt("length", 0).coerceAtLeast(0) },
+                    pausedAudioMark = obj.optJSONObject("pausedAudioMark")?.let { mark ->
+                        val segment=mark.optInt("segmentIndex",-1)
+                        val position=mark.optInt("positionMs",-1)
+                        if(segment>=0 && position>=0) ReaderAudioMark(segment,position) else null
+                    },
                     marks = (0 until marks.length()).map { marks.optInt(it, 0).coerceAtLeast(0) },
                     format = obj.optString("format", "txt"),
                     favorite = obj.optBoolean("favorite", false),
@@ -215,6 +223,8 @@ class NativeReaderStore(private val context: Context) {
                 .put("createdAt", book.createdAt).put("lastReadAt", book.lastReadAt)
                 .put("lastOpenedAt", book.lastOpenedAt)
                 .put("finished", book.finished)
+                .put("pausedTextOffset",book.pausedTextOffset ?: JSONObject.NULL)
+                .put("pausedAudioMark",book.pausedAudioMark?.let { JSONObject().put("segmentIndex",it.segmentIndex).put("positionMs",it.positionMs) } ?: JSONObject.NULL)
                 .put("marks", JSONArray(book.marks))
                 .put("format", book.format).put("favorite", book.favorite)
                 .put("folder", book.folder).put("tracks", JSONArray(book.tracks))

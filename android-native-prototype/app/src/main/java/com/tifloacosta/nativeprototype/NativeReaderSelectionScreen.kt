@@ -27,6 +27,16 @@ internal object NativeReaderSelectionRange {
         val safe=offset.coerceIn(0,text.length)
         return if(safe in 1 until text.length && Character.isLowSurrogate(text[safe]) && Character.isHighSurrogate(text[safe-1])) safe-1 else safe
     }
+    /** Return only text still inside the selected range, not text just removed from it. */
+    fun preview(text:String,start:Int,end:Int,preferEnd:Boolean,limit:Int=250):Pair<String,Boolean> {
+        val first=boundary(text,start)
+        val last=boundary(text,end).coerceAtLeast(first)
+        val partial=last-first>limit
+        if(!partial)return text.substring(first,last) to false
+        val previewStart=if(preferEnd)boundary(text,last-limit).coerceAtLeast(first) else first
+        val previewEnd=if(preferEnd)last else boundary(text,first+limit).coerceAtMost(last)
+        return text.substring(previewStart,previewEnd) to true
+    }
     fun step(text:String,offset:Int,forward:Boolean,word:Boolean):Int {
         val here=boundary(text,offset)
         if(!word)return if(forward && here<text.length) here+Character.charCount(text.codePointAt(here))
@@ -54,7 +64,9 @@ private fun selectionCopy(language:String,key:Int):String {
         listOf("Sin selección","No selection","Aucune sélection","Keine Auswahl","Nessuna selezione","Sem seleção"),
         listOf("Texto de la posición actual","Text at current position","Texte à la position actuelle","Text an der aktuellen Position","Testo alla posizione corrente","Texto na posição atual"),
         listOf("Cerrar","Close","Fermer","Schließen","Chiudi","Fechar"),
-        listOf("Selección completa demasiado grande para el portapapeles. Reduce el intervalo.","Selection is too large for the clipboard. Reduce the range.","Sélection trop grande pour le presse-papiers. Réduisez la plage.","Auswahl zu groß für die Zwischenablage. Bereich verkleinern.","Selezione troppo grande per gli appunti. Riduci l’intervallo.","Seleção demasiado grande para a área de transferência. Reduz o intervalo.")
+        listOf("Selección completa demasiado grande para el portapapeles. Reduce el intervalo.","Selection is too large for the clipboard. Reduce the range.","Sélection trop grande pour le presse-papiers. Réduisez la plage.","Auswahl zu groß für die Zwischenablage. Bereich verkleinern.","Selezione troppo grande per gli appunti. Riduci l’intervallo.","Seleção demasiado grande para a área de transferência. Reduz o intervalo."),
+        listOf("Unidad de selección","Selection unit","Unité de sélection","Auswahleinheit","Unità di selezione","Unidade de seleção"),
+        listOf("Fragmento del texto seleccionado","Selected text excerpt","Extrait du texte sélectionné","Ausschnitt des ausgewählten Textes","Estratto del testo selezionato","Excerto do texto selecionado")
     )[key][index]
 }
 internal fun nativeReaderSelectLabel(language:String)=selectionCopy(language,0)
@@ -70,13 +82,16 @@ internal fun NativeReaderSelectionScreen(text:String,initialOffset:Int,language:
     var notice by remember{mutableStateOf("")}
     val focus=remember{FocusRequester()}
     fun label(key:Int)=selectionCopy(language,key)
+    fun announceSelection(preferEnd:Boolean){
+        if(start==end){notice=label(11);return}
+        val (preview,partial)=NativeReaderSelectionRange.preview(text,start,end,preferEnd)
+        notice=(if(partial)label(16) else label(9))+": "+preview
+    }
     fun move(forward:Boolean){
         val old=if(edge==0)start else end
         val next=NativeReaderSelectionRange.step(text,old,forward,unit==1)
         if(edge==0)start=next.coerceAtMost(end) else end=next.coerceAtLeast(start)
-        val updated=if(edge==0)start else end
-        notice=if(start==end)label(11) else text.substring(minOf(old,updated),maxOf(old,updated)).take(250).ifBlank{label(9)}+
-            ". "+label(9)+": "+(end-start)
+        announceSelection(preferEnd=edge==1)
     }
     val cursor=if(edge==0)start else end
     val windowStart=NativeReaderSelectionRange.boundary(text,(cursor-2000).coerceAtLeast(0))
@@ -95,17 +110,16 @@ internal fun NativeReaderSelectionScreen(text:String,initialOffset:Int,language:
                 if(value.text==window && value.selection!=TextRange(localStart,localEnd)){
                     start=NativeReaderSelectionRange.boundary(text,windowStart+value.selection.min)
                     end=NativeReaderSelectionRange.boundary(text,windowStart+value.selection.max)
-                    val previewEnd=NativeReaderSelectionRange.boundary(text,minOf(end,start+250))
-                    notice=if(start==end)label(11) else label(9)+": "+text.substring(start,previewEnd)
+                    announceSelection(preferEnd=value.selection.end>=value.selection.start)
                 }
             },
             modifier=Modifier.fillMaxWidth().focusRequester(focus),readOnly=true,label={Text(label(12))},minLines=4,maxLines=8
         )
         ReaderCompactChoice(label(9),listOf(label(1),label(2)),edge){edge=it}
-        ReaderCompactChoice(label(12),listOf(label(3),label(4)),unit){unit=it}
+        ReaderCompactChoice(label(15),listOf(label(3),label(4)),unit){unit=it}
         TextButton(onClick={move(false)},enabled=cursor>0 && (edge==0 || end>start)){Text(label(5))}
         TextButton(onClick={move(true)},enabled=cursor<text.length && (edge==1 || end>start)){Text(label(6))}
-        Text(if(start==end)label(11) else label(9)+": "+(end-start),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+        Text(if(start==end)label(11) else label(9)+": "+(end-start))
         if(end>start){
             val limit=NativeReaderSelectionRange.boundary(text,minOf(end,start+3000))
             Text(text.substring(start,limit))

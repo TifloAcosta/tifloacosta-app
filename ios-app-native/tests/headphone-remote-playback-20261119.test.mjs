@@ -9,7 +9,7 @@ const reader = read('NativeTifloLector.swift');
 const plist = read('Info.plist');
 
 test('both players use native background audio and a shared remote owner', () => {
-  assert.match(plist, /<key>UIBackgroundModes<\/key><array><string>audio<\/string><\/array>/);
+  assert.match(plist, /<key>UIBackgroundModes<\/key>\s*<array>(?:(?!<\/array>)[\s\S])*<string>audio<\/string>(?:(?!<\/array>)[\s\S])*<\/array>/);
   assert.match(music, /enum NativeRemotePlaybackOwner/);
   assert.match(music, /MPRemoteCommandCenter\.shared\(\)/);
   assert.match(reader, /NativeRemotePlaybackOwner\.claim\(\.reader\)/);

@@ -56,7 +56,7 @@ test('PDF muestra identificadores de página, sin afirmar soporte para binarios 
 });
 
 test('se declara reproducción de audio en segundo plano', () => {
-  assert.match(plist, /<key>UIBackgroundModes<\/key><array><string>audio<\/string><\/array>/);
+  assert.match(plist, /<key>UIBackgroundModes<\/key>\s*<array>(?:(?!<\/array>)[\s\S])*<string>audio<\/string>(?:(?!<\/array>)[\s\S])*<\/array>/);
 });
 
 test('la navegación accesible del lector salta de cinco en cinco por ciento', () => {

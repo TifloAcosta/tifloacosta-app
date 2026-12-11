@@ -8,7 +8,7 @@ const queue=read('NativeReaderSpeechQueueWindow.swift');
 const workflow=readFileSync(new URL('../../.github/workflows/ios-next-beta-validation.yml',import.meta.url),'utf8');
 
 test('TTS remains available for playback with the iPhone locked', () => {
-  assert.match(info, /<key>UIBackgroundModes<\/key><array><string>audio<\/string><\/array>/);
+  assert.match(info, /<key>UIBackgroundModes<\/key>\s*<array>(?:(?!<\/array>)[\s\S])*<string>audio<\/string>(?:(?!<\/array>)[\s\S])*<\/array>/);
   const start=reader.split('    func play(_ text: String, speed: Double')[1]?.split('    private func geminiChunks(')[0]??'';
   assert.match(start,/setCategory\([.]playback, mode: [.]spokenAudio\)/);
   assert.match(start,/utterance[.]postUtteranceDelay = segment[.]delay/);

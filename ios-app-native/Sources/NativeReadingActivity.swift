@@ -80,6 +80,21 @@ final class NativeReadingActivity: ObservableObject {
         }
     }
 
+    @discardableResult
+    func removeFromHistory(kind: NativeFavoriteKind, item: NativeCatalogItem? = nil) -> Bool {
+        guard kind == .news || kind == .resource else { return false }
+        let target = item.map { NativeFavoriteKey(kind, $0) }
+        let next = recentlyRead.filter { key in
+            if let target { return key != target }
+            return key.kind != kind
+        }
+        guard let data = try? JSONEncoder().encode(next) else { return false }
+        UserDefaults.standard.set(data, forKey: historyKey)
+        guard UserDefaults.standard.data(forKey: historyKey) == data else { return false }
+        recentlyRead = next
+        return true
+    }
+
     func clearHistory() {
         recentlyRead = []
         UserDefaults.standard.removeObject(forKey: historyKey)

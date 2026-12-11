@@ -8,6 +8,29 @@ struct NativeReadingActivityScreen: View {
     @EnvironmentObject private var activity: NativeReadingActivity
     @State private var confirmClear = false
 
+    @Environment(\.locale) private var locale
+    @State private var sectionOnly = false
+    @State private var failed = false
+
+    private var labels: [String] {
+        switch locale.language.languageCode?.identifier {
+        case "es": return ["Eliminar del historial", "Borrar solo este historial", "Borrar ambos historiales", "No se pudo borrar el historial"]
+        case "fr": return ["Retirer de l’historique", "Effacer uniquement cet historique", "Effacer les deux historiques", "Échec de la suppression"]
+        case "de": return ["Aus Verlauf entfernen", "Nur diesen Verlauf löschen", "Beide Verläufe löschen", "Löschen fehlgeschlagen"]
+        case "it": return ["Rimuovi dalla cronologia", "Cancella solo questa cronologia", "Cancella entrambe le cronologie", "Eliminazione non riuscita"]
+        case "pt": return ["Remover do histórico", "Limpar apenas este histórico", "Limpar ambos os históricos", "Não foi possível apagar"]
+        default: return ["Remove from history", "Clear only this history", "Clear both histories", "Could not delete history"]
+        }
+    }
+
+    private var sectionCount: Int { activity.recentlyRead.filter { $0.kind == kind }.count }
+    private var scopeTitle: String {
+        let section = MusicLocalized.message(kind == .news ? "Lecturas de Actualidad" : "Lecturas de Recursos")
+        return sectionOnly ? labels[1] + " · " + section + " (\(sectionCount))" :
+            labels[2] + " · " + MusicLocalized.message("Lecturas de Actualidad") + " + " +
+            MusicLocalized.message("Lecturas de Recursos") + " (\(activity.recentlyRead.count))"
+    }
+
     private var catalogItems: [NativeCatalogItem] {
         kind == .news ? catalog.news : catalog.resources
     }
@@ -60,16 +83,31 @@ struct NativeReadingActivityScreen: View {
                 }
                 ForEach(recent) { item in
                     NavigationLink(item.title) { detail(item) }
+                        .accessibilityAction(named: Text(verbatim: labels[0])) {
+                            failed = !activity.removeFromHistory(kind: kind, item: item)
+                        }
+                        .swipeActions(allowsFullSwipe: false) {
+                            Button(role: .destructive) {
+                                failed = !activity.removeFromHistory(kind: kind, item: item)
+                            } label: { Text(verbatim: labels[0]) }
+                        }
+                }
+                if failed { Text(verbatim: labels[3]) }
+                if sectionCount > 0 {
+                    Button(labels[1], role: .destructive) { sectionOnly = true; confirmClear = true }
                 }
                 if !activity.recentlyRead.isEmpty {
-                    Button("Borrar historial de consulta", role: .destructive) { confirmClear = true }
+                    Button(labels[2], role: .destructive) { sectionOnly = false; confirmClear = true }
                 }
             }
         }
         .tifloScreenSurface()
         .navigationTitle(MusicLocalized.message(kind == .news ? "Lecturas de Actualidad" : "Lecturas de Recursos"))
-        .confirmationDialog("¿Borrar el historial de consulta de Actualidad y Recursos?", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("Borrar historial de consulta", role: .destructive) { activity.clearHistory() }
+        .confirmationDialog(Text(verbatim: scopeTitle), isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Borrar historial de consulta", role: .destructive) {
+                if sectionOnly { failed = !activity.removeFromHistory(kind: kind) }
+                else { activity.clearHistory(); failed = false }
+            }
             Button("Cancelar", role: .cancel) {}
         }
     }

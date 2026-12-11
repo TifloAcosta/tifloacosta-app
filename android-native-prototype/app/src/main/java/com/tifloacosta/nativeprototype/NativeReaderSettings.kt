@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -75,12 +76,25 @@ fun ReaderCompactChoice(
     english: Boolean = false,
     onSelected: (Int) -> Unit
 ) {
+    ReaderCompactChoice(label, choices, selected, english, enabled = true, onSelected = onSelected)
+}
+
+@Composable
+fun ReaderCompactChoice(
+    label: String,
+    choices: List<String>,
+    selected: Int,
+    english: Boolean = false,
+    enabled: Boolean,
+    onSelected: (Int) -> Unit
+) {
     if (choices.isEmpty()) return
     val current = selected.coerceIn(0, choices.lastIndex)
     val adjustable = LocalNativeAdjustableMenus.current
     if (adjustable) {
         val uiLanguage = LocalNativeUiLanguage.current
         fun adjust(direction:Int):Boolean {
+            if (!enabled) return false
             val target=(current+direction).coerceIn(0,choices.lastIndex)
             if(target==current)return false
             onSelected(target)
@@ -89,7 +103,8 @@ fun ReaderCompactChoice(
         Column(Modifier.fillMaxWidth().clearAndSetSemantics {
             contentDescription=label
             stateDescription=choices[current]
-            if(choices.size>1) {
+            if (!enabled) disabled()
+            if(enabled && choices.size>1) {
                 progressBarRangeInfo=ProgressBarRangeInfo(current.toFloat(),0f..choices.lastIndex.toFloat(),(choices.size-2).coerceAtLeast(0))
                 setProgress { requested -> when {
                     requested>current -> adjust(1)
@@ -104,39 +119,41 @@ fun ReaderCompactChoice(
         }) {
             Text("$label: ${choices[current]}")
             androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                TextButton(onClick={adjust(-1)},enabled=current>0){Text(nativeMenuStyleText(uiLanguage,3))}
-                TextButton(onClick={adjust(1)},enabled=current<choices.lastIndex){Text(nativeMenuStyleText(uiLanguage,4))}
+                TextButton(onClick={adjust(-1)},enabled=enabled && current>0){Text(nativeMenuStyleText(uiLanguage,3))}
+                TextButton(onClick={adjust(1)},enabled=enabled && current<choices.lastIndex){Text(nativeMenuStyleText(uiLanguage,4))}
             }
         }
         return
     }
     var expanded by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(enabled) { if (!enabled) expanded = false }
     val paged = choices.size > 12
     Box(modifier = Modifier.fillMaxWidth()) {
         OutlinedButton(
+            enabled = enabled,
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("$label: ${choices[current]}", modifier = Modifier.weight(1f))
             Text("▾", modifier = Modifier.clearAndSetSemantics { })
         }
-        if (!paged) DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        if (!paged) DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
             choices.forEachIndexed { index, choice ->
                 DropdownMenuItem(
                     text = { Text(choice) },
                     modifier = Modifier.semantics { this.selected = index == current },
                     onClick = {
                         expanded = false
-                        if (index != current) onSelected(index)
+                        if (enabled && index != current) onSelected(index)
                     }
                 )
             }
         }
     }
-    if (paged && expanded) {
+    if (paged && expanded && enabled) {
         ReaderPagedChoiceDialog(label, choices, current, onDismiss={expanded=false}) { index ->
             expanded=false
-            if (index in choices.indices && index != current) onSelected(index)
+            if (enabled && index in choices.indices && index != current) onSelected(index)
         }
     }
 }

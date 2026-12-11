@@ -171,8 +171,8 @@ internal object NativeGeminiAudioExport {
             MediaCodecInfo.CodecProfileLevel.AACObjectLC)
         audioFormat.setInteger(MediaFormat.KEY_BIT_RATE, 64000)
         audioFormat.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 32768)
-        val file = File.createTempFile("tiflo-audio-", ".m4a", context.cacheDir)
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        val file = try { NativeTemporaryCache.create(context.cacheDir,"tiflo-audio-", ".m4a") } catch(e:Exception) { codec.release(); throw e }
         var muxer: MediaMuxer? = null
         var started = false
         try {
@@ -237,7 +237,7 @@ internal object NativeGeminiAudioExport {
             try { muxer?.release() } catch (_: Exception) {}
             try { codec.stop() } catch (_: Exception) {}
             codec.release()
-            file.delete()
+            NativeTemporaryCache.release(file)
         }
     }
 

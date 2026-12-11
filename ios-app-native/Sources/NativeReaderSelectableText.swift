@@ -108,6 +108,16 @@ enum NativeReaderSelectionBounds {
         return source.rangeOfComposedCharacterSequence(at: clamped).location
     }
 
+    /// A bounded announcement of the retained selection; never speak text that was removed.
+    static func preview(_ source: NSString, lower: Int, upper: Int, preferEnd: Bool, limit: Int = 240) -> (text: String, partial: Bool) {
+        let first = boundary(source, lower)
+        let last = max(first, boundary(source, upper))
+        let partial = last - first > limit
+        let begin = partial && preferEnd ? max(first, boundary(source, last - limit)) : first
+        let end = partial && !preferEnd ? min(last, boundary(source, first + limit)) : last
+        return (source.substring(with: NSRange(location: begin, length: end - begin)), partial)
+    }
+
     static func step(_ source: NSString, _ offset: Int, forward: Bool, word: Bool) -> Int {
         var cursor = boundary(source, offset)
         func next(_ position: Int) -> Int {
@@ -176,7 +186,8 @@ struct NativeReaderSelectionPanel: View {
             ["Sin selección","No selection","Aucune sélection","Keine Auswahl","Nessuna selezione","Sem seleção"],
             ["Vista parcial; se copiará la selección completa.","Partial preview; the whole selection will be copied.","Aperçu partiel ; toute la sélection sera copiée.","Teilvorschau; die gesamte Auswahl wird kopiert.","Anteprima parziale; verrà copiata tutta la selezione.","Pré-visualização parcial; toda a seleção será copiada."],
             ["Texto de la posición actual","Text at current position","Texte à la position actuelle","Text an der aktuellen Position","Testo alla posizione corrente","Texto na posição atual"],
-            ["Selección reducida","Selection reduced","Sélection réduite","Auswahl verkleinert","Selezione ridotta","Seleção reduzida"]
+            ["Selección reducida","Selection reduced","Sélection réduite","Auswahl verkleinert","Selezione ridotta","Seleção reduzida"],
+            ["Fragmento del texto seleccionado","Selected text excerpt","Extrait du texte sélectionné","Ausschnitt des ausgewählten Textes","Estratto del testo selezionato","Excerto do texto selecionado"]
         ][key][i]
     }
 
@@ -193,15 +204,17 @@ struct NativeReaderSelectionPanel: View {
         let next = NativeReaderSelectionBounds.step(source, previous, forward: forward, word: unit == 1)
         if edge == 0 { lower = min(next, upper) } else { upper = max(next, lower) }
         let current = cursor
-        let begin = min(previous, current)
-        let end = NativeReaderSelectionBounds.boundary(source, min(max(previous, current), begin + 240))
-        let changed = source.substring(with: NSRange(location: begin, length: max(0, end - begin)))
+        let preview = NativeReaderSelectionBounds.preview(source, lower: lower, upper: upper, preferEnd: edge == 1)
         // Recenter only for explicit boundary navigation, not VoiceOver's
         // changes to the UITextView selection. Do not steal focus again.
         anchor = current
         revision += 1
-        let summary = lower == upper ? tr(9) : (upper - lower < oldLength ? tr(12) : tr(8))
-        speak(changed.isEmpty ? summary : summary + ": " + changed)
+        if lower == upper {
+            speak(tr(9))
+        } else {
+            let prefix = upper - lower < oldLength ? tr(12) + ". " : ""
+            speak(prefix + (preview.partial ? tr(13) : tr(8)) + ": " + preview.text)
+        }
     }
 
     var body: some View {

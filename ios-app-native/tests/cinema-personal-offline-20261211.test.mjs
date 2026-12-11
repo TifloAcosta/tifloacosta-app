@@ -71,3 +71,16 @@ test('private cloud streaming uses bounded verified ranges and account revision 
         assert.ok(read(name).includes('cinemaPlayer.openPrivateCloudItem(item, revision: revision'));
     }
 });
+
+test('provider download recovery appends only verified remaining bytes and never retries cancellation', () => {
+    const source=read('NativeAccessibleCinemaLibrary.swift');
+    const transfer=source.slice(source.indexOf('func downloadAudiocinemateca('),source.indexOf('func personalSize('));
+    assert.ok(transfer.includes('forHTTPHeaderField: "If-Range"'));
+    assert.ok(transfer.includes('http.statusCode == 206'));
+    assert.ok(transfer.includes('http.value(forHTTPHeaderField: "ETag") == validator'));
+    assert.ok(transfer.includes('http.expectedContentLength == expected - offset'));
+    assert.ok(transfer.includes('retries < 2, validator != nil'));
+    assert.ok(transfer.includes('try handle.offset() == UInt64(size)'));
+    assert.ok(transfer.includes('defer { try? manager.removeItem(at: temporary) }'));
+    assert.ok(transfer.includes('try Task.checkCancellation()'));
+});

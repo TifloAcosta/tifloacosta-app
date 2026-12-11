@@ -414,6 +414,30 @@ final class NativeYouTubeAccountStore: NSObject, ObservableObject {
         }
     }
 
+    private struct PlaylistMutationResult: Decodable { let ok: Bool }
+
+    /// The caller must obtain explicit confirmation and refresh after every attempt.
+    func mutatePlaylist(operation: String, playlistID: String? = nil, title: String? = nil,
+                        videoID: String? = nil, itemID: String? = nil) async throws {
+        guard authenticated else { throw YouTubeFailure("SESSION_EXPIRED") }
+        let generation = sessionGeneration
+        var body = ["operation": operation]
+        if let playlistID { body["playlistId"] = playlistID }
+        if let title { body["title"] = title }
+        if let videoID { body["videoId"] = videoID }
+        if let itemID { body["itemId"] = itemID }
+        do {
+            let result: PlaylistMutationResult = try await call("account-playlist", method: "POST", body: body)
+            try Task.checkCancellation()
+            guard authenticated, sessionGeneration == generation else { throw CancellationError() }
+            guard result.ok else { throw YouTubeFailure("YOUTUBE_ERROR") }
+        } catch {
+            if !Task.isCancelled, sessionGeneration == generation,
+               (error as? YouTubeFailure)?.code == "SESSION_EXPIRED" { forget() }
+            throw error
+        }
+    }
+
     func setLiked(_ liked: Bool, videoID: String) async {
         _ = await perform(liked ? "like" : "unlike", videoID: videoID)
     }

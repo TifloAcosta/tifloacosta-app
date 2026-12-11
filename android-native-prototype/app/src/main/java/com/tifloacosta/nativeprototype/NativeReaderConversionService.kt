@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collect
 
 /** User-initiated export, not audio playback. The process owner is the sole
  * conversion executor. Never restart synthesis after the OS kills the process. */
@@ -53,7 +54,7 @@ class NativeReaderConversionService : Service() {
         }
         if(token==requested)return START_NOT_STICKY
         token=requested
-        val language=intent.getStringExtra("language")?: "es"
+        val language=intent?.getStringExtra("language")?: "es"
         try{
             val manager=getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(NotificationChannel(channel,conversionCopy(language,0),NotificationManager.IMPORTANCE_LOW))

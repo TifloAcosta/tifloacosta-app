@@ -7,10 +7,12 @@ const section = (begin, end) => source.split(begin)[1]?.split(end)[0] ?? '';
 
 test('reader quick controls appear in requested order before text', () => {
   const controls = section('private var quickControls: some View {', 'private var readerFooterControls');
-  const labels = ['playbackRow', 'Modo de navegación', 'Añadir marca', 'Buscar en el documento', 'Apagado automático', 'Ir a posición'];
+  const labels = ['playbackRow', 'Modo de navegación', 'Añadir marca', 'Buscar en el documento', 'Apagado automático'];
   const positions = labels.map(label => controls.indexOf(label));
   assert.ok(positions.every(pos => pos >= 0));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
+  assert.doesNotMatch(controls, /Ir a posición/);
+  assert.match(source, /Button\("Ir a posición"\) \{ showAbsolutePosition = true \}/);
   assert.doesNotMatch(controls, /Button\("Información"|Button\("Marcas guardadas"/);
 });
 

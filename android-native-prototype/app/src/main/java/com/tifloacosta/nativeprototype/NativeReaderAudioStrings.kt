@@ -53,5 +53,14 @@ internal object NativeReaderAudioStrings {
         return (translations[language] ?: translations.getValue("es"))[index]
     }
 
+    fun percentageNeedsDuration(language: String): String = when(language) {
+        "en" -> "Start playback to obtain the duration."
+        "fr" -> "Lancez la lecture pour obtenir la durée."
+        "de" -> "Starte die Wiedergabe, um die Dauer zu ermitteln."
+        "it" -> "Avvia la riproduzione per ottenere la durata."
+        "pt" -> "Inicia a reprodução para obter a duração."
+        else -> "Inicia la reproducción para conocer la duración."
+    }
+
     fun actions(language: String): List<String> = (0..6).map { get(language, "action$it") }
 }

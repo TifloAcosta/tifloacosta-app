@@ -15,6 +15,16 @@ import kotlinx.coroutines.withContext
 
 internal data class NativeCinemaHit(val source: String, val id: String, val name: String, val folders: List<String>, val video: Boolean, val folderIds: List<String> = emptyList())
 internal data class NativeCinemaSnapshot(val generated: Long, val hits: List<NativeCinemaHit>, val stale: Boolean)
+internal class NativeCinemaIndexRootMismatch : java.io.IOException("Published cinema index root differs from approved root")
+
+internal fun nativeCinemaIndexIsFresh(generated: Long, now: Long): Boolean =
+    generated <= now && now - generated < 12 * 3600 * 1000L
+
+internal fun nativeCinemaRequireApprovedIndexRoot(snapshot: NativeCinemaSnapshot, approvedRoot: String?) {
+    if (approvedRoot != null && snapshot.hits.firstOrNull()?.folderIds?.firstOrNull() != approvedRoot) {
+        throw NativeCinemaIndexRootMismatch()
+    }
+}
 
 /** Folder paths are derived only from the validated published index, not from personal Drive. */
 internal data class NativeCinemaIndexedFolder(val id: String, val name: String)
@@ -92,7 +102,7 @@ internal object NativeCinemaIndex {
             }
             hits.add(NativeCinemaHit(source,id,name,names,ext in setOf("mp4","m4v","mov"),orderedIds))
         }
-        return NativeCinemaSnapshot(generated,hits,now-generated >= 12*3600*1000L)
+        return NativeCinemaSnapshot(generated,hits,!nativeCinemaIndexIsFresh(generated,now))
     }
     private fun normalized(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
     fun search(snapshot: NativeCinemaSnapshot, query: String): List<NativeCinemaHit> {
@@ -107,13 +117,19 @@ internal object NativeCinemaIndex {
     suspend fun load(context: Context, source: String, refresh: Boolean = false): NativeCinemaSnapshot = withContext(Dispatchers.IO) {
         require(source in sources)
         val now = System.currentTimeMillis()
-        val previous = synchronized(cache) { cache[source] }
-        if (!refresh && previous != null && now - previous.first < 15*60*1000L && !previous.second.stale) return@withContext previous.second
+        val approvedRoot = NativeCinemaDrive.approvedRoot(context,source)
+        val previous = synchronized(cache) { cache[source] }?.takeIf {
+            runCatching { nativeCinemaRequireApprovedIndexRoot(it.second,approvedRoot) }.isSuccess
+        }
+        if (!refresh && previous != null && now >= previous.first && now - previous.first < 15*60*1000L &&
+            !previous.second.stale && nativeCinemaIndexIsFresh(previous.second.generated,now)) return@withContext previous.second
         val file = java.io.File(context.cacheDir,"cinema-index-v1-$source.json")
         try {
             val connection = URL("https://multicines.tifloacosta.com/multicines-indice/$source.json").openConnection() as HttpURLConnection
             try {
                 connection.instanceFollowRedirects = false
+                connection.useCaches = false
+                if (refresh) connection.setRequestProperty("Cache-Control","no-cache")
                 connection.connectTimeout = 15000
                 connection.readTimeout = 30000
                 connection.setRequestProperty("Accept","application/json")
@@ -133,18 +149,21 @@ internal object NativeCinemaIndex {
                     }
                     out.toByteArray()
                 }
-                val result = decode(source,bytes.toString(Charsets.UTF_8),now)
+                val fetchedAt = System.currentTimeMillis()
+                val result = decode(source,bytes.toString(Charsets.UTF_8),fetchedAt)
+                nativeCinemaRequireApprovedIndexRoot(result,approvedRoot)
                 require(!result.stale)
                 val atomic = android.util.AtomicFile(file)
                 val output = atomic.startWrite()
                 try { output.write(bytes); atomic.finishWrite(output) } catch (e: Exception) { atomic.failWrite(output); throw e }
-                synchronized(cache) { cache[source] = now to result }
+                synchronized(cache) { cache[source] = fetchedAt to result }
                 result
             } finally { connection.disconnect() }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: Exception) {
             coroutineContext.ensureActive()
-            val old = previous?.second ?: if (file.isFile && file.length() <= maxBytes) decode(source,file.readText(),now) else throw e
+            val old = previous?.second ?: if (file.isFile && file.length() <= maxBytes) decode(source,file.readText(),System.currentTimeMillis()) else throw e
+            nativeCinemaRequireApprovedIndexRoot(old,approvedRoot)
             old.copy(stale = true)
         }
     }

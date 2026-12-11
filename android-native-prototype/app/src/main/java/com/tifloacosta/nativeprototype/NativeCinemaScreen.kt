@@ -768,6 +768,20 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
     var count by remember { mutableIntStateOf(30) }
     var status by remember { mutableStateOf("") }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var pendingDownload by remember { mutableStateOf<NativeInternationalWork?>(null) }
+    var downloadProgress by remember { mutableIntStateOf(-1) }
+    fun download(work:NativeInternationalWork,cellular:Boolean){
+        if(job!=null)return
+        status="";downloadProgress=0
+        job=scope.launch{
+            try{
+                val added=NativeCinemaPersonal.downloadTapeTerritory(context,work,cellular){percent->withContext(Dispatchers.Main){downloadProgress=percent}}
+                status=nativeCinemaPersonalText(language,if(added)25 else 26)
+            }catch(e:kotlinx.coroutines.CancellationException){status=t("cancelled");throw e}
+            catch(_:Exception){status=nativeCinemaPersonalText(language,32)}
+            finally{downloadProgress=-1;job=null}
+        }
+    }
     fun load(){
         if(job!=null)return
         status=m("loading")
@@ -780,7 +794,7 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
     }
     LaunchedEffect(source.id){load()}
     val filtered=remember(works,query){works.filter{NativeCinemaInternational.matches(it,query)}}
-    BackHandler{onBack()}
+    BackHandler{if(downloadProgress>=0)job?.cancel() else onBack()}
     Scaffold{padding->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             item{
@@ -792,6 +806,7 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
                 }
                 OutlinedTextField(query,{query=it;count=30},label={Text(t("titleQuery"))},singleLine=true,modifier=Modifier.fillMaxWidth())
                 Button(onClick={load()},enabled=job==null){Text(t("refresh"))}
+                if(downloadProgress>=0)Text(nativeCinemaPersonalText(language,30)+": "+downloadProgress+" %")
                 if(job!=null)TextButton(onClick={job?.cancel()}){Text(m("cancel"))}
                 if(status.isNotBlank())Text(status,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
                 if(job==null&&status.isBlank())Text(if(filtered.isEmpty())t("noWorks")else t("resultCount")+": "+filtered.size)
@@ -801,6 +816,7 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
                 Column(Modifier.fillMaxWidth()){
                     Text(work.title,modifier=Modifier.semantics{heading()})
                     if(work.detail.isNotBlank())Text(work.detail)
+                    if(source.id=="tape-territory")OutlinedButton(onClick={pendingDownload=work},enabled=job==null){Text(nativeCinemaPersonalText(language,30)+": "+work.title)}
                     work.urls.forEachIndexed{index,url->
                         val actionLabel = if(work.external)t("externalTitle")+": "+work.title else NativePodcastStrings.get(language,"play")+": "+work.title+if(work.urls.size>1)" · "+t("part")+" "+(index+1)else ""
                         Button(onClick={
@@ -817,6 +833,12 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
             if(filtered.size>count)item{Button(onClick={count+=30}){Text(t("more"))}}
         }
     }
+    pendingDownload?.let{work->
+        AlertDialog(onDismissRequest={pendingDownload=null},title={Text(nativeCinemaPersonalText(language,30)+": "+work.title)},text={Text(nativeCinemaPersonalText(language,31))},
+            confirmButton={TextButton(onClick={pendingDownload=null;download(work,false)}){Text(nativeCinemaPersonalText(language,23))}},
+            dismissButton={Column{TextButton(onClick={pendingDownload=null;download(work,true)}){Text(nativeCinemaPersonalText(language,24))};TextButton(onClick={pendingDownload=null}){Text(m("cancel"))}}})
+    }
+
 }
 
 @Composable

@@ -33,3 +33,14 @@ internal object NativeYouTubePlayerStrings {
             else -> "). Utiliza el enlace original."
         }
 }
+
+
+internal fun youtubeRemovalCopy(language:String,key:Int):String {
+    val index=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    return listOf(
+        listOf("Quitar Me gusta","Remove like","Retirer J’aime","Gefällt mir entfernen","Rimuovi Mi piace","Retirar gosto"),
+        listOf("Cancelar suscripción al canal","Unsubscribe from channel","Se désabonner de la chaîne","Kanal deabonnieren","Annulla iscrizione al canale","Cancelar subscrição do canal"),
+        listOf("Me gusta retirado.","Like removed.","J’aime retiré.","Gefällt mir entfernt.","Mi piace rimosso.","Gosto retirado."),
+        listOf("Suscripción cancelada.","Unsubscribed.","Abonnement annulé.","Kanal deabonniert.","Iscrizione annullata.","Subscrição cancelada.")
+    )[key][index]
+}

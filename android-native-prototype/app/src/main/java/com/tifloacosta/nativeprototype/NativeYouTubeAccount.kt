@@ -281,7 +281,7 @@ class NativeYouTubeAccount(private val context: Context) {
 
     suspend fun act(action: String, videoId: String, comment: String? = null): Boolean {
         if (!authenticated || busy ||
-            action !in setOf("like", "subscribe", "comment") ||
+            action !in setOf("like", "unlike", "subscribe", "unsubscribe", "comment") ||
             MediaLogic.youTubeVideoId("https://youtu.be/$videoId") != videoId) return false
         if (action == "comment" && comment.isNullOrBlank()) {
             message = label("commentEmpty")
@@ -302,6 +302,8 @@ class NativeYouTubeAccount(private val context: Context) {
             message = when (action) {
                 "like" -> label("liked")
                 "subscribe" -> label("subscribed")
+                "unlike" -> youtubeRemovalCopy(uiLanguage,2)
+                "unsubscribe" -> youtubeRemovalCopy(uiLanguage,3)
                 else -> label("commentPublished")
             }
             true

@@ -142,7 +142,13 @@ fun NativeYouTubePlayer(
     var editingComment by remember(videoId) { mutableStateOf(false) }
     var commentText by remember(videoId) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    val actions = NativeYouTubePlayerStrings.actions(uiLanguage)
+    val actions = NativeYouTubePlayerStrings.actions(uiLanguage).mapIndexed { index, label ->
+        when {
+            index==3 && account.authenticated && account.videoState.rating=="like" -> youtubeRemovalCopy(uiLanguage,0)
+            index==4 && account.authenticated && account.videoState.subscribed==true -> youtubeRemovalCopy(uiLanguage,1)
+            else -> label
+        }
+    }
     var yielded by remember(videoId) { mutableStateOf(false) }
     var openingExternal by remember(videoId) { mutableStateOf(false) }
     val videoLease = remember(videoId) {
@@ -273,11 +279,13 @@ fun NativeYouTubePlayer(
                 if (!account.authenticated) onAuthorize()
                 else if (videoId != null) {
                     when (which) {
-                        3 -> if (account.videoState.rating != "like") {
-                            scope.launch { account.act("like", videoId) }
+                        3 -> if(!account.busy) {
+                            val action=if(account.videoState.rating=="like")"unlike" else "like"
+                            scope.launch { account.act(action, videoId) }
                         }
-                        4 -> if (account.videoState.subscribed != true) {
-                            scope.launch { account.act("subscribe", videoId) }
+                        4 -> if(!account.busy) {
+                            val action=if(account.videoState.subscribed==true)"unsubscribe" else "subscribe"
+                            scope.launch { account.act(action, videoId) }
                         }
                         5 -> editingComment = true
                     }
@@ -456,6 +464,7 @@ fun NativeYouTubePlayer(
                 Text(NativeYouTubePlayerStrings.get(uiLanguage, "connected"))
                 if (account.videoState.rating == "like") {
                     Text(NativeYouTubePlayerStrings.get(uiLanguage, "liked"))
+                    OutlinedButton(enabled = !account.busy, onClick = { runAction(3) }) { Text(youtubeRemovalCopy(uiLanguage,0)) }
                 } else {
                     OutlinedButton(
                         enabled = !account.busy,
@@ -464,6 +473,7 @@ fun NativeYouTubePlayer(
                 }
                 if (account.videoState.subscribed == true) {
                     Text(NativeYouTubePlayerStrings.get(uiLanguage, "alreadySubscribed"))
+                    OutlinedButton(enabled = !account.busy, onClick = { runAction(4) }) { Text(youtubeRemovalCopy(uiLanguage,1)) }
                 } else {
                     OutlinedButton(
                         enabled = !account.busy,

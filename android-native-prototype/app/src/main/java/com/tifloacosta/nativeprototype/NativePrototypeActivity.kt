@@ -101,11 +101,13 @@ class NativePrototypeActivity : ComponentActivity() {
     private var selectedLanguage by mutableStateOf("")
     private var selectedTheme by mutableStateOf("system")
     private var selectedEnlarged by mutableStateOf(false)
+    private var adjustableMenus by mutableStateOf(false)
     private val settings by lazy { getSharedPreferences("native-app-settings-v1", MODE_PRIVATE) }
     private val settingsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
         if (key == "language") selectedLanguage = prefs.getString("language", "").orEmpty()
         if (key == "theme") selectedTheme = prefs.getString("theme", "system").orEmpty()
         if (key == "enlarged") selectedEnlarged = prefs.getBoolean("enlarged", false)
+        if (key == "adjustable-menus") adjustableMenus = prefs.getBoolean("adjustable-menus", false)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -113,6 +115,7 @@ class NativePrototypeActivity : ComponentActivity() {
         selectedLanguage = settings.getString("language", "").orEmpty()
         selectedTheme = settings.getString("theme", "system").orEmpty()
         selectedEnlarged = settings.getBoolean("enlarged", false)
+        adjustableMenus = settings.getBoolean("adjustable-menus", false)
         settings.registerOnSharedPreferenceChangeListener(settingsListener)
         if (intent?.action == Intent.ACTION_VIEW) oauthCallback = intent?.data
         requestedReaderBookId = intent?.getStringExtra("tiflolector-open-book")
@@ -127,7 +130,7 @@ class NativePrototypeActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
             val density = LocalDensity.current
-            CompositionLocalProvider(LocalNativeUiLanguage provides NativeUiText.normalize(selectedLanguage), LocalDensity provides Density(
+            CompositionLocalProvider(LocalNativeUiLanguage provides NativeUiText.normalize(selectedLanguage), LocalNativeAdjustableMenus provides adjustableMenus, LocalDensity provides Density(
                 density.density,
                 (density.fontScale * if (selectedEnlarged) 1.25f else 1f).coerceAtMost(3.5f)
             )) {

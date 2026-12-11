@@ -3884,6 +3884,10 @@ struct NativeReadingScreen: View {
     @State private var audioExportPhononVoice = ""
     @State private var audioExportHeadingVoice = ""
     @State private var showDocumentActions = false
+    @AppStorage("native-reader-control-order-v1") private var readerControlOrder = ""
+    @AppStorage("native-reader-hidden-controls-v1") private var readerHiddenControls = ""
+    @State private var showReaderLayoutSettings = false
+    @State private var showReaderHiddenControls = false
     @State private var showAbsolutePosition = false
     @State private var showDocumentInformation = false
     @State private var showSavedMarks = false
@@ -5394,60 +5398,157 @@ struct NativeReadingScreen: View {
         }
     }
 
+    // Stable identifiers keep preferences independent of translated labels.
+    private var layoutDefaults: [String] {
+        ["speed", "navigation", "tracks", "addMark", "search", "sleep", "marks", "audio", "visual"]
+    }
+
+    private var layoutOrder: [String] {
+        var seen = Set<String>()
+        return (readerControlOrder.split(separator: ",").map(String.init) + layoutDefaults)
+            .filter { layoutDefaults.contains($0) && seen.insert($0).inserted }
+    }
+
+    private var layoutHidden: Set<String> {
+        Set(readerHiddenControls.split(separator: ",").map(String.init))
+    }
+
+    private var applicableLayoutControls: [String] {
+        layoutOrder.filter { id in
+            switch id {
+            case "speed": return !tracks.isEmpty
+            case "tracks": return tracks.count > 1
+            case "search": return !latest.body.isEmpty
+            case "audio": return tracks.isEmpty
+            case "visual": return tracks.isEmpty || !latest.body.isEmpty
+            default: return true
+            }
+        }
+    }
+
+    private func layoutLabel(_ id: String) -> String {
+        switch id {
+        case "speed": return "Velocidad de reproducción"
+        case "navigation": return "Modo de navegación"
+        case "tracks": return "Seleccionar pista"
+        case "addMark": return "Añadir marca"
+        case "search": return "Buscar en el documento"
+        case "sleep": return "Apagado automático"
+        case "marks": return "Marcas guardadas"
+        case "audio": return "Audio"
+        default: return "Visual"
+        }
+    }
+
+    private func layoutText(_ key: Int) -> String {
+        let code = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+        let index = ["es","en","fr","de","it","pt"].firstIndex(of: code) ?? 0
+        return [
+            ["Personalizar pantalla del libro","Customize book screen","Personnaliser l’écran du livre","Buchansicht anpassen","Personalizza schermata del libro","Personalizar ecrã do livro"],
+            ["Mostrar controles ocultos","Show hidden controls","Afficher les commandes masquées","Ausgeblendete Steuerelemente anzeigen","Mostra controlli nascosti","Mostrar controlos ocultos"],
+            ["Ocultar controles adicionales","Hide additional controls","Masquer les commandes supplémentaires","Zusätzliche Steuerelemente ausblenden","Nascondi controlli aggiuntivi","Ocultar controlos adicionais"],
+            ["Restablecer controles","Reset controls","Réinitialiser les commandes","Steuerelemente zurücksetzen","Ripristina controlli","Repor controlos"],
+            ["Subir","Move up","Monter","Nach oben","Sposta su","Mover para cima"],
+            ["Bajar","Move down","Descendre","Nach unten","Sposta giù","Mover para baixo"],
+            ["Mostrar","Show","Afficher","Anzeigen","Mostra","Mostrar"]
+        ][key][index]
+    }
+
+    private func moveLayoutControl(_ id: String, _ direction: Int) {
+        var order = layoutOrder
+        guard let index = order.firstIndex(of: id), order.indices.contains(index + direction) else { return }
+        order.swapAt(index, index + direction)
+        readerControlOrder = order.joined(separator: ",")
+    }
+
+    @ViewBuilder
+    private func readerLayoutControl(_ id: String) -> some View {
+        switch id {
+        case "speed":
+            NativeChoiceMenu(
+                title: "Velocidad de reproducción",
+                choices: NativeReaderSpeedOptions.choices,
+                selectedIndex: Binding(
+                    get: { NativeReaderSpeedOptions.choiceIndex(for: effectiveSpeedIndex) },
+                    set: { choice in
+                        library.updatePreferences(document) {
+                            $0.speedIndex = NativeReaderSpeedOptions.storedIndex(for: choice)
+                        }
+                        refreshLiveReadingSettings()
+                    }
+                )
+            )
+        case "navigation":
+            NativeChoiceMenu(title: "Modo de navegación",
+                choices: navigationOptions.map { $0.label }, selectedIndex: navigationSelection)
+        case "tracks": trackButtons
+        case "addMark": Button("Añadir marca") { addBookmarkFromReaderSelection() }
+        case "search": Button("Buscar en el documento") { openDocumentSearch() }
+        case "sleep": NativeChoiceMenu(title: "Apagado automático", choices: Self.sleepChoices, selectedIndex: $sleepIndex)
+        case "marks": Button("Marcas guardadas") { showSavedMarks = true }
+        case "audio":
+            Button("Audio") { showAudioSettings = true }
+                .accessibilityHint("Abre velocidad, voz y pausas por puntuación.")
+        case "visual":
+            Button("Visual") { showVisualSettings = true }
+                .accessibilityHint("Abre tamaño de letra y presentación visual.")
+        default: EmptyView()
+        }
+    }
+
+    private var readerLayoutSettings: some View {
+        NavigationStack {
+            List {
+                ForEach(layoutOrder, id: \.self) { id in
+                    VStack(alignment: .leading) {
+                        Toggle(isOn: Binding(
+                            get: { !layoutHidden.contains(id) },
+                            set: { show in
+                                var hidden = layoutHidden
+                                if show { hidden.remove(id) } else { hidden.insert(id) }
+                                readerHiddenControls = hidden.sorted().joined(separator: ",")
+                            }
+                        )) { Text(layoutText(6) + ": " + MusicLocalized.message(layoutLabel(id))) }
+                        Button { moveLayoutControl(id, -1) } label: {
+                            Text(layoutText(4) + ": " + MusicLocalized.message(layoutLabel(id)))
+                        }.disabled(layoutOrder.first == id)
+                        Button { moveLayoutControl(id, 1) } label: {
+                            Text(layoutText(5) + ": " + MusicLocalized.message(layoutLabel(id)))
+                        }.disabled(layoutOrder.last == id)
+                    }.buttonStyle(.borderless)
+                }
+                Button(layoutText(3)) {
+                    readerControlOrder = ""
+                    readerHiddenControls = ""
+                }
+            }
+            .navigationTitle(layoutText(0))
+            .toolbar { Button("Cerrar") { showReaderLayoutSettings = false } }
+        }
+    }
+
     private var quickControls: some View {
         VStack(alignment: .leading, spacing: 6) {
             playbackRow
-            if !tracks.isEmpty {
-                NativeChoiceMenu(
-                    title: "Velocidad de reproducción",
-                    choices: NativeReaderSpeedOptions.choices,
-                    selectedIndex: Binding(
-                        get: { NativeReaderSpeedOptions.choiceIndex(for: effectiveSpeedIndex) },
-                        set: { choice in
-                            library.updatePreferences(document) {
-                                $0.speedIndex = NativeReaderSpeedOptions.storedIndex(for: choice)
-                            }
-                            refreshLiveReadingSettings()
-                        }
-                    )
-                )
+            ForEach(applicableLayoutControls.filter { !layoutHidden.contains($0) }, id: \.self) { id in
+                readerLayoutControl(id)
             }
-            NativeChoiceMenu(
-                title: "Modo de navegación",
-                choices: navigationOptions.map { $0.label },
-                selectedIndex: navigationSelection
-            )
-            trackButtons
-            Button("Añadir marca") { addBookmarkFromReaderSelection() }
-            if !latest.body.isEmpty {
-                Button("Buscar en el documento") { openDocumentSearch() }
+            if applicableLayoutControls.contains(where: { layoutHidden.contains($0) }) {
+                Button(showReaderHiddenControls ? layoutText(2) : layoutText(1)) {
+                    showReaderHiddenControls.toggle()
+                }
+                if showReaderHiddenControls {
+                    ForEach(applicableLayoutControls.filter { layoutHidden.contains($0) }, id: \.self) { id in
+                        readerLayoutControl(id)
+                    }
+                }
             }
-            NativeChoiceMenu(
-                title: "Apagado automático",
-                choices: Self.sleepChoices,
-                selectedIndex: $sleepIndex
-            )
+            Button(layoutText(0)) { showReaderLayoutSettings = true }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(TifloVisual.surfaceRaised)
-    }
-
-    private var readerFooterControls: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Button("Marcas guardadas") { showSavedMarks = true }
-            if tracks.isEmpty {
-                Button("Audio") { showAudioSettings = true }
-                    .accessibilityHint("Abre velocidad, voz y pausas por puntuación.")
-            }
-            if tracks.isEmpty || !latest.body.isEmpty {
-                Button("Visual") { showVisualSettings = true }
-                    .accessibilityHint("Abre tamaño de letra y presentación visual.")
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(TifloVisual.surfaceRaised)
+        .sheet(isPresented: $showReaderLayoutSettings) { readerLayoutSettings }
     }
 
     // The button, VoiceOver reader action and shortcut save the same live cursor.
@@ -5937,7 +6038,6 @@ struct NativeReadingScreen: View {
         VStack(spacing: 0) {
             quickControls
             Divider().accessibilityHidden(true)
-            readerFooterControls
             translatedReadingContent
         }
         .tifloScreenSurface()

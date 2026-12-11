@@ -46,7 +46,7 @@ internal fun NativeYouTubeChannelUpdates(language:String,english:Boolean,account
     fun available()=localOnly||account.authenticated
 
     var checked by remember(localOnly,if(localOnly)true else account.authenticated){mutableStateOf(emptySet<String>())}
-    var collected by remember(account.authenticated){mutableStateOf(emptyList<CatalogItem>())}
+    var collected by remember(localOnly,if(localOnly)true else account.authenticated){mutableStateOf(emptyList<CatalogItem>())}
     var busy by remember{mutableStateOf(false)}
     var status by remember{mutableStateOf("")}
     var request by remember{mutableStateOf<kotlinx.coroutines.Job?>(null)}

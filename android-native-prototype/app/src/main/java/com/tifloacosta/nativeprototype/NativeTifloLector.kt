@@ -302,6 +302,13 @@ fun NativeTifloLector(
             }
         }
     }
+    val localVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            error = ""
+            runCatching { NativeStreamPlaybackService.startLocalVideo(context, videoLabel(uiLanguage,0), uri) }
+                .onFailure { error = videoLabel(uiLanguage,3) }
+        }
+    }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty() && fileImportJob == null) fileImportJob = scope.launch {
             error = ""
@@ -479,6 +486,17 @@ fun NativeTifloLector(
                 enabled = importStatus.isBlank(),
                 modifier = Modifier.fillMaxWidth()) {
                 Text(NativeReaderLegacyStrings.get(uiLanguage, "files"))
+            }
+            Button(onClick = { localVideoPicker.launch(arrayOf("video/*")) },
+                enabled = importStatus.isBlank(), modifier = Modifier.fillMaxWidth()) {
+                Text(videoLabel(uiLanguage,0))
+            }
+            val localStream by NativeStreamPlaybackService.state.collectAsState()
+            if (localStream.cinema && localStream.url.startsWith("local-video:")) {
+                NativeCinemaVideoSurface(localStream)
+                NativeStreamTransport()
+                if (localStream.failed) Text(videoLabel(uiLanguage,3),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             Button(onClick = { screen = "catalogs" }, modifier = Modifier.fillMaxWidth()) {
                 Text(NativeReaderLegacyStrings.get(uiLanguage, "opds"))

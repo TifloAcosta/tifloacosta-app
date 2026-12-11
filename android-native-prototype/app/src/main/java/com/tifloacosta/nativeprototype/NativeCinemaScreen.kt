@@ -142,7 +142,7 @@ private fun cinemaPlaybackError(language:String,stream:NativeStreamState):String
 }
 
 @Composable
-private fun NativeCinemaVideoSurface(stream: NativeStreamState) {
+internal fun NativeCinemaVideoSurface(stream: NativeStreamState) {
     if (!stream.cinema || stream.videoWidth <= 0 || stream.videoHeight <= 0) return
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { context ->
@@ -164,7 +164,7 @@ private fun NativeCinemaVideoSurface(stream: NativeStreamState) {
         modifier = Modifier.fillMaxWidth().aspectRatio((stream.videoWidth.toFloat()/stream.videoHeight).coerceIn(0.5f,3f))
     )
     NativeVideoSubtitleControls(mediaKey=stream.url,positionMs=stream.position.toLong(),
-        playing=stream.playing,language=LocalNativeUiLanguage.current)
+        playing=stream.playing,language=LocalNativeUiLanguage.current,stream=stream)
 }
 
 @Composable

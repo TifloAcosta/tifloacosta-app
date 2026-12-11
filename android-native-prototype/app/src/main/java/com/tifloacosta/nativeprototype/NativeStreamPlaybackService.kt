@@ -19,7 +19,8 @@ internal data class NativeStreamState(
     val failed: Boolean = false, val musicId: String = "", val queueIndex: Int = 0,
     val queueSize: Int = 0, val shuffle: Boolean = false, val repeat: NativeMusicRepeat = NativeMusicRepeat.OFF,
     val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false, val onlineMusic: Boolean = false, val cinema: Boolean = false, val videoWidth: Int = 0, val videoHeight: Int = 0, val podcast: Boolean = false,
-    val driveFailure: NativeCinemaDrive.Failure? = null
+    val videoTracks: List<NativeVideoTrack> = emptyList(), val trackIndex: Int = -1,
+    val cueText: String = "", val driveFailure: NativeCinemaDrive.Failure? = null
 )
 
 /** Stream playback lives outside Compose. Explicit play is required after process death. */
@@ -96,7 +97,7 @@ class NativeStreamPlaybackService : Service() {
         private const val CINEMA = "stream.CINEMA"
         internal fun startPublicCinema(context: Context,title:String,url:String) =
             startCinemaParts(context,listOf(title to url),0)
-        private data class CinemaRequest(val token: String, val parts: List<Pair<String,String>>, val index: Int, val account: Pair<String,String>?, val drive: DriveRequest? = null) { override fun toString() = "Cinema request" }
+        private data class CinemaRequest(val token: String, val parts: List<Pair<String,String>>, val index: Int, val account: Pair<String,String>?, val drive: DriveRequest? = null, val local: Uri? = null) { override fun toString() = "Cinema request" }
         private data class DriveRequest(val config: NativeCinemaDrive.Config, val hit: NativeCinemaHit, val root: String) {
             override fun toString() = "Cinema Drive request"
         }
@@ -110,6 +111,19 @@ class NativeStreamPlaybackService : Service() {
         private val cinemaRequest = java.util.concurrent.atomic.AtomicReference<CinemaRequest?>(null)
         internal fun startCinema(context: Context, title: String, url: String, user: String, password: String) =
             startCinemaParts(context,listOf(title to url),0,user to password)
+        internal fun startLocalVideo(context: Context, title: String, uri: Uri) {
+            require(uri.scheme == "content" && !uri.authority.isNullOrBlank())
+            val token = java.util.UUID.randomUUID().toString()
+            val pending = CinemaRequest(token, listOf(title to "local-video:$token"), 0, null, local = uri)
+            cinemaRequest.set(pending)
+            try {
+                ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
+                    .setAction(CINEMA).putExtra("request", token))
+            } catch (e: Exception) { cinemaRequest.compareAndSet(pending, null); throw e }
+        }
+        internal fun selectVideoTrack(key: String, index: Int): Boolean =
+            activeService?.changeTrack(key, index) == true
+
         internal fun startCinemaParts(context: Context, parts: List<Pair<String,String>>, index: Int, account: Pair<String,String>? = null) {
             require(index in parts.indices)
             val snapshot = parts.toList()
@@ -263,6 +277,20 @@ class NativeStreamPlaybackService : Service() {
     private var driveGeneration = 0
     private var driveMedia: NativeCinemaDrive.ValidatedMedia? = null
     private fun cancelDriveLoad() { driveGeneration++; driveLoad?.cancel(); driveLoad=null; driveMedia=null }
+    private var localVideo: Uri? = null
+    private fun changeTrack(key: String, index: Int): Boolean {
+        val source = player ?: return false
+        val current = state.value
+        if (!prepared || !current.cinema || current.url != key) return false
+        if (index >= 0 && current.videoTracks.none { it.index == index }) return false
+        if (index == current.trackIndex) return true
+        return runCatching {
+            if (index < 0) source.deselectTrack(current.trackIndex) else source.selectTrack(index)
+            state.value = current.copy(trackIndex = index, cueText = "")
+            true
+        }.getOrDefault(false)
+    }
+
     private var cinemaParts = emptyList<Pair<String,String>>()
     private var cinemaIndex = 0
     private var cinemaSource: NativeCinemaRangeSource? = null
@@ -339,6 +367,7 @@ class NativeStreamPlaybackService : Service() {
                 cancelPodcastSleep()
                 driveRequest=pending.drive
                 cinemaAccount=pending.account
+                localVideo = pending.local
                 cinemaParts=pending.parts
                 cinemaIndex=pending.index
                 openCinemaPart(resume=true)
@@ -484,9 +513,9 @@ class NativeStreamPlaybackService : Service() {
 
     private fun openCinemaPart(resume: Boolean) {
         val (title,url) = cinemaParts.getOrNull(cinemaIndex) ?: return
-        NativeCinemaSaved.allow(url)
+        if (localVideo == null) NativeCinemaSaved.allow(url)
         state.value = NativeStreamState(title=title.take(250),url=url,preparing=true,cinema=true,
-            position=if(resume) prefs.getInt(key("cinema:"+url),0).coerceAtLeast(0) else 0)
+            position=if(resume && localVideo == null) prefs.getInt(key("cinema:"+url),0).coerceAtLeast(0) else 0)
         showForeground()
         if (driveRequest != null) prepareDrive() else prepare()
     }
@@ -519,6 +548,7 @@ class NativeStreamPlaybackService : Service() {
         .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
 
     private fun persist() {
+        if (state.value.url.startsWith("local-video:")) return
         val current = state.value
         if (current.musicId.isBlank() && !current.onlineMusic && current.url.isNotBlank() && current.duration > 0) {
             val editor = prefs.edit().putInt(key(if (current.cinema) "cinema:" + current.url else current.url), current.position)
@@ -606,7 +636,9 @@ class NativeStreamPlaybackService : Service() {
         try {
             candidate.setAudioAttributes(attributes)
             candidate.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
-            if (state.value.cinema && driveRequest != null) {
+            if (state.value.cinema && url.startsWith("local-video:")) {
+                candidate.setDataSource(applicationContext, requireNotNull(localVideo))
+            } else if (state.value.cinema && driveRequest != null) {
                 val request = driveRequest ?: error("No Drive request")
                 val media = driveMedia ?: error("Drive media not validated")
                 val source = NativeCinemaRangeSource(request.config,request.hit.id,media)
@@ -624,6 +656,11 @@ class NativeStreamPlaybackService : Service() {
                 else candidate.setDataSource(url)
             }
             if(state.value.cinema) {
+                candidate.setOnTimedTextListener { source, cue ->
+                    val current = state.value
+                    if (source === player && current.trackIndex >= 0)
+                        state.value = current.copy(cueText = cue?.text.orEmpty().take(4096))
+                }
                 cinemaSurface?.takeIf { it.isValid }?.let { candidate.setSurface(it) }
                 candidate.setOnVideoSizeChangedListener { source,width,height ->
                     if(player === source && state.value.cinema) state.value=state.value.copy(videoWidth=width.coerceAtLeast(0),videoHeight=height.coerceAtLeast(0))
@@ -636,6 +673,16 @@ class NativeStreamPlaybackService : Service() {
                 val duration = it.duration.coerceAtLeast(0)
                 val position = if (duration > 0) state.value.position.coerceIn(0, duration) else 0
                 state.value = state.value.copy(preparing = false, duration = duration, position = position, failed = false, driveFailure = null, videoWidth = if(state.value.cinema) it.videoWidth else 0, videoHeight = if(state.value.cinema) it.videoHeight else 0)
+                if (state.value.cinema) {
+                    val source = it
+                    val tracks = runCatching {
+                        source.trackInfo.mapIndexedNotNull { index, info ->
+                            if (info.trackType == MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_TIMEDTEXT)
+                                NativeVideoTrack(index, info.language.orEmpty().take(32)) else null
+                        }
+                    }.getOrDefault(emptyList())
+                    state.value = state.value.copy(videoTracks = tracks, trackIndex = -1, cueText = "")
+                }
                 if (state.value.musicId.isNotBlank()) applyEqualizer()
                 if (duration == 0 && state.value.musicId.isBlank() && !state.value.onlineMusic) prefs.edit().remove(key(if(state.value.cinema) "cinema:"+url else url)).apply()
                 if (position > 0 && runCatching { it.seekTo(position) }.isFailure) { fail(); return@setOnPreparedListener }
@@ -801,7 +848,7 @@ class NativeStreamPlaybackService : Service() {
         if (!prepared || state.value.duration <= 0) return
         val target = position.coerceIn(0, state.value.duration)
         runCatching { player?.seekTo(target) ?: error("Player unavailable") }.onSuccess {
-            state.value = state.value.copy(position = target)
+            state.value = state.value.copy(position = target, cueText = "")
             persist()
             updateSession()
         }.onFailure { fail() }
@@ -823,6 +870,8 @@ class NativeStreamPlaybackService : Service() {
         runCatching { equalizer?.release() }
         equalizer = null
         cinemaSource?.close(); cinemaSource=null
+        localVideo = null
+        if (state.value.cinema) state.value = state.value.copy(videoTracks = emptyList(), trackIndex = -1, cueText = "")
         val old = player
         player = null
         prepared = false

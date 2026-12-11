@@ -35,7 +35,7 @@ private fun captionLabel(language: String, key: Int): String {
  * Live region is opt-in and does not change the player's focus or audio volume. */
 @Composable
 internal fun NativeVideoSubtitleControls(mediaKey: String, positionMs: Long,
-                                         playing: Boolean, language: String) {
+                                         playing: Boolean, language: String, stream: NativeStreamState? = null) {
     key(mediaKey) {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
@@ -77,12 +77,29 @@ internal fun NativeVideoSubtitleControls(mediaKey: String, positionMs: Long,
                 }
             }
         }
-        val active = timeline?.at(positionMs).orEmpty()
+        val embedded = stream != null && stream.trackIndex >= 0
+        val active = if (embedded) stream?.cueText.orEmpty() else timeline?.at(positionMs).orEmpty()
         Column {
-            TextButton(enabled = !busy,onClick = { launcher.launch(arrayOf("text/*","application/octet-stream","application/x-subrip","application/vtt")) }) {
+            if (stream != null) {
+                for (track in stream.videoTracks) {
+                    TextButton(enabled = !busy && track.index != stream.trackIndex, onClick = {
+                        if (NativeStreamPlaybackService.selectVideoTrack(mediaKey, track.index)) {
+                            timeline = null
+                            status = captionLabel(language,3)
+                        } else status = videoLabel(language,4)
+                    }) { Text(videoLabel(language,1) + " " + (track.index + 1) + " " + track.language) }
+                }
+                if (embedded) TextButton(onClick = {
+                    if (NativeStreamPlaybackService.selectVideoTrack(mediaKey, -1)) {
+                        status = ""
+                        announces = false
+                    } else status = videoLabel(language,4)
+                }) { Text(videoLabel(language,2)) }
+            }
+            TextButton(enabled = !busy && !embedded,onClick = { launcher.launch(arrayOf("text/*","application/octet-stream","application/x-subrip","application/vtt")) }) {
                 Text(captionLabel(language,0))
             }
-            if (timeline != null) {
+            if (timeline != null || embedded) {
                 TextButton(onClick = { announces = !announces }) {
                     Text(captionLabel(language,1) + ": " + if (announces) {
                         listOf("Activado","On","Activé","Ein","Attivo","Ativado")[listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)]
@@ -93,7 +110,7 @@ internal fun NativeVideoSubtitleControls(mediaKey: String, positionMs: Long,
                 if (active.isNotEmpty()) Text(active,modifier=Modifier.semantics {
                     if (announces && playing) liveRegion = LiveRegionMode.Polite
                 })
-                TextButton(enabled = !busy,onClick = { timeline = null; status = ""; announces = false }) {
+                if (!embedded) TextButton(enabled = !busy,onClick = { timeline = null; status = ""; announces = false }) {
                     Text(captionLabel(language,4))
                 }
             }

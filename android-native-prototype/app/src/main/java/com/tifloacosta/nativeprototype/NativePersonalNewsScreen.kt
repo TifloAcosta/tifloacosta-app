@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -41,6 +42,8 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
     var directoryOpen by rememberSaveable { mutableStateOf(false) }
     var directoryResults by remember { mutableStateOf<List<NativeNewsDirectorySource>>(emptyList()) }
     var notice by remember { mutableStateOf("") }
+    var pendingFeeds by remember { mutableStateOf<List<Pair<NativeNewsSource,NativePersonalFeed>>>(emptyList()) }
+    var pendingGroup by remember { mutableStateOf("") }
     var job by remember { mutableStateOf<Job?>(null) }
     var read by remember { mutableStateOf(store.readIds()) }
     var favorites by remember { mutableStateOf(store.favoriteIds()) }
@@ -65,14 +68,27 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
         }
     }
 
+    suspend fun saveFeed(candidate:Pair<NativeNewsSource,NativePersonalFeed>,group:String) {
+        val (source,feed)=candidate
+        val added=withContext(Dispatchers.IO){store.add(source.copy(folder=group),feed)}
+        notice=if(added) nativeNewsDiscoveryCopy(language,3)+": "+source.title else label("duplicate")
+        address="";folder="";editing=null
+        reload()
+        manage=false
+    }
+
     fun addAddress(entered: String, group: String) {
-        runTask {
-            val (source, feed) = resolveNewsSource(entered)
-            val added = withContext(Dispatchers.IO) { store.add(source.copy(folder = group), feed) }
-            notice = label(if (added) "saved" else "duplicate")
-            address = ""; folder = ""; editing = null
-            reload()
-            manage = false
+        if(pendingFeeds.isNotEmpty())return
+        runTask(progress=false) {
+            notice=nativeNewsDiscoveryCopy(language,0)
+            val candidates=try {resolveNewsCandidates(entered)}
+                catch(e:CancellationException){throw e}
+                catch(_:Exception){notice=nativeNewsDiscoveryCopy(language,2);return@runTask}
+            if(candidates.size>1){
+                pendingGroup=group
+                pendingFeeds=candidates
+                notice=nativeNewsDiscoveryCopy(language,1)
+            }else saveFeed(candidates.single(),group)
         }
     }
 
@@ -94,12 +110,23 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
 
     fun back() {
         when {
+            pendingFeeds.isNotEmpty() -> { pendingFeeds=emptyList();notice="" }
             selectedArticle != null -> { selectedArticle = null; notice = ""; job?.cancel() }
             manage -> { manage = false; editing = null }
             else -> onBack()
         }
     }
     BackHandler { back() }
+    if(pendingFeeds.isNotEmpty()) {
+        AlertDialog(onDismissRequest={pendingFeeds=emptyList();notice=""},title={Text(nativeNewsDiscoveryCopy(language,1))},
+            text={Column(Modifier.heightIn(max=320.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())){
+                pendingFeeds.forEach { candidate ->
+                    TextButton(onClick={val group=pendingGroup;pendingFeeds=emptyList();runTask(progress=false){saveFeed(candidate,group)}},modifier=Modifier.fillMaxWidth()){
+                        Column {Text(candidate.first.title);Text(candidate.first.url)}
+                    }
+                }
+            }},confirmButton={TextButton(onClick={pendingFeeds=emptyList();notice=""}){Text(label("cancel"))}})
+    }
 
     reader?.let { (article, content) ->
         val item = CatalogItem(article.id, article.title, language, "", emptyList(), "",
@@ -350,4 +377,15 @@ internal object NativePersonalNewsText {
     )
     fun get(language: String, key: String): String =
         rows.getValue(key)[languages.indexOf(language).coerceAtLeast(0)]
+}
+
+
+private fun nativeNewsDiscoveryCopy(language:String,key:Int):String {
+    val index=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    return listOf(
+        listOf("Buscando fuentes de noticias…","Finding news feeds…","Recherche de flux d’actualité…","Nachrichtenquellen werden gesucht…","Ricerca delle fonti di notizie…","A procurar fontes de notícias…"),
+        listOf("Se han encontrado varias fuentes. Elige una.","Several feeds found. Choose one.","Plusieurs flux trouvés. Choisissez-en un.","Mehrere Quellen gefunden. Wähle eine.","Trovate più fonti. Scegline una.","Foram encontradas várias fontes. Escolhe uma."),
+        listOf("No se pudo encontrar o consultar una fuente válida.","No valid feed could be found or loaded.","Aucun flux valide trouvé ou accessible.","Keine gültige Quelle gefunden oder erreichbar.","Nessuna fonte valida trovata o accessibile.","Não foi possível encontrar ou consultar uma fonte válida."),
+        listOf("Fuente añadida","Feed added","Flux ajouté","Quelle hinzugefügt","Fonte aggiunta","Fonte adicionada")
+    )[key][index]
 }

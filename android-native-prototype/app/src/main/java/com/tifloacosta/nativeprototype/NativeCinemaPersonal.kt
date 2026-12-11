@@ -12,7 +12,7 @@ import java.security.MessageDigest
 import java.util.UUID
 import java.util.Locale
 
-internal data class NativeCinemaPersonalItem(val id:String,val title:String,val extension:String,val size:Long,val digest:String,val folder:String?,val favorite:Boolean)
+internal data class NativeCinemaPersonalItem(val id:String,val title:String,val extension:String,val size:Long,val digest:String,val folder:String?,val favorite:Boolean,val providerKey:String?=null)
 internal data class NativeCinemaPersonalFolder(val id:String,val name:String)
 internal data class NativeCinemaPersonalSnapshot(val items:List<NativeCinemaPersonalItem>,val folders:List<NativeCinemaPersonalFolder>)
 
@@ -20,6 +20,8 @@ internal object NativeCinemaPersonal {
     private val extensions=setOf("mp3","m4a","m4b","aac","wav","aif","aiff","caf","flac","mp4","m4v","mov","ogg","opus","webm","mkv")
     private const val maximum=2_000_000_000L
     private fun root(c:Context)=File(c.filesDir,"cinema-personal-v1").apply { check(isDirectory || mkdirs()) }
+    private fun providerRoot(c:Context)=File(c.noBackupFilesDir,"cinema-audiocinemateca-v1").apply { check(isDirectory || mkdirs()) }
+    private val downloadLock=kotlinx.coroutines.sync.Mutex()
     private fun prefs(c:Context)=c.getSharedPreferences("cinema-personal-v1",Context.MODE_PRIVATE)
     private fun validId(id:String)=runCatching { UUID.fromString(id).toString()==id }.getOrDefault(false)
     @Synchronized fun snapshot(c:Context):NativeCinemaPersonalSnapshot {
@@ -32,19 +34,19 @@ internal object NativeCinemaPersonal {
         val items=(0 until a.length()).mapNotNull { i ->
             a.optJSONObject(i)?.let { row ->
                 val id=row.optString("id");val ext=row.optString("ext")
-                if(!validId(id)||ext !in extensions) null else NativeCinemaPersonalItem(id,row.optString("title").take(250),ext,row.optLong("size"),row.optString("digest"),row.optString("folder").takeIf { key -> folders.any { it.id==key } },row.optBoolean("favorite"))
+                if(!validId(id)||ext !in extensions) null else NativeCinemaPersonalItem(id,row.optString("title").take(250),ext,row.optLong("size"),row.optString("digest"),row.optString("folder").takeIf { key -> folders.any { it.id==key } },row.optBoolean("favorite"),row.optString("providerKey").takeIf { it.matches(Regex("[0-9a-f]{64}")) })
             }
         }
         return NativeCinemaPersonalSnapshot(items,folders)
     }
     private fun save(c:Context,s:NativeCinemaPersonalSnapshot){
-        val items=JSONArray();s.items.forEach { row -> items.put(JSONObject().put("id",row.id).put("title",row.title).put("ext",row.extension).put("size",row.size).put("digest",row.digest).put("folder",row.folder ?: "").put("favorite",row.favorite)) }
+        val items=JSONArray();s.items.forEach { row -> items.put(JSONObject().put("id",row.id).put("title",row.title).put("ext",row.extension).put("size",row.size).put("digest",row.digest).put("folder",row.folder ?: "").put("favorite",row.favorite).put("providerKey",row.providerKey ?: "")) }
         val folders=JSONArray();s.folders.forEach { folders.put(JSONObject().put("id",it.id).put("name",it.name)) }
         check(prefs(c).edit().putString("catalogue",JSONObject().put("items",items).put("folders",folders).toString()).commit())
     }
     fun file(c:Context,item:NativeCinemaPersonalItem):File? {
         if(!validId(item.id)||item.extension !in extensions)return null
-        val directory=root(c).canonicalFile
+        val directory=(if(item.providerKey==null)root(c) else providerRoot(c)).canonicalFile
         val file=File(directory,item.id+"."+item.extension)
         return file.takeIf { it.canonicalFile==it.absoluteFile && it.isFile && it.length()==item.size && item.size>0 }
     }
@@ -113,12 +115,70 @@ internal object NativeCinemaPersonal {
             val hash=digest.digest().joinToString(""){"%02x".format(it.toInt() and 255)}
             synchronized(this@NativeCinemaPersonal){
                 val s=snapshot(c);require(folder==null||s.folders.any{it.id==folder})
-                if(s.items.any{it.digest==hash&&it.size==size&&file(c,it)!=null})return@synchronized false
+                if(s.items.any{it.providerKey==null&&it.digest==hash&&it.size==size&&file(c,it)!=null})return@synchronized false
                 check(temporary.renameTo(destination))
                 val item=NativeCinemaPersonalItem(id,name.substringBeforeLast('.'),ext,size,hash,folder,false)
                 try{save(c,s.copy(items=s.items+item));true}catch(e:Exception){destination.delete();throw e}
             }
         }finally{temporary.delete()}
+    }
+
+    /** Download one explicitly selected authenticated part, never a catalogue or playlist. */
+    suspend fun downloadAudiocinemateca(c:Context,work:NativeAudiocinematecaWork,part:NativeAudiocinematecaPart,account:Pair<String,String>,allowCellular:Boolean,progress:suspend(Int)->Unit):Boolean=withContext(Dispatchers.IO){
+        require(work.parts.contains(part) && NativeAudiocinemateca.mediaUrl(part.url)==part.url)
+        require(account.first.isNotBlank() && ':' !in account.first && account.second.isNotEmpty())
+        check(downloadLock.tryLock())
+        try {
+            val identity=work.id+":"+part.season.orEmpty()+":"+part.number+":"+part.url
+            val key=MessageDigest.getInstance("SHA-256").digest(identity.toByteArray()).joinToString(""){"%02x".format(it.toInt() and 255)}
+            if(snapshot(c).items.any{it.providerKey==key&&file(c,it)!=null})return@withContext false
+            val manager=c.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            val network=manager.activeNetwork ?: error("network unavailable")
+            if(!allowCellular)require(manager.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)==true)
+            val conn=network.openConnection(java.net.URL(part.url)) as javax.net.ssl.HttpsURLConnection
+            val directory=providerRoot(c)
+            val id=UUID.randomUUID().toString()
+            val temporary=File(directory,"$id.part")
+            val destination=File(directory,"$id.mp3")
+            try{
+                conn.instanceFollowRedirects=false;conn.useCaches=false;conn.connectTimeout=15000;conn.readTimeout=30000
+                conn.setRequestProperty("Accept-Encoding","identity")
+                conn.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((account.first+":"+account.second).toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP))
+                if(conn.responseCode in listOf(401,403))throw NativeCinemaAccountDenied()
+                check(conn.responseCode==200)
+                val sizeExpected=conn.contentLengthLong
+                require(sizeExpected in 1..maximum && directory.usableSpace>=sizeExpected)
+                val type=conn.contentType.orEmpty().substringBefore(';').trim().lowercase(Locale.ROOT)
+                require(type.startsWith("audio/")||type=="application/octet-stream")
+                val hash=MessageDigest.getInstance("SHA-256")
+                var size=0L;var last=-1
+                conn.inputStream.use{input->temporary.outputStream().use{output->
+                    val buffer=ByteArray(65536)
+                    while(true){
+                        ensureActive()
+                        val n=input.read(buffer);if(n<0)break;if(n==0)continue
+                        size+=n;require(size<=sizeExpected&&directory.usableSpace>=n)
+                        output.write(buffer,0,n);hash.update(buffer,0,n)
+                        val percent=(size*100/sizeExpected).toInt()
+                        if(percent!=last){last=percent;progress(percent)}
+                    }
+                }}
+                require(size==sizeExpected)
+                ensureActive()
+                val metadata=android.media.MediaMetadataRetriever()
+                try{metadata.setDataSource(temporary.absolutePath);require((metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?:0)>0)}
+                finally{metadata.release()}
+                val digest=hash.digest().joinToString(""){"%02x".format(it.toInt() and 255)}
+                val title=listOf(work.title,part.season,part.number.takeIf{work.parts.size>1},part.title.takeIf{it.isNotBlank()}).filterNotNull().joinToString(" — ").take(250)
+                synchronized(this@NativeCinemaPersonal){
+                    val state=snapshot(c)
+                    if(state.items.any{it.providerKey==key&&file(c,it)!=null})return@synchronized false
+                    check(temporary.renameTo(destination))
+                    val item=NativeCinemaPersonalItem(id,title,"mp3",size,digest,null,false,key)
+                    try{save(c,state.copy(items=state.items+item));true}catch(e:Exception){destination.delete();throw e}
+                }
+            }finally{conn.disconnect();temporary.delete()}
+        }finally{downloadLock.unlock()}
     }
 
     /** Read selected tree only, retaining the relative folder names in virtual collections. */

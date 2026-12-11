@@ -227,16 +227,6 @@ fun NativeReaderAudioScreen(
         Text(NativeReaderAudioStrings.get(uiLanguage, "section") + " " +
             (current + 1) + " / " + segments.size +
             ", " + (position / 1000) + " / " + (duration / 1000) + " s")
-        TextButton(onClick = { showTools = true },
-            modifier = Modifier.fillMaxWidth()) {
-            Text(NativeReaderAudioStrings.get(uiLanguage, "details"))
-        }
-        if (book.format == "daisy" || book.daisyNavigation.isNotEmpty()) {
-            TextButton(onClick = { showDaisyNavigation = true },
-                modifier = Modifier.fillMaxWidth()) {
-                Text(NativeReaderAudioStrings.get(uiLanguage, "daisyNavigation"))
-            }
-        }
         beforeDaisyJump?.let { origin ->
             TextButton(onClick = {
                 if (active) {
@@ -314,6 +304,22 @@ fun NativeReaderAudioScreen(
                 audio = true, speedPercent = speeds[speedIndex],
                 sleepMinutes = sleepTimes[sleepIndex], segmentIndex = chosen)
         }
+        NativeReaderCustomizableControls(uiLanguage,buildList {
+                add(NativeReaderLayoutControl("details",NativeReaderAudioStrings.get(uiLanguage,"details")) {
+        TextButton(onClick = { showTools = true },
+            modifier = Modifier.fillMaxWidth()) {
+            Text(NativeReaderAudioStrings.get(uiLanguage, "details"))
+        }
+                })
+            if (book.format == "daisy" || book.daisyNavigation.isNotEmpty()) {
+                add(NativeReaderLayoutControl("daisy",NativeReaderAudioStrings.get(uiLanguage,"daisyNavigation")) {
+            TextButton(onClick = { showDaisyNavigation = true },
+                modifier = Modifier.fillMaxWidth()) {
+                Text(NativeReaderAudioStrings.get(uiLanguage, "daisyNavigation"))
+            }
+                })
+            }
+                add(NativeReaderLayoutControl("speed",NativeReaderAudioStrings.get(uiLanguage,"speed")) {
         ReaderCompactChoice(
             NativeReaderAudioStrings.get(uiLanguage, "speed"),
             listOf("0,75", "0,9", "Normal", "1,25", "1,5"),
@@ -323,6 +329,8 @@ fun NativeReaderAudioScreen(
             prefs.edit().putInt("audio.speed." + book.id, chosen).apply()
             if (active) command(NativeReaderPlaybackService.ACTION_SPEED, speeds[chosen])
         }
+                })
+                add(NativeReaderLayoutControl("sleep",NativeReaderAudioStrings.get(uiLanguage,"sleep")) {
         ReaderCompactChoice(
             NativeReaderAudioStrings.get(uiLanguage, "sleep"),
             NativeReaderPlaybackStrings.sleepChoices(uiLanguage),
@@ -331,6 +339,8 @@ fun NativeReaderAudioScreen(
             sleepIndex = chosen
             if (active) command(NativeReaderPlaybackService.ACTION_SLEEP, sleepTimes[chosen])
         }
+                })
+        })
         TextButton(onClick = { expandedMore = true }) {
             Text(NativeReaderAudioStrings.get(uiLanguage, "more"))
         }

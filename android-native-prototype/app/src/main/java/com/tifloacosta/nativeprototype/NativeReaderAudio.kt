@@ -64,8 +64,14 @@ fun NativeReaderAudioScreen(
     var showTools by remember(book.id) { mutableStateOf(false) }
     var beforeDaisyJump by remember(book.id) { mutableStateOf<Pair<Int, Int>?>(null) }
     var sleepIndex by remember(book.id) { mutableIntStateOf(0) }
-    var navigationMode by remember(book.id) { mutableIntStateOf(0) }
     val prefs = remember { context.getSharedPreferences("native-reader-preferences", 0) }
+    val chapterPoints = remember(book.id,book.daisyNavigation) {
+        val headings=book.daisyNavigation.filter { it.kind=="heading" && it.segmentIndex in segments.indices }
+        val level=headings.minOfOrNull { it.level }
+        headings.filter { it.level==level }.map { it.segmentIndex }.distinct().sorted()
+    }
+    val modes = listOf(0,1,2) + if(chapterPoints.size>1) listOf(3) else emptyList()
+    var navigationMode by remember(book.id) { mutableIntStateOf(prefs.getInt("audio.navigation."+book.id,0).takeIf { it in modes } ?: 0) }
     var speedIndex by remember(book.id) {
         mutableIntStateOf(prefs.getInt("audio.speed." + book.id, 2).coerceIn(0, 4))
     }
@@ -110,6 +116,24 @@ fun NativeReaderAudioScreen(
                     (it.segmentIndex == here.first && it.positionMs < here.second)
             }
             if (target != null) seekAudio(target.segmentIndex, target.positionMs)
+        } else if (navigationMode == 2) {
+            val live = NativeReaderPlaybackService.snapshot.value
+            val segment = if (live.bookId == book.id && live.kind == "audio") live.segment else current
+            val here = if (live.bookId == book.id && live.kind == "audio") live.positionMs else position
+            val clip = segments.getOrNull(segment) ?: return
+            val minimum = clip.startMs.coerceAtLeast(0)
+            val actualDuration = if (live.bookId == book.id && live.kind == "audio") live.durationMs else 0
+            val maximum = clip.endMs.takeIf { it > minimum }?.let { if(actualDuration>0) it.coerceAtMost(actualDuration) else it } ?: actualDuration
+            if (maximum > minimum) {
+                val target = minimum + ReaderNavigation.percentageStep(here-minimum,maximum-minimum,forward)
+                if(target!=here) seekAudio(segment,target)
+            }
+        } else if (navigationMode == 3) {
+            val live = NativeReaderPlaybackService.snapshot.value
+            val here = if (live.bookId == book.id && live.kind == "audio") live.segment else current
+            ReaderNavigation.chapterStep(chapterPoints,here,forward)?.let { target ->
+                seekAudio(target,segments[target].startMs.coerceAtLeast(0))
+            }
         } else {
             // Seek by an exact minute on the current audio timeline.
             val proposed = (position.toLong() + if (forward) 60_000L else -60_000L)
@@ -232,10 +256,20 @@ fun NativeReaderAudioScreen(
         }
         ReaderCompactChoice(
             NativeReaderAudioStrings.get(uiLanguage, "navigationMode"),
-            listOf(NativeReaderAudioStrings.get(uiLanguage, "marks"),
-                NativeReaderAudioStrings.get(uiLanguage, "minute")),
-            navigationMode, english
-        ) { navigationMode = it }
+            modes.map { mode -> when(mode) {
+                0 -> NativeReaderAudioStrings.get(uiLanguage,"marks")
+                1 -> NativeReaderAudioStrings.get(uiLanguage,"minute")
+                2 -> NativeReaderPlaybackStrings.get(uiLanguage,"mode5")
+                else -> NativeReaderPlaybackStrings.get(uiLanguage,"mode4")
+            } },
+            modes.indexOf(navigationMode).coerceAtLeast(0), english
+        ) { chosen ->
+            navigationMode=modes[chosen]
+            prefs.edit().putInt("audio.navigation."+book.id,navigationMode).apply()
+        }
+        if(navigationMode==2 && duration<=0 && segments.getOrNull(current)?.let { it.endMs>it.startMs }!=true) {
+            Text(NativeReaderAudioStrings.percentageNeedsDuration(uiLanguage))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { navigate(false) }) {
                 Text(NativeReaderAudioStrings.get(uiLanguage, "previous"))

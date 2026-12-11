@@ -583,7 +583,7 @@ actor NativeCinemaDriveIndex {
                 }
             } catch {
                 let ns = error as NSError
-                if ns.domain != NSCocoaErrorDomain || ns.code != NSFileNoSuchFileError { failed = true }
+                if ns.domain != NSCocoaErrorDomain || ![NSFileNoSuchFileError, NSFileReadNoSuchFileError].contains(ns.code) { failed = true }
             }
         }
         if clear {

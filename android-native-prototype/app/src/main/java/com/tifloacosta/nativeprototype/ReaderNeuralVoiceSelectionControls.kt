@@ -1,16 +1,11 @@
 package com.tifloacosta.nativeprototype
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import java.util.UUID
 import java.util.Locale
 
@@ -40,7 +35,6 @@ internal fun ReaderNeuralVoiceSelectionControls(book:UUID?,onChanged:()->Unit){
     var choices by remember(book){mutableStateOf<List<ReaderNeuralReadingGate.Choice>>(emptyList())}
     var storedSelection by remember(book){mutableStateOf(store.stored(book))}
     var effective by remember(book){mutableStateOf(store.effective(book))}
-    var expanded by remember{mutableStateOf(false)}
     var busy by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf("")}
     val catalog=remember{runCatching{context.assets.open("reader-neural-voice-catalog.json").use{ReaderNeuralCatalog.decode(it.readBytes())}}.getOrNull()}
@@ -58,7 +52,7 @@ internal fun ReaderNeuralVoiceSelectionControls(book:UUID?,onChanged:()->Unit){
     }
     fun save(value:ReaderNeuralSelection.Stored){
         val controller=owner?:return
-        expanded=false;busy=true
+        busy=true
         controller.saveLocalChoice(book,value){ok->
             busy=false
             if(ok){storedSelection=store.stored(book);effective=store.effective(book);message="";onChanged()}
@@ -70,14 +64,22 @@ internal fun ReaderNeuralVoiceSelectionControls(book:UUID?,onChanged:()->Unit){
         owner?.localChoices(ReaderNeuralReadingGate.Use.READING){choices=it;storedSelection=store.stored(book);effective=store.effective(book)}
     }
     if(choices.isNotEmpty()||effective is ReaderNeuralSelection.Stored.Neural||effective==ReaderNeuralSelection.Stored.Invalid){
-        Box {
-            OutlinedButton(onClick={expanded=true},enabled=!busy,modifier=Modifier.fillMaxWidth()){Text(tr(0)+": "+chosenLabel())}
-            DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){
-                if(book!=null)DropdownMenuItem(text={Text(tr(2))},modifier=Modifier.semantics{this.selected=storedSelection==ReaderNeuralSelection.Stored.Inherit},onClick={save(ReaderNeuralSelection.Stored.Inherit)})
-                DropdownMenuItem(text={Text(tr(1))},modifier=Modifier.semantics{this.selected=storedSelection==ReaderNeuralSelection.Stored.ExistingEngine},onClick={save(ReaderNeuralSelection.Stored.ExistingEngine)})
-                choices.forEach{choice->
-                    val stored=ReaderNeuralSelection.Stored.Neural(choice)
-                    DropdownMenuItem(text={Text(label(choice))},modifier=Modifier.semantics{this.selected=storedSelection==stored},onClick={save(stored)})
+        val entries = buildList<Pair<ReaderNeuralSelection.Stored?,String>> {
+            if(book!=null) add(ReaderNeuralSelection.Stored.Inherit to tr(2))
+            add(ReaderNeuralSelection.Stored.ExistingEngine to tr(1))
+            choices.forEach { choice -> add(ReaderNeuralSelection.Stored.Neural(choice) to label(choice)) }
+        }
+        val current = if(book==null && storedSelection==ReaderNeuralSelection.Stored.Inherit)
+            ReaderNeuralSelection.Stored.ExistingEngine else storedSelection
+        val options = if(entries.none { it.first==current })
+            listOf<Pair<ReaderNeuralSelection.Stored?,String>>(null to tr(3)) + entries else entries
+        val index = options.indexOfFirst { it.first==current }.coerceAtLeast(0)
+        if(busy) {
+            OutlinedButton(onClick={},enabled=false,modifier=Modifier.fillMaxWidth()){Text(tr(0)+": "+chosenLabel())}
+        } else {
+            ReaderCompactChoice(label=tr(0),choices=options.map { it.second },selected=index) { target ->
+                options.getOrNull(target)?.first?.let { value ->
+                    if(!busy && value!=current) save(value)
                 }
             }
         }

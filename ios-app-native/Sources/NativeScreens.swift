@@ -474,13 +474,16 @@ struct NativeChoiceMenu: View {
     let choices: [String]
     @Binding var selectedIndex: Int
     @State private var showChoices = false
+    @AppStorage("native-menu-adjustable-v1") private var adjustable = false
 
     private var validIndex: Int { min(max(0, selectedIndex), max(choices.count - 1, 0)) }
     private var currentValue: String { choices.indices.contains(validIndex) ? choices[validIndex] : "" }
 
     var body: some View {
         Group {
-            if choices.count > NativeAccessibleChoicePages.pageSize {
+            if adjustable {
+                adjustableLabel
+            } else if choices.count > NativeAccessibleChoicePages.pageSize {
                 Button { showChoices = true } label: { choiceLabel }
                     .buttonStyle(.plain)
             } else {
@@ -509,6 +512,39 @@ struct NativeChoiceMenu: View {
                 NativeAccessibleChoicePages(title: title, choices: choices, selectedIndex: $selectedIndex)
             }
         }
+    }
+
+    private func adjust(_ direction: Int) {
+        guard !choices.isEmpty else { return }
+        let target = min(max(0, validIndex + direction), choices.count - 1)
+        if target != validIndex { selectedIndex = target }
+    }
+
+    private var adjustableLabel: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            choiceLabel
+            HStack {
+                Button { adjust(-1) } label: { Text(nativeMenuStyleText(3)) }
+                    .buttonStyle(.bordered)
+                    .disabled(validIndex == 0)
+                Spacer()
+                Button { adjust(1) } label: { Text(nativeMenuStyleText(4)) }
+                    .buttonStyle(.bordered)
+                    .disabled(validIndex + 1 >= choices.count)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(LocalizedStringKey(title)))
+        .accessibilityValue(Text(LocalizedStringKey(currentValue)))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: adjust(1)
+            case .decrement: adjust(-1)
+            @unknown default: break
+            }
+        }
+        .accessibilityAction(named: Text(nativeMenuStyleText(3))) { adjust(-1) }
+        .accessibilityAction(named: Text(nativeMenuStyleText(4))) { adjust(1) }
     }
 
     private var choiceLabel: some View {

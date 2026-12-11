@@ -16,6 +16,8 @@ struct NativeCinemaLocalItem: Codable, Hashable, Identifiable {
     var lastSeconds: Double
     let importedAt: Date
     var contentDigest: String? = nil
+    // Private provider download; never included in a portable personal backup.
+    var providerKey: String? = nil
 
     /// Video and audio share playback progress but only video needs a layer.
     var isVideoFile: Bool {
@@ -54,11 +56,17 @@ final class NativeCinemaLocalLibrary: ObservableObject {
     @Published private(set) var items: [NativeCinemaLocalItem] = []
     @Published private(set) var personalFolders: [NativeCinemaPersonalFolder] = []
     private var importingOwned = false
+    @Published private(set) var providerProgress: Int? = nil
+    @Published private(set) var providerDownloadKey: String? = nil
     private static let folderKey = "native-cinema-personal-folders-v1"
 
     private static var directory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("TifloCinemaPersonal", isDirectory: true)
+    }
+    private static var providerDirectory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("TifloCinemaAudiocinemateca", isDirectory: true)
     }
     private static var indexURL: URL {
         directory.appendingPathComponent("catalogo-personal.json")
@@ -78,7 +86,7 @@ final class NativeCinemaLocalLibrary: ObservableObject {
            let saved = try? JSONDecoder().decode([NativeCinemaLocalItem].self, from: bytes) {
             items = saved.filter {
                 FileManager.default.fileExists(
-                    atPath: Self.directory.appendingPathComponent($0.storedName).path)
+                    atPath: ($0.providerKey == nil ? Self.directory : Self.providerDirectory).appendingPathComponent($0.storedName).path)
             }
         }
     }
@@ -86,8 +94,9 @@ final class NativeCinemaLocalLibrary: ObservableObject {
     func fileURL(for item: NativeCinemaLocalItem) -> URL? {
         let ext = URL(fileURLWithPath: item.storedName).pathExtension.lowercased()
         guard Self.allowedExtensions.contains(ext), item.storedName == item.id.uuidString + "." + ext else { return nil }
-        let url = Self.directory.appendingPathComponent(item.storedName)
-        guard url.resolvingSymlinksInPath() == Self.directory.resolvingSymlinksInPath().appendingPathComponent(item.storedName),
+        let root = item.providerKey == nil ? Self.directory : Self.providerDirectory
+        let url = root.appendingPathComponent(item.storedName)
+        guard url.resolvingSymlinksInPath() == root.resolvingSymlinksInPath().appendingPathComponent(item.storedName),
               let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
               values.isRegularFile == true, values.isSymbolicLink != true else { return nil }
         return url
@@ -220,7 +229,7 @@ final class NativeCinemaLocalLibrary: ObservableObject {
         defer { try? FileManager.default.removeItem(at: temporary) }
         let digest = try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
         try Task.checkCancellation()
-        if items.contains(where: { $0.contentDigest == digest && fileURL(for: $0) != nil }) { return false }
+        if items.contains(where: { $0.providerKey == nil && $0.contentDigest == digest && fileURL(for: $0) != nil }) { return false }
         try FileManager.default.moveItem(at: temporary, to: destination)
         var item = NativeCinemaLocalItem(id: id, title: url.deletingPathExtension().lastPathComponent,
             storedName: filename, language: language, kind: kind, lastSeconds: 0, importedAt: .now)
@@ -230,6 +239,109 @@ final class NativeCinemaLocalLibrary: ObservableObject {
             items.append(item)
         } catch { try? FileManager.default.removeItem(at: destination); throw error }
         if let folderID { try movePersonalItem(id, folderID: folderID) }
+        return true
+    }
+
+    func downloadedProviderItem(_ key: String) -> NativeCinemaLocalItem? {
+        items.first { $0.providerKey == key && fileURL(for: $0) != nil }
+    }
+
+    /// One explicitly requested part, private device storage, no export.
+    func downloadAudiocinemateca(entry: NativeAudiocinematecaCatalogueIndex.Entry,
+                                part: NativeAudiocinematecaCatalogueIndex.Part,
+                                key: String, allowsCellular: Bool) async throws -> Bool {
+        guard providerDownloadKey == nil,
+              entry.parts.contains(where: { $0.id == part.id && $0.url == part.url }),
+              NativeAudiocinematecaCatalogueIndex.mediaURL(part.url.absoluteString) == part.url,
+              let account = NativeAudiocinematecaCredentials.load(),
+              !account.username.isEmpty, !account.username.contains(":"), !account.password.isEmpty else {
+            throw NativeAudiocinematecaCatalogueError.invalidAccount
+        }
+        let identity = entry.id + ":" + (part.season ?? "") + ":" + part.number + ":" + part.url.absoluteString
+        let expectedKey = "audiocinemateca:" + SHA256.hash(data: Data(identity.utf8)).map { String(format: "%02x", $0) }.joined()
+        guard key == expectedKey else { throw NativeCinemaLocalError.invalidFile }
+        if downloadedProviderItem(key) != nil { return false }
+        providerDownloadKey = key
+        providerProgress = 0
+        defer { providerDownloadKey = nil; providerProgress = nil }
+
+        var root = Self.providerDirectory
+        let manager = FileManager.default
+        try manager.createDirectory(at: root, withIntermediateDirectories: true)
+        var exclusion = URLResourceValues()
+        exclusion.isExcludedFromBackup = true
+        try root.setResourceValues(exclusion)
+        let id = UUID()
+        let filename = id.uuidString + ".mp3"
+        let destination = root.appendingPathComponent(filename)
+        let temporary = root.appendingPathComponent(id.uuidString + ".part.mp3")
+        defer { try? manager.removeItem(at: temporary) }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpShouldSetCookies = false
+        configuration.urlCredentialStorage = nil
+        configuration.urlCache = nil
+        configuration.allowsCellularAccess = allowsCellular
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        let session = URLSession(configuration: configuration, delegate: NativeCinemaDownloadNoRedirect(), delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: part.url)
+        request.timeoutInterval = 30
+        request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+        request.setValue("Basic " + Data((account.username + ":" + account.password).utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
+        let (bytes,response) = try await session.bytes(for: request)
+        guard let http = response as? HTTPURLResponse,
+              http.url == part.url, http.statusCode == 200,
+              let mime = http.mimeType?.lowercased(), mime.hasPrefix("audio/") || mime == "application/octet-stream",
+              http.expectedContentLength > 0, http.expectedContentLength <= Self.maximumFileSize else {
+            throw NativeAudiocinematecaCatalogueError.invalidResponse
+        }
+        let expected = http.expectedContentLength
+        if let capacity = try? root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage,
+           capacity < expected { throw CocoaError(.fileWriteOutOfSpace) }
+        guard manager.createFile(atPath: temporary.path, contents: nil) else { throw NativeCinemaLocalError.invalidFile }
+        let handle = try FileHandle(forWritingTo: temporary)
+        defer { try? handle.close() }
+        var size: Int64 = 0
+        var hash = SHA256()
+        var buffer = Data()
+        buffer.reserveCapacity(65536)
+        for try await byte in bytes {
+            size += 1
+            guard size <= expected else { throw NativeCinemaLocalError.invalidFile }
+            buffer.append(byte)
+            if buffer.count == 65536 {
+                try Task.checkCancellation()
+                try handle.write(contentsOf: buffer)
+                hash.update(data: buffer)
+                buffer.removeAll(keepingCapacity: true)
+                let percent = Int(size * 100 / expected)
+                if providerProgress != percent { providerProgress = percent }
+            }
+        }
+        try Task.checkCancellation()
+        guard size == expected else { throw NativeCinemaLocalError.invalidFile }
+        try handle.write(contentsOf: buffer)
+        hash.update(data: buffer)
+        try handle.synchronize()
+        let duration = try await AVURLAsset(url: temporary).load(.duration).seconds
+        guard duration.isFinite, duration > 0,
+              let current = NativeAudiocinematecaCredentials.load(),
+              current.username == account.username, current.password == account.password else {
+            throw NativeCinemaLocalError.invalidFile
+        }
+        try Task.checkCancellation()
+        let title = ([entry.title, part.season ?? "", entry.parts.count > 1 ? part.number : "", part.title])
+            .filter { !$0.isEmpty }.joined(separator: " — ")
+        var item = NativeCinemaLocalItem(id: id, title: title, storedName: filename,
+            language: entry.languageCode == "2" ? .latino : .spain,
+            kind: entry.category == "series" ? .series : (entry.category == "documentales" ? .documentary : .film),
+            lastSeconds: 0, importedAt: .now)
+        item.providerKey = key
+        item.contentDigest = hash.finalize().map { String(format: "%02x", $0) }.joined()
+        try manager.moveItem(at: temporary, to: destination)
+        do { try persist(items + [item]); items.append(item) }
+        catch { try? manager.removeItem(at: destination); throw error }
+        providerProgress = 100
         return true
     }
 
@@ -326,9 +438,10 @@ final class NativeCinemaLocalLibrary: ObservableObject {
     }
 
     func createGlobalBackupArchive() async throws -> URL {
-        let snapshot = items
-        let recent = NativeCinemaRecentStore.shared.entries
-        let favorites = NativeCinemaRecentStore.shared.favorites
+        let snapshot = items.filter { $0.providerKey == nil }
+        let privateIDs = Set(items.filter { $0.providerKey != nil }.map { $0.id.uuidString })
+        let recent = NativeCinemaRecentStore.shared.entries.filter { !privateIDs.contains($0.id) }
+        let favorites = NativeCinemaRecentStore.shared.favorites.filter { !privateIDs.contains($0.id) }
         let root = Self.directory
         let allowed = Self.allowedExtensions
         let maximumFileSize = Self.maximumFileSize
@@ -376,6 +489,10 @@ final class NativeCinemaLocalLibrary: ObservableObject {
         let bytes = try JSONEncoder().encode(values)
         try bytes.write(to: Self.indexURL, options: .atomic)
     }
+}
+
+private final class NativeCinemaDownloadNoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
 }
 
 /// One private player for Multicines. It never changes VoiceOver speech rate,

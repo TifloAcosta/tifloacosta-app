@@ -1080,6 +1080,19 @@ struct NativeResourcesScreen: View {
 }
 
 struct NativeVideosScreen: View {
+    @AppStorage("native-ios-language") private var languageIndex = 0
+
+    private var accountHistoryLabel: String {
+        switch NativeAppLanguage.code(for: languageIndex) {
+        case "en": return "YouTube account history"
+        case "fr": return "Historique du compte YouTube"
+        case "de": return "Verlauf des YouTube-Kontos"
+        case "it": return "Cronologia dell’account YouTube"
+        case "pt": return "Histórico da conta YouTube"
+        default: return "Historial de la cuenta de YouTube"
+        }
+    }
+
     var body: some View {
         List {
             Section("Explorar vídeos") {
@@ -1102,6 +1115,9 @@ struct NativeVideosScreen: View {
                 }
             }
             Section("Mi actividad") {
+                if let url = URL(string: "https://www.youtube.com/feed/history") {
+                    Link(accountHistoryLabel, destination: url)
+                }
                 NavigationLink("Continuar viendo") {
                     NativeYouTubePersonalVideosScreen(showWatchLater: false)
                 }

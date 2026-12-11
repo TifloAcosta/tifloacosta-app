@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import java.security.MessageDigest
 
 internal data class NativeCinemaSavedEntry(val key:String,val source:String,val title:String,val position:Int,val duration:Int,val updated:Long,val drive:NativeCinemaHit?=null)
+internal fun cinemaResumePosition(saved:Int?, legacy:Int, cleared:Boolean):Int =
+    (saved ?: if (cleared) 0 else legacy).coerceAtLeast(0)
+
 internal object NativeCinemaSaved {
     private const val LIMIT=300
     private fun prefs(context:Context)=context.getSharedPreferences("native-cinema-saved-v1",Context.MODE_PRIVATE)
@@ -38,6 +41,29 @@ internal object NativeCinemaSaved {
         revision.value++
     }
     private val suppressed=hashSetOf<String>()
+    @Synchronized fun resume(context:Context, reference:String, legacy:Int):Int {
+        val id = key(reference)
+        val store = prefs(context)
+        return cinemaResumePosition(entries(context,false).firstOrNull { it.key == id }?.position,
+            legacy, store.getBoolean("historyReset",false) || store.getBoolean("removed:$id",false))
+    }
+
+    @Synchronized fun clearHistory(context:Context):Boolean {
+        val store = prefs(context)
+        val old = store.getString("history","[]") ?: "[]"
+        val reset = store.getBoolean("historyReset",false)
+        val active = NativeStreamPlaybackService.state.value
+        val ids = entries(context,false).map { it.key }.toMutableSet()
+        if (active.cinema && active.url.isNotBlank()) ids.add(key(active.url))
+        if (!store.edit().putString("history","[]").putBoolean("historyReset",true).commit()) {
+            store.edit().putString("history",old).putBoolean("historyReset",reset).apply()
+            return false
+        }
+        suppressed.addAll(ids)
+        revision.value++
+        return true
+    }
+
     @Synchronized fun allow(reference:String){suppressed.remove(key(reference))}
     @Synchronized fun record(context:Context,reference:String,title:String,position:Int,duration:Int,drive:NativeCinemaHit?){
         if(reference.isBlank()||title.isBlank()||duration<=0)return
@@ -55,7 +81,10 @@ internal object NativeCinemaSaved {
         save(context,true,if(old.any{it.key==id})old.filterNot{it.key==id}else listOf(NativeCinemaSavedEntry(id,hit.source,hit.name,0,0,System.currentTimeMillis(),hit))+old)
     }
     @Synchronized fun remove(context:Context,favorites:Boolean,id:String){
-        if(!favorites)suppressed.add(id)
+        if(!favorites) {
+            suppressed.add(id)
+            prefs(context).edit().putBoolean("removed:$id",true).apply()
+        }
         save(context,favorites,entries(context,favorites).filterNot{it.key==id})
     }
 }

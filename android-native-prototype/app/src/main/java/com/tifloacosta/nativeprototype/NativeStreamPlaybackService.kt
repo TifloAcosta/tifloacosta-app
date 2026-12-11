@@ -515,7 +515,7 @@ class NativeStreamPlaybackService : Service() {
         val (title,url) = cinemaParts.getOrNull(cinemaIndex) ?: return
         if (localVideo == null) NativeCinemaSaved.allow(url)
         state.value = NativeStreamState(title=title.take(250),url=url,preparing=true,cinema=true,
-            position=if(resume && localVideo == null) prefs.getInt(key("cinema:"+url),0).coerceAtLeast(0) else 0)
+            position=if(resume && localVideo == null) NativeCinemaSaved.resume(this,url,prefs.getInt(key("cinema:"+url),0).coerceAtLeast(0)) else 0)
         showForeground()
         if (driveRequest != null) prepareDrive() else prepare()
     }
@@ -550,8 +550,8 @@ class NativeStreamPlaybackService : Service() {
     private fun persist() {
         if (state.value.url.startsWith("local-video:")) return
         val current = state.value
-        if (current.musicId.isBlank() && !current.onlineMusic && current.url.isNotBlank() && current.duration > 0) {
-            val editor = prefs.edit().putInt(key(if (current.cinema) "cinema:" + current.url else current.url), current.position)
+        if (!current.cinema && current.musicId.isBlank() && !current.onlineMusic && current.url.isNotBlank() && current.duration > 0) {
+            val editor = prefs.edit().putInt(key(current.url), current.position)
             val savePodcast = playingPodcast && current.position > 0 && !current.cinema
             val previous = if (savePodcast) lastPodcast(this) else null
             if (savePodcast) {

@@ -632,6 +632,33 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
     var error by remember{mutableStateOf("")}
     val scope = rememberCoroutineScope()
     var loading by remember { mutableStateOf(false) }
+    var confirming by remember(favorites) { mutableStateOf(false) }
+    var clearing by remember { mutableStateOf(false) }
+    val column = listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    val clearLabel = listOf("Vaciar historial de Multicines","Clear cinema history","Vider l’historique cinéma","Kinoverlauf löschen","Cancella cronologia cinema","Limpar histórico de cinema")[column]
+    if (confirming && !favorites) AlertDialog(
+        onDismissRequest = { confirming = false },
+        title = { Text(clearLabel) },
+        text = { Text(entries.size.toString() + " · " + listOf("Se borrarán las posiciones guardadas. Se conservarán los favoritos.",
+            "Saved positions will be removed. Favorites will be kept.",
+            "Les positions seront effacées. Les favoris seront conservés.",
+            "Gespeicherte Positionen werden gelöscht. Favoriten bleiben erhalten.",
+            "Le posizioni saranno eliminate. I preferiti saranno conservati.",
+            "As posições serão apagadas. Os favoritos serão mantidos.")[column]) },
+        dismissButton = { TextButton(onClick = { confirming = false }) { Text(NativeMusicText.get(language,"cancel")) } },
+        confirmButton = { TextButton(onClick = {
+            confirming = false
+            clearing = true
+            error = ""
+            scope.launch {
+                try {
+                    val ok = withContext(Dispatchers.IO) { runCatching { NativeCinemaSaved.clearHistory(context) }.getOrDefault(false) }
+                    error = if (ok) listOf("Historial vacío","History cleared","Historique effacé","Verlauf gelöscht","Cronologia eliminata","Histórico limpo")[column]
+                        else NativeMusicText.get(language,"error")
+                } finally { clearing = false }
+            }
+        }) { Text(clearLabel) } }
+    )
     var accountKey by remember { mutableStateOf<String?>(null) }
     accountKey?.let { key ->
         NativeAudiocinematecaScreen(language, resumeKey = key) { accountKey = null }
@@ -674,6 +701,7 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
             item{
                 TextButton(onClick=onBack){Text(NativeUiText.get(language,"back"))}
                 Text(t(if(favorites)"favorites" else "history"),style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})
+                if(!favorites && entries.isNotEmpty()) TextButton(enabled = !loading && !clearing, onClick = { confirming = true }) { Text(clearLabel) }
                 if(entries.isEmpty())Text(t("emptySaved"))
                 if (stream.cinema && stream.url.startsWith("https://tapeterritory.com/")) TapeTerritoryCredit(language)
                 if(error.isNotBlank())Text(error,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
@@ -685,7 +713,7 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
                     Text(NativeCinemaDirectory.sources.firstOrNull{it.id==entry.source}?.name ?: t("title"))
                     if(entry.duration>0)Text((entry.position.toLong()*100/entry.duration).toString()+" %")
                     val hit=entry.drive
-                    if(hit!=null)Button(enabled = !loading, onClick={
+                    if(hit!=null)Button(enabled = !loading && !clearing, onClick={
                         try{
                             val config=NativeCinemaDrive.config(context) ?: error("configuration")
                             val root=NativeCinemaDrive.approvedRoot(context,hit.source) ?: error("root")
@@ -694,14 +722,14 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
                         }catch(_:Exception){error=NativeMusicText.get(language,"error")}
                     },modifier=Modifier.fillMaxWidth()){Text(t("resume")+": "+entry.title)}
                     else Button(
-                        enabled = !loading,
+                        enabled = !loading && !clearing,
                         onClick = {
                             if (entry.source == "audiocinemateca") accountKey = entry.key
                             else resumeInternational(entry)
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(t("resume") + ": " + entry.title) }
-                    OutlinedButton(enabled = !loading, onClick={NativeCinemaSaved.remove(context,favorites,entry.key)},modifier=Modifier.fillMaxWidth()){Text(t(if(favorites)"removeFavorite" else "removeSaved")+": "+entry.title)}
+                    OutlinedButton(enabled = !loading && !clearing, onClick={NativeCinemaSaved.remove(context,favorites,entry.key)},modifier=Modifier.fillMaxWidth()){Text(t(if(favorites)"removeFavorite" else "removeSaved")+": "+entry.title)}
                 }
             }
         }

@@ -14,15 +14,43 @@ final class NativeMixedMusicQueue: ObservableObject {
     private var playlistID: UUID?
     private var playbackGeneration = 0
     private var pendingRemoteTask: Task<Void, Never>?
+    private var resumeSeconds: TimeInterval = 0
+    private struct SavedList: Codable { let entries: [UUID]; let current: UUID; let seconds: TimeInterval }
+    private func savedKey(_ id: UUID) -> String { "mi-musica-mixed-position." + id.uuidString }
+    private func saved(_ id: UUID) -> SavedList? {
+        UserDefaults.standard.data(forKey: savedKey(id)).flatMap { try? JSONDecoder().decode(SavedList.self, from: $0) }
+    }
+    func savedTitle(playlistID: UUID, entries: [MusicPlaylistEntry]) -> String? {
+        guard let value = saved(playlistID) else { return nil }
+        return entries.first(where: { $0.id == value.current })?.title
+    }
+    private func persistCurrent() {
+        guard let playlistID, entries.indices.contains(currentIndex) else { return }
+        let entry = entries[currentIndex]
+        // Local tracks support exact time; online providers resume at the track boundary.
+        let seconds = entry.provider == .local && NativeMusicPlayer.shared.currentName == entry.title ? NativeMusicPlayer.shared.position : 0
+        let value = SavedList(entries: entries.map(\.id), current: entry.id, seconds: seconds.isFinite ? max(0, seconds) : 0)
+        if let data = try? JSONEncoder().encode(value) { UserDefaults.standard.set(data, forKey: savedKey(playlistID)) }
+    }
+    func checkpointLocalPosition() { persistCurrent() }
+    func resume(entries: [MusicPlaylistEntry], playlistID: UUID, localURLs: [UUID: URL], albumKeysByURL: [URL: String]) {
+        guard let value = saved(playlistID) else { return }
+        let lookup = Dictionary(entries.map { ($0.id,$0) }, uniquingKeysWith: { first,_ in first })
+        let restored = value.entries.compactMap { lookup[$0] }
+        guard let index = restored.firstIndex(where: { $0.id == value.current }) else { return }
+        play(entries: restored, playlistID: playlistID, localURLs: localURLs, albumKeysByURL: albumKeysByURL, startIndex: index, seconds: value.seconds)
+    }
 
     func play(entries: [MusicPlaylistEntry], playlistID: UUID, localURLs: [UUID: URL],
-              albumKeysByURL: [URL: String]) {
+              albumKeysByURL: [URL: String], startIndex: Int = 0, seconds: TimeInterval = 0) {
+        persistCurrent()
         stopPlaying()
         self.entries = entries
         self.playlistID = playlistID
         self.localURLs = localURLs
         self.albumKeysByURL = albumKeysByURL
-        currentIndex = 0
+        currentIndex = startIndex
+        resumeSeconds = seconds
         error = nil
         playCurrent()
     }
@@ -35,6 +63,7 @@ final class NativeMixedMusicQueue: ObservableObject {
     func next() {
         guard !entries.isEmpty else { return }
         stopPlaying()
+        resumeSeconds = 0
         currentIndex += 1
         playCurrent()
     }
@@ -42,11 +71,13 @@ final class NativeMixedMusicQueue: ObservableObject {
     func previous() {
         guard !entries.isEmpty else { return }
         stopPlaying()
+        resumeSeconds = 0
         currentIndex = max(0, currentIndex - 1)
         playCurrent()
     }
 
     func stop() {
+        persistCurrent()
         stopPlaying()
         resetQueue()
     }
@@ -62,6 +93,7 @@ final class NativeMixedMusicQueue: ObservableObject {
     // Independent playback must not inherit callbacks from an abandoned list.
     func preparePlaybackRequest(_ existing: Int?) -> Int? {
         if let existing { return isCurrentPlaybackRequest(existing) ? existing : nil }
+        persistCurrent()
         invalidatePlaybackRequest()
         resetQueue()
         error = nil
@@ -119,7 +151,7 @@ final class NativeMixedMusicQueue: ObservableObject {
                 NativeMusicPlayer.shared.onPlaybackFinished = finished
                 NativeMusicPlayer.shared.play(name: entry.title, url: url,
                     queue: [(name: entry.title, url: url)], playlistID: playlistID,
-                    albumKeysByURL: albumKeysByURL, queueRequest: generation)
+                    albumKeysByURL: albumKeysByURL, queueRequest: generation, resumeSeconds: resumeSeconds)
                 guard NativeMusicPlayer.shared.isPlaying else {
                     error = MusicLocalized.message("Esta canción no se pudo reproducir. Se conserva en tu lista.")
                     currentIndex += 1
@@ -168,6 +200,8 @@ final class NativeMixedMusicQueue: ObservableObject {
                     }
                 }
             }
+            resumeSeconds = 0
+            persistCurrent()
             return
         }
         stop()

@@ -33,6 +33,8 @@ test('playlist entries can move up and down without moving or deleting originals
 
 test('smart folder UI exposes a rule selector and metadata editing for genre', () => {
   const music = source('NativeMyMusic.swift');
-  assert.match(music, /Picker\("Criterio de carpeta inteligente"/);
+  assert.match(music, /NativeChoiceMenu\(title: "Criterio de carpeta inteligente"/);
+  assert.match(music, /choices: MusicSmartRuleKind\.allCases\.map\(\\\.label\)/);
+  assert.match(music, /selectedSmartRule = MusicSmartRuleKind\.allCases\[index\]/);
   assert.match(music, /Button\("Editar género"\)/);
 });

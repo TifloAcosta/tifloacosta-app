@@ -402,3 +402,54 @@ export async function getPublicVideoDetails(apiKey, videoId, fetchImpl = fetch) 
     durationSeconds: parseIsoDuration(item?.contentDetails?.duration)
   };
 }
+
+
+/// Read-only, on-demand account collections. Never use an API key to access
+/// a private list, and never cache account results on the worker.
+export async function listAccountCollection(accessToken, kind, playlistId = '', pageToken = '', fetchImpl = fetch) {
+  const token = validPageToken(pageToken);
+  const supported = new Set(['playlists','liked','uploads','playlist-items']);
+  if (!supported.has(kind)) throw typedError('INVALID_SEARCH',400);
+  const params = [['part','snippet'],['maxResults','20']];
+  let resource;
+  if (kind === 'playlists') {
+    resource = 'playlists';
+    params.push(['mine','true']);
+  } else if (kind === 'liked') {
+    resource = 'videos';
+    params.push(['myRating','like']);
+  } else {
+    let listId = String(playlistId || '').trim();
+    if (kind === 'uploads') {
+      const account = await youtubeFetch(query('channels',[['part','contentDetails'],['mine','true'],['maxResults','1']]), {accessToken,fetchImpl});
+      listId = String(account?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads || '');
+      if (!listId) return {items:[],nextPageToken:''};
+    }
+    if (!PLAYLIST_ID_RE.test(listId)) throw typedError('INVALID_PLAYLIST',400);
+    resource = 'playlistItems';
+    params[0] = ['part','snippet,contentDetails'];
+    params.push(['playlistId',listId]);
+  }
+  if (token) params.push(['pageToken',token]);
+  const data = await youtubeFetch(query(resource,params),{accessToken,fetchImpl});
+  const items = (Array.isArray(data?.items) ? data.items : []).slice(0,20).flatMap(item=>{
+    const snippet = item?.snippet || {};
+    const common = { title:String(snippet.title || '').slice(0,500),
+      channelTitle:String(snippet.videoOwnerChannelTitle || snippet.channelTitle || '').slice(0,200),
+      description:String(snippet.description || '').slice(0,5000),
+      publishedAt:String(item?.contentDetails?.videoPublishedAt || snippet.publishedAt || ''),
+      durationSeconds:0 };
+    if (kind === 'playlists') {
+      const id = String(item?.id || '');
+      return PLAYLIST_ID_RE.test(id) ? [{...common,kind:'playlist',playlistId:id}] : [];
+    }
+    const id = String(resource === 'videos' ? item?.id || '' :
+      item?.contentDetails?.videoId || snippet.resourceId?.videoId || '');
+    // A private video owned by the account may be accessible on YouTube,
+    // but embedding is still controlled by the official player.
+    if (!VIDEO_ID_RE.test(id) || ['Private video','Deleted video'].includes(common.title)) return [];
+    return [{...common,kind:'video',id,position:Number.isInteger(snippet.position)?snippet.position:null}];
+  });
+  const next = String(data?.nextPageToken || '');
+  return {items,nextPageToken:next===token?'':validPageToken(next)};
+}

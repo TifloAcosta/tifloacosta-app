@@ -390,6 +390,30 @@ final class NativeYouTubeAccountStore: NSObject, ObservableObject {
         }
     }
 
+    struct CollectionPage: Decodable {
+        let items: [NativeYouTubeSearchItem]
+        let nextPageToken: String
+    }
+
+    /// The caller owns the transient results and discards them on session changes.
+    func accountCollection(kind: String, playlistID: String?, pageToken: String) async throws -> CollectionPage {
+        guard authenticated else { throw YouTubeFailure("SESSION_EXPIRED") }
+        let generation = sessionGeneration
+        var query = [URLQueryItem(name: "kind", value: kind)]
+        if let playlistID { query.append(.init(name: "playlistId", value: playlistID)) }
+        if !pageToken.isEmpty { query.append(.init(name: "pageToken", value: pageToken)) }
+        do {
+            let page: CollectionPage = try await call("account-collection", queryItems: query)
+            try Task.checkCancellation()
+            guard authenticated, sessionGeneration == generation else { throw CancellationError() }
+            return page
+        } catch {
+            if !Task.isCancelled, sessionGeneration == generation,
+               (error as? YouTubeFailure)?.code == "SESSION_EXPIRED" { forget() }
+            throw error
+        }
+    }
+
     func setLiked(_ liked: Bool, videoID: String) async {
         _ = await perform(liked ? "like" : "unlike", videoID: videoID)
     }

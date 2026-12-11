@@ -22,6 +22,7 @@ import {
   subscribe,
   unsubscribe,
   listMySubscriptions,
+  listAccountCollection,
   searchVideos,
   listPlaylistVideos,
   getPublicVideoDetails
@@ -408,6 +409,19 @@ export async function handleRequest(request, env, deps = {}) {
       return json(page, 200, cors);
     } catch (error) {
       return errorResponse(error, cors);
+    }
+  }
+
+  if (url.pathname === '/account-collection' && request.method === 'GET') {
+    const privateHeaders = {...cors, 'Cache-Control':'private, no-store', 'Pragma':'no-cache'};
+    try {
+      const { accessToken } = await authenticatedContext(request, env, fetchImpl);
+      const page = await listAccountCollection(accessToken,
+        url.searchParams.get('kind') || '', url.searchParams.get('playlistId') || '',
+        url.searchParams.get('pageToken') || '', fetchImpl);
+      return json(page,200,privateHeaders);
+    } catch (error) {
+      return errorResponse(error,privateHeaders);
     }
   }
 

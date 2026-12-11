@@ -1138,6 +1138,7 @@ struct NativeVideosScreen: View {
                 }
             }
             Section("Mi actividad") {
+                NavigationLink(nativeAccountCollectionCopy(0)) { NativeYouTubeAccountCollectionsScreen() }
                 if let url = URL(string: "https://www.youtube.com/feed/history") {
                     Link(accountHistoryLabel, destination: url)
                 }
@@ -2033,5 +2034,115 @@ enum NativeShare {
             UIActivityViewController(activityItems: urls, applicationActivities: nil),
             animated: true
         )
+    }
+}
+
+
+private func nativeAccountCollectionCopy(_ key: Int) -> String {
+    let language = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+    let i = ["es","en","fr","de","it","pt"].firstIndex(of: language) ?? 0
+    return [
+        ["Listas de mi cuenta de YouTube","My YouTube account lists","Listes de mon compte YouTube","Listen meines YouTube-Kontos","Playlist del mio account YouTube","Listas da minha conta YouTube"],
+        ["Mis listas de reproducción","My playlists","Mes playlists","Meine Wiedergabelisten","Le mie playlist","As minhas listas de reprodução"],
+        ["Vídeos que me gustan","Liked videos","Vidéos que j’aime","Videos, die mir gefallen","Video che mi piacciono","Vídeos de que gosto"],
+        ["Mis vídeos publicados","My uploaded videos","Mes vidéos publiées","Meine hochgeladenen Videos","I miei video caricati","Os meus vídeos publicados"],
+        ["Consultar","Load","Consulter","Abrufen","Consulta","Consultar"],
+        ["Más resultados","More results","Plus de résultats","Weitere Ergebnisse","Altri risultati","Mais resultados"],
+        ["No hay resultados.","No results.","Aucun résultat.","Keine Ergebnisse.","Nessun risultato.","Sem resultados."],
+        ["No se pudo consultar la lista. Revisa la conexión y los permisos o ábrela en YouTube.","Could not load the list. Check the connection and permissions or open it in YouTube.","Impossible de consulter la liste. Vérifiez la connexion et les autorisations ou ouvrez-la sur YouTube.","Liste konnte nicht geladen werden. Prüfe Verbindung und Berechtigungen oder öffne sie in YouTube.","Impossibile caricare la lista. Controlla connessione e autorizzazioni o aprila su YouTube.","Não foi possível consultar a lista. Verifique a ligação e as permissões ou abra-a no YouTube."],
+        ["Abrir en YouTube","Open in YouTube","Ouvrir sur YouTube","In YouTube öffnen","Apri su YouTube","Abrir no YouTube"],
+        ["Identifícate con Google desde Vídeos para consultar tus listas privadas.","Sign in with Google from Videos to view your private lists.","Connectez-vous avec Google depuis Vidéos pour consulter vos listes privées.","Melde dich in Videos bei Google an, um private Listen abzurufen.","Accedi con Google da Video per consultare le playlist private.","Inicie sessão com Google em Vídeos para consultar listas privadas."]
+    ][key][i]
+}
+
+private struct NativeYouTubeAccountCollectionsScreen: View {
+    @EnvironmentObject private var account: NativeYouTubeAccountStore
+    let kinds = ["playlists","liked","uploads"]
+    var body: some View {
+        List {
+            if !account.authenticated { Text(nativeAccountCollectionCopy(9)) }
+            ForEach(kinds.indices,id: \.self) { index in
+                NavigationLink(nativeAccountCollectionCopy(index+1)) {
+                    NativeYouTubeAccountCollectionScreen(kind:kinds[index],title:nativeAccountCollectionCopy(index+1))
+                }
+            }
+        }
+        .navigationTitle(nativeAccountCollectionCopy(0))
+        .tifloScreenSurface()
+    }
+}
+
+private struct NativeYouTubeAccountCollectionScreen: View {
+    @EnvironmentObject private var account: NativeYouTubeAccountStore
+    let kind: String
+    let title: String
+    var playlistID: String? = nil
+    @State private var items: [NativeYouTubeSearchItem] = []
+    @State private var token = ""
+    @State private var busy = false
+    @State private var loaded = false
+    @State private var failed = false
+    @State private var request: Task<Void,Never>?
+    @State private var playing: NativeYouTubeVideo?
+
+    private var externalURL: URL? {
+        switch kind {
+        case "liked": return URL(string:"https://www.youtube.com/playlist?list=LL")
+        case "uploads": return URL(string:"https://www.youtube.com/feed/you")
+        case "playlist-items":
+            guard let playlistID else {return nil}
+            var components=URLComponents(string:"https://www.youtube.com/playlist")
+            components?.queryItems=[.init(name:"list",value:playlistID)]
+            return components?.url
+        default:return URL(string:"https://www.youtube.com/feed/playlists")
+        }
+    }
+
+    private func load(more:Bool) {
+        guard account.authenticated,!busy,(!more || !token.isEmpty) else {return}
+        let generation=account.sessionGeneration
+        let pageToken=more ? token : ""
+        busy=true
+        failed=false
+        request=Task { @MainActor in
+            defer {if account.sessionGeneration==generation {busy=false;request=nil}}
+            do {
+                let page=try await account.accountCollection(kind:kind,playlistID:playlistID,pageToken:pageToken)
+                guard !Task.isCancelled,account.sessionGeneration==generation else{return}
+                items=more ? items+page.items : page.items
+                token=page.nextPageToken==pageToken ? "" : page.nextPageToken
+                loaded=true
+            } catch {
+                if !Task.isCancelled,account.sessionGeneration==generation {failed=true}
+            }
+        }
+    }
+    var body:some View {
+        List {
+            if let url=externalURL {Link(nativeAccountCollectionCopy(8),destination:url)}
+            if account.authenticated {
+                Button(nativeAccountCollectionCopy(4)){load(more:false)}.disabled(busy)
+                if busy {ProgressView()}
+                if failed {Text(nativeAccountCollectionCopy(7))}
+                if loaded && items.isEmpty {Text(nativeAccountCollectionCopy(6))}
+                ForEach(Array(items.enumerated()),id: \.offset){_,item in
+                    if item.kind=="playlist",let playlist=NativeYouTubePlaylist(search:item){
+                        NavigationLink(playlist.title){
+                            NativeYouTubeAccountCollectionScreen(kind:"playlist-items",title:playlist.title,playlistID:playlist.id)
+                        }
+                    } else if let video=NativeYouTubeVideo(result:item){
+                        Button(video.title){playing=video}
+                    }
+                }
+                if !token.isEmpty {Button(nativeAccountCollectionCopy(5)){load(more:true)}.disabled(busy)}
+            } else {Text(nativeAccountCollectionCopy(9))}
+        }
+        .navigationTitle(title)
+        .tifloScreenSurface()
+        .sheet(item:$playing){video in NavigationStack{NativeYouTubePlayerScreen(video:video)}}
+        .onChange(of:account.sessionGeneration){_,_ in
+            request?.cancel();request=nil;items=[];token="";busy=false;loaded=false;failed=false;playing=nil
+        }
+        .onDisappear{request?.cancel();request=nil;busy=false}
     }
 }

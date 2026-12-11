@@ -3,6 +3,7 @@ import SwiftUI
 import AVFoundation
 import MediaPlayer
 import UniformTypeIdentifiers
+import CryptoKit
 
 /// Files added by the user for private playback. No third-party audiovisual
 /// catalogue is copied or redistributed by the app.
@@ -14,6 +15,7 @@ struct NativeCinemaLocalItem: Codable, Hashable, Identifiable {
     let kind: AccessibleCinemaKind
     var lastSeconds: Double
     let importedAt: Date
+    var contentDigest: String? = nil
 
     /// Video and audio share playback progress but only video needs a layer.
     var isVideoFile: Bool {
@@ -38,12 +40,21 @@ enum NativeCinemaLocalError: LocalizedError {
     }
 }
 
+struct NativeCinemaPersonalFolder: Codable, Identifiable {
+    let id: UUID
+    var name: String
+    var itemIDs: [UUID]
+}
+
 /// Metadata is stored independently of TifloLector and Mi música.
 /// Audio is copied only after a file is explicitly chosen through Files.
 @MainActor
 final class NativeCinemaLocalLibrary: ObservableObject {
     static let shared = NativeCinemaLocalLibrary()
     @Published private(set) var items: [NativeCinemaLocalItem] = []
+    @Published private(set) var personalFolders: [NativeCinemaPersonalFolder] = []
+    private var importingOwned = false
+    private static let folderKey = "native-cinema-personal-folders-v1"
 
     private static var directory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -59,6 +70,8 @@ final class NativeCinemaLocalLibrary: ObservableObject {
     private static let maximumFileSize: Int64 = 2_000_000_000
 
     init() {
+        if let data = UserDefaults.standard.data(forKey: Self.folderKey),
+           let saved = try? JSONDecoder().decode([NativeCinemaPersonalFolder].self, from: data) { personalFolders = saved }
         try? FileManager.default.createDirectory(
             at: Self.directory, withIntermediateDirectories: true)
         if let bytes = try? Data(contentsOf: Self.indexURL),
@@ -71,8 +84,13 @@ final class NativeCinemaLocalLibrary: ObservableObject {
     }
 
     func fileURL(for item: NativeCinemaLocalItem) -> URL? {
+        let ext = URL(fileURLWithPath: item.storedName).pathExtension.lowercased()
+        guard Self.allowedExtensions.contains(ext), item.storedName == item.id.uuidString + "." + ext else { return nil }
         let url = Self.directory.appendingPathComponent(item.storedName)
-        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+        guard url.resolvingSymlinksInPath() == Self.directory.resolvingSymlinksInPath().appendingPathComponent(item.storedName),
+              let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
+              values.isRegularFile == true, values.isSymbolicLink != true else { return nil }
+        return url
     }
 
     @discardableResult
@@ -117,6 +135,127 @@ final class NativeCinemaLocalLibrary: ObservableObject {
         }
     }
 
+    private func persistFolders(_ folders: [NativeCinemaPersonalFolder]) throws {
+        let data = try JSONEncoder().encode(folders)
+        UserDefaults.standard.set(data, forKey: Self.folderKey)
+        personalFolders = folders
+    }
+
+    @discardableResult
+    func createPersonalFolder(_ name: String) throws -> UUID {
+        let clean = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(150))
+        guard !clean.isEmpty else { throw NativeCinemaLocalError.invalidFile }
+        let folder = NativeCinemaPersonalFolder(id: UUID(), name: clean, itemIDs: [])
+        try persistFolders(personalFolders + [folder])
+        return folder.id
+    }
+
+    func renamePersonalFolder(_ id: UUID, name: String) throws {
+        let clean = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(150))
+        guard !clean.isEmpty, let index = personalFolders.firstIndex(where: { $0.id == id }) else { throw NativeCinemaLocalError.invalidFile }
+        var updated = personalFolders
+        updated[index].name = clean
+        try persistFolders(updated)
+    }
+
+    func removePersonalFolder(_ id: UUID) throws {
+        // Virtual folder only; media and favorites stay intact.
+        try persistFolders(personalFolders.filter { $0.id != id })
+    }
+
+    func movePersonalItem(_ id: UUID, folderID: UUID?) throws {
+        guard items.contains(where: { $0.id == id }),
+              folderID == nil || personalFolders.contains(where: { $0.id == folderID }) else { throw NativeCinemaLocalError.missing }
+        var updated = personalFolders
+        for index in updated.indices {
+            updated[index].itemIDs.removeAll { $0 == id }
+            if updated[index].id == folderID { updated[index].itemIDs.append(id) }
+        }
+        try persistFolders(updated)
+    }
+
+    /// Explicit user-selected media only. Copy and hash on a utility task;
+    /// incomplete files never enter the catalogue.
+    func importOwned(from url: URL, folderID: UUID?, language: AccessibleCinemaLanguage, kind: AccessibleCinemaKind) async throws -> Bool {
+        guard !importingOwned else { throw NativeCinemaLocalError.invalidFile }
+        importingOwned = true
+        defer { importingOwned = false }
+        let ext = url.pathExtension.lowercased()
+        guard Self.allowedExtensions.contains(ext) else { throw NativeCinemaLocalError.unsupported }
+        let id = UUID()
+        let root = Self.directory
+        let maximum = Self.maximumFileSize
+        let filename = id.uuidString + "." + ext
+        let destination = root.appendingPathComponent(filename)
+        let temporary = root.appendingPathComponent(id.uuidString + ".part")
+        let worker = Task.detached(priority: .utility) { () throws -> String in
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+            guard values.isRegularFile == true, values.isSymbolicLink != true,
+                  let expected = values.fileSize, expected > 0 else { throw NativeCinemaLocalError.invalidFile }
+            guard Int64(expected) <= maximum else { throw NativeCinemaLocalError.oversized }
+            let capacity = try? root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
+            guard capacity.map({ $0 >= Int64(expected) }) != false else { throw CocoaError(.fileWriteOutOfSpace) }
+            let manager = FileManager.default
+            guard manager.createFile(atPath: temporary.path, contents: nil) else { throw NativeCinemaLocalError.invalidFile }
+            let input = try FileHandle(forReadingFrom: url)
+            defer { try? input.close() }
+            let output = try FileHandle(forWritingTo: temporary)
+            defer { try? output.close() }
+            var hash = SHA256()
+            var size: Int64 = 0
+            while true {
+                try Task.checkCancellation()
+                guard let chunk = try input.read(upToCount: 65536), !chunk.isEmpty else { break }
+                size += Int64(chunk.count)
+                guard size <= maximum else { throw NativeCinemaLocalError.oversized }
+                try output.write(contentsOf: chunk)
+                hash.update(data: chunk)
+            }
+            guard size == Int64(expected) else { throw NativeCinemaLocalError.invalidFile }
+            try output.synchronize()
+            return hash.finalize().map { String(format: "%02x", $0) }.joined()
+        }
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let digest = try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
+        try Task.checkCancellation()
+        if items.contains(where: { $0.contentDigest == digest && fileURL(for: $0) != nil }) { return false }
+        try FileManager.default.moveItem(at: temporary, to: destination)
+        var item = NativeCinemaLocalItem(id: id, title: url.deletingPathExtension().lastPathComponent,
+            storedName: filename, language: language, kind: kind, lastSeconds: 0, importedAt: .now)
+        item.contentDigest = digest
+        do {
+            try persist(items + [item])
+            items.append(item)
+        } catch { try? FileManager.default.removeItem(at: destination); throw error }
+        if let folderID { try movePersonalItem(id, folderID: folderID) }
+        return true
+    }
+
+    func personalSize(_ item: NativeCinemaLocalItem) -> Int64 {
+        guard let url = fileURL(for: item) else { return 0 }
+        return Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+    }
+
+    func removeOwnedCopies(_ ids: Set<UUID>) -> (removed: Int, bytes: Int64, failed: Int) {
+        var count = 0
+        var bytes: Int64 = 0
+        var failed = 0
+        guard !importingOwned else { return (0,0,ids.count) }
+        for id in ids {
+            guard NativeCinemaAudioPlayer.shared.currentID != id,
+                  let item = items.first(where: { $0.id == id }), fileURL(for: item) != nil else { failed += 1; continue }
+            let size = personalSize(item)
+            do {
+                try remove(item)
+                NativeCinemaRecentStore.shared.removeDeletedPersonal(id.uuidString)
+                count += 1; bytes += size
+            } catch { failed += 1 }
+        }
+        return (count,bytes,failed)
+    }
+
     func savePosition(_ seconds: Double, for id: UUID) {
         guard seconds.isFinite, seconds >= 0,
               let index = items.firstIndex(where: { $0.id == id }),
@@ -130,13 +269,20 @@ final class NativeCinemaLocalLibrary: ObservableObject {
     }
 
     func remove(_ item: NativeCinemaLocalItem) throws {
+        guard items.contains(where: { $0.id == item.id }),
+              let url = fileURL(for: item) else { throw NativeCinemaLocalError.missing }
+        let previous = items
         let updated = items.filter { $0.id != item.id }
         try persist(updated)
         items = updated
-        let url = Self.directory.appendingPathComponent(item.storedName)
-        if FileManager.default.fileExists(atPath: url.path) {
-            try FileManager.default.removeItem(at: url)
+        do { try FileManager.default.removeItem(at: url) }
+        catch {
+            if (try? persist(previous)) != nil { items = previous }
+            throw error
         }
+        var folders = personalFolders
+        for index in folders.indices { folders[index].itemIDs.removeAll { $0 == item.id } }
+        try? persistFolders(folders)
     }
 
     /// Back up only user-imported works, never provider downloads or credentials.

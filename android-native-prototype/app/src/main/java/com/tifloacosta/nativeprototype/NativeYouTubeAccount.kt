@@ -50,6 +50,8 @@ class NativeYouTubeAccount(private val context: Context) {
     private var expiry: Long = prefs.getLong(EXPIRY_KEY, 0L)
     var authenticated by mutableStateOf(ticket != null && expiry > System.currentTimeMillis())
         private set
+    var sessionGeneration by mutableStateOf(0L)
+        private set
     var busy by mutableStateOf(false)
         private set
     var message by mutableStateOf("")
@@ -92,9 +94,16 @@ class NativeYouTubeAccount(private val context: Context) {
         cipher.init(Cipher.ENCRYPT_MODE, aesKey())
         val encoded = b64(cipher.iv) + "." + b64(cipher.doFinal(raw.toByteArray(Charsets.UTF_8)))
         prefs.edit().putString(TOKEN_KEY, encoded).putLong(EXPIRY_KEY, expires).apply()
+        sessionGeneration++
         ticket = raw
         expiry = expires
         authenticated = true
+        videoState = AccountVideoState()
+        subscribedChannels = emptyList()
+        subscriptionsNextPageToken = ""
+        subscriptionMessage = ""
+        subscriptionsBusy = false
+        busy = false
     }
 
     private fun restore(): String? {
@@ -123,9 +132,12 @@ class NativeYouTubeAccount(private val context: Context) {
 
     private fun expire() {
         prefs.edit().remove(TOKEN_KEY).remove(EXPIRY_KEY).apply()
+        sessionGeneration++
         ticket = null
         expiry = 0
         authenticated = false
+        subscriptionsBusy = false
+        busy = false
         videoState = AccountVideoState()
         subscribedChannels = emptyList()
         subscriptionsNextPageToken = ""
@@ -211,21 +223,24 @@ class NativeYouTubeAccount(private val context: Context) {
     suspend fun checkSession() {
         if (!authenticated) return
         if (expiry <= System.currentTimeMillis()) { expire(); return }
+        val generation = sessionGeneration
         try {
             val data = api("session")
-            if (!data.optBoolean("authenticated")) expire()
+            if (generation == sessionGeneration && !data.optBoolean("authenticated")) expire()
         } catch (_: Exception) { /* A network failure should not discard the user's authorization. */ }
     }
 
     suspend fun loadSubscriptions(more: Boolean = false) {
         if (!authenticated || subscriptionsBusy ||
             (more && subscriptionsNextPageToken.isBlank())) return
+        val generation = sessionGeneration
         subscriptionsBusy = true
         subscriptionMessage = ""
         try {
             val route = "subscriptions" + if (more)
                 "?pageToken=" + Uri.encode(subscriptionsNextPageToken) else ""
             val response = api(route)
+            if(generation != sessionGeneration || !authenticated)return
             val items = response.optJSONArray("items")
             val fresh = (0 until (items?.length() ?: 0)).mapNotNull { i ->
                 val item = items?.optJSONObject(i) ?: return@mapNotNull null
@@ -241,23 +256,27 @@ class NativeYouTubeAccount(private val context: Context) {
         } catch (error: kotlinx.coroutines.CancellationException) {
             throw error
         } catch (error: Exception) {
+            if(generation != sessionGeneration)return
             if (error.message == "SESSION_EXPIRED") expire()
-            subscriptionMessage = errorText(error.message.orEmpty())
+            else subscriptionMessage = errorText(error.message.orEmpty())
         } finally {
-            subscriptionsBusy = false
+            if(generation == sessionGeneration)subscriptionsBusy = false
         }
     }
 
     suspend fun loadVideoState(videoId: String) {
         videoState = AccountVideoState()
         if (!authenticated || MediaLogic.youTubeVideoId("https://youtu.be/$videoId") != videoId) return
+        val generation = sessionGeneration
         try {
             val state = api("state?videoId=" + Uri.encode(videoId))
+            if(generation != sessionGeneration || !authenticated)return
             videoState = AccountVideoState(
                 subscribed = if (state.has("subscribed")) state.optBoolean("subscribed") else null,
                 rating = state.optString("rating")
             )
-        } catch (e: Exception) { message = errorText(e.message.orEmpty()) }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { if(generation == sessionGeneration)message = errorText(e.message.orEmpty()) }
     }
 
     suspend fun act(action: String, videoId: String, comment: String? = null): Boolean {
@@ -268,11 +287,13 @@ class NativeYouTubeAccount(private val context: Context) {
             message = label("commentEmpty")
             return false
         }
+        val generation = sessionGeneration
         busy = true
         return try {
             val body = JSONObject().put("videoId", videoId)
             if (comment != null) body.put("text", comment.trim())
             val result = api(action, "POST", body)
+            if(generation != sessionGeneration || !authenticated)return false
             videoState = videoState.copy(
                 rating = result.optString("rating").takeIf { it.isNotBlank() } ?: videoState.rating,
                 subscribed = if (result.has("subscribed")) result.optBoolean("subscribed")
@@ -284,10 +305,13 @@ class NativeYouTubeAccount(private val context: Context) {
                 else -> label("commentPublished")
             }
             true
-        } catch (e: Exception) {
-            if (e.message == "SESSION_EXPIRED") expire()
-            message = errorText(e.message.orEmpty())
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) {
+            if(generation == sessionGeneration){
+                if (e.message == "SESSION_EXPIRED") expire()
+                else message = errorText(e.message.orEmpty())
+            }
             false
-        } finally { busy = false }
+        } finally { if(generation == sessionGeneration)busy = false }
     }
 }

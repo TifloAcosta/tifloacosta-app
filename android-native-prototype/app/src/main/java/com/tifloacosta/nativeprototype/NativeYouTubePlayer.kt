@@ -122,7 +122,19 @@ fun NativeYouTubePlayer(
     var observedPlayback by remember(videoId){mutableStateOf(false)}
     var lastWrite by remember(videoId){mutableStateOf(0L)}
     var lastGood by remember(videoId){mutableStateOf<YouTubeState?>(null)}
-    val canRecord by androidx.compose.runtime.rememberUpdatedState(resumeAllowed)
+    var observedSession by remember(videoId){mutableStateOf(account.sessionGeneration)}
+    var observedConsent by remember(videoId){mutableStateOf(resumeStore.consentGeneration)}
+    fun canRecordNow()=resumeStore.enabled && !account.authenticated &&
+        observedSession==account.sessionGeneration && observedConsent==resumeStore.consentGeneration
+    fun reconcileConsent(){
+        if(observedSession!=account.sessionGeneration || observedConsent!=resumeStore.consentGeneration){
+            observedSession=account.sessionGeneration
+            observedConsent=resumeStore.consentGeneration
+            observedPlayback=false
+            lastGood=null
+            lastWrite=0L
+        }
+    }
     var disposed by remember(videoId){mutableStateOf(false)}
     var seeking by remember(videoId) { mutableStateOf(false) }
     var seekValue by remember(videoId) { mutableFloatStateOf(0f) }
@@ -146,7 +158,7 @@ fun NativeYouTubePlayer(
 
     fun savePosition() {
         val valid=lastGood
-        if(canRecord && observedPlayback && videoId!=null && valid!=null)
+        if(canRecordNow() && observedPlayback && videoId!=null && valid!=null)
             resumeStore.remember(videoId,item.title,valid.seconds,valid.length)
     }
 
@@ -166,6 +178,8 @@ fun NativeYouTubePlayer(
 
     LaunchedEffect(videoId) {
         while (isActive) {
+            val sampledSession=account.sessionGeneration
+            val sampledConsent=resumeStore.consentGeneration
             view?.evaluateJavascript(
                 "(typeof nativeSnapshot === 'function' ? nativeSnapshot() : '{}')"
             ) { raw ->
@@ -182,12 +196,15 @@ fun NativeYouTubePlayer(
                         error = json.optInt("error", 0),
                         muted = if(json.isNull("muted")) null else json.optBoolean("muted")
                     )
-                    if(state.ready && state.error==0 && NativeVideoResumePolicy.position(state.seconds,state.length)!=null){
+                    reconcileConsent()
+                    if(canRecordNow() && sampledSession==account.sessionGeneration &&
+                        sampledConsent==resumeStore.consentGeneration && state.ready && state.error==0 &&
+                        NativeVideoResumePolicy.position(state.seconds,state.length)!=null){
                         if(state.playing && !yielded){observedPlayback=true;resumeOffered=false}
                         if(observedPlayback){
                             lastGood=state
                             val now=android.os.SystemClock.elapsedRealtime()
-                            if(canRecord && (wasPlaying && !state.playing || state.playing && now-lastWrite>=15000)){
+                            if(canRecordNow() && (wasPlaying && !state.playing || state.playing && now-lastWrite>=15000)){
                                 savePosition();lastWrite=now
                             }
                         }

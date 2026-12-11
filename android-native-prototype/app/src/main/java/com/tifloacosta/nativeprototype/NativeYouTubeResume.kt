@@ -24,6 +24,8 @@ internal class NativeYouTubeResume(context:Context) {
     private val file=AtomicFile(File(context.noBackupFilesDir,"native-youtube-resume-v1.json"))
     var enabled by mutableStateOf(prefs.getBoolean("enabled",false))
         private set
+    var consentGeneration by mutableStateOf(0L)
+        private set
     // Filter on read; rewrite the filtered list when the app next opens this feature.
     private var needsPrune = true
     var entries by mutableStateOf(if(enabled)load() else emptyList())
@@ -54,6 +56,7 @@ internal class NativeYouTubeResume(context:Context) {
     fun setRecording(value:Boolean):Boolean {
         if(!value && !persist(emptyList()))return false
         if(!prefs.edit().putBoolean("enabled",value).commit())return false
+        if(enabled!=value)consentGeneration++
         enabled=value
         if(value){entries=load();needsPrune=true;prune()}
         return true

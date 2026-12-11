@@ -24,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -104,43 +106,32 @@ fun NativeReaderAudioScreen(
             onUpdate(book.copy(trackIndex = segment, audioPositionMs = milliseconds))
         }
     }
+    var navigationNotice by remember(book.id) { mutableStateOf("") }
     fun navigate(forward: Boolean) {
-        if (navigationMode == 0) {
-            val here = current to position
-            val ordered = marks.distinct().sortedWith(
-                compareBy<ReaderAudioMark> { it.segmentIndex }.thenBy { it.positionMs })
-            val target = if (forward) ordered.firstOrNull {
-                it.segmentIndex > here.first ||
-                    (it.segmentIndex == here.first && it.positionMs > here.second)
-            } else ordered.lastOrNull {
-                it.segmentIndex < here.first ||
-                    (it.segmentIndex == here.first && it.positionMs < here.second)
+        val live = NativeReaderPlaybackService.snapshot.value
+        val liveBook=live.bookId==book.id && live.kind=="audio"
+        val segment=if(liveBook)live.segment else current
+        val here=if(liveBook)live.positionMs else position
+        val clip=segments.getOrNull(segment)
+        val minimum=clip?.startMs?.coerceAtLeast(0)?:0
+        val actualDuration=if(liveBook)live.durationMs else 0
+        val maximum=clip?.endMs?.takeIf{it>minimum}?.let{if(actualDuration>0)it.coerceAtMost(actualDuration)else it}?:actualDuration
+        val target:Pair<Int,Int>?=when(navigationMode){
+            0 -> {
+                val ordered=marks.distinct().sortedWith(compareBy<ReaderAudioMark>{it.segmentIndex}.thenBy{it.positionMs})
+                val mark=if(forward)ordered.firstOrNull{it.segmentIndex>segment || it.segmentIndex==segment && it.positionMs>here}
+                    else ordered.lastOrNull{it.segmentIndex<segment || it.segmentIndex==segment && it.positionMs<here}
+                mark?.let{it.segmentIndex to it.positionMs}
             }
-            if (target != null) seekAudio(target.segmentIndex, target.positionMs)
-        } else if (navigationMode == 2) {
-            val live = NativeReaderPlaybackService.snapshot.value
-            val segment = if (live.bookId == book.id && live.kind == "audio") live.segment else current
-            val here = if (live.bookId == book.id && live.kind == "audio") live.positionMs else position
-            val clip = segments.getOrNull(segment) ?: return
-            val minimum = clip.startMs.coerceAtLeast(0)
-            val actualDuration = if (live.bookId == book.id && live.kind == "audio") live.durationMs else 0
-            val maximum = clip.endMs.takeIf { it > minimum }?.let { if(actualDuration>0) it.coerceAtMost(actualDuration) else it } ?: actualDuration
-            if (maximum > minimum) {
-                val target = minimum + ReaderNavigation.percentageStep(here-minimum,maximum-minimum,forward)
-                if(target!=here) seekAudio(segment,target)
+            2 -> if(maximum>minimum) segment to (minimum+ReaderNavigation.percentageStep(here-minimum,maximum-minimum,forward)) else null
+            3 -> ReaderNavigation.chapterStep(chapterPoints,segment,forward)?.let{it to segments[it].startMs.coerceAtLeast(0)}
+            else -> {
+                val max=if(maximum>minimum)maximum else Int.MAX_VALUE
+                segment to (here.toLong()+if(forward)60000L else -60000L).coerceIn(minimum.toLong(),max.toLong()).toInt()
             }
-        } else if (navigationMode == 3) {
-            val live = NativeReaderPlaybackService.snapshot.value
-            val here = if (live.bookId == book.id && live.kind == "audio") live.segment else current
-            ReaderNavigation.chapterStep(chapterPoints,here,forward)?.let { target ->
-                seekAudio(target,segments[target].startMs.coerceAtLeast(0))
-            }
-        } else {
-            // Seek by an exact minute on the current audio timeline.
-            val proposed = (position.toLong() + if (forward) 60_000L else -60_000L)
-                .coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
-            seekAudio(current, proposed)
         }
+        navigationNotice=if(target==null || target==(segment to here))nativeReaderNavigationLimit(uiLanguage) else ""
+        if(target!=null && target!=(segment to here))seekAudio(target.first,target.second)
     }
     fun previous() {
         if (!active) start()
@@ -217,7 +208,12 @@ fun NativeReaderAudioScreen(
                 }
             })
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = { toggle() }) {
+            Button(onClick = { toggle() },modifier=Modifier.semantics{
+                if(reading)customActions=listOf(
+                    CustomAccessibilityAction(NativeReaderAudioStrings.get(uiLanguage,"previous")){navigate(false);true},
+                    CustomAccessibilityAction(NativeReaderAudioStrings.get(uiLanguage,"next")){navigate(true);true}
+                )
+            }) {
                 Text(NativeReaderAudioStrings.get(uiLanguage, if (reading) "pause" else "play"))
             }
             TextButton(onClick = { if (active) command(NativeReaderPlaybackService.ACTION_STOP) }) {
@@ -256,6 +252,7 @@ fun NativeReaderAudioScreen(
                 }
             }){Text(nativeReaderSelectLabel(uiLanguage))}
         }
+        if(navigationNotice.isNotEmpty())Text(navigationNotice,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
         if(navigationMode==2 && duration<=0 && segments.getOrNull(current)?.let { it.endMs>it.startMs }!=true) {
             Text(NativeReaderAudioStrings.percentageNeedsDuration(uiLanguage))
         }

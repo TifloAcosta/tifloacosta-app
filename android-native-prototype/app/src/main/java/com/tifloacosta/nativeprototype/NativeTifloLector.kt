@@ -948,6 +948,7 @@ private fun NativeReadingScreen(
     }
     var engineMessage by remember(book.id) { mutableStateOf("") }
     var bookmarkMessage by remember(book.id) { mutableStateOf("") }
+    var navigationNotice by remember(book.id) { mutableStateOf("") }
     var geminiVoiceIndex by rememberSaveable(book.id) {
         mutableIntStateOf(
             NativeGeminiSpeech.voices.indexOf(prefs.getString("gemini.voice", "Kore"))
@@ -1008,32 +1009,23 @@ private fun NativeReadingScreen(
     }
 
     fun moveOneUnit(forward: Boolean) {
-        when (effectiveUnitType) {
-            3 -> setOffset(if (forward) ReaderNavigation.nextWordStart(fullText, displayOffset)
-                else ReaderNavigation.previousWordStart(fullText, displayOffset))
-            4 -> {
-                val live = NativeReaderPlaybackService.snapshot.value
-                val here = if (live.bookId == book.id && live.kind == "text") live.textOffset else offset
-                ReaderNavigation.chapterStep(chapters, here, forward)?.let { setOffset(it) }
-            }
-            5 -> {
-                val live = NativeReaderPlaybackService.snapshot.value
-                val here = if (live.bookId == book.id && live.kind == "text") live.textOffset else offset
-                val target = ReaderNavigation.percentageStep(here, fullText.length, forward)
-                if (target != here) setOffset(target)
-            }
-            6 -> ReaderNavigation.adjacentMark(visibleMarks, displayOffset, forward)
-                ?.let { setOffset(it) }
-            7 -> setOffset(ReaderNavigation.estimatedMinuteStep(
-                fullText, displayOffset, forward, perBookRate))
-            else -> if (units.isNotEmpty()) {
-                if (active) send(if (forward) NativeReaderPlaybackService.ACTION_NEXT
-                    else NativeReaderPlaybackService.ACTION_PREVIOUS)
-                else setOffset(units[
-                    (currentIndex + if (forward) 1 else -1).coerceIn(0, units.lastIndex)
-                ].start)
+        val live = NativeReaderPlaybackService.snapshot.value
+        val here = if (live.bookId == book.id && live.kind == "text") live.textOffset else offset
+        val target = when(effectiveUnitType) {
+            3 -> if (forward) ReaderNavigation.nextWordStart(fullText, here)
+                else ReaderNavigation.previousWordStart(fullText, here)
+            4 -> ReaderNavigation.chapterStep(chapters, here, forward)
+            5 -> ReaderNavigation.percentageStep(here, fullText.length, forward)
+            6 -> ReaderNavigation.adjacentMark(visibleMarks, here, forward)
+            7 -> ReaderNavigation.estimatedMinuteStep(fullText, here, forward, perBookRate)
+            else -> if (units.isEmpty())null else {
+                val index = ReaderUnits.indexForOffset(units,here)
+                val adjacent = index + if(forward)1 else -1
+                units.getOrNull(adjacent)?.start
             }
         }
+        navigationNotice = if(target==null || target==here)nativeReaderNavigationLimit(uiLanguage) else ""
+        if(target!=null && target!=here)setOffset(target)
     }
 
     val actions = NativeReaderPlaybackStrings.actions(uiLanguage)
@@ -1130,7 +1122,12 @@ private fun NativeReadingScreen(
         Button(
             onClick = { toggleSpeech() },
             enabled = units.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().semantics {
+                if(playing)customActions=listOf(
+                    CustomAccessibilityAction(actions[2]){moveOneUnit(false);true},
+                    CustomAccessibilityAction(actions[3]){moveOneUnit(true);true}
+                )
+            }
         ) {
             Text(
                 if (playing) NativeReaderPlaybackStrings.get(uiLanguage, "pause")
@@ -1141,6 +1138,7 @@ private fun NativeReadingScreen(
             modifier = Modifier.fillMaxWidth()) {
             Text(NativeReaderPlaybackStrings.get(uiLanguage, "stop"))
         }
+        if(navigationNotice.isNotEmpty())Text(navigationNotice,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
         if (bookmarkMessage.isNotEmpty()) Text(bookmarkMessage,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (!neuralActive && !speaker.ready.value && readingEngine == 0) {
@@ -1432,3 +1430,9 @@ private fun NativeReadingScreen(
 
     }
 }
+
+internal fun nativeReaderNavigationLimit(language:String):String =
+    listOf("No hay más recorrido en esa dirección.","No further navigation in that direction.",
+        "Aucun déplacement supplémentaire dans cette direction.","Keine weitere Navigation in diese Richtung.",
+        "Non è possibile avanzare oltre in questa direzione.","Não há mais percurso nessa direção.")
+        [listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)]

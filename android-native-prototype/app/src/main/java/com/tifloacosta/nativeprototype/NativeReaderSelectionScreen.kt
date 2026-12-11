@@ -91,18 +91,20 @@ internal fun NativeReaderSelectionScreen(text:String,initialOffset:Int,language:
         OutlinedTextField(
             value=TextFieldValue(window,TextRange(localStart,localEnd)),
             onValueChange={value->
-                if(value.text==window){
+                // A programmatic, clipped range is not a new user selection.
+                if(value.text==window && value.selection!=TextRange(localStart,localEnd)){
                     start=NativeReaderSelectionRange.boundary(text,windowStart+value.selection.min)
                     end=NativeReaderSelectionRange.boundary(text,windowStart+value.selection.max)
-                    notice=if(start==end)label(11) else label(9)+": "+text.substring(start,minOf(end,start+250))
+                    val previewEnd=NativeReaderSelectionRange.boundary(text,minOf(end,start+250))
+                    notice=if(start==end)label(11) else label(9)+": "+text.substring(start,previewEnd)
                 }
             },
             modifier=Modifier.fillMaxWidth().focusRequester(focus),readOnly=true,label={Text(label(12))},minLines=4,maxLines=8
         )
         ReaderCompactChoice(label(9),listOf(label(1),label(2)),edge){edge=it}
         ReaderCompactChoice(label(12),listOf(label(3),label(4)),unit){unit=it}
-        TextButton(onClick={move(false)},enabled=cursor>0){Text(label(5))}
-        TextButton(onClick={move(true)},enabled=cursor<text.length){Text(label(6))}
+        TextButton(onClick={move(false)},enabled=cursor>0 && (edge==0 || end>start)){Text(label(5))}
+        TextButton(onClick={move(true)},enabled=cursor<text.length && (edge==1 || end>start)){Text(label(6))}
         Text(if(start==end)label(11) else label(9)+": "+(end-start),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
         if(end>start){
             val limit=NativeReaderSelectionRange.boundary(text,minOf(end,start+3000))

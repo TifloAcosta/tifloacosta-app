@@ -68,7 +68,7 @@ test("fase 3: exportadores de audio conectados con controles accesibles", () => 
   assert.match(reader, /NativeChoiceMenu\(\s*title: "Motor de voz"/);
   assert.match(reader, /NativeChoiceMenu\(\s*title: "Voz"/);
   assert.match(reader, /NativeGeminiAudioExport\.export\(/);
-  assert.match(reader, /audioExportTask\?\.cancel\(\)/);
+  assert.match(reader, /audioConversion\.cancel\(\)/);
   assert.match(reader, /NativeShare\.present\(url: url\)/);
 });
 
@@ -87,7 +87,9 @@ test("fase 3: metadatos DAISY respetan el idioma seleccionado", () => {
   assert.match(reader, /NativeChoiceMenu\(\s*title: "Idioma del libro DAISY"/);
   const exportBody = reader.split("private func exportGeneratedAudio() {")[1].split("private var audioExportSheet: some View")[0];
   assert.match(exportBody, /let language = audioExportLanguage\s*\n/);
-  assert.match(exportBody, /NativeGeminiAudioExport\.export\([\s\S]*?pitch: exportPitch, language: language, sourceFormat: sourceFormat,/);
+  assert.match(exportBody,/audioConversion\.start\([\s\S]*?language:language,[\s\S]*?pitch:exportPitch/);
+  const owner = reader.split('final class NativeReaderAudioConversionOwner')[1].split('private func nativeConversionStatusText')[0];
+  assert.match(owner,/NativeGeminiAudioExport\.export\([\s\S]*?pitch:pitch,language:language,sourceFormat:sourceFormat,/);
   assert.match(reader, /set: \{ audioExportLanguage = \["es", "en", "pt", "fr", "de", "it"\]\[\$0\] \}/);
   assert.match(audio, /language: language,/);
   assert.match(audio, /audioOnly202: format == \.daisyVoiceDream,/);

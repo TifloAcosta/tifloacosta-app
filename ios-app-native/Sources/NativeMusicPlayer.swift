@@ -102,6 +102,9 @@ final class NativeMusicPlayer: ObservableObject {
         let index: Int
         let seconds: TimeInterval
         let playlistID: UUID?
+        var collection: String? = nil
+        var shuffle: Bool? = nil
+        var repeatMode: String? = nil
     }
 
     private static let playbackKey = "mi-musica-local-playback-position"
@@ -123,6 +126,9 @@ final class NativeMusicPlayer: ObservableObject {
         return (index + 1, queue.count)
     }
     private var currentPlaylistID: UUID?
+    private var currentCollection = "library"
+    private var lastCheckpoint: TimeInterval = -1
+    private var mixedPlayback = false
     private var albumKeysByURL: [URL: String] = [:]
     private var index = -1
     private var timer: Timer?
@@ -224,14 +230,35 @@ final class NativeMusicPlayer: ObservableObject {
     }
 
     private func restorePlayback() {
-        guard let data = UserDefaults.standard.data(forKey: Self.playbackKey),
+        restoreSavedPlayback(key: Self.playbackKey, allowed: nil, autoplay: false)
+    }
+
+    private static func collectionKey(_ collection: String) -> String { playbackKey + "." + collection }
+
+    func savedCollectionTitle(_ collection: String, allowed: Set<String>) -> String? {
+        guard let data = UserDefaults.standard.data(forKey: Self.collectionKey(collection)),
+              let saved = try? JSONDecoder().decode(SavedPlayback.self, from: data),
+              saved.queue.indices.contains(saved.index), allowed.contains(saved.queue[saved.index].fileName) else { return nil }
+        return saved.queue[saved.index].name
+    }
+
+    func resumeCollection(_ collection: String, allowed: Set<String>) {
+        guard savedCollectionTitle(collection, allowed: allowed) != nil else { return }
+        checkpoint()
+        guard NativeMixedMusicQueue.shared.preparePlaybackRequest(nil) != nil else { return }
+        restoreSavedPlayback(key: Self.collectionKey(collection), allowed: allowed, autoplay: true)
+    }
+
+    private func restoreSavedPlayback(key: String, allowed: Set<String>?, autoplay: Bool) {
+        guard let data = UserDefaults.standard.data(forKey: key),
               let saved = try? JSONDecoder().decode(SavedPlayback.self, from: data),
               saved.queue.indices.contains(saved.index),
               saved.seconds.isFinite, saved.seconds >= 0 else { return }
         let directory = Self.localDirectory
         func availableTrack(_ track: SavedTrack) -> (name: String, url: URL)? {
             let url = directory.appendingPathComponent(track.fileName)
-            guard url.standardizedFileURL.deletingLastPathComponent().path == directory.standardizedFileURL.path,
+            guard allowed?.contains(track.fileName) != false,
+                  url.standardizedFileURL.deletingLastPathComponent().path == directory.standardizedFileURL.path,
                   FileManager.default.fileExists(atPath: url.path) else { return nil }
             if let albumKey = track.albumKey { albumKeysByURL[url] = albumKey }
             return (track.name, url)
@@ -240,19 +267,23 @@ final class NativeMusicPlayer: ObservableObject {
             availableTrack(track).map { (offset, $0) }
         }
         guard let restoredIndex = validTracks.firstIndex(where: { $0.0 == saved.index }) else {
-            UserDefaults.standard.removeObject(forKey: Self.playbackKey)
+            UserDefaults.standard.removeObject(forKey: key)
             return
         }
         queue = validTracks.map { $0.1 }
         originalQueue = saved.originalQueue.compactMap(availableTrack)
         if originalQueue.isEmpty { originalQueue = queue }
         currentPlaylistID = saved.playlistID
+        currentCollection = saved.collection ?? "library"
+        mixedPlayback = false
+        if let shuffle = saved.shuffle { shuffleEnabled = shuffle }
+        if let mode = saved.repeatMode { repeatMode = mode }
         index = restoredIndex
-        startCurrent(at: saved.seconds, autoplay: false)
+        startCurrent(at: saved.seconds, autoplay: autoplay)
     }
 
     private func savePlayback() {
-        guard queue.indices.contains(index), position.isFinite, position >= 0 else { return }
+        guard !mixedPlayback, !currentName.isEmpty, queue.indices.contains(index), position.isFinite, position >= 0 else { return }
         let localPath = Self.localDirectory.standardizedFileURL.path
         guard queue.allSatisfy({ $0.url.standardizedFileURL.deletingLastPathComponent().path == localPath }) else { return }
         let savedQueue = queue.map {
@@ -262,9 +293,11 @@ final class NativeMusicPlayer: ObservableObject {
             SavedTrack(name: $0.name, fileName: $0.url.lastPathComponent, albumKey: albumKeysByURL[$0.url])
         }
         let snapshot = SavedPlayback(queue: savedQueue, originalQueue: original,
-                                     index: index, seconds: position, playlistID: currentPlaylistID)
+                                     index: index, seconds: position, playlistID: currentPlaylistID,
+                                     collection: currentCollection, shuffle: shuffleEnabled, repeatMode: repeatMode)
         if let data = try? JSONEncoder().encode(snapshot) {
             UserDefaults.standard.set(data, forKey: Self.playbackKey)
+            UserDefaults.standard.set(data, forKey: Self.collectionKey(currentCollection))
         }
     }
 
@@ -508,15 +541,19 @@ final class NativeMusicPlayer: ObservableObject {
     }
 
     func play(name: String, url: URL, queue: [(name: String, url: URL)], playlistID: UUID? = nil,
-              albumKeysByURL: [URL: String] = [:], queueRequest: Int? = nil) {
+              albumKeysByURL: [URL: String] = [:], queueRequest: Int? = nil,
+              collection: String = "library", resumeSeconds: TimeInterval = 0) {
+        checkpoint()
         guard NativeMixedMusicQueue.shared.preparePlaybackRequest(queueRequest) != nil else { return }
+        mixedPlayback = queueRequest != nil
+        currentCollection = collection
         currentPlaylistID = playlistID
         self.albumKeysByURL = albumKeysByURL
         originalQueue = queue
         self.queue = shuffleEnabled ? queue.filter { $0.url == url } + queue.filter { $0.url != url }.shuffled() : queue
         guard let position = self.queue.firstIndex(where: { $0.url == url }) else { return }
         index = position
-        startCurrent()
+        startCurrent(at: resumeSeconds)
     }
 
     private func startCurrent(at seconds: TimeInterval = 0, autoplay: Bool = true) {
@@ -554,6 +591,8 @@ final class NativeMusicPlayer: ObservableObject {
             registerRemoteCommands()
             updateNowPlaying()
             startTimer()
+            lastCheckpoint = position
+            savePlayback()
         } catch {
             self.error = MusicLocalized.format("No se pudo reproducir la canción: %@", error.localizedDescription)
             stop()
@@ -587,6 +626,10 @@ final class NativeMusicPlayer: ObservableObject {
                    let played = self.node.playerTime(forNodeTime: render) {
                     self.position = min(self.duration, Double(self.startFrame) / audioFile.processingFormat.sampleRate + Double(played.sampleTime) / played.sampleRate)
                     self.updateNowPlaying()
+                    if abs(self.position - self.lastCheckpoint) >= 5 {
+                        self.lastCheckpoint = self.position
+                        self.savePlayback()
+                    }
                 }
                 if let until = self.sleepUntil {
                     self.sleepRemaining = max(0, Int(ceil(until.timeIntervalSinceNow)))
@@ -594,6 +637,15 @@ final class NativeMusicPlayer: ObservableObject {
                 }
             }
         }
+    }
+
+    private func checkpoint() {
+        guard !currentName.isEmpty, file != nil else { return }
+        if isPlaying, let audioFile = file, let render = node.lastRenderTime,
+           let played = node.playerTime(forNodeTime: render) {
+            position = min(duration, Double(startFrame) / audioFile.processingFormat.sampleRate + Double(played.sampleTime) / played.sampleRate)
+        }
+        savePlayback()
     }
 
     func toggle() {
@@ -700,6 +752,7 @@ final class NativeMusicPlayer: ObservableObject {
     func cancelSleep() { sleepUntil = nil; sleepRemaining = 0 }
 
     func stop() {
+        checkpoint()
         UserDefaults.standard.removeObject(forKey: Self.playbackKey)
         generation += 1
         node.stop()

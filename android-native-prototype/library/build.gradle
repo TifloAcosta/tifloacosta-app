@@ -98,6 +98,7 @@ dependencies {
     implementation 'com.github.junrar:junrar:8.1.2'
     implementation 'com.google.mlkit:text-recognition:16.0.1'
     implementation 'com.google.android.gms:play-services-tasks:18.2.0'
+    implementation 'com.google.android.play:app-update:2.1.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
 }
 

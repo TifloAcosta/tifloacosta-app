@@ -786,7 +786,10 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
             item{
                 TextButton(onClick=onBack){Text(NativeUiText.get(language,"back"))}
                 Text(source.name,style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})
-                if (source.id == "tape-territory") TapeTerritoryCredit(language)
+                if (source.id == "tape-territory") {
+                    TapeTerritoryCredit(language)
+                    OutlinedButton(onClick={try{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://tapeterritory.com/audio-described")))}catch(_:Exception){status=m("error")}}){Text(nativeCinemaPersonalText(language,29))}
+                }
                 OutlinedTextField(query,{query=it;count=30},label={Text(t("titleQuery"))},singleLine=true,modifier=Modifier.fillMaxWidth())
                 Button(onClick={load()},enabled=job==null){Text(t("refresh"))}
                 if(job!=null)TextButton(onClick={job?.cancel()}){Text(m("cancel"))}

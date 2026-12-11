@@ -15,6 +15,42 @@ struct NativeTapeTerritoryCatalogue: Decodable {
         let versions: [Version]
         var id: String { slug }
 
+        /// Read the publisher's actual downloadable audio link, not an inferred HLS URL.
+        static func soundtrackURL(in html: String) -> URL? {
+            guard let regex = try? NSRegularExpression(pattern: #"(?is)<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>\s*Download the soundtrack\s*</a>"#) else { return nil }
+            let matches = regex.matches(in: html, range: NSRange(html.startIndex..., in: html))
+            let urls = Set(matches.compactMap { match -> URL? in
+                guard let range = Range(match.range(at: 1), in: html),
+                      let url = URL(string: String(html[range]).replacingOccurrences(of: "&amp;", with: "&"),
+                                    relativeTo: URL(string: "https://tapeterritory.com/"))?.absoluteURL,
+                      url.scheme == "https", url.host == "tapeterritory.com", url.port == nil,
+                      url.user == nil, url.password == nil, url.fragment == nil,
+                      url.path.range(of: #"^/restored-audio/[A-Za-z0-9_.-]+[.]described[.]m4a$"#, options: .regularExpression) != nil else { return nil }
+                return url
+            })
+            return urls.count == 1 ? urls.first : nil
+        }
+
+        func describedDownload(allowsCellular: Bool) async throws -> URL? {
+            guard describedStream != nil, let page = URL(string: "https://tapeterritory.com/film/" + slug) else { return nil }
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.allowsCellularAccess = allowsCellular
+            configuration.urlCredentialStorage = nil
+            configuration.httpShouldSetCookies = false
+            let session = URLSession(configuration: configuration, delegate: NativeTapeTerritoryNoRedirect(), delegateQueue: nil)
+            defer { session.invalidateAndCancel() }
+            let (bytes,response) = try await session.bytes(for: URLRequest(url: page))
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+                  http.url == page, http.mimeType == "text/html" else { return nil }
+            var data = Data()
+            for try await byte in bytes {
+                guard data.count < 1_000_000 else { return nil }
+                data.append(byte)
+            }
+            try Task.checkCancellation()
+            return Self.soundtrackURL(in: String(decoding: data, as: UTF8.self))
+        }
+
         var describedStream: URL? {
             guard slug.range(of: #"^[a-z0-9-]+$"#, options: .regularExpression) != nil else { return nil }
             return versions.first {
@@ -47,12 +83,16 @@ struct NativeTapeTerritoryCatalogue: Decodable {
 @MainActor
 struct NativeTapeTerritoryScreen: View {
     @ObservedObject private var player = NativeCinemaAudioPlayer.shared
-    private let library = NativeCinemaLocalLibrary.shared
+    @ObservedObject private var library = NativeCinemaLocalLibrary.shared
     @State private var films: [NativeTapeTerritoryCatalogue.Film] = []
     @State private var query = ""
     @State private var failed = false
     @State private var playbackFailed = false
     @State private var loading = false
+    @State private var selectedDownload: NativeTapeTerritoryCatalogue.Film?
+    @State private var confirmDownload = false
+    @State private var downloadTask: Task<Void,Never>?
+    @State private var downloadStatus = ""
     init(query: String = "", initialFilms: [NativeTapeTerritoryCatalogue.Film] = []) {
         _query = State(initialValue: query)
         _films = State(initialValue: initialFilms)
@@ -70,6 +110,11 @@ struct NativeTapeTerritoryScreen: View {
             Link("Audiodescripción de Tape Territory", destination: URL(string: "https://tapeterritory.com/audio-described")!)
             Link(destination: URL(string: "https://tapeterritory.com/audio-described")!) { Text(nativeCinemaOwnedText(29)) }
             if loading { ProgressView("Cargando catálogo de Tape Territory") }
+            if let progress = library.providerProgress, library.providerDownloadKey?.hasPrefix("tape-territory:") == true {
+                ProgressView(value: Double(progress), total: 100) { Text(nativeCinemaOwnedText(30)) } currentValueLabel: { Text(String(progress) + " %") }
+            }
+            if downloadTask != nil { Button("Cancelar") { downloadTask?.cancel() } }
+            if !downloadStatus.isEmpty { Text(downloadStatus) }
             if playbackFailed { Text("No se pudo reproducir este archivo. Comprueba que el formato es compatible.") }
             if failed {
                 Text("No se pudo abrir Tape Territory.").accessibilityAddTraits(.updatesFrequently)
@@ -84,6 +129,15 @@ struct NativeTapeTerritoryScreen: View {
                         guard let url = film.describedStream else { return }
                         do { try player.openTapeTerritory(url, title: film.title, slug: film.slug, library: library) }
                         catch { playbackFailed = true }
+                    }
+                    if let item = library.downloadedProviderItem("tape-territory:" + NativeCinemaRecent.digest(film.slug)) {
+                        Text(nativeCinemaOwnedText(26))
+                        Button(MusicLocalized.message("Reproducir") + " — " + nativeCinemaOwnedText(1)) {
+                            do { try player.open(item, library: library) } catch { playbackFailed = true }
+                        }
+                    } else {
+                        Button(nativeCinemaOwnedText(30) + ": " + film.title) { selectedDownload = film; confirmDownload = true }
+                            .disabled(downloadTask != nil || library.providerDownloadKey != nil)
                     }
                     if player.currentCloudReference == "tape-territory:" + film.slug {
                         if let error = player.playbackError { Text(error).accessibilityAddTraits(.updatesFrequently) }
@@ -102,6 +156,26 @@ struct NativeTapeTerritoryScreen: View {
         .searchable(text: $query, prompt: "Buscar plataformas y contenidos audiodescritos")
         .task { if films.isEmpty { await load() } }
         .refreshable { await load() }
+        .confirmationDialog(nativeCinemaOwnedText(30), isPresented: $confirmDownload, titleVisibility: .visible) {
+            Button(nativeCinemaOwnedText(23)) { download(false) }
+            Button(nativeCinemaOwnedText(24)) { download(true) }
+            Button("Cancelar", role: .cancel) { selectedDownload = nil }
+        } message: { Text(nativeCinemaOwnedText(31)) }
+        .onDisappear { downloadTask?.cancel() }
+    }
+
+    private func download(_ cellular: Bool) {
+        guard downloadTask == nil, let film = selectedDownload else { return }
+        selectedDownload = nil
+        downloadStatus = ""
+        downloadTask = Task { @MainActor in
+            defer { downloadTask = nil }
+            do {
+                let added = try await library.downloadTapeTerritory(film: film, allowsCellular: cellular)
+                downloadStatus = nativeCinemaOwnedText(added ? 25 : 26)
+            } catch is CancellationError { downloadStatus = MusicLocalized.message("Cancelar") }
+            catch { downloadStatus = nativeCinemaOwnedText(32) }
+        }
     }
 
     private func load() async {
@@ -115,4 +189,8 @@ struct NativeTapeTerritoryScreen: View {
             if !Task.isCancelled { failed = true }
         }
     }
+}
+
+private final class NativeTapeTerritoryNoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
 }

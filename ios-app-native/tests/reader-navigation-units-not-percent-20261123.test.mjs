@@ -90,3 +90,44 @@ test('DAISY offers every real heading level, never missing levels or page target
   assert.match(target,/MusicLocalized.format\("Nivel %d", level\)/);
   for(const lang of ['en','fr','de','it','pt']) assert.ok(readFileSync(new URL('../Sources/'+lang+'.lproj/Localizable.strings',import.meta.url),'utf8').includes('"Nivel %d" = '));
 });
+
+
+test('five percentage points are an explicit navigation mode and absolute jump stays available in actions', () => {
+    const options = part('private var navigationOptions:', 'private var effectiveNavigationUnit:');
+    assert.ok(options.includes('options.append((17, readerPercentageStepLabel()))'));
+    const move = part('private func moveUnit(_ direction: Int) {','private func moveDaisyPoint(');
+    assert.ok(move.includes('if unit == 17'));
+    assert.ok(move.includes('moveFivePercentagePoints(direction)'));
+    const step = part('private func moveFivePercentagePoints','private func move(to percent:');
+    assert.ok(step.includes('checkpointLiveTextPosition()'));
+    assert.ok(step.includes('speech.audioPercent'));
+    assert.ok(step.includes('live + (direction > 0 ? 5 : -5)'));
+    assert.ok(reader.includes('Button("Ir a posición") { showAbsolutePosition = true }'));
+    assert.ok(reader.includes('NativeAccessibleChoicePages(title: "Ir a posición", choices: Self.percentages'));
+});
+
+test('previous chapter moves before the current structural chapter for text and DAISY', () => {
+    const text = part('func nearbyOffset(_ offset: Int, direction: Int, unit: Int) -> Int? {','func fragmentIndex(');
+    assert.ok(text.includes('chapters.lastIndex(where: { $0 <= offset })'));
+    assert.ok(text.includes('return chapters[current - 1]'));
+    const daisy = part('private func moveDaisyPoint(','private func moveBetweenMarks(');
+    assert.ok(daisy.includes('if kind == "Capítulo"'));
+    assert.ok(daisy.includes('point.track < trackIndex || (point.track == trackIndex && (point.seconds ?? 0) <= currentTime)'));
+    assert.ok(daisy.includes('current.map { $0 - 1 }'));
+});
+
+test('long voice menus use bounded non-lazy pages with reachable explicit next and previous controls', () => {
+    const screens = readFileSync(new URL('../Sources/NativeScreens.swift', import.meta.url), 'utf8');
+    const choices = screens.slice(screens.indexOf('struct NativeChoiceMenu: View'),screens.indexOf('/// A folder is derived'));
+    assert.ok(choices.includes('choices.count > NativeAccessibleChoicePages.pageSize'));
+    assert.ok(choices.includes('NativeAccessibleChoicePages(title: title, choices: choices, selectedIndex: $selectedIndex)'));
+    assert.ok(choices.includes('static let pageSize = 12'));
+    assert.ok(choices.includes('(choices.count + Self.pageSize - 1) / Self.pageSize'));
+    assert.ok(choices.includes('ForEach(first..<last'));
+    assert.ok(choices.includes('currentPage + 1 >= pageCount'));
+    assert.ok(choices.includes('selectedIndex = index'));
+    assert.ok(choices.includes('proxy.scrollTo("choice-page-heading"'));
+    assert.doesNotMatch(choices,/LazyVStack/);
+    const export = part('private var audioExportSheet: some View','private func exportText()');
+    assert.match(export,/NativeChoiceMenu\(\s*title: "Voz", choices: labels/);
+});

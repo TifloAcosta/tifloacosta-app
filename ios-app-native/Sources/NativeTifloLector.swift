@@ -3681,6 +3681,8 @@ struct NativeReadingScreen: View {
     @State private var didAttemptAutomaticDaisyRepair = false
     @State private var showWordTools = false
     @State private var showTextSelection = false
+    @State private var selectionCapturedOffset = 0
+    @State private var selectionCapturedText = ""
     @State private var selectedTextToCopy = ""
     @State private var selectionCopyMessage = ""
     @State private var showAudioSettings = false
@@ -5593,6 +5595,17 @@ struct NativeReadingScreen: View {
     }
 
     @ViewBuilder
+    private func openTextSelection() {
+        guard tracks.isEmpty, !latest.body.isEmpty else { return }
+        checkpointLiveTextPosition()
+        if speech.isPlaying { pausePlayback() }
+        selectionCapturedOffset = max(0,min(readingOffset, textLayout.speechText.count))
+        selectionCapturedText = textLayout.speechText
+        selectedTextToCopy = ""
+        selectionCopyMessage = ""
+        showTextSelection = true
+    }
+
     private var documentActions: some View {
         Button("Ir a posición") { showAbsolutePosition = true }
         Button("Información de la obra") { showDocumentInformation = true }
@@ -5633,7 +5646,7 @@ struct NativeReadingScreen: View {
         }
         if !latest.body.isEmpty {
             Button("Convertir documento") { showDocumentConversion = true }
-            Button("Seleccionar y copiar texto") { showTextSelection = true }
+            if tracks.isEmpty { Button("Seleccionar y copiar texto") { openTextSelection() } }
             Button("Convertir texto a MP3 o DAISY con voz") { openAudioExport() }
             Button("Diccionario y pronunciación") {
                 if speech.isPlaying { pausePlayback() }
@@ -5905,14 +5918,18 @@ struct NativeReadingScreen: View {
             }
         }
         .sheet(isPresented: $showDocumentSearch) { documentSearchSheetContent }
-        .sheet(isPresented: $showTextSelection) {
+        .sheet(isPresented: $showTextSelection, onDismiss: {
+            selectionCapturedText = ""
+            selectedTextToCopy = ""
+            if presentationMode == 0 { playbackButtonFocused = true }
+        }) {
             NavigationStack {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Selecciona el texto que necesites con VoiceOver. Después utiliza el botón Copiar texto seleccionado.")
                         .font(.footnote)
                     NativeReaderSelectableText(
-                        text: textLayout.speechText,
-                        requestedOffset: readingOffset,
+                        text: selectionCapturedText,
+                        requestedOffset: selectionCapturedOffset,
                         selectedText: $selectedTextToCopy
                     )
                     Button("Copiar texto seleccionado") {
@@ -6121,7 +6138,7 @@ struct NativeReadingScreen: View {
         .accessibilityAction(named: Text("Volver al principio")) { returnToBeginning() }
         .accessibilityAction(named: Text("Añadir marca")) { addBookmarkFromReaderSelection() }
         .accessibilityAction(named: Text("Seleccionar y copiar texto")) {
-            if !latest.body.isEmpty { showTextSelection = true }
+            if tracks.isEmpty && !latest.body.isEmpty { openTextSelection() }
         }
         .accessibilityAction(named: Text("Ir a posición")) { showAbsolutePosition = true }
         .accessibilityAction(named: Text("Avanzar cinco por ciento")) {

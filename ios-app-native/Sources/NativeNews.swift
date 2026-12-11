@@ -840,8 +840,8 @@ private struct NativePersonalNewsScreen: View {
                     }
                     guard let source = choices.first else { throw URLError(.cannotParseResponse) }
                     storeSource(source, adding: adding)
-                } catch is CancellationError { return }
-                catch { discoveryNotice = adding ? nativeNewsDiscoveryCopy(2) : ""; status = "No se pudo consultar alguna fuente." }
+                } catch is CancellationError { discoveryNotice = ""; return }
+                catch { if Task.isCancelled { discoveryNotice = ""; return }; discoveryNotice = adding ? nativeNewsDiscoveryCopy(2) : ""; status = "No se pudo consultar alguna fuente." }
             }
         }
     }

@@ -47,6 +47,23 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
     var job by remember { mutableStateOf<Job?>(null) }
     var read by remember { mutableStateOf(store.readIds()) }
     var favorites by remember { mutableStateOf(store.favoriteIds()) }
+    val alerts=remember{NativePersonalNewsAlerts(context)}
+    var alertRevision by remember{mutableIntStateOf(0)}
+    var alertTargets by remember{mutableStateOf<List<String>>(emptyList())}
+    val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+        if(granted && alerts.change(alertTargets,true))alertRevision++
+        else notice=newsAlertCopy(language,8)
+        alertTargets=emptyList()
+    }
+    fun setAlerts(urls:List<String>,enabled:Boolean){
+        if(enabled && android.os.Build.VERSION.SDK_INT>=33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            alertTargets=urls
+            permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }else if(alerts.change(urls,enabled))alertRevision++
+        else notice=newsAlertCopy(language,8)
+    }
+
 
     suspend fun reload() {
         val snapshot = withContext(Dispatchers.IO) {
@@ -106,7 +123,7 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
         }
     }
 
-    LaunchedEffect(Unit) { reload() }
+    LaunchedEffect(Unit) { reload(); alerts.schedule() }
 
     fun back() {
         when {
@@ -245,6 +262,18 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
                     editing = null; address = ""; folder = ""
                 }) { Text(label("cancel")) }
             }
+            item {
+                val revision=alertRevision
+                Text(newsAlertCopy(language,0),modifier=Modifier.semantics{heading()})
+                Text(newsAlertCopy(language,6))
+                TextButton(enabled=job==null && sources.any{it.enabled && !alerts.enabled(it.url)},onClick={setAlerts(sources.filter{it.enabled}.map{it.url},true)}){Text(newsAlertCopy(language,1))}
+                TextButton(enabled=job==null && sources.any{alerts.enabled(it.url)},onClick={setAlerts(sources.map{it.url},false)}){Text(newsAlertCopy(language,2))}
+                ReaderCompactChoice(newsAlertCopy(language,0),listOf(newsAlertCopy(language,4),newsAlertCopy(language,5)),if(alerts.grouped())0 else 1){
+                    alerts.setGrouped(it==0);alertRevision++
+                }
+                // Read the revision in composition so persisted preferences refresh.
+                if(revision<0)Text("")
+            }
             sources.groupBy { it.folder }.forEach { (group, subset) ->
                 if (group.isNotBlank()) item {
                     Text(group, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -252,6 +281,11 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
                 items(subset, key = { it.url }) { source ->
                     Column {
                         Text(source.title, modifier = Modifier.semantics { heading() })
+                        val selectedAlert=remember(alertRevision,source.url){alerts.enabled(source.url)}
+                        Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                            Checkbox(checked=selectedAlert,onCheckedChange={setAlerts(listOf(source.url),it)},enabled=job==null && source.enabled)
+                            Text(newsAlertCopy(language,3)+source.title)
+                        }
                         TextButton(enabled = job == null && source.enabled, onClick = {
                             sourceFilter = source.url
                             manage = false
@@ -261,14 +295,16 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
                         }) { Text(label("move") + source.title) }
                         TextButton(enabled = job == null, onClick = {
                             runTask(false) {
-                                withContext(Dispatchers.IO) { store.update(source.copy(enabled = !source.enabled)) }
+                                withContext(Dispatchers.IO) { if(source.enabled)alerts.change(listOf(source.url),false);store.update(source.copy(enabled = !source.enabled));alerts.schedule() }
+                                alertRevision++
                                 if (sourceFilter == source.url && source.enabled) sourceFilter = null
                                 reload()
                             }
                         }) { Text(label(if (source.enabled) "disable" else "enable") + source.title) }
                         TextButton(enabled = job == null, onClick = {
                             runTask(false) {
-                                withContext(Dispatchers.IO) { store.remove(source) }
+                                withContext(Dispatchers.IO) { alerts.change(listOf(source.url),false);store.remove(source);alerts.schedule() }
+                                alertRevision++
                                 if (sourceFilter == source.url) sourceFilter = null
                                 if (editing?.url == source.url) { editing = null; address = ""; folder = "" }
                                 reload()
@@ -287,8 +323,12 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
                         for (source in active) {
                             kotlinx.coroutines.currentCoroutineContext().ensureActive()
                             try {
+                                val generation=alerts.generation(source.url)
                                 val feed = refreshNewsSource(source)
-                                withContext(Dispatchers.IO) { store.cache(source, feed) }
+                                withContext(Dispatchers.IO) {
+                                    store.cache(source, feed)
+                                    alerts.observe(source,feed,generation)
+                                }
                                 successful++
                             } catch (e: CancellationException) {
                                 throw e

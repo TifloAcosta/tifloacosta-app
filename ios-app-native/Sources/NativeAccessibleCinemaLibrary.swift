@@ -260,6 +260,28 @@ final class NativeCinemaLocalLibrary: ObservableObject {
         let identity = entry.id + ":" + (part.season ?? "") + ":" + part.number + ":" + part.url.absoluteString
         let expectedKey = "audiocinemateca:" + SHA256.hash(data: Data(identity.utf8)).map { String(format: "%02x", $0) }.joined()
         guard key == expectedKey else { throw NativeCinemaLocalError.invalidFile }
+        let title = ([entry.title, part.season ?? "", entry.parts.count > 1 ? part.number : "", part.title])
+            .filter { !$0.isEmpty }.joined(separator: " — ")
+        return try await downloadProvider(url: part.url, key: key, title: title, fileExtension: "mp3",
+            language: entry.languageCode == "2" ? .latino : .spain,
+            kind: entry.category == "series" ? .series : (entry.category == "documentales" ? .documentary : .film),
+            account: account, allowsCellular: allowsCellular)
+    }
+
+    func downloadTapeTerritory(film: NativeTapeTerritoryCatalogue.Film, allowsCellular: Bool) async throws -> Bool {
+        let key = "tape-territory:" + NativeCinemaRecent.digest(film.slug)
+        if downloadedProviderItem(key) != nil { return false }
+        guard providerDownloadKey == nil, let url = try await film.describedDownload(allowsCellular: allowsCellular) else {
+            throw NativeCinemaLocalError.invalidFile
+        }
+        return try await downloadProvider(url: url, key: key, title: film.title, fileExtension: "m4a",
+            language: .english, kind: .film, account: nil, allowsCellular: allowsCellular)
+    }
+
+    private func downloadProvider(url: URL, key: String, title: String, fileExtension: String,
+                                  language: AccessibleCinemaLanguage, kind: AccessibleCinemaKind,
+                                  account: NativeAudiocinematecaCredentials.Account?, allowsCellular: Bool) async throws -> Bool {
+        guard providerDownloadKey == nil, ["mp3","m4a"].contains(fileExtension) else { throw NativeCinemaLocalError.invalidFile }
         if downloadedProviderItem(key) != nil { return false }
         providerDownloadKey = key
         providerProgress = 0
@@ -272,9 +294,9 @@ final class NativeCinemaLocalLibrary: ObservableObject {
         exclusion.isExcludedFromBackup = true
         try root.setResourceValues(exclusion)
         let id = UUID()
-        let filename = id.uuidString + ".mp3"
+        let filename = id.uuidString + "." + fileExtension
         let destination = root.appendingPathComponent(filename)
-        let temporary = root.appendingPathComponent(id.uuidString + ".part.mp3")
+        let temporary = root.appendingPathComponent(id.uuidString + ".part." + fileExtension)
         defer { try? manager.removeItem(at: temporary) }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies = false
@@ -294,14 +316,14 @@ final class NativeCinemaLocalLibrary: ObservableObject {
         var hash = SHA256()
         while expected < 0 || size < expected {
             try Task.checkCancellation()
-            guard let current = NativeAudiocinematecaCredentials.load(),
-                  current.username == account.username, current.password == account.password else {
-                throw NativeAudiocinematecaCatalogueError.invalidAccount
+            if let account {
+                guard let current = NativeAudiocinematecaCredentials.load(),
+                      current.username == account.username, current.password == account.password else { throw NativeAudiocinematecaCatalogueError.invalidAccount }
             }
-            var request = URLRequest(url: part.url)
+            var request = URLRequest(url: url)
             request.timeoutInterval = 30
             request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
-            request.setValue("Basic " + Data((account.username + ":" + account.password).utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
+            if let account { request.setValue("Basic " + Data((account.username + ":" + account.password).utf8).base64EncodedString(), forHTTPHeaderField: "Authorization") }
             let offset = size
             if offset > 0 {
                 guard let validator, expected > offset else { throw NativeCinemaLocalError.invalidFile }
@@ -310,7 +332,7 @@ final class NativeCinemaLocalLibrary: ObservableObject {
             }
             do {
                 let (bytes,response) = try await session.bytes(for: request)
-                guard let http = response as? HTTPURLResponse, http.url == part.url,
+                guard let http = response as? HTTPURLResponse, http.url == url,
                       let mime = http.mimeType?.lowercased(), mime.hasPrefix("audio/") || mime == "application/octet-stream" else {
                     throw NativeAudiocinematecaCatalogueError.invalidResponse
                 }
@@ -367,17 +389,13 @@ final class NativeCinemaLocalLibrary: ObservableObject {
         guard size == expected else { throw NativeCinemaLocalError.invalidFile }
         try handle.synchronize()
         let duration = try await AVURLAsset(url: temporary).load(.duration).seconds
-        guard duration.isFinite, duration > 0,
-              let current = NativeAudiocinematecaCredentials.load(),
-              current.username == account.username, current.password == account.password else {
-            throw NativeCinemaLocalError.invalidFile
+        guard duration.isFinite, duration > 0 else { throw NativeCinemaLocalError.invalidFile }
+        if let account {
+            guard let current = NativeAudiocinematecaCredentials.load(), current.username == account.username, current.password == account.password else { throw NativeCinemaLocalError.invalidFile }
         }
         try Task.checkCancellation()
-        let title = ([entry.title, part.season ?? "", entry.parts.count > 1 ? part.number : "", part.title])
-            .filter { !$0.isEmpty }.joined(separator: " — ")
         var item = NativeCinemaLocalItem(id: id, title: title, storedName: filename,
-            language: entry.languageCode == "2" ? .latino : .spain,
-            kind: entry.category == "series" ? .series : (entry.category == "documentales" ? .documentary : .film),
+            language: language, kind: kind,
             lastSeconds: 0, importedAt: .now)
         item.providerKey = key
         item.contentDigest = hash.finalize().map { String(format: "%02x", $0) }.joined()

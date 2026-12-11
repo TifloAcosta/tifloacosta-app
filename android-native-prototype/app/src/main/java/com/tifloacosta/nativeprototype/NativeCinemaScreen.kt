@@ -52,7 +52,7 @@ internal object NativeCinemaDirectory {
         NativeCinemaSource("arte", "ARTE (francés)", setOf("french"), "https://www.arte.tv/fr/videos/programmes-en-audiodescription/", false, true, false),
         NativeCinemaSource("arte-de", "ARTE (alemán)", setOf("german"), "https://www.arte.tv/de/videos/programme-mit-audiodeskription/", false, true, false)
     )
-    val languages = listOf("spanish", "english", "french", "german", "italian", "portuguese")
+    val languages = listOf("spanish", "english", "french", "portuguese", "italian", "german")
     fun forLanguage(language: String) = sources.filter {
         if (language == "spanish") it.languages.any { l -> l == "spain" || l == "latino" }
         else language in it.languages
@@ -99,6 +99,10 @@ internal object NativeCinemaText {
         "partial" to listOf("Búsqueda incompleta: algún catálogo no está disponible.","Incomplete search: a catalogue is unavailable.","Recherche incomplète : un catalogue est indisponible.","Unvollständige Suche: Ein Katalog ist nicht verfügbar.","Ricerca incompleta: un catalogo non è disponibile.","Pesquisa incompleta: um catálogo não está disponível."),
         "resultCount" to listOf("Obras encontradas","Titles found","Œuvres trouvées","Gefundene Titel","Titoli trovati","Obras encontradas"),
         "cancelled" to listOf("Búsqueda cancelada","Search cancelled","Recherche annulée","Suche abgebrochen","Ricerca annullata","Pesquisa cancelada"),
+        "browseIndexFolders" to listOf("Explorar carpetas del índice","Browse indexed folders","Explorer les dossiers indexés","Indexierte Ordner durchsuchen","Esplora cartelle indicizzate","Explorar pastas indexadas"),
+        "indexedFoldersInfo" to listOf("Carpetas del índice público. Actualiza el catálogo para consultar la versión publicada más reciente.","Public index folders. Refresh the catalogue for the latest published version.","Dossiers de l’index public. Actualisez le catalogue pour consulter la dernière version publiée.","Ordner des öffentlichen Index. Aktualisiere den Katalog für die neueste veröffentlichte Version.","Cartelle dell’indice pubblico. Aggiorna il catalogo per consultare l’ultima versione pubblicata.","Pastas do índice público. Atualize o catálogo para consultar a versão publicada mais recente."),
+        "openFolder" to listOf("Abrir carpeta","Open folder","Ouvrir le dossier","Ordner öffnen","Apri cartella","Abrir pasta"),
+        "parentFolder" to listOf("Volver a la carpeta anterior","Back to previous folder","Retour au dossier précédent","Zum vorherigen Ordner","Torna alla cartella precedente","Voltar à pasta anterior"),
         "searchCatalogue" to listOf("Buscar en el catálogo","Search catalogue","Rechercher dans le catalogue","Katalog durchsuchen","Cerca nel catalogo","Pesquisar no catálogo"),
         "stale" to listOf("Catálogo guardado; no se ha podido actualizar.","Saved catalogue; refresh failed.","Catalogue enregistré ; actualisation impossible.","Gespeicherter Katalog; Aktualisierung fehlgeschlagen.","Catalogo salvato; aggiornamento non riuscito.","Catálogo guardado; atualização falhou."),
         "more" to listOf("Cargar más","Load more","Afficher plus","Mehr laden","Carica altro","Carregar mais"),
@@ -181,7 +185,7 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
     fun back() {
         status = ""
         when (page) {
-            "catalogue", "audiocinemateca", "international" -> page = "source"
+            "catalogue", "indexedFolders", "audiocinemateca", "international" -> page = "source"
             "audescSearch" -> page = "audesc"
             "source" -> { selectedSource = ""; page = if (selectedLanguage == "spanish" && source?.id?.startsWith("audesc-") == true) "audesc" else "language" }
             "audesc" -> page = "language"
@@ -200,6 +204,10 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
     BackHandler { back() }
     if (page == "catalogue" && source != null) {
         NativeCinemaIndexScreen(listOf(source), language) { page = "source" }
+        return
+    }
+    if (page == "indexedFolders" && source != null) {
+        NativeCinemaIndexScreen(listOf(source), language, browseFolders = true) { page = "source" }
         return
     }
     if (page == "international" && source != null) {
@@ -261,6 +269,7 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
                         if (source.id.startsWith("audesc-")) {
                             Text(t("thanks") + ": Alfredo Amate")
                             Button(onClick = { page = "catalogue" }, modifier = Modifier.fillMaxWidth()) { Text(t("searchCatalogue")) }
+                            OutlinedButton(onClick = { page = "indexedFolders" }, modifier = Modifier.fillMaxWidth()) { Text(t("browseIndexFolders")) }
                         } else {
                             if(source.id in setOf("tape-territory","movies-for-the-blind","arte")) Button(onClick={page="international"},modifier=Modifier.fillMaxWidth()) {Text(t("searchCatalogue"))}
                             source.url?.let { url -> Button(onClick = { open(url) }, modifier = Modifier.fillMaxWidth()) { Text(t("open")) } }
@@ -280,7 +289,7 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language: String, onBack: () -> Unit) {
+private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language: String, browseFolders: Boolean = false, onBack: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     fun t(key: String) = NativeCinemaText.get(language,key)
@@ -291,14 +300,21 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
     val savedRevision by NativeCinemaSaved.revision.collectAsState()
     val favoriteKeys=remember(savedRevision){NativeCinemaSaved.entries(context,true).map{it.key}.toSet()}
     var hits by remember { mutableStateOf(emptyList<NativeCinemaHit>()) }
+    var folderPath by remember { mutableStateOf(emptyList<NativeCinemaIndexedFolder>()) }
+    val listing = remember(hits, folderPath, browseFolders) {
+        if (browseFolders) nativeCinemaFolderListing(hits, folderPath.map { it.id }) else NativeCinemaFolderListing(emptyList(), hits)
+    }
     var searchedQuery by remember { mutableStateOf("") }
     var count by remember { mutableIntStateOf(30) }
+    fun backFromFolder() {
+        if (browseFolders && folderPath.isNotEmpty()) { folderPath = folderPath.dropLast(1); count = 30 } else onBack()
+    }
     var status by remember { mutableStateOf("") }
     var stale by remember { mutableStateOf(false) }
     var partial by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun search(refresh: Boolean) {
-        if (job != null || (!refresh && query.isBlank())) return
+        if (job != null || (!refresh && !browseFolders && query.isBlank())) return
         val phrase = query.trim()
         searchedQuery = phrase
         hits = emptyList(); count = 30; stale = false; partial = false; status = m("loading")
@@ -309,7 +325,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                     status = m("loading") + " " + (index + 1) + " / " + sources.size
                     try {
                         val snapshot = NativeCinemaIndex.load(context,source.id,refresh)
-                        val found = withContext(Dispatchers.Default) { NativeCinemaIndex.search(snapshot,phrase) }
+                        val found = if (browseFolders) snapshot.hits else withContext(Dispatchers.Default) { NativeCinemaIndex.search(snapshot,phrase) }
                         hits = hits + found
                         stale = stale || snapshot.stale
                         successes++
@@ -318,6 +334,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                 }
                 status = when {
                     successes == 0 -> m("error")
+                    browseFolders -> if (partial || stale) "" else if (refresh) t("refreshed") else ""
                     phrase.isBlank() -> if (partial || stale) "" else t("refreshed")
                     hits.isEmpty() -> t("noWorks")
                     else -> t("resultCount") + ": " + hits.size
@@ -328,11 +345,12 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
             finally { job = null }
         }
     }
-    BackHandler { onBack() }
+    LaunchedEffect(browseFolders) { if (browseFolders) search(false) }
+    BackHandler { backFromFolder() }
     Scaffold { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             item {
-                TextButton(onClick=onBack) { Text(NativeUiText.get(language,"back")) }
+                TextButton(onClick={ backFromFolder() }) { Text(NativeUiText.get(language,"back")) }
                 Text(sources.singleOrNull()?.name ?: "Universo Audesc",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics { heading() })
                 if(driveConfig==null) Text(t("metadataOnly"))
                 if(stream.cinema) {
@@ -344,15 +362,27 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                         TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position.toLong()+30000).coerceAtMost(stream.duration.toLong()).toInt())}) {Text(t("forward"))}
                     }
                 }
-                OutlinedTextField(query,{ query=it; if(it.trim()!=searchedQuery){hits=emptyList();status="";stale=false;partial=false} },label={ Text(t("titleQuery")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
-                Button(onClick={ search(false) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t("searchCatalogue")) }
+                if (browseFolders) {
+                    Text(t("indexedFoldersInfo"))
+                    if (folderPath.isNotEmpty()) {
+                        Text(folderPath.joinToString(" / ") { it.name }, modifier=Modifier.semantics { heading() })
+                        TextButton(onClick={ backFromFolder() }) { Text(t("parentFolder")) }
+                    }
+                } else {
+                    OutlinedTextField(query,{ query=it; if(it.trim()!=searchedQuery){hits=emptyList();status="";stale=false;partial=false} },label={ Text(t("titleQuery")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
+                    Button(onClick={ search(false) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t("searchCatalogue")) }
+                }
                 OutlinedButton(onClick={ search(true) },enabled=job==null,modifier=Modifier.fillMaxWidth().semantics { contentDescription = t("refresh") }) { Text(t("refresh")) }
                 if(job!=null) TextButton(onClick={ job?.cancel() }) { Text(m("cancel")) }
                 if(status.isNotBlank()) Text(status,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 if(stale) Text(t("stale"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 if(partial) Text(t("partial"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
             }
-            items(hits.take(count),key={it.source + ":" + it.id}) { hit ->
+            if (browseFolders) items(listing.folders.take(count),key={"folder:" + it.id}) { folder ->
+                val folderLabel = t("openFolder") + ": " + folder.name
+                OutlinedButton(onClick={ folderPath = folderPath + folder; count = 30 },modifier=Modifier.fillMaxWidth().semantics { contentDescription = folderLabel }) { Text(folderLabel) }
+            }
+            items(listing.titles.take(count),key={it.source + ":" + it.id}) { hit ->
                 Column {
                     Text(hit.name,modifier=Modifier.semantics { heading() })
                     Text(sources.first { it.id == hit.source }.name)
@@ -369,7 +399,8 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                     OutlinedButton(onClick={NativeCinemaSaved.toggle(context,hit)},modifier=Modifier.fillMaxWidth().semantics { contentDescription = favoriteLabel }) {Text(favoriteLabel)}
                 }
             }
-            if(hits.size>count) item { Button(onClick={count+=30}) { Text(t("more")) } }
+            if(listing.titles.size>count || listing.folders.size>count) item { Button(onClick={count+=30}) { Text(t("more")) } }
+            if(browseFolders && job==null && status!=m("error") && listing.titles.isEmpty() && listing.folders.isEmpty()) item { Text(t("noWorks")) }
         }
     }
 }

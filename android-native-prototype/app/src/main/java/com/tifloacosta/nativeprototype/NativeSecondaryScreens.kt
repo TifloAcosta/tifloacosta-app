@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -338,6 +339,7 @@ private fun NativeSettingsScreen(english: Boolean) {
             TextButton(onClick = { details = "" }) { Text(NativeUiText.get(uiLanguage, "back")) }
             Text(if (details == "guide") NativeUsageGuideStrings.get(uiLanguage, "guide")
                 else if (details == "storage") nativeCacheText(uiLanguage,0)
+                else if (details == "personalization") nativeMenuStyleText(uiLanguage,0)
                 else NativeUiText.get(uiLanguage, details),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() })
@@ -346,6 +348,7 @@ private fun NativeSettingsScreen(english: Boolean) {
                 "accessibility" -> NativeAccessibilityScreen()
                 "guide" -> NativeUsageGuideScreen()
                 "storage" -> NativeStorageCacheScreen(uiLanguage)
+                "personalization" -> NativeMenuStyleSettings(uiLanguage)
                 else -> NativeContactScreen()
             }
         }
@@ -381,6 +384,7 @@ private fun NativeSettingsScreen(english: Boolean) {
         ) {
             Text(NativeUiText.get(uiLanguage, "largerText"))
         }
+        Button(onClick = { details = "personalization" }, modifier = Modifier.fillMaxWidth()) { Text(nativeMenuStyleText(uiLanguage,0)) }
         Button(onClick = { details = "storage" }, modifier = Modifier.fillMaxWidth()) {
             Text(nativeCacheText(uiLanguage,0))
         }
@@ -411,6 +415,34 @@ private fun NativeSettingsScreen(english: Boolean) {
             runCatching { context.startActivity(intent) }
         }) { Text(NativeUiText.get(uiLanguage, "androidPermissions")) }
     }
+}
+
+internal fun nativeMenuStyleText(language:String,key:Int):String {
+    val index=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    return listOf(
+        listOf("Personalización","Personalization","Personnalisation","Personalisierung","Personalizzazione","Personalização"),
+        listOf("Estilo de navegación por los menús","Menu navigation style","Style de navigation des menus","Menünavigationsstil","Stile di navigazione dei menu","Estilo de navegação nos menus"),
+        listOf("Selector ajustable","Adjustable selector","Sélecteur réglable","Verstellbare Auswahl","Selettore regolabile","Seletor ajustável"),
+        listOf("Anterior","Previous","Précédent","Zurück","Precedente","Anterior"),
+        listOf("Siguiente","Next","Suivant","Weiter","Successivo","Seguinte"),
+        listOf("Menú desplegable","Dropdown menu","Menu déroulant","Ausklappmenü","Menu a discesa","Menu pendente"),
+        listOf("El cambio se aplica inmediatamente a los selectores compatibles, sin modificar sus valores.","Changes apply immediately to supported selectors without changing their values.","Le changement s’applique immédiatement aux sélecteurs compatibles sans modifier leurs valeurs.","Die Änderung gilt sofort für unterstützte Auswahlfelder, ohne deren Werte zu ändern.","La modifica si applica subito ai selettori compatibili senza cambiarne i valori.","A alteração aplica-se imediatamente aos seletores compatíveis sem alterar os valores.")
+    )[key][index]
+}
+
+@Composable
+private fun NativeMenuStyleSettings(language:String) {
+    val context=LocalContext.current
+    val prefs=remember(context){context.getSharedPreferences("native-app-settings-v1",Context.MODE_PRIVATE)}
+    val adjustable=LocalNativeAdjustableMenus.current
+    Text(nativeMenuStyleText(language,1),modifier=Modifier.semantics{heading()})
+    for(value in listOf(false,true)) {
+        Row(Modifier.fillMaxWidth().selectable(selected=adjustable==value,role=Role.RadioButton,onClick={prefs.edit().putBoolean("adjustable-menus",value).apply()}).padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
+            androidx.compose.material3.RadioButton(selected=adjustable==value,onClick=null)
+            Text(nativeMenuStyleText(language,if(value)2 else 5),modifier=Modifier.padding(start=8.dp))
+        }
+    }
+    Text(nativeMenuStyleText(language,6))
 }
 
 private fun nativeCacheText(language: String, key: Int): String {

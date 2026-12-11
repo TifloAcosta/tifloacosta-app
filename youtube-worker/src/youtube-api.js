@@ -448,8 +448,54 @@ export async function listAccountCollection(accessToken, kind, playlistId = '', 
     // A private video owned by the account may be accessible on YouTube,
     // but embedding is still controlled by the official player.
     if (!VIDEO_ID_RE.test(id) || ['Private video','Deleted video'].includes(common.title)) return [];
-    return [{...common,kind:'video',id,position:Number.isInteger(snippet.position)?snippet.position:null}];
+    return [{...common,kind:'video',id,position:Number.isInteger(snippet.position)?snippet.position:null,playlistItemId:kind==='playlist-items' && /^[A-Za-z0-9_-]{1,250}$/.test(String(item?.id || '')) ? String(item.id) : null}];
   });
   const next = String(data?.nextPageToken || '');
   return {items,nextPageToken:next===token?'':validPageToken(next)};
+}
+
+/** Mutations are explicit, confined to ordinary playlists owned by the active channel.
+ * No retries after uncertain writes; clients refresh before another attempt. */
+export async function mutateAccountPlaylist(accessToken, input, fetchImpl = fetch) {
+  const operation = input?.operation;
+  if (!['create','rename','delete','add','remove'].includes(operation)) throw typedError('INVALID_PLAYLIST',400);
+  const title = typeof input.title === 'string' ? input.title.trim() : '';
+  if (['create','rename'].includes(operation) && (!title || title.length > 150)) throw typedError('INVALID_PLAYLIST',400);
+  const opts = {accessToken,fetchImpl};
+  if (operation === 'create') {
+    // Default to private, never publish a user's playlist implicitly.
+    const created = await youtubeFetch(query('playlists',[['part','snippet,status']]),{
+      ...opts,method:'POST',body:{snippet:{title},status:{privacyStatus:'private'}}
+    });
+    const id = String(created?.id || '');
+    if (!PLAYLIST_ID_RE.test(id)) throw typedError('YOUTUBE_ERROR',502);
+    return {ok:true,playlistId:id};
+  }
+  const id = typeof input.playlistId === 'string' ? input.playlistId : '';
+  if (!PLAYLIST_ID_RE.test(id) || !id.startsWith('PL')) throw typedError('INVALID_PLAYLIST',400);
+  const account = await youtubeFetch(query('channels',[['part','id'],['mine','true'],['maxResults','1']]),opts);
+  const channel = account?.items?.[0]?.id;
+  const lists = await youtubeFetch(query('playlists',[['part','snippet'],['id',id]]),opts);
+  const list = lists?.items?.[0];
+  if (!channel || list?.id !== id || list?.snippet?.channelId !== channel) throw typedError('YOUTUBE_FORBIDDEN',403);
+  if (operation === 'rename') {
+    // A snippet update replaces mutable fields: preserve the existing description.
+    const snippet = {title,description:String(list.snippet.description || '')};
+    await youtubeFetch(query('playlists',[['part','snippet']]),{...opts,method:'PUT',body:{id,snippet}});
+  } else if (operation === 'delete') {
+    await youtubeFetch(query('playlists',[['id',id]]),{...opts,method:'DELETE'});
+  } else if (operation === 'add') {
+    const videoId=validVideoId(input.videoId);
+    await youtubeFetch(query('playlistItems',[['part','snippet']]),{
+      ...opts,method:'POST',body:{snippet:{playlistId:id,resourceId:{kind:'youtube#video',videoId}}}
+    });
+  } else {
+    const itemId=typeof input.itemId === 'string' ? input.itemId : '';
+    if (!/^[A-Za-z0-9_-]{1,250}$/.test(itemId)) throw typedError('INVALID_PLAYLIST',400);
+    const entries=await youtubeFetch(query('playlistItems',[['part','snippet'],['id',itemId]]),opts);
+    const item=entries?.items?.[0];
+    if(item?.id!==itemId || item?.snippet?.playlistId!==id) throw typedError('YOUTUBE_FORBIDDEN',403);
+    await youtubeFetch(query('playlistItems',[['id',itemId]]),{...opts,method:'DELETE'});
+  }
+  return {ok:true,playlistId:id};
 }

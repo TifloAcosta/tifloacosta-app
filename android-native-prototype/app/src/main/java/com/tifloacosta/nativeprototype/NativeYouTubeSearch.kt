@@ -176,6 +176,11 @@ fun NativeYouTubeSearch(
     val scope = rememberCoroutineScope()
     val uiLanguage = LocalNativeUiLanguage.current
     val accountContext = androidx.compose.ui.platform.LocalContext.current
+    val localChannels=remember(accountContext){NativeYouTubeLocalChannels.get(accountContext)}
+    var localChannelError by remember{mutableStateOf(false)}
+    var showLocalChannels by remember{mutableStateOf(false)}
+    var confirmClearLocal by remember{mutableStateOf(false)}
+
     var input by remember { mutableStateOf("") }
     var lastQuery by remember { mutableStateOf("") }
     var page by remember { mutableStateOf(YouTubeNativeSearchPage()) }
@@ -241,6 +246,11 @@ fun NativeYouTubeSearch(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             TextButton(onClick = { leaveChannel() }) { Text(NativeUiText.get(uiLanguage, "back")) }
             Text(channel.second, style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick={localChannelError=!localChannels.toggle(channel)}){
+                Text(localChannelCopy(uiLanguage,if(localChannels.contains(channel.first))2 else 1))
+            }
+            if(localChannelError)Text(localVideoCopy(uiLanguage,5),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+
             TextButton(onClick = {
                 nativeExternal(accountContext, "https://www.youtube.com/channel/" + channel.first)
             }) { Text(NativeYouTubeSearchStrings.get(uiLanguage, "openChannel")) }
@@ -287,6 +297,26 @@ fun NativeYouTubeSearch(
                 Text(NativeYouTubeSearchStrings.get(uiLanguage, "signIn"))
             }
         }
+        TextButton(onClick={showLocalChannels=!showLocalChannels}){Text(localChannelCopy(uiLanguage,0))}
+        if(showLocalChannels){
+            Text(localChannelCopy(uiLanguage,4))
+            if(localChannels.entries.isEmpty())Text(localChannelCopy(uiLanguage,5))
+            else{
+                TextButton(onClick={confirmClearLocal=true}){Text(localVideoCopy(uiLanguage,6))}
+                LazyColumn(Modifier.heightIn(max=220.dp)){
+                    items(localChannels.entries,key={it.first}){channel->
+                        TextButton(onClick={searchChannel(channel)}){Text(channel.second)}
+                    }
+                }
+            }
+            if(localChannelError)Text(localVideoCopy(uiLanguage,5))
+        }
+        if(confirmClearLocal) androidx.compose.material3.AlertDialog(
+            onDismissRequest={confirmClearLocal=false},
+            title={Text(localChannelCopy(uiLanguage,6))},
+            confirmButton={TextButton(onClick={localChannelError=!localChannels.clear();confirmClearLocal=false}){Text(localVideoCopy(uiLanguage,6))}},
+            dismissButton={TextButton(onClick={confirmClearLocal=false}){Text(localVideoCopy(uiLanguage,8))}}
+        )
         Text(NativeYouTubeSearchStrings.get(uiLanguage, "publicSearch"),
             style = MaterialTheme.typography.titleMedium)
         for (kind in listOf("video", "channel", "all")) {

@@ -293,6 +293,7 @@ private fun PrototypeHome(
     var localVideosOpen by rememberSaveable { mutableStateOf(false) }
     var resumeVideosOpen by rememberSaveable { mutableStateOf(false) }
     var channelUpdatesOpen by rememberSaveable { mutableStateOf(false) }
+    var localChannelUpdates by rememberSaveable { mutableStateOf(false) }
 
     var catalogRefresh by remember { mutableIntStateOf(0) }
     LaunchedEffect(catalogRefresh) {
@@ -459,7 +460,7 @@ private fun PrototypeHome(
             onBack={channelUpdatesOpen=false},onPlay={item->
                 playingMediaItem=MediaItem(item.id,"video",item.title,"YouTube",
                     "https://www.youtube.com/",item.url,"",item.language,item.newsDate,item.summary)
-            })
+            },localOnly=localChannelUpdates)
         return
     }
 
@@ -689,7 +690,8 @@ private fun PrototypeHome(
                 }, modifier = Modifier.fillMaxWidth()) { Text(historyLabel) }
                 TextButton(onClick={localVideosOpen=true},modifier=Modifier.fillMaxWidth()){Text(localVideoCopy(language,0))}
                 TextButton(onClick={resumeVideosOpen=true},modifier=Modifier.fillMaxWidth()){Text(resumeCopy(language,0))}
-                TextButton(onClick={channelUpdatesOpen=true},modifier=Modifier.fillMaxWidth()){Text(channelUpdatesCopy(language,0))}
+                TextButton(onClick={localChannelUpdates=false;channelUpdatesOpen=true},modifier=Modifier.fillMaxWidth()){Text(channelUpdatesCopy(language,0))}
+                TextButton(onClick={localChannelUpdates=true;channelUpdatesOpen=true},modifier=Modifier.fillMaxWidth()){Text(localChannelCopy(language,3))}
                 NativeYouTubeSearch(english, account, onSignIn) { item ->
                     playingMediaItem = MediaItem(item.id, "video", item.title,
                         "YouTube", "https://www.youtube.com/", item.url,

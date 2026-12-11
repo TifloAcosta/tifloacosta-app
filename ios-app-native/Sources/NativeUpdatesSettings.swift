@@ -283,6 +283,15 @@ struct NativeSettingsScreen: View {
             }
             .listRowBackground(TifloVisual.surfaceRaised)
 
+            Section {
+                NavigationLink {
+                    NativeStorageCacheScreen()
+                } label: {
+                    Text(nativeCacheText(0))
+                }
+            }
+            .listRowBackground(TifloVisual.surfaceRaised)
+
             Section("Copias de seguridad") {
                 Button("Gestionar copias de seguridad") {
                     if backups.beginManagement() { showBackups = true }
@@ -421,5 +430,69 @@ struct NativeSiriShortcutsHelpScreen: View {
         }
         .tifloScreenSurface()
         .navigationTitle("Atajos de Siri")
+    }
+}
+
+private func nativeCacheText(_ key: Int) -> String {
+    let code = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+    let index = ["es","en","fr","de","it","pt"].firstIndex(of: code) ?? 0
+    return [
+        ["Almacenamiento","Storage","Stockage","Speicher","Archiviazione","Armazenamento"],
+        ["Caché del catálogo público de Multicines","Public cinema catalogue cache","Cache du catalogue public de cinéma","Cache des öffentlichen Kinokatalogs","Cache del catalogo pubblico cinema","Cache do catálogo público de cinema"],
+        ["Limpiar caché","Clear cache","Vider le cache","Cache leeren","Svuota cache","Limpar cache"],
+        ["Solo se eliminarán índices públicos regenerables. No se borrarán archivos personales ni descargas. Los catálogos deberán volver a descargarse.","Only regenerable public indexes will be removed. Personal files and downloads are kept. Catalogues must be fetched again.","Seuls les index publics régénérables seront supprimés. Les fichiers personnels et téléchargements sont conservés. Les catalogues devront être téléchargés à nouveau.","Nur erneuerbare öffentliche Indizes werden gelöscht. Persönliche Dateien und Downloads bleiben erhalten. Kataloge müssen erneut geladen werden.","Saranno rimossi solo gli indici pubblici rigenerabili. File personali e download saranno conservati. I cataloghi dovranno essere scaricati di nuovo.","Apenas índices públicos regeneráveis serão removidos. Ficheiros pessoais e transferências serão mantidos. Os catálogos terão de ser descarregados novamente."],
+        ["Bytes eliminados","Bytes removed","Octets supprimés","Gelöschte Bytes","Byte rimossi","Bytes removidos"],
+        ["El catálogo está en uso. Inténtalo más tarde.","The catalogue is in use. Try again later.","Le catalogue est utilisé. Réessayez plus tard.","Der Katalog wird verwendet. Versuche es später erneut.","Il catalogo è in uso. Riprova più tardi.","O catálogo está em uso. Tente mais tarde."],
+        ["No se pudo eliminar toda la caché seleccionada.","Some selected cache files could not be removed.","Impossible de supprimer tout le cache sélectionné.","Ein Teil des ausgewählten Caches konnte nicht gelöscht werden.","Impossibile rimuovere tutta la cache selezionata.","Não foi possível remover toda a cache selecionada."],
+        ["Actualizar información","Refresh information","Actualiser les informations","Informationen aktualisieren","Aggiorna informazioni","Atualizar informações"]
+    ][key][index]
+}
+
+@MainActor
+private struct NativeStorageCacheScreen: View {
+    @State private var result: NativeCinemaDriveIndex.CacheCleanupResult?
+    @State private var busy = false
+    @State private var confirm = false
+
+    private func perform(_ clear: Bool) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        let value = await NativeCinemaDriveIndex.shared.manageCache(clear: clear)
+        result = value
+        if clear || value.skipped {
+            let announcement = value.skipped ? nativeCacheText(5) :
+                nativeCacheText(4) + ": " + String(value.removed) + (value.failed ? ". " + nativeCacheText(6) : "")
+            UIAccessibility.post(notification: .announcement, argument: announcement)
+        }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Text(nativeCacheText(1))
+                if let result {
+                    if result.skipped {
+                        Text(nativeCacheText(5))
+                    } else {
+                        Text(ByteCountFormatter.string(fromByteCount: result.remaining, countStyle: .file))
+                        Text(nativeCacheText(4) + ": " + String(result.removed))
+                        if result.failed { Text(nativeCacheText(6)) }
+                    }
+                }
+                Text(nativeCacheText(3))
+                Button { Task { await perform(false) } } label: { Text(nativeCacheText(7)) }
+                    .disabled(busy)
+                Button { confirm = true } label: { Text(nativeCacheText(2)) }
+                    .disabled(busy)
+            }
+        }
+        .tifloScreenSurface()
+        .navigationTitle(nativeCacheText(0))
+        .task { await perform(false) }
+        .confirmationDialog(nativeCacheText(2), isPresented: $confirm, titleVisibility: .visible) {
+            Button(role: .destructive) { Task { await perform(true) } } label: { Text(nativeCacheText(2)) }
+            Button("Cancelar", role: .cancel) {}
+        } message: { Text(nativeCacheText(3)) }
     }
 }

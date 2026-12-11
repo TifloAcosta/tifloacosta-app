@@ -108,7 +108,11 @@ fun NativeYouTubePlayer(
     english: Boolean,
     account: NativeYouTubeAccount,
     onAuthorize: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    queuePosition: Pair<Int,Int>? = null,
+    onPreviousVideo: (() -> Unit)? = null,
+    onNextVideo: (() -> Unit)? = null,
+    autoStart: Boolean = false
 ) {
     val context = LocalContext.current
     val uiLanguage = LocalNativeUiLanguage.current
@@ -118,7 +122,10 @@ fun NativeYouTubePlayer(
     val resumeStore=remember(context){NativeYouTubeResume.get(context)}
     val resumeAllowed=resumeStore.enabled && !account.authenticated
     val savedPosition=remember(videoId,resumeAllowed){if(resumeAllowed && videoId!=null)resumeStore.get(videoId)?.seconds else null}
-    var resumeOffered by remember(videoId,savedPosition){mutableStateOf(savedPosition!=null)}
+    var resumeOffered by remember(videoId,savedPosition){mutableStateOf(savedPosition!=null && !autoStart)}
+    var queuePlayed by remember(videoId){mutableStateOf(false)}
+    var queueAdvanced by remember(videoId){mutableStateOf(false)}
+    var autoStartIssued by remember(videoId){mutableStateOf(false)}
     var observedPlayback by remember(videoId){mutableStateOf(false)}
     var lastWrite by remember(videoId){mutableStateOf(0L)}
     var lastGood by remember(videoId){mutableStateOf<YouTubeState?>(null)}
@@ -203,6 +210,12 @@ fun NativeYouTubePlayer(
                         muted = if(json.isNull("muted")) null else json.optBoolean("muted")
                     )
                     reconcileConsent()
+                    if (state.ready && state.error==0 && autoStart && !autoStartIssued && !yielded && !openingExternal) {
+                        autoStartIssued=true
+                        NativePlaybackOwner.arbiter.claim(videoLease)
+                        view?.evaluateJavascript("if(window.ready && window.yt){yt.playVideo();}",null)
+                    }
+                    if(state.playing && !yielded && !openingExternal)queuePlayed=true
                     if(canRecordNow() && sampledSession==account.sessionGeneration &&
                         sampledConsent==resumeStore.consentGeneration && state.ready && state.error==0 &&
                         NativeVideoResumePolicy.position(state.seconds,state.length)!=null){
@@ -220,6 +233,12 @@ fun NativeYouTubePlayer(
                         else if(!NativePlaybackOwner.arbiter.owns(videoLease)) NativePlaybackOwner.arbiter.claim(videoLease)
                     } else if (!state.playing && wasPlaying) {
                         NativePlaybackOwner.arbiter.release(videoLease)
+                    }
+                    if(state.ready && state.error==0 && json.optInt("state",-1)==0 &&
+                        queuePlayed && !queueAdvanced && !yielded && !openingExternal && onNextVideo!=null){
+                        queueAdvanced=true
+                        savePosition()
+                        onNextVideo()
                     }
                 } catch (_: Exception) { }
             }
@@ -350,6 +369,17 @@ fun NativeYouTubePlayer(
                 )
             }
         )
+        queuePosition?.let { (position,total) ->
+            Text(youtubeQueueCopy(uiLanguage,0).replace("%1",position.toString()).replace("%2",total.toString()))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(enabled=onPreviousVideo!=null && !openingExternal,onClick={savePosition();onPreviousVideo?.invoke()}) {
+                    Text(youtubeQueueCopy(uiLanguage,1))
+                }
+                TextButton(enabled=onNextVideo!=null && !openingExternal,onClick={savePosition();onNextVideo?.invoke()}) {
+                    Text(youtubeQueueCopy(uiLanguage,2))
+                }
+            }
+        }
         if (videoId != null) {
             // Show official iframe and branding; TalkBack uses the simpler native controls below.
             AndroidView(
@@ -532,4 +562,13 @@ fun NativeYouTubePlayer(
             }
         )
     }
+}
+
+private fun youtubeQueueCopy(language:String,key:Int):String {
+    val i=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    return listOf(
+        listOf("Vídeo %1 de %2","Video %1 of %2","Vidéo %1 sur %2","Video %1 von %2","Video %1 di %2","Vídeo %1 de %2"),
+        listOf("Vídeo anterior","Previous video","Vidéo précédente","Vorheriges Video","Video precedente","Vídeo anterior"),
+        listOf("Siguiente vídeo","Next video","Vidéo suivante","Nächstes Video","Video successivo","Vídeo seguinte")
+    )[key][i]
 }

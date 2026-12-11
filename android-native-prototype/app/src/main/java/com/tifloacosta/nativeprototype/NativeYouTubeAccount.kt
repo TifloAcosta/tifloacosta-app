@@ -264,6 +264,36 @@ class NativeYouTubeAccount(private val context: Context) {
         }
     }
 
+    internal suspend fun accountCollection(kind:String,playlistID:String?,pageToken:String):YouTubeNativeSearchPage {
+        check(authenticated)
+        require(kind in setOf("playlists","liked","uploads","playlist-items"))
+        require(playlistID==null || playlistID.matches(Regex("[A-Za-z0-9_-]{10,150}")))
+        val generation=sessionGeneration
+        val route="account-collection?kind="+Uri.encode(kind)+
+            (playlistID?.let{"&playlistId="+Uri.encode(it)}?:"")+
+            (if(pageToken.isNotBlank())"&pageToken="+Uri.encode(pageToken) else "")
+        val response=try{api(route)}catch(e:Exception){
+            if(e is kotlinx.coroutines.CancellationException)throw e
+            if(generation==sessionGeneration && e.message=="SESSION_EXPIRED")expire()
+            throw e
+        }
+        if(generation!=sessionGeneration || !authenticated)throw kotlinx.coroutines.CancellationException("Account changed")
+        val items=response.getJSONArray("items")
+        val list=(0 until items.length()).mapNotNull{index->
+            val row=items.optJSONObject(index)?:return@mapNotNull null
+            val playlist=row.optString("kind")=="playlist"
+            val id=row.optString(if(playlist)"playlistId" else "id")
+            val valid=if(playlist)id.matches(Regex("[A-Za-z0-9_-]{10,150}")) else id.matches(Regex("[A-Za-z0-9_-]{11}"))
+            if(!valid || playlist!=(kind=="playlists"))return@mapNotNull null
+            CatalogItem(id=id,title=row.optString("title").ifBlank{id},language="es",
+                category=if(playlist)"youtube-playlist" else "youtube",
+                categories=listOf("youtube"),summary=row.optString("description"),
+                url="https://www.youtube.com/"+(if(playlist)"playlist?list=" else "watch?v=")+id,
+                newsDate=row.optString("publishedAt"))
+        }
+        return YouTubeNativeSearchPage(list,response.optString("nextPageToken").takeUnless{it==pageToken}.orEmpty())
+    }
+
     suspend fun loadVideoState(videoId: String) {
         videoState = AccountVideoState()
         if (!authenticated || MediaLogic.youTubeVideoId("https://youtu.be/$videoId") != videoId) return

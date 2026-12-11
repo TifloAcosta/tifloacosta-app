@@ -186,6 +186,7 @@ fun NativeYouTubeSearch(
     val localChannels=remember(accountContext){NativeYouTubeLocalChannels.get(accountContext)}
     var localChannelError by remember{mutableStateOf(false)}
     var showLocalChannels by remember{mutableStateOf(false)}
+    var showAccountCollections by remember{mutableStateOf(false)}
     var confirmClearLocal by remember{mutableStateOf(false)}
 
     var input by remember { mutableStateOf("") }
@@ -253,6 +254,10 @@ fun NativeYouTubeSearch(
         }
     }
 
+    if(showAccountCollections){
+        NativeYouTubeAccountCollections(account,uiLanguage,english,onAuthorize,onPlay){showAccountCollections=false}
+        return
+    }
     BackHandler(enabled = viewedChannel != null) { leaveChannel() }
     viewedChannel?.let { channel ->
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -310,6 +315,7 @@ fun NativeYouTubeSearch(
                 Text(NativeYouTubeSearchStrings.get(uiLanguage, "signIn"))
             }
         }
+        TextButton(onClick={showAccountCollections=true}){Text(youtubeAccountCollectionCopy(uiLanguage,0))}
         TextButton(onClick={showLocalChannels=!showLocalChannels}){Text(localChannelCopy(uiLanguage,0))}
         if(showLocalChannels){
             Text(localChannelCopy(uiLanguage,4))

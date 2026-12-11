@@ -256,6 +256,19 @@ fun NativeReaderAudioScreen(
                 }
             }){Text(nativeReaderSelectLabel(uiLanguage))}
         }
+        if(navigationMode==2 && duration<=0 && segments.getOrNull(current)?.let { it.endMs>it.startMs }!=true) {
+            Text(NativeReaderAudioStrings.percentageNeedsDuration(uiLanguage))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = { navigate(false) }) {
+                Text(NativeReaderAudioStrings.get(uiLanguage, "previous"))
+            }
+            Button(onClick = { navigate(true) }) {
+                Text(NativeReaderAudioStrings.get(uiLanguage, "next"))
+            }
+        }
+        NativeReaderCustomizableControls(uiLanguage,buildList {
+                add(NativeReaderLayoutControl("navigation",NativeReaderAudioStrings.get(uiLanguage,"navigationMode")) {
         ReaderCompactChoice(
             NativeReaderAudioStrings.get(uiLanguage, "navigationMode"),
             modes.map { mode -> when(mode) {
@@ -269,20 +282,11 @@ fun NativeReaderAudioScreen(
             navigationMode=modes[chosen]
             prefs.edit().putInt("audio.navigation."+book.id,navigationMode).apply()
         }
-        if(navigationMode==2 && duration<=0 && segments.getOrNull(current)?.let { it.endMs>it.startMs }!=true) {
-            Text(NativeReaderAudioStrings.percentageNeedsDuration(uiLanguage))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = { navigate(false) }) {
-                Text(NativeReaderAudioStrings.get(uiLanguage, "previous"))
-            }
-            Button(onClick = { navigate(true) }) {
-                Text(NativeReaderAudioStrings.get(uiLanguage, "next"))
-            }
-        }
+                })
+            if(active && duration > 0) {
+                add(NativeReaderLayoutControl("skip30",NativeReaderAudioStrings.get(uiLanguage,"skip30")) {
         // One adjustable control for each direction-based navigation action.
         // Flick up/down for an exact +30/-30-second jump, not a percentage seek.
-        if (active && duration > 0) {
             ReaderCompactPosition(
                 label = NativeReaderAudioStrings.get(uiLanguage, "skip30"),
                 current = (position / 1000).coerceAtLeast(0),
@@ -292,7 +296,9 @@ fun NativeReaderAudioScreen(
                 val delta = if (requestedSecond > position / 1000) 30000 else -30000
                 command(NativeReaderPlaybackService.ACTION_SEEK, position + delta)
             }
-        }
+                })
+            }
+                add(NativeReaderLayoutControl("section",NativeReaderAudioStrings.get(uiLanguage,"section")) {
         ReaderCompactPosition(
             label = NativeReaderAudioStrings.get(uiLanguage, "section"),
             current = current,
@@ -304,7 +310,7 @@ fun NativeReaderAudioScreen(
                 audio = true, speedPercent = speeds[speedIndex],
                 sleepMinutes = sleepTimes[sleepIndex], segmentIndex = chosen)
         }
-        NativeReaderCustomizableControls(uiLanguage,buildList {
+                })
                 add(NativeReaderLayoutControl("details",NativeReaderAudioStrings.get(uiLanguage,"details")) {
         TextButton(onClick = { showTools = true },
             modifier = Modifier.fillMaxWidth()) {

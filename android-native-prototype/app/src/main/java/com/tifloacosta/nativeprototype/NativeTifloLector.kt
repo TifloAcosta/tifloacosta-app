@@ -1137,6 +1137,25 @@ private fun NativeReadingScreen(
                 else NativeReaderPlaybackStrings.get(uiLanguage, "play")
             )
         }
+        Button(onClick = { if (active) send(NativeReaderPlaybackService.ACTION_STOP) },
+            modifier = Modifier.fillMaxWidth()) {
+            Text(NativeReaderPlaybackStrings.get(uiLanguage, "stop"))
+        }
+        if (bookmarkMessage.isNotEmpty()) Text(bookmarkMessage,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (!neuralActive && !speaker.ready.value && readingEngine == 0) {
+            Text(NativeReaderPlaybackStrings.get(uiLanguage, "initializing"))
+        }
+
+        // Show and announce the same complete message: never replace the
+        // percentage with a content description that hides its value.
+        Text(
+            NativeReaderPlaybackStrings.get(uiLanguage, "progress") + ": " +
+                ReaderUnits.percent(displayOffset, fullText.length) +
+                NativeReaderPlaybackStrings.get(uiLanguage, "percentRead")
+        )
+        NativeReaderCustomizableControls(uiLanguage,listOf(
+                NativeReaderLayoutControl("navigation",NativeReaderPlaybackStrings.get(uiLanguage,"moveBy")) {
         ReaderCompactChoice(
             NativeReaderPlaybackStrings.get(uiLanguage, "moveBy"),
             availableModes.map { it.second }, selectedModeIndex, english
@@ -1148,16 +1167,8 @@ private fun NativeReadingScreen(
             if (active) send(NativeReaderPlaybackService.ACTION_UNIT,
                 chosen.takeIf { it in 0..2 } ?: 1)
         }
-        Button(onClick = { if (active) send(NativeReaderPlaybackService.ACTION_STOP) },
-            modifier = Modifier.fillMaxWidth()) {
-            Text(NativeReaderPlaybackStrings.get(uiLanguage, "stop"))
-        }
-        if (bookmarkMessage.isNotEmpty()) Text(bookmarkMessage,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        if (!neuralActive && !speaker.ready.value && readingEngine == 0) {
-            Text(NativeReaderPlaybackStrings.get(uiLanguage, "initializing"))
-        }
-
+                },
+                NativeReaderLayoutControl("position",NativeReaderInlineStrings.get(uiLanguage,"position")) {
         when (effectiveUnitType) {
             3 -> ReaderCompactOffsetPosition(
                 label = NativeReaderInlineStrings.get(uiLanguage, "word"),
@@ -1200,14 +1211,7 @@ private fun NativeReadingScreen(
                 english = english
             ) { chosen -> units.getOrNull(chosen)?.let { unit -> setOffset(unit.start) } }
         }
-        // Show and announce the same complete message: never replace the
-        // percentage with a content description that hides its value.
-        Text(
-            NativeReaderPlaybackStrings.get(uiLanguage, "progress") + ": " +
-                ReaderUnits.percent(displayOffset, fullText.length) +
-                NativeReaderPlaybackStrings.get(uiLanguage, "percentRead")
-        )
-        NativeReaderCustomizableControls(uiLanguage,listOf(
+                },
                 NativeReaderLayoutControl("convert",NativeReaderPlaybackStrings.get(uiLanguage,"convert")) {
         TextButton(onClick = { showTools = true }, modifier = Modifier.fillMaxWidth()) {
             Text(NativeReaderPlaybackStrings.get(uiLanguage, "convert"))

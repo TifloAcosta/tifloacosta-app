@@ -516,7 +516,13 @@ internal data class NativeReaderLayoutControl(
     val id:String, val label:String, val content:@Composable ()->Unit
 )
 
-private val nativeReaderLayoutDefaults=listOf("details","daisy","convert","select","speed","sleep","audio","visual")
+internal val nativeReaderLayoutDefaults=listOf("details","daisy","navigation","convert","select","position","skip30","section","speed","sleep","audio","visual")
+
+internal fun nativeReaderLayoutOrder(saved:String):List<String> =
+    (saved.split(",")+nativeReaderLayoutDefaults).filter{it in nativeReaderLayoutDefaults}.distinct()
+
+internal fun nativeReaderLayoutHidden(saved:String):Set<String> =
+    saved.split(",").filter{it in nativeReaderLayoutDefaults}.toSet()
 
 private fun nativeReaderLayoutText(language:String,key:Int):String {
     val index=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
@@ -540,9 +546,8 @@ internal fun NativeReaderCustomizableControls(language:String,controls:List<Nati
     var storedHidden by remember(prefs){mutableStateOf(prefs.getString("hidden","").orEmpty())}
     var showHidden by remember{mutableStateOf(false)}
     var showSettings by remember{mutableStateOf(false)}
-    val order=(storedOrder.split(",")+nativeReaderLayoutDefaults)
-        .filter{it in nativeReaderLayoutDefaults}.distinct()
-    val hidden=storedHidden.split(",").filter{it in nativeReaderLayoutDefaults}.toSet()
+    val order=nativeReaderLayoutOrder(storedOrder)
+    val hidden=nativeReaderLayoutHidden(storedHidden)
     val available=order.mapNotNull{id->controls.firstOrNull{it.id==id}}
     fun tr(key:Int)=nativeReaderLayoutText(language,key)
     fun saveOrder(value:List<String>){

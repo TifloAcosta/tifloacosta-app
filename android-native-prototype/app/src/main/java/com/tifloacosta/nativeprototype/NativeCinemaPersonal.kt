@@ -99,7 +99,7 @@ internal object NativeCinemaPersonal {
         require(ext in extensions && info.second<=maximum)
         val directory=root(c)
         require(info.second<0||directory.usableSpace>=info.second)
-        val id=UUID.randomUUID().toString();val temporary=File(directory,"$id.part");val destination=File(directory,"$id.$ext")
+        val id=UUID.randomUUID().toString();val temporary=NativeTemporaryCache.claim(File(directory,"$id.part"));val destination=File(directory,"$id.$ext")
         var size=0L;val digest=MessageDigest.getInstance("SHA-256")
         try{
             resolver.openInputStream(uri)?.use{ input -> temporary.outputStream().use{ output ->
@@ -120,7 +120,7 @@ internal object NativeCinemaPersonal {
                 val item=NativeCinemaPersonalItem(id,name.substringBeforeLast('.'),ext,size,hash,folder,false)
                 try{save(c,s.copy(items=s.items+item));true}catch(e:Exception){destination.delete();throw e}
             }
-        }finally{temporary.delete()}
+        }finally{NativeTemporaryCache.release(temporary)}
     }
 
     /** Download one explicitly selected authenticated part, never a catalogue or playlist. */
@@ -150,7 +150,7 @@ internal object NativeCinemaPersonal {
             if(!allowCellular)require(manager.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)==true)
             val directory=providerRoot(c)
             val id=UUID.randomUUID().toString()
-            val temporary=File(directory,"$id.part")
+            val temporary=NativeTemporaryCache.claim(File(directory,"$id.part"))
             val destination=File(directory,"$id.$extension")
             try{
                 var sizeExpected=-1L
@@ -221,7 +221,7 @@ internal object NativeCinemaPersonal {
                     val item=NativeCinemaPersonalItem(id,title,extension,size,digest,null,false,key)
                     try{save(c,state.copy(items=state.items+item));true}catch(e:Exception){destination.delete();throw e}
                 }
-            }finally{temporary.delete()}
+            }finally{NativeTemporaryCache.release(temporary)}
         }finally{downloadLock.unlock()}
     }
 

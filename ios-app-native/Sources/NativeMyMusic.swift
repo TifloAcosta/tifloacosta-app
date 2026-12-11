@@ -1485,12 +1485,12 @@ struct NativeMyMusicScreen: View {
         Button("Eliminar de la biblioteca", role: .destructive) { pendingRemoval = file }
     }
 
-    private func musicTrackRow(_ file: MusicLocalFile, duplicates: Set<UUID>, in collection: [MusicLocalFile]? = nil) -> some View {
+    private func musicTrackRow(_ file: MusicLocalFile, duplicates: Set<UUID>, in collection: [MusicLocalFile]? = nil, collectionKey: String = "library") -> some View {
         HStack {
             Button(MusicLocalized.format("Reproducir %@", file.name)) {
                 player.play(name: file.name, url: library.audioURL(for: file),
                     queue: (collection ?? visibleFiles).map { (name: $0.name, url: library.audioURL(for: $0)) },
-                    albumKeysByURL: albumKeysByURL)
+                    albumKeysByURL: albumKeysByURL, collection: collectionKey)
             }
             .accessibilityLabel(detailedVoiceOver ?
                 MusicLocalized.format("%@, artista %@, álbum %@, disponible sin conexión", file.name, file.artist ?? MusicLocalized.format("No indicado"), file.album ?? MusicLocalized.format("No indicado")) :
@@ -1507,10 +1507,20 @@ struct NativeMyMusicScreen: View {
         .buttonStyle(.borderless)
     }
 
+    @ViewBuilder private func musicResumeButton(_ collection: String, files: [MusicLocalFile]) -> some View {
+        let allowed = Set(files.map(\.fileName))
+        if let title = player.savedCollectionTitle(collection, allowed: allowed) {
+            Button(MusicLocalized.message("Continuar escuchando") + ": " + title) {
+                player.resumeCollection(collection, allowed: allowed)
+            }
+        }
+    }
+
     private var musicLibrarySection: some View {
         Section("Mi biblioteca") {
             let duplicates = possibleDuplicateSongs
             musicOrderControl
+            musicResumeButton("library", files: visibleFiles)
             if library.files.isEmpty {
                 Text("Todavía no hay canciones. Usa Organizar mi música para importarlas.")
             } else {
@@ -1531,8 +1541,9 @@ struct NativeMyMusicScreen: View {
                 let songs = orderedMusicFiles(library.files.filter { $0.albumKey == album.id })
                 DisclosureGroup(album.name) {
                 ForEach(songs) { file in
-                    musicTrackRow(file, duplicates: possibleDuplicateSongs, in: songs)
+                    musicTrackRow(file, duplicates: possibleDuplicateSongs, in: songs, collectionKey: "album:" + album.id)
                 }
+                musicResumeButton("album:" + album.id, files: songs)
                 Button(MusicLocalized.format("Guardar ecualización para álbum %@", album.name)) {
                     player.saveForAlbum(album.id)
                 }
@@ -1551,12 +1562,13 @@ struct NativeMyMusicScreen: View {
             ForEach(library.folders) { folder in
                 let songs = orderedMusicFiles(library.files.filter { folder.trackIds.contains($0.id) })
                 DisclosureGroup {
+                    musicResumeButton("folder:" + folder.id.uuidString, files: songs)
                     if !songs.isEmpty {
                         Button { bulkRequest = MusicBulkSelectionRequest(files: songs, folderID: folder.id) }
                         label: { Text(nativeMusicBulkLabel(0)) }
                     }
                     ForEach(songs) { file in
-                        musicTrackRow(file, duplicates: possibleDuplicateSongs, in: songs)
+                        musicTrackRow(file, duplicates: possibleDuplicateSongs, in: songs, collectionKey: "folder:" + folder.id.uuidString)
                     }
                     Button(MusicLocalized.format("Eliminar carpeta %@", folder.name)) {
                         pendingCollectionRemoval = (folder.id, folder.name, "folder")
@@ -1670,13 +1682,14 @@ struct NativeMyMusicScreen: View {
             ForEach(library.smartFolders) { folder in
                 let matches = orderedMusicFiles(library.matchingTracks(for: folder))
                 DisclosureGroup(MusicLocalized.format("%@, criterio: %@ %@, %d canciones", folder.name, MusicLocalized.message(folder.ruleKind.label), folder.titleContains, matches.count)) {
+                musicResumeButton("smart:" + folder.id.uuidString, files: matches)
                 ForEach(matches) { file in
-                    musicTrackRow(file, duplicates: possibleDuplicateSongs, in: matches)
+                    musicTrackRow(file, duplicates: possibleDuplicateSongs, in: matches, collectionKey: "smart:" + folder.id.uuidString)
                 }
                 Button(MusicLocalized.format("Reproducir carpeta inteligente %@", folder.name)) {
                     let items = matches.map { (name: $0.name, url: library.audioURL(for: $0)) }
                     if let first = items.first { player.play(name: first.name, url: first.url, queue: items,
-                        albumKeysByURL: albumKeysByURL) }
+                        albumKeysByURL: albumKeysByURL, collection: "smart:" + folder.id.uuidString) }
                 }
                 .disabled(matches.isEmpty)
                 Button(MusicLocalized.format("Eliminar carpeta inteligente %@", folder.name)) {

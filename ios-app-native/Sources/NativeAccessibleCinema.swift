@@ -1885,12 +1885,30 @@ private struct NativeCinemaOwnedCollectionScreen: View {
             Section {
                 if !offlineOnly { Text(t(20)) }
                 if !offlineOnly {
-                    Picker("Idioma de audiodescripción", selection: $language) {
-                        ForEach(Array(AccessibleCinemaLanguage.allCases.dropFirst()), id: \.self) { value in Text(MusicLocalized.message(value.rawValue)).tag(value) }
-                    }
-                    Picker("Tipo de contenido", selection: $kind) {
-                        ForEach(Array(AccessibleCinemaKind.allCases.dropFirst()), id: \.self) { value in Text(MusicLocalized.message(value.rawValue)).tag(value) }
-                    }
+                    let languages = Array(AccessibleCinemaLanguage.allCases.dropFirst())
+                    let kinds = Array(AccessibleCinemaKind.allCases.dropFirst())
+                    NativeChoiceMenu(
+                        title: "Idioma de audiodescripción",
+                        choices: languages.map { $0.rawValue },
+                        selectedIndex: Binding(
+                            get: { languages.firstIndex(of: language) ?? 0 },
+                            set: { index in
+                                guard languages.indices.contains(index) else { return }
+                                language = languages[index]
+                            }
+                        )
+                    )
+                    NativeChoiceMenu(
+                        title: "Tipo de contenido",
+                        choices: kinds.map { $0.rawValue },
+                        selectedIndex: Binding(
+                            get: { kinds.firstIndex(of: kind) ?? 0 },
+                            set: { index in
+                                guard kinds.indices.contains(index) else { return }
+                                kind = kinds[index]
+                            }
+                        )
+                    )
                     Button { selectingFolder = false; selectingFiles = true } label: { Text(t(2)) }.disabled(importTask != nil)
                     Button { selectingFolder = true; selectingFiles = true } label: { Text(t(3)) }.disabled(importTask != nil)
                     NavigationLink("Google Drive") {

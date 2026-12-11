@@ -8,6 +8,7 @@ import AVKit
 import Translation
 import UniformTypeIdentifiers
 import ZIPFoundation
+import UserNotifications
 
 struct NativeReaderPreferences: Codable, Hashable {
     var speedIndex: Int? = nil
@@ -2266,6 +2267,159 @@ final class NativeReadingSpeech: ObservableObject {
     }
 }
 
+/// App-owned conversion, independent of a document view or sheet. The durable
+/// record never restarts a paid or interrupted synthesis automatically.
+@MainActor
+final class NativeReaderAudioConversionOwner: ObservableObject {
+    static let shared = NativeReaderAudioConversionOwner()
+    private static let recordKey = "native-reader-conversion-state-v1"
+    @Published private(set) var busy = false
+    @Published private(set) var status = ""
+    @Published private(set) var title = ""
+    @Published private(set) var savedURL: URL?
+    private var task: Task<Void,Never>?
+    private var background = UIBackgroundTaskIdentifier.invalid
+
+    private init() {
+        let old = UserDefaults.standard.string(forKey: Self.recordKey)
+        if old == "running" {
+            status = nativeConversionStatusText(2)
+            UserDefaults.standard.set("interrupted",forKey:Self.recordKey)
+        } else if old == "interrupted" {
+            status = nativeConversionStatusText(2)
+        } else if old == "complete" {
+            status = MusicLocalized.message("Conversión completada. Archivo guardado en la biblioteca.")
+        }
+    }
+
+    func cancel() { task?.cancel() }
+    private func endBackground() {
+        guard background != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(background)
+        background = .invalid
+    }
+
+    func start(bookID: UUID, text: String, title: String, sourceFormat: String?,
+               format: NativeGeminiAudioExport.Format, engine: NativeGeminiAudioExport.Engine,
+               voice: String, headingVoice: String?, language: String, speed: Double,
+               pitch: Float, useLocal: Bool, library: NativeReaderLibrary,
+               prepare: @escaping @MainActor () async -> Void) {
+        guard task == nil, !text.isEmpty else { return }
+        busy = true
+        self.title = title
+        savedURL = nil
+        status = MusicLocalized.message("Preparando exportación…")
+        UserDefaults.standard.set("running",forKey:Self.recordKey)
+        background = UIApplication.shared.beginBackgroundTask(withName: "TifloLector conversion") { [weak self] in
+            Task { @MainActor in
+                self?.cancel()
+                self?.endBackground()
+            }
+        }
+        task = Task { @MainActor in
+            defer {
+                busy = false
+                task = nil
+                endBackground()
+            }
+            do {
+                let url: URL
+                if useLocal {
+                    await prepare()
+                    try Task.checkCancellation()
+                    url = try await ReaderNeuralInstallController.shared.exportLocal(
+                        book:bookID,text:text,title:title,format:format,language:language,sourceFormat:sourceFormat,
+                        progress:{finished,total in
+                            self.status=MusicLocalized.format("Generados %d de %d fragmentos",finished,total)
+                        })
+                } else {
+                    url = try await NativeGeminiAudioExport.export(
+                        text:text,title:title,voice:voice,format:format,engine:engine,
+                        speed:speed,pitch:pitch,language:language,sourceFormat:sourceFormat,headingVoice:headingVoice,
+                        progress:{finished,total in
+                            self.status=MusicLocalized.format("Generados %d de %d fragmentos",finished,total)
+                        })
+                }
+                try Task.checkCancellation()
+                let savedID = UUID()
+                let formatLabel: String
+                switch format {
+                case .mp3: formatLabel = "MP3"
+                case .m4a: formatLabel = "M4A"
+                case .wav: formatLabel = "WAV"
+                case .daisy: formatLabel = "DAISY 3"
+                case .daisyVoiceDream: formatLabel = "DAISY 2.02 audio"
+                case .voiceDreamMP3Zip: formatLabel = "ZIP de MP3"
+                }
+                let savedTitle = "\(title) - \(formatLabel)"
+                try await library.importFile(from: url, sharingID: savedID, preferredTitle: savedTitle)
+                guard let stored = library.documents.first(where: { $0.id == savedID }),
+                      let relativePath = stored.originalRelativePath,
+                      let persistentURL = NativeReaderFormats.storedURL(for: relativePath),
+                      FileManager.default.fileExists(atPath: persistentURL.path) else {
+                    throw CocoaError(.fileNoSuchFile)
+                }
+                savedURL = persistentURL
+                status = MusicLocalized.message("Conversión completada. Archivo guardado en la biblioteca.")
+                UserDefaults.standard.set("complete",forKey:Self.recordKey)
+                notify(success:true)
+            } catch is CancellationError {
+                status = MusicLocalized.message("Exportación cancelada.")
+                UserDefaults.standard.set("cancelled",forKey:Self.recordKey)
+            } catch {
+                status = useLocal ? ReaderNeuralSelectionCopy.text(3) : MusicLocalized.format("Error al exportar: %@",error.localizedDescription)
+                UserDefaults.standard.set("failed",forKey:Self.recordKey)
+                notify(success:false)
+            }
+        }
+    }
+
+    private func notify(success:Bool) {
+        let message = nativeConversionStatusText(success ? 3 : 4)
+        UIAccessibility.post(notification: .announcement, argument: message)
+        Task {
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "TifloLector"
+            content.body = message
+            // No private document title or text in lock-screen notifications.
+            try? await center.add(UNNotificationRequest(identifier:UUID().uuidString,content:content,trigger:nil))
+        }
+    }
+}
+
+private func nativeConversionStatusText(_ key:Int) -> String {
+    let code=NativeAppLanguage.code(for:UserDefaults.standard.integer(forKey:NativeAppLanguage.storageKey))
+    let i=["es","en","fr","de","it","pt"].firstIndex(of:code) ?? 0
+    return [
+        ["Conversiones de audio","Audio conversions","Conversions audio","Audiokonvertierungen","Conversioni audio","Conversões de áudio"],
+        ["Puedes cerrar esta pantalla mientras se realiza la conversión.","You can close this screen while conversion runs.","Vous pouvez fermer cet écran pendant la conversion.","Du kannst diesen Bildschirm während der Konvertierung schließen.","Puoi chiudere questa schermata durante la conversione.","Podes fechar este ecrã durante a conversão."],
+        ["La conversión anterior se interrumpió. No se reiniciará automáticamente.","The previous conversion was interrupted. It will not restart automatically.","La conversion précédente a été interrompue. Elle ne redémarrera pas automatiquement.","Die vorherige Konvertierung wurde unterbrochen und startet nicht automatisch neu.","La conversione precedente è stata interrotta. Non ripartirà automaticamente.","A conversão anterior foi interrompida. Não será reiniciada automaticamente."],
+        ["Conversión completada. Consulta Mi biblioteca.","Conversion complete. Check My library.","Conversion terminée. Consultez Ma bibliothèque.","Konvertierung abgeschlossen. Öffne Meine Bibliothek.","Conversione completata. Consulta La mia biblioteca.","Conversão concluída. Consulta A minha biblioteca."],
+        ["La conversión no se completó. Consulta TifloLector.","Conversion did not complete. Check TifloLector.","Conversion non terminée. Consultez TifloLector.","Konvertierung nicht abgeschlossen. Öffne TifloLector.","Conversione non completata. Consulta TifloLector.","Conversão não concluída. Consulta TifloLector."]
+    ][key][i]
+}
+
+private struct NativeReaderConversionSummary: View {
+    @ObservedObject private var conversion = NativeReaderAudioConversionOwner.shared
+    var body: some View {
+        if conversion.busy || !conversion.status.isEmpty {
+            Section {
+                if !conversion.title.isEmpty { Text(conversion.title) }
+                Text(conversion.status).accessibilityAddTraits(.updatesFrequently)
+                if conversion.busy {
+                    Text(nativeConversionStatusText(1)).font(.footnote)
+                    Button("Cancelar generación",role:.cancel){ conversion.cancel() }
+                } else if let url=conversion.savedURL, FileManager.default.fileExists(atPath:url.path) {
+                    Button("Compartir"){ NativeShare.present(url:url) }
+                }
+            } header: { Text(nativeConversionStatusText(0)) }
+        }
+    }
+}
+
 struct NativeReaderLibraryScreen: View {
     @EnvironmentObject private var library: NativeReaderLibrary
     @AppStorage("native-ios-language") private var languageIndex = 0
@@ -2596,6 +2750,7 @@ struct NativeReaderLibraryScreen: View {
                     }
                 }
             }
+            NativeReaderConversionSummary()
             Section("Mi biblioteca") {
                 if shownDocuments.isEmpty { Text("No hay documentos con el filtro actual.") }
                 ForEach(shownDocuments) { document in
@@ -3689,11 +3844,9 @@ struct NativeReadingScreen: View {
     @State private var showVisualSettings = false
     @State private var showDocumentConversion = false
     @State private var showAudioExport = false
-    @State private var audioExportBusy = false
+    @ObservedObject private var audioConversion = NativeReaderAudioConversionOwner.shared
+    private var audioExportBusy: Bool { audioConversion.busy }
     @State private var audioExportProgress = ""
-    @State private var audioExportTask: Task<Void, Never>?
-    @State private var showExportCompleted = false
-    @State private var savedExportURL: URL?
     @State private var audioExportFormat: NativeGeminiAudioExport.Format = .mp3
     @State private var audioExportLanguage = "es"
     @State private var audioExportEngine: NativeGeminiAudioExport.Engine = .system
@@ -4827,7 +4980,7 @@ struct NativeReadingScreen: View {
     }
 
     private func openAudioExport() {
-        guard !audioExportBusy else { return }
+        if audioExportBusy { showAudioExport = true; return }
         // Snapshot the actual document settings, or their global defaults.
         // Changes in this sheet belong to the export, not the reading profile.
         switch ReaderNeuralPreferenceStore().effective(book:document.id){
@@ -4912,8 +5065,7 @@ struct NativeReadingScreen: View {
             voice = audioExportPhononVoice
         } }
         if useLocal && (speech.isPlaying || speech.isPaused) { stopPlayback() }
-        audioExportBusy = true
-        audioExportProgress = MusicLocalized.message("Preparando exportación…")
+        audioExportProgress = ""
         let body = latest.body
         let sourceFormat = latest.fileExtension
         let headingVoice = audioExportHeadingVoice.isEmpty ? nil : audioExportHeadingVoice
@@ -4921,63 +5073,11 @@ struct NativeReadingScreen: View {
         let speed = NativeReaderSpeedOptions.rate(for: effectiveSpeedIndex)
         let exportPitch = pitch
         let title = latest.title
-        audioExportTask = Task {
-            defer {
-                audioExportBusy = false
-                audioExportTask = nil
-            }
-            do {
-                let url:URL
-                if useLocal {
-                    await speech.waitForNeuralClose()
-                    url=try await ReaderNeuralInstallController.shared.exportLocal(
-                        book:document.id,text:body,title:title,format:format,language:language,sourceFormat:sourceFormat,
-                        progress:{finished,total in
-                            audioExportProgress=MusicLocalized.format("Generados %d de %d fragmentos",finished,total)
-                        })
-                } else {
-                url = try await NativeGeminiAudioExport.export(
-                    text: body, title: title, voice: voice,
-                    format: format, engine: engine,
-                    speed: speed,
-                    pitch: exportPitch, language: language, sourceFormat: sourceFormat,
-                    headingVoice: headingVoice,
-                    progress: { finished, total in
-                        audioExportProgress = MusicLocalized.format("Generados %d de %d fragmentos", finished, total)
-                    })
-                }
-                try Task.checkCancellation()
-                // The share sheet can fail or be dismissed. Persist the result
-                // first, preserving its original MP3/DAISY package for later.
-                let savedID = UUID()
-                let formatLabel: String
-                switch format {
-                case .mp3: formatLabel = "MP3"
-                case .m4a: formatLabel = "M4A"
-                case .wav: formatLabel = "WAV"
-                case .daisy: formatLabel = "DAISY 3"
-                case .daisyVoiceDream: formatLabel = "DAISY 2.02 audio"
-                case .voiceDreamMP3Zip: formatLabel = "ZIP de MP3"
-                }
-                let savedTitle = "\(title) - \(formatLabel)"
-                try await library.importFile(from: url, sharingID: savedID,
-                                            preferredTitle: savedTitle)
-                guard let stored = library.documents.first(where: { $0.id == savedID }),
-                      let relativePath = stored.originalRelativePath,
-                      let persistentURL = NativeReaderFormats.storedURL(for: relativePath),
-                      FileManager.default.fileExists(atPath: persistentURL.path) else {
-                    throw CocoaError(.fileNoSuchFile)
-                }
-                savedExportURL = persistentURL
-                showAudioExport = false
-                audioExportProgress = MusicLocalized.message("Conversión completada. Archivo guardado en la biblioteca.")
-                showExportCompleted = true
-            } catch is CancellationError {
-                audioExportProgress = MusicLocalized.message("Exportación cancelada.")
-            } catch {
-                audioExportProgress = useLocal ? ReaderNeuralSelectionCopy.text(3) : MusicLocalized.format("Error al exportar: %@", error.localizedDescription)
-            }
-        }
+        let readerSpeech = speech
+        audioConversion.start(bookID:document.id,text:body,title:title,sourceFormat:sourceFormat,
+            format:format,engine:engine,voice:voice,headingVoice:headingVoice,language:language,
+            speed:speed,pitch:exportPitch,useLocal:useLocal,library:library,
+            prepare:{ await readerSpeech.waitForNeuralClose() })
     }
 
     private var audioExportSheet: some View {
@@ -5116,8 +5216,9 @@ struct NativeReadingScreen: View {
                 }
                 }
                 .disabled(audioExportBusy)
+                NativeReaderConversionSummary()
                 Section("Estado") {
-                    Text(audioExportProgress.isEmpty ? MusicLocalized.message("Selecciona el formato y el motor.") : audioExportProgress)
+                    Text(!audioConversion.status.isEmpty ? audioConversion.status : (audioExportProgress.isEmpty ? MusicLocalized.message("Selecciona el formato y el motor.") : audioExportProgress))
                         .accessibilityAddTraits(.updatesFrequently)
                     Button(MusicLocalized.message(audioExportBusy ? "Generando…" : "Convertir y guardar")) {
                         exportGeneratedAudio()
@@ -5125,7 +5226,7 @@ struct NativeReadingScreen: View {
                     .disabled(audioExportBusy || (!audioExportLocal && audioExportEngine == .system && !audioExportVoiceIsAvailable))
                     if audioExportBusy {
                         Button("Cancelar generación", role: .cancel) {
-                            audioExportTask?.cancel()
+                            audioConversion.cancel()
                         }
                     }
                 }
@@ -5136,7 +5237,6 @@ struct NativeReadingScreen: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Cerrar") { showAudioExport = false }
-                        .disabled(audioExportBusy)
                 }
             }
         }
@@ -5859,19 +5959,6 @@ struct NativeReadingScreen: View {
         .sheet(isPresented: $showAudioExport) { audioExportSheet }
         .sheet(isPresented: $showDocumentConversion) {
             NativeDocumentConversionScreen(sources: [latest.conversionSource])
-        }
-        .alert("Conversión completada. Archivo guardado en la biblioteca",
-               isPresented: $showExportCompleted) {
-            Button("Compartir") {
-                if let savedExportURL { NativeShare.present(url: savedExportURL) }
-            }
-            Button("No compartir y volver a la biblioteca", role: .cancel) {
-                savedExportURL = nil
-                persistPosition()
-                dismiss()
-            }
-        } message: {
-            Text("El archivo MP3 o DAISY permanece en la biblioteca. Puedes compartirlo también más adelante.")
         }
         .confirmationDialog("Acciones del documento",
                             isPresented: $showDocumentActions,

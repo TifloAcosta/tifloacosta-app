@@ -475,13 +475,21 @@ export async function mutateAccountPlaylist(accessToken, input, fetchImpl = fetc
   if (!PLAYLIST_ID_RE.test(id) || !id.startsWith('PL')) throw typedError('INVALID_PLAYLIST',400);
   const account = await youtubeFetch(query('channels',[['part','id'],['mine','true'],['maxResults','1']]),opts);
   const channel = account?.items?.[0]?.id;
-  const lists = await youtubeFetch(query('playlists',[['part','snippet'],['id',id]]),opts);
+  const lists = await youtubeFetch(query('playlists',[['part','snippet,localizations'],['id',id]]),opts);
   const list = lists?.items?.[0];
   if (!channel || list?.id !== id || list?.snippet?.channelId !== channel) throw typedError('YOUTUBE_FORBIDDEN',403);
   if (operation === 'rename') {
     // A snippet update replaces mutable fields: preserve the existing description.
     const snippet = {title,description:String(list.snippet.description || '')};
-    await youtubeFetch(query('playlists',[['part','snippet']]),{...opts,method:'PUT',body:{id,snippet}});
+    const body = {id,snippet};
+    let part = 'snippet';
+    if (list.snippet.defaultLanguage) snippet.defaultLanguage=list.snippet.defaultLanguage;
+    if (list.localizations && Object.keys(list.localizations).length) {
+      if (!snippet.defaultLanguage) throw typedError('YOUTUBE_FORBIDDEN',403);
+      body.localizations=list.localizations;
+      part += ',localizations';
+    }
+    await youtubeFetch(query('playlists',[['part',part]]),{...opts,method:'PUT',body});
   } else if (operation === 'delete') {
     await youtubeFetch(query('playlists',[['id',id]]),{...opts,method:'DELETE'});
   } else if (operation === 'add') {

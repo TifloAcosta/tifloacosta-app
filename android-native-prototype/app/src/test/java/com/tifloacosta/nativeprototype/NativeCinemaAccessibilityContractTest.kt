@@ -34,6 +34,26 @@ class NativeCinemaAccessibilityContractTest {
         assertEquals(6,listOf("es","en","fr","de","it","pt").map{nativeCinemaPersonalText(it,1)}.toSet().size)
     }
 
+    @Test fun individualProviderDownloadsAndDocumentPlaybackStayPrivate() {
+        val store=source("NativeCinemaPersonal.kt")
+        val screen=source("NativeCinemaScreen.kt")
+        val personal=source("NativeCinemaPersonalScreen.kt")
+        val playback=source("NativeStreamPlaybackService.kt")
+        assertTrue(store.contains("c.noBackupFilesDir"))
+        assertTrue(store.contains("downloadLock.tryLock()"))
+        assertTrue(store.contains("NativeAudiocinemateca.mediaUrl(part.url)==part.url"))
+        assertTrue(store.contains("conn.instanceFollowRedirects=false"))
+        assertTrue(store.contains("require(size==sizeExpected)"))
+        assertTrue(store.contains("finally{conn.disconnect();temporary.delete()}"))
+        assertTrue(screen.contains("download(part,false)"))
+        assertTrue(screen.contains("download(part,true)"))
+        assertTrue(personal.contains("offlineOnly||it.providerKey==null"))
+        assertTrue(personal.contains("ActivityResultContracts.OpenDocument()"))
+        assertTrue(playback.contains("startPersonalDocumentCinema"))
+        assertTrue(playback.contains("personal-document:"))
+        assertTrue(playback.contains("candidate.setDataSource(applicationContext, requireNotNull(localVideo))"))
+    }
+
     @Test fun catalogueCanRefreshWithoutSearchTerms() {
         val screen = source("NativeCinemaScreen.kt")
         assertTrue(screen.contains("if (job != null || (!refresh && !browseFolders && query.isBlank())) return"))

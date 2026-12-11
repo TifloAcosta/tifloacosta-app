@@ -178,6 +178,7 @@ fun NativeYouTubeSearch(
     english: Boolean,
     account: NativeYouTubeAccount,
     onAuthorize: () -> Unit,
+    onPlayQueue: ((List<CatalogItem>,Int,Boolean)->Unit)? = null,
     onPlay: (CatalogItem) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -255,7 +256,7 @@ fun NativeYouTubeSearch(
     }
 
     if(showAccountCollections){
-        NativeYouTubeAccountCollections(account,uiLanguage,english,onAuthorize,onPlay){showAccountCollections=false}
+        NativeYouTubeAccountCollections(account,uiLanguage,english,onAuthorize,onPlay,onPlayQueue){showAccountCollections=false}
         return
     }
     BackHandler(enabled = viewedChannel != null) { leaveChannel() }
@@ -277,7 +278,9 @@ fun NativeYouTubeSearch(
             LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
                 items(channelResults.size) { index ->
                     val item=channelResults[index]
-                    NativeYouTubeListRow(item, english, account, onAuthorize, onPlay = { onPlay(item) })
+                    NativeYouTubeListRow(item, english, account, onAuthorize, onPlay = {
+                        if(onPlayQueue!=null)onPlayQueue(channelResults.toList(),index,false) else onPlay(item)
+                    })
                 }
                 if (channelPage.nextPage.isNotBlank()) item {
                     TextButton(enabled = channelJob == null, onClick = { searchChannel(channel, true, viewingPlaylist) }) {
@@ -374,7 +377,10 @@ fun NativeYouTubeSearch(
                         TextButton(onClick={searchChannel(item.id to item.title,playlist=true)}){Text(youtubeExtraSearchCopy(uiLanguage,"playlist")+": "+item.title)}
                     } else NativeYouTubeListRow(item = item, english = english,
                         account = account, onAuthorize = onAuthorize,
-                        onPlay = { onPlay(item) })
+                        onPlay = {
+                            val index=results.indexOf(item)
+                            if(onPlayQueue!=null && index>=0)onPlayQueue(results.toList(),index,false) else onPlay(item)
+                        })
                 }
                 if (page.nextPage.isNotBlank()) {
                     item { TextButton(enabled = !busy, onClick = { search(true) }) {

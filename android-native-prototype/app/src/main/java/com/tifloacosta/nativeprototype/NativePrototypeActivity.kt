@@ -585,6 +585,21 @@ private fun PrototypeHome(
             }
 
             if (section == PrototypeNavigation.VIDEOS) {
+                val historyLabel = when(language) {
+                    "en" -> "YouTube account history"
+                    "fr" -> "Historique du compte YouTube"
+                    "de" -> "Verlauf des YouTube-Kontos"
+                    "it" -> "Cronologia dell’account YouTube"
+                    "pt" -> "Histórico da conta YouTube"
+                    else -> "Historial de la cuenta de YouTube"
+                }
+                TextButton(onClick = {
+                    val uri = Uri.parse("https://www.youtube.com/feed/history")
+                    val official = Intent(Intent.ACTION_VIEW, uri).setPackage("com.google.android.youtube")
+                    if (!runCatching { context.startActivity(official) }.isSuccess) {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text(historyLabel) }
                 NativeYouTubeSearch(english, account, onSignIn) { item ->
                     playingMediaItem = MediaItem(item.id, "video", item.title,
                         "YouTube", "https://www.youtube.com/", item.url,

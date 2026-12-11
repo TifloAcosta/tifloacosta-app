@@ -405,6 +405,7 @@ final class NativeCinemaLocalLibrary: ObservableObject {
         let decoder = JSONDecoder()
         let incoming = try decoder.decode([NativeCinemaLocalItem].self,
             from: Data(contentsOf: staging.appendingPathComponent("catalogo-personal.json")))
+        guard incoming.allSatisfy({ $0.providerKey == nil }) else { throw NativeCinemaLocalError.invalidFile }
         let history = try decoder.decode([NativeCinemaRecent].self,
             from: Data(contentsOf: staging.appendingPathComponent("historial.json")))
         let old = items
@@ -512,6 +513,7 @@ final class NativeCinemaAudioPlayer: ObservableObject {
     private var player: AVPlayer?
     private var temporaryPlaybackFile: URL?
     private var publicDriveLoader: NativeCinemaDriveResourceLoader?
+    private var privateCloudLoader: NativeCinemaPrivateCloudLoader?
     private var audiocinematecaLoader: NativeAudiocinematecaResourceLoader?
     /// Expose the same AVPlayer to the native video surface without creating
     /// a second, competing playback engine or duplicate transport controls.
@@ -688,6 +690,49 @@ final class NativeCinemaAudioPlayer: ObservableObject {
         try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         try AVAudioSession.sharedInstance().setActive(true)
         publicDriveLoader = loader
+        player = makeStreamingPlayer(asset: asset)
+        activeLibrary = library
+        playbackError = nil
+        currentTitle = title
+        currentID = UUID()
+        currentCloudReference = reference
+        historyTitle = title
+        currentCloudIsVideo = isVideo
+        let restored = fromBeginning ? 0 : savedCloudPosition(reference)
+        seconds = restored
+        duration = 0
+        lastSavedSecond = restored
+        pendingRestore = restored > 0 ? restored : nil
+        NativeRemotePlaybackOwner.onInterrupted(.cinema) { [weak self] in
+            self?.pauseForOtherAudio()
+        }
+        NativeRemotePlaybackOwner.claim(.cinema)
+        registerRemoteCommands()
+        playing = true
+        buffering = true
+        if pendingRestore == nil { player?.play() }
+        beginProgressTracking(library: library)
+        NativeCinemaRecentStore.shared.allow(key: historyKey)
+        save(library: library, force: true)
+        updateNowPlaying()
+    }
+
+    func openPrivateCloudStream(
+        asset: AVURLAsset,
+        loader: NativeCinemaPrivateCloudLoader,
+        title: String,
+        reference: String,
+        isVideo: Bool,
+        library: NativeCinemaLocalLibrary,
+        fromBeginning: Bool = false
+    ) throws {
+        guard reference.hasPrefix("private-cloud:") else {
+            throw NativeCloudStorageError.unauthorized
+        }
+        pauseAndSave(library: library)
+        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        try AVAudioSession.sharedInstance().setActive(true)
+        privateCloudLoader = loader
         player = makeStreamingPlayer(asset: asset)
         activeLibrary = library
         playbackError = nil
@@ -1142,6 +1187,8 @@ final class NativeCinemaAudioPlayer: ObservableObject {
         player = nil
         publicDriveLoader?.cancel()
         publicDriveLoader = nil
+        privateCloudLoader?.cancel()
+        privateCloudLoader = nil
         audiocinematecaLoader?.cancel()
         audiocinematecaLoader = nil
         cleanUpTemporaryPlayback()

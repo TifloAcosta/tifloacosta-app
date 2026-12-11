@@ -15,18 +15,21 @@ test('Destructive actions identify the item before deletion', () => {
   const activity = read('NativeReadingActivityScreen.swift');
   assert.ok(activity.includes('pendingItem = item; confirmClear = true'));
   assert.ok(activity.includes('labels[0] + " · " + pendingItem.title'));
-  for (const scope of ['true', 'false']) {
-    assert.ok(activity.includes('pendingItem = nil; sectionOnly = ' + scope + '; confirmClear = true'));
-  }
+  assert.ok(activity.includes('pendingItem = nil; confirmClear = true'));
+  assert.ok(activity.includes('if kind == .news'));
+  assert.ok(!activity.includes('Borrar ambos historiales'));
+  assert.ok(!activity.includes('Clear both histories'));
   assert.ok(activity.includes('.confirmationDialog(Text(verbatim: scopeTitle), isPresented: $confirmClear'));
   assert.ok(activity.includes('sectionCount'));
-  assert.ok(activity.includes('activity.recentlyRead.count'));
+  assert.ok(activity.includes('activity.recentlyRead.filter { $0.kind == kind }.count'));
   assert.ok(activity.includes('Lecturas de Actualidad') && activity.includes('Lecturas de Recursos'));
   const dialog = activity.slice(activity.indexOf('.confirmationDialog('));
   assert.ok(dialog.includes('role: .destructive'));
   assert.ok(dialog.includes('role: .cancel'));
-  assert.ok(dialog.includes('activity.removeFromHistory(kind: kind, item: pendingItem)'));
-  assert.ok(dialog.includes('else if sectionOnly { failed = !activity.removeFromHistory(kind: kind) }'));
-  assert.ok(dialog.includes('else { activity.clearHistory();'));
+  assert.ok(dialog.includes('guard kind == .news else { return }'));
+  assert.ok(dialog.includes('activity.removeFromHistory(kind: .news, item: pendingItem)'));
+  const storage = read('NativeReadingActivity.swift');
+  assert.ok(storage.includes('guard kind == .news else { return false }'));
+  assert.ok(storage.includes('_ = removeFromHistory(kind: .news)'));
   assert.doesNotMatch(activity.split('.confirmationDialog(')[0], /activity\.(?:clearHistory|removeFromHistory)\(/);
 });

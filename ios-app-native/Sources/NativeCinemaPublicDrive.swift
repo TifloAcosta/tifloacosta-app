@@ -544,6 +544,56 @@ actor NativeCinemaDriveIndex {
                                                appropriateFor: nil, create: true)
         return base.appendingPathComponent("cinema-drive-index-v1-" + sourceID + ".json")
     }
+    struct CacheCleanupResult: Sendable {
+        let remaining: Int64
+        let removed: Int64
+        let skipped: Bool
+        let failed: Bool
+    }
+
+    /// The actor owns the exact regenerable public index files. Never remove
+    /// media, personal library contents, offline downloads or other caches here.
+    func manageCache(clear: Bool) -> CacheCleanupResult {
+        guard active.isEmpty else {
+            return CacheCleanupResult(remaining: 0, removed: 0, skipped: true, failed: false)
+        }
+        let manager = FileManager.default
+        var removed: Int64 = 0
+        var remaining: Int64 = 0
+        var failed = false
+        for sourceID in ["audesc-es", "audesc-latino"] {
+            guard let url = try? Self.storageURL(sourceID) else { failed = true; continue }
+            do {
+                let attributes = try manager.attributesOfItem(atPath: url.path)
+                guard attributes[.type] as? FileAttributeType == .typeRegular,
+                      let size = (attributes[.size] as? NSNumber)?.int64Value else {
+                    failed = true
+                    continue
+                }
+                if clear {
+                    do {
+                        try manager.removeItem(at: url)
+                        removed += size
+                    } catch {
+                        failed = true
+                        remaining += size
+                    }
+                } else {
+                    remaining += size
+                }
+            } catch {
+                let ns = error as NSError
+                if ns.domain != NSCocoaErrorDomain || ns.code != NSFileNoSuchFileError { failed = true }
+            }
+        }
+        if clear {
+            snapshots.removeAll()
+            centralChecked.removeAll()
+            centralLoaded.removeAll()
+        }
+        return CacheCleanupResult(remaining: remaining, removed: removed, skipped: false, failed: failed)
+    }
+
     private static func withoutKey(_ item: NativeCinemaPublicDriveEntry) -> NativeCinemaPublicDriveEntry {
         NativeCinemaPublicDriveEntry(id: item.id, name: item.name, isFolder: item.isFolder,
                                      size: item.size, resourceKey: nil)

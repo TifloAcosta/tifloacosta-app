@@ -65,20 +65,35 @@ enum ReaderNeuralSelectionCopy {
         if store.save(stored,book:book){message="";syncSelection()}
         else{message=tr(5)}
     }
+    private var selectionOptions: [(key:String,label:String)] {
+        var options: [(key:String,label:String)] = []
+        if selected == "unavailable" { options.append(("unavailable",tr(3))) }
+        if book != nil { options.append(("inherit",tr(2))) }
+        options.append(("existing",tr(1)))
+        for choice in choices {
+            if let record = ReaderNeuralSelection.encode(.neural(choice)) {
+                options.append((record,label(choice)))
+            }
+        }
+        return options
+    }
     var body:some View {
         Group {
             if !choices.isEmpty || neuralActive || selected=="unavailable" {
-                Picker(selection:Binding(get:{selected},set:select)){
-                    if book != nil{Text(verbatim:tr(2)).tag("inherit")}
-                    Text(verbatim:tr(1)).tag("existing")
-                    if selected=="unavailable"{Text(verbatim:tr(3)).tag("unavailable")}
-                    ForEach(choices,id:\.voice){choice in
-                        if let record=ReaderNeuralSelection.encode(.neural(choice)){
-                            Text(verbatim:label(choice)).tag(record)
+                let options = selectionOptions
+                NativeChoiceMenu(
+                    title: tr(0),
+                    choices: options.map { $0.label },
+                    selectedIndex: Binding(
+                        get: { options.firstIndex { $0.key == selected } ?? 0 },
+                        set: { index in
+                            guard options.indices.contains(index) else { return }
+                            let key = options[index].key
+                            guard key != "unavailable", key != selected else { return }
+                            select(key)
                         }
-                    }
-                } label:{Text(verbatim:tr(0))}
-                .pickerStyle(.menu)
+                    )
+                )
                 if neuralActive,case .neural(let choice)=store.effective(book:book),!choices.contains(choice){
                     Text(verbatim:tr(3))
                 }

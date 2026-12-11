@@ -225,7 +225,7 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
                     exportOpml.launch("TifloAcosta-Actualidad.opml")
                 }) { Text(label("export")) }
                 OutlinedTextField(address, { address = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    enabled = editing == null && job == null, label = { Text(label("address")) })
+                    enabled = editing == null && job == null, label = { Text(nativeNewsDiscoveryCopy(language,4)) })
                 OutlinedTextField(folder, { folder = it.take(80) }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                     enabled = job == null, label = { Text(label("folder")) })
                 Button(enabled = (address.isNotBlank() || editing != null) && job == null, onClick = {
@@ -386,6 +386,7 @@ private fun nativeNewsDiscoveryCopy(language:String,key:Int):String {
         listOf("Buscando fuentes de noticias…","Finding news feeds…","Recherche de flux d’actualité…","Nachrichtenquellen werden gesucht…","Ricerca delle fonti di notizie…","A procurar fontes de notícias…"),
         listOf("Se han encontrado varias fuentes. Elige una.","Several feeds found. Choose one.","Plusieurs flux trouvés. Choisissez-en un.","Mehrere Quellen gefunden. Wähle eine.","Trovate più fonti. Scegline una.","Foram encontradas várias fontes. Escolhe uma."),
         listOf("No se pudo encontrar o consultar una fuente válida.","No valid feed could be found or loaded.","Aucun flux valide trouvé ou accessible.","Keine gültige Quelle gefunden oder erreichbar.","Nessuna fonte valida trovata o accessibile.","Não foi possível encontrar ou consultar uma fonte válida."),
-        listOf("Fuente añadida","Feed added","Flux ajouté","Quelle hinzugefügt","Fonte aggiunta","Fonte adicionada")
+        listOf("Fuente añadida","Feed added","Flux ajouté","Quelle hinzugefügt","Fonte aggiunta","Fonte adicionada"),
+        listOf("Dirección de la web o de la fuente","Website or feed address","Adresse du site ou du flux","Web- oder Feed-Adresse","Indirizzo del sito o della fonte","Endereço do site ou da fonte")
     )[key][index]
 }

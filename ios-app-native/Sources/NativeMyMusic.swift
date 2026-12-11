@@ -1352,6 +1352,10 @@ struct NativeMyMusicScreen: View {
     @ViewBuilder private var musicTransportControls: some View {
         Text(player.currentName.isEmpty ? MusicLocalized.message("Ninguna canción en reproducción") : player.currentName)
             .accessibilityAddTraits(.isHeader)
+        if mixedQueue.entries.indices.contains(mixedQueue.currentIndex) == false,
+           let progress = player.queueProgress {
+            Text(nativeMusicQueueProgress(progress.index, progress.total))
+        }
         Button(MusicLocalized.message(player.isPlaying ? "Pausar" : "Reproducir")) { player.toggle() }
             .disabled(player.currentName.isEmpty)
         Button("Canción anterior") { player.previous() }
@@ -1504,6 +1508,7 @@ struct NativeMyMusicScreen: View {
             Section("Reproducción de lista") {
                 Text(MusicLocalized.format("Canción %d de %d: %@", mixedQueue.currentIndex + 1,
                     mixedQueue.entries.count, mixedQueue.entries[mixedQueue.currentIndex].title))
+                Text(nativeMusicQueueProgress(mixedQueue.currentIndex + 1, mixedQueue.entries.count))
                 Button("Canción anterior de la lista") { mixedQueue.previous() }
                     .disabled(mixedQueue.currentIndex == 0)
                 Button("Siguiente canción de la lista") { mixedQueue.next() }
@@ -2052,5 +2057,19 @@ enum NativeMusicBackupValidation {
         }
         // Audio profile payloads and smart-folder rules are decoded and
         // range-checked by their eventual apply adapters before persistence.
+    }
+}
+
+
+/// Queue position only; skipped or repeated songs are not counted as listened.
+private func nativeMusicQueueProgress(_ index: Int, _ total: Int) -> String {
+    let remaining = max(0, total - index)
+    switch NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) {
+    case "en": return "Song \(index) of \(total). \(remaining) remaining after this song."
+    case "fr": return "Morceau \(index) sur \(total). \(remaining) après ce morceau."
+    case "de": return "Titel \(index) von \(total). \(remaining) weitere Titel danach."
+    case "it": return "Brano \(index) di \(total). \(remaining) dopo questo brano."
+    case "pt": return "Faixa \(index) de \(total). Restam \(remaining) depois desta faixa."
+    default: return "Canción \(index) de \(total). Quedan \(remaining) después de esta canción."
     }
 }

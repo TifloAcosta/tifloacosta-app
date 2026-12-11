@@ -80,21 +80,31 @@ internal fun NativeVideoSubtitleControls(mediaKey: String, positionMs: Long,
         val embedded = stream != null && stream.trackIndex >= 0
         val active = if (embedded) stream?.cueText.orEmpty() else timeline?.at(positionMs).orEmpty()
         Column {
-            if (stream != null) {
-                for (track in stream.videoTracks) {
-                    TextButton(enabled = !busy && track.index != stream.trackIndex, onClick = {
-                        if (NativeStreamPlaybackService.selectVideoTrack(mediaKey, track.index)) {
-                            timeline = null
-                            status = captionLabel(language,3)
-                        } else status = videoLabel(language,4)
-                    }) { Text(videoLabel(language,1) + " " + (track.index + 1) + " " + track.language) }
+            if (stream != null && !busy && stream.videoTracks.isNotEmpty()) {
+                val column = listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+                val noEmbedded = listOf("Sin pista integrada","No embedded track","Sans piste intégrée","Keine eingebettete Spur","Nessuna traccia integrata","Sem faixa integrada")[column]
+                val trackIds = listOf(-1) + stream.videoTracks.map { it.index }
+                val trackLabels = listOf(noEmbedded) + stream.videoTracks.map { track ->
+                    videoLabel(language,1) + " " + (track.index + 1) + " " + track.language
                 }
-                if (embedded) TextButton(onClick = {
-                    if (NativeStreamPlaybackService.selectVideoTrack(mediaKey, -1)) {
-                        status = ""
-                        announces = false
-                    } else status = videoLabel(language,4)
-                }) { Text(videoLabel(language,2)) }
+                ReaderCompactChoice(
+                    label = videoLabel(language,1),
+                    choices = trackLabels,
+                    selected = trackIds.indexOf(stream.trackIndex).coerceAtLeast(0)
+                ) { index ->
+                    val target = trackIds.getOrNull(index)
+                    if (target != null && target != stream.trackIndex) {
+                        if (NativeStreamPlaybackService.selectVideoTrack(mediaKey,target)) {
+                            if (target >= 0) {
+                                timeline = null
+                                status = captionLabel(language,3)
+                            } else {
+                                status = ""
+                                announces = false
+                            }
+                        } else status = videoLabel(language,4)
+                    }
+                }
             }
             TextButton(enabled = !busy && !embedded,onClick = { launcher.launch(arrayOf("text/*","application/octet-stream","application/x-subrip","application/vtt")) }) {
                 Text(captionLabel(language,0))

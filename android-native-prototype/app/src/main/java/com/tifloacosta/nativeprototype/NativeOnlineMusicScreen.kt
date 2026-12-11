@@ -89,15 +89,12 @@ internal fun NativeOnlineMusicScreen(provider: String, language: String, onBack:
         if (recording == null) {
             item { OutlinedTextField(query, { query = it }, label = { Text(t("search")) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
             if (provider == "Jamendo") item {
-                var expanded by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(onClick = { expanded = true }) { Text(t("radioGenre") + ": " + t(if (genre.isBlank()) "allGenres" else "genre_" + genre)) }
-                    DropdownMenu(expanded, { expanded = false }) {
-                        listOf("", "rock", "pop", "jazz", "classical", "electronic", "folk", "ambient", "blues").forEach { value ->
-                            DropdownMenuItem(text = { Text(t(if (value.isBlank()) "allGenres" else "genre_" + value)) }, onClick = { genre = value; expanded = false })
-                        }
-                    }
-                }
+                val genres = listOf("", "rock", "pop", "jazz", "classical", "electronic", "folk", "ambient", "blues")
+                ReaderCompactChoice(
+                    label = t("radioGenre"),
+                    choices = genres.map { t(if (it.isBlank()) "allGenres" else "genre_" + it) },
+                    selected = genres.indexOf(genre).coerceAtLeast(0)
+                ) { index -> genres.getOrNull(index)?.let { genre = it } }
             }
             item { Button(onClick = { search(false) }, enabled = job == null) { Text(t("search")) } }
         }

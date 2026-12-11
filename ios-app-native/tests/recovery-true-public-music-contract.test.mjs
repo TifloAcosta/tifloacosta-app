@@ -27,13 +27,15 @@ test('Mi Música se integra sin sustituir las pantallas de TifloLector', () => {
   assert.match(src('NativeMusicPlayer.swift'), /final class NativeMusicPlayer: ObservableObject/);
 });
 
-test('Tras exportar DAISY se puede rechazar compartir y volver a la biblioteca', () => {
+test('Tras exportar DAISY se puede volver a la biblioteca sin compartir', () => {
   const reader = src('NativeTifloLector.swift');
-  const completed = reader.slice(reader.indexOf('.alert("Conversión completada. Archivo guardado en la biblioteca"'), reader.indexOf('.confirmationDialog("Acciones del documento"'));
-  assert.match(completed, /Button\("Compartir"\)/);
-  assert.match(completed, /Button\("No compartir y volver a la biblioteca", role: \.cancel\)/);
-  assert.match(completed, /persistPosition\(\)/);
-  assert.match(completed, /dismiss\(\)/);
+  const owner = reader.slice(reader.indexOf('final class NativeReaderAudioConversionOwner'),reader.indexOf('private func nativeConversionStatusText'));
+  const summary = reader.slice(reader.indexOf('private struct NativeReaderConversionSummary'),reader.indexOf('struct NativeReaderLibraryScreen'));
+  assert.ok(owner.includes('try await library.importFile(from: url, sharingID: savedID'));
+  assert.ok(owner.includes('savedURL = persistentURL'));
+  assert.match(summary,/Button\("Compartir"\)/);
+  assert.match(reader,/Button\("Cerrar"\) \{ showAudioExport = false \}/);
+  assert.doesNotMatch(owner,/NativeShare\.present|dismiss\(\)/);
 });
 
 test('Las listas de YouTube pasan al siguiente vídeo al terminar, conservando las funciones públicas', () => {

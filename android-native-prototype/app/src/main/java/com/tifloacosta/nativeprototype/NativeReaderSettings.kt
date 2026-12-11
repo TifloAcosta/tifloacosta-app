@@ -43,6 +43,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 
+internal val LocalNativeAdjustableMenus = androidx.compose.runtime.compositionLocalOf { false }
+
 private val SPEEDS = listOf(.75f, .9f, 1f, 1.25f, 1.5f)
 
 @Composable
@@ -66,6 +68,39 @@ fun ReaderCompactChoice(
 ) {
     if (choices.isEmpty()) return
     val current = selected.coerceIn(0, choices.lastIndex)
+    val adjustable = LocalNativeAdjustableMenus.current
+    if (adjustable) {
+        val uiLanguage = LocalNativeUiLanguage.current
+        fun adjust(direction:Int):Boolean {
+            val target=(current+direction).coerceIn(0,choices.lastIndex)
+            if(target==current)return false
+            onSelected(target)
+            return true
+        }
+        Column(Modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription=label
+            stateDescription=choices[current]
+            if(choices.size>1) {
+                progressBarRangeInfo=ProgressBarRangeInfo(current.toFloat(),0f..choices.lastIndex.toFloat(),(choices.size-2).coerceAtLeast(0))
+                setProgress { requested -> when {
+                    requested>current -> adjust(1)
+                    requested<current -> adjust(-1)
+                    else -> false
+                } }
+                customActions=listOf(
+                    CustomAccessibilityAction(nativeMenuStyleText(uiLanguage,3)){adjust(-1)},
+                    CustomAccessibilityAction(nativeMenuStyleText(uiLanguage,4)){adjust(1)}
+                )
+            }
+        }) {
+            Text("$label: ${choices[current]}")
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                TextButton(onClick={adjust(-1)},enabled=current>0){Text(nativeMenuStyleText(uiLanguage,3))}
+                TextButton(onClick={adjust(1)},enabled=current<choices.lastIndex){Text(nativeMenuStyleText(uiLanguage,4))}
+            }
+        }
+        return
+    }
     var expanded by remember { mutableStateOf(false) }
     val paged = choices.size > 12
     Box(modifier = Modifier.fillMaxWidth()) {

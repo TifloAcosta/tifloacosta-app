@@ -59,6 +59,18 @@ class NativeCinemaAccessibilityContractTest {
         assertTrue(playback.contains("candidate.setDataSource(applicationContext, requireNotNull(localVideo))"))
     }
 
+    @Test fun tapeDownloadOnlyUsesUniqueOfficialSoundtrackLink() {
+        val link="https://tapeterritory.com/restored-audio/example.described.m4a?v=123"
+        val anchor="<a href=\"$link\">Download the soundtrack</a>"
+        assertEquals(link,NativeCinemaInternational.tapeSoundtrack(anchor+anchor))
+        assertNull(NativeCinemaInternational.tapeSoundtrack(anchor.replace("tapeterritory.com","other.example")))
+        assertNull(NativeCinemaInternational.tapeSoundtrack(anchor.replace(".described.m4a",".m3u8")))
+        assertNull(NativeCinemaInternational.tapeSoundtrack(anchor+anchor.replace("example.described","other.described")))
+        val store=source("NativeCinemaPersonal.kt")
+        assertTrue(store.contains("downloadProvider(c,url,key,work.title.take(250),\"m4a\",null,"))
+        assertTrue(store.contains("if(account!=null)conn.setRequestProperty(\"Authorization\""))
+    }
+
     @Test fun catalogueCanRefreshWithoutSearchTerms() {
         val screen = source("NativeCinemaScreen.kt")
         assertTrue(screen.contains("if (job != null || (!refresh && !browseFolders && query.isBlank())) return"))

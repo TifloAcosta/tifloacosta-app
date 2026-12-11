@@ -1771,7 +1771,8 @@ func nativeCinemaOwnedText(_ key: Int) -> String {
         ["Descarga completada","Download complete","Téléchargement terminé","Download abgeschlossen","Download completato","Descarga concluída"],
         ["Ya disponible sin conexión","Already available offline","Déjà disponible hors ligne","Bereits offline verfügbar","Già disponibile offline","Já disponível offline"],
         ["Reproducir desde la nube","Play from cloud","Lire depuis le cloud","Aus der Cloud abspielen","Riproduci dal cloud","Reproduzir da nuvem"],
-        ["Permitir reproducción con datos móviles","Allow playback over mobile data","Autoriser la lecture sur données mobiles","Wiedergabe über mobile Daten erlauben","Consenti riproduzione su rete mobile","Permitir reprodução com dados móveis"]
+        ["Permitir reproducción con datos móviles","Allow playback over mobile data","Autoriser la lecture sur données mobiles","Wiedergabe über mobile Daten erlauben","Consenti riproduzione su rete mobile","Permitir reprodução com dados móveis"],
+        ["Descargas oficiales de Tape Territory","Official Tape Territory downloads","Téléchargements officiels de Tape Territory","Offizielle Downloads von Tape Territory","Download ufficiali di Tape Territory","Descargas oficiais de Tape Territory"]
     ][key][index]
 }
 

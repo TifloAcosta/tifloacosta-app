@@ -2086,6 +2086,11 @@ private struct NativeYouTubeAccountCollectionScreen: View {
     @State private var requestID = UUID()
     @State private var playing: NativeYouTubeVideo?
     @State private var playingIndex: Int?
+    @State private var edit: NativePlaylistEdit?
+    @State private var showingEdit = false
+    @State private var draft = ""
+    @State private var mutationNotice = ""
+    @State private var refreshRequired = false
 
     private var externalURL: URL? {
         switch kind {
@@ -2116,15 +2121,60 @@ private struct NativeYouTubeAccountCollectionScreen: View {
                 items=more ? items+page.items : page.items
                 token=page.nextPageToken==pageToken ? "" : page.nextPageToken
                 loaded=true
+                refreshRequired=false
             } catch {
                 if !Task.isCancelled,account.sessionGeneration==generation,requestID==currentRequest {failed=true}
             }
         }
     }
+    private func propose(_ value: NativePlaylistEdit) {
+        guard account.authenticated,!busy,!refreshRequired else {return}
+        edit=value
+        draft=value.operation=="rename" ? value.name : ""
+        showingEdit=true
+    }
+
+    private func mutation(_ value: NativePlaylistEdit) {
+        guard account.authenticated,!busy,!refreshRequired else{return}
+        let input=draft.trimmingCharacters(in:.whitespacesAndNewlines)
+        let videoID=value.operation=="add" ? nativePlaylistVideoID(input) : nil
+        guard value.operation != "add" || videoID != nil else{return}
+        guard !["create","rename"].contains(value.operation) || (!input.isEmpty && input.utf16.count<=150) else{return}
+        let generation=account.sessionGeneration
+        let currentRequest=UUID()
+        requestID=currentRequest
+        busy=true
+        mutationNotice=""
+        request=Task { @MainActor in
+            defer {
+                if account.sessionGeneration==generation && requestID==currentRequest {
+                    items=[];token="";loaded=false;failed=false;busy=false;request=nil;refreshRequired=true
+                }
+            }
+            do {
+                try await account.mutatePlaylist(operation:value.operation,playlistID:value.playlistID,
+                    title:["create","rename"].contains(value.operation) ? input : nil,videoID:videoID,itemID:value.itemID)
+                guard !Task.isCancelled,account.sessionGeneration==generation,requestID==currentRequest else{return}
+                mutationNotice=nativePlaylistEditCopy(7)
+            } catch {
+                if !Task.isCancelled,account.sessionGeneration==generation,requestID==currentRequest {
+                    mutationNotice=nativePlaylistEditCopy(8)
+                }
+            }
+        }
+    }
+
     var body:some View {
         List {
             if let url=externalURL {Link(nativeAccountCollectionCopy(8),destination:url)}
             if account.authenticated {
+                if kind=="playlists" {
+                    Button(nativePlaylistEditCopy(0)){propose(.init(operation:"create"))}.disabled(busy || refreshRequired)
+                }
+                if kind=="playlist-items",let playlistID,playlistID.hasPrefix("PL") {
+                    Button(nativePlaylistEditCopy(3)){propose(.init(operation:"add",playlistID:playlistID))}.disabled(busy || refreshRequired)
+                }
+                if !mutationNotice.isEmpty { Text(mutationNotice).accessibilityAddTraits(.updatesFrequently) }
                 Button(nativeAccountCollectionCopy(4)){load(more:false)}.disabled(busy)
                 if busy {ProgressView()}
                 if failed {Text(nativeAccountCollectionCopy(7))}
@@ -2133,11 +2183,20 @@ private struct NativeYouTubeAccountCollectionScreen: View {
                     if item.kind=="playlist",let playlist=NativeYouTubePlaylist(search:item){
                         NavigationLink(playlist.title){
                             NativeYouTubeAccountCollectionScreen(kind:"playlist-items",title:playlist.title,playlistID:playlist.id)
+                        }.disabled(busy)
+                        if playlist.id.hasPrefix("PL") {
+                            Button(nativePlaylistEditCopy(1)+": "+playlist.title){propose(.init(operation:"rename",playlistID:playlist.id,name:playlist.title))}.disabled(busy || refreshRequired)
+                            Button(nativePlaylistEditCopy(2)+": "+playlist.title,role:.destructive){propose(.init(operation:"delete",playlistID:playlist.id,name:playlist.title))}.disabled(busy || refreshRequired)
                         }
                     } else if let video=NativeYouTubeVideo(result:item){
                         Button(video.title){
                             playingIndex=items.prefix(index).compactMap { NativeYouTubeVideo(result:$0) }.count
                             playing=video
+                        }.disabled(busy)
+                        if kind=="playlist-items",let playlistID,playlistID.hasPrefix("PL"),let itemID=item.playlistItemId {
+                            Button(nativePlaylistEditCopy(4)+": "+video.title,role:.destructive){
+                                propose(.init(operation:"remove",playlistID:playlistID,itemID:itemID,name:video.title))
+                            }.disabled(busy || refreshRequired)
                         }
                     }
                 }
@@ -2151,9 +2210,72 @@ private struct NativeYouTubeAccountCollectionScreen: View {
                 NativeYouTubePlayerScreen(video:video, playlist:items.compactMap { NativeYouTubeVideo(result:$0) }, playlistStartIndex:playingIndex)
             }
         }
-        .onChange(of:account.sessionGeneration){_,_ in
-            requestID=UUID();request?.cancel();request=nil;items=[];token="";busy=false;loaded=false;failed=false;playing=nil;playingIndex=nil
+        .alert(edit.map{nativePlaylistEditCopy($0.label)} ?? "",isPresented:$showingEdit) {
+            if let value=edit {
+                if ["create","rename","add"].contains(value.operation) {
+                    TextField(nativePlaylistEditCopy(value.operation=="add" ? 6 : 5),text:$draft)
+                        .autocorrectionDisabled()
+                }
+                Button(nativePlaylistEditCopy(10),role:["delete","remove"].contains(value.operation) ? .destructive : nil){
+                    mutation(value)
+                }.disabled(value.operation=="add" ? nativePlaylistVideoID(draft)==nil :
+                    (["create","rename"].contains(value.operation) && (draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || draft.utf16.count>150)))
+            }
+            Button(nativePlaylistEditCopy(11),role:.cancel){}
+        } message: {
+            Text([edit?.name ?? "",nativePlaylistEditCopy(9)].filter{ !$0.isEmpty }.joined(separator:"\n"))
         }
-        .onDisappear{requestID=UUID();request?.cancel();request=nil;busy=false}
+        .onChange(of:account.sessionGeneration){_,_ in
+            requestID=UUID();request?.cancel();request=nil;items=[];token="";busy=false;loaded=false;failed=false;playing=nil;playingIndex=nil;edit=nil;showingEdit=false;draft="";mutationNotice="";refreshRequired=false
+        }
+        .onDisappear{
+            if busy { items=[];token="";loaded=false;refreshRequired=true;mutationNotice=nativePlaylistEditCopy(8) }
+            requestID=UUID();request?.cancel();request=nil;busy=false
+        }
     }
+}
+
+
+private struct NativePlaylistEdit {
+    let operation:String
+    var playlistID:String? = nil
+    var itemID:String? = nil
+    var name:String = ""
+    var label:Int {
+        switch operation {case "create":return 0;case "rename":return 1;case "delete":return 2;case "add":return 3;default:return 4}
+    }
+}
+
+private func nativePlaylistVideoID(_ raw:String)->String? {
+    guard let url=URL(string:raw.trimmingCharacters(in:.whitespacesAndNewlines)),url.scheme?.lowercased()=="https",
+          let host=url.host?.lowercased() else{return nil}
+    let segments=url.pathComponents.filter{$0 != "/"}
+    let candidate:String?
+    if ["youtu.be","www.youtu.be"].contains(host){candidate=segments.first}
+    else if ["youtube.com","www.youtube.com","m.youtube.com","music.youtube.com"].contains(host){
+        if ["shorts","embed","live","v"].contains(segments.first ?? ""){candidate=segments.dropFirst().first}
+        else if segments.first=="watch"{candidate=URLComponents(url:url,resolvingAgainstBaseURL:false)?.queryItems?.first(where:{$0.name=="v"})?.value}
+        else{return nil}
+    }else{return nil}
+    guard let candidate,NativeYouTubeVideo.validID(candidate) else{return nil}
+    return candidate
+}
+
+private func nativePlaylistEditCopy(_ key:Int)->String{
+    let code=NativeAppLanguage.code(for:UserDefaults.standard.integer(forKey:NativeAppLanguage.storageKey))
+    let i=["es","en","fr","de","it","pt"].firstIndex(of:code) ?? 0
+    return [
+        ["Crear lista privada","Create private playlist","Créer une playlist privée","Private Playlist erstellen","Crea playlist privata","Criar lista privada"],
+        ["Cambiar nombre","Rename","Renommer","Umbenennen","Rinomina","Mudar nome"],
+        ["Eliminar lista","Delete playlist","Supprimer la playlist","Playlist löschen","Elimina playlist","Eliminar lista"],
+        ["Añadir vídeo por enlace","Add video by link","Ajouter une vidéo par lien","Video per Link hinzufügen","Aggiungi video tramite link","Adicionar vídeo por ligação"],
+        ["Quitar de la lista","Remove from playlist","Retirer de la playlist","Aus Playlist entfernen","Rimuovi dalla playlist","Remover da lista"],
+        ["Nombre de la lista","Playlist name","Nom de la playlist","Name der Playlist","Nome playlist","Nome da lista"],
+        ["Enlace del vídeo de YouTube","YouTube video link","Lien de la vidéo YouTube","YouTube-Videolink","Link video YouTube","Ligação do vídeo do YouTube"],
+        ["Cambio confirmado. Consulta de nuevo la lista.","Change confirmed. Load the list again.","Modification confirmée. Rechargez la liste.","Änderung bestätigt. Liste erneut abrufen.","Modifica confermata. Ricarica la playlist.","Alteração confirmada. Consulte novamente a lista."],
+        ["No se pudo confirmar el cambio. Consulta la lista antes de repetirlo.","Change could not be confirmed. Reload before retrying.","Modification non confirmée. Rechargez avant de réessayer.","Änderung nicht bestätigt. Vor erneutem Versuch Liste abrufen.","Modifica non confermata. Ricarica prima di riprovare.","Alteração não confirmada. Consulte a lista antes de repetir."],
+        ["Esta acción modifica tu cuenta de YouTube.","This changes your YouTube account.","Cette action modifie votre compte YouTube.","Dies ändert dein YouTube-Konto.","Questa azione modifica il tuo account YouTube.","Esta ação altera a sua conta YouTube."],
+        ["Confirmar","Confirm","Confirmer","Bestätigen","Conferma","Confirmar"],
+        ["Cancelar","Cancel","Annuler","Abbrechen","Annulla","Cancelar"]
+    ][key][i]
 }

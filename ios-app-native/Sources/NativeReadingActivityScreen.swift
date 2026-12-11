@@ -10,27 +10,23 @@ struct NativeReadingActivityScreen: View {
 
     @Environment(\.locale) private var locale
     @State private var pendingItem: NativeCatalogItem?
-    @State private var sectionOnly = false
     @State private var failed = false
 
     private var labels: [String] {
         switch locale.language.languageCode?.identifier {
-        case "es": return ["Eliminar del historial", "Borrar solo este historial", "Borrar ambos historiales", "No se pudo borrar el historial"]
-        case "fr": return ["Retirer de l’historique", "Effacer uniquement cet historique", "Effacer les deux historiques", "Échec de la suppression"]
-        case "de": return ["Aus Verlauf entfernen", "Nur diesen Verlauf löschen", "Beide Verläufe löschen", "Löschen fehlgeschlagen"]
-        case "it": return ["Rimuovi dalla cronologia", "Cancella solo questa cronologia", "Cancella entrambe le cronologie", "Eliminazione non riuscita"]
-        case "pt": return ["Remover do histórico", "Limpar apenas este histórico", "Limpar ambos os históricos", "Não foi possível apagar"]
-        default: return ["Remove from history", "Clear only this history", "Clear both histories", "Could not delete history"]
+        case "es": return ["Eliminar del historial", "Borrar solo este historial", "No se pudo borrar el historial"]
+        case "fr": return ["Retirer de l’historique", "Effacer uniquement cet historique", "Échec de la suppression"]
+        case "de": return ["Aus Verlauf entfernen", "Nur diesen Verlauf löschen", "Löschen fehlgeschlagen"]
+        case "it": return ["Rimuovi dalla cronologia", "Cancella solo questa cronologia", "Eliminazione non riuscita"]
+        case "pt": return ["Remover do histórico", "Limpar apenas este histórico", "Não foi possível apagar"]
+        default: return ["Remove from history", "Clear only this history", "Could not delete history"]
         }
     }
 
     private var sectionCount: Int { activity.recentlyRead.filter { $0.kind == kind }.count }
     private var scopeTitle: String {
         if let pendingItem { return labels[0] + " · " + pendingItem.title }
-        let section = MusicLocalized.message(kind == .news ? "Lecturas de Actualidad" : "Lecturas de Recursos")
-        return sectionOnly ? labels[1] + " · " + section + " (\(sectionCount))" :
-            labels[2] + " · " + MusicLocalized.message("Lecturas de Actualidad") + " + " +
-            MusicLocalized.message("Lecturas de Recursos") + " (\(activity.recentlyRead.count))"
+        return labels[1] + " · " + MusicLocalized.message("Lecturas de Actualidad") + " (\(sectionCount))"
     }
 
     private var catalogItems: [NativeCatalogItem] {
@@ -84,22 +80,25 @@ struct NativeReadingActivityScreen: View {
                     Text("No hay contenidos recientes disponibles en el catálogo.")
                 }
                 ForEach(recent) { item in
-                    NavigationLink(item.title) { detail(item) }
-                        .accessibilityAction(named: Text(verbatim: labels[0])) {
-                            pendingItem = item; confirmClear = true
-                        }
-                        .swipeActions(allowsFullSwipe: false) {
-                            Button(role: .destructive) {
+                    if kind == .news {
+                        NavigationLink(item.title) { detail(item) }
+                            .accessibilityAction(named: Text(verbatim: labels[0])) {
                                 pendingItem = item; confirmClear = true
-                            } label: { Text(verbatim: labels[0]) }
-                        }
+                            }
+                            .swipeActions(allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    pendingItem = item; confirmClear = true
+                                } label: { Text(verbatim: labels[0]) }
+                            }
+                    } else {
+                        NavigationLink(item.title) { detail(item) }
+                    }
                 }
-                if failed { Text(verbatim: labels[3]) }
-                if sectionCount > 0 {
-                    Button(labels[1], role: .destructive) { pendingItem = nil; sectionOnly = true; confirmClear = true }
-                }
-                if !activity.recentlyRead.isEmpty {
-                    Button(labels[2], role: .destructive) { pendingItem = nil; sectionOnly = false; confirmClear = true }
+                if kind == .news {
+                    if failed { Text(verbatim: labels[2]) }
+                    if sectionCount > 0 {
+                        Button(labels[1], role: .destructive) { pendingItem = nil; confirmClear = true }
+                    }
                 }
             }
         }
@@ -107,9 +106,8 @@ struct NativeReadingActivityScreen: View {
         .navigationTitle(MusicLocalized.message(kind == .news ? "Lecturas de Actualidad" : "Lecturas de Recursos"))
         .confirmationDialog(Text(verbatim: scopeTitle), isPresented: $confirmClear, titleVisibility: .visible) {
             Button(pendingItem == nil ? MusicLocalized.message("Borrar historial de consulta") : labels[0], role: .destructive) {
-                if let pendingItem { failed = !activity.removeFromHistory(kind: kind, item: pendingItem) }
-                else if sectionOnly { failed = !activity.removeFromHistory(kind: kind) }
-                else { activity.clearHistory(); failed = false }
+                guard kind == .news else { return }
+                failed = !activity.removeFromHistory(kind: .news, item: pendingItem)
             }
             Button("Cancelar", role: .cancel) {}
         }

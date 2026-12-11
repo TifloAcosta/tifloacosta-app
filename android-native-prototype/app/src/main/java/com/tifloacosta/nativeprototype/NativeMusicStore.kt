@@ -81,7 +81,7 @@ internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
     }
 
     fun tracks(): List<NativeMusicTrack> = readableDatabase.query(
-        "tracks", null, null, null, null, null, "title COLLATE NOCASE, id"
+        "tracks", null, null, null, null, null, "rowid ASC"
     ).use { cursor ->
         buildList {
             while (cursor.moveToNext()) add(NativeMusicTrack(

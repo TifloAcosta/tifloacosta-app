@@ -66,7 +66,6 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     val sortPreferences = remember(context) { context.getSharedPreferences("native-music-order-v1", android.content.Context.MODE_PRIVATE) }
     val sortFields = listOf("song", "artist", "added", "album", "duration", "fileName")
     var sort by rememberSaveable { mutableStateOf(sortPreferences.getString("field","song")?.takeIf { it in sortFields } ?: "song") }
-    var showSort by remember { mutableStateOf(false) }
     var group by rememberSaveable { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf("") }
     var job by remember { mutableStateOf<Job?>(null) }
@@ -321,12 +320,14 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
             item { OutlinedTextField(value = query, onValueChange = { query = it },
                 label = { Text(t("search")) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
             item {
-                Box {
-                    OutlinedButton(onClick = { showSort = true }, modifier = Modifier.fillMaxWidth()) { Text(t("sort") + ": " + t(sort)) }
-                    DropdownMenu(expanded = showSort, onDismissRequest = { showSort = false }) {
-                        sortFields.forEach { key ->
-                            DropdownMenuItem(text = { Text(t(key)) }, onClick = { sort = key; sortPreferences.edit().putString("field",key).apply(); showSort = false }, modifier = Modifier.semantics { this.selected = sort == key })
-                        }
+                ReaderCompactChoice(
+                    label = t("sort"),
+                    choices = sortFields.map { t(it) },
+                    selected = sortFields.indexOf(sort).coerceAtLeast(0)
+                ) { index ->
+                    sortFields.getOrNull(index)?.let { key ->
+                        sort = key
+                        sortPreferences.edit().putString("field", key).apply()
                     }
                 }
             }

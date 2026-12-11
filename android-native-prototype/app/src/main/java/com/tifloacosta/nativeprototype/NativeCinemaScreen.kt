@@ -93,6 +93,8 @@ internal object NativeCinemaText {
         "register" to listOf("Crear cuenta gratuita","Create free account","Créer un compte gratuit","Kostenloses Konto erstellen","Crea account gratuito","Criar conta gratuita"),
         "titleQuery" to listOf("Título de la obra","Title","Titre de l’œuvre","Titel des Werks","Titolo dell’opera","Título da obra"),
         "noWorks" to listOf("No se encontraron obras","No titles found","Aucune œuvre trouvée","Keine Titel gefunden","Nessun titolo trovato","Nenhuma obra encontrada"),
+        "indexRootMismatch" to listOf("El catálogo publicado no coincide con la carpeta autorizada. No se puede verificar su acceso.","The published catalogue does not match the authorized folder. Access cannot be verified.","Le catalogue publié ne correspond pas au dossier autorisé. L’accès ne peut pas être vérifié.","Der veröffentlichte Katalog stimmt nicht mit dem autorisierten Ordner überein. Der Zugriff kann nicht verifiziert werden.","Il catalogo pubblicato non corrisponde alla cartella autorizzata. Non è possibile verificare l’accesso.","O catálogo publicado não corresponde à pasta autorizada. Não é possível verificar o acesso."),
+        "noConfirmedResults" to listOf("No hay resultados confirmados. Actualiza el catálogo o inténtalo más tarde.","No confirmed results. Refresh the catalogue or try again later.","Aucun résultat confirmé. Actualisez le catalogue ou réessayez plus tard.","Keine bestätigten Ergebnisse. Aktualisiere den Katalog oder versuche es später erneut.","Nessun risultato confermato. Aggiorna il catalogo o riprova più tardi.","Sem resultados confirmados. Atualize o catálogo ou tente novamente mais tarde."),
         "refreshed" to listOf("Catálogo actualizado.","Catalogue refreshed.","Catalogue actualisé.","Katalog aktualisiert.","Catalogo aggiornato.","Catálogo atualizado."),
         "refresh" to listOf("Actualizar catálogo","Refresh catalogue","Actualiser le catalogue","Katalog aktualisieren","Aggiorna catalogo","Atualizar catálogo"),
         "allAudesc" to listOf("Buscar en España y Latino","Search Spain and Latin America","Rechercher en Espagne et Amérique latine","Spanien und Lateinamerika durchsuchen","Cerca in Spagna e America latina","Pesquisar Espanha e América Latina"),
@@ -312,12 +314,13 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
     var status by remember { mutableStateOf("") }
     var stale by remember { mutableStateOf(false) }
     var partial by remember { mutableStateOf(false) }
+    var mismatchedSources by remember { mutableStateOf(emptyList<String>()) }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun search(refresh: Boolean) {
         if (job != null || (!refresh && !browseFolders && query.isBlank())) return
         val phrase = query.trim()
         searchedQuery = phrase
-        hits = emptyList(); count = 30; stale = false; partial = false; status = m("loading")
+        hits = emptyList(); count = 30; stale = false; partial = false; mismatchedSources = emptyList(); status = m("loading")
         job = scope.launch {
             try {
                 var successes = 0
@@ -330,13 +333,14 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                         stale = stale || snapshot.stale
                         successes++
                     } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: NativeCinemaIndexRootMismatch) { partial = true; mismatchedSources = mismatchedSources + source.name }
                     catch (_: Exception) { partial = true }
                 }
                 status = when {
                     successes == 0 -> m("error")
                     browseFolders -> if (partial || stale) "" else if (refresh) t("refreshed") else ""
                     phrase.isBlank() -> if (partial || stale) "" else t("refreshed")
-                    hits.isEmpty() -> t("noWorks")
+                    hits.isEmpty() -> t(if(partial || stale) "noConfirmedResults" else "noWorks")
                     else -> t("resultCount") + ": " + hits.size
                 }
 
@@ -352,7 +356,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
             item {
                 TextButton(onClick={ backFromFolder() }) { Text(NativeUiText.get(language,"back")) }
                 Text(sources.singleOrNull()?.name ?: "Universo Audesc",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics { heading() })
-                if(driveConfig==null) Text(t("metadataOnly"))
+                if(driveConfig==null) Text(t("driveConfiguration"))
                 if(stream.cinema) {
                     NativeCinemaVideoSurface(stream)
                     NativeStreamTransport()
@@ -369,7 +373,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                         TextButton(onClick={ backFromFolder() }) { Text(t("parentFolder")) }
                     }
                 } else {
-                    OutlinedTextField(query,{ query=it; if(it.trim()!=searchedQuery){hits=emptyList();status="";stale=false;partial=false} },label={ Text(t("titleQuery")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
+                    OutlinedTextField(query,{ query=it; if(it.trim()!=searchedQuery){hits=emptyList();status="";stale=false;partial=false;mismatchedSources=emptyList()} },label={ Text(t("titleQuery")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
                     Button(onClick={ search(false) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t("searchCatalogue")) }
                 }
                 OutlinedButton(onClick={ search(true) },enabled=job==null,modifier=Modifier.fillMaxWidth().semantics { contentDescription = t("refresh") }) { Text(t("refresh")) }
@@ -377,6 +381,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                 if(status.isNotBlank()) Text(status,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 if(stale) Text(t("stale"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 if(partial) Text(t("partial"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                if(mismatchedSources.isNotEmpty()) Text(mismatchedSources.joinToString(", ") + ": " + t("indexRootMismatch"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
             }
             if (browseFolders) items(listing.folders.take(count),key={"folder:" + it.id}) { folder ->
                 val folderLabel = t("openFolder") + ": " + folder.name
@@ -394,13 +399,13 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                             try { NativeStreamPlaybackService.startDriveCinema(context,driveConfig,hit,root) }
                             catch(_:Exception){status=m("error")}
                         },modifier=Modifier.fillMaxWidth().semantics { contentDescription = playLabel }) { Text(playLabel) }
-                    } else Text(t("unavailablePlayback"))
+                    } else Text(t(if(driveConfig==null || root==null) "driveConfiguration" else "indexRootMismatch"))
                     val favoriteLabel = t(if(NativeCinemaSaved.driveKey(hit) in favoriteKeys)"removeFavorite" else "addFavorite")+": "+hit.name
                     OutlinedButton(onClick={NativeCinemaSaved.toggle(context,hit)},modifier=Modifier.fillMaxWidth().semantics { contentDescription = favoriteLabel }) {Text(favoriteLabel)}
                 }
             }
             if(listing.titles.size>count || listing.folders.size>count) item { Button(onClick={count+=30}) { Text(t("more")) } }
-            if(browseFolders && job==null && status!=m("error") && listing.titles.isEmpty() && listing.folders.isEmpty()) item { Text(t("noWorks")) }
+            if(browseFolders && job==null && status!=m("error") && listing.titles.isEmpty() && listing.folders.isEmpty()) item { Text(t(if(stale || partial) "noConfirmedResults" else "noWorks")) }
         }
     }
 }

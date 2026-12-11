@@ -37,3 +37,37 @@ test('offline collection uses local playback and confirmed deletion, with explic
         assert.ok(source.includes('defer { if onCinemaImport != nil'));
     }
 });
+
+test('provider downloads are explicit private copies excluded from portable backups', () => {
+    const library=read('NativeAccessibleCinemaLibrary.swift');
+    const browser=read('NativeAudiocinematecaBrowser.swift');
+    const screen=read('NativeAccessibleCinema.swift');
+    assert.ok(library.includes('guard providerDownloadKey == nil'));
+    assert.ok(library.includes('NativeAudiocinematecaCatalogueIndex.mediaURL(part.url.absoluteString) == part.url'));
+    assert.ok(library.includes('exclusion.isExcludedFromBackup = true'));
+    assert.ok(library.includes('guard size == expected'));
+    assert.ok(library.includes('let snapshot = items.filter { $0.providerKey == nil }'));
+    assert.ok(library.includes('incoming.allSatisfy({ $0.providerKey == nil })'));
+    assert.ok(browser.includes('downloadAudiocinemateca(entry: entry, part: part, key: reference'));
+    assert.ok(browser.includes('Button(nativeCinemaOwnedText(23)) { download(false) }'));
+    assert.ok(browser.includes('Button(nativeCinemaOwnedText(24)) { download(true) }'));
+    assert.ok(screen.includes('offlineOnly || item.providerKey == nil'));
+});
+test('private cloud streaming uses bounded verified ranges and account revision checks', () => {
+    const cloud=read('NativeCloudStorage.swift');
+    const loader=read('NativeCinemaDriveResourceLoader.swift');
+    const privateLoader=loader.slice(loader.indexOf('final class NativeCinemaPrivateCloudLoader'));
+    const range=cloud.slice(cloud.indexOf('func cinemaRange('),cloud.indexOf('func downloadCinema('));
+    assert.ok(range.includes('length <= 256 * 1024'));
+    assert.ok(range.includes('http.statusCode == 206'));
+    assert.ok(range.includes('Content-Range'));
+    assert.ok(range.includes('Int64(data.count) < length'));
+    assert.ok(range.includes('request.allowsCellularAccess = allowsCellular'));
+    assert.ok(privateLoader.includes('accounts.validAccessToken(for: item.provider)'));
+    assert.ok(privateLoader.includes('accounts.sessionRevision(for: item.provider) == revision'));
+    assert.ok(privateLoader.includes('storage.cinemaRange(item'));
+    assert.ok(read('NativeAccessibleCinemaLibrary.swift').includes('privateCloudLoader?.cancel()'));
+    for (const name of ['NativeCloudGooglePickerScreen.swift','NativeCloudFolderBrowserScreen.swift']) {
+        assert.ok(read(name).includes('cinemaPlayer.openPrivateCloudItem(item, revision: revision'));
+    }
+});

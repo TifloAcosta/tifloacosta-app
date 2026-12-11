@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -73,18 +74,11 @@ fun NativeReaderDocumentActions(
     var translating by remember(book.id) { mutableStateOf(false) }
     var actionJob by remember(book.id) { mutableStateOf<Job?>(null) }
     var exportContent by remember(book.id) { mutableStateOf("") }
-    var audioExport by remember(book.id) { mutableStateOf<ByteArray?>(null) }
-    var audioExportFile by remember(book.id) { mutableStateOf<java.io.File?>(null) }
-    DisposableEffect(audioExportFile) {
-        val staged = audioExportFile
-        onDispose { staged?.delete() }
-    }
+    val conversion by NativeReaderConversionOwner.state.collectAsState()
+    val audioExportFile = remember(conversion.result?.id) { conversion.result?.let { store.originalFile(it) } }
+    androidx.compose.runtime.LaunchedEffect(Unit){NativeReaderConversionOwner.initialize(context.applicationContext,uiLanguage)}
     var audioFormatIndex by remember(book.id) { mutableIntStateOf(0) }
-    var completedAudioFormat by remember(book.id) {
-        mutableStateOf(NativeGeminiAudioExport.Format.MP3)
-    }
-    var audioDaisyReady by remember(book.id) { mutableStateOf(false) }
-    var audioExportBusy by remember(book.id) { mutableStateOf(false) }
+    val audioExportBusy = conversion.busy
     var showAudioExport by remember(book.id) { mutableStateOf(initialAudioExport) }
     var showOtherActions by remember(book.id) { mutableStateOf(false) }
     var audioVoice by remember(book.id) {
@@ -151,24 +145,21 @@ fun NativeReaderDocumentActions(
         }
     }
     fun saveGeneratedAudio(uri: Uri?) {
-        val bytes = audioExport
         val file = audioExportFile
         if (uri == null) {
-            if (audioExport != null || audioExportFile != null) {
+            if (file != null) {
                 status = NativeReaderToolsStrings.get(uiLanguage, "audioLater")
             }
             return
         }
-        if (bytes != null || file != null) {
+        if (file != null) {
             actionJob = scope.launch {
                 try {
                     withContext(Dispatchers.IO) {
                         val stream = context.contentResolver.openOutputStream(uri, "w")
                             ?: throw IOException("No se pudo abrir el archivo de destino.")
                         stream.use { output ->
-                            if (file != null) {
-                                file.inputStream().use { input -> input.copyTo(output) }
-                            } else if (bytes != null) output.write(bytes)
+                            file.inputStream().use { input -> input.copyTo(output) }
                         }
                     }
                     status = NativeReaderToolsStrings.get(uiLanguage, "audioSaved")
@@ -286,7 +277,7 @@ fun NativeReaderDocumentActions(
             availableExportEngines.map {
                 if (it == "Sistema") NativeReaderToolsStrings.get(uiLanguage, "systemEngine") else it
             }, audioEngineIndex
-        ) { index -> audioEngineIndex = index; audioExport = null; audioExportFile = null }
+        ) { index -> audioEngineIndex = index }
         if(useNeuralExport){
             Text(ReaderNeuralSelectionCopy.text(4,uiLanguage))
         }else if (audioEngineIndex == 2 && phononReady && phononVoices.isNotEmpty()) {
@@ -311,7 +302,7 @@ fun NativeReaderDocumentActions(
         ReaderAdjustableChoice(
             NativeReaderToolsStrings.get(uiLanguage, "format"),
             listOf("MP3", "M4A", "WAV", "DAISY"), audioFormatIndex
-        ) { audioFormatIndex = it; audioExport = null; audioExportFile = null }
+        ) { audioFormatIndex = it }
         if (audioFormatIndex == 3) {
             Text(NativeReaderToolsStrings.get(uiLanguage, "daisyNote"))
         }
@@ -326,136 +317,31 @@ fun NativeReaderDocumentActions(
                 error=NativeReaderGeminiStrings.current(0,uiLanguage)
                 return@Button
             }
-            audioExportBusy = true
-            audioExport = null
-            audioExportFile = null
-            error = ""
-            status = NativeReaderToolsStrings.get(uiLanguage, "generating")
-            actionJob = scope.launch {
-                try {
-                    val text = withContext(Dispatchers.IO) { store.read(book) }
-                    val localNeural=useNeuralExport
-                    val localPhonon = !localNeural && audioEngineIndex == 2 && phononReady
-                    val systemTts = !localNeural && audioEngineIndex == 0
-                    val voice = when {
-                        localNeural -> ""
-                        localPhonon -> phononVoices[phononVoiceIndex]
-                        systemTts -> prefs.getString("voice", "").orEmpty()
-                        else -> NativeGeminiSpeech.voices[audioVoice]
-                    }
-                    val format = when (audioFormatIndex) {
-                        0 -> NativeGeminiAudioExport.Format.MP3
-                        1 -> NativeGeminiAudioExport.Format.M4A
-                        else -> NativeGeminiAudioExport.Format.WAV
-                    }
-                    val wantsDaisy = audioFormatIndex == 3
-                    val localStreaming = systemTts || localPhonon
-                    if(localNeural){
-                        val owner=ReaderNeuralInstallController.get(context)?:throw IOException(ReaderNeuralSelectionCopy.text(3,uiLanguage))
-                        if(NativeReaderPlaybackService.snapshot.value.bookId.isNotBlank()){
-                            NativeReaderPlaybackService.send(context,NativeReaderPlaybackService.ACTION_STOP)
-                            val stopped=withTimeoutOrNull(5000L){NativeReaderPlaybackService.snapshot.first{it.bookId.isBlank()}}
-                            if(stopped==null)throw IOException(ReaderNeuralSelectionCopy.text(3,uiLanguage))
-                        }
-                        val localFormat=when(audioFormatIndex){
-                            0->ReaderNeuralExport.Format.MP3
-                            1->ReaderNeuralExport.Format.M4A
-                            2->ReaderNeuralExport.Format.WAV
-                            else->ReaderNeuralExport.Format.DAISY
-                        }
-                        audioExportFile=owner.exportLocal(neuralBookId,text,book.title,localFormat){n,total->
-                            withContext(Dispatchers.Main){
-                                status=NativeReaderToolsStrings.get(uiLanguage,"generatingProgress")+" "+n+" / "+total
-                            }
-                        }
-                    }else if (localStreaming) {
-                        audioExportFile = withContext(Dispatchers.IO) {
-                            val notifyProgress: suspend (Int, Int) -> Unit = { n, total ->
-                                withContext(Dispatchers.Main) {
-                                    status = NativeReaderToolsStrings.get(uiLanguage, "generatingProgress") + " " + n + " / " + total
-                                }
-                            }
-                            val generateLocal: suspend (suspend (String, String) -> ByteArray) -> java.io.File = { render ->
-                                if (wantsDaisy)
-                                    NativeGeminiDaisyExport.generateToFile(context, text, book.title, voice, notifyProgress, render)
-                                else if (format == NativeGeminiAudioExport.Format.MP3)
-                                    NativeStreamingLocalMp3.generate(context, text, voice, notifyProgress, render)
-                                else if (format == NativeGeminiAudioExport.Format.M4A)
-                                    NativeStreamingLocalM4a.generate(context, text, voice, notifyProgress, render)
-                                else NativeStreamingLocalWav.generate(context, text, voice, notifyProgress, render)
-                            }
-                            if (systemTts) NativeSystemAudioSynth(context).use { synth ->
-                                generateLocal { part, selected -> synth.render(part, selected) }
-                            } else NativePhononAudioSynth(context,
-                                prefs.getString("phonon.language", "en") ?: "en").use { synth ->
-                                generateLocal { part, selected -> synth.render(part, selected) }
-                            }
-                        }
-                    } else {
-                    audioExport = withContext(Dispatchers.IO) {
-                        val notifyProgress: suspend (Int, Int) -> Unit = { n, total ->
-                            withContext(Dispatchers.Main) {
-                                status = NativeReaderToolsStrings.get(uiLanguage, "generatingProgress") + " " +
-                                    n + " / " + total
-                            }
-                        }
-                        if (systemTts) {
-                            NativeSystemAudioSynth(context).use { synth ->
-                                val render: suspend (String, String) -> ByteArray = {
-                                    fragment, selected -> synth.render(fragment, selected)
-                                }
-                                if (wantsDaisy) NativeGeminiDaisyExport.generateWithSynthesizer(
-                                    text, book.title, voice, notifyProgress, render
-                                ) else NativeGeminiAudioExport.generateWithSynthesizer(
-                                    context, text, voice, format, notifyProgress, render
-                                )
-                            }
-                        } else if (localPhonon) {
-                            NativePhononAudioSynth(context,
-                                prefs.getString("phonon.language", "en") ?: "en").use { synth ->
-                                val render: suspend (String, String) -> ByteArray = {
-                                        fragment, selected -> synth.render(fragment, selected)
-                                }
-                                if (wantsDaisy) NativeGeminiDaisyExport.generateWithSynthesizer(
-                                    text, book.title, voice, notifyProgress, render
-                                ) else NativeGeminiAudioExport.generateWithSynthesizer(
-                                    context, text, voice, format, notifyProgress, render
-                                )
-                            }
-                        } else if (wantsDaisy) NativeGeminiDaisyExport.generate(
-                            context, text, book.title, voice, notifyProgress
-                        ) else NativeGeminiAudioExport.generate(
-                            context, text, voice, format, notifyProgress
-                        )
-                    }
-                    }
-                    audioDaisyReady = wantsDaisy
-                    completedAudioFormat = format
-                    status = NativeReaderToolsStrings.get(uiLanguage, "ready")
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    status = NativeReaderToolsStrings.get(uiLanguage, "cancelled")
-                } catch (e: Exception) {
-                    alert(if(useNeuralExport)ReaderNeuralSelectionCopy.text(3,uiLanguage) else if(audioEngineIndex==1) NativeReaderGeminiStrings.failure(uiLanguage,e) else e.message ?: "No se pudo generar el audio.")
-                } finally {
-                    audioExportBusy = false
-                }
+            val chosenVoice=when {
+                useNeuralExport -> ""
+                audioEngineIndex==2 && phononReady -> phononVoices[phononVoiceIndex]
+                audioEngineIndex==0 -> prefs.getString("voice."+book.id,prefs.getString("voice","")).orEmpty()
+                else -> NativeGeminiSpeech.voices[audioVoice]
             }
+            error=""
+            status=""
+            NativeReaderConversionOwner.start(context.applicationContext,
+                NativeReaderConversionOwner.Request(book,audioEngineIndex,chosenVoice,audioFormatIndex,
+                    useNeuralExport,prefs.getString("phonon.language","en")?:"en",uiLanguage))
         }, modifier = Modifier.fillMaxWidth()) {
             Text(NativeReaderToolsStrings.get(uiLanguage, "generate"))
         }
-        if (audioExportBusy) {
-            TextButton(onClick = { actionJob?.cancel() }) {
-                Text(NativeReaderToolsStrings.get(uiLanguage, "cancel"))
-            }
-        }
-        if (audioExport != null || audioExportFile != null) {
+        NativeReaderConversionSummary(uiLanguage,conversion)
+        if (audioExportFile != null && conversion.result != null) {
+            Text(conversion.result?.title.orEmpty())
             Button(onClick = {
-                if (audioDaisyReady) exportAudioDAISY.launch(labelFile("zip"))
-                else if (completedAudioFormat == NativeGeminiAudioExport.Format.MP3)
-                    exportAudioMP3.launch(labelFile("mp3"))
-                else if (completedAudioFormat == NativeGeminiAudioExport.Format.M4A)
-                    exportAudioM4A.launch(labelFile("m4a"))
-                else exportAudioWAV.launch(labelFile("wav"))
+                val name=conversion.result?.title.orEmpty().replace(Regex("[\\\\/:*?\"<>|]")," ").take(90).ifBlank{"TifloLector"}
+                when(audioExportFile.extension.lowercase()){
+                    "zip"->exportAudioDAISY.launch(name+".zip")
+                    "mp3"->exportAudioMP3.launch(name+".mp3")
+                    "m4a"->exportAudioM4A.launch(name+".m4a")
+                    else->exportAudioWAV.launch(name+".wav")
+                }
             },
                 modifier = Modifier.fillMaxWidth()) {
                 Text(NativeReaderToolsStrings.get(uiLanguage, "save"))

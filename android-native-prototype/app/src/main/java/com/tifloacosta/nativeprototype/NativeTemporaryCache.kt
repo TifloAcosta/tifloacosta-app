@@ -28,10 +28,12 @@ internal object NativeTemporaryCache {
     }
     internal fun oldEnough(modified:Long,now:Long,age:Long)=modified>0&&modified<=now&&now-modified>=age
 
-    @Synchronized private fun scan(c:Context,clear:Boolean,age:Long,now:Long):Result {
+    private fun scan(c:Context,clear:Boolean,age:Long,now:Long):Result =
+        scanDirectories(listOf(c.cacheDir to scratch, File(c.filesDir,"cinema-personal-v1") to uuidPart,
+            File(c.noBackupFilesDir,"cinema-audiocinemateca-v1") to uuidPart),clear,age,now)
+
+    @Synchronized internal fun scanDirectories(directories:List<Pair<File,Regex>>,clear:Boolean,age:Long,now:Long):Result {
         var remaining=0L;var removed=0L;var skipped=false;var failed=false
-        val directories=listOf(c.cacheDir to scratch, File(c.filesDir,"cinema-personal-v1") to uuidPart,
-            File(c.noBackupFilesDir,"cinema-audiocinemateca-v1") to uuidPart)
         for((directory,pattern) in directories){
             if(!directory.exists())continue
             if(!directory.isDirectory||runCatching{directory.canonicalFile!=directory.absoluteFile}.getOrDefault(true)){failed=true;continue}

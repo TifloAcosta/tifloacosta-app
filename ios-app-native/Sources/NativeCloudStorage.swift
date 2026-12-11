@@ -213,6 +213,53 @@ final class NativeCloudStorage {
         return NativeCloudItem(id: id, name: name, isFolder: folder, size: bytes, provider: provider)
     }
 
+    /// Bounded read of a selected private file. Never fall back to a full
+    /// download if a provider does not honor Range or the file size changes.
+    func cinemaRange(_ item: NativeCloudItem, offset: Int64, length: Int64,
+                     allowsCellular: Bool) async throws -> (Data, Int64) {
+        guard item.provider == provider, !item.isFolder,
+              let total = item.size, total > 0, offset >= 0, offset < total,
+              length > 0, length <= 256 * 1024, length <= total - offset else {
+            throw NativeCloudStorageError.invalidResponse
+        }
+        var request: URLRequest
+        switch provider {
+        case .googleDrive:
+            guard var components = URLComponents(string: "https://www.googleapis.com/drive/v3/files/\(Self.encodedID(item.remoteId))") else {
+                throw NativeCloudStorageError.invalidResponse
+            }
+            components.queryItems = [URLQueryItem(name: "alt", value: "media")]
+            guard let url = components.url else { throw NativeCloudStorageError.invalidResponse }
+            request = try authorized(url)
+        case .dropbox:
+            request = try authorized(URL(string: "https://content.dropboxapi.com/2/files/download")!, method: "POST")
+            let argument = try JSONSerialization.data(withJSONObject: ["path": item.remoteId])
+            request.setValue(String(decoding: argument, as: UTF8.self), forHTTPHeaderField: "Dropbox-API-Arg")
+        case .oneDrive:
+            throw NativeCloudStorageError.unavailable
+        }
+        request.allowsCellularAccess = allowsCellular
+        request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+        request.setValue("bytes=\(offset)-\(offset + length - 1)", forHTTPHeaderField: "Range")
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        defer { session.invalidateAndCancel() }
+        let (bytes,response) = try await session.bytes(for: request)
+        let http = try validated(response)
+        guard http.statusCode == 206,
+              http.value(forHTTPHeaderField: "Content-Range") == "bytes \(offset)-\(offset + length - 1)/\(total)" else {
+            throw NativeCloudStorageError.invalidResponse
+        }
+        var data = Data()
+        data.reserveCapacity(Int(length))
+        for try await byte in bytes {
+            guard Int64(data.count) < length else { throw NativeCloudStorageError.invalidResponse }
+            data.append(byte)
+        }
+        try Task.checkCancellation()
+        guard Int64(data.count) == length else { throw NativeCloudStorageError.invalidResponse }
+        return (data,total)
+    }
+
     /// Cinema can handle larger authorized audio/video works without changing the
     /// 250 MiB music import ceiling. Returns a private temporary file only.
     /// The caller must clean up after playback. This is a full-file download,

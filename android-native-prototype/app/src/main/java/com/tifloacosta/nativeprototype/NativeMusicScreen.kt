@@ -79,6 +79,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     var selectedPositions by remember { mutableStateOf(emptySet<Int>()) }
     var listRemoval by remember { mutableStateOf<Triple<String,List<String>,Set<Int>>?>(null) }
     var bulkRemoval by remember { mutableStateOf<Pair<String?,Set<String>>?>(null) }
+    var copyRemoval by remember { mutableStateOf<Set<String>?>(null) }
     fun bulkLabel(key: Int) = nativeMusicBulkLabel(language,key)
 
     val recognitionSettings = remember { NativeMusicRecognitionSettings(context) }
@@ -418,6 +419,9 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                             Button(onClick={bulkRemoval=group to selectedIds},enabled=job==null && selectedIds.isNotEmpty()) {Text(bulkLabel(5))}
                         }
                         Button(onClick={bulkRemoval=null to selectedIds},enabled=job==null && selectedIds.isNotEmpty() && playback.musicId.isBlank()) {Text(bulkLabel(6))}
+                        if (visible.any { it.id in selectedIds && NativeMusicOwnedFiles.file(context,it)!=null }) {
+                            Button(onClick={copyRemoval=selectedIds.toSet()},enabled=job==null && playback.musicId.isBlank()){Text(bulkLabel(12))}
+                        }
                         if(playback.musicId.isNotBlank()) Text(bulkLabel(9))
                     }
                 }
@@ -659,6 +663,18 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
             }) { Text(t("save")) } },
             dismissButton = { TextButton(onClick = { editing = null }) { Text(t("cancel")) } })
     }
+    copyRemoval?.let { ids ->
+        AlertDialog(onDismissRequest={copyRemoval=null},title={Text(bulkLabel(12)+": "+ids.size)},
+            text={Text(bulkLabel(13))},dismissButton={TextButton(onClick={copyRemoval=null}){Text(t("cancel"))}},
+            confirmButton={TextButton(enabled=job==null && playback.musicId.isBlank(),onClick={
+                copyRemoval=null
+                runWork {
+                    val result=withContext(Dispatchers.IO){NativeMusicOwnedFiles.removeSelected(context,ids)}
+                    selectedIds=emptySet();selectingMultiple=false
+                    status=bulkLabel(10)+": "+result.removed+". "+bulkLabel(14)+": "+result.bytes+". "+t("failed")+": "+result.failed+". "+bulkLabel(15)+": "+result.skipped
+                }
+            }){Text(bulkLabel(12))}})
+    }
     listRemoval?.let { (listId,original,positions) ->
         AlertDialog(onDismissRequest={listRemoval=null},title={Text(t("removeFromList")+": "+positions.size)},
             text={Text(bulkLabel(11))},dismissButton={TextButton(onClick={listRemoval=null}){Text(t("cancel"))}},
@@ -721,6 +737,10 @@ private fun nativeMusicBulkLabel(language: String,key: Int): String {
         listOf("Solo se quitarán de esta carpeta virtual.","Only this virtual folder membership will be removed.","Seuls les liens de ce dossier virtuel seront retirés.","Nur die Zuordnung zu diesem virtuellen Ordner wird entfernt.","Saranno rimossi solo da questa cartella virtuale.","Serão removidas apenas desta pasta virtual."),
         listOf("Detén la reproducción para eliminar de la biblioteca.","Stop playback to remove from the library.","Arrêtez la lecture pour retirer de la bibliothèque.","Beende die Wiedergabe zum Entfernen aus der Bibliothek.","Interrompi la riproduzione per rimuovere dalla libreria.","Pare a reprodução para remover da biblioteca."),
         listOf("Eliminadas","Removed","Retirés","Entfernt","Rimossi","Removidas"),
-        listOf("Solo se quitarán las posiciones seleccionadas de esta lista. Se conservan las canciones y sus archivos.","Only the selected occurrences in this playlist are removed. Songs and files are kept.","Seules les occurrences sélectionnées de cette liste seront retirées. Les fichiers sont conservés.","Nur ausgewählte Einträge dieser Liste werden entfernt. Titel und Dateien bleiben erhalten.","Saranno rimosse solo le occorrenze selezionate dalla lista. I brani e i file saranno conservati.","Serão removidas apenas as ocorrências selecionadas desta lista. As faixas e ficheiros serão mantidos.")
+        listOf("Solo se quitarán las posiciones seleccionadas de esta lista. Se conservan las canciones y sus archivos.","Only the selected occurrences in this playlist are removed. Songs and files are kept.","Seules les occurrences sélectionnées de cette liste seront retirées. Les fichiers sont conservés.","Nur ausgewählte Einträge dieser Liste werden entfernt. Titel und Dateien bleiben erhalten.","Saranno rimosse solo le occorrenze selezionate dalla lista. I brani e i file saranno conservati.","Serão removidas apenas as ocorrências selecionadas desta lista. As faixas e ficheiros serão mantidos."),
+        listOf("Eliminar copias privadas","Delete private copies","Supprimer les copies privées","Private Kopien löschen","Elimina copie private","Eliminar cópias privadas"),
+        listOf("Se borrarán definitivamente las copias privadas seleccionadas y sus registros. Se conservarán los originales externos. Las copias compartidas se omitirán.","Selected private copies and their records will be permanently deleted. External originals and shared copies are kept.","Les copies privées et leurs entrées seront supprimées définitivement. Les originaux externes et les copies partagées sont conservés.","Ausgewählte private Kopien und Einträge werden endgültig gelöscht. Externe Originale und geteilte Kopien bleiben erhalten.","Le copie private e i relativi record saranno eliminati definitivamente. Originali esterni e copie condivise restano.","As cópias privadas e os registos serão eliminados definitivamente. Originais externos e cópias partilhadas serão mantidos."),
+        listOf("Bytes de archivos eliminados","Deleted file bytes","Octets supprimés","Gelöschte Dateibytes","Byte dei file eliminati","Bytes dos ficheiros eliminados"),
+        listOf("Omitidas","Skipped","Ignorées","Übersprungen","Saltate","Ignoradas")
     )[key][index]
 }

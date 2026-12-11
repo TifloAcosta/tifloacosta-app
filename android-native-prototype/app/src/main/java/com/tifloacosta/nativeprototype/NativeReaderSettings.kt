@@ -45,6 +45,15 @@ import androidx.compose.ui.semantics.LiveRegionMode
 
 internal val LocalNativeAdjustableMenus = androidx.compose.runtime.compositionLocalOf { false }
 
+internal fun nativePauseBookmarkText(language:String,key:Int):String {
+    val index=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    return listOf(
+        listOf("Crear marca automática al pausar","Create automatic pause bookmark","Créer un signet automatique en pause","Automatisches Pausenlesezeichen erstellen","Crea segnalibro automatico in pausa","Criar marcador automático ao pausar"),
+        listOf("La posición de lectura se guarda siempre, aunque desactives la marca.","Reading position is always saved, even when the bookmark is disabled.","La position de lecture reste enregistrée même sans signet.","Die Leseposition wird auch ohne Lesezeichen gespeichert.","La posizione di lettura viene sempre salvata, anche senza segnalibro.","A posição de leitura é sempre guardada, mesmo sem marcador."),
+        listOf("Pausa","Pause","Pause","Pause","Pausa","Pausa")
+    )[key][index]
+}
+
 private val SPEEDS = listOf(.75f, .9f, 1f, 1.25f, 1.5f)
 
 @Composable
@@ -322,6 +331,7 @@ fun NativeReaderGeneralSettings(
     var spacing by remember { mutableIntStateOf(prefs.getInt("spacing", 0).coerceIn(0, 2)) }
     var bold by remember { mutableIntStateOf(prefs.getInt("bold", 0).coerceIn(0, 1)) }
     var voice by remember { mutableStateOf(prefs.getString("voice", "").orEmpty()) }
+    var pauseBookmark by remember { mutableStateOf(prefs.getBoolean("pause.bookmark",false)) }
     var voiceFilter by remember { mutableIntStateOf(0) }
     val groups = NativeReaderSettingsStrings.options(uiLanguage, "groups")
 
@@ -378,6 +388,11 @@ fun NativeReaderGeneralSettings(
             else NativeReaderSettingsStrings.get(uiLanguage, "title"),
             style = MaterialTheme.typography.headlineSmall)
         if (selectedGroup < 0) {
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+            Text(nativePauseBookmarkText(uiLanguage,0),modifier=Modifier.weight(1f))
+            androidx.compose.material3.Switch(checked=pauseBookmark,onCheckedChange={pauseBookmark=it;prefs.edit().putBoolean("pause.bookmark",it).apply()},modifier=Modifier.semantics{contentDescription=nativePauseBookmarkText(uiLanguage,0)})
+        }
+        Text(nativePauseBookmarkText(uiLanguage,1))
         TextButton(
             onClick = { nested = "licenses" },
             modifier = Modifier.fillMaxWidth()

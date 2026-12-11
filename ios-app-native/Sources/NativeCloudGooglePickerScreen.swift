@@ -9,6 +9,8 @@ struct NativeCloudGooglePickerScreen: View {
     // Optional validated importer: report a real failure rather than
     // announcing success when the destination rejects this file.
     var onImportValidated: ((URL) throws -> Void)? = nil
+    // Explicit personal cinema import, using the existing authenticated selection.
+    var onCinemaImport: ((URL) async throws -> Void)? = nil
 
     @StateObject private var accounts = NativeCloudAccountStore.shared
     @ObservedObject private var network = NativeMusicConnectionPolicy.shared
@@ -129,13 +131,18 @@ struct NativeCloudGooglePickerScreen: View {
             }
             let token = try await accounts.validAccessToken(for: .googleDrive)
             let cloud = try NativeCloudStorage(provider: .googleDrive, accessToken: token)
-            let file = try await cloud.download(item, allowsCellular: allowCellular)
+            let file: URL
+            if onCinemaImport != nil { file = try await cloud.downloadCinema(item, allowsCellular: allowCellular) }
+            else { file = try await cloud.download(item, allowsCellular: allowCellular) }
+            defer { if onCinemaImport != nil { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) } }
             guard !Task.isCancelled, accounts.connected.contains(.googleDrive),
                   accounts.sessionRevision(for: .googleDrive) == revision else {
                 try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
                 return
             }
-            if let onImportValidated {
+            if let onCinemaImport {
+                try await onCinemaImport(file)
+            } else if let onImportValidated {
                 try onImportValidated(file)
             } else {
                 onImport(file)

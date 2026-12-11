@@ -418,7 +418,11 @@ private fun PrototypeHome(
             TextButton(onClick={resumeVideosOpen=false}){Text(localVideoCopy(language,9))}
             Text(resumeCopy(language,0),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics{heading()})
             Text(resumeCopy(language,2))
-            if(account.authenticated)Text(resumeCopy(language,7))
+            if(account.authenticated){
+                Text(resumeCopy(language,7))
+                if(history.enabled)TextButton(onClick={confirmDisable=true}){Text(resumeCopy(language,6))}
+                if(history.enabled)TextButton(onClick={confirmClear=true}){Text(localVideoCopy(language,6))}
+            }
             else {
                 if(!history.enabled)TextButton(onClick={error=!history.setRecording(true)}){Text(resumeCopy(language,1))}
                 else{

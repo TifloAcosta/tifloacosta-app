@@ -24,6 +24,8 @@ internal class NativeYouTubeResume(context:Context) {
     private val file=AtomicFile(File(context.noBackupFilesDir,"native-youtube-resume-v1.json"))
     var enabled by mutableStateOf(prefs.getBoolean("enabled",false))
         private set
+    // Filter on read; rewrite the filtered list when the app next opens this feature.
+    private var needsPrune = true
     var entries by mutableStateOf(if(enabled)load() else emptyList())
         private set
     private fun load():List<NativeVideoResume> = try {
@@ -53,14 +55,16 @@ internal class NativeYouTubeResume(context:Context) {
         if(!value && !persist(emptyList()))return false
         if(!prefs.edit().putBoolean("enabled",value).commit())return false
         enabled=value
-        if(value)entries=load()
+        if(value){entries=load();needsPrune=true;prune()}
         return true
     }
     fun prune(){
         if(!enabled)return
         val now=System.currentTimeMillis()
         val next=entries.filter{it.updated in (now-retention)..now}
-        if(next!=entries)persist(next)
+        if(needsPrune || next!=entries){
+            if(persist(next))needsPrune=false
+        }
     }
     fun get(id:String):NativeVideoResume? {
         if(!enabled)return null
@@ -89,7 +93,7 @@ internal fun resumeCopy(language:String,key:Int):String {
     return listOf(
         listOf("Continuar viendo en TifloAcosta","Continue watching in TifloAcosta","Continuer à regarder dans TifloAcosta","In TifloAcosta weiterschauen","Continua a guardare in TifloAcosta","Continuar a ver no TifloAcosta"),
         listOf("Guardar posición de reproducción","Save playback position","Enregistrer la position de lecture","Wiedergabeposition speichern","Salva posizione di riproduzione","Guardar posição de reprodução"),
-        listOf("Opcional. Solo en este dispositivo y sin cuenta de Google. Se conservan las posiciones durante un máximo de 30 días.","Optional. Only on this device and without a Google account. Positions are kept for up to 30 days.","Facultatif. Sur cet appareil uniquement, sans compte Google. Positions conservées 30 jours maximum.","Optional. Nur auf diesem Gerät und ohne Google-Konto. Positionen werden höchstens 30 Tage gespeichert.","Facoltativo. Solo su questo dispositivo e senza account Google. Posizioni conservate per un massimo di 30 giorni.","Opcional. Apenas neste dispositivo e sem conta Google. Posições guardadas durante até 30 dias."),
+        listOf("Opcional. Solo en este dispositivo y sin cuenta de Google. Las posiciones caducan a los 30 días y se eliminan al volver a usar la función.","Optional. Only on this device and without a Google account. Positions expire after 30 days and are removed when the feature is used again.","Facultatif. Sur cet appareil uniquement, sans compte Google. Les positions expirent après 30 jours et sont supprimées à la prochaine utilisation.","Optional. Nur auf diesem Gerät und ohne Google-Konto. Positionen verfallen nach 30 Tagen und werden bei erneuter Nutzung gelöscht.","Facoltativo. Solo su questo dispositivo e senza account Google. Le posizioni scadono dopo 30 giorni e vengono eliminate al prossimo utilizzo.","Opcional. Apenas neste dispositivo e sem conta Google. As posições expiram após 30 dias e são eliminadas na próxima utilização."),
         listOf("No hay posiciones guardadas.","No saved positions.","Aucune position enregistrée.","Keine gespeicherten Positionen.","Nessuna posizione salvata.","Sem posições guardadas."),
         listOf("Eliminar posición","Remove position","Supprimer la position","Position löschen","Elimina posizione","Eliminar posição"),
         listOf("Reanudar desde","Resume from","Reprendre à","Fortsetzen ab","Riprendi da","Retomar a partir de"),

@@ -345,8 +345,8 @@ fun NativeYouTubePlayer(
                 playing=state.playing && !yielded,language=uiLanguage)
             val enabled = state.ready && state.error == 0
             if(resumeAllowed && resumeOffered && savedPosition!=null){
-                TextButton(enabled=enabled,onClick={
-                    val target=savedPosition.coerceIn(0.0,state.length.coerceAtLeast(0.0))
+                TextButton(enabled=enabled && state.length.isFinite() && state.length>0,onClick={
+                    val target=savedPosition.coerceIn(0.0,state.length)
                     if(target>0){issue("yt.seekTo("+target+",true);");resumeOffered=false}
                 }){Text(resumeCopy(uiLanguage,5)+" "+timeText(savedPosition))}
             }

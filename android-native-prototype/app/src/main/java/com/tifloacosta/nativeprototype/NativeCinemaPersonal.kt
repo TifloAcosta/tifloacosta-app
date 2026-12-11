@@ -195,7 +195,7 @@ internal object NativeCinemaPersonal {
             if(!visited.add(parent))continue
             require(visited.size<=10000)
             val rows=resolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree,parent),arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE),null,null,null)?.use{cursor->
-                buildList { while(cursor.moveToNext()){ensureActive();add(Triple(cursor.getString(0),cursor.getString(1).orEmpty(),cursor.getString(2).orEmpty()))} }
+                buildList<Triple<String,String,String>> { while(cursor.moveToNext()){ensureActive();add(Triple(cursor.getString(0),cursor.getString(1).orEmpty(),cursor.getString(2).orEmpty()))} }
             }?:error("folder unavailable")
             var folder:String?=null
             for((child,name,mime) in rows){

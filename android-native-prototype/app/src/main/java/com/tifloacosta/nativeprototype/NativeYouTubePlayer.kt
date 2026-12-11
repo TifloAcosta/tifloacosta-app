@@ -132,6 +132,7 @@ fun NativeYouTubePlayer(
     val scope = rememberCoroutineScope()
     val actions = NativeYouTubePlayerStrings.actions(uiLanguage)
     var yielded by remember(videoId) { mutableStateOf(false) }
+    var openingExternal by remember(videoId) { mutableStateOf(false) }
     val videoLease = remember(videoId) {
         NativePlaybackArbiter.Lease(NativePlaybackArbiter.Source.YOUTUBE) {
             yielded = true
@@ -193,7 +194,7 @@ fun NativeYouTubePlayer(
                     }
                     if (state.playing && !wasPlaying) {
                         if (yielded) view?.evaluateJavascript("if(window.ready && window.yt){yt.pauseVideo();}", null)
-                        else NativePlaybackOwner.arbiter.claim(videoLease)
+                        else if(!NativePlaybackOwner.arbiter.owns(videoLease)) NativePlaybackOwner.arbiter.claim(videoLease)
                     } else if (!state.playing && wasPlaying) {
                         NativePlaybackOwner.arbiter.release(videoLease)
                     }
@@ -210,6 +211,7 @@ fun NativeYouTubePlayer(
     }
 
     fun playPause() {
+        if(!state.ready || state.error != 0 || openingExternal)return
         if (state.playing) issue("yt.pauseVideo();") else {
             yielded = false
             NativePlaybackOwner.arbiter.claim(videoLease)
@@ -217,17 +219,31 @@ fun NativeYouTubePlayer(
         }
     }
     fun openExternal() {
-        if (item.openUrl.isBlank()) return
+        val link = videoId?.let { "https://www.youtube.com/watch?v="+it } ?: item.openUrl
+        if(link.isBlank() || openingExternal)return
         savePosition()
         yielded = true
-        issue("yt.pauseVideo();")
-        NativePlaybackOwner.arbiter.release(videoLease)
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(item.openUrl))
-        try {
-            context.startActivity(Intent(intent).setPackage("com.google.android.youtube"))
-        } catch (_: android.content.ActivityNotFoundException) {
-            try { context.startActivity(intent) }
-            catch (_: android.content.ActivityNotFoundException) { }
+        openingExternal = true
+        scope.launch {
+            try {
+                // Wait briefly for the pause request to execute before switching apps.
+                // Never block navigation when WebView is not ready or unresponsive.
+                val player = view
+                if(player != null && state.ready){
+                    val acknowledged = kotlinx.coroutines.CompletableDeferred<Unit>()
+                    player.evaluateJavascript("if(window.ready && window.yt){yt.pauseVideo();}", { acknowledged.complete(Unit) })
+                    kotlinx.coroutines.withTimeoutOrNull(700L){acknowledged.await()}
+                }
+                NativePlaybackOwner.arbiter.release(videoLease)
+                if(disposed)return@launch
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link))
+                try {
+                    context.startActivity(Intent(intent).setPackage("com.google.android.youtube"))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    try { context.startActivity(intent) }
+                    catch (_: android.content.ActivityNotFoundException) { }
+                }
+            } finally { openingExternal=false }
         }
     }
 

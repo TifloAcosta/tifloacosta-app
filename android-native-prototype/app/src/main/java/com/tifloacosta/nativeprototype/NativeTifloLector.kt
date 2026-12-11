@@ -595,10 +595,14 @@ fun NativeTifloLector(
         return
     }
 
+    val conversion by NativeReaderConversionOwner.state.collectAsState()
+    LaunchedEffect(Unit){NativeReaderConversionOwner.initialize(context.applicationContext,uiLanguage)}
+    LaunchedEffect(conversion.result?.id){if(conversion.result!=null)refresh()}
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = onBack) { Text(NativeReaderLibraryStrings.get(uiLanguage, "home")) }
         if (sharedImportNotice.isNotBlank()) Text(sharedImportNotice)
+        NativeReaderConversionSummary(uiLanguage,conversion)
         Text("TifloLector", style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
         Button(onClick = { screen = "import" }, modifier = Modifier.fillMaxWidth()) {

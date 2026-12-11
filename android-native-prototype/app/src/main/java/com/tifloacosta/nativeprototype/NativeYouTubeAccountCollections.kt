@@ -37,13 +37,14 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
     var edit by remember(generation){mutableStateOf<PlaylistEdit?>(null)}
     var draft by remember(generation){mutableStateOf("")}
     var mutationNotice by remember(generation){mutableStateOf("")}
+    var refreshRequired by remember(generation){mutableStateOf(false)}
     fun tr(key:Int)=youtubeAccountCollectionCopy(language,key)
     fun mt(key:Int)=youtubePlaylistEditCopy(language,key)
-    fun propose(value:PlaylistEdit){if(!busy && account.authenticated){draft=if(value.operation=="rename")value.name else "";edit=value}}
+    fun propose(value:PlaylistEdit){if(!busy && !refreshRequired && account.authenticated){draft=if(value.operation=="rename")value.name else "";edit=value}}
     fun editLabel(operation:String)=mt(when(operation){"create"->0;"rename"->1;"delete"->2;"add"->3;else->4})
 
     fun reset(){
-        requestID++;job?.cancel();job=null;results=emptyList();token="";busy=false;loaded=false;failed=false;edit=null;mutationNotice=""
+        requestID++;job?.cancel();job=null;results=emptyList();token="";busy=false;loaded=false;failed=false;edit=null;mutationNotice="";refreshRequired=false
     }
     fun choose(next:String,label:String,id:String?=null){
         if(next=="playlist-items" && kind=="playlists"){
@@ -74,7 +75,7 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
                 if(!isCurrent())return@launch
                 results=if(more)results+page.videos else page.videos
                 token=page.nextPage.takeUnless{it==cursor}.orEmpty()
-                loaded=true
+                loaded=true;refreshRequired=false
             }catch(e:CancellationException){throw e}
             catch(_:Exception){if(isCurrent())failed=true}
             finally{if(isCurrent()){busy=false;job=null}}
@@ -82,7 +83,7 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
     }
 
     fun mutate(value:PlaylistEdit){
-        if(!account.authenticated || busy)return
+        if(!account.authenticated || busy || refreshRequired)return
         val video=if(value.operation=="add")MediaLogic.youTubeVideoId(draft.trim()).orEmpty() else ""
         if(value.operation=="add" && video.isEmpty())return
         if(value.operation in setOf("create","rename") && draft.trim().isEmpty())return
@@ -100,7 +101,7 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
             catch(_:Exception){if(isCurrent())mutationNotice=mt(8)}
             finally{if(isCurrent()){
                 // A failed response may still mean that YouTube committed the write.
-                results=emptyList();token="";loaded=false;failed=false;busy=false;job=null
+                results=emptyList();token="";loaded=false;failed=false;busy=false;job=null;refreshRequired=true
             }}
         }
     }
@@ -128,8 +129,8 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
             }
             TextButton(onClick={nativeExternal(context,external)}){Text(tr(8))}
             if(account.authenticated){
-                if(kind=="playlists")TextButton(enabled=!busy,onClick={propose(PlaylistEdit("create"))}){Text(mt(0))}
-                if(kind=="playlist-items" && playlistID?.startsWith("PL")==true)TextButton(enabled=!busy,onClick={propose(PlaylistEdit("add",playlistID))}){Text(mt(3))}
+                if(kind=="playlists")TextButton(enabled=!busy && !refreshRequired,onClick={propose(PlaylistEdit("create"))}){Text(mt(0))}
+                if(kind=="playlist-items" && playlistID?.startsWith("PL")==true)TextButton(enabled=!busy && !refreshRequired,onClick={propose(PlaylistEdit("add",playlistID))}){Text(mt(3))}
                 if(mutationNotice.isNotBlank())Text(mutationNotice,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
                 Button(enabled=!busy,onClick={load(false)}){Text(tr(4))}
                 if(busy)CircularProgressIndicator()
@@ -141,15 +142,15 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
                         if(item.category=="youtube-playlist"){
                             TextButton(enabled=!busy,onClick={choose("playlist-items",item.title,item.id)}){Text(item.title)}
                             if(item.id.startsWith("PL")){
-                                TextButton(enabled=!busy,onClick={propose(PlaylistEdit("rename",item.id,name=item.title))}){Text(mt(1)+": "+item.title)}
-                                TextButton(enabled=!busy,onClick={propose(PlaylistEdit("delete",item.id,name=item.title))}){Text(mt(2)+": "+item.title)}
+                                TextButton(enabled=!busy && !refreshRequired,onClick={propose(PlaylistEdit("rename",item.id,name=item.title))}){Text(mt(1)+": "+item.title)}
+                                TextButton(enabled=!busy && !refreshRequired,onClick={propose(PlaylistEdit("delete",item.id,name=item.title))}){Text(mt(2)+": "+item.title)}
                             }
                         }else{
                             NativeYouTubeListRow(item,english,account,onAuthorize,onPlay={
                                 if(!busy){if(onPlayQueue!=null)onPlayQueue(results.toList(),index,true) else onPlay(item)}
                             })
                             if(kind=="playlist-items" && playlistID?.startsWith("PL")==true && item.playlistItemId!=null)
-                                TextButton(enabled=!busy,onClick={propose(PlaylistEdit("remove",playlistID,item.playlistItemId,item.title))}){Text(mt(4)+": "+item.title)}
+                                TextButton(enabled=!busy && !refreshRequired,onClick={propose(PlaylistEdit("remove",playlistID,item.playlistItemId,item.title))}){Text(mt(4)+": "+item.title)}
                         }
                     }
                     if(token.isNotBlank())item{

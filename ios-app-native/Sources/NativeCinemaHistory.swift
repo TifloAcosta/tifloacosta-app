@@ -549,6 +549,9 @@ struct NativeCinemaDirectPlaybackScreen: View {
             if let details = request.selection.details, !details.isEmpty { Text(details) }
             switch request.selection {
                 case .audio(let entry):
+                    if entry.parts.count == 1, let part = entry.parts.first {
+                        NativeAudiocinematecaDownloadRow(entry: entry, part: part, label: entry.title)
+                    }
                     NavigationLink("Ficha de la obra") { NativeAudiocinematecaDetail(entry: entry) }
                 case .personal(let item):
                     Text(MusicLocalized.message(item.kind.rawValue))

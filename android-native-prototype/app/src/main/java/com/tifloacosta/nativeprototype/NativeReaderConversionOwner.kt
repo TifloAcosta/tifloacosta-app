@@ -47,13 +47,25 @@ internal object NativeReaderConversionOwner {
         if(initialized)return
         initialized=true
         val old=prefs(context).getString("state","")
-        if(old=="running" || old=="interrupted"){
+        val recovered=recoverResult(context,language)
+        if(recovered)return
+        if(old=="running" || old=="interrupted" || old=="publishing"){
             state.value=State(status=conversionCopy(language,2))
             prefs(context).edit().putString("state","interrupted").commit()
         }else if(old=="complete"){
             state.value=State(status=conversionCopy(language,3))
         }
         state.value=state.value.copy(checkpoint=NativeGeminiConversionCheckpoint.exists(context))
+    }
+    private fun recoverResult(context:Context,language:String):Boolean{
+        val p=prefs(context)
+        val id=p.getString("resultId",null)?:return false
+        val saved=runCatching{NativeReaderStore(context).list().firstOrNull{it.id==id}}.getOrNull()?:return false
+        if(!p.edit().putString("state","complete").commit())return false
+        val discarded=runCatching{NativeGeminiConversionCheckpoint.discard(context)}.getOrDefault(false)
+        state.value=State(title=saved.title,status=conversionCopy(language,3),result=saved,
+            checkpoint=!discarded&&NativeGeminiConversionCheckpoint.exists(context))
+        return true
     }
     fun cancel(){task?.cancel()}
     fun manageCheckpoint(context:Context,language:String,discard:Boolean){
@@ -75,7 +87,7 @@ internal object NativeReaderConversionOwner {
         fun label(key:String)=NativeReaderToolsStrings.get(r.language,key)
         val store=NativeReaderStore(app)
         state.value=State(true,r.book.title,label("generating"))
-        if(!prefs(app).edit().putString("state","running").commit()){
+        if(!prefs(app).edit().remove("resultId").putString("state","running").commit()){
             state.value=State(status=conversionCopy(r.language,4));return
         }
         val token=UUID.randomUUID().toString()
@@ -155,13 +167,17 @@ internal object NativeReaderConversionOwner {
                 ensureActive()
                 val file=requireNotNull(generated)
                 val labelFormat=if(wantsDaisy)"DAISY" else extension.uppercase()
+                val resultId=UUID.randomUUID().toString()
+                if(!prefs(app).edit().putString("resultId",resultId).putString("state","publishing").commit())
+                    throw IOException("Cannot record conversion result")
                 val saved=withContext(Dispatchers.IO){
                     val job=currentCoroutineContext()[Job]
-                    store.importGeneratedAudio(file,r.book.title+" - "+labelFormat,extension){job?.isActive!=false}
+                    store.importGeneratedAudio(file,r.book.title+" - "+labelFormat,extension,resultId){job?.isActive!=false}
                 }
                 state.value=State(false,r.book.title,conversionCopy(r.language,3),saved)
-                prefs(app).edit().putString("state","complete").commit()
-                withContext(Dispatchers.IO){NativeGeminiConversionCheckpoint.discard(app)}
+                if(prefs(app).edit().putString("state","complete").commit()){
+                    withContext(Dispatchers.IO){NativeGeminiConversionCheckpoint.discard(app)}
+                }
                 notify(app,r.language,true,saved.id)
             }catch(e:CancellationException){
                 state.value=State(status=if(interrupted)conversionCopy(r.language,2) else label("cancelled"))
@@ -178,6 +194,7 @@ internal object NativeReaderConversionOwner {
                 notify(app,r.language,false,null)
             }finally{
                 generated?.delete()
+                recoverResult(app,r.language)
                 serviceToken=null
                 serviceReady=null
                 app.stopService(Intent(app,NativeReaderConversionService::class.java))

@@ -379,19 +379,21 @@ class NativeReaderStore(private val context: Context) {
     }
 
     /** A generated audio file is already staged and must not be loaded in RAM. */
-    @Synchronized internal fun importGeneratedAudio(file:File,title:String,extension:String,keepWorking:()->Boolean):ReaderBook {
+    @Synchronized internal fun importGeneratedAudio(file:File,title:String,extension:String, resultId:String=UUID.randomUUID().toString(),keepWorking:()->Boolean):ReaderBook {
+        require(UUID.fromString(resultId).toString()==resultId)
+        list().firstOrNull{it.id==resultId}?.let{return it}
         require(file.isFile && file.length()>0 && extension in setOf("mp3","m4a","wav","zip"))
         if(extension=="zip"){
             NativeDaisyPackageVerifier.validateFile(file)
             if(!keepWorking())throw InterruptedException("Operación cancelada.")
-            return importCompressed(title,"zip"){file.inputStream()}
+            return importCompressed(title,"zip",resultId=resultId){file.inputStream()}
         }
         val metadata=android.media.MediaMetadataRetriever()
         try {
             metadata.setDataSource(file.absolutePath)
             require((metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0)>0)
         }finally{metadata.release()}
-        val id=UUID.randomUUID().toString()
+        val id=resultId
         val name=id+".000."+extension
         val original=File(folder,id+".source."+extension)
         val track=File(folder,name)
@@ -467,8 +469,14 @@ class NativeReaderStore(private val context: Context) {
         title: String, ext: String,
         progress: ((Int, Int) -> Unit)? = null,
         source: () -> java.io.InputStream
+    ): ReaderBook = importCompressed(title,ext,progress,UUID.randomUUID().toString(),source)
+
+    private fun importCompressed(
+        title: String, ext: String, progress: ((Int, Int) -> Unit)? = null,
+        resultId: String, source: () -> java.io.InputStream
     ): ReaderBook {
-        val id = UUID.randomUUID().toString()
+        require(UUID.fromString(resultId).toString()==resultId)
+        val id = resultId
         val stage = File(context.cacheDir, "reader-stage-" + id)
         if (!stage.mkdirs()) throw IOException("No se pudo preparar la importación.")
         val sourceFile = File(stage, "input." + ext)

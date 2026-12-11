@@ -33,7 +33,12 @@ test('cloud pages deduplicate IDs and stop cursor cycles; disconnected downloads
   assert.match(browser, /var seen = Set\(items\.map\(\\\.id\)\)/);
   assert.match(browser, /consumedCursors\.insert\(cursor\)/);
   assert.match(browser, /consumedCursors\.contains\(\$0\) \? nil : \$0/);
-  assert.match(browser, /let file = try await storage\.download[\s\S]*?accounts\.sessionRevision\(for: provider\) == revision else \{\s+try\? FileManager\.default\.removeItem/);
+  const download = browser.slice(browser.indexOf('let file: URL'));
+  assert.ok(download.includes('file = try await storage.downloadCinema'));
+  assert.ok(download.includes('file = try await storage.download(item'));
+  assert.match(download, /accounts\.sessionRevision\(for: provider\) == revision else \{\s+try\? FileManager\.default\.removeItem/);
+  const guard = download.indexOf('accounts.sessionRevision(for: provider) == revision');
+  assert.ok(guard >= 0 && guard < download.indexOf('try await onCinemaImport(file)') && guard < download.indexOf('try onImportValidated(file)'));
 });
 
 test('OneDrive is excluded at runtime, even if an old credential or configuration exists', () => {

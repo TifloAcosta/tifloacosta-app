@@ -70,4 +70,35 @@ class ReaderNavigationTest {
         assertTrue(headings[1] < headings[2])
         assertTrue(ReaderNavigation.chapterStarts("Texto sin capítulos reconocibles.").isEmpty())
     }
+
+    @Test fun selectionRangePreservesSurrogatePairsAndAbsoluteOffsets() {
+        val text="a\uD83D\uDE00 café"
+        assertEquals(1,NativeReaderSelectionRange.boundary(text,2))
+        assertEquals(3,NativeReaderSelectionRange.step(text,1,true,false))
+        assertEquals(1,NativeReaderSelectionRange.step(text,3,false,false))
+        assertEquals(0,NativeReaderSelectionRange.step(text,0,false,false))
+        assertEquals(text.length,NativeReaderSelectionRange.step(text,text.length,true,false))
+    }
+
+    @Test fun conversionAndPauseBookmarkHaveIndependentOwners() {
+        fun source(name:String):String {
+            val relative="src/main/java/com/tifloacosta/nativeprototype/"+name
+            return requireNotNull(listOf(java.io.File(relative),java.io.File("app",relative),java.io.File("android-native-prototype/app",relative)).firstOrNull{it.isFile}).readText()
+        }
+        val controls=source("NativeReaderSettings.kt")
+        assertTrue(controls.contains("LocalNativeAdjustableMenus.current"))
+        assertTrue(controls.contains("requested>current -> adjust(1)"))
+        val owner=source("NativeReaderConversionOwner.kt")
+        assertTrue(owner.contains("CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)"))
+        assertTrue(owner.contains("store.importGeneratedAudio(file"))
+        assertTrue(owner.contains("old==\"running\" || old==\"interrupted\""))
+        val actions=source("NativeReaderDocumentActions.kt")
+        assertTrue(actions.contains("NativeReaderConversionOwner.start(context.applicationContext"))
+        assertFalse(actions.contains("onDispose { staged?.delete() }"))
+        val service=source("NativeReaderPlaybackService.kt")
+        assertTrue(service.contains("ACTION_PAUSE_QUIET -> pauseReading()"))
+        assertTrue(service.contains("playing && markPause &&"))
+        assertTrue(service.contains("persist(markPause=savePause)"))
+        assertTrue(service.contains("pausedTextOffset = if(markPause) textOffset else latest.pausedTextOffset"))
+    }
 }

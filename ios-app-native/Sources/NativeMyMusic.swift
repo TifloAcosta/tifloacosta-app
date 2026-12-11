@@ -1272,12 +1272,18 @@ struct NativeMyMusicScreen: View {
     }
 
     private var musicOrderControl: some View {
-        Picker(selection: $musicOrder) {
-            Text(MusicLocalized.message("Título")).tag("title")
-            Text(MusicLocalized.message("Intérprete")).tag("artist")
-            Text(nativeMusicAddedOrderLabel()).tag("added")
-        } label: { Text(nativeMusicOrderLabel()) }
-        .pickerStyle(.menu)
+        let keys = ["title", "artist", "added"]
+        return NativeChoiceMenu(
+            title: nativeMusicOrderLabel(),
+            choices: [MusicLocalized.message("Título"), MusicLocalized.message("Intérprete"), nativeMusicAddedOrderLabel()],
+            selectedIndex: Binding(
+                get: { keys.firstIndex(of: musicOrder) ?? 0 },
+                set: { index in
+                    guard keys.indices.contains(index) else { return }
+                    musicOrder = keys[index]
+                }
+            )
+        )
     }
 
     private var musicAlbums: [MusicAlbumGroup] {

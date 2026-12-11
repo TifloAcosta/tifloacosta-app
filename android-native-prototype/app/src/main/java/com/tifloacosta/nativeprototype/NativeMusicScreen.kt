@@ -63,7 +63,9 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     var deletingList by remember { mutableStateOf<Pair<String, String>?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf("all") }
-    var sort by rememberSaveable { mutableStateOf("song") }
+    val sortPreferences = remember(context) { context.getSharedPreferences("native-music-order-v1", android.content.Context.MODE_PRIVATE) }
+    val sortFields = listOf("song", "artist", "album", "duration", "fileName")
+    var sort by rememberSaveable { mutableStateOf(sortPreferences.getString("field","song")?.takeIf { it in sortFields } ?: "song") }
     var showSort by remember { mutableStateOf(false) }
     var group by rememberSaveable { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf("") }
@@ -288,8 +290,8 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                 Box {
                     OutlinedButton(onClick = { showSort = true }, modifier = Modifier.fillMaxWidth()) { Text(t("sort") + ": " + t(sort)) }
                     DropdownMenu(expanded = showSort, onDismissRequest = { showSort = false }) {
-                        listOf("song", "artist", "album", "duration", "fileName").forEach { key ->
-                            DropdownMenuItem(text = { Text(t(key)) }, onClick = { sort = key; showSort = false }, modifier = Modifier.semantics { this.selected = sort == key })
+                        sortFields.forEach { key ->
+                            DropdownMenuItem(text = { Text(t(key)) }, onClick = { sort = key; sortPreferences.edit().putString("field",key).apply(); showSort = false }, modifier = Modifier.semantics { this.selected = sort == key })
                         }
                     }
                 }

@@ -29,7 +29,9 @@ internal fun NativeMusicTransport(language: String) {
     var seeking by remember(playback.musicId) { mutableStateOf<Float?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(playback.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-        Text("${playback.queueIndex} / ${playback.queueSize}")
+        if (playback.queueIndex in 1..playback.queueSize) {
+            Text(nativeMusicQueueProgress(language,playback.queueIndex,playback.queueSize))
+        }
         if (playback.failed) Text(t("error"), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         else if (playback.preparing) Text(t("loading"), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Button(onClick = { NativeStreamPlaybackService.toggle(context) }, modifier = Modifier.fillMaxWidth()) {
@@ -114,4 +116,18 @@ internal fun NativeMusicEqDialog(language: String, playback: NativeStreamState, 
         NativeStreamPlaybackService.refreshEqualizer(context)
         onDismiss()
     }) { Text(t("save")) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(t("cancel")) } })
+}
+
+/** Position within the current queue, not a count of songs actually heard. */
+internal fun nativeMusicQueueProgress(language: String, index: Int, total: Int): String {
+    require(index in 1..total)
+    val remaining = total - index
+    return when(language) {
+        "en" -> "Song $index of $total. $remaining remaining after this song."
+        "fr" -> "Morceau $index sur $total. $remaining après ce morceau."
+        "de" -> "Titel $index von $total. $remaining weitere Titel danach."
+        "it" -> "Brano $index di $total. $remaining dopo questo brano."
+        "pt" -> "Faixa $index de $total. Restam $remaining depois desta faixa."
+        else -> "Canción $index de $total. Quedan $remaining después de esta canción."
+    }
 }

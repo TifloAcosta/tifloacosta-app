@@ -17,7 +17,11 @@ test('Audesc Spain/Latino public roots are source-approved and public mode is ga
   assert.match(publicDrive, /static var configuredKey: String\?/);
   assert.match(publicDrive, /key\.hasPrefix\("AIza"\)/);
   assert.match(home, /NativeCinemaPublicDrive\.configuredKey != nil/);
-  assert.match(home, /NativeCinemaDriveBrowser/);
+  const provider = home.slice(home.indexOf('private struct NativeCinemaProviderScreen: View'));
+  assert.match(provider, /NavigationLink\("Explorar catálogo audiodescrito"\)\s*\{\s*NativeCinemaProviderIndexScreen\(/);
+  assert.match(provider, /NavigationLink\("Explorar carpeta de Google Drive"\)\s*\{\s*NativeCinemaPublishedDriveBrowser\(/);
+  assert.doesNotMatch(provider, /NativeCinemaDriveBrowser\(/);
+  assert.match(provider, /NativeCinemaPublicDrive\.originalFolderURL\(/);
 });
 
 test('only the two Audesc public catalogues remain in the directory', () => {

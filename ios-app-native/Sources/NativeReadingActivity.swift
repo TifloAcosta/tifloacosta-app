@@ -82,7 +82,8 @@ final class NativeReadingActivity: ObservableObject {
 
     @discardableResult
     func removeFromHistory(kind: NativeFavoriteKind, item: NativeCatalogItem? = nil) -> Bool {
-        guard kind == .news || kind == .resource else { return false }
+        // Recursos is explicitly excluded from history deletion and global cleanup.
+        guard kind == .news else { return false }
         let target = item.map { NativeFavoriteKey(kind, $0) }
         let next = recentlyRead.filter { key in
             if let target { return key != target }
@@ -96,7 +97,6 @@ final class NativeReadingActivity: ObservableObject {
     }
 
     func clearHistory() {
-        recentlyRead = []
-        UserDefaults.standard.removeObject(forKey: historyKey)
+        _ = removeFromHistory(kind: .news)
     }
 }

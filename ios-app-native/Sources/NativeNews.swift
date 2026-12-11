@@ -618,6 +618,13 @@ private enum NativePersonalNewsFeed {
         return url
     }
 
+    static func sourceAddress(_ text: String) -> URL? {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let direct = webURL(value) { return direct }
+        guard value.range(of: #"^[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?::[0-9]+)?(?:/.*)?$"#, options: .regularExpression) != nil else { return nil }
+        return webURL("https://" + value)
+    }
+
     static func plainText(_ text: String) -> String {
         guard text.contains("<") || text.contains("&") else { return text }
         return NativeDocumentText.extract(Data(text.utf8), from: URL(fileURLWithPath: "feed.html"))
@@ -649,7 +656,7 @@ private enum NativePersonalNewsFeed {
                 attributes[name.lowercased()] = String(doubleQuoted ?? singleQuoted ?? unquoted ?? "")
             }
             guard attributes["rel"]?.lowercased().split(separator: " ").contains("alternate") == true,
-                  let type = attributes["type"]?.lowercased(),
+                  let type = attributes["type"]?.split(separator: ";").first?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
                   ["application/rss+xml", "application/atom+xml", "application/feed+json"].contains(type),
                   let href = attributes["href"],
                   let url = webURL(href.replacingOccurrences(of: "&amp;", with: "&"), relativeTo: base),
@@ -660,6 +667,12 @@ private enum NativePersonalNewsFeed {
     }
 
     static func load(_ source: URL, discover: Bool = false) async throws -> NativePersonalNewsSource {
+        let sources = try await candidates(source, discover: discover, canonicalize: discover)
+        guard sources.count == 1, let only = sources.first else { throw URLError(.cannotParseResponse) }
+        return only
+    }
+
+    static func candidates(_ source: URL, discover: Bool = true, canonicalize: Bool = true) async throws -> [NativePersonalNewsSource] {
         var request = URLRequest(url: source)
         request.timeoutInterval = 20
         let (bytes, response) = try await URLSession.shared.bytes(for: request)
@@ -689,13 +702,31 @@ private enum NativePersonalNewsFeed {
             parser.shouldResolveExternalEntities = false
             parser.delegate = delegate
             guard parser.parse(), delegate.isFeed else {
-                if discover {
-                    for feed in advertisedFeeds(data, base: resolvedURL) {
+                guard discover else { throw URLError(.cannotParseResponse) }
+                var found: [NativePersonalNewsSource] = []
+                var seen = Set<URL>()
+                func validate(_ urls: [URL]) async throws {
+                    for feed in urls.prefix(6) where feed != resolvedURL {
                         try Task.checkCancellation()
-                        if let found = try? await load(feed) { return found }
+                        do {
+                            let results = try await candidates(feed, discover: false, canonicalize: true)
+                            for result in results where seen.insert(result.id).inserted { found.append(result) }
+                        } catch is CancellationError { throw CancellationError() }
+                        catch { try Task.checkCancellation() }
                     }
                 }
-                throw URLError(.cannotParseResponse)
+                try await validate(advertisedFeeds(data, base: resolvedURL))
+                if found.isEmpty, let components = URLComponents(url: resolvedURL, resolvingAgainstBaseURL: true),
+                   let scheme = components.scheme, let host = components.host {
+                    var origin = URLComponents()
+                    origin.scheme = scheme; origin.host = host; origin.port = components.port
+                    if let base = origin.url {
+                        let common = ["/feed/", "/rss", "/rss.xml", "/atom.xml", "/feed.xml", "/index.xml"]
+                        try await validate(common.compactMap { webURL($0, relativeTo: base) })
+                    }
+                }
+                guard !found.isEmpty else { throw URLError(.cannotParseResponse) }
+                return found
             }
             title = delegate.title
             articles = delegate.articles
@@ -703,7 +734,7 @@ private enum NativePersonalNewsFeed {
         var seen = Set<String>()
         articles = articles.filter { !$0.title.isEmpty && seen.insert($0.id).inserted }
         if title.isEmpty { title = source.host ?? source.absoluteString }
-        return NativePersonalNewsSource(url: source, title: title, articles: articles)
+        return [NativePersonalNewsSource(url: canonicalize ? resolvedURL : source, title: title, articles: articles)]
     }
 }
 
@@ -776,6 +807,8 @@ private struct NativePersonalNewsScreen: View {
     @State private var sources: [NativePersonalNewsSource] = []
     @State private var status: LocalizedStringKey?
     @State private var work: Task<Void, Never>?
+    @State private var pendingSources: [NativePersonalNewsSource] = []
+    @State private var discoveryNotice = ""
 
     private var storage: URL {
         URL.applicationSupportDirectory.appendingPathComponent("personal-news-sources.json")
@@ -792,20 +825,37 @@ private struct NativePersonalNewsScreen: View {
     private func update(_ urls: [URL], adding: Bool) {
         guard work == nil else { return }
         status = nil
+        pendingSources = []
+        discoveryNotice = adding ? nativeNewsDiscoveryCopy(0) : ""
         work = Task { @MainActor in
             defer { work = nil }
             for url in urls {
                 do {
-                    let source = try await NativePersonalNewsFeed.load(url, discover: adding)
+                    let choices = adding ? try await NativePersonalNewsFeed.candidates(url) : [try await NativePersonalNewsFeed.load(url)]
                     try Task.checkCancellation()
-                    var updated = sources
-                    if let index = updated.firstIndex(where: { $0.id == source.id }) { updated[index] = source }
-                    else { updated.append(source) }
-                    persist(updated)
-                    if adding && sources.contains(where: { $0.id == source.id }) { address = "" }
+                    if adding && choices.count > 1 {
+                        pendingSources = choices
+                        discoveryNotice = nativeNewsDiscoveryCopy(1)
+                        return
+                    }
+                    guard let source = choices.first else { throw URLError(.cannotParseResponse) }
+                    storeSource(source, adding: adding)
                 } catch is CancellationError { return }
-                catch { status = "No se pudo consultar alguna fuente." }
+                catch { discoveryNotice = adding ? nativeNewsDiscoveryCopy(2) : ""; status = "No se pudo consultar alguna fuente." }
             }
+        }
+    }
+
+    private func storeSource(_ source: NativePersonalNewsSource, adding: Bool) {
+        var updated = sources
+        if let index = updated.firstIndex(where: { $0.id == source.id }) {
+            if adding { status = "Esta fuente ya está guardada."; discoveryNotice = ""; return }
+            updated[index] = source
+        } else { updated.append(source) }
+        persist(updated)
+        if adding && sources.contains(where: { $0.id == source.id }) {
+            address = ""
+            discoveryNotice = nativeNewsDiscoveryCopy(3) + ": " + source.title
         }
     }
 
@@ -835,14 +885,15 @@ private struct NativePersonalNewsScreen: View {
     var body: some View {
         List {
             Section("Añadir fuente") {
-                TextField("Dirección de la fuente", text: $address)
+                TextField(nativeNewsDiscoveryCopy(4), text: $address)
+                    .disabled(!pendingSources.isEmpty)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Button("Añadir fuente") {
                     let value = address.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard let url = NativePersonalNewsFeed.webURL(value) else {
-                        status = "Escribe la dirección de un canal RSS, Atom o JSON Feed."
+                    guard let url = NativePersonalNewsFeed.sourceAddress(value) else {
+                        discoveryNotice = nativeNewsDiscoveryCopy(5)
                         return
                     }
                     guard !sources.contains(where: { $0.id == url }) else {
@@ -851,13 +902,28 @@ private struct NativePersonalNewsScreen: View {
                     }
                     update([url], adding: true)
                 }
-                .disabled(work != nil || address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(work != nil || !pendingSources.isEmpty || address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 if let status { Text(status) }
-                if work != nil { ProgressView() }
+                if !discoveryNotice.isEmpty { Text(discoveryNotice).accessibilityAddTraits(.updatesFrequently) }
+                if work != nil { ProgressView(); Button("Cancelar") { work?.cancel() } }
+                if !pendingSources.isEmpty {
+                    ForEach(pendingSources) { candidate in
+                        Button {
+                            pendingSources = []
+                            storeSource(candidate, adding: true)
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(candidate.title)
+                                Text(candidate.url.absoluteString).font(.footnote)
+                            }
+                        }
+                    }
+                    Button("Cancelar", role: .cancel) { pendingSources = []; discoveryNotice = "" }
+                }
             }
             if !sources.isEmpty {
                 Button("Actualizar fuentes") { update(sources.map(\.url), adding: false) }
-                    .disabled(work != nil)
+                    .disabled(work != nil || !pendingSources.isEmpty)
                 NavigationLink("Todas las noticias") {
                     List {
                         ForEach(Array(allArticles.enumerated()), id: \.offset) { _, article in
@@ -897,4 +963,18 @@ private struct NativePersonalNewsScreen: View {
             }
         }
     }
+}
+
+
+private func nativeNewsDiscoveryCopy(_ key: Int) -> String {
+    let code = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+    let index = ["es","en","fr","de","it","pt"].firstIndex(of: code) ?? 0
+    return [
+        ["Buscando fuentes de noticias…","Finding news feeds…","Recherche de flux d’actualité…","Nachrichtenquellen werden gesucht…","Ricerca delle fonti di notizie…","A procurar fontes de notícias…"],
+        ["Se han encontrado varias fuentes. Elige una.","Several feeds found. Choose one.","Plusieurs flux trouvés. Choisissez-en un.","Mehrere Quellen gefunden. Wähle eine.","Trovate più fonti. Scegline una.","Foram encontradas várias fontes. Escolhe uma."],
+        ["No se pudo encontrar o consultar una fuente válida.","No valid feed could be found or loaded.","Aucun flux valide trouvé ou accessible.","Keine gültige Quelle gefunden oder erreichbar.","Nessuna fonte valida trovata o accessibile.","Não foi possível encontrar ou consultar uma fonte válida."],
+        ["Fuente añadida","Feed added","Flux ajouté","Quelle hinzugefügt","Fonte aggiunta","Fonte adicionada"],
+        ["Dirección de la web o de la fuente","Website or feed address","Adresse du site ou du flux","Web- oder Feed-Adresse","Indirizzo del sito o della fonte","Endereço do site ou da fonte"],
+        ["Escribe una dirección web o de una fuente de noticias válida.","Enter a valid website or feed address.","Saisissez une adresse de site ou de flux valide.","Gib eine gültige Web- oder Feed-Adresse ein.","Inserisci un indirizzo valido del sito o della fonte.","Escreve um endereço válido do site ou da fonte."]
+    ][key][index]
 }

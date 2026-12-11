@@ -717,6 +717,11 @@ final class NativeCinemaAudioPlayer: ObservableObject {
         updateNowPlaying()
     }
 
+    func openPrivateCloudItem(_ item: NativeCloudItem, revision: UUID, allowsCellular: Bool) throws {
+        guard let loader = NativeCinemaPrivateCloudLoader(item: item, revision: revision, allowsCellular: allowsCellular) else { throw NativeCloudStorageError.unauthorized }
+        try openPrivateCloudStream(asset: loader.makeAsset(), loader: loader, title: item.name, reference: loader.reference, isVideo: loader.isVideo, library: .shared)
+    }
+
     func openPrivateCloudStream(
         asset: AVURLAsset,
         loader: NativeCinemaPrivateCloudLoader,

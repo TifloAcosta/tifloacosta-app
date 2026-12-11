@@ -27,6 +27,20 @@ internal object NativeReaderConversionOwner {
     val state=MutableStateFlow(State())
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     private var task:Job?=null
+    private var serviceToken:String?=null
+    private var serviceReady:CompletableDeferred<Boolean>?=null
+    private var interrupted=false
+    internal fun acceptsService(token:String)=serviceToken==token && task!=null
+    internal fun serviceStarted(token:String,success:Boolean){
+        if(acceptsService(token))serviceReady?.complete(success)
+    }
+    internal fun serviceInterrupted(token:String){
+        if(acceptsService(token)){
+            interrupted=true
+            task?.cancel()
+        }
+    }
+
     private var initialized=false
     private fun prefs(context:Context)=context.getSharedPreferences("reader-conversion-state-v1",Context.MODE_PRIVATE)
     fun initialize(context:Context,language:String){
@@ -52,9 +66,23 @@ internal object NativeReaderConversionOwner {
         if(!prefs(app).edit().putString("state","running").commit()){
             state.value=State(status=conversionCopy(r.language,4));return
         }
+        val token=UUID.randomUUID().toString()
+        val readiness=CompletableDeferred<Boolean>()
+        serviceToken=token
+        serviceReady=readiness
+        interrupted=false
         task=scope.launch(start=CoroutineStart.LAZY){
             var generated:File?=null
             try {
+                // Start only from a user action in the visible UI. If the OS
+                // rejects the service, do not begin an unprotected conversion.
+                val started=runCatching{
+                    androidx.core.content.ContextCompat.startForegroundService(app,
+                        Intent(app,NativeReaderConversionService::class.java)
+                            .putExtra("token",token).putExtra("language",r.language))
+                }.isSuccess
+                if(!started || withTimeoutOrNull(8000){readiness.await()}!=true)
+                    throw IOException("Conversion foreground service unavailable")
                 val text=withContext(Dispatchers.IO){store.read(r.book)}
                 val format=when(r.formatIndex){
                     0->NativeGeminiAudioExport.Format.MP3
@@ -111,14 +139,17 @@ internal object NativeReaderConversionOwner {
                 prefs(app).edit().putString("state","complete").commit()
                 notify(app,r.language,true,saved.id)
             }catch(e:CancellationException){
-                state.value=State(status=label("cancelled"))
-                prefs(app).edit().putString("state","cancelled").commit()
+                state.value=State(status=if(interrupted)conversionCopy(r.language,2) else label("cancelled"))
+                prefs(app).edit().putString("state",if(interrupted)"interrupted" else "cancelled").commit()
             }catch(e:Exception){
                 state.value=State(status=if(r.localNeural)ReaderNeuralSelectionCopy.text(3,r.language) else if(r.engine==1)NativeReaderGeminiStrings.failure(r.language,e) else conversionCopy(r.language,4))
                 prefs(app).edit().putString("state","failed").commit()
                 notify(app,r.language,false,null)
             }finally{
                 generated?.delete()
+                serviceToken=null
+                serviceReady=null
+                app.stopService(Intent(app,NativeReaderConversionService::class.java))
                 task=null
                 state.value=state.value.copy(busy=false)
             }
@@ -143,7 +174,7 @@ internal object NativeReaderConversionOwner {
     }
 }
 
-private fun conversionCopy(language:String,key:Int):String {
+internal fun conversionCopy(language:String,key:Int):String {
     val index=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
     return listOf(
         listOf("Conversiones de audio","Audio conversions","Conversions audio","Audiokonvertierungen","Conversioni audio","Conversões de áudio"),

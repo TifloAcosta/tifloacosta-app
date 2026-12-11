@@ -13,6 +13,8 @@
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
     <application
         android:label="${prototypeLabel}"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
@@ -53,5 +55,7 @@
                 <data android:scheme="tifloacosta" android:host="youtube-auth" />
             </intent-filter>
         </activity>
+        <service android:name="com.tifloacosta.nativeprototype.NativeReaderConversionService"
+            android:exported="false" android:foregroundServiceType="dataSync|mediaProcessing" />
     </application>
 </manifest>

@@ -234,8 +234,9 @@ enum NativeGeminiDaisyExport {
         let uuid = UUID().uuidString
         let working = FileManager.default.temporaryDirectory
             .appendingPathComponent("TifloDaisy-" + uuid, isDirectory: true)
+        NativeTemporaryCache.shared.claim(working)
+        defer { NativeTemporaryCache.shared.release(working) }
         try FileManager.default.createDirectory(at: working, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: working) }
         let identifier = "urn:uuid:" + uuid
         var paragraphs: [String] = []
         var pars: [String] = []

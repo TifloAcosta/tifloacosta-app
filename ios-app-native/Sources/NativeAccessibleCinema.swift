@@ -1769,7 +1769,9 @@ func nativeCinemaOwnedText(_ key: Int) -> String {
         ["Descargar solo por Wi-Fi","Download over Wi-Fi only","Télécharger uniquement en Wi-Fi","Nur über WLAN herunterladen","Scarica solo via Wi-Fi","Descarregar apenas por Wi-Fi"],
         ["Autorizar datos móviles esta vez","Allow mobile data this time","Autoriser les données mobiles cette fois","Mobile Daten diesmal erlauben","Consenti dati mobili questa volta","Autorizar dados móveis desta vez"],
         ["Descarga completada","Download complete","Téléchargement terminé","Download abgeschlossen","Download completato","Descarga concluída"],
-        ["Ya disponible sin conexión","Already available offline","Déjà disponible hors ligne","Bereits offline verfügbar","Già disponibile offline","Já disponível offline"]
+        ["Ya disponible sin conexión","Already available offline","Déjà disponible hors ligne","Bereits offline verfügbar","Già disponibile offline","Já disponível offline"],
+        ["Reproducir desde la nube","Play from cloud","Lire depuis le cloud","Aus der Cloud abspielen","Riproduci dal cloud","Reproduzir da nuvem"],
+        ["Permitir reproducción con datos móviles","Allow playback over mobile data","Autoriser la lecture sur données mobiles","Wiedergabe über mobile Daten erlauben","Consenti riproduzione su rete mobile","Permitir reprodução com dados móveis"]
     ][key][index]
 }
 

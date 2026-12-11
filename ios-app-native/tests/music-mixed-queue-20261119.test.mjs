@@ -132,3 +132,18 @@ test('independent songs invalidate mixed-list callbacks and late lookups cannot 
   assert.match(source('NativeMusicPlayer.swift'), /case \.reader, \.radio, \.podcast, \.cinema, \.youtube:\s+NativeMixedMusicQueue.shared.cancelPendingForIndependentMedia\(\)/);
   assert.equal((queue.match(/defer \{ if generation == playbackGeneration \{ pendingRemoteTask = nil \} \}/g) || []).length, 2);
 });
+
+test('local and mixed music progress reports position in actual queue without counting listening history', () => {
+  const local = source('NativeMusicPlayer.swift');
+  const screen = source('NativeMyMusic.swift');
+  assert.match(local,/var queueProgress: \(index: Int, total: Int\)\?/);
+  assert.match(local,/guard !currentName.isEmpty, queue.indices.contains\(index\)/);
+  assert.match(local,/return \(index \+ 1, queue.count\)/);
+  assert.ok(screen.includes('Text(nativeMusicQueueProgress(progress.index, progress.total))'));
+  assert.ok(screen.includes('Text(nativeMusicQueueProgress(mixedQueue.currentIndex + 1, mixedQueue.entries.count))'));
+  assert.ok(screen.includes('let remaining = max(0, total - index)'));
+  for (const language of ['en','fr','de','it','pt']) {
+    const helper = screen.slice(screen.indexOf('private func nativeMusicQueueProgress('));
+    assert.ok(helper.includes('case "' + language + '":'));
+  }
+});

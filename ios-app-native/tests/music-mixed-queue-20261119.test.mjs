@@ -147,3 +147,21 @@ test('local and mixed music progress reports position in actual queue without co
     assert.ok(helper.includes('case "' + language + '":'));
   }
 });
+
+test('multi-song removal is confirmed and distinguishes library from virtual folder references', () => {
+    const screen = source('NativeMyMusic.swift');
+    const storage = screen.slice(screen.indexOf('func removeSelected(_ ids:'),screen.indexOf('func audioURL(for file:'));
+    assert.match(storage,/guard readyForGlobalRestore/);
+    assert.match(storage,/if let folderID/);
+    assert.match(storage,/folders\[index\].trackIds.removeAll/);
+    assert.match(storage,/NativeMusicPlayer.shared.currentName.isEmpty/);
+    assert.match(storage,/NativeMixedMusicQueue.shared.entries.isEmpty/);
+    assert.match(storage,/files.removeAll/);
+    assert.match(storage,/playlists\[index\].orderedEntries\?\.removeAll/);
+    assert.doesNotMatch(storage,/removeItem|deleteFile/);
+    assert.match(storage,/files = oldFiles; folders = oldFolders; playlists = oldLists/);
+    assert.ok(screen.includes('MusicBulkSelectionRequest(files: visibleFiles, folderID: nil)'));
+    assert.ok(screen.includes('MusicBulkSelectionRequest(files: songs, folderID: folder.id)'));
+    assert.ok(screen.includes('.confirmationDialog(nativeMusicBulkLabel(folderOnly ? 5 : 6)'));
+    assert.ok(screen.includes('library.removeSelected(pending, folderID: folderOnly ? request.folderID : nil)'));
+});

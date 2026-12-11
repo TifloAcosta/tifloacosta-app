@@ -1152,14 +1152,6 @@ private fun NativeReadingScreen(
             modifier = Modifier.fillMaxWidth()) {
             Text(NativeReaderPlaybackStrings.get(uiLanguage, "stop"))
         }
-        TextButton(onClick = { showTools = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(NativeReaderPlaybackStrings.get(uiLanguage, "convert"))
-        }
-        TextButton(onClick={
-            val live=NativeReaderPlaybackService.snapshot.value
-            selectionOffset=(if(live.bookId==book.id && live.kind=="text") live.textOffset else offset).coerceIn(0,fullText.length)
-            if(live.bookId==book.id && live.playing)send(NativeReaderPlaybackService.ACTION_PAUSE_QUIET)
-        },modifier=Modifier.fillMaxWidth(),enabled=fullText.isNotEmpty()){Text(nativeReaderSelectLabel(uiLanguage))}
         if (bookmarkMessage.isNotEmpty()) Text(bookmarkMessage,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (!neuralActive && !speaker.ready.value && readingEngine == 0) {
@@ -1215,6 +1207,20 @@ private fun NativeReadingScreen(
                 ReaderUnits.percent(displayOffset, fullText.length) +
                 NativeReaderPlaybackStrings.get(uiLanguage, "percentRead")
         )
+        NativeReaderCustomizableControls(uiLanguage,listOf(
+                NativeReaderLayoutControl("convert",NativeReaderPlaybackStrings.get(uiLanguage,"convert")) {
+        TextButton(onClick = { showTools = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(NativeReaderPlaybackStrings.get(uiLanguage, "convert"))
+        }
+                },
+                NativeReaderLayoutControl("select",nativeReaderSelectLabel(uiLanguage)) {
+        TextButton(onClick={
+            val live=NativeReaderPlaybackService.snapshot.value
+            selectionOffset=(if(live.bookId==book.id && live.kind=="text") live.textOffset else offset).coerceIn(0,fullText.length)
+            if(live.bookId==book.id && live.playing)send(NativeReaderPlaybackService.ACTION_PAUSE_QUIET)
+        },modifier=Modifier.fillMaxWidth(),enabled=fullText.isNotEmpty()){Text(nativeReaderSelectLabel(uiLanguage))}
+                },
+                NativeReaderLayoutControl("speed",NativeReaderPlaybackStrings.get(uiLanguage,"speed")) {
         ReaderCompactChoice(
             NativeReaderPlaybackStrings.get(uiLanguage, "speed"),
             listOf("0,75", "0,9", NativeReaderInlineStrings.get(uiLanguage, "speedNormal"), "1,25", "1,5"),
@@ -1228,6 +1234,8 @@ private fun NativeReadingScreen(
             if (active) send(NativeReaderPlaybackService.ACTION_SPEED,
                 (perBookRate * 100f).toInt())
         }
+                },
+                NativeReaderLayoutControl("sleep",NativeReaderPlaybackStrings.get(uiLanguage,"sleep")) {
         ReaderCompactChoice(
             NativeReaderPlaybackStrings.get(uiLanguage, "sleep"),
             sleepChoices, sleepIndex, english
@@ -1235,9 +1243,14 @@ private fun NativeReadingScreen(
             sleepIndex = index
             if (active) send(NativeReaderPlaybackService.ACTION_SLEEP, sleepMinutes[index])
         }
-        }
-        if (!detailOpen) TextButton(onClick = { showAudio = true }) {
-            Text(NativeReaderInlineStrings.get(uiLanguage, "audio"))
+                },
+                NativeReaderLayoutControl("audio",NativeReaderInlineStrings.get(uiLanguage,"audio")) {
+        TextButton(onClick = { showAudio = true }) { Text(NativeReaderInlineStrings.get(uiLanguage,"audio")) }
+                },
+                NativeReaderLayoutControl("visual",NativeReaderInlineStrings.get(uiLanguage,"visual")) {
+        TextButton(onClick = { showVisual = true }) { Text(NativeReaderInlineStrings.get(uiLanguage,"visual")) }
+                }
+        ))
         }
         if (showAudio) {
         TextButton(onClick = { showAudio = false }) {
@@ -1313,9 +1326,6 @@ private fun NativeReadingScreen(
                 if (active) send(NativeReaderPlaybackService.ACTION_PAUSE_QUIET)
                 showPronunciation = true
             }) { Text(NativeReaderInlineStrings.get(uiLanguage, "pronunciation")) }
-        }
-        if (!detailOpen) TextButton(onClick = { showVisual = true }) {
-            Text(NativeReaderInlineStrings.get(uiLanguage, "visual"))
         }
         if (showVisual) {
             TextButton(onClick = { showVisual = false }) {

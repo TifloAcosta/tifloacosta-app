@@ -1,5 +1,6 @@
 import Darwin
 import SwiftUI
+import BackgroundTasks
 import MediaPlayer
 import PDFKit
 import UIKit
@@ -2281,6 +2282,88 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
     private var task: Task<Void,Never>?
     private var background = UIBackgroundTaskIdentifier.invalid
     private var expired = false
+    private var activeConversionID: UUID?
+    private var continuedIdentifier: String?
+    private var continuedCompletion: ((Bool) -> Void)?
+    private var continuedProgress: ((Int64, String) -> Void)?
+    private var progressUnits: Int64 = 0
+
+    private func reportProgress(_ finished: Int, _ total: Int) {
+        status = MusicLocalized.format("Generados %d de %d fragmentos",finished,total)
+        // Keep the last 5% for encoding and the atomic library import.
+        if total > 0 {
+            progressUnits = max(progressUnits, Int64(min(950, max(0, Double(finished) / Double(total) * 950))))
+        }
+        continuedProgress?(progressUnits,status)
+    }
+
+    private func expireConversion(_ id: UUID) {
+        guard activeConversionID == id, busy else { return }
+        expired = true
+        UserDefaults.standard.set("interrupted",forKey:Self.recordKey)
+        cancel()
+        endBackground()
+    }
+
+    private func requestContinuedProcessing(_ id: UUID) {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            guard let bundle = Bundle.main.bundleIdentifier else { return }
+            let identifier = bundle + ".reader-conversion." + id.uuidString
+            let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { [weak self] incoming in
+                guard let processing = incoming as? BGContinuedProcessingTask else {
+                    incoming.setTaskCompleted(success: false)
+                    return
+                }
+                Task { @MainActor in
+                    guard let self, self.busy, self.activeConversionID == id, !self.expired else {
+                        processing.setTaskCompleted(success: false)
+                        return
+                    }
+                    processing.expirationHandler = { [weak self] in
+                        Task { @MainActor in self?.expireConversion(id) }
+                    }
+                    processing.progress.totalUnitCount = 1000
+                    processing.progress.completedUnitCount = self.progressUnits
+                    self.continuedProgress = { units, subtitle in
+                        processing.progress.completedUnitCount = units
+                        processing.updateTitle("TifloLector", subtitle: subtitle)
+                    }
+                    self.continuedCompletion = { success in
+                        processing.expirationHandler = nil
+                        if success { processing.progress.completedUnitCount = 1000 }
+                        processing.setTaskCompleted(success: success)
+                    }
+                    // Replace the short grace period only after the OS grants
+                    // continued processing. A stale expiration cannot cancel it.
+                    self.endBackground()
+                }
+            }
+            guard registered else { return }
+            let request = BGContinuedProcessingTaskRequest(identifier: identifier,
+                title: "TifloLector", subtitle: nativeConversionStatusText(0))
+            request.strategy = .fail
+            do {
+                try BGTaskScheduler.shared.submit(request)
+                continuedIdentifier = identifier
+            } catch {
+                // Older/limited execution remains available; no queued replay.
+            }
+        }
+        #endif
+    }
+
+    private func finishContinuedProcessing(success: Bool) {
+        let completion = continuedCompletion
+        continuedCompletion = nil
+        continuedProgress = nil
+        completion?(success)
+        if completion == nil, let identifier = continuedIdentifier {
+            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
+        }
+        continuedIdentifier = nil
+    }
+
 
     private init() {
         let old = UserDefaults.standard.string(forKey: Self.recordKey)
@@ -2334,6 +2417,9 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
         guard task == nil, !text.isEmpty else { return }
         busy = true
         expired = false
+        let conversionID = UUID()
+        activeConversionID = conversionID
+        progressUnits = 0
         self.title = title
         savedURL = nil
         status = MusicLocalized.message("Preparando exportación…")
@@ -2341,14 +2427,17 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
         UserDefaults.standard.set("running",forKey:Self.recordKey)
         background = UIApplication.shared.beginBackgroundTask(withName: "TifloLector conversion") { [weak self] in
             Task { @MainActor in
-                self?.expired = true
-                UserDefaults.standard.set("interrupted",forKey:Self.recordKey)
-                self?.cancel()
-                self?.endBackground()
+                guard let self, self.activeConversionID == conversionID,
+                      self.continuedCompletion == nil else { return }
+                self.expireConversion(conversionID)
             }
         }
+        requestContinuedProcessing(conversionID)
         task = Task { @MainActor in
+            var completed = false
             defer {
+                activeConversionID = nil
+                finishContinuedProcessing(success: completed)
                 busy = false
                 task = nil
                 endBackground()
@@ -2361,14 +2450,14 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                     url = try await ReaderNeuralInstallController.shared.exportLocal(
                         book:bookID,text:text,title:title,format:format,language:language,sourceFormat:sourceFormat,
                         progress:{finished,total in
-                            self.status=MusicLocalized.format("Generados %d de %d fragmentos",finished,total)
+                            self.reportProgress(finished,total)
                         })
                 } else {
                     url = try await NativeGeminiAudioExport.export(
                         text:text,title:title,voice:voice,format:format,engine:engine,
                         speed:speed,pitch:pitch,language:language,sourceFormat:sourceFormat,headingVoice:headingVoice,
                         progress:{finished,total in
-                            self.status=MusicLocalized.format("Generados %d de %d fragmentos",finished,total)
+                            self.reportProgress(finished,total)
                         })
                 }
                 try Task.checkCancellation()
@@ -2395,6 +2484,7 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                     throw CocoaError(.fileNoSuchFile)
                 }
                 savedURL = persistentURL
+                completed = true
                 status = MusicLocalized.message("Conversión completada. Archivo guardado en la biblioteca.")
                 UserDefaults.standard.set("complete",forKey:Self.recordKey)
                 notify(success:true)

@@ -198,6 +198,8 @@ enum NativeGeminiAudioExport {
         try input.seek(toOffset: 44) // PCM WAV, fixed header written above.
         let temp = destination.deletingLastPathComponent()
             .appendingPathComponent(UUID().uuidString + ".mp3chunks")
+        NativeTemporaryCache.shared.claim(temp)
+        defer { NativeTemporaryCache.shared.release(temp) }
         FileManager.default.createFile(atPath: temp.path, contents: nil)
         let stream = try FileHandle(forWritingTo: temp)
         defer {

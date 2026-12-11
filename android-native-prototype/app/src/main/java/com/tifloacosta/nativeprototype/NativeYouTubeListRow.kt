@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -51,6 +52,8 @@ fun NativeYouTubeListRow(
             ?: item.id.takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
     }
     val link = videoId?.let { "https://www.youtube.com/watch?v=$it" }.orEmpty()
+    val localLibrary = remember(context) { NativeYouTubeLocalLibrary.get(context) }
+    var localSaveError by remember(item.id) { mutableStateOf(false) }
     val actions = buildList<Pair<String, String>> {
         add("play" to NativeYouTubeRowStrings.get(uiLanguage, "play"))
         if (videoId != null) {
@@ -61,6 +64,7 @@ fun NativeYouTubeListRow(
             } else {
                 add("sign-in" to NativeYouTubeRowStrings.get(uiLanguage, "signIn"))
             }
+            add("local-save" to localVideoCopy(uiLanguage, if(localLibrary.contains(videoId)) 2 else 1))
             add("share" to NativeYouTubeRowStrings.get(uiLanguage, "share"))
             add("youtube" to NativeYouTubeRowStrings.get(uiLanguage, "open"))
         }
@@ -83,6 +87,7 @@ fun NativeYouTubeListRow(
                 if (videoId != null && account.authenticated) editingComment = true
                 else onAuthorize()
             }
+            "local-save" -> if(videoId != null) { localSaveError = !localLibrary.toggle(videoId,item.title) }
             "share" -> {
                 if (link.isNotEmpty()) {
                     context.startActivity(Intent.createChooser(
@@ -122,6 +127,8 @@ fun NativeYouTubeListRow(
             }
         }
     ) { Text(item.title) }
+
+    if(localSaveError) Text(localVideoCopy(uiLanguage,5), modifier=Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
 
     if (editingComment && videoId != null) {
         AlertDialog(

@@ -290,6 +290,7 @@ private fun PrototypeHome(
     var selectedItem by remember { mutableStateOf<CatalogItem?>(null) }
     var selectedMediaItem by remember { mutableStateOf<MediaItem?>(null) }
     var playingMediaItem by remember { mutableStateOf<MediaItem?>(null) }
+    var localVideosOpen by rememberSaveable { mutableStateOf(false) }
 
     var catalogRefresh by remember { mutableIntStateOf(0) }
     LaunchedEffect(catalogRefresh) {
@@ -373,6 +374,35 @@ private fun PrototypeHome(
 
     offlineReading?.let { (item, html) ->
         NativeOfflineResourceScreen(item, html, language) { offlineReading = null }
+        return
+    }
+
+    if(section == PrototypeNavigation.VIDEOS && localVideosOpen && playingMediaItem == null) {
+        val saved = remember(context){NativeYouTubeLocalLibrary.get(context)}
+        var confirmClear by remember { mutableStateOf(false) }
+        var error by remember { mutableStateOf(false) }
+        BackHandler { localVideosOpen=false }
+        Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            TextButton(onClick={localVideosOpen=false}){Text(localVideoCopy(language,9))}
+            Text(localVideoCopy(language,0),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics{heading()})
+            Text(localVideoCopy(language,3))
+            if(saved.entries.isEmpty()) Text(localVideoCopy(language,4))
+            else TextButton(onClick={confirmClear=true}){Text(localVideoCopy(language,6))}
+            if(error) Text(localVideoCopy(language,5),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+            LazyColumn(Modifier.weight(1f)){
+                itemsIndexed(saved.entries,key={_,entry->entry.id}){_,entry->
+                    val item=CatalogItem(entry.id,entry.title,"","",emptyList(),"","https://www.youtube.com/watch?v="+entry.id)
+                    NativeYouTubeListRow(item,english,account,onSignIn,onPlay={playingMediaItem=entry.media()})
+                    TextButton(onClick={error=!saved.remove(entry.id)}){Text(localVideoCopy(language,2)+": "+entry.title)}
+                }
+            }
+        }
+        if(confirmClear) AlertDialog(
+            onDismissRequest={confirmClear=false},
+            title={Text(localVideoCopy(language,7))},
+            confirmButton={TextButton(onClick={error=!saved.clear();confirmClear=false}){Text(localVideoCopy(language,6))}},
+            dismissButton={TextButton(onClick={confirmClear=false}){Text(localVideoCopy(language,8))}}
+        )
         return
     }
 
@@ -600,6 +630,7 @@ private fun PrototypeHome(
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text(historyLabel) }
+                TextButton(onClick={localVideosOpen=true},modifier=Modifier.fillMaxWidth()){Text(localVideoCopy(language,0))}
                 NativeYouTubeSearch(english, account, onSignIn) { item ->
                     playingMediaItem = MediaItem(item.id, "video", item.title,
                         "YouTube", "https://www.youtube.com/", item.url,

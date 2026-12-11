@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -51,8 +52,8 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
     var alertRevision by remember{mutableIntStateOf(0)}
     var alertTargets by remember{mutableStateOf<List<String>>(emptyList())}
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
-        if(granted && alerts.change(alertTargets,true))alertRevision++
-        else notice=newsAlertCopy(language,8)
+        if(!granted || !alerts.change(alertTargets,true))notice=newsAlertCopy(language,8)
+        alertRevision++
         alertTargets=emptyList()
     }
     fun setAlerts(urls:List<String>,enabled:Boolean){
@@ -60,8 +61,10 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
             context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
             alertTargets=urls
             permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-        }else if(alerts.change(urls,enabled))alertRevision++
-        else notice=newsAlertCopy(language,8)
+        }else {
+            if(!alerts.change(urls,enabled))notice=newsAlertCopy(language,8)
+            alertRevision++
+        }
     }
 
 
@@ -263,16 +266,16 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
                 }) { Text(label("cancel")) }
             }
             item {
-                val revision=alertRevision
+                val selectedURLs=remember(alertRevision,sources){sources.filter{alerts.enabled(it.url)}.mapTo(hashSetOf()){it.url}}
+                val grouped=remember(alertRevision){alerts.grouped()}
                 Text(newsAlertCopy(language,0),modifier=Modifier.semantics{heading()})
                 Text(newsAlertCopy(language,6))
-                TextButton(enabled=job==null && sources.any{it.enabled && !alerts.enabled(it.url)},onClick={setAlerts(sources.filter{it.enabled}.map{it.url},true)}){Text(newsAlertCopy(language,1))}
-                TextButton(enabled=job==null && sources.any{alerts.enabled(it.url)},onClick={setAlerts(sources.map{it.url},false)}){Text(newsAlertCopy(language,2))}
-                ReaderCompactChoice(newsAlertCopy(language,0),listOf(newsAlertCopy(language,4),newsAlertCopy(language,5)),if(alerts.grouped())0 else 1){
+                TextButton(enabled=job==null && sources.any{it.enabled && it.url !in selectedURLs},onClick={setAlerts(sources.filter{it.enabled}.map{it.url},true)}){Text(newsAlertCopy(language,1))}
+                TextButton(enabled=job==null && selectedURLs.isNotEmpty(),onClick={setAlerts(sources.map{it.url},false)}){Text(newsAlertCopy(language,2))}
+                ReaderCompactChoice(newsAlertCopy(language,0),listOf(newsAlertCopy(language,4),newsAlertCopy(language,5)),if(grouped)0 else 1){
                     alerts.setGrouped(it==0);alertRevision++
                 }
-                // Read the revision in composition so persisted preferences refresh.
-                if(revision<0)Text("")
+
             }
             sources.groupBy { it.folder }.forEach { (group, subset) ->
                 if (group.isNotBlank()) item {
@@ -282,8 +285,13 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
                     Column {
                         Text(source.title, modifier = Modifier.semantics { heading() })
                         val selectedAlert=remember(alertRevision,source.url){alerts.enabled(source.url)}
-                        Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
-                            Checkbox(checked=selectedAlert,onCheckedChange={setAlerts(listOf(source.url),it)},enabled=job==null && source.enabled)
+                        Row(
+                            modifier=Modifier.fillMaxWidth().toggleable(
+                                value=selectedAlert,enabled=job==null && source.enabled,
+                                role=Role.Checkbox,onValueChange={setAlerts(listOf(source.url),it)}
+                            ).padding(vertical=8.dp),
+                            verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                            Checkbox(checked=selectedAlert,onCheckedChange=null,enabled=job==null && source.enabled)
                             Text(newsAlertCopy(language,3)+source.title)
                         }
                         TextButton(enabled = job == null && source.enabled, onClick = {

@@ -1435,4 +1435,4 @@ internal fun nativeReaderNavigationLimit(language:String):String =
     listOf("No hay más recorrido en esa dirección.","No further navigation in that direction.",
         "Aucun déplacement supplémentaire dans cette direction.","Keine weitere Navigation in diese Richtung.",
         "Non è possibile avanzare oltre in questa direzione.","Não há mais percurso nessa direção.")
-        [listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)]
+        .get(listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0))

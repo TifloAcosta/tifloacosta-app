@@ -50,7 +50,9 @@ internal class NativePersonalNewsAlerts(context: Context) {
     fun change(urls:List<String>,enable:Boolean):Boolean=synchronized(lock){
         if(enable && !permitted())return@synchronized false
         val editor=prefs.edit()
+        val existing=NativePersonalNewsStore(app).sources().filter{it.enabled}.mapTo(hashSetOf()){it.url}
         for(url in urls.distinct()){
+            if(enable && url !in existing)continue
             val key=key(url)
             if(enable && !prefs.contains(key))editor.putString(key,UUID.randomUUID().toString()+"|")
             else if(!enable)editor.remove(key)
@@ -61,6 +63,16 @@ internal class NativePersonalNewsAlerts(context: Context) {
             manager.activeNotifications.filter{item->prefixes.any{item.tag?.startsWith(it+":")==true}}.forEach{manager.cancel(it.tag,it.id)}
         }
         schedule()
+    }
+    fun resetBlockedBaselines()=synchronized(lock){
+        if(permitted())return@synchronized
+        val editor=prefs.edit()
+        for((key,value) in prefs.all){
+            if(key.startsWith("source-") && value is String)
+                editor.putString(key,value.substringBefore("|")+"|")
+        }
+        editor.commit()
+        Unit
     }
     fun schedule():Boolean{
         val scheduler=app.getSystemService(JobScheduler::class.java)
@@ -92,7 +104,8 @@ internal class NativePersonalNewsAlerts(context: Context) {
         }.getOrNull()
         val articles=feed.articles.distinctBy{it.id}.take(500)
         val ids=articles.map{hash(it.id)}
-        val fresh=if(previous==null)emptyList() else articles.filter{hash(it.id) in newIDs(previous,ids)}
+        val freshIDs=if(previous==null)emptySet() else newIDs(previous,ids).toSet()
+        val fresh=articles.filter{hash(it.id) in freshIDs}
         val seen=(ids+(previous?:emptySet())).distinct().take(4000)
         if(fresh.isNotEmpty()){
             val language=NativeUiText.normalize(app.getSharedPreferences("native-app-settings-v1",Context.MODE_PRIVATE).getString("language",""))
@@ -120,11 +133,12 @@ internal class NativePersonalNewsAlerts(context: Context) {
 class NativePersonalNewsAlertJob:JobService(){
     private var running:Job?=null
     override fun onStartJob(params:JobParameters):Boolean{
-        running=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate).launch{
+        running=CoroutineScope(SupervisorJob()+Dispatchers.Main).launch{
             try{
                 val alerts=NativePersonalNewsAlerts(this@NativePersonalNewsAlertJob)
                 val sources=NativePersonalNewsStore(this@NativePersonalNewsAlertJob).sources()
                     .filter{it.enabled && alerts.enabled(it.url)}
+                if(!alerts.permitted())alerts.resetBlockedBaselines()
                 if(alerts.permitted()){
                     // Rotate the starting point to avoid starving later feeds.
                     val prefs=getSharedPreferences("native-personal-news-job-v1",MODE_PRIVATE)

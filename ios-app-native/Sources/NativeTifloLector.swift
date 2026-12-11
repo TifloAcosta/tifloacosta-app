@@ -4094,6 +4094,7 @@ struct NativeReadingScreen: View {
     @State private var readerIsVisible = false
     @State private var actionMessage: String?
     @State private var navigationFeedback = ""
+    @State private var navigationFailure = false
     @State private var navigationScrollTarget: Int?
     // DAISY navigation sets a target without starting the reader's audio.
     @State private var pendingDaisyAudioSeconds: TimeInterval?
@@ -4228,6 +4229,7 @@ struct NativeReadingScreen: View {
             set: { index in
                 guard navigationOptions.indices.contains(index) else { return }
                 navigationUnit = navigationOptions[index].unit
+                navigationFailure = false
                 navigationFeedback = MusicLocalized.format("Modo de navegación: %@",
                     MusicLocalized.message(navigationOptions[index].label))
                 actionMessage = nil
@@ -4236,7 +4238,9 @@ struct NativeReadingScreen: View {
     }
 
     private var navigationAccessibilityValue: String {
-        if speech.isPlaying && !navigationFeedback.isEmpty { return navigationFeedback }
+        // VoiceOver can still announce its own control name. Do not supply
+        // redundant reached-unit text while the book is speaking.
+        if speech.isPlaying { return navigationFailure ? navigationFeedback : "" }
         let title = navigationOptions.first(where: { $0.unit == effectiveNavigationUnit })?.label
             ?? "No disponible"
         return MusicLocalized.format("Modo de navegación: %@", MusicLocalized.message(title))
@@ -4336,6 +4340,7 @@ struct NativeReadingScreen: View {
         let live = !tracks.isEmpty && speech.hasAudio && !speech.isGeneratedSpeech ? speech.audioPercent : currentPercent
         let target = max(0, min(100, live + (direction > 0 ? 5 : -5)))
         guard target != live else {
+            navigationFailure = true
             navigationFeedback = MusicLocalized.message("No hay más recorrido en esa dirección.")
             return
         }
@@ -4788,7 +4793,9 @@ struct NativeReadingScreen: View {
     }
 
     private func moveUnit(_ direction: Int) {
+        navigationFailure = false
         guard navigationOptions.contains(where: { $0.unit == navigationUnit }) else {
+            navigationFailure = true
             navigationFeedback = MusicLocalized.message(
                 "El modo elegido no está disponible en este libro.")
             return
@@ -4809,6 +4816,7 @@ struct NativeReadingScreen: View {
             guard let next = direction > 0
                 ? offsets.first(where: { $0 > readingOffset })
                 : offsets.last(where: { $0 < readingOffset }) else {
+                navigationFailure = true
                 navigationFeedback = MusicLocalized.message("No hay más enlaces en esa dirección.")
                 return
             }
@@ -4851,6 +4859,7 @@ struct NativeReadingScreen: View {
               let next = textLayout.nearbyOffset(readingOffset,
                                                   direction: direction, unit: unit)
         else {
+            navigationFailure = true
             navigationFeedback = MusicLocalized.message(
                 "No hay más elementos del modo elegido en esa dirección.")
             return
@@ -4888,6 +4897,7 @@ struct NativeReadingScreen: View {
             destination = direction > 0 ? candidates.first : candidates.last
         }
         guard let point = destination else {
+            navigationFailure = true
             navigationFeedback = MusicLocalized.message(
                 "No hay más elementos de ese tipo en esa dirección.")
             return
@@ -4933,6 +4943,7 @@ struct NativeReadingScreen: View {
                     : mark.percent < currentPercent
             }
             guard let mark = direction > 0 ? candidates.first : candidates.last else {
+                navigationFailure = true
                 navigationFeedback = MusicLocalized.message("No hay más marcas en esa dirección.")
                 return
             }
@@ -4948,6 +4959,7 @@ struct NativeReadingScreen: View {
             guard let next = direction > 0
                 ? offsets.first(where: { $0 > readingOffset })
                 : offsets.last(where: { $0 < readingOffset }) else {
+                navigationFailure = true
                 navigationFeedback = MusicLocalized.message("No hay más marcas en esa dirección.")
                 return
             }
@@ -5091,9 +5103,10 @@ struct NativeReadingScreen: View {
                 speech.skip(seconds: TimeInterval(direction * timeStep))
                 currentPercent = speech.audioPercent
                 persistPosition()
-                navigationFeedback = abs(speech.audioElapsed - previous) > 0.01
-                    ? MusicLocalized.message(feedback)
-                    : MusicLocalized.message("No hay más recorrido en esa dirección.")
+                navigationFailure = abs(speech.audioElapsed - previous) <= 0.01
+                navigationFeedback = navigationFailure
+                    ? MusicLocalized.message("No hay más recorrido en esa dirección.")
+                    : MusicLocalized.message(feedback)
             } else if tracks.indices.contains(trackIndex),
                       let url = NativeReaderFormats.storedURL(for: tracks[trackIndex]),
                       let audio = try? AVAudioPlayer(contentsOf: url),
@@ -5110,10 +5123,12 @@ struct NativeReadingScreen: View {
                 library.saveAudioPosition(document, track: trackIndex, percent: currentPercent,
                                           seconds: target)
                 lastSavedPercent = currentPercent
-                navigationFeedback = abs(target - previous) > 0.01
-                    ? MusicLocalized.message(feedback)
-                    : MusicLocalized.message("No hay más recorrido en esa dirección.")
+                navigationFailure = abs(target - previous) <= 0.01
+                navigationFeedback = navigationFailure
+                    ? MusicLocalized.message("No hay más recorrido en esa dirección.")
+                    : MusicLocalized.message(feedback)
             } else {
+                navigationFailure = true
                 navigationFeedback = MusicLocalized.message(
                     "No se pudo consultar la duración de esta pista.")
             }
@@ -5124,6 +5139,7 @@ struct NativeReadingScreen: View {
                 readingOffset + direction * max(1,
                     Int(charactersPerMinute * Double(timeStep) / 60.0))))
             if offset == readingOffset {
+                navigationFailure = true
                 navigationFeedback = MusicLocalized.message(
                     "No hay más recorrido en esa dirección.")
             } else {
@@ -5131,6 +5147,7 @@ struct NativeReadingScreen: View {
                 navigationFeedback = MusicLocalized.message(feedback)
             }
         } else {
+            navigationFailure = true
             navigationFeedback = MusicLocalized.message(
                 "No hay contenido disponible para este modo de navegación.")
         }
@@ -5542,7 +5559,7 @@ struct NativeReadingScreen: View {
             Button(MusicLocalized.message(speech.isPlaying ? "Pausar" : "Reproducir")) {
                 activatePlaybackButton()
             }
-            // Announce the reached unit, not the unrelated reading percentage.
+            // Keep the live narration free of redundant success feedback.
             .accessibilityValue(navigationAccessibilityValue)
             .accessibilityHint(speech.isPlaying
                 ? Text("Desliza arriba o abajo para navegar por el modo elegido.")

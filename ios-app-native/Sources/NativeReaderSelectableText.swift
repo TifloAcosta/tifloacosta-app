@@ -62,7 +62,7 @@ struct NativeReaderSelectableText: UIViewRepresentable {
             let range = textView.selectedRange
             let previous = previousRange
             previousRange = range
-            if range.location != NSNotFound, range.location <= contents.length,
+            if range != previous, range.location != NSNotFound, range.location <= contents.length,
                range.length <= contents.length - range.location {
                 parent.onRangeChanged?(range)
             }
@@ -157,7 +157,7 @@ struct NativeReaderSelectionPanel: View {
     private var source: NSString { text as NSString }
     private var cursor: Int { edge == 0 ? lower : upper }
     private var windowStart: Int { NativeReaderSelectionBounds.boundary(source, max(0, anchor - 2000)) }
-    private var windowEnd: Int { NativeReaderSelectionBounds.boundary(source, min(source.length, windowStart + 8000)) }
+    private var windowEnd: Int { max(anchor, NativeReaderSelectionBounds.boundary(source, min(source.length, windowStart + 8000))) }
     private var window: String { source.substring(with: NSRange(location: windowStart, length: windowEnd - windowStart)) }
 
     private func tr(_ key: Int) -> String {

@@ -9,14 +9,16 @@ const braille = read('Sources/NativeReaderContinuousBrailleText.swift');
 const selectable = read('Sources/NativeReaderSelectableText.swift');
 const part = (start, end) => source.split(start)[1]?.split(end)[0] ?? '';
 
-test('adjustable playback reads the reached unit rather than the current percent', () => {
+test('adjustable playback avoids redundant success announcements during narration and retains failures', () => {
   const row = part('private var playbackRow: some View {', '@ViewBuilder\n    private var trackButtons');
   assert.match(row, /\.accessibilityValue\(navigationAccessibilityValue\)/);
   assert.match(row, /case \.increment: moveUnit\(1\)/);
   assert.match(row, /case \.decrement: moveUnit\(-1\)/);
   assert.doesNotMatch(row, /accessibilityValue\(MusicLocalized\.format\("%d por ciento"/);
   const result = part('private var navigationAccessibilityValue: String {', 'private var excerpt: String');
-  assert.match(result, /navigationFeedback/);
+  assert.match(result, /if speech\.isPlaying \{ return navigationFailure \? navigationFeedback : "" \}/);
+  assert.match(source, /private func moveUnit\(_ direction: Int\) \{\s+navigationFailure = false/);
+  assert.match(source, /navigationFailure = true\s+navigationFeedback = MusicLocalized\.message\(\s*"No hay más marcas en esa dirección\."\)/);
   assert.match(result, /Modo de navegación/);
   assert.match(result, /private func navigateText\(to offset: Int, unit: Int\)/);
 });

@@ -118,10 +118,18 @@ struct ReaderNeuralCatalogScreen: View {
                     message:installer.maintenanceMessage,onCleanup:installer.cleanupUnused)
             }
             if let catalog {
-                Picker(selection: $filter) {
-                    Text(verbatim: tr(3)).tag("")
-                    ForEach(filters, id: \.self) { tag in Text(verbatim: languageLabel(tag)).tag(tag) }
-                } label: { Text(verbatim: tr(2)) }
+                let tags = [""] + filters
+                NativeChoiceMenu(
+                    title: tr(2),
+                    choices: tags.map { $0.isEmpty ? tr(3) : languageLabel($0) },
+                    selectedIndex: Binding(
+                        get: { tags.firstIndex(of: filter) ?? 0 },
+                        set: { index in
+                            guard tags.indices.contains(index) else { return }
+                            filter = tags[index]
+                        }
+                    )
+                )
                 Text(verbatim: tr(20) + ": " + String(catalog.filtered(filter).count))
                 if let status = preview.status { Text(verbatim: tr(status)).accessibilityAddTraits(.updatesFrequently) }
                 // The same voice-row button changes from Listen to Stop.

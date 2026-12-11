@@ -84,3 +84,16 @@ test('provider download recovery appends only verified remaining bytes and never
     assert.ok(transfer.includes('defer { try? manager.removeItem(at: temporary) }'));
     assert.ok(transfer.includes('try Task.checkCancellation()'));
 });
+
+test('Tape Territory soundtrack is resolved from the official film page without credentials', () => {
+    const source=read('NativeTapeTerritory.swift');
+    const library=read('NativeAccessibleCinemaLibrary.swift');
+    assert.ok(source.includes('https://tapeterritory.com/film/'));
+    assert.ok(source.includes('urls.count == 1 ? urls.first : nil'));
+    assert.ok(source.includes('url.host == "tapeterritory.com"'));
+    assert.ok(source.includes('Download the soundtrack'));
+    assert.ok(source.includes('library.downloadTapeTerritory(film: film, allowsCellular: cellular)'));
+    assert.ok(library.includes('fileExtension: "m4a"'));
+    assert.ok(library.includes('account: nil, allowsCellular: allowsCellular'));
+    assert.ok(library.includes('if let account { request.setValue("Basic "'));
+});

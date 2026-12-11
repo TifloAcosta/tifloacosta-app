@@ -64,7 +64,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     var query by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf("all") }
     val sortPreferences = remember(context) { context.getSharedPreferences("native-music-order-v1", android.content.Context.MODE_PRIVATE) }
-    val sortFields = listOf("song", "artist", "album", "duration", "fileName")
+    val sortFields = listOf("song", "artist", "added", "album", "duration", "fileName")
     var sort by rememberSaveable { mutableStateOf(sortPreferences.getString("field","song")?.takeIf { it in sortFields } ?: "song") }
     var showSort by remember { mutableStateOf(false) }
     var group by rememberSaveable { mutableStateOf<String?>(null) }

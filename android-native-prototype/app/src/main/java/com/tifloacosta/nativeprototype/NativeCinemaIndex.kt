@@ -56,6 +56,30 @@ internal object NativeCinemaIndex {
     private val extensions = setOf("mp3","m4a","m4b","aac","wav","aif","aiff","caf","flac","mp4","m4v","mov")
     private const val maxBytes = 64 * 1024 * 1024
     private val cache = mutableMapOf<String, Pair<Long, NativeCinemaSnapshot>>()
+    private val diskLock = kotlinx.coroutines.sync.Mutex()
+    internal data class CleanupResult(val remaining: Long, val removed: Long, val skipped: Boolean, val failed: Boolean)
+
+    private fun cacheFiles(context: Context): List<java.io.File> = sources.map {
+        java.io.File(context.cacheDir,"cinema-index-v1-$it.json")
+    }.filter { it.isFile && runCatching { it.canonicalFile == it.absoluteFile }.getOrDefault(false) }
+
+    /** Exact regenerable public index files only. Never touch personal or media directories. */
+    suspend fun manageCache(context: Context, clear: Boolean): CleanupResult = withContext(Dispatchers.IO) {
+        if (!diskLock.tryLock()) return@withContext CleanupResult(0,0,true,false)
+        try {
+            var removed = 0L
+            var failed = false
+            if (clear) {
+                for (file in cacheFiles(context)) {
+                    val bytes = file.length()
+                    if (file.delete()) removed += bytes else failed = true
+                }
+                synchronized(cache) { cache.clear() }
+            }
+            CleanupResult(cacheFiles(context).sumOf { it.length() },removed,false,failed)
+        } finally { diskLock.unlock() }
+    }
+
     private fun date(value: String): Long {
         for (pattern in listOf("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'")) {
             try { return SimpleDateFormat(pattern, Locale.US).apply { isLenient = false; timeZone = TimeZone.getTimeZone("UTC") }.parse(value)?.time ?: error("date") }
@@ -115,6 +139,8 @@ internal object NativeCinemaIndex {
         }.sortedWith(compareBy<Triple<NativeCinemaHit,Int,String>> { it.second }.thenBy { it.third }.thenBy { it.first.video }.thenBy { it.first.id }).map { it.first }
     }
     suspend fun load(context: Context, source: String, refresh: Boolean = false): NativeCinemaSnapshot = withContext(Dispatchers.IO) {
+        diskLock.lock()
+        try {
         require(source in sources)
         val now = System.currentTimeMillis()
         val approvedRoot = NativeCinemaDrive.approvedRoot(context,source)
@@ -166,5 +192,6 @@ internal object NativeCinemaIndex {
             nativeCinemaRequireApprovedIndexRoot(old,approvedRoot)
             old.copy(stale = true)
         }
+        } finally { diskLock.unlock() }
     }
 }

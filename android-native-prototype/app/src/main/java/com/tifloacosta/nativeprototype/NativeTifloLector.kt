@@ -950,6 +950,7 @@ private fun NativeReadingScreen(
                 .coerceAtLeast(0))
     }
     var showMarks by rememberSaveable(book.id) { mutableStateOf(false) }
+    var selectionOffset by rememberSaveable(book.id){mutableIntStateOf(-1)}
     var jumping by rememberSaveable(book.id) { mutableStateOf(false) }
     var jumpTo by rememberSaveable(book.id) { mutableFloatStateOf(0f) }
     fun send(action: String, value: Int = 0) {
@@ -1064,6 +1065,10 @@ private fun NativeReadingScreen(
         if (startOnOpen && !playing) startSpeech()
     }
 
+    if(selectionOffset>=0){
+        NativeReaderSelectionScreen(fullText,selectionOffset,uiLanguage,onClose={selectionOffset=-1})
+        return
+    }
     if (showPronunciation) {
         NativePronunciationSettings(english, onBack = { showPronunciation = false })
         return
@@ -1146,6 +1151,11 @@ private fun NativeReadingScreen(
         TextButton(onClick = { showTools = true }, modifier = Modifier.fillMaxWidth()) {
             Text(NativeReaderPlaybackStrings.get(uiLanguage, "convert"))
         }
+        TextButton(onClick={
+            val live=NativeReaderPlaybackService.snapshot.value
+            selectionOffset=(if(live.bookId==book.id && live.kind=="text") live.textOffset else offset).coerceIn(0,fullText.length)
+            if(live.bookId==book.id && live.playing)send(NativeReaderPlaybackService.ACTION_PAUSE_QUIET)
+        },modifier=Modifier.fillMaxWidth(),enabled=fullText.isNotEmpty()){Text(nativeReaderSelectLabel(uiLanguage))}
         if (bookmarkMessage.isNotEmpty()) Text(bookmarkMessage,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (!neuralActive && !speaker.ready.value && readingEngine == 0) {

@@ -18,6 +18,17 @@ enum NativeGeminiAudioExport {
     static func synthesize(_ text: String, voice: String, engine: Engine,
                            speed: Double = 1.0, pitch: Float = 1.0) async throws -> Data {
         try Task.checkCancellation()
+        if let checkpoint = NativeConversionCheckpointContext.current {
+            return try await checkpoint.render(text: text, voice: voice) {
+                try await synthesizeUncached(text, voice: voice, engine: engine, speed: speed, pitch: pitch)
+            }
+        }
+        return try await synthesizeUncached(text, voice: voice, engine: engine, speed: speed, pitch: pitch)
+    }
+
+    private static func synthesizeUncached(_ text: String, voice: String, engine: Engine,
+                                          speed: Double, pitch: Float) async throws -> Data {
+        try Task.checkCancellation()
         switch engine {
         case .system:
             return try await NativeSystemSpeechExport.generate(text, voice: voice, speed: speed, pitch: pitch)
@@ -272,7 +283,16 @@ enum NativeGeminiAudioExport {
             throw ExportError.unsupportedFormat
         }
         try Task.checkCancellation()
-        let wav = try await synthesize(text)
+        let wav: Data
+        if let checkpoint = NativeConversionCheckpointContext.current {
+            wav = try await checkpoint.render(text: text, voice: "neural") {
+                let audio = try await synthesize(text)
+                guard ReaderNeuralAudioContract.validate(audio) != nil else { throw ExportError.unsupportedFormat }
+                return audio
+            }
+        } else {
+            wav = try await synthesize(text)
+        }
         try Task.checkCancellation()
         guard ReaderNeuralAudioContract.validate(wav) != nil else { throw ExportError.unsupportedFormat }
         return wav

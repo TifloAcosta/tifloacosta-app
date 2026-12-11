@@ -2279,6 +2279,7 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
     @Published private(set) var status = ""
     @Published private(set) var title = ""
     @Published private(set) var savedURL: URL?
+    @Published private(set) var hasCheckpoint = NativeReaderConversionCheckpoint.exists
     private var task: Task<Void,Never>?
     private var background = UIBackgroundTaskIdentifier.invalid
     private var expired = false
@@ -2400,6 +2401,18 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
         savedURL = url
         status = MusicLocalized.message("Conversión completada. Archivo guardado en la biblioteca.")
         defaults.set("complete", forKey: Self.recordKey)
+        try? NativeReaderConversionCheckpoint.discard()
+        hasCheckpoint = NativeReaderConversionCheckpoint.exists
+    }
+
+    func manageCheckpoint(discard: Bool) {
+        guard !busy else { return }
+        do {
+            if discard { try NativeReaderConversionCheckpoint.discard() }
+            else { try NativeReaderConversionCheckpoint.authorizeRetry() }
+            status = nativeCheckpointCopy(discard ? 4 : 3)
+        } catch { status = nativeCheckpointCopy(5) }
+        hasCheckpoint = NativeReaderConversionCheckpoint.exists
     }
 
     func cancel() { task?.cancel() }
@@ -2440,25 +2453,40 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                 finishContinuedProcessing(success: completed)
                 busy = false
                 task = nil
+                hasCheckpoint = NativeReaderConversionCheckpoint.exists
                 endBackground()
             }
             do {
-                let url: URL
+                let neuralIdentity: String
+                if useLocal {
+                    guard let selection = ReaderNeuralSelection.encode(ReaderNeuralPreferenceStore().effective(book: bookID)) else {
+                        throw NativeReaderConversionCheckpoint.Failure.different
+                    }
+                    neuralIdentity = selection
+                } else { neuralIdentity = "" }
+                let checkpoint = try NativeReaderConversionCheckpoint(fields: [
+                    "reader-conversion-v1", bookID.uuidString, text, sourceFormat ?? "", format.rawValue,
+                    engine.rawValue, voice, headingVoice ?? "", language, String(speed), String(pitch),
+                    neuralIdentity, useLocal ? "neural" : (engine == .gemini ? NativeGeminiSpeech.model : ProcessInfo.processInfo.operatingSystemVersionString),
+                    Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+                ], remote: !useLocal && engine == .gemini)
+                let url: URL = try await NativeConversionCheckpointContext.$current.withValue(checkpoint) {
                 if useLocal {
                     await prepare()
                     try Task.checkCancellation()
-                    url = try await ReaderNeuralInstallController.shared.exportLocal(
+                    return try await ReaderNeuralInstallController.shared.exportLocal(
                         book:bookID,text:text,title:title,format:format,language:language,sourceFormat:sourceFormat,
                         progress:{finished,total in
                             self.reportProgress(finished,total)
                         })
                 } else {
-                    url = try await NativeGeminiAudioExport.export(
+                    return try await NativeGeminiAudioExport.export(
                         text:text,title:title,voice:voice,format:format,engine:engine,
                         speed:speed,pitch:pitch,language:language,sourceFormat:sourceFormat,headingVoice:headingVoice,
                         progress:{finished,total in
                             self.reportProgress(finished,total)
                         })
+                }
                 }
                 try Task.checkCancellation()
                 let savedID = UUID()
@@ -2487,7 +2515,15 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                 completed = true
                 status = MusicLocalized.message("Conversión completada. Archivo guardado en la biblioteca.")
                 UserDefaults.standard.set("complete",forKey:Self.recordKey)
+                try? NativeReaderConversionCheckpoint.discard()
                 notify(success:true)
+            } catch let failure as NativeReaderConversionCheckpoint.Failure {
+                switch failure {
+                case .different: status = nativeCheckpointCopy(7)
+                case .uncertain: status = nativeCheckpointCopy(6)
+                case .corrupt, .storage: status = nativeCheckpointCopy(5)
+                }
+                UserDefaults.standard.set("interrupted",forKey:Self.recordKey)
             } catch is CancellationError {
                 status = expired ? nativeConversionStatusText(2) : MusicLocalized.message("Exportación cancelada.")
                 UserDefaults.standard.set(expired ? "interrupted" : "cancelled",forKey:Self.recordKey)
@@ -2527,14 +2563,37 @@ private func nativeConversionStatusText(_ key:Int) -> String {
     ][key][i]
 }
 
+private func nativeCheckpointCopy(_ key:Int) -> String {
+    let code = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+    let i = ["es","en","fr","de","it","pt"].firstIndex(of: code) ?? 0
+    return [
+        ["Hay fragmentos guardados. Inicia de nuevo la conversión del mismo libro con los mismos ajustes para recuperarlos.","Saved fragments are available. Start the same book conversion with the same settings.","Des fragments sont disponibles. Relancez la conversion du même livre avec les mêmes réglages.","Gespeicherte Fragmente vorhanden. Starte dieselbe Konvertierung mit denselben Einstellungen.","Frammenti disponibili. Riavvia la conversione dello stesso libro con le stesse impostazioni.","Há fragmentos guardados. Reinicie a conversão do mesmo livro com as mesmas definições."],
+        ["Autorizar repetir solicitud no confirmada","Allow retry of unconfirmed request","Autoriser la répétition de la requête non confirmée","Unbestätigte Anfrage erneut erlauben","Autorizza ripetizione richiesta non confermata","Autorizar repetir pedido não confirmado"],
+        ["Descartar fragmentos guardados","Discard saved fragments","Supprimer les fragments enregistrés","Gespeicherte Fragmente verwerfen","Elimina frammenti salvati","Descartar fragmentos guardados"],
+        ["Reintento autorizado. Inicia de nuevo la misma conversión.","Retry authorized. Start the same conversion again.","Nouvel essai autorisé. Relancez la même conversion.","Erneuter Versuch erlaubt. Starte dieselbe Konvertierung.","Ripetizione autorizzata. Riavvia la stessa conversione.","Nova tentativa autorizada. Inicie a mesma conversão."],
+        ["Fragmentos descartados.","Fragments discarded.","Fragments supprimés.","Fragmente verworfen.","Frammenti eliminati.","Fragmentos descartados."],
+        ["No se pudo recuperar el audio guardado. Comprueba el espacio disponible o descarta los fragmentos.","Saved audio could not be recovered. Check storage or discard the fragments.","Impossible de récupérer l'audio. Vérifiez le stockage ou supprimez les fragments.","Audio konnte nicht wiederhergestellt werden. Prüfe Speicher oder verwirf Fragmente.","Audio non recuperabile. Controlla lo spazio o elimina i frammenti.","Não foi possível recuperar o áudio. Verifique o espaço ou descarte os fragmentos."],
+        ["Gemini pudo consumir cuota en una solicitud no confirmada. Autoriza expresamente repetirla.","Gemini may have used quota for an unconfirmed request. Explicitly authorize retry.","Gemini a pu utiliser du quota pour une requête non confirmée. Autorisez sa répétition.","Gemini könnte Kontingent verbraucht haben. Erlaube ausdrücklich einen erneuten Versuch.","Gemini potrebbe aver consumato quota. Autorizza espressamente la ripetizione.","O Gemini pode ter consumido quota. Autorize expressamente a repetição."],
+        ["Hay otra conversión guardada. Usa los ajustes originales o descarta sus fragmentos.","Another conversion is saved. Use its original settings or discard its fragments.","Une autre conversion est enregistrée. Utilisez ses réglages ou supprimez ses fragments.","Andere Konvertierung gespeichert. Nutze ihre Einstellungen oder verwirf Fragmente.","Un'altra conversione è salvata. Usa le impostazioni originali o elimina i frammenti.","Existe outra conversão guardada. Use as definições originais ou descarte os fragmentos."],
+        ["¿Autorizar una nueva solicitud que podría volver a consumir cuota?","Allow a new request that might use quota again?","Autoriser une requête pouvant consommer à nouveau du quota ?","Neue Anfrage erlauben, die erneut Kontingent verbrauchen kann?","Autorizzare una richiesta che potrebbe consumare altra quota?","Autorizar um pedido que pode consumir quota novamente?"]
+    ][key][i]
+}
+
 private struct NativeReaderConversionSummary: View {
     @EnvironmentObject private var library: NativeReaderLibrary
     @ObservedObject private var conversion = NativeReaderAudioConversionOwner.shared
+    @State private var confirmRetry = false
+    @State private var confirmDiscard = false
     var body: some View {
-        if conversion.busy || !conversion.status.isEmpty {
+        if conversion.busy || !conversion.status.isEmpty || conversion.hasCheckpoint {
             Section {
                 if !conversion.title.isEmpty { Text(conversion.title) }
                 Text(conversion.status).accessibilityAddTraits(.updatesFrequently)
+                if !conversion.busy && conversion.hasCheckpoint {
+                    Text(nativeCheckpointCopy(0))
+                    Button(nativeCheckpointCopy(1)) { confirmRetry = true }
+                    Button(nativeCheckpointCopy(2), role: .destructive) { confirmDiscard = true }
+                }
                 if conversion.busy {
                     Text(nativeConversionStatusText(1)).font(.footnote)
                     Button("Cancelar generación",role:.cancel){ conversion.cancel() }
@@ -2543,6 +2602,14 @@ private struct NativeReaderConversionSummary: View {
                 }
             } header: { Text(nativeConversionStatusText(0)) }
             .onAppear { conversion.recoverResult(in: library) }
+            .confirmationDialog(nativeCheckpointCopy(8), isPresented: $confirmRetry, titleVisibility: .visible) {
+                Button(nativeCheckpointCopy(1), role: .destructive) { conversion.manageCheckpoint(discard: false) }
+                Button("Cancelar", role: .cancel) {}
+            }
+            .confirmationDialog(nativeCheckpointCopy(2), isPresented: $confirmDiscard, titleVisibility: .visible) {
+                Button(nativeCheckpointCopy(2), role: .destructive) { conversion.manageCheckpoint(discard: true) }
+                Button("Cancelar", role: .cancel) {}
+            }
         }
     }
 }

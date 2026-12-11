@@ -5,6 +5,14 @@ import org.junit.Test
 import kotlin.random.Random
 
 class NativeMusicQueueTest {
+    @Test fun progressStatesRemainingAfterCurrentOccurrence() {
+        assertEquals("Canción 37 de 150. Quedan 113 después de esta canción.",nativeMusicQueueProgress("es",37,150))
+        assertEquals("Song 3 of 3. 0 remaining after this song.",nativeMusicQueueProgress("en",3,3))
+        assertEquals(6,listOf("es","en","fr","de","it","pt").map { nativeMusicQueueProgress(it,2,5) }.toSet().size)
+        assertTrue(runCatching { nativeMusicQueueProgress("es",0,10) }.isFailure)
+        assertTrue(runCatching { nativeMusicQueueProgress("es",11,10) }.isFailure)
+    }
+
     @Test fun orderedPlaybackAndRepeat() {
         val q = NativeMusicQueue()
         q.reset(listOf("a", "b", "a"))

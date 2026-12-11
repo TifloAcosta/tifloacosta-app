@@ -108,16 +108,18 @@ internal object NativeGeminiDaisyExport {
         fragmentLimit: Int?,
         synthesize: suspend (String, String) -> ByteArray
     ): File {
-        val file = File.createTempFile("tiflo-daisy-", ".zip", context.cacheDir)
+        val file = NativeTemporaryCache.create(context.cacheDir,"tiflo-daisy-", ".zip.part")
         try {
             ZipOutputStream(FileOutputStream(file)).use { zip ->
                 writePackage(text, title, voice, progress, synthesize, zip, unbounded = true, fragmentLimit = fragmentLimit)
             }
             NativeDaisyPackageVerifier.validateFile(file)
-            return file
-        } catch (failure: Exception) {
-            file.delete()
-            throw failure
+            currentCoroutineContext().ensureActive()
+            val completed = File(file.parentFile, file.name.removeSuffix(".part"))
+            check(!completed.exists() && file.renameTo(completed))
+            return completed
+        } finally {
+            NativeTemporaryCache.release(file)
         }
     }
 

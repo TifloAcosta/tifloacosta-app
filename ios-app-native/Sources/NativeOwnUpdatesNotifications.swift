@@ -3,6 +3,7 @@ import Combine
 import UserNotifications
 import SwiftUI
 import StoreKit
+import UIKit
 
 /// Quiet delivery in Notification Center while the app is foregrounded.
 /// VoiceOver is not interrupted by a banner while the user is reading.
@@ -13,6 +14,23 @@ final class NativeLocalNotificationDelegate: NSObject, UNUserNotificationCenterD
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.list])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void) {
+        let request = response.notification.request
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+              request.identifier.hasPrefix("tiflo-personal-news-"),
+              let raw = request.content.userInfo["personalNewsArticle"] as? String,
+              let url = URL(string: raw), ["https","http"].contains(url.scheme?.lowercased() ?? ""),
+              url.host?.isEmpty == false, url.user == nil, url.password == nil else {
+            completionHandler()
+            return
+        }
+        Task { @MainActor in
+            UIApplication.shared.open(url, options: [:]) { _ in completionHandler() }
+        }
     }
 }
 

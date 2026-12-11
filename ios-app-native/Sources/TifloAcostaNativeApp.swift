@@ -42,6 +42,7 @@ struct TifloAcostaNativeApp: App {
             NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)),
             forKey: "native-share-language")
         UNUserNotificationCenter.current().delegate = NativeLocalNotificationDelegate.shared
+        NativePersonalNewsAlerts.shared.register()
     }
 
     private var readerAuditEnabled: Bool {
@@ -88,7 +89,7 @@ struct TifloAcostaNativeApp: App {
                 .environmentObject(podcastDownloads)
                 .environmentObject(media)
                 .environmentObject(youtubeAccount)
-                .onAppear { inbox.refresh() }
+                .onAppear { inbox.refresh(); NativePersonalNewsAlerts.shared.schedule() }
                 .onChange(of: languageIndex) { _, index in
                     UserDefaults(suiteName: "group.com.tifloacosta.app")?.set(
                         NativeAppLanguage.code(for: index), forKey: "native-share-language")

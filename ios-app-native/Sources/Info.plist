@@ -24,9 +24,9 @@
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>LSRequiresIPhoneOS</key><true/>
-    <key>UIBackgroundModes</key><array><string>audio</string></array>
+    <key>UIBackgroundModes</key><array><string>audio</string><string>fetch</string></array>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
-    <array><string>$(PRODUCT_BUNDLE_IDENTIFIER).reader-conversion.*</string></array>
+    <array><string>$(PRODUCT_BUNDLE_IDENTIFIER).reader-conversion.*</string><string>$(PRODUCT_BUNDLE_IDENTIFIER).personal-news-refresh</string></array>
     <key>UIFileSharingEnabled</key><true/>
     <key>LSSupportsOpeningDocumentsInPlace</key><true/>
     <key>UIApplicationSceneManifest</key><dict>

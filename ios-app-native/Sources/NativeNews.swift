@@ -1,3 +1,6 @@
+import BackgroundTasks
+import UserNotifications
+import CryptoKit
 import Foundation
 import SwiftUI
 import UIKit
@@ -809,6 +812,19 @@ private struct NativePersonalNewsScreen: View {
     @State private var work: Task<Void, Never>?
     @State private var pendingSources: [NativePersonalNewsSource] = []
     @State private var discoveryNotice = ""
+    @ObservedObject private var alerts = NativePersonalNewsAlerts.shared
+    @State private var changingAlerts = false
+    @State private var alertMessage = ""
+
+    private func changeAlerts(_ urls: [URL], enable: Bool) {
+        guard !changingAlerts else { return }
+        changingAlerts = true
+        Task { @MainActor in
+            defer { changingAlerts = false }
+            alertMessage = await alerts.change(urls, enable: enable) ? "" : NativePersonalNewsAlerts.copy(8)
+        }
+    }
+
 
     private var storage: URL {
         URL.applicationSupportDirectory.appendingPathComponent("personal-news-sources.json")
@@ -818,7 +834,9 @@ private struct NativePersonalNewsScreen: View {
         do {
             try FileManager.default.createDirectory(at: storage.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(updated).write(to: storage, options: .atomic)
+            let removed = Set(sources.map(\.url)).subtracting(updated.map(\.url))
             sources = updated
+            if !removed.isEmpty { alerts.remove(Array(removed)) }
         } catch { status = "No se pudieron guardar las fuentes." }
     }
 
@@ -831,6 +849,7 @@ private struct NativePersonalNewsScreen: View {
             defer { work = nil }
             for url in urls {
                 do {
+                    let generation = alerts.generation(url)
                     let choices = adding ? try await NativePersonalNewsFeed.candidates(url) : [try await NativePersonalNewsFeed.load(url)]
                     try Task.checkCancellation()
                     if adding && choices.count > 1 {
@@ -840,6 +859,7 @@ private struct NativePersonalNewsScreen: View {
                     }
                     guard let source = choices.first else { throw URLError(.cannotParseResponse) }
                     storeSource(source, adding: adding)
+                    if !adding { await alerts.observe(source, expected: generation) }
                 } catch is CancellationError { discoveryNotice = ""; return }
                 catch { if Task.isCancelled { discoveryNotice = ""; return }; discoveryNotice = adding ? nativeNewsDiscoveryCopy(2) : ""; status = "No se pudo consultar alguna fuente." }
             }
@@ -922,6 +942,22 @@ private struct NativePersonalNewsScreen: View {
                 }
             }
             if !sources.isEmpty {
+                Section {
+                    Text(NativePersonalNewsAlerts.copy(6))
+                    Button(NativePersonalNewsAlerts.copy(1)) {
+                        changeAlerts(sources.map(\.url), enable: true)
+                    }
+                    .disabled(changingAlerts || work != nil || sources.allSatisfy { alerts.enabled($0.url) })
+                    Button(NativePersonalNewsAlerts.copy(2)) {
+                        changeAlerts(sources.map(\.url), enable: false)
+                    }
+                    .disabled(changingAlerts || !sources.contains { alerts.enabled($0.url) })
+                    NativeChoiceMenu(title: NativePersonalNewsAlerts.copy(0),
+                        choices: [NativePersonalNewsAlerts.copy(4), NativePersonalNewsAlerts.copy(5)],
+                        selectedIndex: Binding(get: { alerts.grouped ? 0 : 1 },
+                            set: { alerts.setGrouped($0 == 0) }))
+                    if !alertMessage.isEmpty { Text(alertMessage) }
+                } header: { Text(NativePersonalNewsAlerts.copy(0)) }
                 Button("Actualizar fuentes") { update(sources.map(\.url), adding: false) }
                     .disabled(work != nil || !pendingSources.isEmpty)
                 NavigationLink("Todas las noticias") {
@@ -935,6 +971,7 @@ private struct NativePersonalNewsScreen: View {
                 }
             }
             ForEach(sources) { source in
+                VStack(alignment: .leading, spacing: 8) {
                 NavigationLink(source.title) {
                     List {
                         ForEach(source.articles) { articleLink($0) }
@@ -944,6 +981,11 @@ private struct NativePersonalNewsScreen: View {
                 }
                 .accessibilityAction(named: Text("Eliminar fuente")) {
                     if work == nil { persist(sources.filter { $0.id != source.id }) }
+                }
+                Toggle(NativePersonalNewsAlerts.copy(3) + source.title, isOn: Binding(
+                    get: { alerts.enabled(source.url) },
+                    set: { changeAlerts([source.url], enable: $0) }))
+                    .disabled(changingAlerts || work != nil)
                 }
             }
             .onDelete { offsets in
@@ -977,4 +1019,207 @@ private func nativeNewsDiscoveryCopy(_ key: Int) -> String {
         ["Dirección de la web o de la fuente","Website or feed address","Adresse du site ou du flux","Web- oder Feed-Adresse","Indirizzo del sito o della fonte","Endereço do site ou da fonte"],
         ["Escribe una dirección web o de una fuente de noticias válida.","Enter a valid website or feed address.","Saisissez une adresse de site ou de flux valide.","Gib eine gültige Web- oder Feed-Adresse ein.","Inserisci un indirizzo valido del sito o della fonte.","Escreve um endereço válido do site ou da fonte."]
     ][key][index]
+}
+
+
+/// Device-local opt-in feed alerts. The scheduler fetches only saved, selected
+/// sources, directly from this device. No push token or feed list is uploaded.
+@MainActor
+final class NativePersonalNewsAlerts: ObservableObject {
+    static let shared = NativePersonalNewsAlerts()
+    private struct Record: Codable {
+        let generation: String
+        var seen: [String]?
+    }
+    @Published private var records: [String: Record] = [:]
+    @Published private(set) var grouped = true
+    private var inFlight = Set<String>()
+    private let key = "native-personal-news-alerts-v1"
+    private let groupedKey = "native-personal-news-alerts-grouped-v1"
+    private let cursorKey = "native-personal-news-alerts-cursor-v1"
+    private let center = UNUserNotificationCenter.current()
+    private var registered = false
+    private var identifier: String { (Bundle.main.bundleIdentifier ?? "com.tifloacosta.app") + ".personal-news-refresh" }
+
+    private init() {
+        let defaults = UserDefaults.standard
+        if let bytes = defaults.data(forKey: key),
+           let saved = try? JSONDecoder().decode([String:Record].self, from: bytes) { records = saved }
+        grouped = defaults.object(forKey: groupedKey) as? Bool ?? true
+    }
+    private func hash(_ value: String) -> String {
+        SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+    private func sourceKey(_ url: URL) -> String { hash(url.absoluteString) }
+    private func prefix(_ url: URL) -> String { "tiflo-personal-news-" + sourceKey(url) + "-" }
+    fileprivate func enabled(_ url: URL) -> Bool { records[sourceKey(url)] != nil }
+    fileprivate func generation(_ url: URL) -> String? { records[sourceKey(url)]?.generation }
+    private func sources() -> [NativePersonalNewsSource] {
+        let file = URL.applicationSupportDirectory.appendingPathComponent("personal-news-sources.json")
+        guard let data = try? Data(contentsOf: file),
+              let saved = try? JSONDecoder().decode([NativePersonalNewsSource].self, from: data) else { return [] }
+        return saved
+    }
+    private func persist() {
+        if let bytes = try? JSONEncoder().encode(records) {
+            UserDefaults.standard.set(bytes, forKey: key)
+        }
+    }
+    func setGrouped(_ value: Bool) {
+        grouped = value
+        UserDefaults.standard.set(value, forKey: groupedKey)
+    }
+    fileprivate func change(_ urls: [URL], enable: Bool) async -> Bool {
+        if !enable { remove(urls); return true }
+        do {
+            guard try await center.requestAuthorization(options: [.alert, .sound]) else { return false }
+            let existing = Set(sources().map(\.url))
+            for url in urls where existing.contains(url) && !enabled(url) {
+                records[sourceKey(url)] = Record(generation: UUID().uuidString, seen: nil)
+            }
+            persist()
+            schedule()
+            return true
+        } catch { return false }
+    }
+    fileprivate func remove(_ urls: [URL]) {
+        for url in urls { records.removeValue(forKey: sourceKey(url)) }
+        persist()
+        let prefixes = urls.map(prefix)
+        Task { @MainActor in
+            let pending = await center.pendingNotificationRequests()
+            let delivered = await center.deliveredNotifications()
+            center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { id in prefixes.contains { id.hasPrefix($0) } })
+            center.removeDeliveredNotifications(withIdentifiers: delivered.map { $0.request.identifier }.filter { id in prefixes.contains { id.hasPrefix($0) } })
+        }
+        schedule()
+    }
+    func register() {
+        guard !registered else { return }
+        registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { [weak self] task in
+            guard let refresh = task as? BGAppRefreshTask else { task.setTaskCompleted(success: false); return }
+            Task { @MainActor in
+                guard let self else { refresh.setTaskCompleted(success: false); return }
+                self.schedule()
+                let work = Task { @MainActor in await self.backgroundCheck() }
+                refresh.expirationHandler = { work.cancel() }
+                let success = await work.value
+                refresh.expirationHandler = nil
+                refresh.setTaskCompleted(success: success && !work.isCancelled)
+            }
+        }
+    }
+    func schedule() {
+        guard registered else { return }
+        let scheduler = BGTaskScheduler.shared
+        guard sources().contains(where: { enabled($0.url) }) else {
+            scheduler.cancel(taskRequestWithIdentifier: identifier)
+            return
+        }
+        let id = identifier
+        scheduler.getPendingTaskRequests { requests in
+            guard !requests.contains(where: { $0.identifier == id }) else { return }
+            Task { @MainActor in
+                guard self.sources().contains(where: { self.enabled($0.url) }) else { return }
+                let request = BGAppRefreshTaskRequest(identifier: id)
+                request.earliestBeginDate = Date(timeIntervalSinceNow: 6 * 60 * 60)
+                try? scheduler.submit(request)
+            }
+        }
+    }
+    private func permitted() async -> Bool {
+        let status = await center.notificationSettings().authorizationStatus
+        return status == .authorized || status == .provisional
+    }
+    private func backgroundCheck() async -> Bool {
+        guard await permitted() else {
+            for id in Array(records.keys) { records[id]?.seen = nil }
+            persist()
+            return true
+        }
+        let selected = sources().filter { enabled($0.url) }
+        guard !selected.isEmpty else { return true }
+        let start = min(max(0, UserDefaults.standard.integer(forKey: cursorKey)), selected.count - 1)
+        let ordered = Array(selected.dropFirst(start)) + Array(selected.prefix(start))
+        // App refresh is short and scheduled by iOS. Rotate through sources.
+        for saved in ordered.prefix(3) {
+            if Task.isCancelled { return false }
+            let expected = generation(saved.url)
+            do {
+                let fresh = try await NativePersonalNewsFeed.load(saved.url)
+                try Task.checkCancellation()
+                await observe(fresh, expected: expected)
+            } catch is CancellationError { return false }
+            catch { if Task.isCancelled { return false } }
+            if let index = selected.firstIndex(where: { $0.url == saved.url }) {
+                UserDefaults.standard.set((index + 1) % selected.count, forKey: cursorKey)
+            }
+        }
+        return !Task.isCancelled
+    }
+    fileprivate func observe(_ source: NativePersonalNewsSource, expected: String?) async {
+        let id = sourceKey(source.url)
+        guard let expected, records[id]?.generation == expected,
+              sources().contains(where: { $0.url == source.url }),
+              inFlight.insert(id).inserted else { return }
+        defer { inFlight.remove(id) }
+        let allowed = await permitted()
+        guard !Task.isCancelled, var record = records[id], record.generation == expected else { return }
+        guard allowed else {
+            record.seen = nil
+            records[id] = record
+            persist()
+            return
+        }
+        var unique = Set<String>()
+        let current = source.articles.filter { unique.insert(hash($0.id)).inserted }.prefix(500)
+        let ids = current.map { hash($0.id) }
+        let previous = Set(record.seen ?? [])
+        // First successful check establishes baseline, never historical alerts.
+        let fresh = record.seen == nil ? [] : current.filter { !previous.contains(hash($0.id)) }
+        var combined = Set<String>()
+        let next = (ids + (record.seen ?? [])).filter { combined.insert($0).inserted }.prefix(4000)
+        let batches: [[NativePersonalNewsArticle]] = fresh.isEmpty ? [] :
+            ((grouped || fresh.count > 20) ? [fresh] : fresh.map { [$0] })
+        for batch in batches {
+            guard !Task.isCancelled, records[id]?.generation == expected,
+                  let first = batch.first else { return }
+            let content = UNMutableNotificationContent()
+            content.title = String(source.title.prefix(200))
+            content.body = String(first.title.prefix(300))
+            if batch.count > 1 { content.body += " · " + Self.copy(7).replacingOccurrences(of: "%d", with: String(batch.count - 1)) }
+            content.sound = nil
+            if let url = first.url, NativePersonalNewsFeed.webURL(url.absoluteString) != nil {
+                content.userInfo = ["personalNewsArticle": url.absoluteString]
+            }
+            let requestID = prefix(source.url) + hash(batch.map(\.id).joined(separator: "|"))
+            do {
+                try await center.add(UNNotificationRequest(identifier: requestID, content: content, trigger: nil))
+            } catch { return }
+            if records[id]?.generation != expected {
+                center.removePendingNotificationRequests(withIdentifiers: [requestID])
+                center.removeDeliveredNotifications(withIdentifiers: [requestID])
+                return
+            }
+        }
+        guard !Task.isCancelled, records[id]?.generation == expected else { return }
+        record.seen = Array(next)
+        records[id] = record
+        persist()
+    }
+    static func copy(_ key: Int) -> String {
+        let language = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+        let i = ["es","en","fr","de","it","pt"].firstIndex(of: language) ?? 0
+        return [
+            ["Avisos de Actualidad","News alerts","Alertes d’actualité","Nachrichtenhinweise","Avvisi notizie","Alertas de notícias"],
+            ["Activar avisos de todas las fuentes","Enable alerts for all feeds","Activer les alertes de toutes les sources","Hinweise für alle Quellen aktivieren","Attiva avvisi per tutte le fonti","Ativar alertas de todas as fontes"],
+            ["Desactivar todos los avisos","Turn off all alerts","Désactiver toutes les alertes","Alle Hinweise deaktivieren","Disattiva tutti gli avvisi","Desativar todos os alertas"],
+            ["Avisos de esta fuente: ","Alerts for this feed: ","Alertes de cette source : ","Hinweise dieser Quelle: ","Avvisi di questa fonte: ","Alertas desta fonte: "],
+            ["Un aviso por fuente","One alert per feed","Une alerte par source","Ein Hinweis pro Quelle","Un avviso per fonte","Um alerta por fonte"],
+            ["Un aviso por noticia","One alert per story","Une alerte par article","Ein Hinweis pro Artikel","Un avviso per notizia","Um alerta por notícia"],
+            ["Solo nuevas noticias tras la primera consulta. Las consultas automáticas dependen de iOS; no son inmediatas. Los avisos agrupados abren la primera noticia.","Only new stories after the first check. Automatic checks depend on iOS; delivery is not immediate. Grouped alerts open the first story.","Uniquement les nouvelles après la première consultation. Les vérifications dépendent d’iOS. Les alertes groupées ouvrent le premier article.","Nur neue Artikel nach der ersten Abfrage. Automatische Abfragen hängen von iOS ab. Gruppierte Hinweise öffnen den ersten Artikel.","Solo nuove notizie dopo il primo controllo. I controlli dipendono da iOS. Gli avvisi raggruppati aprono la prima notizia.","Só novas notícias após a primeira consulta. As consultas dependem do iOS. Alertas agrupados abrem a primeira notícia."],
+            ["y %d más","and %d more","et %d autres","und %d weitere","e altre %d","e mais %d"],
+            ["No se pudieron activar los avisos. Revisa los permisos de notificaciones.","Could not enable alerts. Check notification permissions.","Impossible d’activer les alertes. Vérifiez les autorisations.","Hinweise konnten nicht aktiviert werden. Prüfe die Berechtigungen.","Impossibile attivare gli avvisi. Controlla i permessi.","Não foi possível ativar alertas. Verifique as permissões."]
+        ][key][i]
+    }
 }

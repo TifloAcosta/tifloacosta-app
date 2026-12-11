@@ -4,6 +4,27 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NativeMusicLibraryTest {
+    @Test fun bulkRemovalIsScopedAndDoesNotDeleteFiles() {
+        fun source(name: String): String {
+            val relative = "src/main/java/com/tifloacosta/nativeprototype/" + name
+            val file = listOf(java.io.File(relative),java.io.File("app",relative),java.io.File("android-native-prototype/app",relative)).firstOrNull { it.isFile }
+            return requireNotNull(file).readText()
+        }
+        val store = source("NativeMusicStore.kt")
+        val methods = store.substringAfter("fun removeSelected(ids:").substringBefore("/** Removes the catalogue record only")
+        assertTrue(methods.contains("db.delete(\"tracks\", \"id = ?\", arrayOf(id))"))
+        assertTrue(methods.contains("db.delete(\"folder_tracks\", \"folder_id = ? AND track_id = ?\", arrayOf(folderId,id))"))
+        assertEquals(2,Regex("db.beginTransaction\\(\\)").findAll(methods).count())
+        assertFalse(methods.contains("File("))
+        val screen = source("NativeMusicScreen.kt")
+        assertTrue(screen.contains("role=Role.Checkbox"))
+        assertTrue(screen.contains("bulkRemoval=group to selectedIds"))
+        assertTrue(screen.contains("bulkRemoval=null to selectedIds"))
+        assertTrue(screen.contains("title={Text(label+\": \"+ids.size)}"))
+        assertTrue(screen.contains("NativeStreamPlaybackService.state.value.musicId.isNotBlank()"))
+        assertTrue(screen.contains("store.removeSelectedFromFolder(folderId,ids)"))
+    }
+
     private val first = NativeMusicTrack(id = "a", uri = "content://music/a", fileName = "song.mp3",
         title = "Song", artist = "Artist", album = "Album", sha256 = "abc")
 

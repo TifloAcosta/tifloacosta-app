@@ -34,7 +34,7 @@ internal object NativeCinemaPersonal {
         val items=(0 until a.length()).mapNotNull { i ->
             a.optJSONObject(i)?.let { row ->
                 val id=row.optString("id");val ext=row.optString("ext")
-                if(!validId(id)||ext !in extensions) null else NativeCinemaPersonalItem(id,row.optString("title").take(250),ext,row.optLong("size"),row.optString("digest"),row.optString("folder").takeIf { key -> folders.any { it.id==key } },row.optBoolean("favorite"),row.optString("providerKey").takeIf { it.matches(Regex("[0-9a-f]{64}")) })
+                if(!validId(id)||ext !in extensions) null else NativeCinemaPersonalItem(id,row.optString("title").take(250),ext,row.optLong("size"),row.optString("digest"),row.optString("folder").takeIf { key -> folders.any { it.id==key } },row.optBoolean("favorite"),row.optString("providerKey").takeIf { it.matches(Regex("(tape-territory:)?[0-9a-f]{64}")) })
             }
         }
         return NativeCinemaPersonalSnapshot(items,folders)
@@ -124,13 +124,26 @@ internal object NativeCinemaPersonal {
     }
 
     /** Download one explicitly selected authenticated part, never a catalogue or playlist. */
-    suspend fun downloadAudiocinemateca(c:Context,work:NativeAudiocinematecaWork,part:NativeAudiocinematecaPart,account:Pair<String,String>,allowCellular:Boolean,progress:suspend(Int)->Unit):Boolean=withContext(Dispatchers.IO){
+    suspend fun downloadAudiocinemateca(c:Context,work:NativeAudiocinematecaWork,part:NativeAudiocinematecaPart,account:Pair<String,String>,allowCellular:Boolean,progress:suspend(Int)->Unit):Boolean {
         require(work.parts.contains(part) && NativeAudiocinemateca.mediaUrl(part.url)==part.url)
         require(account.first.isNotBlank() && ':' !in account.first && account.second.isNotEmpty())
+        val identity=work.id+":"+part.season.orEmpty()+":"+part.number+":"+part.url
+        val key=MessageDigest.getInstance("SHA-256").digest(identity.toByteArray()).joinToString(""){"%02x".format(it.toInt() and 255)}
+        val title=listOf(work.title,part.season,part.number.takeIf{work.parts.size>1},part.title.takeIf{it.isNotBlank()}).filterNotNull().joinToString(" — ").take(250)
+        return downloadProvider(c,part.url,key,title,"mp3",account,allowCellular,progress)
+    }
+
+    suspend fun downloadTapeTerritory(c:Context,work:NativeInternationalWork,allowCellular:Boolean,progress:suspend(Int)->Unit):Boolean {
+        val key="tape-territory:"+MessageDigest.getInstance("SHA-256").digest(work.id.toByteArray()).joinToString(""){"%02x".format(it.toInt() and 255)}
+        if(snapshot(c).items.any{it.providerKey==key&&file(c,it)!=null})return false
+        val url=NativeCinemaInternational.tapeSoundtrack(work) ?: error("No publisher download link")
+        return downloadProvider(c,url,key,work.title.take(250),"m4a",null,allowCellular,progress)
+    }
+
+    private suspend fun downloadProvider(c:Context,url:String,key:String,title:String,extension:String,account:Pair<String,String>?,allowCellular:Boolean,progress:suspend(Int)->Unit):Boolean=withContext(Dispatchers.IO){
+        require(extension in setOf("mp3","m4a"))
         check(downloadLock.tryLock())
         try {
-            val identity=work.id+":"+part.season.orEmpty()+":"+part.number+":"+part.url
-            val key=MessageDigest.getInstance("SHA-256").digest(identity.toByteArray()).joinToString(""){"%02x".format(it.toInt() and 255)}
             if(snapshot(c).items.any{it.providerKey==key&&file(c,it)!=null})return@withContext false
             val manager=c.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
             val network=manager.activeNetwork ?: error("network unavailable")
@@ -138,7 +151,7 @@ internal object NativeCinemaPersonal {
             val directory=providerRoot(c)
             val id=UUID.randomUUID().toString()
             val temporary=File(directory,"$id.part")
-            val destination=File(directory,"$id.mp3")
+            val destination=File(directory,"$id.$extension")
             try{
                 var sizeExpected=-1L
                 var validator:String?=null
@@ -150,11 +163,11 @@ internal object NativeCinemaPersonal {
                     ensureActive()
                     val currentNetwork=manager.activeNetwork ?: error("network unavailable")
                     if(!allowCellular)require(manager.getNetworkCapabilities(currentNetwork)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)==true)
-                    val conn=currentNetwork.openConnection(java.net.URL(part.url)) as javax.net.ssl.HttpsURLConnection
+                    val conn=currentNetwork.openConnection(java.net.URL(url)) as javax.net.ssl.HttpsURLConnection
                     try{
                         conn.instanceFollowRedirects=false;conn.useCaches=false;conn.connectTimeout=15000;conn.readTimeout=30000
                         conn.setRequestProperty("Accept-Encoding","identity")
-                        conn.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((account.first+":"+account.second).toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP))
+                        if(account!=null)conn.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((account.first+":"+account.second).toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP))
                         val offset=size
                         if(offset>0){
                             require(validator!=null&&sizeExpected>offset)
@@ -201,12 +214,11 @@ internal object NativeCinemaPersonal {
                 try{metadata.setDataSource(temporary.absolutePath);require((metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?:0)>0)}
                 finally{metadata.release()}
                 val digest=hash.digest().joinToString(""){"%02x".format(it.toInt() and 255)}
-                val title=listOf(work.title,part.season,part.number.takeIf{work.parts.size>1},part.title.takeIf{it.isNotBlank()}).filterNotNull().joinToString(" — ").take(250)
                 synchronized(this@NativeCinemaPersonal){
                     val state=snapshot(c)
                     if(state.items.any{it.providerKey==key&&file(c,it)!=null})return@synchronized false
                     check(temporary.renameTo(destination))
-                    val item=NativeCinemaPersonalItem(id,title,"mp3",size,digest,null,false,key)
+                    val item=NativeCinemaPersonalItem(id,title,extension,size,digest,null,false,key)
                     try{save(c,state.copy(items=state.items+item));true}catch(e:Exception){destination.delete();throw e}
                 }
             }finally{temporary.delete()}

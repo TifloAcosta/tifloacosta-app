@@ -1005,13 +1005,17 @@ private fun NativeReadingScreen(
         when (effectiveUnitType) {
             3 -> setOffset(if (forward) ReaderNavigation.nextWordStart(fullText, displayOffset)
                 else ReaderNavigation.previousWordStart(fullText, displayOffset))
-            4 -> if (chapters.isNotEmpty()) {
-                val target = (currentChapter + if (forward) 1 else -1)
-                    .coerceIn(0, chapters.lastIndex)
-                setOffset(chapters[target])
+            4 -> {
+                val live = NativeReaderPlaybackService.snapshot.value
+                val here = if (live.bookId == book.id && live.kind == "text") live.textOffset else offset
+                ReaderNavigation.chapterStep(chapters, here, forward)?.let { setOffset(it) }
             }
-            5 -> setOffset(ReaderNavigation.percentageStep(
-                displayOffset, fullText.length, forward))
+            5 -> {
+                val live = NativeReaderPlaybackService.snapshot.value
+                val here = if (live.bookId == book.id && live.kind == "text") live.textOffset else offset
+                val target = ReaderNavigation.percentageStep(here, fullText.length, forward)
+                if (target != here) setOffset(target)
+            }
             6 -> ReaderNavigation.adjacentMark(visibleMarks, displayOffset, forward)
                 ?.let { setOffset(it) }
             7 -> setOffset(ReaderNavigation.estimatedMinuteStep(

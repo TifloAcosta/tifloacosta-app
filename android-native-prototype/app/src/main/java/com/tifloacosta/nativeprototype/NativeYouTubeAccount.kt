@@ -289,9 +289,29 @@ class NativeYouTubeAccount(private val context: Context) {
                 category=if(playlist)"youtube-playlist" else "youtube",
                 categories=listOf("youtube"),summary=row.optString("description"),
                 url="https://www.youtube.com/"+(if(playlist)"playlist?list=" else "watch?v=")+id,
-                newsDate=row.optString("publishedAt"))
+                newsDate=row.optString("publishedAt"),playlistItemId=row.optString("playlistItemId").takeIf{it.matches(Regex("[A-Za-z0-9_-]{1,250}"))})
         }
         return YouTubeNativeSearchPage(list,response.optString("nextPageToken").takeUnless{it==pageToken}.orEmpty())
+    }
+
+    internal suspend fun mutatePlaylist(operation:String,playlistID:String?=null,title:String?=null,
+        videoID:String?=null,itemID:String?=null) {
+        check(authenticated)
+        val generation=sessionGeneration
+        val body=JSONObject().put("operation",operation)
+        playlistID?.let{body.put("playlistId",it)}
+        title?.let{body.put("title",it)}
+        videoID?.let{body.put("videoId",it)}
+        itemID?.let{body.put("itemId",it)}
+        try{
+            val response=api("account-playlist","POST",body)
+            if(generation!=sessionGeneration || !authenticated)throw kotlinx.coroutines.CancellationException("Account changed")
+            check(response.optBoolean("ok"))
+        }catch(e:Exception){
+            if(e is kotlinx.coroutines.CancellationException)throw e
+            if(generation==sessionGeneration && e.message=="SESSION_EXPIRED")expire()
+            throw e
+        }
     }
 
     suspend fun loadVideoState(videoId: String) {

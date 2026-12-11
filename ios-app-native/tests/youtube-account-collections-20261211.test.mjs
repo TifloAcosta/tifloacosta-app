@@ -21,5 +21,12 @@ test('cancelled collection requests cannot mutate a new request and playback kee
  assert.match(screen,/guard !Task.isCancelled,account.sessionGeneration==generation,requestID==currentRequest else\{return\}/);
  assert.match(screen,/if !Task.isCancelled,account.sessionGeneration==generation,requestID==currentRequest \{failed=true\}/);
  assert.match(screen,/\.onDisappear\{requestID=UUID\(\);request\?\.cancel\(\);request=nil;busy=false\}/);
- assert.match(screen,/NativeYouTubePlayerScreen\(video:video, playlist:items\.compactMap \{ NativeYouTubeVideo\(result:\$0\) \}\)/);
+ assert.match(screen,/NativeYouTubePlayerScreen\(video:video, playlist:items\.compactMap \{ NativeYouTubeVideo\(result:\$0\) \}, playlistStartIndex:playingIndex\)/);
+});
+
+test('private playlist playback starts at the selected occurrence even when video ids repeat',()=>{
+ const screen=read('NativeScreens.swift').split('private struct NativeYouTubeAccountCollectionScreen: View {')[1];
+ assert.match(screen,/ForEach\(Array\(items\.enumerated\(\)\),id: \\\.offset\)\{index,item in/);
+ assert.match(screen,/playingIndex=items\.prefix\(index\)\.compactMap \{ NativeYouTubeVideo\(result:\$0\) \}\.count\s*playing=video/);
+ assert.match(screen,/playing=nil;playingIndex=nil/);
 });

@@ -20,9 +20,23 @@ struct NativeCloudGooglePickerScreen: View {
     @State private var importingID: String?
     @State private var alertMessage: String?
     @State private var pendingDownload: NativeCloudItem?
+    @State private var allowsCellularPlayback = false
+    @ObservedObject private var cinemaPlayer = NativeCinemaAudioPlayer.shared
 
     var body: some View {
         List {
+            if onCinemaImport != nil {
+                Toggle(nativeCinemaOwnedText(28), isOn: $allowsCellularPlayback)
+                if cinemaPlayer.currentCloudReference?.hasPrefix("private-cloud:") == true {
+                    Text(cinemaPlayer.currentTitle)
+                    if let error = cinemaPlayer.playbackError { Text(error) }
+                    if cinemaPlayer.currentCloudIsVideo, let video = cinemaPlayer.videoPlayer {
+                        NativeCinemaVideoSurface(player: video).frame(height: 210).accessibilityHidden(true)
+                        NativeVideoCaptionControls(player: video)
+                    }
+                    NativeCinemaTransportControls(player: cinemaPlayer, library: .shared)
+                }
+            }
             Section("Cuenta") {
                 if accounts.isAvailable(.googleDrive) {
                     Button(MusicLocalized.message(loading ? "Abriendo Google Drive…" : "Elegir archivos de Google Drive")) {
@@ -53,6 +67,9 @@ struct NativeCloudGooglePickerScreen: View {
                             }
                             .disabled(loading || importingID != nil)
                             .accessibilityLabel(MusicLocalized.format("Importar %@ desde Google Drive", item.name))
+                            if onCinemaImport != nil {
+                                Button(nativeCinemaOwnedText(27) + ": " + item.name) { playCinema(item) }.disabled(importingID != nil)
+                            }
                         }
                     }
                 }
@@ -103,6 +120,12 @@ struct NativeCloudGooglePickerScreen: View {
         } catch {
             alertMessage = error.localizedDescription
         }
+    }
+
+    private func playCinema(_ item: NativeCloudItem) {
+        guard let revision = selectionRevision, accounts.sessionRevision(for: .googleDrive) == revision else { return }
+        do { try cinemaPlayer.openPrivateCloudItem(item, revision: revision, allowsCellular: allowsCellularPlayback) }
+        catch { alertMessage = error.localizedDescription }
     }
 
     private func requestImport(_ item: NativeCloudItem) {

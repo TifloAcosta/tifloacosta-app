@@ -143,15 +143,19 @@ class NativeStreamPlaybackService : Service() {
         private const val EQ = "stream.EQ"
         internal fun refreshEqualizer(context: Context) = send(context, EQ)
         internal data class MusicResume(
-            val queue: NativeMusicQueue.Snapshot, val position: Int, val title: String, val playlist: String
+            val queue: NativeMusicQueue.Snapshot, val position: Int, val title: String, val playlist: String,
+            val collection: String = if (playlist.isBlank()) "library" else "playlist:$playlist"
         )
         internal val musicResumeRevision = MutableStateFlow(0)
         private const val MUSIC_QUEUE_KEY = "local-music-resume-queue"
 
-        internal fun lastMusic(context: Context): MusicResume? {
+        private fun musicCollectionPrefix(collection: String): String = "music-collection-" + NativeCinemaSaved.key(collection) + "-"
+
+        internal fun lastMusic(context: Context, collection: String? = null): MusicResume? {
             val prefs = context.getSharedPreferences("native-stream-positions", Context.MODE_PRIVATE)
             return runCatching {
-                val json = org.json.JSONObject(prefs.getString(MUSIC_QUEUE_KEY, null) ?: return null)
+                val prefix = collection?.let(::musicCollectionPrefix) ?: "local-music-resume-"
+                val json = org.json.JSONObject(prefs.getString(prefix + "queue", null) ?: return null)
                 val items = json.getJSONArray("ids")
                 val order = json.getJSONArray("order")
                 val snapshot = NativeMusicQueue.Snapshot(
@@ -161,26 +165,39 @@ class NativeStreamPlaybackService : Service() {
                     NativeMusicRepeat.valueOf(json.optString("repeat", "OFF"))
                 )
                 if (snapshot.current == null) null else MusicResume(snapshot,
-                    prefs.getInt("local-music-resume-position", 0).coerceAtLeast(0),
-                    prefs.getString("local-music-resume-title", "").orEmpty(),
-                    prefs.getString("local-music-resume-playlist", "").orEmpty())
+                    prefs.getInt(prefix + "position", 0).coerceAtLeast(0),
+                    prefs.getString(prefix + "title", "").orEmpty(),
+                    prefs.getString(prefix + "playlist", "").orEmpty(),
+                    collection ?: prefs.getString(prefix + "collection", null)
+                        ?: prefs.getString(prefix + "playlist", "").orEmpty().let { if(it.isBlank()) "library" else "playlist:$it" })
             }.getOrNull()
         }
 
-        internal fun resumeMusic(context: Context) {
-            val resume = lastMusic(context) ?: return
+        internal fun resumeMusic(context: Context, collection: String? = null, available: List<String>? = null) {
+            var resume = lastMusic(context, collection) ?: return
+            if (available != null) {
+                val counts = available.groupingBy { it }.eachCount()
+                // If duplicate occurrences changed, the old occurrence identity is
+                // ambiguous. Do not silently resume an incorrect occurrence.
+                if (resume.queue.ids.groupingBy { it }.eachCount().any { (id,count) ->
+                        (counts[id] ?: 0) in 1 until count }) return
+                val restored = NativeMusicQueue()
+                if (!restored.restore(resume.queue,available.toSet())) return
+                resume = resume.copy(queue=restored.snapshot())
+            }
             val index = resume.queue.order.getOrNull(resume.queue.cursor) ?: return
             startMusic(context, resume.queue.ids, index, resume.playlist, resume)
         }
 
         private data class MusicRequest(
             val token: String, val ids: List<String>, val index: Int, val playlist: String,
-            val resume: MusicResume?
+            val resume: MusicResume?, val collection: String
         )
         private val request = java.util.concurrent.atomic.AtomicReference<MusicRequest?>(null)
-        internal fun startMusic(context: Context, ids: List<String>, index: Int, playlistId: String = "", resume: MusicResume? = null) {
+        internal fun startMusic(context: Context, ids: List<String>, index: Int, playlistId: String = "", resume: MusicResume? = null,
+                                collection: String = resume?.collection ?: if (playlistId.isBlank()) "library" else "playlist:$playlistId") {
             if (ids.isEmpty() || index !in ids.indices) return
-            val pending = MusicRequest(java.util.UUID.randomUUID().toString(), ids.toList(), index, playlistId, resume)
+            val pending = MusicRequest(java.util.UUID.randomUUID().toString(), ids.toList(), index, playlistId, resume, collection)
             request.set(pending)
             try {
                 ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
@@ -252,6 +269,8 @@ class NativeStreamPlaybackService : Service() {
     private val musicQueue = NativeMusicQueue()
     private var persistedMusicQueue: NativeMusicQueue.Snapshot? = null
     private var persistedMusicTitle: String? = null
+    private var persistedMusicCollection: String? = null
+    private var musicCollection = "library"
     private var musicTracks = emptyMap<String, NativeMusicTrack>()
     private var playlistId = ""
     private var equalizer: Equalizer? = null
@@ -414,6 +433,7 @@ class NativeStreamPlaybackService : Service() {
                 cinemaAccount = null
                 cinemaParts = emptyList()
                 playlistId = pending.playlist
+                musicCollection = pending.collection
                 musicQueue.clear()
                 musicTracks = emptyMap()
                 state.value = NativeStreamState(preparing = true, musicId = ids[index], playlistId = playlistId)
@@ -574,17 +594,24 @@ class NativeStreamPlaybackService : Service() {
         val snapshot = musicQueue.snapshot()
         if (snapshot.current != current.musicId) return
         val previous = persistedMusicQueue
+        val prefix = musicCollectionPrefix(musicCollection)
         val editor = prefs.edit().putInt("local-music-resume-position", current.position)
             .putString("local-music-resume-title", current.title)
             .putString("local-music-resume-playlist", playlistId)
-        if (snapshot != previous) {
+            .putString("local-music-resume-collection", musicCollection)
+            .putInt(prefix + "position", current.position)
+            .putString(prefix + "title", current.title)
+            .putString(prefix + "playlist", playlistId)
+        if (snapshot != previous || persistedMusicCollection != musicCollection) {
             val queue = org.json.JSONObject().put("ids", org.json.JSONArray(snapshot.ids))
                 .put("order", org.json.JSONArray(snapshot.order)).put("cursor", snapshot.cursor)
                 .put("shuffle", snapshot.shuffle).put("repeat", snapshot.repeat.name)
             editor.putString(MUSIC_QUEUE_KEY, queue.toString())
+                .putString(prefix + "queue", queue.toString())
         }
         editor.apply()
-        if (previous?.current != snapshot.current || persistedMusicTitle != current.title) musicResumeRevision.value++
+        if (previous?.current != snapshot.current || persistedMusicTitle != current.title || persistedMusicCollection != musicCollection) musicResumeRevision.value++
+        persistedMusicCollection = musicCollection
         persistedMusicQueue = snapshot
         persistedMusicTitle = current.title
     }

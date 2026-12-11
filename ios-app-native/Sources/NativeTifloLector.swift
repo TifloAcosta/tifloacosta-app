@@ -3357,6 +3357,12 @@ struct NativeReaderTextLayout: Sendable {
         case 1: boundaries = paragraphStarts
         default: boundaries = fragmentStarts + [totalCharacters]
         }
+        if unit == 7 {
+            let chapters = Array(Set(boundaries.filter { $0 >= 0 && $0 < totalCharacters })).sorted()
+            if direction > 0 { return chapters.first(where: { $0 > offset }) }
+            guard let current = chapters.lastIndex(where: { $0 <= offset }), current > 0 else { return nil }
+            return chapters[current - 1]
+        }
         return direction > 0
             ? boundaries.first(where: { $0 > offset && $0 < totalCharacters })
             : boundaries.last(where: { $0 < offset && $0 < totalCharacters })
@@ -3843,7 +3849,10 @@ struct NativeReadingScreen: View {
                 options.append((10, "Referencia DAISY"))
             }
         }
-        if !tracks.isEmpty || !latest.body.isEmpty { options.append((5, "Un minuto")) }
+        if !tracks.isEmpty || !latest.body.isEmpty {
+            options.append((5, "Un minuto"))
+            options.append((17, readerPercentageStepLabel()))
+        }
         if latest.hasBookmarks { options.append((6, "Marcas")) }
         if !textLayout.linkStarts.isEmpty || !(latest.textLinks ?? []).isEmpty {
             options.append((8, "Enlaces"))
@@ -3955,6 +3964,29 @@ struct NativeReadingScreen: View {
             guard !Task.isCancelled, readerIsVisible, !speech.isPlaying else { return }
             persistPosition()
         }
+    }
+
+    private func readerPercentageStepLabel() -> String {
+        switch NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) {
+        case "en": return "Percentage, 5%"
+        case "fr": return "Pourcentage, 5 %"
+        case "de": return "Prozent, 5 %"
+        case "it": return "Percentuale, 5%"
+        case "pt": return "Percentagem, 5%"
+        default: return "Porcentaje, 5 %"
+        }
+    }
+
+    private func moveFivePercentagePoints(_ direction: Int) {
+        checkpointLiveTextPosition()
+        let live = !tracks.isEmpty && speech.hasAudio && !speech.isGeneratedSpeech ? speech.audioPercent : currentPercent
+        let target = max(0, min(100, live + (direction > 0 ? 5 : -5)))
+        guard target != live else {
+            navigationFeedback = MusicLocalized.message("No hay más recorrido en esa dirección.")
+            return
+        }
+        move(to: target)
+        navigationFeedback = speech.isPlaying ? readerPercentageStepLabel() : MusicLocalized.format("%d por ciento", currentPercent)
     }
 
     private func move(to percent: Int) {
@@ -4449,6 +4481,10 @@ struct NativeReadingScreen: View {
             moveDaisyPoint(direction, kind: nil)
             return
         }
+        if unit == 17 {
+            moveFivePercentagePoints(direction)
+            return
+        }
         if unit == 5 {
             skipReading(direction)
             return
@@ -4480,14 +4516,24 @@ struct NativeReadingScreen: View {
         }
         let currentTime = speech.hasAudio ? speech.audioElapsed
             : (pendingDaisyAudioSeconds ?? latest.lastAudioSeconds ?? 0)
-        let candidates = points.filter { point in
-            if point.track != trackIndex {
-                return direction > 0 ? point.track > trackIndex : point.track < trackIndex
+        let destination: NativeDaisyNavigationPoint?
+        if kind == "Capítulo" {
+            let current = points.lastIndex { point in
+                point.track < trackIndex || (point.track == trackIndex && (point.seconds ?? 0) <= currentTime)
             }
-            let seconds = point.seconds ?? 0
-            return direction > 0 ? seconds > currentTime + 0.5 : seconds < currentTime - 0.5
+            let index = direction > 0 ? (current.map { $0 + 1 } ?? 0) : (current.map { $0 - 1 } ?? -1)
+            destination = points.indices.contains(index) ? points[index] : nil
+        } else {
+            let candidates = points.filter { point in
+                if point.track != trackIndex {
+                    return direction > 0 ? point.track > trackIndex : point.track < trackIndex
+                }
+                let seconds = point.seconds ?? 0
+                return direction > 0 ? seconds > currentTime + 0.5 : seconds < currentTime - 0.5
+            }
+            destination = direction > 0 ? candidates.first : candidates.last
         }
-        guard let point = direction > 0 ? candidates.first : candidates.last else {
+        guard let point = destination else {
             navigationFeedback = MusicLocalized.message(
                 "No hay más elementos de ese tipo en esa dirección.")
             return
@@ -6076,10 +6122,10 @@ struct NativeReadingScreen: View {
             if !latest.body.isEmpty { showTextSelection = true }
         }
         .accessibilityAction(named: Text("Avanzar cinco por ciento")) {
-            move(to: min(100, currentPercent + 5))
+            moveFivePercentagePoints(1)
         }
         .accessibilityAction(named: Text("Retroceder cinco por ciento")) {
-            move(to: max(0, currentPercent - 5))
+            moveFivePercentagePoints(-1)
         }
     }
 }

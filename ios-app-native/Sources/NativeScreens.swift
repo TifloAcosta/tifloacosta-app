@@ -469,6 +469,29 @@ private struct NativePendingSectionScreen: View {
     }
 }
 
+/// Maps stable values to the common selector without rewriting a selection
+/// when options refresh or the preferred presentation changes.
+struct NativeValueChoiceMenu<Value: Equatable>: View {
+    let title: String
+    let values: [Value]
+    let labels: [String]
+    @Binding var selection: Value
+
+    var body: some View {
+        let missing = !values.contains(selection)
+        let offset = missing ? 1 : 0
+        NativeChoiceMenu(title: title, choices: (missing ? ["—"] : []) + labels,
+            selectedIndex: Binding(
+                get: { (values.firstIndex(of: selection) ?? -1) + offset },
+                set: { index in
+                    let target = index - offset
+                    guard values.indices.contains(target) else { return }
+                    selection = values[target]
+                }))
+            .disabled(values.isEmpty || labels.count != values.count)
+    }
+}
+
 /// A native menu that applies the chosen value as soon as it closes.
 struct NativeChoiceMenu: View {
     let title: String

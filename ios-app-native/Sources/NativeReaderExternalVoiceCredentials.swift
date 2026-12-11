@@ -307,13 +307,10 @@ struct NativeReaderExternalVoiceDetailScreen: View {
                         showPhononImporter = true
                     }
                     .disabled(!phononLicenseAcknowledged || phononBusy)
-                    Picker("Idioma Phonon", selection: $phononLanguage) {
-                        Text("English").tag("en")
-                        Text("Español").tag("es")
-                        Text("Français").tag("fr")
-                        Text("Deutsch").tag("de")
-                        Text("Português").tag("pt")
-                    }
+                    NativeValueChoiceMenu(title: "Idioma Phonon",
+                        values: ["en","es","fr","de","pt"],
+                        labels: ["English","Español","Français","Deutsch","Português"],
+                        selection: $phononLanguage)
                     .onChange(of: phononLanguage) { _, _ in
                         NativePhononRuntime.unload()
                         phononVoices = []
@@ -325,11 +322,8 @@ struct NativeReaderExternalVoiceDetailScreen: View {
 
                     if NativePhononRuntime.isUsable {
                         if !phononVoices.isEmpty {
-                            Picker("Voz Phonon", selection: $phononVoice) {
-                                ForEach(phononVoices, id: \.self) { name in
-                                    Text(name).tag(name)
-                                }
-                            }
+                            NativeValueChoiceMenu(title: "Voz Phonon",
+                                values: phononVoices, labels: phononVoices, selection: $phononVoice)
                             Button("Escuchar Phonon") { phononPreview.listen(voice: phononVoice) }
                                 .disabled(phononPreview.busy)
                             if phononPreview.busy || phononPreview.playing {
@@ -390,11 +384,8 @@ struct NativeReaderExternalVoiceDetailScreen: View {
                 .accessibilityFocused($focusGeminiCheck)
                 .accessibilityHint("Verifica que la clave guardada funciona con Google.")
                 .disabled(!hasGeminiKey || geminiPreview.busy)
-                Picker("Voz Gemini", selection: $geminiVoice) {
-                    ForEach(NativeGeminiSpeech.voices, id: \.self) { name in
-                        Text(name).tag(name)
-                    }
-                }
+                NativeValueChoiceMenu(title: "Voz Gemini",
+                    values: NativeGeminiSpeech.voices, labels: NativeGeminiSpeech.voices, selection: $geminiVoice)
                 Button("Escuchar muestra") {
                     geminiPreview.listen(
                         "Hola. Esta es una prueba de voz Gemini en TifloLector.",

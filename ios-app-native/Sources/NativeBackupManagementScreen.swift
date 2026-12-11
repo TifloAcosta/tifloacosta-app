@@ -313,11 +313,10 @@ struct NativeBackupManagementScreen: View {
                 Toggle(LocalizedStringKey(section.backupLabel), isOn: selectionBinding(section, automatic: true))
                     .accessibilityIdentifier("tiflo.backup.automatic." + section.rawValue)
             }
-            Picker("Periodicidad", selection: $frequency) {
-                ForEach(NativeBackupAutomaticState.Frequency.allCases, id: \.self) { item in
-                    Text(LocalizedStringKey(item.backupLabel)).tag(item)
-                }
-            }
+            NativeValueChoiceMenu(title: "Periodicidad",
+                values: NativeBackupAutomaticState.Frequency.allCases,
+                labels: NativeBackupAutomaticState.Frequency.allCases.map(\.backupLabel),
+                selection: $frequency)
             Button(LocalizedStringKey(configuration == nil ? "Activar copias automáticas" : "Guardar programación")) {
                 confirmation = .configure
             }

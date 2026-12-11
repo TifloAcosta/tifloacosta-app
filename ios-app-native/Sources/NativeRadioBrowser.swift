@@ -423,18 +423,18 @@ private struct NativeRadioAdvancedSearch: View {
     var body: some View {
         Form {
             TextField("Nombre de emisora", text: $name)
-            Picker("País", selection: $countryCode) {
-                Text("Todos").tag("")
-                ForEach(RadioFilterOption.countries) { Text(MusicLocalized.message($0.title)).tag($0.id) }
-            }
-            Picker("Idioma", selection: $language) {
-                Text("Todos").tag("")
-                ForEach(RadioFilterOption.languages) { Text(MusicLocalized.message($0.title)).tag($0.id) }
-            }
-            Picker("Estilo", selection: $genre) {
-                Text("Todos").tag("")
-                ForEach(RadioFilterOption.genres) { Text(MusicLocalized.message($0.title)).tag($0.id) }
-            }
+            NativeValueChoiceMenu(title: "País",
+                values: [""] + RadioFilterOption.countries.map(\.id),
+                labels: ["Todos"] + RadioFilterOption.countries.map(\.title),
+                selection: $countryCode)
+            NativeValueChoiceMenu(title: "Idioma",
+                values: [""] + RadioFilterOption.languages.map(\.id),
+                labels: ["Todos"] + RadioFilterOption.languages.map(\.title),
+                selection: $language)
+            NativeValueChoiceMenu(title: "Estilo",
+                values: [""] + RadioFilterOption.genres.map(\.id),
+                labels: ["Todos"] + RadioFilterOption.genres.map(\.title),
+                selection: $genre)
             NavigationLink("Buscar emisoras") {
                 NativeRadioResultsScreen(title: "Resultados", filter: filter)
             }

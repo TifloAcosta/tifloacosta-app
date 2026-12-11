@@ -1879,8 +1879,20 @@ private struct NativeCinemaOwnedCollectionScreen: View {
                     Picker("Tipo de contenido", selection: $kind) {
                         ForEach(Array(AccessibleCinemaKind.allCases.dropFirst()), id: \.self) { value in Text(MusicLocalized.message(value.rawValue)).tag(value) }
                     }
-                    Button { selectingFiles = true } label: { Text(t(2)) }.disabled(importTask != nil)
-                    Button { selectingFolder = true } label: { Text(t(3)) }.disabled(importTask != nil)
+                    Button { selectingFolder = false; selectingFiles = true } label: { Text(t(2)) }.disabled(importTask != nil)
+                    Button { selectingFolder = true; selectingFiles = true } label: { Text(t(3)) }.disabled(importTask != nil)
+                    NavigationLink("Google Drive") {
+                        NativeCloudGooglePickerScreen(onImport: { _ in }, allowCellularDownloads: false,
+                            onCinemaImport: { url in
+                                _ = try await library.importOwned(from: url, folderID: folderID, language: language, kind: kind)
+                            })
+                    }.disabled(importTask != nil)
+                    NavigationLink("Dropbox") {
+                        NativeCloudFolderBrowserScreen(provider: .dropbox, onImport: { _ in }, allowCellularDownloads: false,
+                            onCinemaImport: { url in
+                                _ = try await library.importOwned(from: url, folderID: folderID, language: language, kind: kind)
+                            })
+                    }.disabled(importTask != nil)
                     Button { renaming = nil; folderName = ""; editFolder = true } label: { Text(t(4)) }.disabled(importTask != nil)
                 }
                 if importTask != nil {
@@ -1914,7 +1926,9 @@ private struct NativeCinemaOwnedCollectionScreen: View {
                 .accessibilityAction(named: Text(MusicLocalized.message(favorites.isFavorite(.personal(item)) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
                     favorites.toggleFavorite(.personal(item))
                 }
-                .accessibilityAction(named: Text(t(8))) { if !offlineOnly { movingItem = item } }
+                .accessibilityActions {
+                    if !offlineOnly { Button(t(8)) { movingItem = item } }
+                }
                 .accessibilityAction(named: Text(t(10))) {
                     if importTask == nil && player.currentID != item.id { deleteIDs = [item.id]; confirmCopies = true }
                 }
@@ -1933,8 +1947,7 @@ private struct NativeCinemaOwnedCollectionScreen: View {
         .tifloScreenSurface()
         .navigationTitle(t(offlineOnly ? 1 : 0))
         .searchable(text: $query, prompt: "Título de la obra")
-        .fileImporter(isPresented: $selectingFiles, allowedContentTypes: [.audio,.movie], allowsMultipleSelection: true) { startImport($0, tree: false) }
-        .fileImporter(isPresented: $selectingFolder, allowedContentTypes: [.folder], allowsMultipleSelection: false) { startImport($0, tree: true) }
+        .fileImporter(isPresented: $selectingFiles, allowedContentTypes: selectingFolder ? [.folder] : [.audio,.movie], allowsMultipleSelection: !selectingFolder) { startImport($0, tree: selectingFolder) }
         .alert(t(renaming == nil ? 4 : 5), isPresented: $editFolder) {
             TextField(t(16), text: $folderName)
             Button("Guardar") { run { if let renaming { try library.renamePersonalFolder(renaming,name: folderName) } else { _ = try library.createPersonalFolder(folderName) } } }

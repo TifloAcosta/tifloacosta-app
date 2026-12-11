@@ -2085,6 +2085,7 @@ private struct NativeYouTubeAccountCollectionScreen: View {
     @State private var request: Task<Void,Never>?
     @State private var requestID = UUID()
     @State private var playing: NativeYouTubeVideo?
+    @State private var playingIndex: Int?
 
     private var externalURL: URL? {
         switch kind {
@@ -2128,13 +2129,16 @@ private struct NativeYouTubeAccountCollectionScreen: View {
                 if busy {ProgressView()}
                 if failed {Text(nativeAccountCollectionCopy(7))}
                 if loaded && items.isEmpty {Text(nativeAccountCollectionCopy(6))}
-                ForEach(Array(items.enumerated()),id: \.offset){_,item in
+                ForEach(Array(items.enumerated()),id: \.offset){index,item in
                     if item.kind=="playlist",let playlist=NativeYouTubePlaylist(search:item){
                         NavigationLink(playlist.title){
                             NativeYouTubeAccountCollectionScreen(kind:"playlist-items",title:playlist.title,playlistID:playlist.id)
                         }
                     } else if let video=NativeYouTubeVideo(result:item){
-                        Button(video.title){playing=video}
+                        Button(video.title){
+                            playingIndex=items.prefix(index).compactMap { NativeYouTubeVideo(result:$0) }.count
+                            playing=video
+                        }
                     }
                 }
                 if !token.isEmpty {Button(nativeAccountCollectionCopy(5)){load(more:true)}.disabled(busy)}
@@ -2144,11 +2148,11 @@ private struct NativeYouTubeAccountCollectionScreen: View {
         .tifloScreenSurface()
         .sheet(item:$playing){video in
             NavigationStack {
-                NativeYouTubePlayerScreen(video:video, playlist:items.compactMap { NativeYouTubeVideo(result:$0) })
+                NativeYouTubePlayerScreen(video:video, playlist:items.compactMap { NativeYouTubeVideo(result:$0) }, playlistStartIndex:playingIndex)
             }
         }
         .onChange(of:account.sessionGeneration){_,_ in
-            requestID=UUID();request?.cancel();request=nil;items=[];token="";busy=false;loaded=false;failed=false;playing=nil
+            requestID=UUID();request?.cancel();request=nil;items=[];token="";busy=false;loaded=false;failed=false;playing=nil;playingIndex=nil
         }
         .onDisappear{requestID=UUID();request?.cancel();request=nil;busy=false}
     }

@@ -283,7 +283,8 @@ final class NativeMusicPlayer: ObservableObject {
     }
 
     private func savePlayback() {
-        guard !mixedPlayback, !currentName.isEmpty, queue.indices.contains(index), position.isFinite, position >= 0 else { return }
+        guard !currentName.isEmpty, queue.indices.contains(index), position.isFinite, position >= 0 else { return }
+        if mixedPlayback { NativeMixedMusicQueue.shared.checkpointLocalPosition(); return }
         let localPath = Self.localDirectory.standardizedFileURL.path
         guard queue.allSatisfy({ $0.url.standardizedFileURL.deletingLastPathComponent().path == localPath }) else { return }
         let savedQueue = queue.map {

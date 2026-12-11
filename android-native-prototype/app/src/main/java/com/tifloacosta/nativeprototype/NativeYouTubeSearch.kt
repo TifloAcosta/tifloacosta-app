@@ -338,13 +338,24 @@ fun NativeYouTubeSearch(
         )
         Text(NativeYouTubeSearchStrings.get(uiLanguage, "publicSearch"),
             style = MaterialTheme.typography.titleMedium)
-        for (kind in listOf("video", "channel", "playlist", "short", "live", "captions", "all")) {
-            TextButton(enabled = !busy, onClick = {
-                if (filter != kind) {
-                    filter = kind; results = emptyList(); page = YouTubeNativeSearchPage(); status = ""
-                }
-            }, modifier = Modifier.semantics { selected = filter == kind }) {
-                Text(if(kind in setOf("video","channel","all"))NativeYouTubeSearchStrings.get(uiLanguage,kind) else youtubeExtraSearchCopy(uiLanguage,kind))
+        val searchKinds = listOf("video", "channel", "playlist", "short", "live", "captions", "all")
+        val searchKindLabels = searchKinds.map { kind ->
+            if (kind in setOf("video", "channel", "all")) NativeYouTubeSearchStrings.get(uiLanguage, kind)
+            else youtubeExtraSearchCopy(uiLanguage, kind)
+        }
+        ReaderCompactChoice(
+            label = youtubeExtraSearchCopy(uiLanguage, "filter"),
+            choices = searchKindLabels,
+            selected = searchKinds.indexOf(filter).coerceAtLeast(0),
+            english = english,
+            enabled = !busy
+        ) { index ->
+            val kind = searchKinds.getOrNull(index)
+            if (!busy && kind != null && kind != filter) {
+                filter = kind
+                results = emptyList()
+                page = YouTubeNativeSearchPage()
+                status = ""
             }
         }
         OutlinedTextField(input, { input = it.take(150) }, modifier = Modifier.fillMaxWidth(),
@@ -378,6 +389,7 @@ fun NativeYouTubeSearch(
 internal fun youtubeExtraSearchCopy(language:String,key:String):String{
     val i=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
     return when(key){
+        "filter"->listOf("Tipo de búsqueda","Search type","Type de recherche","Suchtyp","Tipo di ricerca","Tipo de pesquisa")
         "playlist"->listOf("Listas de reproducción","Playlists","Playlists","Wiedergabelisten","Playlist","Listas de reprodução")
         "short"->listOf("Vídeos cortos","Short videos","Vidéos courtes","Kurze Videos","Video brevi","Vídeos curtos")
         "live"->listOf("En directo","Live","En direct","Live","In diretta","Em direto")

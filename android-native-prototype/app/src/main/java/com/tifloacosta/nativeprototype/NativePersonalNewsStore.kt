@@ -303,27 +303,47 @@ private fun discoverNewsLinks(response: NewsResponse): Sequence<URI> {
     }.distinct()
 }
 
-internal suspend fun resolveNewsSource(address: String): Pair<NativeNewsSource, NativePersonalFeed> =
+internal fun newsSourceAddress(address:String):URI? {
+    val value=address.trim()
+    return newsWebUri(value) ?: if(value.matches(Regex("""^[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?::[0-9]+)?(?:/.*)?$""")))
+        newsWebUri("https://"+value) else null
+}
+
+internal suspend fun resolveNewsCandidates(address: String): List<Pair<NativeNewsSource, NativePersonalFeed>> =
     withContext(Dispatchers.IO) {
-        val requested = checkNotNull(newsWebUri(address))
+        val requested = checkNotNull(newsSourceAddress(address))
         val response = fetchNewsDocument(requested)
-        val candidates = sequenceOf(response.url) + discoverNewsLinks(response).filter { it != response.url }.take(6)
-        for (candidate in candidates) {
-            coroutineContext.ensureActive()
-            try {
-                val document = if (candidate == response.url) response else fetchNewsDocument(candidate)
-                val canonical = document.url.toASCIIString()
-                val feed = parseNews(document, canonical)
-                val title = feed.title.ifBlank { document.url.host ?: canonical }
-                return@withContext NativeNewsSource(canonical, title) to feed
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // A web page can advertise more than one candidate feed.
+        fun validate(document:NewsResponse):Pair<NativeNewsSource,NativePersonalFeed> {
+            val canonical=document.url.toASCIIString()
+            val feed=parseNews(document,canonical)
+            return NativeNewsSource(canonical,feed.title.ifBlank{document.url.host?:canonical}) to feed
+        }
+        try { return@withContext listOf(validate(response)) }
+        catch(e:kotlinx.coroutines.CancellationException){throw e}
+        catch(_:Exception){coroutineContext.ensureActive()}
+        val found=linkedMapOf<String,Pair<NativeNewsSource,NativePersonalFeed>>()
+        suspend fun inspect(candidates:Sequence<URI>) {
+            for(candidate in candidates.filter { it!=response.url }.distinct().take(6)){
+                coroutineContext.ensureActive()
+                try {
+                    require(response.url.scheme!="https" || candidate.scheme=="https")
+                    val value=validate(fetchNewsDocument(candidate))
+                    found.putIfAbsent(value.first.url,value)
+                }catch(e:kotlinx.coroutines.CancellationException){throw e}
+                catch(_:Exception){coroutineContext.ensureActive()}
             }
         }
-        error("No supported feed found")
+        inspect(discoverNewsLinks(response))
+        if(found.isEmpty()){
+            val base=URI(response.url.scheme,null,response.url.host,response.url.port,"/",null,null)
+            inspect(sequenceOf("/feed/","/rss","/rss.xml","/atom.xml","/feed.xml","/index.xml").map{base.resolve(it)})
+        }
+        require(found.isNotEmpty()) { "No supported feed found" }
+        found.values.toList()
     }
+
+internal suspend fun resolveNewsSource(address: String): Pair<NativeNewsSource, NativePersonalFeed> =
+    resolveNewsCandidates(address).single()
 
 internal suspend fun refreshNewsSource(source: NativeNewsSource): NativePersonalFeed =
     withContext(Dispatchers.IO) {

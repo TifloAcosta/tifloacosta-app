@@ -42,6 +42,7 @@ internal object NativeMusicText {
         "unknown" to listOf("Sin clasificar", "Unclassified", "Non classé", "Nicht zugeordnet", "Non classificato", "Sem classificação"),
         "empty" to listOf("No hay canciones", "No songs", "Aucun titre", "Keine Titel", "Nessun brano", "Sem músicas"),
         "edit" to listOf("Editar datos", "Edit details", "Modifier les données", "Daten bearbeiten", "Modifica dati", "Editar dados"),
+        "added" to listOf("Orden de incorporación","Order added","Ordre d’ajout","Reihenfolge des Hinzufügens","Ordine di aggiunta","Ordem de adição"),
         "song" to listOf("Título", "Title", "Titre", "Titel", "Titolo", "Título"),
         "artist" to listOf("Intérprete", "Artist", "Artiste", "Interpret", "Artista", "Artista"),
         "album" to listOf("Álbum", "Album", "Album", "Album", "Album", "Álbum"),

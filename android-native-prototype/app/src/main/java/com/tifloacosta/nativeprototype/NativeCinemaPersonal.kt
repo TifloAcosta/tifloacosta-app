@@ -135,34 +135,66 @@ internal object NativeCinemaPersonal {
             val manager=c.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
             val network=manager.activeNetwork ?: error("network unavailable")
             if(!allowCellular)require(manager.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)==true)
-            val conn=network.openConnection(java.net.URL(part.url)) as javax.net.ssl.HttpsURLConnection
             val directory=providerRoot(c)
             val id=UUID.randomUUID().toString()
             val temporary=File(directory,"$id.part")
             val destination=File(directory,"$id.mp3")
             try{
-                conn.instanceFollowRedirects=false;conn.useCaches=false;conn.connectTimeout=15000;conn.readTimeout=30000
-                conn.setRequestProperty("Accept-Encoding","identity")
-                conn.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((account.first+":"+account.second).toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP))
-                if(conn.responseCode in listOf(401,403))throw NativeCinemaAccountDenied()
-                check(conn.responseCode==200)
-                val sizeExpected=conn.contentLengthLong
-                require(sizeExpected in 1..maximum && directory.usableSpace>=sizeExpected)
-                val type=conn.contentType.orEmpty().substringBefore(';').trim().lowercase(Locale.ROOT)
-                require(type.startsWith("audio/")||type=="application/octet-stream")
+                var sizeExpected=-1L
+                var validator:String?=null
+                var size=0L
+                var retries=0
+                var last=-1
                 val hash=MessageDigest.getInstance("SHA-256")
-                var size=0L;var last=-1
-                conn.inputStream.use{input->temporary.outputStream().use{output->
-                    val buffer=ByteArray(65536)
-                    while(true){
+                while(sizeExpected<0||size<sizeExpected){
+                    ensureActive()
+                    val currentNetwork=manager.activeNetwork ?: error("network unavailable")
+                    if(!allowCellular)require(manager.getNetworkCapabilities(currentNetwork)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)==true)
+                    val conn=currentNetwork.openConnection(java.net.URL(part.url)) as javax.net.ssl.HttpsURLConnection
+                    try{
+                        conn.instanceFollowRedirects=false;conn.useCaches=false;conn.connectTimeout=15000;conn.readTimeout=30000
+                        conn.setRequestProperty("Accept-Encoding","identity")
+                        conn.setRequestProperty("Authorization","Basic "+android.util.Base64.encodeToString((account.first+":"+account.second).toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP))
+                        val offset=size
+                        if(offset>0){
+                            require(validator!=null&&sizeExpected>offset)
+                            conn.setRequestProperty("Range","bytes=$offset-")
+                            conn.setRequestProperty("If-Range",validator)
+                        }
+                        val code=conn.responseCode
+                        if(code in listOf(401,403))throw NativeCinemaAccountDenied()
+                        if(offset==0L){
+                            check(code==200)
+                            sizeExpected=conn.contentLengthLong
+                            require(sizeExpected in 1..maximum && directory.usableSpace>=sizeExpected)
+                            validator=conn.getHeaderField("ETag")?.takeIf{it.startsWith("\"")&&it.endsWith("\"")&&it.length<=512}
+                        }else{
+                            require(code==206 && conn.getHeaderField("ETag")==validator &&
+                                conn.getHeaderField("Content-Range")=="bytes $offset-"+(sizeExpected-1)+"/$sizeExpected" &&
+                                conn.contentLengthLong==sizeExpected-offset)
+                            require(temporary.length()==offset)
+                        }
+                        val type=conn.contentType.orEmpty().substringBefore(';').trim().lowercase(Locale.ROOT)
+                        require(type.startsWith("audio/")||type=="application/octet-stream")
+                        conn.inputStream.use{input->java.io.FileOutputStream(temporary,offset>0).use{output->
+                            val buffer=ByteArray(65536)
+                            while(true){
+                                ensureActive()
+                                val n=input.read(buffer);if(n<0)break;if(n==0)continue
+                                require(size+n<=sizeExpected&&directory.usableSpace>=n)
+                                output.write(buffer,0,n);hash.update(buffer,0,n);size+=n
+                                val percent=(size*100/sizeExpected).toInt()
+                                if(percent!=last){last=percent;progress(percent)}
+                            }
+                        }}
+                        if(size!=sizeExpected)throw java.io.EOFException("Interrupted download")
+                    }catch(e:java.io.IOException){
                         ensureActive()
-                        val n=input.read(buffer);if(n<0)break;if(n==0)continue
-                        size+=n;require(size<=sizeExpected&&directory.usableSpace>=n)
-                        output.write(buffer,0,n);hash.update(buffer,0,n)
-                        val percent=(size*100/sizeExpected).toInt()
-                        if(percent!=last){last=percent;progress(percent)}
-                    }
-                }}
+                        if(retries>=2||validator==null||size<=0||size>=sizeExpected||temporary.length()!=size)throw e
+                        retries++
+                        kotlinx.coroutines.delay(750L*retries)
+                    }finally{conn.disconnect()}
+                }
                 require(size==sizeExpected)
                 ensureActive()
                 val metadata=android.media.MediaMetadataRetriever()
@@ -177,7 +209,7 @@ internal object NativeCinemaPersonal {
                     val item=NativeCinemaPersonalItem(id,title,"mp3",size,digest,null,false,key)
                     try{save(c,state.copy(items=state.items+item));true}catch(e:Exception){destination.delete();throw e}
                 }
-            }finally{conn.disconnect();temporary.delete()}
+            }finally{temporary.delete()}
         }finally{downloadLock.unlock()}
     }
 

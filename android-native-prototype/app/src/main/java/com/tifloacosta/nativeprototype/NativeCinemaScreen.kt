@@ -586,7 +586,24 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
     var count by remember { mutableIntStateOf(30) }
     var status by remember { mutableStateOf("") }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    fun back() { if (selected != null) selected = null else onBack() }
+    var pendingDownload by remember { mutableStateOf<NativeAudiocinematecaPart?>(null) }
+    var downloadProgress by remember { mutableIntStateOf(-1) }
+    fun download(part:NativeAudiocinematecaPart,cellular:Boolean){
+        if(job!=null)return
+        val work=selected ?: return
+        val account=sessionAccount ?: return
+        downloadProgress=0;status=""
+        job=scope.launch{
+            try{
+                val added=NativeCinemaPersonal.downloadAudiocinemateca(context,work,part,account,cellular){percent->withContext(Dispatchers.Main){downloadProgress=percent}}
+                status=nativeCinemaPersonalText(language,if(added)25 else 26)
+            }catch(e:kotlinx.coroutines.CancellationException){status=t("cancelled");throw e}
+            catch(_:NativeCinemaAccountDenied){status=t("denied")}
+            catch(_:Exception){status=m("error")}
+            finally{downloadProgress=-1;job=null}
+        }
+    }
+    fun back() { if (downloadProgress>=0) job?.cancel() else if (selected != null) selected = null else onBack() }
     fun login(useSaved: Boolean = false) {
         if(job!=null) return
         val user = username.trim()
@@ -683,6 +700,7 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
                     Text(listOf(work.year,work.genre,work.language).filter{it.isNotBlank()}.joinToString(" · "))
                     if(work.synopsis.isNotBlank()) Text(work.synopsis)
                     if(work.parts.isEmpty()) Text(t("noWorks"))
+                    if(downloadProgress>=0){Text(nativeCinemaPersonalText(language,21)+": "+downloadProgress+" %");TextButton(onClick={job?.cancel()}){Text(m("cancel"))}}
                 }
                 if(stream.cinema) {
                     NativeCinemaVideoSurface(stream)
@@ -707,6 +725,7 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
                         }
                         catch(_:Exception){status=m("error")}
                     },modifier=Modifier.fillMaxWidth().semantics { contentDescription = NativePodcastStrings.get(language,"play")+": "+label }) {Text(NativePodcastStrings.get(language,"play")+": "+label)}
+                    OutlinedButton(onClick={pendingDownload=part},enabled=job==null && sessionAccount!=null,modifier=Modifier.fillMaxWidth()){Text(nativeCinemaPersonalText(language,21)+": "+label)}
                 }
             }
             if(works!=null && selected==null) {
@@ -716,6 +735,11 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
                 if(hits.size>count) item {Button(onClick={count+=30}) {Text(t("more"))}}
             }
         }
+    }
+    pendingDownload?.let{part->
+        AlertDialog(onDismissRequest={pendingDownload=null},title={Text(nativeCinemaPersonalText(language,21))},text={Text(nativeCinemaPersonalText(language,22))},
+            confirmButton={TextButton(onClick={pendingDownload=null;download(part,false)}){Text(nativeCinemaPersonalText(language,23))}},
+            dismissButton={Column{TextButton(onClick={pendingDownload=null;download(part,true)}){Text(nativeCinemaPersonalText(language,24))};TextButton(onClick={pendingDownload=null}){Text(m("cancel"))}}})
     }
 }
 

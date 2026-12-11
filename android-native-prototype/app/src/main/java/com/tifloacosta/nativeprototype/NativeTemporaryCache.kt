@@ -10,7 +10,7 @@ internal object NativeTemporaryCache {
     const val dayMillis=86_400_000L
     private val active=hashSetOf<String>()
     private val uuidPart=Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.]part")
-    private val scratch=Regex("tiflo-(audio-[0-9]+[.]m4a|reader-gemini-[0-9]+[.]wav)")
+    private val scratch=Regex("tiflo-(audio-[0-9]+[.]m4a|reader-gemini-[0-9]+[.]wav|daisy-[0-9]+[.]zip[.]part)")
     data class Result(val remaining:Long,val removed:Long,val skipped:Boolean,val failed:Boolean)
     private fun prefs(c:Context)=c.getSharedPreferences("native-temporary-cleanup-v1",Context.MODE_PRIVATE)
     fun automatic(c:Context)=prefs(c).getBoolean("enabled",false)

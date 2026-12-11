@@ -116,6 +116,12 @@ final class NativeMusicPlayer: ObservableObject {
     private var file: AVAudioFile?
     private var queue: [(name: String, url: URL)] = []
     private var originalQueue: [(name: String, url: URL)] = []
+
+    /// Position in the actual shuffled or ordered queue, not listening history.
+    var queueProgress: (index: Int, total: Int)? {
+        guard !currentName.isEmpty, queue.indices.contains(index) else { return nil }
+        return (index + 1, queue.count)
+    }
     private var currentPlaylistID: UUID?
     private var albumKeysByURL: [URL: String] = [:]
     private var index = -1

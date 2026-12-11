@@ -26,7 +26,10 @@ test('Google Drive discards selection and downloads from invalidated account ses
   assert.ok(account.includes('guard revisions[.googleDrive] == revision, connected.contains(.googleDrive) else'));
   assert.ok(browser.includes('selectionRevision = revision'));
   assert.ok(browser.includes('guard let revision = selectionRevision, accounts.connected.contains(.googleDrive)'));
-  const download = browser.slice(browser.indexOf('let file = try await cloud.download'));
-  assert.ok(download.indexOf('accounts.sessionRevision(for: .googleDrive) == revision') < download.indexOf('if let onImportValidated'));
+  const download = browser.slice(browser.indexOf('let file: URL'));
+  assert.ok(download.includes('file = try await cloud.downloadCinema'));
+  assert.ok(download.includes('file = try await cloud.download(item'));
+  const guard = download.indexOf('accounts.sessionRevision(for: .googleDrive) == revision');
+  assert.ok(guard >= 0 && guard < download.indexOf('try await onCinemaImport(file)') && guard < download.indexOf('try onImportValidated(file)'));
   assert.ok(download.includes('try? FileManager.default.removeItem(at: file.deletingLastPathComponent())'));
 });

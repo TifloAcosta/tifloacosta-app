@@ -427,6 +427,9 @@ final class NativeYouTubeSearchStore: ObservableObject {
 final class NativeYouTubePlayerEngine: ObservableObject {
     @Published private(set) var ready = false
     @Published private(set) var muted: Bool? = nil
+    @Published private(set) var webAudioMode: String? = nil
+    var preparePlaybackAudio: (() -> Void)?
+    static let webAudioModePreference = "native-youtube-web-audio-mode-v1"
     @Published private(set) var playing = false
     @Published private(set) var currentTime = 0.0
     @Published private(set) var duration = 0.0
@@ -445,8 +448,9 @@ final class NativeYouTubePlayerEngine: ObservableObject {
 
     func report(_ data: [String: Any]) {
         guard webView != nil else { return }
-        if let isReady = data["ready"] as? Bool { ready = isReady }
-        if let value = data["muted"] as? Bool { muted = value }
+        if let isReady = data["ready"] as? Bool, ready != isReady { ready = isReady }
+        if let value = data["muted"] as? Bool, muted != value { muted = value }
+        if let value = data["audioMode"] as? String, webAudioMode != value { webAudioMode = value }
         if let state = data["state"] as? Int {
             if state == 1 {
                 hasPlayed = true
@@ -454,10 +458,7 @@ final class NativeYouTubePlayerEngine: ObservableObject {
                     // A delayed iframe status must not reclaim audio from a new player.
                     run("if(window.tifloPlayer){tifloPlayer.pauseVideo()}")
                 } else {
-                    NativeRemotePlaybackOwner.onInterrupted(.youtube) { [weak self] in
-                        self?.pauseForOtherAudio()
-                    }
-                    NativeRemotePlaybackOwner.claim(.youtube)
+                    claimAudioIfNeeded()
                 }
             }
             if state == 0 && previousState != 0 && hasPlayed && error == nil && !externallyPaused {
@@ -465,13 +466,26 @@ final class NativeYouTubePlayerEngine: ObservableObject {
                 hasPlayed = false
             }
             previousState = state
-            playing = state == 1 && !externallyPaused
+            if playing != (state == 1 && !externallyPaused) {
+                playing = state == 1 && !externallyPaused
+            }
         }
-        if let current = data["current"] as? Double, current.isFinite { currentTime = max(0, current) }
-        if let total = data["duration"] as? Double, total.isFinite { duration = max(0, total) }
+        if let current = data["current"] as? Double, current.isFinite, currentTime != max(0, current) { currentTime = max(0, current) }
+        if let total = data["duration"] as? Double, total.isFinite, duration != max(0, total) { duration = max(0, total) }
         if let errorCode = data["error"] as? Int {
             error = MusicLocalized.format("Este vídeo no puede reproducirse aquí (código %d). Puedes abrirlo en YouTube.", errorCode)
         }
+    }
+
+    private func claimAudioIfNeeded() {
+        // Periodic iframe snapshots must not repeatedly cancel pending music or
+        // rewrite the shared remote commands while the same video owns audio.
+        guard NativeRemotePlaybackOwner.current != .youtube else { return }
+        NativeRemotePlaybackOwner.onInterrupted(.youtube) { [weak self] in
+            self?.pauseForOtherAudio()
+        }
+        NativeRemotePlaybackOwner.claim(.youtube)
+        preparePlaybackAudio?()
     }
 
     private func run(_ script: String) {
@@ -480,6 +494,8 @@ final class NativeYouTubePlayerEngine: ObservableObject {
     }
 
     func toggle() {
+        guard ready else { return }
+        if externallyPaused || !playing { claimAudioIfNeeded() }
         if externallyPaused {
             externallyPaused = false
             run("if(window.tifloPlayer){tifloPlayer.playVideo()}")
@@ -491,6 +507,38 @@ final class NativeYouTubePlayerEngine: ObservableObject {
     func toggleMute() {
         guard let muted else { return }
         run(muted ? "if(window.tifloPlayer){tifloPlayer.unMute()}" : "if(window.tifloPlayer){tifloPlayer.mute()}")
+    }
+
+    func toggleWebAudioMode() {
+        guard ready, !playing, let webAudioMode else { return }
+        let next = webAudioMode == "playback" ? "ambient" : "playback"
+        // This is a user-selected WebKit mode, not a change to system volume.
+        // Read the actual mode back from the next iframe snapshot.
+        UserDefaults.standard.set(next, forKey: Self.webAudioModePreference)
+        run("try { if (navigator.audioSession) { navigator.audioSession.type = '\(next)'; } } catch(e) {}")
+    }
+
+    var webAudioModeActionTitle: String {
+        let multimedia = webAudioMode != "playback"
+        switch NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) {
+        case "en": return multimedia ? "Use media audio mode" : "Use ambient audio mode"
+        case "pt": return multimedia ? "Usar modo de áudio multimédia" : "Usar modo de áudio ambiente"
+        case "fr": return multimedia ? "Utiliser le mode audio multimédia" : "Utiliser le mode audio ambiant"
+        case "it": return multimedia ? "Usa modalità audio multimediale" : "Usa modalità audio ambiente"
+        case "de": return multimedia ? "Medien-Audiomodus verwenden" : "Umgebungs-Audiomodus verwenden"
+        default: return multimedia ? "Usar modo de audio multimedia" : "Usar modo de audio ambiente"
+        }
+    }
+
+    var webAudioModeExplanation: String {
+        switch NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) {
+        case "en": return "Pause to change the audio mode. Media mode may help when the phone is silent, but may change mixing with VoiceOver. Ambient mode respects silent mode."
+        case "pt": return "Pause para alterar o modo de áudio. O modo multimédia pode ajudar quando o telefone está em silêncio, mas pode alterar a mistura com o VoiceOver. O modo ambiente respeita o modo silencioso."
+        case "fr": return "Mettez en pause pour changer le mode audio. Le mode multimédia peut aider en mode silencieux, mais modifier le mélange avec VoiceOver. Le mode ambiant respecte le mode silencieux."
+        case "it": return "Metti in pausa per cambiare modalità audio. La modalità multimediale può aiutare in modalità silenziosa, ma modificare la riproduzione insieme a VoiceOver. La modalità ambiente rispetta il silenzioso."
+        case "de": return "Pausiere, um den Audiomodus zu ändern. Der Medienmodus kann im Stummmodus helfen, aber die Mischung mit VoiceOver ändern. Der Umgebungsmodus respektiert den Stummmodus."
+        default: return "Pausa el vídeo para cambiar el modo de audio. El modo multimedia puede ayudar si el iPhone está en silencio, pero puede cambiar la mezcla con VoiceOver. El modo ambiente respeta el modo silencio."
+        }
     }
 
     var muteActionTitle: String {
@@ -565,7 +613,9 @@ private struct NativeYouTubeOfficialPlayer: UIViewRepresentable {
         // El toque se realiza en el botón nativo; evaluateJavaScript no es
         // un gesto de usuario dentro del iframe y no debe quedar bloqueado.
         configuration.mediaTypesRequiringUserActionForPlayback = []
-        context.coordinator.configureMixableAudio()
+        engine.preparePlaybackAudio = { [weak coordinator = context.coordinator] in
+            coordinator?.configureMixableAudio()
+        }
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.scrollView.isScrollEnabled = false
         view.isOpaque = false
@@ -579,9 +629,15 @@ private struct NativeYouTubeOfficialPlayer: UIViewRepresentable {
         // sesión nativa. Al activar VoiceOver, solicitar a WebKit audio mezclable
         // también dentro de la página que aloja el iframe oficial.
         // El modo ambiente respeta el interruptor de silencio de iOS.
-        let voiceOverAudioPolicy = UIAccessibility.isVoiceOverRunning
-            ? "try { if (navigator.audioSession) { navigator.audioSession.type = 'ambient'; } } catch(e) {}"
-            : ""
+        let preferredMode = UserDefaults.standard.string(forKey: NativeYouTubePlayerEngine.webAudioModePreference)
+        let voiceOverAudioPolicy: String
+        if preferredMode == "playback" {
+            voiceOverAudioPolicy = "try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; } } catch(e) {}"
+        } else if preferredMode == "ambient" || UIAccessibility.isVoiceOverRunning {
+            voiceOverAudioPolicy = "try { if (navigator.audioSession) { navigator.audioSession.type = 'ambient'; } } catch(e) {}"
+        } else {
+            voiceOverAudioPolicy = ""
+        }
         // No reproducir automáticamente. Mantener el iframe completo, controles,
         // marca y enlaces oficiales de YouTube, sin superposiciones visuales.
         let html = """
@@ -597,7 +653,8 @@ private struct NativeYouTubeOfficialPlayer: UIViewRepresentable {
           try{window.webkit.messageHandlers.tifloPlayerEvents.postMessage({
             ready:true,state:tifloPlayer.getPlayerState(),
             current:tifloPlayer.getCurrentTime(),duration:tifloPlayer.getDuration(),
-            muted:typeof tifloPlayer.isMuted==="function"?tifloPlayer.isMuted():null
+            muted:typeof tifloPlayer.isMuted==="function"?tifloPlayer.isMuted():null,
+            audioMode:navigator.audioSession?navigator.audioSession.type:null
           });}catch(e){}
         }
         function onYouTubeIframeAPIReady(){
@@ -638,7 +695,9 @@ private struct NativeYouTubeOfficialPlayer: UIViewRepresentable {
         init(engine: NativeYouTubePlayerEngine) { self.engine = engine }
 
         func configureMixableAudio() {
+            guard NativeRemotePlaybackOwner.current == .youtube else { return }
             let session = AVAudioSession.sharedInstance()
+            if previousAudio != nil && session.category == .playback && session.mode == .moviePlayback && session.categoryOptions == [.mixWithOthers] { return }
             let prior = (category: session.category, mode: session.mode,
                          options: session.categoryOptions)
             do {
@@ -657,14 +716,16 @@ private struct NativeYouTubeOfficialPlayer: UIViewRepresentable {
             let owner = NativeRemotePlaybackOwner.current
             // A different player may acquire the shared session while this
             // iframe is closing. Preserve the new owner's audio mode.
-            if let owner, owner != .youtube, owner != ownerAtConfiguration {
+            if let owner, owner != .youtube {
                 previousAudio = nil
                 ownerAtConfiguration = nil
                 return
             }
-            try? AVAudioSession.sharedInstance().setCategory(
-                prior.category, mode: prior.mode, options: prior.options
-            )
+            let session = AVAudioSession.sharedInstance()
+            // Do not restore a snapshot over a session changed elsewhere.
+            if session.category == .playback && session.mode == .moviePlayback && session.categoryOptions == [.mixWithOthers] {
+                try? session.setCategory(prior.category, mode: prior.mode, options: prior.options)
+            }
             previousAudio = nil
             ownerAtConfiguration = nil
         }
@@ -793,6 +854,13 @@ struct NativeYouTubePlayerScreen: View {
                     if engine.ready, engine.muted != nil {
                         Button(engine.muteActionTitle) { engine.toggleMute() }
                             .buttonStyle(TifloSecondaryActionStyle())
+                    }
+                    if engine.ready, engine.webAudioMode != nil {
+                        Button(engine.webAudioModeActionTitle) { engine.toggleWebAudioMode() }
+                            .disabled(engine.playing)
+                            .accessibilityHint(engine.webAudioModeExplanation)
+                        Text(engine.webAudioModeExplanation)
+                            .font(.footnote)
                     }
 
                     AnyLayout(

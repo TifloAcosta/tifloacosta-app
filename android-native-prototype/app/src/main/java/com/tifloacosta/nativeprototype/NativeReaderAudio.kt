@@ -62,6 +62,7 @@ fun NativeReaderAudioScreen(
     var expandedMore by remember(book.id) { mutableStateOf(false) }
     var showDaisyNavigation by remember(book.id) { mutableStateOf(false) }
     var showTools by remember(book.id) { mutableStateOf(false) }
+    var selectionText by remember(book.id){mutableStateOf<String?>(null)}
     var beforeDaisyJump by remember(book.id) { mutableStateOf<Pair<Int, Int>?>(null) }
     var sleepIndex by remember(book.id) { mutableIntStateOf(0) }
     val prefs = remember { context.getSharedPreferences("native-reader-preferences", 0) }
@@ -165,6 +166,10 @@ fun NativeReaderAudioScreen(
     LaunchedEffect(book.id, startOnOpen) {
         if (startOnOpen && !reading) start()
     }
+    selectionText?.let { captured ->
+        NativeReaderSelectionScreen(captured,0,uiLanguage,onClose={selectionText=null})
+        return
+    }
     if (showTools) {
         NativeReaderDocumentActions(book, english,
             fragment = if (active) state.synchronizedText else "",
@@ -253,6 +258,13 @@ fun NativeReaderAudioScreen(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() })
             Text(state.synchronizedText)
+            TextButton(onClick={
+                val live=NativeReaderPlaybackService.snapshot.value
+                if(live.bookId==book.id && live.synchronizedText.isNotBlank()){
+                    selectionText=live.synchronizedText
+                    if(live.playing)command(NativeReaderPlaybackService.ACTION_PAUSE_QUIET)
+                }
+            }){Text(nativeReaderSelectLabel(uiLanguage))}
         }
         ReaderCompactChoice(
             NativeReaderAudioStrings.get(uiLanguage, "navigationMode"),

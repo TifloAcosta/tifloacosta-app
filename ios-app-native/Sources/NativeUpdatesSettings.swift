@@ -501,3 +501,95 @@ private struct NativeStorageCacheScreen: View {
         } message: { Text(nativeCacheText(3)) }
     }
 }
+
+
+/// Only explicitly disposable work products; no completed exports, offline media,
+/// library records, credentials, backups or Recursos are eligible.
+final class NativeTemporaryCache: @unchecked Sendable {
+    static let shared = NativeTemporaryCache()
+    static let automaticKey = "native-temporary-cleanup-enabled-v1"
+    private static let lastKey = "native-temporary-cleanup-last-v1"
+    private let lock = NSLock()
+    private var active = Set<String>()
+    private let day: TimeInterval = 86_400
+    private init() {}
+
+    func claim(_ url: URL) {
+        lock.lock(); defer { lock.unlock() }
+        active.insert(url.standardizedFileURL.path)
+    }
+    func release(_ url: URL) {
+        lock.lock(); defer { lock.unlock() }
+        try? FileManager.default.removeItem(at: url)
+        active.remove(url.standardizedFileURL.path)
+    }
+    static func oldEnough(_ modified: Date, now: Date, age: TimeInterval) -> Bool {
+        modified <= now && now.timeIntervalSince(modified) >= age
+    }
+    private func scan(clear: Bool, age: TimeInterval, now: Date) -> NativeCinemaDriveIndex.CacheCleanupResult {
+        lock.lock(); defer { lock.unlock() }
+        let manager = FileManager.default
+        let support = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let temp = manager.temporaryDirectory
+        let uuid = "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}"
+        let roots: [(URL,String,Bool)] = [
+            (support.appendingPathComponent("TifloCinemaPersonal"), "^" + uuid + "[.]part$", false),
+            (support.appendingPathComponent("TifloCinemaAudiocinemateca"), "^" + uuid + "[.]part[.](mp3|m4a)$", false),
+            (temp.appendingPathComponent("TifloLectorExport"), "^" + uuid + "[.]mp3chunks$", false),
+            (temp, "^TifloDaisy-" + uuid + "$", true)
+        ]
+        let keys: Set<URLResourceKey> = [.isRegularFileKey,.isDirectoryKey,.isSymbolicLinkKey,.contentModificationDateKey,.fileSizeKey]
+        var remaining: Int64 = 0, removed: Int64 = 0
+        var skipped = false, failed = false
+        for (root,pattern,directory) in roots {
+            guard manager.fileExists(atPath: root.path) else { continue }
+            do {
+                let rootValues = try root.resourceValues(forKeys: [.isDirectoryKey,.isSymbolicLinkKey])
+                guard rootValues.isDirectory == true, rootValues.isSymbolicLink != true else { failed = true; continue }
+                let candidates = try manager.contentsOfDirectory(at: root, includingPropertiesForKeys: Array(keys))
+                for url in candidates where url.lastPathComponent.range(of: pattern, options: .regularExpression) != nil {
+                    if active.contains(url.standardizedFileURL.path) { skipped = true; continue }
+                    do {
+                        let values = try url.resourceValues(forKeys: keys)
+                        guard values.isSymbolicLink != true,
+                              url.resolvingSymlinksInPath() == root.resolvingSymlinksInPath().appendingPathComponent(url.lastPathComponent, isDirectory: directory),
+                              directory ? values.isDirectory == true : values.isRegularFile == true,
+                              let modified = values.contentModificationDate else { failed = true; continue }
+                        guard Self.oldEnough(modified, now: now, age: age) else { continue }
+                        var bytes = Int64(values.fileSize ?? 0)
+                        if directory {
+                            var invalid = false
+                            bytes = 0
+                            guard let entries = manager.enumerator(at: url, includingPropertiesForKeys: Array(keys), options: [], errorHandler: { _,_ in invalid = true; return false }) else { failed = true; continue }
+                            for case let child as URL in entries {
+                                let childValues = try child.resourceValues(forKeys: keys)
+                                guard childValues.isSymbolicLink != true,
+                                      childValues.isDirectory == true || childValues.isRegularFile == true,
+                                      let date = childValues.contentModificationDate,
+                                      Self.oldEnough(date, now: now, age: age) else { invalid = true; break }
+                                if childValues.isRegularFile == true { bytes += Int64(childValues.fileSize ?? 0) }
+                            }
+                            if invalid { skipped = true; continue }
+                        }
+                        if clear {
+                            do { try manager.removeItem(at: url); removed += bytes }
+                            catch { failed = true; remaining += bytes }
+                        } else { remaining += bytes }
+                    } catch { failed = true }
+                }
+            } catch { failed = true }
+        }
+        return .init(remaining: remaining, removed: removed, skipped: skipped, failed: failed)
+    }
+    func manage(clear: Bool) async -> NativeCinemaDriveIndex.CacheCleanupResult {
+        await Task.detached(priority: .utility) { self.scan(clear: clear, age: self.day, now: .now) }.value
+    }
+    func automaticIfDue() async {
+        guard UserDefaults.standard.bool(forKey: Self.automaticKey) else { return }
+        let now = Date()
+        if let last = UserDefaults.standard.object(forKey: Self.lastKey) as? Date,
+           !Self.oldEnough(last, now: now, age: day) { return }
+        UserDefaults.standard.set(now, forKey: Self.lastKey)
+        _ = await Task.detached(priority: .utility) { self.scan(clear: true, age: 7 * self.day, now: now) }.value
+    }
+}

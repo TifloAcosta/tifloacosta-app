@@ -109,6 +109,16 @@ class NativeCinemaAccessibilityContractTest {
         assertTrue(settings.contains("confirm=false;perform(true)"))
     }
 
+    @Test fun savedCinemaRemovalIdentifiesTitleAndRequiresConfirmation() {
+        val screen = source("NativeCinemaScreen.kt").substringAfter("private fun NativeCinemaSavedScreen(")
+        assertTrue(screen.contains("onClick={pendingRemoval=entry}"))
+        assertTrue(screen.contains("pendingRemoval?.let { entry ->"))
+        assertTrue(screen.contains("text = { Text(entry.title) }"))
+        assertTrue(screen.contains("confirmButton = { TextButton"))
+        assertTrue(screen.contains("NativeCinemaSaved.remove(context,favorites,entry.key)"))
+        assertFalse(screen.contains("onClick={NativeCinemaSaved.remove"))
+    }
+
     @Test fun refreshConfirmationIsLocalized() {
         val messages = listOf("es","en","fr","de","it","pt").map {
             NativeCinemaText.get(it,"refreshed")

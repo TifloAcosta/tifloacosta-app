@@ -572,6 +572,37 @@ private final class NativeMusicLibrary: ObservableObject {
         do { try save() } catch { self.error = error.localizedDescription }
     }
 
+    /// Remove references only. The batch is scoped to the confirmed IDs.
+    /// Require idle local/mixed playback before altering library references.
+    func removeSelected(_ ids: Set<UUID>, folderID: UUID?) throws -> Int {
+        guard readyForGlobalRestore else { throw CocoaError(.fileWriteUnknown) }
+        let oldFiles = files, oldFolders = folders, oldLists = playlists
+        var count = 0
+        if let folderID {
+            guard let index = folders.firstIndex(where: { $0.id == folderID }) else { return 0 }
+            count = folders[index].trackIds.filter { ids.contains($0) }.count
+            folders[index].trackIds.removeAll { ids.contains($0) }
+        } else {
+            guard NativeMusicPlayer.shared.currentName.isEmpty,
+                  NativeMixedMusicQueue.shared.entries.isEmpty else { throw CocoaError(.fileWriteNoPermission) }
+            count = files.filter { ids.contains($0.id) }.count
+            files.removeAll { ids.contains($0.id) }
+            for index in folders.indices { folders[index].trackIds.removeAll { ids.contains($0) } }
+            for index in playlists.indices {
+                playlists[index].trackIds.removeAll { ids.contains($0) }
+                playlists[index].orderedEntries?.removeAll { entry in
+                    entry.localId.map { ids.contains($0) } ?? false
+                }
+            }
+        }
+        do { try save(); return count }
+        catch {
+            files = oldFiles; folders = oldFolders; playlists = oldLists
+            do { try save() } catch { self.error = error.localizedDescription }
+            throw error
+        }
+    }
+
     func audioURL(for file: MusicLocalFile) -> URL {
         directory.appendingPathComponent(file.fileName)
     }
@@ -1118,6 +1149,7 @@ struct NativeMyMusicScreen: View {
     @State private var editingGenreFile: MusicLocalFile?
     @State private var editingGenreValue = ""
     @State private var pendingRemoval: MusicLocalFile?
+    @State private var bulkRequest: MusicBulkSelectionRequest?
     @State private var pendingCollectionRemoval: (id: UUID, name: String, kind: String)?
     @State private var exportingBackup = false
     @State private var importingBackup = false
@@ -1454,6 +1486,10 @@ struct NativeMyMusicScreen: View {
             if library.files.isEmpty {
                 Text("Todavía no hay canciones. Usa Organizar mi música para importarlas.")
             } else {
+                if !visibleFiles.isEmpty {
+                    Button { bulkRequest = MusicBulkSelectionRequest(files: visibleFiles, folderID: nil) }
+                    label: { Text(nativeMusicBulkLabel(0)) }
+                }
                 ForEach(visibleFiles) { file in
                     musicTrackRow(file, duplicates: duplicates)
                 }
@@ -1486,6 +1522,10 @@ struct NativeMyMusicScreen: View {
             ForEach(library.folders) { folder in
                 let songs = library.files.filter { folder.trackIds.contains($0.id) }
                 DisclosureGroup {
+                    if !songs.isEmpty {
+                        Button { bulkRequest = MusicBulkSelectionRequest(files: songs, folderID: folder.id) }
+                        label: { Text(nativeMusicBulkLabel(0)) }
+                    }
                     ForEach(songs) { file in
                         musicTrackRow(file, duplicates: possibleDuplicateSongs, in: songs)
                     }
@@ -1705,6 +1745,9 @@ struct NativeMyMusicScreen: View {
         let baseList = list
             .tifloScreenSurface()
             .navigationTitle(LocalizedStringKey(musicPage.rawValue))
+            .sheet(item: $bulkRequest) { request in
+                NavigationStack { NativeMusicBulkSelectionScreen(request: request, library: library) }
+            }
             .onReceive(network.$path) { _ in stopOnlineIfConnectionIsRestricted() }
             .onChange(of: allowCellularPlayback) { _, _ in stopOnlineIfConnectionIsRestricted() }
             .alert("Conexión", isPresented: Binding(
@@ -2017,6 +2060,93 @@ private func nativeMusicQueueProgress(_ index: Int, _ total: Int) -> String {
     case "pt": return "Faixa \(index) de \(total). Restam \(remaining) depois desta faixa."
     default: return "Canción \(index) de \(total). Quedan \(remaining) después de esta canción."
     }
+}
+
+
+private struct MusicBulkSelectionRequest: Identifiable {
+    let id = UUID()
+    let files: [MusicLocalFile]
+    let folderID: UUID?
+}
+
+@MainActor
+private struct NativeMusicBulkSelectionScreen: View {
+    let request: MusicBulkSelectionRequest
+    @ObservedObject var library: NativeMusicLibrary
+    @ObservedObject private var player = NativeMusicPlayer.shared
+    @ObservedObject private var mixedQueue = NativeMixedMusicQueue.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var ids: Set<UUID> = []
+    @State private var pending: Set<UUID> = []
+    @State private var folderOnly = false
+    @State private var confirm = false
+    @State private var result: String?
+    private var canRemoveLibrary: Bool {
+        player.currentName.isEmpty && mixedQueue.entries.isEmpty
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Text(nativeMusicBulkLabel(2) + ": \(ids.count)")
+                Button { ids = Set(request.files.map(\.id)) } label: { Text(nativeMusicBulkLabel(3)) }
+                Button { ids = [] } label: { Text(nativeMusicBulkLabel(4)) }
+                if request.folderID != nil {
+                    Button { pending = ids; folderOnly = true; confirm = true }
+                    label: { Text(nativeMusicBulkLabel(5)) }
+                    .disabled(ids.isEmpty)
+                }
+                Button(role: .destructive) { pending = ids; folderOnly = false; confirm = true }
+                label: { Text(nativeMusicBulkLabel(6)) }
+                .disabled(ids.isEmpty || !canRemoveLibrary)
+                if !canRemoveLibrary { Text(nativeMusicBulkLabel(9)) }
+            }
+            ForEach(request.files.filter { file in library.files.contains { $0.id == file.id } }) { file in
+                Toggle(isOn: Binding(get: { ids.contains(file.id) }, set: { checked in
+                    if checked { ids.insert(file.id) } else { ids.remove(file.id) }
+                })) { Text(file.name) }
+            }
+        }
+        .navigationTitle(nativeMusicBulkLabel(0))
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button { dismiss() } label: { Text(nativeMusicBulkLabel(1)) }
+            }
+        }
+        .confirmationDialog(nativeMusicBulkLabel(folderOnly ? 5 : 6) + ": \(pending.count)",
+                            isPresented: $confirm, titleVisibility: .visible) {
+            Button(role: .destructive) {
+                do {
+                    let count = try library.removeSelected(pending, folderID: folderOnly ? request.folderID : nil)
+                    result = nativeMusicBulkLabel(10) + ": \(count) / \(pending.count)"
+                    ids = []
+                } catch { result = error.localizedDescription }
+                pending = []
+            } label: { Text(nativeMusicBulkLabel(folderOnly ? 5 : 6)) }
+            Button("Cancelar", role: .cancel) { pending = [] }
+        } message: { Text(nativeMusicBulkLabel(folderOnly ? 8 : 7)) }
+        .alert("Resultado", isPresented: Binding(get: { result != nil }, set: { if !$0 { result = nil } })) {
+            Button("Aceptar") { result = nil; dismiss() }
+        } message: { Text(result ?? "") }
+    }
+}
+
+private func nativeMusicBulkLabel(_ key: Int) -> String {
+    let code = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+    let index = ["es","en","fr","de","it","pt"].firstIndex(of: code) ?? 0
+    return [
+        ["Seleccionar varias canciones","Select multiple songs","Sélectionner plusieurs morceaux","Mehrere Titel auswählen","Seleziona più brani","Selecionar várias faixas"],
+        ["Terminar selección","Finish selection","Terminer la sélection","Auswahl beenden","Termina selezione","Terminar seleção"],
+        ["Seleccionadas","Selected","Sélectionnés","Ausgewählt","Selezionati","Selecionadas"],
+        ["Seleccionar todas las visibles","Select all visible","Tout sélectionner","Alle sichtbaren auswählen","Seleziona tutti i visibili","Selecionar todas as visíveis"],
+        ["Deseleccionar todas","Deselect all","Tout désélectionner","Auswahl aufheben","Deseleziona tutti","Desmarcar todas"],
+        ["Quitar de esta carpeta","Remove from this folder","Retirer de ce dossier","Aus diesem Ordner entfernen","Rimuovi da questa cartella","Remover desta pasta"],
+        ["Eliminar de la biblioteca","Remove from library","Retirer de la bibliothèque","Aus Bibliothek entfernen","Rimuovi dalla libreria","Remover da biblioteca"],
+        ["Se quitarán los registros seleccionados de la biblioteca y sus listas y carpetas. No se borrarán los archivos.","Selected library records and their list and folder references will be removed. Files will not be deleted.","Les entrées sélectionnées et leurs références seront retirées. Les fichiers seront conservés.","Die ausgewählten Bibliothekseinträge und Verweise werden entfernt. Dateien bleiben erhalten.","Saranno rimosse le voci selezionate e i riferimenti. I file non saranno eliminati.","Os registos selecionados e as referências serão removidos. Os ficheiros serão mantidos."],
+        ["Solo se quitarán de esta carpeta virtual.","Only this virtual folder membership will be removed.","Seuls les liens de ce dossier virtuel seront retirés.","Nur die Zuordnung zu diesem virtuellen Ordner wird entfernt.","Saranno rimossi solo da questa cartella virtuale.","Serão removidas apenas desta pasta virtual."],
+        ["Detén la reproducción para eliminar de la biblioteca.","Stop playback to remove from the library.","Arrêtez la lecture pour retirer de la bibliothèque.","Beende die Wiedergabe zum Entfernen aus der Bibliothek.","Interrompi la riproduzione per rimuovere dalla libreria.","Pare a reprodução para remover da biblioteca."],
+        ["Eliminadas","Removed","Retirés","Entfernt","Rimossi","Removidas"]
+    ][key][index]
 }
 
 enum NativeMusicBackupValidation {

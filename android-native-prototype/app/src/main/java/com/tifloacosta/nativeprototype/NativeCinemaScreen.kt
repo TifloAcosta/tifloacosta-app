@@ -93,6 +93,7 @@ internal object NativeCinemaText {
         "register" to listOf("Crear cuenta gratuita","Create free account","Créer un compte gratuit","Kostenloses Konto erstellen","Crea account gratuito","Criar conta gratuita"),
         "titleQuery" to listOf("Título de la obra","Title","Titre de l’œuvre","Titel des Werks","Titolo dell’opera","Título da obra"),
         "noWorks" to listOf("No se encontraron obras","No titles found","Aucune œuvre trouvée","Keine Titel gefunden","Nessun titolo trovato","Nenhuma obra encontrada"),
+        "refreshed" to listOf("Catálogo actualizado.","Catalogue refreshed.","Catalogue actualisé.","Katalog aktualisiert.","Catalogo aggiornato.","Catálogo atualizado."),
         "refresh" to listOf("Actualizar catálogo","Refresh catalogue","Actualiser le catalogue","Katalog aktualisieren","Aggiorna catalogo","Atualizar catálogo"),
         "allAudesc" to listOf("Buscar en España y Latino","Search Spain and Latin America","Rechercher en Espagne et Amérique latine","Spanien und Lateinamerika durchsuchen","Cerca in Spagna e America latina","Pesquisar Espanha e América Latina"),
         "partial" to listOf("Búsqueda incompleta: algún catálogo no está disponible.","Incomplete search: a catalogue is unavailable.","Recherche incomplète : un catalogue est indisponible.","Unvollständige Suche: Ein Katalog ist nicht verfügbar.","Ricerca incompleta: un catalogo non è disponibile.","Pesquisa incompleta: um catálogo não está disponível."),
@@ -297,7 +298,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
     var partial by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun search(refresh: Boolean) {
-        if (job != null || query.isBlank()) return
+        if (job != null || (!refresh && query.isBlank())) return
         val phrase = query.trim()
         searchedQuery = phrase
         hits = emptyList(); count = 30; stale = false; partial = false; status = m("loading")
@@ -315,7 +316,12 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                     } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                     catch (_: Exception) { partial = true }
                 }
-                status = if (successes == 0) m("error") else if (hits.isEmpty()) t("noWorks") else t("resultCount") + ": " + hits.size
+                status = when {
+                    successes == 0 -> m("error")
+                    phrase.isBlank() -> if (partial || stale) "" else t("refreshed")
+                    hits.isEmpty() -> t("noWorks")
+                    else -> t("resultCount") + ": " + hits.size
+                }
 
             } catch (e: kotlinx.coroutines.CancellationException) { status = t("cancelled"); throw e }
             catch (_: Exception) { status = m("error") }
@@ -340,7 +346,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                 }
                 OutlinedTextField(query,{ query=it; if(it.trim()!=searchedQuery){hits=emptyList();status="";stale=false;partial=false} },label={ Text(t("titleQuery")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
                 Button(onClick={ search(false) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t("searchCatalogue")) }
-                OutlinedButton(onClick={ search(true) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t("refresh")) }
+                OutlinedButton(onClick={ search(true) },enabled=job==null,modifier=Modifier.fillMaxWidth().semantics { contentDescription = t("refresh") }) { Text(t("refresh")) }
                 if(job!=null) TextButton(onClick={ job?.cancel() }) { Text(m("cancel")) }
                 if(status.isNotBlank()) Text(status,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 if(stale) Text(t("stale"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
@@ -353,12 +359,14 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                     Text(hit.folders.joinToString(" / "))
                     val root = NativeCinemaDrive.approvedRoot(context,hit.source)
                     if(driveConfig!=null && root!=null && hit.folderIds.firstOrNull()==root) {
+                        val playLabel = NativePodcastStrings.get(language,"play")+": "+hit.name
                         Button(onClick={
                             try { NativeStreamPlaybackService.startDriveCinema(context,driveConfig,hit,root) }
                             catch(_:Exception){status=m("error")}
-                        },modifier=Modifier.fillMaxWidth()) { Text(NativePodcastStrings.get(language,"play")+": "+hit.name) }
+                        },modifier=Modifier.fillMaxWidth().semantics { contentDescription = playLabel }) { Text(playLabel) }
                     } else Text(t("unavailablePlayback"))
-                    OutlinedButton(onClick={NativeCinemaSaved.toggle(context,hit)},modifier=Modifier.fillMaxWidth()) {Text(t(if(NativeCinemaSaved.driveKey(hit) in favoriteKeys)"removeFavorite" else "addFavorite")+": "+hit.name)}
+                    val favoriteLabel = t(if(NativeCinemaSaved.driveKey(hit) in favoriteKeys)"removeFavorite" else "addFavorite")+": "+hit.name
+                    OutlinedButton(onClick={NativeCinemaSaved.toggle(context,hit)},modifier=Modifier.fillMaxWidth().semantics { contentDescription = favoriteLabel }) {Text(favoriteLabel)}
                 }
             }
             if(hits.size>count) item { Button(onClick={count+=30}) { Text(t("more")) } }

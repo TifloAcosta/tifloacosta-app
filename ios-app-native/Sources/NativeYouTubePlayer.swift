@@ -109,6 +109,7 @@ struct NativeYouTubeSearchItem: Decodable {
     let kind: String?
     let channelId: String?
     let playlistId: String?
+    var playlistItemId: String? = nil
     let position: Int?
     let title: String
     let channelTitle: String

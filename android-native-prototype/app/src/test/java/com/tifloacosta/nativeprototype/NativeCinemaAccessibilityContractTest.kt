@@ -9,6 +9,31 @@ class NativeCinemaAccessibilityContractTest {
     private fun source(name: String) =
         File("src/main/java/com/tifloacosta/nativeprototype/$name").readText()
 
+    @Test fun privateCinemaImportsAreBoundedAndOriginalsRemainUntouched() {
+        val store=source("NativeCinemaPersonal.kt")
+        val screen=source("NativeCinemaPersonalScreen.kt")
+        val playback=source("NativeStreamPlaybackService.kt")
+        assertTrue(store.contains("require(uri.scheme==\"content\")"))
+        assertTrue(store.contains("size<=maximum"))
+        assertTrue(store.contains("size==info.second"))
+        assertTrue(store.contains("ensureActive()"))
+        assertTrue(store.contains("temporary.renameTo(destination)"))
+        assertTrue(store.contains("finally{temporary.delete()}"))
+        assertTrue(store.contains("it.digest==hash&&it.size==size"))
+        assertTrue(store.contains("it.canonicalFile==it.absoluteFile"))
+        assertTrue(store.contains("items=s.items.map{if(it.folder==id)it.copy(folder=null)else it}"))
+        assertFalse(store.contains("deleteRecursively"))
+        assertFalse(store.contains("resolver.delete("))
+        assertTrue(playback.contains("NativeCinemaPersonal.position(this,"))
+        assertTrue(playback.contains("NativeCinemaPersonal.savePosition(this,"))
+        assertTrue(playback.contains("candidate.setDataSource(file.absolutePath)"))
+        assertTrue(screen.contains("ActivityResultContracts.OpenMultipleDocuments()"))
+        assertTrue(screen.contains("ActivityResultContracts.OpenDocumentTree()"))
+        assertTrue(screen.contains("removing=visible.map{it.id}.toSet()"))
+        assertTrue(screen.contains("NativeCinemaPersonal.remove(c,ids)"))
+        assertEquals(6,listOf("es","en","fr","de","it","pt").map{nativeCinemaPersonalText(it,1)}.toSet().size)
+    }
+
     @Test fun catalogueCanRefreshWithoutSearchTerms() {
         val screen = source("NativeCinemaScreen.kt")
         assertTrue(screen.contains("if (job != null || (!refresh && !browseFolders && query.isBlank())) return"))

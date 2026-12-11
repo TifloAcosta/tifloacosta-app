@@ -90,6 +90,25 @@ class NativeCinemaAccessibilityContractTest {
         assertTrue(source("NativeCinemaScreen.kt").contains("hits.isEmpty() -> t(if(partial || stale)"))
     }
 
+    @Test fun storageCleanupUsesOnlyOwnedPublicIndexCacheAndSkipsActiveIndex() {
+        val index = source("NativeCinemaIndex.kt")
+        val cleanup = index.substringAfter("suspend fun manageCache(").substringBefore("private fun date(")
+        assertTrue(cleanup.contains("diskLock.tryLock()"))
+        assertTrue(cleanup.contains("finally { diskLock.unlock() }"))
+        assertTrue(cleanup.contains("if (file.delete()) removed += bytes"))
+        assertTrue(index.contains("java.io.File(context.cacheDir,\"cinema-index-v1-\$it.json\")"))
+        assertTrue(index.contains("it.canonicalFile == it.absoluteFile"))
+        assertFalse(cleanup.contains("deleteRecursively"))
+        assertFalse(cleanup.contains("filesDir"))
+        val load = index.substringAfter("suspend fun load(")
+        assertTrue(load.contains("diskLock.lock()"))
+        assertTrue(load.contains("finally { diskLock.unlock() }"))
+        val settings = source("NativeSecondaryScreens.kt")
+        assertTrue(settings.contains("\"storage\" -> NativeStorageCacheScreen(uiLanguage)"))
+        assertTrue(settings.contains("NativeCinemaIndex.manageCache(context,clear)"))
+        assertTrue(settings.contains("confirm=false;perform(true)"))
+    }
+
     @Test fun refreshConfirmationIsLocalized() {
         val messages = listOf("es","en","fr","de","it","pt").map {
             NativeCinemaText.get(it,"refreshed")

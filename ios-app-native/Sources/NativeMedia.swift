@@ -96,6 +96,30 @@ final class NativeMediaStore: ObservableObject {
         }
     }
 
+    /// Public multimedia index only. Keep the currently displayed in-memory
+    /// entries and saved podcast subscriptions, downloads and history intact.
+    func manageCache(clear: Bool) -> NativeCinemaDriveIndex.CacheCleanupResult {
+        guard !loading else { return .init(remaining: 0, removed: 0, skipped: true, failed: false) }
+        let manager = FileManager.default
+        do {
+            let attributes = try manager.attributesOfItem(atPath: cacheURL.path)
+            guard attributes[.type] as? FileAttributeType == .typeRegular,
+                  let size = (attributes[.size] as? NSNumber)?.int64Value,
+                  cacheURL.resolvingSymlinksInPath() == cacheURL.deletingLastPathComponent().resolvingSymlinksInPath().appendingPathComponent(cacheURL.lastPathComponent) else {
+                return .init(remaining: 0, removed: 0, skipped: false, failed: true)
+            }
+            if clear {
+                do { try manager.removeItem(at: cacheURL); return .init(remaining: 0, removed: size, skipped: false, failed: false) }
+                catch { return .init(remaining: size, removed: 0, skipped: false, failed: true) }
+            }
+            return .init(remaining: size, removed: 0, skipped: false, failed: false)
+        } catch {
+            let ns = error as NSError
+            return .init(remaining: 0, removed: 0, skipped: false,
+                         failed: ns.domain != NSCocoaErrorDomain || ![NSFileNoSuchFileError, NSFileReadNoSuchFileError].contains(ns.code))
+        }
+    }
+
     func refresh() async {
         guard !loading else { return }
         loading = true

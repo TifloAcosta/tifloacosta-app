@@ -218,6 +218,43 @@ struct NativeUpdatesScreen: View {
     }
 }
 
+func nativeMenuStyleText(_ key: Int) -> String {
+    let code = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+    let index = ["es","en","fr","de","it","pt"].firstIndex(of: code) ?? 0
+    return [
+        ["Personalización","Personalization","Personnalisation","Personalisierung","Personalizzazione","Personalização"],
+        ["Estilo de navegación por los menús","Menu navigation style","Style de navigation des menus","Menünavigationsstil","Stile di navigazione dei menu","Estilo de navegação nos menus"],
+        ["Selector ajustable","Adjustable selector","Sélecteur réglable","Verstellbare Auswahl","Selettore regolabile","Seletor ajustável"],
+        ["Anterior","Previous","Précédent","Zurück","Precedente","Anterior"],
+        ["Siguiente","Next","Suivant","Weiter","Successivo","Seguinte"],
+        ["Menú desplegable","Dropdown menu","Menu déroulant","Ausklappmenü","Menu a discesa","Menu pendente"],
+        ["El cambio se aplica inmediatamente a los selectores compatibles, sin modificar sus valores.","Changes apply immediately to supported selectors without changing their values.","Le changement s’applique immédiatement aux sélecteurs compatibles sans modifier leurs valeurs.","Die Änderung gilt sofort für unterstützte Auswahlfelder, ohne deren Werte zu ändern.","La modifica si applica subito ai selettori compatibili senza cambiarne i valori.","A alteração aplica-se imediatamente aos seletores compatíveis sem alterar os valores."]
+    ][key][index]
+}
+
+private struct NativeMenuStyleSettings: View {
+    @AppStorage("native-menu-adjustable-v1") private var adjustable = false
+    var body: some View {
+        List {
+            Section { 
+                ForEach([false,true], id: \.self) { value in
+                    Button { adjustable = value } label: {
+                        HStack {
+                            Text(nativeMenuStyleText(value ? 2 : 5))
+                            Spacer()
+                            if adjustable == value { Image(systemName: "checkmark").accessibilityHidden(true) }
+                        }
+                    }
+                    .accessibilityAddTraits(adjustable == value ? .isSelected : [])
+                }
+                Text(nativeMenuStyleText(6)).font(.footnote)
+            } header: { Text(nativeMenuStyleText(1)) }
+        }
+        .tifloScreenSurface()
+        .navigationTitle(nativeMenuStyleText(0))
+    }
+}
+
 struct NativeSettingsScreen: View {
     @AppStorage("native-ios-color-scheme") private var schemeIndex = 0
     @AppStorage("native-ios-text-size") private var textSizeIndex = 0
@@ -280,6 +317,11 @@ struct NativeSettingsScreen: View {
                     }
                 }
                 .accessibilityHint("Abre este menú para modificar la presentación de TifloAcosta.")
+            }
+            .listRowBackground(TifloVisual.surfaceRaised)
+
+            Section {
+                NavigationLink { NativeMenuStyleSettings() } label: { Text(nativeMenuStyleText(0)) }
             }
             .listRowBackground(TifloVisual.surfaceRaised)
 

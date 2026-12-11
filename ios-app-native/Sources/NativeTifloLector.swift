@@ -5456,8 +5456,12 @@ struct NativeReadingScreen: View {
 
     private func moveLayoutControl(_ id: String, _ direction: Int) {
         var order = layoutOrder
-        guard let index = order.firstIndex(of: id), order.indices.contains(index + direction) else { return }
-        order.swapAt(index, index + direction)
+        let available = applicableLayoutControls
+        guard let index = available.firstIndex(of: id),
+              available.indices.contains(index + direction),
+              let first = order.firstIndex(of: id),
+              let second = order.firstIndex(of: available[index + direction]) else { return }
+        order.swapAt(first, second)
         readerControlOrder = order.joined(separator: ",")
     }
 
@@ -5499,7 +5503,7 @@ struct NativeReadingScreen: View {
     private var readerLayoutSettings: some View {
         NavigationStack {
             List {
-                ForEach(layoutOrder, id: \.self) { id in
+                ForEach(applicableLayoutControls, id: \.self) { id in
                     VStack(alignment: .leading) {
                         Toggle(isOn: Binding(
                             get: { !layoutHidden.contains(id) },
@@ -5511,10 +5515,10 @@ struct NativeReadingScreen: View {
                         )) { Text(layoutText(6) + ": " + MusicLocalized.message(layoutLabel(id))) }
                         Button { moveLayoutControl(id, -1) } label: {
                             Text(layoutText(4) + ": " + MusicLocalized.message(layoutLabel(id)))
-                        }.disabled(layoutOrder.first == id)
+                        }.disabled(applicableLayoutControls.first == id)
                         Button { moveLayoutControl(id, 1) } label: {
                             Text(layoutText(5) + ": " + MusicLocalized.message(layoutLabel(id)))
-                        }.disabled(layoutOrder.last == id)
+                        }.disabled(applicableLayoutControls.last == id)
                     }.buttonStyle(.borderless)
                 }
                 Button(layoutText(3)) {

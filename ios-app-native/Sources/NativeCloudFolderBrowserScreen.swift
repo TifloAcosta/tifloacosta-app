@@ -9,6 +9,8 @@ struct NativeCloudFolderBrowserScreen: View {
     // Optional validated importer: report a real failure rather than
     // announcing success when the destination rejects this file.
     var onImportValidated: ((URL) throws -> Void)? = nil
+    // Explicit personal cinema import, using the existing authenticated selection.
+    var onCinemaImport: ((URL) async throws -> Void)? = nil
 
     @StateObject private var accounts = NativeCloudAccountStore.shared
     @ObservedObject private var network = NativeMusicConnectionPolicy.shared
@@ -175,13 +177,18 @@ struct NativeCloudFolderBrowserScreen: View {
             }
             let token = try await accounts.validAccessToken(for: provider)
             let storage = try NativeCloudStorage(provider: provider, accessToken: token)
-            let file = try await storage.download(item, allowsCellular: allowCellular)
+            let file: URL
+            if onCinemaImport != nil { file = try await storage.downloadCinema(item, allowsCellular: allowCellular) }
+            else { file = try await storage.download(item, allowsCellular: allowCellular) }
+            defer { if onCinemaImport != nil { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) } }
             guard !Task.isCancelled, accounts.connected.contains(provider),
                   accounts.sessionRevision(for: provider) == revision else {
                 try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
                 return
             }
-            if let onImportValidated {
+            if let onCinemaImport {
+                try await onCinemaImport(file)
+            } else if let onImportValidated {
                 try onImportValidated(file)
             } else {
                 onImport(file)

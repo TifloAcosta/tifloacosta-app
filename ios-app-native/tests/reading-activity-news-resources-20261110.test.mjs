@@ -48,3 +48,15 @@ test('Recursos puede buscar por título y contenido descriptivo', () => {
   assert.match(catalog, /terms\.allSatisfy \{ searchable\.contains\(\$0\) \}/);
   assert.match(resources, /readingActivity\.toggleReadLater\(\.resource, item: item\)/);
 });
+
+test('Recursos remains protected from individual and global history removal', () => {
+  const remove = activity.slice(activity.indexOf('func removeFromHistory('), activity.indexOf('func clearHistory()'));
+  assert.match(remove, /guard kind == \.news else \{ return false \}/);
+  assert.match(remove, /return key\.kind != kind/);
+  assert.match(activity, /func clearHistory\(\) \{\s*_ = removeFromHistory\(kind: \.news\)/);
+  assert.doesNotMatch(activity, /removeObject\(forKey: historyKey\)/);
+  assert.match(activityScreen, /if kind == \.news \{\s*NavigationLink\(item.title\)/);
+  assert.match(activityScreen, /guard kind == \.news else \{ return \}/);
+  assert.match(activityScreen, /activity.removeFromHistory\(kind: \.news, item: pendingItem\)/);
+  assert.doesNotMatch(activityScreen, /Borrar ambos historiales|Clear both histories|activity\.clearHistory\(\)/);
+});

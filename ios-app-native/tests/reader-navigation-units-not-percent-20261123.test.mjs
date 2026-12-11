@@ -128,6 +128,6 @@ test('long voice menus use bounded non-lazy pages with reachable explicit next a
     assert.ok(choices.includes('selectedIndex = index'));
     assert.ok(choices.includes('proxy.scrollTo("choice-page-heading"'));
     assert.doesNotMatch(choices,/LazyVStack/);
-    const export = part('private var audioExportSheet: some View','private func exportText()');
-    assert.match(export,/NativeChoiceMenu\(\s*title: "Voz", choices: labels/);
+    const exportSheet = part('private var audioExportSheet: some View','private func exportText()');
+    assert.match(exportSheet,/NativeChoiceMenu\(\s*title: "Voz", choices: labels/);
 });

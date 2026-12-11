@@ -238,6 +238,8 @@ class NativeYouTubeAccount(private val context: Context) {
             subscriptionsNextPageToken = response.optString("nextPageToken")
             if (subscribedChannels.isEmpty())
                 subscriptionMessage = label("noSubscriptions")
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
         } catch (error: Exception) {
             if (error.message == "SESSION_EXPIRED") expire()
             subscriptionMessage = errorText(error.message.orEmpty())

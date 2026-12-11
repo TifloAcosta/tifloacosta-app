@@ -137,7 +137,8 @@ object NativeYouTubeSearchRepository {
                         language = "es", category = if (channel) "youtube-channel" else "youtube",
                         categories = listOf("youtube"),
                         summary = obj.optString("description"),
-                        url = "https://www.youtube.com/" + path + id
+                        url = "https://www.youtube.com/" + path + id,
+                        newsDate = obj.optString("publishedAt")
                     )
                 }
                 val page = YouTubeNativeSearchPage(list.distinctBy { it.id },

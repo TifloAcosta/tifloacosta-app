@@ -81,7 +81,7 @@ test('provider download recovery appends only verified remaining bytes and never
     assert.ok(transfer.includes('http.expectedContentLength == expected - offset'));
     assert.ok(transfer.includes('retries < 2, validator != nil'));
     assert.ok(transfer.includes('try handle.offset() == UInt64(size)'));
-    assert.ok(transfer.includes('defer { try? manager.removeItem(at: temporary) }'));
+    assert.ok(transfer.includes('defer { NativeTemporaryCache.shared.release(temporary) }'));
     assert.ok(transfer.includes('try Task.checkCancellation()'));
 });
 

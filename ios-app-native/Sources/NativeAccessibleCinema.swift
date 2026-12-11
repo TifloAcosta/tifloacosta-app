@@ -1772,7 +1772,10 @@ func nativeCinemaOwnedText(_ key: Int) -> String {
         ["Ya disponible sin conexión","Already available offline","Déjà disponible hors ligne","Bereits offline verfügbar","Già disponibile offline","Já disponível offline"],
         ["Reproducir desde la nube","Play from cloud","Lire depuis le cloud","Aus der Cloud abspielen","Riproduci dal cloud","Reproduzir da nuvem"],
         ["Permitir reproducción con datos móviles","Allow playback over mobile data","Autoriser la lecture sur données mobiles","Wiedergabe über mobile Daten erlauben","Consenti riproduzione su rete mobile","Permitir reprodução com dados móveis"],
-        ["Descargas oficiales de Tape Territory","Official Tape Territory downloads","Téléchargements officiels de Tape Territory","Offizielle Downloads von Tape Territory","Download ufficiali di Tape Territory","Descargas oficiais de Tape Territory"]
+        ["Descargas oficiales de Tape Territory","Official Tape Territory downloads","Téléchargements officiels de Tape Territory","Offizielle Downloads von Tape Territory","Download ufficiali di Tape Territory","Descargas oficiais de Tape Territory"],
+        ["Descargar audio audiodescrito","Download described audio","Télécharger l’audio décrit","Audiodeskription herunterladen","Scarica audio descritto","Descarregar áudio audiodescrito"],
+        ["Se guardará la banda sonora audiodescrita oficial, sin vídeo, para escuchar sin conexión.","The official described soundtrack, without video, will be saved for offline listening.","La bande sonore audiodécrite officielle sera enregistrée sans vidéo.","Die offizielle audiodeskribierte Tonspur ohne Video wird gespeichert.","Verrà salvata la traccia audiodescritta ufficiale, senza video.","Será guardada a banda sonora audiodescrita oficial, sem vídeo."],
+        ["Descarga directa no disponible. Utiliza las descargas oficiales del proveedor.","Direct download unavailable. Use the publisher’s official downloads.","Téléchargement direct indisponible. Utilisez les téléchargements officiels.","Direkter Download nicht verfügbar. Verwende die offiziellen Downloads.","Download diretto non disponibile. Usa i download ufficiali.","Descarga direta indisponível. Utilize as descargas oficiais."]
     ][key][index]
 }
 
@@ -1929,7 +1932,7 @@ private struct NativeCinemaOwnedCollectionScreen: View {
                 NavigationLink { NativeCinemaPersonalDetailScreen(itemID: item.id) } label: {
                     VStack(alignment: .leading) {
                         Text(item.title)
-                        if item.providerKey != nil { Text("Audiocinemateca") }
+                        if let providerKey = item.providerKey { Text(providerKey.hasPrefix("tape-territory:") ? "Tape Territory" : "Audiocinemateca") }
                         Text(ByteCountFormatter.string(fromByteCount: library.personalSize(item), countStyle: .file))
                     }
                 }

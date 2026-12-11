@@ -436,7 +436,7 @@ export async function listAccountCollection(accessToken, kind, playlistId = '', 
     const snippet = item?.snippet || {};
     const common = { title:String(snippet.title || '').slice(0,500),
       channelTitle:String(snippet.videoOwnerChannelTitle || snippet.channelTitle || '').slice(0,200),
-      description:String(snippet.description || '').slice(0,5000),
+      description:String(snippet.description || '').slice(0,500),
       publishedAt:String(item?.contentDetails?.videoPublishedAt || snippet.publishedAt || ''),
       durationSeconds:0 };
     if (kind === 'playlists') {

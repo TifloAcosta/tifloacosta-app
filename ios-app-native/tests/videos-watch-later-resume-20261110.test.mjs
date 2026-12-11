@@ -65,7 +65,8 @@ test('Inicio de Vídeos ofrece accesos concisos y difiere los listados a cada pa
     'Novedades de mis canales', 'Continuar viendo', 'Ver después'
   ];
   for (const label of choices) assert.ok(main.includes('NavigationLink("' + label + '")'));
-  assert.equal((main.match(/NavigationLink\(/g) || []).length, choices.length);
+  assert.match(main, /NavigationLink\(nativeAccountCollectionCopy\(0\)\) \{ NativeYouTubeAccountCollectionsScreen\(\) \}/);
+  assert.equal((main.match(/NavigationLink\(/g) || []).length, choices.length + 1);
   assert.doesNotMatch(main, /ForEach|TextField|NativeYouTubeVideoRow|visibleCount/);
   assert.match(screens, /private struct NativeTifloAcostaChannelVideosScreen: View/);
   assert.match(screens, /private struct NativeYouTubeSearchScreen: View/);

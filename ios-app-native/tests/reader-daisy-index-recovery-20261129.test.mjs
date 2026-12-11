@@ -10,7 +10,7 @@ test('DAISY recovery verifies full audio equality and order before reusing exist
   assert.match(formats, /zip\(audioFiles, existingTrackPaths\)/);
   assert.match(formats, /try sameRecording\(/);
   assert.match(formats, /guard left == right else \{ return false \}/);
-  assert.match(formats, /media = existingTrackPaths\s*\} else \{/);
+  assert.match(formats, /media = existingTrackPaths\s*if let selectionAt \{\s*daisySelectionText = NativeDaisyAudioOrder\.synchronizedText\([\s\S]*?\n\s*\}\s*\} else \{/);
 });
 test('DAISY recovery commits only navigation on a current library snapshot', () => {
   const block = reader.split('func recoverDaisyNavigation(_ document: NativeReadingDocument)')[1].split('private func persistImportedDocument')[0];

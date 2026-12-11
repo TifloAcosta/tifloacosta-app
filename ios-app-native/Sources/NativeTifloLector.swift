@@ -6045,8 +6045,11 @@ struct NativeReadingScreen: View {
                         try await worker.value
                     } onCancel: { worker.cancel() }
                     try Task.checkCancellation()
-                    guard library.documents.contains(where: { $0.id == id }),
+                    let currentSeconds = speech.hasAudio ? speech.audioElapsed
+                        : (pendingDaisyAudioSeconds ?? (currentTrack == latest.lastTrackIndex ? latest.lastAudioSeconds : nil))
+                    guard readerIsVisible, library.documents.contains(where: { $0.id == id }),
                           tracks == paths, trackIndex == currentTrack,
+                          let currentSeconds, abs(currentSeconds - seconds) < 0.05,
                           !speech.isPlaying,
                           let text = result, !text.isEmpty else {
                         actionMessage = nativeDaisySelectionCopy(1)
@@ -6565,6 +6568,7 @@ struct NativeReadingScreen: View {
         .onDisappear {
             readerIsVisible = false
             daisyIndexRepairTask?.cancel()
+            daisySelectionTask?.cancel()
             delayedManualPositionSave?.cancel()
             unregisterRemotePlaybackCommands()
             NativeRemotePlaybackOwner.release(.reader)

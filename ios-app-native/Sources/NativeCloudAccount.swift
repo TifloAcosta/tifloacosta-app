@@ -44,7 +44,10 @@ final class NativeCloudAccountStore: NSObject, ObservableObject {
         for provider in NativeCloudProvider.releaseProviders {
             if let config = Self.loadConfiguration(for: provider) {
                 configurations[provider] = config
-                if loadCredential(for: provider) != nil { connected.insert(provider) }
+                if loadCredential(for: provider) != nil {
+                    connected.insert(provider)
+                    revisions[provider] = UUID()
+                }
             }
         }
     }

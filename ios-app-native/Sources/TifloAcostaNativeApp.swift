@@ -93,6 +93,7 @@ struct TifloAcostaNativeApp: App {
                     UserDefaults(suiteName: "group.com.tifloacosta.app")?.set(
                         NativeAppLanguage.code(for: index), forKey: "native-share-language")
                 }
+                .task { await NativeTemporaryCache.shared.automaticIfDue() }
                 .task { await catalog.refresh(); await podcasts.refresh() }
                 .tint(TifloVisual.actionTint)
                 .environment(\.defaultMinListRowHeight, 48)

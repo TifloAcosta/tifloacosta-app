@@ -873,7 +873,17 @@ struct NativeReaderBrailleControls: View {
     }
 }
 
+func nativePauseBookmarkText(_ key: Int) -> String {
+    let code = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+    let index = ["es","en","fr","de","it","pt"].firstIndex(of: code) ?? 0
+    return [
+        ["Crear marca automática al pausar","Create automatic pause bookmark","Créer un signet automatique en pause","Automatisches Pausenlesezeichen erstellen","Crea segnalibro automatico in pausa","Criar marcador automático ao pausar"],
+        ["La posición de lectura se guarda siempre, aunque desactives la marca.","Reading position is always saved, even when the bookmark is disabled.","La position de lecture reste enregistrée même sans signet.","Die Leseposition wird auch ohne Lesezeichen gespeichert.","La posizione di lettura viene sempre salvata, anche senza segnalibro.","A posição de leitura é sempre guardada, mesmo sem marcador."]
+    ][key][index]
+}
+
 struct NativeReaderSettingsScreen: View {
+    @AppStorage("native-reader-pause-bookmark-v1") private var pauseBookmark = true
     @AppStorage("native-reader-navigation-unit") private var navigationUnit = 0
     @AppStorage("native-reader-presentation-mode") private var presentationMode = 0
 
@@ -907,6 +917,8 @@ struct NativeReaderSettingsScreen: View {
             NavigationLink("Motores externos") { NativeReaderExternalVoiceSettingsScreen() }
                 .accessibilityHint("Prepara Gemini o Phonon antes de seleccionarlos para leer.")
             NavigationLink("Creación rápida de marcas") { NativeQuickBookmarkHelpScreen() }
+            Toggle(nativePauseBookmarkText(0), isOn: $pauseBookmark)
+            Text(nativePauseBookmarkText(1)).font(.footnote)
             NavigationLink("Sonidos y avisos") {
                 List {
                     Section("Confirmaciones de TifloLector") {

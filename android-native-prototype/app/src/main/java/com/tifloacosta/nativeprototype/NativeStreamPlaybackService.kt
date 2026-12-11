@@ -121,6 +121,17 @@ class NativeStreamPlaybackService : Service() {
                     .setAction(CINEMA).putExtra("request", token))
             } catch (e: Exception) { cinemaRequest.compareAndSet(pending, null); throw e }
         }
+        /** SAF-selected file: Android's provider controls whether bytes are
+         * served on demand or fetched locally. The app does not import it. */
+        internal fun startPersonalDocumentCinema(context: Context, title:String, uri:Uri) {
+            require(uri.scheme=="content" && !uri.authority.isNullOrBlank())
+            val digest=MessageDigest.getInstance("SHA-256").digest(uri.toString().toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it.toInt() and 255)}
+            val token=java.util.UUID.randomUUID().toString()
+            val pending=CinemaRequest(token,listOf(title.take(250) to "personal-document:$digest"),0,null,local=uri)
+            cinemaRequest.set(pending)
+            try{ContextCompat.startForegroundService(context,Intent(context,NativeStreamPlaybackService::class.java).setAction(CINEMA).putExtra("request",token))}
+            catch(e:Exception){cinemaRequest.compareAndSet(pending,null);throw e}
+        }
         internal fun startPersonalCinema(context: Context, id: String) {
             val item = NativeCinemaPersonal.snapshot(context).items.firstOrNull { it.id==id } ?: error("missing personal item")
             val file = NativeCinemaPersonal.file(context,item) ?: error("missing personal file")
@@ -544,7 +555,7 @@ class NativeStreamPlaybackService : Service() {
         val (title,url) = cinemaParts.getOrNull(cinemaIndex) ?: return
         if (localVideo == null) NativeCinemaSaved.allow(url)
         state.value = NativeStreamState(title=title.take(250),url=url,preparing=true,cinema=true,
-            position=if(resume && url.startsWith("personal-cinema:")) NativeCinemaPersonal.position(this,url.removePrefix("personal-cinema:")) else if(resume && localVideo == null) NativeCinemaSaved.resume(this,url,prefs.getInt(key("cinema:"+url),0).coerceAtLeast(0)) else 0)
+            position=if(resume && url.startsWith("personal-document:")) prefs.getInt(key(url),0).coerceAtLeast(0) else if(resume && url.startsWith("personal-cinema:")) NativeCinemaPersonal.position(this,url.removePrefix("personal-cinema:")) else if(resume && localVideo == null) NativeCinemaSaved.resume(this,url,prefs.getInt(key("cinema:"+url),0).coerceAtLeast(0)) else 0)
         showForeground()
         if (driveRequest != null) prepareDrive() else prepare()
     }
@@ -579,6 +590,11 @@ class NativeStreamPlaybackService : Service() {
     private fun persist() {
         if (state.value.url.startsWith("local-video:")) return
         val current = state.value
+        if(current.cinema && current.url.startsWith("personal-document:")) {
+            if(current.duration>0)prefs.edit().putInt(key(current.url),current.position).apply()
+            lastSave=SystemClock.elapsedRealtime()
+            return
+        }
         if(current.cinema && current.url.startsWith("personal-cinema:")) {
             if(current.duration>0) NativeCinemaPersonal.savePosition(this,current.url.removePrefix("personal-cinema:"),current.position)
             lastSave=SystemClock.elapsedRealtime()
@@ -682,7 +698,7 @@ class NativeStreamPlaybackService : Service() {
                 val file=NativeCinemaPersonal.file(this,item) ?: error("missing personal file")
                 require(Uri.fromFile(file)==localVideo)
                 candidate.setDataSource(file.absolutePath)
-            } else if (state.value.cinema && url.startsWith("local-video:")) {
+            } else if (state.value.cinema && (url.startsWith("local-video:")||url.startsWith("personal-document:"))) {
                 candidate.setDataSource(applicationContext, requireNotNull(localVideo))
             } else if (state.value.cinema && driveRequest != null) {
                 val request = driveRequest ?: error("No Drive request")

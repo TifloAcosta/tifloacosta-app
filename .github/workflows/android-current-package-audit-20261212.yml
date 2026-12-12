@@ -1,0 +1,104 @@
+name: Android current candidate package audit (no distribution)
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/android-current-package-audit-20261212.yml']
+permissions:
+  contents: read
+jobs:
+  package-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 8ae423dc5744a0a06590d4e014f8b6549b799171
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare integrated Android project
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run sync:android
+      - name: Build minified diagnostic APK and AAB without release signing
+        working-directory: mobile/android
+        run: bash gradlew --no-daemon :app:assembleDebug :app:bundleDebug
+      - name: Measure DEX and verify every packaged native library
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import collections, json, pathlib, re, struct, subprocess, tempfile, zipfile
+          root = pathlib.Path('mobile/android/app/build')
+          paths = {'apk': root/'outputs/apk/debug/app-debug.apk', 'aab': root/'outputs/bundle/debug/app-debug.aab'}
+          report = {'source': subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+                    'scope':'Minified debug diagnostic without credentials or optional neural SDK; not the signed release or Play download estimate.',
+                    'packages':{}, 'native_findings':[]}
+          expected_machines={'arm64-v8a':183,'armeabi-v7a':40,'x86_64':62,'x86':3}
+          for kind, path in paths.items():
+              with zipfile.ZipFile(path) as z, path.open('rb') as raw:
+                  dex = [e for e in z.infolist() if re.fullmatch(r'(?:[^/]+/dex/)?classes(?:[0-9]+)?\.dex', e.filename)]
+                  assert dex, f'{kind}: DEX missing'
+                  groups = collections.defaultdict(lambda: {'count':0,'uncompressed_bytes':0,'compressed_bytes':0})
+                  native = []
+                  for e in z.infolist():
+                      if e.is_dir(): continue
+                      m = re.fullmatch(r'(?:[^/]+/)?lib/([^/]+)/([^/]+\.so)',e.filename)
+                      group = 'lib/'+m[1] if m else ('dex' if e in dex else 'other')
+                      groups[group]['count'] += 1
+                      groups[group]['uncompressed_bytes'] += e.file_size
+                      groups[group]['compressed_bytes'] += e.compress_size
+                      if not m: continue
+                      abi, name = m.groups()
+                      row = {'entry':e.filename,'bytes':e.file_size,'compressed':e.compress_type != zipfile.ZIP_STORED}
+                      with tempfile.TemporaryDirectory() as td:
+                          f=pathlib.Path(td)/name
+                          f.write_bytes(z.read(e))
+                          with f.open('rb') as h: header=h.read(20)
+                          machine=struct.unpack_from('<H',header,18)[0] if len(header)>=20 and header[:4]==b'\x7fELF' else None
+                          row['architecture_ok']=abi in expected_machines and machine==expected_machines[abi]
+                          try:
+                              headers=subprocess.check_output(['readelf','-lW',str(f)],text=True,stderr=subprocess.STDOUT)
+                              loads=[line.split() for line in headers.splitlines() if line.lstrip().startswith('LOAD ')]
+                              row['elf_16kb']=bool(loads) and all(int(l[-1],16)>=16384 and int(l[1],16)%16384==int(l[2],16)%16384 for l in loads)
+                          except subprocess.CalledProcessError:
+                              row['elf_16kb']=False
+                      if kind=='apk' and not row['compressed']:
+                          raw.seek(e.header_offset+26)
+                          name_size,extra_size=struct.unpack('<HH',raw.read(4))
+                          row['apk_16kb']=(e.header_offset+30+name_size+extra_size)%16384==0
+                      if not row['architecture_ok'] or not row['elf_16kb'] or row.get('apk_16kb') is False:
+                          report['native_findings'].append({'package':kind,**row})
+                      native.append(row)
+                  assert native, f'{kind}: native libraries missing'
+                  report['packages'][kind]={'file_bytes':path.stat().st_size,
+                      'dex_bytes':sum(e.file_size for e in dex),'dex_count':len(dex),
+                      'groups':dict(groups),'native':native}
+          mapping=root/'outputs/mapping/debug/mapping.txt'
+          report['r8_mapping_present']=mapping.is_file() and mapping.stat().st_size>0
+          report['r8_mapping_bytes']=mapping.stat().st_size if mapping.is_file() else 0
+          report['limitations']=['R8 mapping presence does not establish percentage optimized.',
+                                 'Native alignment of the AAB entries themselves is not a test of generated Play splits.',
+                                 'No runtime memory or production percentile measured.']
+          pathlib.Path('android-package-audit.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          assert report['r8_mapping_present'], 'No R8 mapping evidence'
+          assert not report['native_findings'], 'Native architecture or alignment findings; inspect report'
+          PY
+      - name: Retain diagnostic metrics only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-current-package-audit
+          path: android-package-audit.json
+          if-no-files-found: warn
+          retention-days: 7

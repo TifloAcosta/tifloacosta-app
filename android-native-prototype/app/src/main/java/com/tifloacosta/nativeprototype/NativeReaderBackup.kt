@@ -62,7 +62,7 @@ object NativeReaderBackup {
         val jsonNames = listOf("index.json", "folders.json", "reading-queue.json")
         val metadata = jsonNames.map { name ->
             name to (NativeReaderPersistence.read(File(directory, name)) ?: "[]")
-        } + ("preferences.json" to exportPreferences(context))
+        } + ("preferences.json" to exportPreferences(context, allowed))
         val dest = context.contentResolver.openOutputStream(uri, "w")
             ?: throw IOException("No se concedió permiso para guardar la copia.")
         dest.use { output ->
@@ -96,16 +96,58 @@ object NativeReaderBackup {
         }
     }
 
-    /** Simple typed backup of voice, typography, per-book navigation and TTS settings. */
-    private fun exportPreferences(context: Context): String {
+    /** Explicit allowlist, shared by export and restore. Unknown keys and
+     * malformed values never reach live preferences. No validation flags,
+     * tokens, queue journals or credential stores are portable. */
+    internal fun portablePreference(key: String, value: Any?, bookIds: Set<String>): Boolean {
+        fun integer(range: IntRange) = value is Int && value in range
+        fun rate(range: ClosedFloatingPointRange<Float>) = value is Float && value.isFinite() && value in range
+        fun voice() = value is String && value.length <= 256 &&
+            value.none { it.isISOControl() } && !value.contains("://")
+        fun language() = value is String && NativeReaderTranslation.languages.any { it.tag == value }
+        return when (key) {
+            "rate" -> rate(.6f..2f)
+            "pitch" -> rate(.6f..1.6f)
+            "pause.comma" -> integer(0..2000)
+            "pause.period" -> integer(0..3000)
+            "mode", "bold" -> integer(0..1)
+            "unit", "spacing", "talkback-library-details" -> integer(0..2)
+            "font" -> integer(0..13)
+            "pause.bookmark" -> value is Boolean
+            "voice", "phonon.voice" -> voice()
+            "gemini.voice" -> value is String && value in NativeGeminiSpeech.voices
+            "phonon.language" -> value is String && value in setOf("en","es","fr","de","pt","it")
+            else -> {
+                val id = key.substringAfterLast('.')
+                if (id !in bookIds || runCatching { UUID.fromString(id).toString() != id }.getOrDefault(true))
+                    return false
+                when (key.substringBeforeLast('.')) {
+                    "font" -> integer(0..13)
+                    "spacing" -> integer(0..2)
+                    "bold" -> integer(0..1)
+                    "unit" -> integer(0..2)
+                    "audio.navigation" -> integer(0..3)
+                    "audio.speed" -> integer(0..4)
+                    "speed" -> rate(.6f..2f)
+                    "voice" -> voice()
+                    "engine" -> integer(0..2)
+                    "autoplay" -> integer(-1..1)
+                    "translate.source", "translate.target" -> language()
+                    else -> false
+                }
+            }
+        }
+    }
+
+    private fun exportPreferences(context: Context, bookIds: Set<String>): String {
         val prefs = context.getSharedPreferences("native-reader-preferences", 0)
         val json = JSONObject()
         for ((key, value) in prefs.all) {
+            if (!portablePreference(key, value, bookIds)) continue
             val entry = JSONObject()
             when (value) {
                 is String -> entry.put("kind", "string").put("value", value)
                 is Int -> entry.put("kind", "int").put("value", value)
-                is Long -> entry.put("kind", "long").put("value", value)
                 is Float -> entry.put("kind", "float").put("value", value.toDouble())
                 is Boolean -> entry.put("kind", "bool").put("value", value)
                 else -> continue
@@ -115,28 +157,43 @@ object NativeReaderBackup {
         return json.toString()
     }
 
-    /** Merge settings non-destructively: local preferences take priority. */
-    private fun restorePreferences(context: Context, json: String) {
-        val values = JSONObject(json)
+    /** Parse before committing any library files; preserve existing settings. */
+    private fun restorePreferences(context: Context, values: JSONObject, bookIds: Set<String>): Int {
         val prefs = context.getSharedPreferences("native-reader-preferences", 0)
         val editor = prefs.edit()
+        var omitted = 0
         val keys = values.keys()
         while (keys.hasNext()) {
             val key = keys.next()
+            val entry = values.optJSONObject(key)
+            val raw = entry?.opt("value")
+            val value: Any? = when (entry?.optString("kind")) {
+                "string" -> raw as? String
+                "int" -> raw as? Int
+                "float" -> (raw as? Number)?.toFloat()
+                "bool" -> raw as? Boolean
+                else -> null
+            }
+            if (!portablePreference(key,value,bookIds)) { omitted++; continue }
             if (prefs.contains(key)) continue
-            val entry = values.optJSONObject(key) ?: continue
-            when (entry.optString("kind")) {
-                "string" -> editor.putString(key, entry.optString("value"))
-                "int" -> editor.putInt(key, entry.optInt("value"))
-                "long" -> editor.putLong(key, entry.optLong("value"))
-                "float" -> editor.putFloat(key, entry.optDouble("value").toFloat())
-                "bool" -> editor.putBoolean(key, entry.optBoolean("value"))
+            // Restore cannot authorize a remote engine or install a model.
+            if (key.startsWith("engine.") && value is Int &&
+                ((value == 1 && !NativeVoiceCredentials(context).geminiReady()) ||
+                 (value == 2 && !NativePhononReader.isAvailable(context)))) {
+                omitted++; continue
+            }
+            when (value) {
+                is String -> editor.putString(key,value)
+                is Int -> editor.putInt(key,value)
+                is Float -> editor.putFloat(key,value)
+                is Boolean -> editor.putBoolean(key,value)
             }
         }
-        editor.apply()
+        if (!editor.commit()) throw IOException("No se pudieron guardar los ajustes restaurados.")
+        return omitted
     }
 
-    data class RestoreResult(val added: Int, val skipped: Int, val folders: Int)
+    data class RestoreResult(val added: Int, val skipped: Int, val folders: Int, val omittedSettings: Int = 0)
 
     /**
      * Restore as an ADDITIVE merge. Existing books and their files are never
@@ -206,6 +263,7 @@ object NativeReaderBackup {
             }
             val incomingFolders = JSONArray(headers["folders.json"] ?: "[]")
             val incomingQueue = JSONArray(headers["reading-queue.json"] ?: "[]")
+            val incomingPreferences = JSONObject(headers["preferences.json"] ?: "{}")
             return synchronized(NativeReaderPersistence.lock) {
                 val store = NativeReaderStore(context.applicationContext)
                 val existing = store.list().map { it.id }.toSet()
@@ -258,8 +316,8 @@ object NativeReaderBackup {
                         }
                     }
                     NativeReaderPersistence.write(queueFile, JSONArray(mergedQueue).toString())
-                    restorePreferences(context, headers["preferences.json"] ?: "{}")
-                    RestoreResult(toAdd.size, candidates.size - toAdd.size, mergedFolders.size)
+                    val omitted = restorePreferences(context, incomingPreferences, existing + selected)
+                    RestoreResult(toAdd.size, candidates.size - toAdd.size, mergedFolders.size, omitted)
                 } catch (e: Exception) {
                     // Before index commit no restored book is visible to the library.
                     if (!committed) copied.forEach { it.delete() }

@@ -1,0 +1,23 @@
+package com.tifloacosta.nativeprototype
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class NativeReaderBackupPreferenceTest {
+    private val id = "550e8400-e29b-41d4-a716-446655440000"
+    private val ids = setOf(id)
+    @Test fun permitsKnownTypedPreferencesOnly() {
+        assertTrue(NativeReaderBackup.portablePreference("rate",1f,ids))
+        assertTrue(NativeReaderBackup.portablePreference("pause.bookmark",true,ids))
+        assertTrue(NativeReaderBackup.portablePreference("audio.navigation.$id",3,ids))
+        assertTrue(NativeReaderBackup.portablePreference("translate.source.$id","es",ids))
+        assertFalse(NativeReaderBackup.portablePreference("rate",Float.NaN,ids))
+        assertFalse(NativeReaderBackup.portablePreference("rate","1",ids))
+        assertFalse(NativeReaderBackup.portablePreference("font.$id",99,ids))
+        assertFalse(NativeReaderBackup.portablePreference("voice.$id","ok",emptySet()))
+        assertFalse(NativeReaderBackup.portablePreference("engine.$id",8,ids))
+        assertFalse(NativeReaderBackup.portablePreference("gemini.validated.model","model",ids))
+        assertFalse(NativeReaderBackup.portablePreference("api.key","not-a-real-key",ids))
+        assertFalse(NativeReaderBackup.portablePreference("token.$id","private",ids))
+    }
+}

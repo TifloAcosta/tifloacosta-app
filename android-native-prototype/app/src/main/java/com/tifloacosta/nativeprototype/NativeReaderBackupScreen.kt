@@ -69,7 +69,8 @@ fun NativeReaderBackupScreen(english: Boolean, onRestored: () -> Unit, onBack: (
                     message = NativeReaderToolsStrings.get(uiLanguage, "restoredCount") + ": " +
                         result.added + ". " + NativeReaderToolsStrings.get(uiLanguage, "alreadyExisted") +
                         ": " + result.skipped + ". " +
-                        NativeReaderToolsStrings.get(uiLanguage, "foldersCount") + ": " + result.folders
+                        NativeReaderToolsStrings.get(uiLanguage, "foldersCount") + ": " + result.folders +
+                        if (result.omittedSettings > 0) ". " + backupOmittedSettings(uiLanguage) + ": " + result.omittedSettings else ""
                 } else {
                     withContext(Dispatchers.IO) {
                         NativeReaderBackup.export(context, uri,
@@ -141,4 +142,14 @@ fun NativeReaderBackupScreen(english: Boolean, onRestored: () -> Unit, onBack: (
                 Text(NativeReaderToolsStrings.get(uiLanguage, "cancel"))
             } })
     }
+}
+
+
+private fun backupOmittedSettings(language: String): String = when(language) {
+    "en" -> "Unsupported or unavailable settings omitted"
+    "fr" -> "Réglages non pris en charge ou indisponibles ignorés"
+    "de" -> "Nicht unterstützte oder nicht verfügbare Einstellungen ausgelassen"
+    "it" -> "Impostazioni non supportate o non disponibili omesse"
+    "pt" -> "Definições não suportadas ou indisponíveis omitidas"
+    else -> "Ajustes no compatibles o no disponibles omitidos"
 }

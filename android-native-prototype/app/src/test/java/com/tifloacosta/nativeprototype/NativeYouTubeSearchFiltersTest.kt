@@ -13,4 +13,11 @@ class NativeYouTubeSearchFiltersTest {
             assertTrue(label != youtubeExtraSearchCopy(language, "live"))
         }
     }
+    @Test fun categoriesUseLocalizedExplicitLoad() {
+        assertEquals("Consultar categorías de YouTube", youtubeExtraSearchCopy("es", "loadCategories"))
+        for(language in listOf("es","en","fr","de","it","pt")){
+            assertTrue(youtubeExtraSearchCopy(language,"category").isNotBlank())
+            assertTrue(youtubeExtraSearchCopy(language,"loadCategories").isNotBlank())
+        }
+    }
 }

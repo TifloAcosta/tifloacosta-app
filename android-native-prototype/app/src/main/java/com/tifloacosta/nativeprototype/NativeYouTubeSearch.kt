@@ -40,6 +40,8 @@ data class YouTubeNativeSearchPage(
     val nextPage: String = ""
 )
 
+data class NativeYouTubeCategory(val id:String,val title:String)
+data class NativeYouTubeCategoryPage(val region:String,val items:List<NativeYouTubeCategory>)
 object NativeYouTubeSearchRepository {
     internal class RateLimited : java.io.IOException("YouTube search temporarily limited")
     private val requestLock = Mutex()
@@ -72,10 +74,39 @@ object NativeYouTubeSearchRepository {
             if (out.size() > 65536) "" else JSONObject(out.toString("UTF-8")).optString("error")
         }.orEmpty()
     }.getOrDefault("")
+    suspend fun categories(language:String): NativeYouTubeCategoryPage = withContext(Dispatchers.IO) {
+        requestLock.withLock {
+            if(android.os.SystemClock.elapsedRealtime()<blockedUntil)throw RateLimited()
+            val region=java.util.Locale.getDefault().country.uppercase(java.util.Locale.ROOT).takeIf{it.matches(Regex("[A-Z]{2}"))}?:"US"
+            val lang=language.takeIf{it in setOf("es","en","fr","de","it","pt")}?:"en"
+            val connection=URL("https://youtube-auth.tifloacosta.com/video-categories?regionCode=$region&hl=$lang").openConnection() as HttpURLConnection
+            connection.connectTimeout=12000;connection.readTimeout=12000;connection.instanceFollowRedirects=false;connection.useCaches=false
+            connection.setRequestProperty("Accept","application/json")
+            connection.setRequestProperty("Origin","https://tifloacosta.com")
+            try{
+                val code=connection.responseCode
+                if(code!=200){
+                    val reason=failureCode(connection)
+                    if(code==429||reason=="RATE_LIMITED"||reason=="QUOTA_EXCEEDED"){recordLimit(connection,reason=="QUOTA_EXCEEDED");throw RateLimited()}
+                    throw java.io.IOException("YouTube categories unavailable")
+                }
+                val data=connection.inputStream.use{NativeReaderFormats.readBounded(it,256*1024)}
+                val rows=JSONObject(data.toString(Charsets.UTF_8)).getJSONArray("items")
+                val items=(0 until rows.length()).mapNotNull{index->
+                    val row=rows.getJSONObject(index);val id=row.optString("id");val title=row.optString("title")
+                    if(id.matches(Regex("[1-9][0-9]{0,3}"))&&title.isNotBlank())NativeYouTubeCategory(id,title) else null
+                }.distinctBy{it.id}
+                NativeYouTubeCategoryPage(region,items)
+            }finally{connection.disconnect()}
+        }
+    }
+
     suspend fun search(query: String, token: String = "", filter: String = "video", channelId: String? = null, playlistId: String? = null): YouTubeNativeSearchPage =
         withContext(Dispatchers.IO) {
           requestLock.withLock {
-            require(filter in setOf("video", "channel", "all", "playlist", "short", "live", "captions", "upcoming"))
+            val category=filter.matches(Regex("category:[1-9][0-9]{0,3}:[A-Z]{2}"))
+            require(filter in setOf("video", "channel", "all", "playlist", "short", "live", "captions", "upcoming") || category)
+            require(!category || channelId==null && playlistId==null)
             require(channelId == null || playlistId == null)
             val cacheKey = (channelId?.let{"channel:"+it} ?: playlistId?.let{"playlist:"+it})?.let{it to token}
             val now = android.os.SystemClock.elapsedRealtime()
@@ -88,9 +119,9 @@ object NativeYouTubeSearchRepository {
                 require(playlistId.matches(Regex("[A-Za-z0-9_-]{10,150}")))
                 StringBuilder("$base/playlist-items?playlistId=").append(playlistId)
             } else if (channelId == null) {
-                require(query.trim().length >= 2 && query.length <= 150)
+                require((query.trim().length >= 2 || category && query.isBlank()) && query.length <= 150)
                 StringBuilder("$base/search?q=").append(URLEncoder.encode(query.trim(), "UTF-8"))
-                    .append("&filter=").append(filter)
+                    .append("&filter=").append(URLEncoder.encode(filter, "UTF-8"))
             } else {
                 require(channelId.matches(Regex("UC[A-Za-z0-9_-]{22}")))
                 StringBuilder("$base/channel-videos?channelId=").append(channelId).append("&uploads=1")
@@ -197,6 +228,21 @@ fun NativeYouTubeSearch(
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("video") }
+    var categories by remember { mutableStateOf(NativeYouTubeCategoryPage("US",emptyList())) }
+    var categoryBusy by remember { mutableStateOf(false) }
+    var categoryStatus by remember { mutableStateOf("") }
+    fun loadCategories(){
+        if(busy||categoryBusy)return
+        categoryBusy=true;categoryStatus=""
+        scope.launch{
+            try{
+                categories=NativeYouTubeSearchRepository.categories(uiLanguage)
+                if(categories.items.isEmpty())categoryStatus=NativeYouTubeSearchStrings.get(uiLanguage,"unavailable")
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(e:Exception){categoryStatus=youtubeSearchError(uiLanguage,e)}
+            finally{categoryBusy=false}
+        }
+    }
     var viewedChannel by remember { mutableStateOf<Pair<String, String>?>(null) }
     var viewingPlaylist by remember { mutableStateOf(false) }
     var channelPage by remember { mutableStateOf(YouTubeNativeSearchPage()) }
@@ -237,7 +283,7 @@ fun NativeYouTubeSearch(
 
     fun search(more: Boolean) {
         val q = if (more) lastQuery else input.trim()
-        if (q.length < 2 || busy || (more && page.nextPage.isBlank())) return
+        if ((q.length < 2 && !(filter.startsWith("category:") && q.isEmpty())) || busy || categoryBusy || (more && page.nextPage.isBlank())) return
         busy = true
         status = NativeYouTubeSearchStrings.get(uiLanguage, "searching")
         scope.launch {
@@ -341,17 +387,18 @@ fun NativeYouTubeSearch(
         )
         Text(NativeYouTubeSearchStrings.get(uiLanguage, "publicSearch"),
             style = MaterialTheme.typography.titleMedium)
-        val searchKinds = listOf("video", "channel", "playlist", "short", "live", "captions", "all", "upcoming")
-        val searchKindLabels = searchKinds.map { kind ->
+        val baseKinds = listOf("video", "channel", "playlist", "short", "live", "captions", "all", "upcoming")
+        val searchKinds = baseKinds + categories.items.map { "category:"+it.id+":"+categories.region }
+        val searchKindLabels = baseKinds.map { kind ->
             if (kind in setOf("video", "channel", "all")) NativeYouTubeSearchStrings.get(uiLanguage, kind)
             else youtubeExtraSearchCopy(uiLanguage, kind)
-        }
+        } + categories.items.map { youtubeExtraSearchCopy(uiLanguage,"category")+": "+it.title }
         ReaderCompactChoice(
             label = youtubeExtraSearchCopy(uiLanguage, "filter"),
             choices = searchKindLabels,
             selected = searchKinds.indexOf(filter).coerceAtLeast(0),
             english = english,
-            enabled = !busy
+            enabled = !busy && !categoryBusy
         ) { index ->
             val kind = searchKinds.getOrNull(index)
             if (!busy && kind != null && kind != filter) {
@@ -361,10 +408,15 @@ fun NativeYouTubeSearch(
                 status = ""
             }
         }
+        if(categories.items.isEmpty())TextButton(enabled=!busy&&!categoryBusy,onClick={loadCategories()}){
+            Text(youtubeExtraSearchCopy(uiLanguage,"loadCategories"))
+        }
+        if(categoryBusy)Text(NativeYouTubeSearchStrings.get(uiLanguage,"searching"))
+        if(categoryStatus.isNotBlank())Text(categoryStatus,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
         OutlinedTextField(input, { input = it.take(150) }, modifier = Modifier.fillMaxWidth(),
             label = { Text(NativeYouTubeSearchStrings.get(uiLanguage, "searchLabel")) },
             singleLine = true)
-        Button(enabled = !busy && input.trim().length >= 2, onClick = { search(false) }) {
+        Button(enabled = !busy && !categoryBusy && (input.trim().length >= 2 || filter.startsWith("category:") && input.isBlank()), onClick = { search(false) }) {
             Text(NativeYouTubeSearchStrings.get(uiLanguage, "search"))
         }
         if (status.isNotEmpty()) Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -396,6 +448,8 @@ internal fun youtubeExtraSearchCopy(language:String,key:String):String{
     val i=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
     return when(key){
         "filter"->listOf("Tipo de búsqueda","Search type","Type de recherche","Suchtyp","Tipo di ricerca","Tipo de pesquisa")
+        "category"->listOf("Categoría","Category","Catégorie","Kategorie","Categoria","Categoria")
+        "loadCategories"->listOf("Consultar categorías de YouTube","Load YouTube categories","Consulter les catégories YouTube","YouTube-Kategorien laden","Carica categorie YouTube","Consultar categorias do YouTube")
         "playlist"->listOf("Listas de reproducción","Playlists","Playlists","Wiedergabelisten","Playlist","Listas de reprodução")
         "short"->listOf("Vídeos cortos","Short videos","Vidéos courtes","Kurze Videos","Video brevi","Vídeos curtos")
         "live"->listOf("En directo","Live","En direct","Live","In diretta","Em direto")

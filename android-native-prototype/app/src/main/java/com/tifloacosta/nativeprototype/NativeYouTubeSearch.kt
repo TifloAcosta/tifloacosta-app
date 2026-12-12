@@ -75,7 +75,7 @@ object NativeYouTubeSearchRepository {
     suspend fun search(query: String, token: String = "", filter: String = "video", channelId: String? = null, playlistId: String? = null): YouTubeNativeSearchPage =
         withContext(Dispatchers.IO) {
           requestLock.withLock {
-            require(filter in setOf("video", "channel", "all", "playlist", "short", "live", "captions"))
+            require(filter in setOf("video", "channel", "all", "playlist", "short", "live", "captions", "upcoming"))
             require(channelId == null || playlistId == null)
             val cacheKey = (channelId?.let{"channel:"+it} ?: playlistId?.let{"playlist:"+it})?.let{it to token}
             val now = android.os.SystemClock.elapsedRealtime()
@@ -341,7 +341,7 @@ fun NativeYouTubeSearch(
         )
         Text(NativeYouTubeSearchStrings.get(uiLanguage, "publicSearch"),
             style = MaterialTheme.typography.titleMedium)
-        val searchKinds = listOf("video", "channel", "playlist", "short", "live", "captions", "all")
+        val searchKinds = listOf("video", "channel", "playlist", "short", "live", "captions", "all", "upcoming")
         val searchKindLabels = searchKinds.map { kind ->
             if (kind in setOf("video", "channel", "all")) NativeYouTubeSearchStrings.get(uiLanguage, kind)
             else youtubeExtraSearchCopy(uiLanguage, kind)
@@ -399,6 +399,7 @@ internal fun youtubeExtraSearchCopy(language:String,key:String):String{
         "playlist"->listOf("Listas de reproducción","Playlists","Playlists","Wiedergabelisten","Playlist","Listas de reprodução")
         "short"->listOf("Vídeos cortos","Short videos","Vidéos courtes","Kurze Videos","Video brevi","Vídeos curtos")
         "live"->listOf("En directo","Live","En direct","Live","In diretta","Em direto")
+        "upcoming"->listOf("Próximos directos","Upcoming live streams","Prochains directs","Bevorstehende Livestreams","Prossime dirette","Próximas transmissões em direto")
         "captions"->listOf("Con subtítulos","With captions","Avec sous-titres","Mit Untertiteln","Con sottotitoli","Com legendas")
         else->listOf("Abrir lista en YouTube","Open playlist in YouTube","Ouvrir la playlist sur YouTube","Liste in YouTube öffnen","Apri playlist su YouTube","Abrir lista no YouTube")
     }[i]

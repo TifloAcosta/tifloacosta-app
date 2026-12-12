@@ -47,6 +47,39 @@ object NativeReaderBackup {
 
     private fun bookId(relative: String): String = relative.substringBefore('.')
 
+    // Private journal of destinations proven absent before the interrupted restore.
+    // Never use a path supplied directly by an imported archive for recovery.
+    private const val RESTORE_JOURNAL = "restore-in-progress.json"
+
+    internal fun uncommittedRestorePaths(paths: List<String>, indexedIds: Set<String>): List<String> {
+        if (paths.distinct().size != paths.size || paths.any { !safeDataPath(it) })
+            throw IOException("El registro de restauración no es válido. No se borrarán archivos.")
+        return paths.filter { bookId(it) !in indexedIds }
+    }
+
+    private fun recoverInterruptedRestore(library: File, indexedIds: Set<String>) {
+        val journal = File(library, RESTORE_JOURNAL)
+        val raw = NativeReaderPersistence.read(journal) ?: return
+        val entries = JSONArray(raw)
+        val paths = (0 until entries.length()).map { i ->
+            entries.get(i) as? String ?: throw IOException("Registro de restauración no válido.")
+        }
+        val candidates = uncommittedRestorePaths(paths, indexedIds).map { relative ->
+            val dest = File(library, relative)
+            // Reject symlinks or path aliases; never touch files outside this library.
+            if (dest.canonicalFile != File(library.canonicalFile, relative))
+                throw IOException("Ruta de recuperación no válida.")
+            if (dest.exists() && !dest.isFile)
+                throw IOException("No se puede recuperar un archivo de la biblioteca.")
+            dest
+        }
+        for (dest in candidates) {
+            if (dest.exists() && !dest.delete())
+                throw IOException("No se pudo completar la recuperación de la copia.")
+        }
+        android.util.AtomicFile(journal).delete()
+    }
+
     fun export(context: Context, uri: Uri, onProgress: (Int, Int) -> Unit,
         keepWorking: () -> Boolean = { true }) {
         val directory = File(context.filesDir, "tiflolector-native")
@@ -284,18 +317,33 @@ object NativeReaderBackup {
             return synchronized(NativeReaderPersistence.lock) {
                 val store = NativeReaderStore(context.applicationContext)
                 val existing = store.list().map { it.id }.toSet()
+                recoverInterruptedRestore(library, existing)
                 val toAdd = candidates.filterNot { it.optString("id") in existing }
                 val selected = toAdd.map { it.optString("id") }.toSet()
-                val copied = mutableListOf<File>()
-                var committed = false
+                val destinations = blobs.keys.filter { bookId(it) in selected }.sorted()
+                // Validate every destination before recording ownership or moving files.
+                for (name in destinations) {
+                    val dest = File(library, name)
+                    if (dest.exists() || dest.canonicalFile != File(library.canonicalFile, name))
+                        throw IOException("Ya existe un archivo con ese identificador o ruta no válida.")
+                }
+                val journal = File(library, RESTORE_JOURNAL)
+                // Check existing metadata before changing any book files.
+                val indexFile = File(library, "index.json")
+                val current = JSONArray(NativeReaderPersistence.read(indexFile) ?: "[]")
+                val folderFile = File(library, "folders.json")
+                val originalFolders = JSONArray(NativeReaderPersistence.read(folderFile) ?: "[]")
+                val queueFile = File(library, "reading-queue.json")
+                val originalQueue = JSONArray(NativeReaderPersistence.read(queueFile) ?: "[]")
+                if (!keepWorking()) throw InterruptedException("Restauración cancelada.")
+                NativeReaderPersistence.write(journal, JSONArray(destinations).toString())
                 try {
-                    for ((name, staged) in blobs) {
+                    for (name in destinations) {
+                        val staged = blobs.getValue(name)
                         if (!keepWorking()) throw InterruptedException("Restauración cancelada.")
-                        if (bookId(name) !in selected) continue
                         val dest = File(library, name)
                         if (dest.exists()) throw IOException("Ya existe un archivo con ese identificador.")
                         dest.parentFile?.mkdirs()
-                        copied.add(dest)
                         if (!staged.renameTo(dest)) {
                             staged.inputStream().use { input ->
                                 dest.outputStream().buffered().use { output ->
@@ -305,13 +353,9 @@ object NativeReaderBackup {
                             staged.delete()
                         }
                     }
-                    val indexFile = File(library, "index.json")
-                    val current = JSONArray(NativeReaderPersistence.read(indexFile) ?: "[]")
+                    if (!keepWorking()) throw InterruptedException("Restauración cancelada.")
                     for (entry in toAdd) current.put(entry)
                     NativeReaderPersistence.write(indexFile, current.toString())
-                    committed = true
-                    val folderFile = File(library, "folders.json")
-                    val originalFolders = JSONArray(NativeReaderPersistence.read(folderFile) ?: "[]")
                     val mergedFolders = mutableListOf<String>()
                     for (array in listOf(originalFolders, incomingFolders)) {
                         for (i in 0 until array.length()) {
@@ -322,8 +366,6 @@ object NativeReaderBackup {
                         }
                     }
                     NativeReaderPersistence.write(folderFile, JSONArray(mergedFolders).toString())
-                    val queueFile = File(library, "reading-queue.json")
-                    val originalQueue = JSONArray(NativeReaderPersistence.read(queueFile) ?: "[]")
                     val mergedQueue = mutableListOf<String>()
                     for (array in listOf(originalQueue, incomingQueue)) {
                         for (i in 0 until array.length()) {
@@ -334,10 +376,17 @@ object NativeReaderBackup {
                     }
                     NativeReaderPersistence.write(queueFile, JSONArray(mergedQueue).toString())
                     val omitted = restorePreferences(context, incomingPreferences, existing + selected)
+                    android.util.AtomicFile(journal).delete()
                     RestoreResult(toAdd.size, candidates.size - toAdd.size, mergedFolders.size, omitted)
                 } catch (e: Exception) {
-                    // Before index commit no restored book is visible to the library.
-                    if (!committed) copied.forEach { it.delete() }
+                    // Consult the durable index, not an in-memory commit flag.
+                    // If the index was committed, retain every registered book.
+                    // A retry can still merge folders, queue and missing settings.
+                    try {
+                        recoverInterruptedRestore(library, store.list().map { it.id }.toSet())
+                    } catch (recovery: Exception) {
+                        e.addSuppressed(recovery)
+                    }
                     throw e
                 }
             }

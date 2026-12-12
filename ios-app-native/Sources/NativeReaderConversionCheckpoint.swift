@@ -5,6 +5,16 @@ import CryptoKit
 /// previews and ordinary reading never create or reuse conversion fragments.
 enum NativeConversionCheckpointContext {
     @TaskLocal static var current: NativeReaderConversionCheckpoint?
+    struct PhononConfiguration: Sendable {
+        let language: String
+        let revision: String
+        func validate() throws {
+            guard NativePhononModelStore.resumeRevision == revision else {
+                throw NativeReaderConversionCheckpoint.Failure.different
+            }
+        }
+    }
+    @TaskLocal static var phononConfiguration: PhononConfiguration?
 }
 
 actor NativeReaderConversionCheckpoint {

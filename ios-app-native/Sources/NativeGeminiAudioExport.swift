@@ -18,6 +18,8 @@ enum NativeGeminiAudioExport {
     static func synthesize(_ text: String, voice: String, engine: Engine,
                            speed: Double = 1.0, pitch: Float = 1.0) async throws -> Data {
         try Task.checkCancellation()
+        // Validate even when a checked fragment is reused without synthesis.
+        try NativeConversionCheckpointContext.phononConfiguration?.validate()
         if let checkpoint = NativeConversionCheckpointContext.current {
             return try await checkpoint.render(text: text, voice: voice) {
                 try await synthesizeUncached(text, voice: voice, engine: engine, speed: speed, pitch: pitch)
@@ -35,6 +37,13 @@ enum NativeGeminiAudioExport {
         case .gemini:
             return try await NativeGeminiSpeech.generate(text, voice: voice)
         case .phonon:
+            if let configuration = NativeConversionCheckpointContext.phononConfiguration {
+                try configuration.validate()
+                let wav = try await NativePhononRuntime.generateBuffered(
+                    text:text,voice:voice,languageCode:configuration.language,budget:16 * 1024 * 1024)
+                try configuration.validate()
+                return wav
+            }
             return try await NativePhononRuntime.generate(text: text, voice: voice)
         }
     }

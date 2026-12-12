@@ -2293,6 +2293,7 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
         let useLocal: Bool
         let neuralIdentity: String?
         let phononLanguage: String
+        var phononRevision: String? = nil
     }
     @Published private(set) var queued: [QueuedJob] = []
     @Published private(set) var activeQueueID: UUID?
@@ -2311,11 +2312,16 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
         guard !text.isEmpty, speed.isFinite, pitch.isFinite else { queueMessage = nativeConversionQueueCopy(5); return }
         let neural = useLocal ? ReaderNeuralSelection.encode(ReaderNeuralPreferenceStore().effective(book:bookID)) : nil
         guard !useLocal || neural != nil else { queueMessage = nativeConversionQueueCopy(5); return }
+        let phononRevision = !useLocal && engine == .phonon ? NativePhononModelStore.resumeRevision : nil
+        guard useLocal || engine != .phonon || phononRevision != nil else {
+            queueMessage = nativeConversionQueueCopy(5); return
+        }
         let job = QueuedJob(id:UUID(),bookID:bookID,title:title,
             digest:NativeReaderConversionCheckpoint.hash([text]),sourceFormat:sourceFormat,
             format:format.rawValue,engine:engine.rawValue,voice:voice,headingVoice:headingVoice,
             language:language,speed:speed,pitch:pitch,useLocal:useLocal,neuralIdentity:neural,
-            phononLanguage:UserDefaults.standard.string(forKey:"native-reader-phonon-language") ?? "en")
+            phononLanguage:UserDefaults.standard.string(forKey:"native-reader-phonon-language") ?? "en",
+            phononRevision:phononRevision)
         queueMessage = nativeConversionQueueCopy(persistQueue(queued + [job]) ? 4 : 5)
     }
     func canStartQueued(_ id: UUID) -> Bool {
@@ -2352,7 +2358,8 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                 queueMessage = nativeConversionQueueCopy(5); return
             }
         } else if engine == .phonon {
-            guard NativePhononRuntime.isUsable,
+            guard NativePhononRuntime.isUsable, let revision = job.phononRevision,
+                  NativePhononModelStore.resumeRevision == revision,
                   (UserDefaults.standard.string(forKey:"native-reader-phonon-language") ?? "en") == job.phononLanguage else {
                 queueMessage = nativeConversionQueueCopy(5); return
             }
@@ -2534,6 +2541,14 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                queueID: UUID? = nil, prepare: @escaping @MainActor () async -> Void) {
         guard task == nil, !text.isEmpty, activeQueueID == nil || activeQueueID == queueID else { return }
         if let queueID, !canStartQueued(queueID) { return }
+        let phononConfiguration: NativeConversionCheckpointContext.PhononConfiguration?
+        if !useLocal && engine == .phonon {
+            guard let revision = NativePhononModelStore.resumeRevision else {
+                status = nativeConversionQueueCopy(5); return
+            }
+            phononConfiguration = .init(language:UserDefaults.standard.string(forKey:"native-reader-phonon-language") ?? "en",
+                                        revision:revision)
+        } else { phononConfiguration = nil }
         busy = true
         expired = false
         let conversionID = UUID()
@@ -2579,8 +2594,10 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                     engine.rawValue, voice, headingVoice ?? "", language, String(speed), String(pitch),
                     neuralIdentity, useLocal ? "neural" : (engine == .gemini ? NativeGeminiSpeech.model : ProcessInfo.processInfo.operatingSystemVersionString),
                     Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
-                ], remote: !useLocal && engine == .gemini)
-                let url: URL = try await NativeConversionCheckpointContext.$current.withValue(checkpoint) {
+                ] + (phononConfiguration.map { ["phonon-v2",$0.language,$0.revision] } ?? []), remote: !useLocal && engine == .gemini)
+                try phononConfiguration?.validate()
+                let url: URL = try await NativeConversionCheckpointContext.$phononConfiguration.withValue(phononConfiguration) {
+                try await NativeConversionCheckpointContext.$current.withValue(checkpoint) {
                 if useLocal {
                     await prepare()
                     try Task.checkCancellation()
@@ -2598,6 +2615,8 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                         })
                 }
                 }
+                }
+                try phononConfiguration?.validate()
                 try Task.checkCancellation()
                 let savedID = UUID()
                 let formatLabel: String

@@ -1395,6 +1395,11 @@ private struct NativeYouTubePersonalVideosScreen: View {
                     Text("No has guardado vídeos para ver después.")
                 }
                 ForEach(personalVideos.watchLater) { saved in
+                    if !NativeYouTubePersonalLibrary.metadataCurrent(saved.metadataFetchedAt) {
+                        Button("Actualizar datos de YouTube") { Task { await personalVideos.refreshVideo(saved.id) } }
+                            .disabled(personalVideos.metadataBusy)
+                            .accessibilityHint(saved.title)
+                    }
                     if let video = NativeYouTubeVideo(saved: saved) {
                         NativeYouTubeVideoRow(
                             video: video, onPlay: { selectedVideo = $0 },
@@ -1421,6 +1426,11 @@ private struct NativeYouTubePersonalVideosScreen: View {
                     Text("No hay vídeos con una reproducción pendiente.")
                 }
                 ForEach(personalVideos.continueWatching) { saved in
+                    if !NativeYouTubePersonalLibrary.metadataCurrent(saved.metadataFetchedAt) {
+                        Button("Actualizar datos de YouTube") { Task { await personalVideos.refreshVideo(saved.id) } }
+                            .disabled(personalVideos.metadataBusy)
+                            .accessibilityHint(saved.title)
+                    }
                     if let video = NativeYouTubeVideo(saved: saved) {
                         NativeYouTubeVideoRow(
                             video: video, onPlay: { selectedVideo = $0 },
@@ -1435,6 +1445,9 @@ private struct NativeYouTubePersonalVideosScreen: View {
             }
 
             }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !personalVideos.metadataMessage.isEmpty { Text(personalVideos.metadataMessage).accessibilityAddTraits(.updatesFrequently) }
         }
         .onAppear { personalVideos.pruneProgress() }
         .confirmationDialog(tr(7), isPresented: $confirmClear, titleVisibility: .visible) {
@@ -1473,6 +1486,11 @@ private struct NativeYouTubeLocalChannelsScreen: View {
                     Text("No hay canales seguidos. Busca un canal y elige Seguir canal en sus acciones.")
                 }
                 ForEach(personalVideos.followedChannels) { saved in
+                    if !NativeYouTubePersonalLibrary.metadataCurrent(saved.metadataFetchedAt) {
+                        Button("Actualizar datos de YouTube") { Task { await personalVideos.refreshChannel(saved.id) } }
+                            .disabled(personalVideos.metadataBusy)
+                            .accessibilityHint(saved.title)
+                    }
                     if let channel = NativeYouTubeChannel(saved: saved) {
                         NavigationLink(channel.title) {
                             NativeYouTubeChannelVideosScreen(channel: channel)
@@ -1487,6 +1505,10 @@ private struct NativeYouTubeLocalChannelsScreen: View {
         }
         .tifloScreenSurface()
         .navigationTitle("Canales seguidos")
+        .onAppear { personalVideos.pruneMetadata() }
+        .safeAreaInset(edge: .bottom) {
+            if !personalVideos.metadataMessage.isEmpty { Text(personalVideos.metadataMessage).accessibilityAddTraits(.updatesFrequently) }
+        }
         .confirmationDialog(tr(7), isPresented: $confirmClear, titleVisibility: .visible) {
             Button(tr(6), role: .destructive) { personalVideos.clearFollowedChannels() }
             Button(tr(8), role: .cancel) {}

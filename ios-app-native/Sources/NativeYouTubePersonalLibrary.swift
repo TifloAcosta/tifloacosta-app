@@ -13,12 +13,14 @@ struct NativeSavedYouTubeVideo: Codable, Identifiable {
     var watchLater: Bool
     var resumeSeconds: Double
     var lastWatchedAt: Date?
+    var metadataFetchedAt: Date? = nil
 }
 
 struct NativeSavedYouTubeChannel: Codable, Identifiable {
     let id: String
     var title: String
     var description: String
+    var metadataFetchedAt: Date? = nil
 }
 
 @MainActor
@@ -31,6 +33,8 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
     private let retention: TimeInterval = 30 * 24 * 60 * 60
     private let key = "native-youtube-personal-library-v1"
     private let followedKey = "native-youtube-followed-channels-v1"
+    @Published private(set) var metadataBusy = false
+    @Published private(set) var metadataMessage = ""
 
     private init() {
         if let data = UserDefaults.standard.data(forKey: key),
@@ -43,6 +47,84 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
                 $0.id.hasPrefix("UC") && $0.id.count == 24
             }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         }
+        pruneMetadata()
+    }
+
+    // Retain the user's explicit link choice, not indefinitely cached API labels.
+    static func metadataCurrent(_ date: Date?, now: Date = Date()) -> Bool {
+        guard let date else { return false }
+        let age = now.timeIntervalSince(date)
+        return age >= 0 && age < 30 * 24 * 60 * 60
+    }
+    static func strippedVideo(_ entry: NativeSavedYouTubeVideo) -> NativeSavedYouTubeVideo {
+        var item = entry
+        item.title = "https://youtu.be/" + item.id
+        item.channelTitle = ""
+        item.description = ""
+        item.publishedAt = nil
+        item.durationSeconds = 0
+        item.metadataFetchedAt = nil
+        return item
+    }
+    static func strippedChannel(_ entry: NativeSavedYouTubeChannel) -> NativeSavedYouTubeChannel {
+        var item = entry
+        item.title = "https://www.youtube.com/channel/" + item.id
+        item.description = ""
+        item.metadataFetchedAt = nil
+        return item
+    }
+    func pruneMetadata() {
+        videos = videos.map { Self.metadataCurrent($0.metadataFetchedAt) ? $0 : Self.strippedVideo($0) }
+        followedChannels = followedChannels.map { Self.metadataCurrent($0.metadataFetchedAt) ? $0 : Self.strippedChannel($0) }
+        save()
+        saveChannels()
+    }
+    private func saveChannels() {
+        if let data = try? JSONEncoder().encode(followedChannels) {
+            UserDefaults.standard.set(data, forKey: followedKey)
+        }
+    }
+    var backupChannels: [NativeSavedYouTubeChannel] {
+        followedChannels.map(Self.strippedChannel)
+    }
+    private func metadata<T: Decodable>(path: String, key: String, id: String) async throws -> T {
+        var url = URLComponents(string: "https://youtube-auth.tifloacosta.com/" + path)!
+        url.queryItems = [.init(name: key, value: id)]
+        var request = URLRequest(url: url.url!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        request.setValue("https://tifloacosta.com", forHTTPHeaderField: "Origin")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        try Task.checkCancellation()
+        return try JSONDecoder().decode(T.self, from: data)
+    }
+    func refreshVideo(_ id: String) async {
+        guard !metadataBusy, videos.contains(where: { $0.id == id }) else { return }
+        metadataBusy = true; metadataMessage = ""
+        defer { metadataBusy = false }
+        do {
+            let item: NativeYouTubeSearchItem = try await metadata(path:"video-details", key:"videoId", id:id)
+            guard item.id == id, let index = videos.firstIndex(where: { $0.id == id }) else { return }
+            videos[index].title = item.title
+            videos[index].channelTitle = item.channelTitle
+            videos[index].description = item.description
+            videos[index].publishedAt = item.publishedAt
+            videos[index].durationSeconds = item.durationSeconds ?? 0
+            videos[index].metadataFetchedAt = Date()
+            save()
+        } catch { if !Task.isCancelled { metadataMessage = MusicLocalized.message("No se pudo conectar con el servicio de YouTube. Comprueba la conexión.") } }
+    }
+    func refreshChannel(_ id: String) async {
+        guard !metadataBusy, followedChannels.contains(where: { $0.id == id }) else { return }
+        metadataBusy = true; metadataMessage = ""
+        defer { metadataBusy = false }
+        do {
+            let item: NativeYouTubeChannel = try await metadata(path:"channel-details",key:"channelId",id:id)
+            guard item.id == id, let index = followedChannels.firstIndex(where: { $0.id == id }) else { return }
+            followedChannels[index].title = item.title
+            followedChannels[index].description = item.description
+            followedChannels[index].metadataFetchedAt = Date()
+            saveChannels()
+        } catch { if !Task.isCancelled { metadataMessage = MusicLocalized.message("No se pudo conectar con el servicio de YouTube. Comprueba la conexión.") } }
     }
 
 
@@ -50,7 +132,7 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
     // explicit Watch Later choices, never playback positions or viewing dates.
     static func bookmarkOnly(_ entries: [NativeSavedYouTubeVideo]) -> [NativeSavedYouTubeVideo] {
         entries.filter(\.watchLater).map { entry in
-            var sanitized = entry
+            var sanitized = strippedVideo(entry)
             sanitized.resumeSeconds = 0
             sanitized.lastWatchedAt = nil
             return sanitized
@@ -74,7 +156,7 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
         recovery?.recordPreserved(section: "preferences", kind: "youtube-channel",
             identifiers: backup.youtubeChannels.filter { channelIDs.contains($0.id) }.map(\.id))
         let nextVideos = videos + Self.bookmarkOnly(backup.youtubeVideos).filter { videoIDs.insert($0.id).inserted }
-        let nextChannels = (followedChannels + backup.youtubeChannels.filter {
+        let nextChannels = (followedChannels + backup.youtubeChannels.map(Self.strippedChannel).filter {
             channelIDs.insert($0.id).inserted
         }).sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         let before = NativeBackupDefaultsBeforeState(defaults: .standard, keys: [key, followedKey], recovery: recovery)
@@ -113,6 +195,7 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
     }
 
     func pruneProgress() {
+        pruneMetadata()
         guard progressRecording else { return }
         var changed = false
         for index in videos.indices where videos[index].resumeSeconds != 0 && !isCurrent(videos[index]) {
@@ -168,7 +251,8 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
             id: video.id, title: video.title, channelTitle: video.channelTitle,
             description: video.description, publishedAt: video.publishedAt,
             durationSeconds: video.durationSeconds, watchLater: false,
-            resumeSeconds: 0, lastWatchedAt: nil
+            resumeSeconds: 0, lastWatchedAt: nil,
+            metadataFetchedAt: video.metadataFetchedAt
         )
     }
 
@@ -186,6 +270,7 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
             }
         } else {
             var entry = record(video)
+            if !Self.metadataCurrent(entry.metadataFetchedAt) { entry = Self.strippedVideo(entry) }
             entry.watchLater = true
             videos.append(entry)
         }
@@ -203,6 +288,7 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
             if value == 0 && !videos[index].watchLater { videos.remove(at: index) }
         } else if value >= 5 {
             var entry = record(video)
+            if !Self.metadataCurrent(entry.metadataFetchedAt) { entry = Self.strippedVideo(entry) }
             entry.resumeSeconds = value
             entry.lastWatchedAt = Date()
             videos.append(entry)
@@ -219,9 +305,8 @@ final class NativeYouTubePersonalLibrary: ObservableObject {
         if isFollowing(channel.id) {
             followedChannels.removeAll { $0.id == channel.id }
         } else {
-            followedChannels.append(NativeSavedYouTubeChannel(
-                id: channel.id, title: channel.title, description: channel.description
-            ))
+            let entry = NativeSavedYouTubeChannel(id: channel.id, title: channel.title, description: channel.description, metadataFetchedAt: channel.metadataFetchedAt)
+            followedChannels.append(Self.metadataCurrent(entry.metadataFetchedAt) ? entry : Self.strippedChannel(entry))
             followedChannels.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         }
         if let data = try? JSONEncoder().encode(followedChannels) {

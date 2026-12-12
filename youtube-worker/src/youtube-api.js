@@ -458,6 +458,14 @@ export async function listPlaylistVideos(apiKey, playlistId, pageToken = '', fet
 
 /** Retrieve the creator's complete public description, not search snippets.
  *  One videos.list request; no OAuth credentials or stream URLs. */
+export async function getPublicChannelDetails(apiKey, channelId, fetchImpl = fetch) {
+  const id = String(channelId || '').trim();
+  if (!/^UC[A-Za-z0-9_-]{22}$/.test(id)) throw typedError('INVALID_CHANNEL',400);
+  const data = await youtubeKeyFetch(query('channels',[['part','snippet'],['id',id]]),apiKey,fetchImpl);
+  const item = (Array.isArray(data?.items)?data.items:[]).find(row=>row?.id===id);
+  if (!item) throw typedError('CHANNEL_NOT_FOUND',404);
+  return {id,title:String(item.snippet?.title||''),description:String(item.snippet?.description||'')};
+}
 export async function getPublicVideoDetails(apiKey, videoId, fetchImpl = fetch) {
   const id = validVideoId(videoId);
   const data = await youtubeKeyFetch(query('videos', [

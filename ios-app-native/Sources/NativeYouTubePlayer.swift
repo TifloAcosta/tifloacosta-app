@@ -14,6 +14,7 @@ struct NativeYouTubeVideo: Identifiable {
     let description: String
     let publishedAt: String?
     let durationSeconds: Int
+    let metadataFetchedAt: Date?
 
     var url: URL { URL(string: "https://www.youtube.com/watch?v=" + id)! }
     /// ID validado al crear el modelo; URL pública para la miniatura del vídeo.
@@ -52,6 +53,7 @@ struct NativeYouTubeVideo: Identifiable {
         description = item.description ?? item.excerpt ?? ""
         publishedAt = item.publishedAt
         durationSeconds = 0
+        metadataFetchedAt = Date()
     }
 
     /// Media catalog entries keep YouTube's official URL; never extract a
@@ -81,6 +83,7 @@ struct NativeYouTubeVideo: Identifiable {
         description = item.summary ?? ""
         publishedAt = item.publishedAt
         durationSeconds = 0
+        metadataFetchedAt = Date()
     }
 
     init?(saved item: NativeSavedYouTubeVideo) {
@@ -91,6 +94,7 @@ struct NativeYouTubeVideo: Identifiable {
         description = item.description
         publishedAt = item.publishedAt
         durationSeconds = item.durationSeconds
+        metadataFetchedAt = item.metadataFetchedAt
     }
 
     init?(result: NativeYouTubeSearchItem) {
@@ -101,6 +105,7 @@ struct NativeYouTubeVideo: Identifiable {
         description = result.description
         publishedAt = result.publishedAt
         durationSeconds = result.durationSeconds ?? 0
+        metadataFetchedAt = Date()
     }
 }
 
@@ -122,6 +127,7 @@ struct NativeYouTubeChannel: Identifiable, Decodable {
     let id: String
     let title: String
     let description: String
+    var metadataFetchedAt: Date? = nil
     var url: URL { URL(string: "https://www.youtube.com/channel/" + id)! }
 
     init?(saved channel: NativeSavedYouTubeChannel) {
@@ -129,6 +135,7 @@ struct NativeYouTubeChannel: Identifiable, Decodable {
         id = channel.id
         title = channel.title
         description = channel.description
+        metadataFetchedAt = channel.metadataFetchedAt
     }
 
     init?(search item: NativeYouTubeSearchItem) {
@@ -137,6 +144,7 @@ struct NativeYouTubeChannel: Identifiable, Decodable {
         id = channelId
         title = item.title
         description = item.description
+        metadataFetchedAt = Date()
     }
 }
 

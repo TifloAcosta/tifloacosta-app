@@ -119,7 +119,7 @@ struct NativeBackupPreferencesSnapshot: Codable {
         return Self(schemaVersion: 1, integers: integers, booleans: booleans, numbers: numbers,
                     strings: strings, favorites: favorites.keys, savedForLater: activity.savedForLater,
                     recentlyRead: activity.recentlyRead, youtubeVideos: youtube.backupBookmarks,
-                    youtubeChannels: youtube.followedChannels,
+                    youtubeChannels: youtube.backupChannels,
                     voiceProfiles: try NativeReaderVoiceProfileStore.backupProfiles(defaults: defaults))
     }
 }

@@ -85,7 +85,7 @@ test("fase 3: metadatos DAISY respetan el idioma seleccionado", () => {
   const daisy = readFileSync(new URL("../Sources/NativeGeminiDaisyExport.swift", import.meta.url), "utf8");
   const audio = readFileSync(new URL("../Sources/NativeGeminiAudioExport.swift", import.meta.url), "utf8");
   assert.match(reader, /NativeChoiceMenu\(\s*title: "Idioma del libro DAISY"/);
-  const exportBody = reader.split("private func exportGeneratedAudio() {")[1].split("private var audioExportSheet: some View")[0];
+  const exportBody = reader.split("private func exportGeneratedAudio(queueOnly: Bool = false) {")[1].split("private var audioExportSheet: some View")[0];
   assert.match(exportBody, /let language = audioExportLanguage\s*\n/);
   assert.match(exportBody,/audioConversion\.start\([\s\S]*?language:language,[\s\S]*?pitch:exportPitch/);
   const owner = reader.split('final class NativeReaderAudioConversionOwner')[1].split('private func nativeConversionStatusText')[0];

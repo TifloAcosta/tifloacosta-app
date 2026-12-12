@@ -107,7 +107,12 @@ test('audio export inherits actual reader engine and voice and loads one off-mai
   assert.ok(reader.includes('audioExportSystemVoices.filter { $0.baseLanguage == audioExportVoiceLanguage }'));
   assert.ok(sheet.includes('audioExportSystemVoice = ""'));
   assert.ok(sheet.includes('audioExportHeadingVoice = ""'));
-  assert.ok(sheet.includes('.disabled(audioExportBusy)'));
+  // Export settings can be edited while a different job runs, to enqueue
+  // a new independent snapshot. Immediate generation must remain blocked.
+  assert.match(sheet,/\.disabled\(audioExportBusy \|\| audioConversion\.activeQueueID != nil \|\|/);
+  assert.match(sheet,/Button\(nativeConversionQueueCopy\(1\)\) \{ exportGeneratedAudio\(queueOnly:true\) \}/);
+  const owner=reader.split('final class NativeReaderAudioConversionOwner')[1].split('private func nativeConversionStatusText')[0];
+  assert.match(owner,/guard task == nil, !text\.isEmpty, activeQueueID == nil \|\| activeQueueID == queueID else \{ return \}/);
   assert.ok(sheet.includes('audioConversion.cancel()'));
   assert.match(sheet,/\.task\(id: audioExportEngine\)/);
   assert.match(sheet,/Button\("Cerrar"\) \{ showAudioExport = false \}/);

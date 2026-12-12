@@ -92,6 +92,59 @@ jobs:
       - name: Prepare integrated Android project
         working-directory: mobile
         run: npm run sync:android
+      - name: Recover the verified ShazamKit SDK for the private Pixel handoff
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Prepare authorized Pixel APK handoff with ShazamKit 2.1.1')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SDK_TRANSFER_PASSWORD: ${{ secrets.TIFLO_PIXEL_SDK_TRANSFER_20261212 }}
+          HAS_DIAGNOSTIC_SIGNING: ${{ secrets.TIFLO_ANDROID_DIAGNOSTIC_SIGNING != '' }}
+          HAS_CINEMA_DRIVE_KEY: ${{ secrets.TIFLO_ANDROID_CINEMA_DRIVE_KEY != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$HAS_DIAGNOSTIC_SIGNING" = true
+          test "$HAS_CINEMA_DRIVE_KEY" = true
+          [[ "$SDK_TRANSFER_PASSWORD" =~ ^[[:xdigit:]]{64}$ ]]
+          dir="$RUNNER_TEMP/tiflo-shazam-sdk"
+          mkdir -p "$dir"
+          trap 'rm -f -- "$dir/sdk-transfer.enc"' EXIT
+          while read -r sha; do
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/$sha" | jq -er '.content' | base64 --decode
+          done > "$dir/sdk-transfer.enc" <<'BLOBS'
+          5ab6452e32701ea7e81e1ad0a684b698a7791580
+          f60ed5688ab3e15ec9be582dd005edd2a1c5b027
+          42c590f82463c7e0ebc9e5dc6475e0787ee34f28
+          07cf25c845553140e87bfa27c644241cd21dc26e
+          3a06133ad1186f41b484905e025290a1b148d86e
+          772041b761702a0bd22e87be2a4fe4e287cb0cbd
+          f349a75d64ccd639cfdc18a02a611c04cd8b7fb1
+          5c3b2a401d6922896df89af600c0145d0885a885
+          bd3f102791e7c129ff7687d1dd10ce8ee224012e
+          01789df104c0c9c4dd6141cd8f7357e74b17b53b
+          be12665a1ba59847b23d95df871676813abb568d
+          a5a161210cd6a7f141622eb1aa346c3c9776246d
+          29ad36222209d4846b885edc292857ce61163752
+          208d1e5a30c63b24b2fb916e4d70bbcc20827559
+          9b75b622ac92390c4b9909a80aadc0eb6cbf24ae
+          5c92b2e5904eea3d9c112fc5af30fba7472d1214
+          34df1c263ec3457691fce81dade1984218d703a3
+          70e89fb70d2e7e65dce539aee64e9899491b6e05
+          9207a687044dae1fb606fb79d7d3d23c4e26efd0
+          6c8caf6b09002252c6335704f869ddc485fad9b6
+          ddb52a2378c4401d3310627b27558b8af0a3a618
+          eb188d2e1d3ff9014dd26621268aaa2d0b23d705
+          5a62e4632aceeb8b8b7f5926d9066036c30e264e
+          dcef60ef1bf96ec966049776c71a50bfc4591f30
+          BLOBS
+          printf '%s  %s\n' 30ac7d3da61e634e7339468cf2e3bcad29dbb18daf2700905a7d2e7fc5b21e34 "$dir/sdk-transfer.enc" | sha256sum --check
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:SDK_TRANSFER_PASSWORD -in "$dir/sdk-transfer.enc" -out "$dir/shazamkit.aar"
+          printf '%s  %s\n' e85310c6737f1025a3b0f7852fa73f06840fad5b484ea38ca4912d5d8ad2bc86 "$dir/shazamkit.aar" | sha256sum --check
+          {
+            printf 'ORG_GRADLE_PROJECT_tifloShazamAar=%s\n' "$dir/shazamkit.aar"
+            printf '%s\n' 'ORG_GRADLE_PROJECT_tifloShazamEndpoint=https://shazam-token.tifloacosta.com/v1/shazam/token'
+            printf '%s\n' 'ORG_GRADLE_PROJECT_tifloShazamCloudProject=1003706088304'
+          } >> "$GITHUB_ENV"
       - name: Integrated Android unit tests and debug build
         env:
           TIFLO_NEURAL_HTTPS_PROBE: "1"
@@ -120,6 +173,9 @@ jobs:
           fi
           unset TIFLO_ANDROID_DIAGNOSTIC_SIGNING
           bash gradlew --no-daemon :app:testDebugUnitTest :tifloacosta-native:testDebugUnitTest :app:assembleDebug
+      - name: Remove the private SDK inputs
+        if: always() && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Prepare authorized Pixel APK handoff with ShazamKit 2.1.1')
+        run: rm -rf -- "$RUNNER_TEMP/tiflo-shazam-sdk"
       - name: Verify packaged Chromaprint and 16 KB alignment
         run: python3 android-native-prototype/chromaprint/check-apk.py mobile/android/app/build/outputs/apk/debug/app-debug.apk
       - name: Upload debug APK without Multicines credentials
@@ -173,31 +229,37 @@ jobs:
           mkdir -p "$out"
           cat > "$RUNNER_TEMP/tiflo-apk-recipient.pem" <<'PEM'
           -----BEGIN CERTIFICATE-----
-          MIIEKzCCApOgAwIBAgIUXvvzCYqZbtLAbCm4UoPVhCB7sz8wDQYJKoZIhvcNAQEL
+          MIIEOzCCAqOgAwIBAgIUMrLJzhv1zw3B2xL8CdM1TbnTESwwDQYJKoZIhvcNAQEL
           BQAwJTEjMCEGA1UEAwwaVGlmbG9BY29zdGEgUGl4ZWwgZGVsaXZlcnkwHhcNMjYx
-          MjA2MTk0NTE4WhcNMjYxMjA5MTk0NTE4WjAlMSMwIQYDVQQDDBpUaWZsb0Fjb3N0
+          MjEyMTk0MzE3WhcNMjYxMjE5MTk0MzE3WjAlMSMwIQYDVQQDDBpUaWZsb0Fjb3N0
           YSBQaXhlbCBkZWxpdmVyeTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGB
-          AJiePsYjfWGxGdcoRG5pKmzv19Uoj4tpMTDsHig1fljwssbdhYDv488BPm8f6Do2
-          YucpRr0cJWtBFXnL9UHf96tGyn6u9N9bRHWLbqBHDlg0tKcX+y4xYdb6bnV3Tn1+
-          YzNTaZ2USuCV5Ga7Kl4psOLY5d14/AZmlMkUCDAATdlfZUU+A68ZxU1OoLFmP5nN
-          FuXk9NGxETp7sY8ZszHL8IviXcoFOP36ddk+DagqoN4D33AHVIa2YCprXYfEqSKA
-          7pi0n9mj901WNV0EK+GJKg935IGXAyeIPbwbLw5HAfl43OuYtobUIj/gwk3uKx6f
-          XLf+z3m1FRIKh0wzwqABGoyAddMN5n/dG8IheiIoW6TM4MBLqHwyUGgOh2LCsgUk
-          XxYyA4oXCFPS3W7Mv41ue8iDFteP8TXt2+FaaTPZ6CCCmNHeQMOueOixlPMoALUm
-          So3RNHMEV5bR/PUhqM3joowxFxziwuVTtOE6tdA2peIxI7ofZWkWLHlB2XXnUYdb
-          +QIDAQABo1MwUTAdBgNVHQ4EFgQUpg2+DmgfiI332EIviw35AYKngFgwHwYDVR0j
-          BBgwFoAUpg2+DmgfiI332EIviw35AYKngFgwDwYDVR0TAQH/BAUwAwEB/zANBgkq
-          hkiG9w0BAQsFAAOCAYEAaNIYn6x2rL55MnnEC7TytAAZAAAJxt/PW5qQuYMIPP/M
-          ymsV0LXXl3Hvjr6xQAAlq4S+ZyKhdCYvzOo129IGFiAZHcqZh+UZSKL1WwGippdS
-          GusZWLk4jJEphMvnWkam8Ox6PlZTY6MKmYtsAZAOfdP9L1x6WtWXGW92k1XAVkbC
-          ENJehN5in0hLzgrzioatT6RzKl72ziUcSawase5vPmHoLluGk1w6e5I8761jK+rm
-          M5tF1rMbjvjpOWxppP1syoQH9/Sle/MrcEbBM0Rar2HJ1H8eQ+435jjlfFlPRVos
-          Hnbxatfj/6KQfgNtwSG44HXdBQIi2zbXi1JJNblCwDT/cMtHYsaLpjz5+AWed/9O
-          ujIt4TeAgwqHOl33M/sGUmuFIC/xhtZOFWo+1r0vYWiKGu3i4v9y/ATw/tobsh3y
-          vhvvlDo8uUzy8NUqcx0Ou/8GW3SN86GCmryMS4flzi3W6LoeDG6PF0nxD9awMNeW
-          mS+Smg6cpNmcJ4kxvnf5
+          AKiP3No87yHP1e/F3Z8oqjHZ0ouxhNK8ikSw35rk0BY65WB8QIOCgvoZQSIeLLuu
+          TJ6wLT8cTaeSHJPDY3sSJzRGnh6N2qhZboctCWOpKPyWAv5b4jIb/lXrSkXKej2T
+          4Fmx2G5w5CHjvzRH75BkDc6Rl7dfnGzQ6vyf8k7OvKY1ROetnyvWhSocRLjC9IAG
+          FoMbFCTeBmYo3+4VTZ6It9fqm6Q89kdnakhgp4zIucykia28Ync0dumv5fW/aVH4
+          HeZYR899Z9QeEPEHjpjeEZvYI9c8Y9OvOYXilujSutAkQDBcqn6y/3/l/RzDkLa9
+          NBqKVNg7Him76FHOr+rLkq/q4r4/6WgpRBG+/RhCLcFCzpWyDvbku0wzLKa44m/L
+          KTd2//iIETHi/jvIEAqkiSvjvd/bTt59bg7LcTmKxZr7uv7kFSWzjej4bwQm54oV
+          mRaa215RtBC0IQ1lGi9kImHZ6a68oi7oBLrydPn/iABBfHG5c13MjhF6Dncn750b
+          wwIDAQABo2MwYTAdBgNVHQ4EFgQU8Cq64djFcLJ1lNi3WStRqdLerCowHwYDVR0j
+          BBgwFoAU8Cq64djFcLJ1lNi3WStRqdLerCowDwYDVR0TAQH/BAUwAwEB/zAOBgNV
+          HQ8BAf8EBAMCBSAwDQYJKoZIhvcNAQELBQADggGBAGb7DlMcF36jsNBpONNlGBr2
+          GdV3Ci01b1sg0J5dBssWsty6EhXi6GMbB3YTcQZV9/G7b77Z+0sM6aYdju1A2KqE
+          M5I8EB01EJaJgcjwNgjzMX2C+xTne01Vtt5UhoelNwJu43QauNg1WLenE1iSQ2i7
+          8QTE3sWdusH9OXr9fOMWCikNSb6k7iwvunywL30o2aeKmSEwaQg6l1Z3yu9DCfeK
+          rF02uwMHwkV4hI6hyNNjqMuT9eMCV1OVKtqHBpq1cf0WeUTxNpm6oSntL3xVRuOi
+          0q10mTNnrD2XDG7fRmTNYVw8aVEPilDonCbmfdU9OjYB3RJRUFP0blgx69PbBWj0
+          0PADMmzJbUsp21/imqmMNnSY39p5UkbcCQyZ1szyIdr8TWAjuB3qgxIaTVtYveV+
+          czxvhB0vclHPU97r3tWZ3E15QHyjfqC3v/gtwM8dwlucZL9O7eZTrps30f3b2NXK
+          pjZ7j32RpIw/QgJayy+tLFnuumm7YOttFuHQfTBGsw==
           -----END CERTIFICATE-----
           PEM
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_SHA" != "" && -n "${ORG_GRADLE_PROJECT_tifloShazamAar:-}" ]]; then
+            "$tools/aapt" dump permissions "$apk" | grep -q 'android.permission.RECORD_AUDIO'
+            python3 -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); required = {f"lib/{abi}/libsigx.so" for abi in ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")}; sys.exit(0 if required <= set(z.namelist()) else "Missing native ShazamKit libraries")' "$apk"
+            "$tools/zipalign" -c -P 16 4 "$apk"
+          fi
+          openssl x509 -in "$RUNNER_TEMP/tiflo-apk-recipient.pem" -checkend 0 -noout
           openssl cms -encrypt -binary -aes-256-gcm -in "$apk" -outform DER \
             -out "$out/TifloAcosta-Pixel.apk.cms" "$RUNNER_TEMP/tiflo-apk-recipient.pem"
           sha256sum "$apk" | awk '{print $1 "  TifloAcosta-Pixel.apk"}' > "$out/TifloAcosta-Pixel.apk.sha256"

@@ -15,6 +15,15 @@ class NativeReaderBackupPreferenceTest {
         assertFalse(NativeReaderBackup.portablePreference("unit.$id", 7, emptySet()))
         assertFalse(NativeReaderBackup.portablePreference("unit", 7, ids))
     }
+    @Test fun portableLayoutOnlyAllowsKnownUniqueControlIdentifiers() {
+        assertTrue(NativeReaderBackup.portablePreference("layout.order",nativeReaderLayoutDefaults.reversed().joinToString(","),ids))
+        assertTrue(NativeReaderBackup.portablePreference("layout.hidden","visual,sleep",ids))
+        assertTrue(NativeReaderBackup.portablePreference("layout.order","",ids))
+        assertFalse(NativeReaderBackup.portablePreference("layout.hidden","visual,visual",ids))
+        assertFalse(NativeReaderBackup.portablePreference("layout.order","unknown,navigation",ids))
+        assertFalse(NativeReaderBackup.portablePreference("layout.order",true,ids))
+        assertFalse(NativeReaderBackup.portablePreference("layout.other","visual",ids))
+    }
     @Test fun permitsKnownTypedPreferencesOnly() {
         assertTrue(NativeReaderBackup.portablePreference("rate",1f,ids))
         assertTrue(NativeReaderBackup.portablePreference("pause.bookmark",true,ids))

@@ -1,0 +1,128 @@
+name: Android current candidate memory smoke (no distribution)
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/android-current-memory-audit-20261212.yml']
+permissions:
+  contents: read
+jobs:
+  memory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        ram: [2048, 4096]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 8ae423dc5744a0a06590d4e014f8b6549b799171
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build integrated diagnostic without credentials or optional neural SDK
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run sync:android
+          cd android
+          bash gradlew --no-daemon :app:assembleDebug
+      - name: Prepare memory sampling
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/memory-smoke.sh" <<'PROBE'
+          set -euo pipefail
+          pkg=com.tifloacosta.app
+          out="$GITHUB_WORKSPACE/memory-smoke"
+          mkdir -p "$out"
+          git rev-parse HEAD > "$out/source.txt"
+          adb shell cat /proc/meminfo > "$out/device-meminfo.txt"
+          adb shell getprop ro.build.version.sdk > "$out/device-api.txt"
+          adb install mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          component="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$pkg" | tr -d '\r' | tail -1)"
+          [[ "$component" == "$pkg/"* ]] || { echo "Launcher unavailable"; exit 1; }
+          sample() {
+            local stage="$1" pid
+            pid="$(adb shell pidof "$pkg" | tr -d '\r' | awk '{print $1}')"
+            [[ "$pid" =~ ^[0-9]+$ ]] || { echo "Application process missing at $stage"; return 1; }
+            adb shell dumpsys meminfo -d "$pid" > "$out/$stage-meminfo.txt"
+            if adb shell run-as "$pkg" cat "/proc/$pid/status" > "$out/$stage-proc-status.txt" 2>/dev/null; then
+              echo "proc status available at $stage"
+            else
+              rm -f "$out/$stage-proc-status.txt"
+              echo "proc status unavailable at $stage; do not infer anonymous RSS from PSS"
+            fi
+          }
+          launch() {
+            adb shell am start -W -n "$component" | tee "$out/$1-launch.txt"
+            grep -q 'Status: ok' "$out/$1-launch.txt"
+          }
+          for round in 1 2 3; do
+            adb shell am force-stop "$pkg"
+            launch "round-$round-cold"
+            sleep 10
+            sample "round-$round-foreground"
+            adb shell input keyevent KEYCODE_HOME
+            sleep 10
+            sample "round-$round-background"
+            launch "round-$round-warm"
+            sleep 10
+            sample "round-$round-reopened"
+          done
+          python3 - <<'PY'
+          import json, pathlib, re
+          root=pathlib.Path("memory-smoke")
+          stages=[]
+          for p in sorted(root.glob("round-*-meminfo.txt")):
+              stage=p.name.removesuffix("-meminfo.txt")
+              s=p.read_text()
+              row={"stage":stage}
+              for key,label in [("PSS","TOTAL PSS:"),("RSS","TOTAL RSS:")]:
+                  m=re.search(re.escape(label)+r"\s+(\d+)",s)
+                  if m: row[key+"_KiB"]=int(m[1])
+              q=root/(stage+"-proc-status.txt")
+              if q.exists():
+                  for key in ["VmRSS","RssAnon","VmSwap","VmHWM"]:
+                      m=re.search(r"^"+key+r":\s+(\d+)\s+kB",q.read_text(),re.M)
+                      if m: row[key+"_KiB"]=int(m[1])
+                  if "RssAnon_KiB" in row and "VmSwap_KiB" in row:
+                      row["anonymous_RSS_plus_swap_KiB"]=row["RssAnon_KiB"]+row["VmSwap_KiB"]
+              stages.append(row)
+          assert len(stages)==9 and all("PSS_KiB" in s for s in stages), "Incomplete memory samples"
+          summary={"scope":"Emulator startup/background/reopen only, no physical or production percentile, no neural synthesis or media load; process may not include renderer subprocesses.",
+                   "source":(root/"source.txt").read_text().strip(),"samples":stages}
+          (root/"summary.json").write_text(json.dumps(summary,indent=2))
+          print(json.dumps(summary,indent=2))
+          PY
+          PROBE
+          bash -n "$RUNNER_TEMP/memory-smoke.sh"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Measure integrated app on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          ram-size: ${{ matrix.ram }}M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash "$RUNNER_TEMP/memory-smoke.sh"
+      - name: Retain measurements only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-memory-smoke-${{ matrix.ram }}
+          path: memory-smoke/
+          if-no-files-found: warn
+          retention-days: 7

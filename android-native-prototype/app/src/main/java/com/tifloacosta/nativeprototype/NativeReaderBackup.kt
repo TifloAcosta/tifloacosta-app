@@ -175,7 +175,7 @@ object NativeReaderBackup {
                     "font" -> integer(0..13)
                     "spacing" -> integer(0..2)
                     "bold" -> integer(0..1)
-                    "unit" -> integer(0..2)
+                    "unit" -> integer(0..7) // Document navigation includes words, chapters, marks, minutes and percentage.
                     "audio.navigation" -> integer(0..3)
                     "audio.speed" -> integer(0..4)
                     "speed" -> rate(.6f..2f)

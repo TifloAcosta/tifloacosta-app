@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T11:31:17.561Z",
+  "generatedAt": "2026-12-12T16:56:59.615Z",
   "resources": [
     {
       "kind": "resource",
@@ -8623,6 +8623,136 @@
   "news": [
     {
       "kind": "news",
+      "id": "9to5mac-6ce13931bc015c11:en",
+      "sourceId": "9to5mac-6ce13931bc015c11",
+      "lang": "en",
+      "title": "Matic made the iPhone of robot vacuums, and now it’s giving us a look at what’s next",
+      "summary": "Matic already made what I consider the iPhone of robot vacuum and mop combos . Now Matic is teasing a new robot that can do more than clean floors. I’m super excited t learn more after watching this 30-second teaser for what’s coming early next year. more…",
+      "body": "Matic already made what I consider the iPhone of robot vacuum and mop combos . Now Matic is teasing a new robot that can do more than clean floors. I’m super excited t learn more after watching this 30-second teaser for what’s coming early next year.\n\nOne of my favorite things about Matic is that I can just talk to it .\n\nWhile Matic works with Apple’s Home app and Siri through Matter, there’s something especially natural about saying “Hey Matic, mop the kitchen” directly to the little bot and it just gets to work.\n\nNow imagine being able to tell a bot to tidy a room as well. It sounds like that’s coming.\n\nAs Matic’s head of autonomy and software explains, teaching a robot to find its way around your house was always part one of the plan.\n\nAs for what to call Matic’s new buddy?\n\nMy vote is Otto. Then we’d have Otto and Matic. Like automatic. Anyway, I can’t wait to learn more.\n\nIt sounds like 2027 will be the year of consumer home robots. Even Apple is expected to enter the mix.",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/12/matic-home-robot-spring-2027/",
+      "publishedAt": "2026-12-12T16:33:49.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-c7106342a54bfdb1:en",
+      "sourceId": "engadget-c7106342a54bfdb1",
+      "lang": "en",
+      "title": "5 Nothing Phone features you should try after updating to Nothing OS 5.0",
+      "summary": "Nothing's OS 5.0 update may not have been groundbreaking, but it came with a bevy of new and exciting features that help improve the user experience.",
+      "body": "For a phone named \"Nothing,\" there's sure a whole lotta something in OS 5.0.\n\nNothing phones are nowhere near their Android and iPhone competitors when it comes to popularity, but their unique hardware and interface design have earned them a lot of dedicated fans. Following the launch of the Nothing 4a hardware line , the introduction of Nothing OS 5 is bringing new features and upgrades to both the new lineup and most of the company's past models. While none of the updates feel truly groundbreaking, OS 5 doubles down on Nothing's focus on aesthetics and one-of-a-kind features.\n\nNothing began rolling out OS 5 in open beta for its Phone 3 in August 2026 with a general release starting in October. Phone 3a and 4a (along with the Pro versions of both phones) received the full release of OS 5 in early November, with rollout for Phone 2a and 2a Plus following. The new Phone 4b will get the update in mid-January 2027, along with the CMF Phone 2 Pro, the oldest currently supported Nothing phone. Phone 1, Phone 2 and CMF Phone 1 won't be receiving OS 5 at all, marking the first Nothing phones to reach the end of their software support.\n\nWhile there weren't a ton of new features added with the Android 17-based OS 5, there are still a few that you should consider tinkering with.\n\nAmong some of the better new features is the Away Time home screen widget. This tracks how long you go without using your phone, displaying a count of your current time away and keeping records of your past breaks.\n\nIt's a novel approach to reducing screen time that lets you simply observe your own patterns rather than setting hard limits, as other screen time-limiting apps do. Tracking how much time you've spent away from your phone instead of how much time you've spent on it is an interesting twist, and it could be effective at encouraging users to break their own away time streaks.\n\nThe Collector widget is instead aimed at making your home screen a little more welcoming. It lets you take a new photo or select one from your gallery and cut out an object in it (a mug in Nothing's example) to place as an icon on your home screen. For anyone who already has a desk full of trinkets as decorations, Collector is a fun way to spruce up your phone, too.\n\nOne of Nothing's defining features is the Glyph . Designed as a series of light strips in earlier models, it's changed into a small LED panel on the back of the phone that displays customizable icons for things like notifications and timers. In previous OS versions, the controls for different Glyph features were scattered around the settings menu, but OS 5 adds a dedicated app to control everything in one place.\n\nThe timer is one of the most useful applications of the Glyph, letting you set a custom countdown you can view without ever looking at your phone's screen. OS 5 adds a new home screen widget to make starting a Glyph timer even easier. Together, the new widget and the dedicated app should help you spend less time fiddling with menus and might even clue you in to Glyph features you didn't even know about.\n\nIn keeping with Nothing's personalization ethos , OS 5 introduces a few new ways to customize your phone's home screen. Nothing has always had a minimalist, monochrome aesthetic, but one new feature adds splashes of color to the interface based on your wallpaper. The update adds an optional theme that will pull colors from the wallpaper to color in quick settings panels and widgets on the home screen. It can also be turned off if you prefer the original monochrome look.\n\nRearranging the icons on the home screen is also easier. Before OS 5, you had to drag individual apps and widgets one by one to move them, but now you can select multiple at a time and move them all at once. A suite of new options including new lock screen clockfaces, a new system typeface and smoother animations rounds out OS 5's visual improvements.\n\nLike just about every other OS these days, Nothing has made AI tools a major part of its feature set , and they're getting an update in OS 5. Essential Voice is one of the more interesting options, which provides AI transcriptions and translations of spoken words. With the new update, transcriptions should be better at detecting when speech should be formatted into paragraphs or lists, and the app now shows transcriptions as they happen in real time. A potentially even more useful real-time translation update is set for later in 2026, but it hasn't materialized yet.\n\nThe other big AI update comes to Essential Apps. Currently a web-based tool for vibe-coding custom phone apps, Essential Apps Builder lets that happen right on your phone. Whether that's actually useful depends on your willingness to trust your phone's functions to AI and how much the app actually delivers on its promises. Impressions of Essential Apps Builder have been mixed, with exactly the kind of limitations and jankiness you'd expect from fully vibe-coded apps.\n\nNothing's camera app is also getting an upgrade with some small but impactful changes. The controls in OS 5's camera app are now easier to navigate with clearer icons. The app has also added a new Tuning feature, which lets you adjust image settings like contrast and saturation while taking photos, rather than needing to edit photos after they're taken. Previously, the phone's QR reader was difficult to use, since the link that popped up when you registered a code followed the code in the image. With OS 5, the code stays in a fixed position, making it much easier to tap.\n\nOnce you've taken some photos, they should also be easier to find and organize thanks to a gallery app update. You can now apply a few new sorting and filtering options to find specific types of photos or determine how they're arranged when you first open the app. Albums are also displayed on different parts of your screen depending on how often you use them, with more frequently viewed ones taking up more space. You can also rearrange albums by dragging them around the screen now.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2337938/nothing-phone-os-5-features-you-should-try/",
+      "publishedAt": "2026-12-12T16:30:00.000Z",
+      "categories": [
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-e6d1cd51beb58622:en",
+      "sourceId": "engadget-e6d1cd51beb58622",
+      "lang": "en",
+      "title": "What the check marks and symbols next to your Android text message mean",
+      "summary": "If you've ever wondered why some Android text messages show check marks and others don't, here's what those symbols mean and what makes them appear.",
+      "body": "Those tiny marks beside your Android texts can tell you more about each message than you might think once you know what each one means.\n\nSending text messages has become such an integral, connected part of our daily lives. We send them for work and to family and friends, adding up to roughly 25 billion texts per day across the entire world. Given how much we text, it helps to understand some of the more awkward-looking symbols that appear next to your text messages on Android.\n\nMost Android phones come equipped with Google Messages, which uses Rich Communication Services (RCS). It has some advantages over the regular Short Message Service (SMS) and Multimedia Messaging Service (MMS) texting, allowing high-quality images and videos to be sent. Another way RCS is different from SMS and MMS is that it uses different symbols and icons to identify an important detail about texts.\n\nIf you notice that your phone isn't giving you these helpful symbols, you may have RCS turned off. To turn it on, open the Messages app, then tap your profile picture in the top-right corner of the screen. Tap Messages settings , then tap RCS chats . In this window, you can turn RCS chats on. On some phones, RCS is not enabled by default, so be sure to check if it's turned on.\n\nThe simplest answer to that question is yes, though it depends on a few factors to be fully functional in that way. The SMS and MMS systems of old were built for basic text conversations and very lightweight media, which made sending high-quality images and videos from Android to iPhone a struggle. RCS, by contrast, uses the Wi-Fi or mobile data on your phone to boost its ability to send more complex messages.\n\nThe filled-in double check mark indicates the message has been read, unless the other person has turned off read receipts in Google Messages . Animated dots appear next to the other person's picture to show they are currently typing. In order for all these features to work, however, both phones need to have RCS enabled with a connection either through Wi-Fi or mobile data. Without them, the phones fall back to SMS or MMS, so you won't see whether your text was read.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2337936/android-text-messages-check-marks-symbols-explained/",
+      "publishedAt": "2026-12-12T16:15:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "android"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-5f1d721e923b988a:en",
+      "sourceId": "engadget-5f1d721e923b988a",
+      "lang": "en",
+      "title": "Your iPhone has a built-in gyroscope - here's what it's for",
+      "summary": "The gyroscope lets your iPhone detect whether it's being held in portrait or landscape mode, but it does a lot more than just rotate YouTube videos.",
+      "body": "What? Did you think your iPhone just knows when it's lying on its side?\n\nThough the gyroscope dates back to the 1800s, it plays an important role in a very modern piece of technology — your phone. Smartphones like the iPhone have gyroscopes among their set of sensors that detect information about your phone's angular movement. That info, in turn, helps in a number of ways, including camera stabilization, navigation and gaming.\n\nThe iPhone didn't always have a gyroscope, though. The sensor didn't find its way into Apple's smartphone until 2010 with the iPhone 4. You might picture a gyroscope as a spinning disc on an axis surrounded by rings, but a MEMS (micro-electromechanical systems) gyroscope is actually what's small enough to fit in your phone. They're tiny, but there are still moving parts within the MEMS gyro that measure angular movement.\n\nThough gyroscopes started out on ships and eventually ended up on rockets and the Hubble Space Telescope, they're also what help your VR headset, smartwatch and phone work. Here are a few of the main things the gyroscope in your iPhone is for.\n\nYour iPhone's gyroscope and accelerometer (that's the device that detects changes in speed in any direction) work in conjunction to help get you around. Navigation apps like Google Maps, Apple Maps, Waze and even MapQuest (available with Android Auto, believe it or not) use those sensors. They work alongside the magnetometer, which acts like a digital compass to determine which direction you're facing, to figure out where you are and help you get to your destination. The rotational movement picked up by the gyroscope, for example, helps determine how you're turning in space.\n\nThe iPhone camera also uses the gyroscope to help you take better photos and video. Optical image stabilization, or OIS, uses the gyroscope to detect and do its best to eliminate camera shake. Not only does this let you take non-blurry shots during the day, but it also helps low-light images look good since a steadier image allows for longer shutter speeds. The gyroscope also makes panoramas possible — panos are those very wide, long shots taken by panning your phone from one end of the vista to the other. The panorama first came to iOS 6 in 2012 alongside the iPhone 5. The mechanical nature of these image stabilization systems on your iPhone is also why strong magnets can hinder them .\n\nWhen the MEMS gyroscope made its debut on the iPhone, mobile gaming wasn't quite what it is now. In the console world, for example, you could find MEMS technology at work in the controllers of the Nintendo Wii that could detect motion. With the help of the accelerometer, the first iPhone with MEMS tech, the iPhone 4, could detect motion on six axes. If you've played a mobile game where you have to physically rotate or tilt your phone to do something like drive a car or dodge an object, you're using your phone's gyroscope.\n\nBeyond gaming, this same functionality comes into play in a variety of ways, like if you have a wallpaper that shifts depending on how you move your phone. The gyroscope (and accelerometer) might even keep you from getting carsick. In 2024, Apple introduced Vehicle Motion Cues, which overlays moving dots on the edges of your screen, and Android has a very similar feature called Motion Assist . Because vehicle motion sickness occurs when your inner ear detects movement but your eyes don't, the dots help your eyes detect motion too by mimicking the movements of the car you're riding in.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2337929/iphone-built-in-gyroscope-what-for/",
+      "publishedAt": "2026-12-12T15:45:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "apple"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-a954c5a6663d4f48:en",
+      "sourceId": "9to5mac-a954c5a6663d4f48",
+      "lang": "en",
+      "title": "CarPlay now has two different Claude apps",
+      "summary": "Anthropic now has two iPhone apps that work with Apple CarPlay. more…",
+      "body": "Anthropic now has two iPhone apps that work with Apple CarPlay.\n\nThe new Claude Duet app works with CarPlay, joining the original Claude app that added support in September.\n\nClaude Duet is Anthropic’s AI agent for work. It can check your email and calendar for tasks and keep working on them in the cloud after you close the app.\n\nAnthropic dropped the waitlist for Pro, Max, Ultra, and Team subscribers in more than 150 countries this week.\n\nCarPlay support also means Claude Duet should work on Apple’s HomeView.\n\nWith Thursday’s HomeView 27.3 update , CarPlay apps in Apple’s “conversational apps” category automatically appear on the HomeView Home Screen if your iPhone is running iOS 27.3.\n\nYou can see our list of the top CarPlay apps here .\n\nClaude Duet also launched on the Mac, joining Anthropic’s desktop Claude app.\n\nMore CarPlay stories:\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/12/carplay-now-has-two-different-claude-apps/",
+      "publishedAt": "2026-12-12T15:27:06.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-1cc8f10ff8eb445a:en",
+      "sourceId": "9to5mac-1cc8f10ff8eb445a",
+      "lang": "en",
+      "title": "Apple @ Work: AI is coming to Apple device management the same way it came to everything else",
+      "summary": "Apple @ Work is exclusively brought to you by Mosyle , the only Apple Unified Platform. Mosyle is the only solution that integrates in a single professional grade platform all the solutions necessary to seamlessly and automatically deploy, manage, and protect Apple devices at work. Over 45,000 organizations trust Mosyle to make millions of Apple devices work ready with no effort and at an affordable cost. Request your EXTENDED TRIAL today and understand why Mosyle is everything you need to work with Apple . Fleet , the open-source device management platform, just released Fleet 5, and basically every one of its new features is about AI. Some of it helps IT teams use AI tech to manage devices, and some of the new features are designed to help IT teams track the AI already running on those devices. more…",
+      "body": "Apple @ Work is exclusively brought to you by Mosyle , the only Apple Unified Platform. Mosyle is the only solution that integrates in a single professional grade platform all the solutions necessary to seamlessly and automatically deploy, manage, and protect Apple devices at work. Over 45,000 organizations trust Mosyle to make millions of Apple devices work ready with no effort and at an affordable cost. Request your EXTENDED TRIAL today and understand why Mosyle is everything you need to work with Apple .\n\nFleet , the open-source device management platform, just released Fleet 5, and basically every one of its new features is about AI. Some of it helps IT teams use AI tech to manage devices, and some of the new features are designed to help IT teams track the AI already running on those devices.\n\nAbout Apple @ Work: Bradley Chambers has been an Apple IT admin since 2009. Through his experience deploying and managing firewalls, switches, a mobile device management system, enterprise grade WiFi, 1000s of Macs, and 1000s of iPads, Bradley will highlight ways in which Apple IT managers deploy Apple devices, build networks to support them, train users, share stories from the trenches of IT management, and ways Apple could improve its products for IT departments.\n\nBack in 2023, I said that most of us wouldn’t end up doing our work inside standalone AI apps. We’d end up using AI inside the tools we already use, similar to how every app added Search 15 years ago.\n\nThe headline feature for Fleet 5 is a configuration profile builder that works with natural language. You describe the settings you want to enforce, and Fleet says it generates validated configuration profiles for Apple and Windows devices right inside Fleet, rather than in a separate AI tool.\n\nThe more interesting part to me is how Fleet connects to the AI tools that IT teams are already using. Fleet 5 includes a built-in MCP server, which lets supported AI assistants pull device information from Fleet, and a Fleet skill that works with Claude, Cursor, ChatGPT, and Copilot to generate profiles, policies, and reports. I could see this being very useful for reporting, dashboards, troubleshooting a specific Mac, etc., without bouncing between apps.\n\n“Most of the IT teams I speak with are already busy enough, without spending hours clicking through configuration pages,” said Mike McNeil, CEO and co-founder of Fleet. “In Fleet 5, you type in what you want to happen, and it generates configurations for you in less than 10 seconds. Or you can message your Fleet bot directly in Teams or Slack, so you don’t have to leave the tools your team already works in.”\n\nThere’s a flip side to all of this as IT needs to enable AI, but also track AI usage. Employees are already installing AI apps, browser extensions, command-line tools, and agents on their own, and most IT teams don’t have a clear picture of what’s running where. Fleet 5 adds AI tools and skills to its software inventory and shows AI agent sessions running on individual computers, so IT and security teams can see where AI is being used in their fleet.\n\nThat’s a problem every IT department will have to solve, regardless of which device management service it uses. According to Fleet’s own research, 86% of IT organizations already allow AI-generated output, such as configuration profiles and scripts, into production environments, but the safeguards for reviewing those changes and recovering from those issues haven’t kept pace.\n\nI’d still want an actual IT person reviewing every AI-created configuration profile before it goes out to a fleet of Macs, but the direction makes sense for the industry. AI in device management isn’t going to be a chatbot sitting next to your device management system. It’ll be your device management service using with native AI tools.\n\nApple @ Work is exclusively brought to you by Mosyle , the only Apple Unified Platform. Mosyle is the only solution that integrates in a single professional grade platform all the solutions necessary to seamlessly and automatically deploy, manage, and protect Apple devices at work. Over 45,000 organizations trust Mosyle to make millions of Apple devices work ready with no effort and at an affordable cost. Request your EXTENDED TRIAL today and understand why Mosyle is everything you need to work with Apple .",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/12/ai-is-coming-to-apple-device-management-the-same-way-it-came-to-everything-else/",
+      "publishedAt": "2026-12-12T14:19:00.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-08973210f5abc3a1:en",
+      "sourceId": "the-verge-08973210f5abc3a1",
+      "lang": "en",
+      "title": "AI fan films have none of their low-budget predecessors’ human charm",
+      "summary": "Most of this year's bigger AI \"films\" like Odysseus: The Fall have just been pale imitations of studio blockbusters. They've been sloppy, but you could see how their creators were trying to mimic the look and feel of professionally produced, prestige features. But one of the latest series of AI productions to hit the internet […]",
+      "body": "Most of this year's bigger AI \"films\" like Odysseus: The Fall have just been pale imitations of studio blockbusters. They've been sloppy, but you could see how their creators were trying to mimic the look and feel of professionally produced, prestige features. But one of the latest series of AI productions to hit the internet appears instead to be inspired by the kinds of low-budget, fan-made projects that used to go viral every few months. But these newer AI videos lack the heart and homespun ingenuity that can make amateur tributes enjoyable to watch.\n\nA few weeks back, 23-year-old Sujal Jaiswar began posting a series of AI-generated video …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1055263/ai-desi-batman",
+      "publishedAt": "2026-12-12T12:00:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "accessible-android-7fb39cb94bdc18b6:en",
+      "sourceId": "accessible-android-7fb39cb94bdc18b6",
+      "lang": "en",
+      "title": "Sudoku Escale",
+      "summary": "Sudoku Escale is a classic 9×9 sudoku made by a one-person studio in France. It was designed from the start for players who do not…",
+      "body": "Published 12 December 2026 by LaLoutreDigitale\n\nSudoku Escale is a classic 9×9 sudoku made by a one-person studio in France. It was designed from the start for players who do not see well: large numbers, strong contrast, and a layout that keeps only the essentials on screen. Four difficulty levels, a daily challenge with the same grid for everyone, and the whole game in 8 languages, including English.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nWhat I built for screen reader users: each cell is a button announced with its position and content, for example \"Row 1, column 3, empty\"; placing a number, a mistake, a hint, a finished digit, a win or a loss is announced aloud; the number pad is made of real buttons with spoken labels; mistakes are shown by an underline as well as by colour, so colour is never the only signal; the game can be zoomed with two fingers, and it stays in portrait mode.\n\nHonest limits: I tested the game with TalkBack on a real phone, but I am a sighted developer, so I know it is usable, not yet whether it is comfortable for someone who uses a screen reader every day. The ads come from Google and I do not control their content. I would be very grateful for feedback from your community, and I will fix what I can.\n\nLast Tested App version and Android version:\n\n1.0 (165) Android 16\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
+      "sourceName": "Accessible Android",
+      "originalUrl": "https://accessibleandroid.com/app/sudoku-escale/",
+      "publishedAt": "2026-12-12T11:50:31.000Z",
+      "categories": [
+        "android",
+        "apps-accesibles",
+        "tecnologia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "techcrunch-614747d3867bc9a7:en",
       "sourceId": "techcrunch-614747d3867bc9a7",
       "lang": "en",
@@ -8686,22 +8816,6 @@
     },
     {
       "kind": "news",
-      "id": "9to5mac-4ad2ee266d0cf54b:en",
-      "sourceId": "9to5mac-4ad2ee266d0cf54b",
-      "lang": "en",
-      "title": "Huawei’s take on an Apple Watch Air looks great until you see the whole thing",
-      "summary": "Impressive. Huawei seems to have gotten around to copying an Apple product that Apple itself hasn’t actually made yet. Should it? more…",
-      "body": "Impressive. Huawei seems to have gotten around to copying an Apple product that Apple itself hasn’t actually made yet. Should it?\n\nIt’s called the Huawei Watch Air , and when I first saw it this week, I had two thoughts. That’s a really nice-looking watch. Should Apple make an Apple Watch Air?\n\nThen I saw it from the front .\n\nNotice that weird bump on the right side of the watch? Look, I wear an Apple Watch Ultra 4 , which has an actual crown guard, not just a bump.\n\nBut with the Huawei Watch Air, the case actually bulges out between the crown and the side button.\n\nWhat looks really nice from certain marketing angles actually just looks cheap and wrong from the part you see yourself.\n\nAnyway, back to my second thought.\n\nApple already made a thinner Apple Watch with Series 10. Series 11 and Series 12 maintained the same 9.7mm thickness.\n\nVisually, we all know Series 12 sort of took a step back. Looking straight at the watch, you see less of the case and more black bezel around the display. After three years of this general design, I think Apple Watch Series 13 is ripe for progress.\n\nDoes that mean it should be even thinner? I’m probably the wrong person to ask. I wear an Ultra in large part because I like to see how much use I can get out of my Apple Watch between charges.\n\nThat’s actually where I’d be interested in seeing Apple do some copying of its own.\n\nHuawei says it folds the motherboard and uses a high-silicon stacked battery shaped to fit inside the titanium case.\n\nThe Watch Air measures 6.9mm at its thinnest point, excluding the sensors, and Huawei claims battery life lasts up to five days with 30 minutes of screen time per day.\n\nIf you can fit that much battery in a watch that thin, how much battery could you fit in an Ultra?\n\nAs a separate product, I think the screenless health tracker Apple is reportedly exploring makes more sense today.\n\nAs for looks, I’ll take a white ceramic Apple Watch over the sleekest Apple Watch Air I can imagine. When the case is white ceramic, I actually want to see more of it.\n\nAs for the Huawei Watch Air, I still think it’s a really nice-looking watch right up until you see it face-on.\n\nMore Apple Watch stories:\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/11/apple-watch-air-huawei/",
-      "publishedAt": "2026-12-11T21:41:50.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "ars-technica-f2e741414800aee7:en",
       "sourceId": "ars-technica-f2e741414800aee7",
       "lang": "en",
@@ -8734,22 +8848,6 @@
     },
     {
       "kind": "news",
-      "id": "9to5mac-9297e638d61665dc:en",
-      "sourceId": "9to5mac-9297e638d61665dc",
-      "lang": "en",
-      "title": "Apple explains why the new Custom EQ feature on AirPods is so simple",
-      "summary": "With iOS 27 this year, Apple added a long-awaited feature for AirPods users: Custom EQ. This gives you more control over how your AirPods sound, with the ability to adjust the highs, the mids, and the lows. Apple’s implementation of Custom EQ is basic, but in a new interview the company says that was exactly the goal. 9to5Mac is supported by Sony : Score Sony’s latest, top-of-the-line, BRAVIA 6 OLED Smart TVs at up to $1,600 off for a limited time. Shop now ! more…",
-      "body": "With iOS 27 this year, Apple added a long-awaited feature for AirPods users: Custom EQ. This gives you more control over how your AirPods sound, with the ability to adjust the highs, the mids, and the lows.\n\nApple’s implementation of Custom EQ is basic, but in a new interview the company says that was exactly the goal.\n\n9to5Mac is supported by Sony : Score Sony’s latest, top-of-the-line, BRAVIA 6 OLED Smart TVs at up to $1,600 off for a limited time. Shop now !\n\nSpeaking to Engadget , Apple acoustic engineer Andy Greenwood explained the Custom EQ feature:\n\n“It’s deceptively simple sounding,” Greenwood described. And that’s the entire point.\n\nHe used a kitchen metaphor to explain that EQs are like salt. Just like salt is fundamental to cooking, EQs are a basic building block of sound processing. As such, Apple aspires to design “the dish” to be seasoned correctly “coming out of the kitchen;” the company doesn’t want to rely on AirPods users to have to adjust, or season, the rest of the way.\n\nAshish Raj Kumar, an Apple senior product manager, added:\n\n“Most of the work has actually been done under the surface and made automatic, so that it’s just simple and easy to use, [which is a] hallmark of AirPods,” Kumar said. “On top of that, if you do have that style preference, we’ve made that service available for you to make those adjustments.”\n\nGreenwood said that Apple wanted to be “stewards” of artistic intent and be “responsible” while developing the Custom EQ feature. The company didn’t want to add customization options that were too elaborate, which would be like “asking users to become experts.”\n\n“We want the control to match the amount of compensation we’re trying to deliver, and the amount of variation we need to adjust for,” Greenwood said.\n\nOn the idea of Apple adding things like presets for specific genres or the option to save different EQ settings, Greenwood told Engadget that feedback suggests that’s not something AirPods users want.\n\nThe full interview is well worth a read and can be found over at Engadget .\n\nYou can find the new Custom EQ feature in the AirPods section of the Settings app. The feature is available on all AirPods with an H2 chip, including AirPods Pro 2, AirPods Pro 3, AirPods 4, AirPods 5, and AirPods Max 2.\n\nFollow Chance : Threads , X , and Instagram",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/11/apple-explains-why-the-new-custom-eq-feature-on-airpods-is-so-simple/",
-      "publishedAt": "2026-12-11T21:01:33.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "the-verge-796bc2a81e464b1e:en",
       "sourceId": "the-verge-796bc2a81e464b1e",
       "lang": "en",
@@ -8761,38 +8859,6 @@
       "publishedAt": "2026-12-11T20:46:00.000Z",
       "categories": [
         "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-e38579181c8625e7:en",
-      "sourceId": "9to5mac-e38579181c8625e7",
-      "lang": "en",
-      "title": "iOS 27.3 launches next week: Here are my three favorite new features",
-      "summary": "iOS 27.3 is almost here, with a launch coming on iPhone in the next few days. Here are my three favorite new features after a month of testing. more…",
-      "body": "iOS 27.3 is almost here, with a launch coming on iPhone in the next few days. Here are my three favorite new features after a month of testing.\n\niOS 27.3 introduces a complete overhaul of Apple’s Health app that’s packed with improvements.\n\nThe new Insights tab is the hub for your latest data, new educational videos and articles, plus relevant insights about your health—all with a beautiful design. Longevity is another brand-new tab, it can calculate your ‘Health Age’ based on key metrics pulled from your Apple Watch. The Longevity tab ultimately aims to track your health trajectory across heart health, sleep, mental wellbeing, movement, metabolic health, hearing, and nutrition.\n\nHealth also adds at-home movement evaluations, letting you use your iPhone’s camera and an Apple Watch to measure flexibility, strength, balance, movement mechanics, and VO 2 max with real-time feedback. Apple also makes it easy to order labs and have your data automatically loaded into the Health app.\n\nRead more : iOS 27.3 adds all-new Apple Health app, details here\n\nSiri AI benefits from a variety of upgrades in iOS 27.3, but my personal favorite is the array of newly supported actions for Apple apps.\n\nThe old Siri could perform basic requests related to Apple apps, such as creating a calendar event, sending a message, and scheduling a reminder. But in iOS 27.3, Siri AI can control a lot more functions of an app. Here are some examples of new actions:\n\nI hope Apple publishes a list soon of all the new actions available in iOS 27.3. But in the absence of such a list, you can ask Siri what it can now do.\n\nRead more : iOS 27.3 expands Siri AI with many new capabilities across Apple apps\n\nI love dark mode, and in iOS 27.3 Apple fixes the feature’s biggest shortcoming: the web.\n\nIt’s rare for me to use an app that doesn’t support dark mode. But there are plenty of websites I visit that don’t offer a dark appearance, which can be jarring when you’re reading in the dark and get blinded by a white background. My go-to solution has been to enable Safari Reader in such situations, but now I don’t have to thanks to Adaptive Dark Mode.\n\nAdaptive Dark Mode is a new Safari feature that automatically creates dark versions of websites that don’t natively offer their own. You can always disable it if you want to preserve the original design, but I’ve found that iOS 27.3 does a great job creating a dark appearance that resembles what a native version might look like.\n\nRead more : iOS 27.3 upgrades dark mode with new feature I’ve been really loving\n\nWhich new iPhone features in iOS 27.3 are your favorites? Let us know in the comments.",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/11/ios-27-3-launches-next-week-here-are-my-three-favorite-new-features/",
-      "publishedAt": "2026-12-11T20:23:05.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-9d2b81e84d51e772:en",
-      "sourceId": "the-verge-9d2b81e84d51e772",
-      "lang": "en",
-      "title": "OpenAI says GPT-6.3 Astra now natively understands video and audio",
-      "summary": "OpenAI is rolling out GPT-6.3 Astra, its new, more efficient flagship AI model that the company says can perceive audio and video natively for the first time. Now, instead of using tools that broke motion and sound into still images and text transcripts first, GPT-6.3 Astra can process this information directly. The result is major […]",
-      "body": "OpenAI is rolling out GPT-6.3 Astra , its new, more efficient flagship AI model that the company says can perceive audio and video natively for the first time. Now, instead of using tools that broke motion and sound into still images and text transcripts first, GPT-6.3 Astra can process this information directly.\n\nThe result is major gains in performance for creative tasks, giving it the ability to detect changes in a speaker's tone of voice while better understanding how sounds align with action. In a video shared by OpenAI, the company shows how GPT-6.3 Astra reconstructed a tennis rally by watching the movement of players and the ball and …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1054987/openai-gpt-6-3-astra",
-      "publishedAt": "2026-12-11T19:00:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
       ]
     },
     {
@@ -8829,22 +8895,6 @@
     },
     {
       "kind": "news",
-      "id": "engadget-bf2668aa8ec089ba:en",
-      "sourceId": "engadget-bf2668aa8ec089ba",
-      "lang": "en",
-      "title": "Garage door accessory maker Chamberlain has backtracked on its plans to gorge on customer data",
-      "summary": "The company also says it'll ask before training its AI systems on videos of your home.",
-      "body": "The company also says it’ll ask before training its AI systems on videos of your home.\n\nIt recently came out that the garage door accessory maker Chamberlain had changed its terms of service so that it claimed ownership over customer data . This basically gave the company a forever license to do whatever it wants with that data, even training its various AI systems or selling it. Now, Chamberlain has completely backtracked, according to a report by The Verge .\n\nThe company has changed the language in the aforementioned terms of service and removed a lot, though not all, of the worrisome content. The new terms, which go into effect on January 6, clearly state that Chamberlain Group does not own your data. Additionally, any AI training on these videos will be fully opt-in. I'm not sure why anyone would actually opt-in to having the interior of their garage recorded and sent off to a weird company, but maybe that's just me.\n\n\"As between you and CG, you retain all of your ownership rights in your content,\" reads the forthcoming updated terms of service. \"You can turn off video search, event descriptions and other Video AI Processing Features at any time.\"\n\nChamberlain, maker of LiftMaster and myQ garage openers, is giving itself a permanent, irrevocable license to what its myQ devices record, video included.\n\nFrom 6 January it can use that for any purpose, AI training included.\n\nTurning the AI features off \"will not revoke\" it. pic.twitter.com/ZFjEltX7fL\n\n— International Cyber Digest (@IntCyberDigest) December 7, 2026\n\nThis is miles better than the original language, which was downright dystopian. It said the company was planning to give itself a \"perpetual, irrevocable, freely sublicensable and freely transferable\" right to your data, which made it sound like it could freely sell that data to anyone at any time for any reason.\n\nHowever, it's still not perfect. It looks like those who decide to let the company use their data to train AI will still be giving Chamberlain a \"non-exclusive, royalty-free, worldwide right\" to that content. It can still use customer-created videos \"in connection with the operation, provision, development and improvement of CG products and services,\" but this is typical language in a terms of service document.\n\nAlso, the updated terms of service now clearly state that it won't train AI on customer videos by default, but there's no mention of AI technologies that don't use video. The prior document outlined something called the Anomaly Detection feature and how it \"uses AI and machine learning to attempt to recognize patterns in when a user and members of their household arrive and leave home.\" There's no mention of this technology now. Engadget has reached out to Chamberlain to ask for some clarification and will update this post when we get a response.\n\nThe company backtracking so quickly is good news for fans of its many products, though it remains a mystery why it thought that was a good idea in the first place. It's 2026 and people are on high alert for tomfoolery. In any event, Chamberlain makes a series of well-regarded smart garage door openers and related software .",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2343553/garage-door-accessory-maker-chamberlain-has-backtracked-on-its-plans-to-gorge-on-customer-data/",
-      "publishedAt": "2026-12-11T16:56:07.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "techcrunch-7926be33493bac10:en",
       "sourceId": "techcrunch-7926be33493bac10",
       "lang": "en",
@@ -8857,21 +8907,6 @@
       "categories": [
         "tecnologia-general",
         "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-d631ede3313e006a:en",
-      "sourceId": "engadget-d631ede3313e006a",
-      "lang": "en",
-      "title": "Google brings 12 more workouts and swim heart rate tracking to the Fitbit Air",
-      "summary": "The latest update enables more consistent step counting, Google said.",
-      "body": "The latest update enables more consistent step counting, Google said.\n\nGoogle is giving the Fitbit Air an upgrade with an update that it's deploying over the next few weeks. The company is adding support for logging 12 additional sports: badminton, baseball, basketball, boxing, cricket, field hockey, football, mountain biking, padel, pickleball, rugby and soccer.\n\nAfter the update hits your Fitbit Air, you'll be able to use it to track your heart rate during swim sessions and check your stats after the fact in the Google Health app . In addition, Google said the update will help the tracker deliver more accurate calorie estimates for your workouts, which should help you gain a clearer idea of how many calories you've burned. The device should count your steps more consistently across a broader range of activities as well, Google said.\n\nThe company released the screenless, entry-level Fitbit Air earlier this year. We gave it a score of 8.8 in our review . We liked that the device is lightweight and versatile, and that the new Google Health is easy to use, but had some qualms over AI Coach.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2343394/google-brings-12-more-workouts-and-swim-heart-rate-tracking-to-the-fitbit-air/",
-      "publishedAt": "2026-12-11T15:49:41.000Z",
-      "categories": [
-        "tecnologia-general"
       ]
     },
     {
@@ -8889,22 +8924,6 @@
         "android",
         "apps-accesibles",
         "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-c55e356dfa4d2a12:en",
-      "sourceId": "engadget-c55e356dfa4d2a12",
-      "lang": "en",
-      "title": "Boox Palma 3 review: A snappy smartphone-sized ereader with Android versatility",
-      "summary": "The Palma 3 offers the ease of e-paper reading and the versatility of Android, all in the size of a smartphone.",
-      "body": "The ease of e-paper reading and the versatility of Android, all in the size of a smartphone is a strong combination.\n\nWe may receive a commission on purchases made from links.\n\nCapping off our coverage of the Boox universe of e-paper devices launched this year, the Palma 3 is the company's latest smartphone-shaped ereader. It has a 6.13-inch monochrome display and runs Android 16. The Palma 3 ( $340 ) can do almost everything your smartphone does, unless it requires cellular service. I bought (and fell in love with) the company's first-gen Palma and after skipping the Palma 2, the upgrades are notable, including a more refined, solid hardware design. There are also major jumps in performance, screen responsiveness and stylus support. If you're looking for a truly pocketable ereader with a lot of versatility, the Palma 3 has a lot to offer .\n\nWhile there are changes, much stays the same. It's got the same size and resolution (300 dpi) display as Boox's previous Palma devices . The similarities extend to the 3,950mAh battery capacity, and even the same camera: a quaint 16-megapixel sensor with LED flash.\n\nThat doesn't tell the whole story, however. The third-gen Palma has Boox's new E Ink Carta 1300 monochrome screen, the same display technology found on the Boox Go 6, Boox Go 7 and Boox Note Max. It delivers higher contrast and black levels, which I noticed immediately compared to the original Palma. The Palma 3 also has a new 2.9GHz, 4nm octa-core chip, which Boox says provides roughly a 45 percent CPU boost over the Palma 2.\n\nThis is combined with a dedicated GPU, Boox Super Refresh (BSR) technology and proprietary algorithms to speed up refresh rates. Better still, the Palma 3 offers several display modes that can help maximize the monochrome screen for the content you're seeing. HD mode prioritizes text fidelity and aims for minimal ghosting, while a balanced mode tries to strike a middle ground between clear visuals and faster refresh speeds for skimming and browsing images. Then there's a fast mode for smoother scrolling while web browsing and catching up on Reddit, and an ultrafast mode tries to refresh the screen fast enough to play video, though image detail dips there. On days when I used the Palma 3 in the faster modes, those drained the battery quicker, but I found the balanced mode best for general use across most apps and functions.\n\nThe more premium hardware design and finish is just as noticeable, complete with a metal frame and a slimmer profile. The Palma 3 also has a new paper-textured backing that feels lovely. Boox offers an unusually designed screen protector case, with a wrap-around front \"belt\" that connects through a MagSafe-style magnetic mount. This then attaches to a plastic case that unfortunately covers over the matte back.\n\nThe Palma 3's power button has a built-in fingerprint reader for secure locking, and the volume buttons double as page-turn inputs. There's also a microSD slot if you have an ebook collection to rival the Library of Alexandria , but the built-in 12GB of storage is likely more than enough for most of us. Because it runs Android, you can run apps that use bigger files — like video, music, podcasts and photos — but on an e-ink screen, it's far from the best use of this device. While the Palma 2 Pro's color display offered stylus support, the Palma 3 marks the first time the feature has landed on a Boox monochrome option. The InSense Plus stylus (sold separately for $46) supports handwriting, sketching and margin annotations. Recent upgrades to the Android Kindle app now support annotation and margin scribbles, though they're hidden away in a book's menu.\n\nThe InkSense Plus is an active capacitive/USI-style stylus, rather than the battery-free styluses Boox used to offer. Active styluses shift electronics from the screen into the pen itself. Removing the digitizer sheet from the display slightly reduces the e-paper display's thickness, bringing text closer to the glass surface and improving visibility.\n\nThe stylus supports 4,096 levels of pressure sensitivity, with tilt recognition for shading and variable line thickness. Boox redesigned the nib, shifting from a cone-shaped plastic tip to a 0.6mm fiber tip that feels more like a pen. It also feels less cheap and tappy than, say, Samsung's S-Pen. A built-in motion sensor 'wakes' the stylus as soon as you pick it up, while the side button activates the eraser and switches between Boox's annotation tools in its homemade Notes and NeoReader apps.\n\nCompared to other e-paper tablets that support notetaking, annotation and writing, however, you immediately feel the limitations of this smaller 6.13-inch display size. This can make software features like Active Canvas and Sticky Notes feel increasingly cramped. It also forced me to write smaller, reducing the legibility of my notes for both myself and the AI handwriting-to-text function. Handwriting detection is adequate; it seemed close to my experience with the SuperNote Nomad, if not quite as accurate as my latest electric notepad — the iPhone Duo with an Apple Pencil. Of course, that's arguably not a fair comparison. This is an ereader first and a notepad second.\n\nRunning Android 16, the Palma 3 can access most third-party ereading apps and library services available on your smartphone. This includes my two go-tos: Kindle and Libby. Its predecessor ran Android 13, so Boox's third-gen device gets a longevity boost and should support apps and Google services a little longer. Historically, the company has offered firmware and feature updates instead of Android updates. Boox's European shopping page says it provides firmware updates for \"more than three years.\"\n\nThat Google Play Store app support separates the Palma series from most other ereaders, even those offered by Boox. Naturally, it also supports EPUB files and other book file formats. Still, if you're carrying a weighty book collection inside Kindle or other book apps, the Palma 3 makes accessing those tomes easy.\n\nBoox still hasn't fully nailed its software and user interface, though. Native apps and tools add a real learning curve on top of a typical Android experience. There are some nice touches, like a recent items launcher that keeps recently opened books and notebooks one tap away. Boox's UI also offers custom display settings you can set and save for each app. This allows you to choose different refresh styles and the device will remember them.\n\nHowever, unless you've been a Boox device user for years, it'll take time to figure out what each icon does, since text labels are rare. The pop-up shortcut menu in a circular \"Naviball\" is indecipherable without some trial and error, and I tested many of the features (like screen latency suggestions or a flimsy AI assistant) once and never needed them again.\n\nLike the first Palma, the ability to take the Palma 3 everywhere stands out. I can take it in my jeans pocket, with my actual phone in the other, and I'm reading more than I ever did on Kindles over the years.\n\nAt $340, the Boox Palma 3 is a pricey, pocket-sized e-paper reader, especially compared to other devices in Boox's lineup (like the $150 Go 6 ). If we look at other ereaders, like Amazon's Kindle family, the price gap widens even further. The flagship Kindle Paperwhite sits at around $150, and even the high-end Signature Edition tops out at $250. However, neither gives you access to the full Google Play ecosystem, nor can they slide effortlessly into your front pocket like your smartphone.\n\nYou're undeniably paying extra for the sleek form factor. But with Android 16 on board, snappier overall performance and newly added stylus support, the Palma 3 is a big improvement on its predecessors. If you just want a straightforward ebook reader, a traditional Kindle remains the smarter bang-for-your-buck pick. But if you want ( almost ) ultimate e-paper portability with Android apps and quick stylus note-taking, the Palma 3 sits in a league of its own.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2343173/boox-palma-3-review/",
-      "publishedAt": "2026-12-11T13:30:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "android"
       ]
     },
     {

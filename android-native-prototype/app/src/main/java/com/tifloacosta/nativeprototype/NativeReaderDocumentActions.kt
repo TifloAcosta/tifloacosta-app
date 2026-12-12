@@ -75,6 +75,7 @@ fun NativeReaderDocumentActions(
     var actionJob by remember(book.id) { mutableStateOf<Job?>(null) }
     var exportContent by remember(book.id) { mutableStateOf("") }
     val conversion by NativeReaderConversionOwner.state.collectAsState()
+    val conversionQueue by NativeReaderConversionOwner.queue.collectAsState()
     val audioExportFile = remember(conversion.result?.id) { conversion.result?.let { store.originalFile(it) } }
     androidx.compose.runtime.LaunchedEffect(Unit){NativeReaderConversionOwner.initialize(context.applicationContext,uiLanguage)}
     var audioFormatIndex by remember(book.id) { mutableIntStateOf(0) }
@@ -312,10 +313,10 @@ fun NativeReaderDocumentActions(
             else -> "geminiExportNote"
         }))
         if(audioEngineIndex==1 && !NativeVoiceCredentials(context).geminiReady()) Text(NativeReaderGeminiStrings.current(0,uiLanguage))
-        Button(enabled = !audioExportBusy, onClick = {
+        fun submitConversion(queueOnly:Boolean) {
             if(audioEngineIndex==1 && !NativeVoiceCredentials(context).geminiReady()) {
                 error=NativeReaderGeminiStrings.current(0,uiLanguage)
-                return@Button
+                return
             }
             val chosenVoice=when {
                 useNeuralExport -> ""
@@ -325,11 +326,17 @@ fun NativeReaderDocumentActions(
             }
             error=""
             status=""
-            NativeReaderConversionOwner.start(context.applicationContext,
-                NativeReaderConversionOwner.Request(book,audioEngineIndex,chosenVoice,audioFormatIndex,
-                    useNeuralExport,prefs.getString("phonon.language","en")?:"en",uiLanguage))
-        }, modifier = Modifier.fillMaxWidth()) {
+            val request=NativeReaderConversionOwner.Request(book,audioEngineIndex,chosenVoice,audioFormatIndex,
+                useNeuralExport,prefs.getString("phonon.language","en")?:"en",uiLanguage)
+            if(queueOnly)NativeReaderConversionOwner.enqueue(context.applicationContext,request)
+            else NativeReaderConversionOwner.start(context.applicationContext,request)
+        }
+        Button(enabled = !audioExportBusy && !conversionQueue.preparing && conversionQueue.activeId==null,
+            onClick = { submitConversion(false) }, modifier = Modifier.fillMaxWidth()) {
             Text(NativeReaderToolsStrings.get(uiLanguage, "generate"))
+        }
+        Button(enabled = !conversionQueue.preparing,onClick={submitConversion(true)},modifier=Modifier.fillMaxWidth()){
+            Text(conversionQueueCopy(uiLanguage,1))
         }
         NativeReaderConversionSummary(uiLanguage,conversion)
         if (audioExportFile != null && conversion.result != null) {

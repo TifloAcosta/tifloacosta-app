@@ -17,6 +17,10 @@ import kotlinx.coroutines.flow.first
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** Process-owned job, never a Compose screen's scope. An interrupted conversion
  * is reported, not automatically repeated or charged again. */
@@ -24,6 +28,112 @@ internal object NativeReaderConversionOwner {
     data class State(val busy:Boolean=false,val title:String="",val status:String="",val result:ReaderBook?=null,val checkpoint:Boolean=false)
     data class Request(val book:ReaderBook,val engine:Int,val voice:String,val formatIndex:Int,
         val localNeural:Boolean,val phononLanguage:String,val language:String)
+    data class QueuedJob(val id:String,val bookId:String,val title:String,val digest:String,val bookFormat:String,
+        val engine:Int,val voice:String,val formatIndex:Int,val localNeural:Boolean,val phononLanguage:String,
+        val language:String,val identity:String) {
+        fun json()=JSONObject().put("id",id).put("bookId",bookId).put("title",title).put("digest",digest)
+            .put("bookFormat",bookFormat).put("engine",engine).put("voice",voice).put("formatIndex",formatIndex)
+            .put("localNeural",localNeural).put("phononLanguage",phononLanguage).put("language",language).put("identity",identity)
+        companion object {
+            fun parse(o:JSONObject)=QueuedJob(o.getString("id"),o.getString("bookId"),o.getString("title"),
+                o.getString("digest"),o.getString("bookFormat"),o.getInt("engine"),o.getString("voice"),
+                o.getInt("formatIndex"),o.getBoolean("localNeural"),o.getString("phononLanguage"),
+                o.getString("language"),o.getString("identity")).also {
+                    UUID.fromString(it.id);UUID.fromString(it.bookId)
+                    require(it.formatIndex in 0..3 && it.engine in 0..3 && it.digest.matches(Regex("[a-f0-9]{64}")))
+                }
+        }
+    }
+    data class QueueState(val jobs:List<QueuedJob> = emptyList(),val activeId:String?=null,
+        val preparing:Boolean=false,val message:String="")
+    private val mutableQueue=MutableStateFlow(QueueState())
+    val queue:StateFlow<QueueState> = mutableQueue.asStateFlow()
+
+    private fun persistQueue(context:Context,jobs:List<QueuedJob>,activeId:String?):Boolean{
+        val json=JSONArray()
+        jobs.forEach{json.put(it.json())}
+        val edit=prefs(context).edit().putString("queue",json.toString())
+        if(activeId==null)edit.remove("queueActiveId") else edit.putString("queueActiveId",activeId)
+        if(!edit.commit())return false
+        mutableQueue.value=mutableQueue.value.copy(jobs=jobs,activeId=activeId)
+        return true
+    }
+    private fun loadQueue(context:Context){
+        val p=prefs(context)
+        val jobs=runCatching{
+            val rows=JSONArray(p.getString("queue","[]")?:"[]")
+            (0 until rows.length()).mapNotNull{runCatching{QueuedJob.parse(rows.getJSONObject(it))}.getOrNull()}.distinctBy{it.id}
+        }.getOrDefault(emptyList())
+        val active=p.getString("queueActiveId",null)?.takeIf{id->jobs.any{it.id==id}}
+        mutableQueue.value=QueueState(jobs,active)
+    }
+    private fun completeQueued(context:Context):Boolean{
+        val snapshot=queue.value
+        val id=snapshot.activeId?:return true
+        return persistQueue(context,snapshot.jobs.filterNot{it.id==id},null)
+    }
+    fun canStartQueued(id:String):Boolean{
+        val snapshot=queue.value
+        return task==null && !snapshot.preparing && (snapshot.activeId==null || snapshot.activeId==id) &&
+            (!state.value.checkpoint || snapshot.activeId==id)
+    }
+    fun removeQueued(context:Context,id:String){
+        val snapshot=queue.value
+        if(snapshot.preparing || snapshot.activeId==id && (task!=null || state.value.checkpoint))return
+        if(!persistQueue(context,snapshot.jobs.filterNot{it.id==id},snapshot.activeId?.takeUnless{it==id}))
+            mutableQueue.value=queue.value.copy(message=conversionQueueCopy("es",5))
+    }
+    fun enqueue(context:Context,r:Request){
+        val app=context.applicationContext
+        initialize(app,r.language)
+        if(queue.value.preparing)return
+        mutableQueue.value=queue.value.copy(preparing=true,message="")
+        scope.launch {
+            try{
+                val digest=withContext(Dispatchers.IO){
+                    val text=NativeReaderStore(app).read(r.book)
+                    require(text.isNotBlank())
+                    NativeGeminiConversionCheckpoint.hash(text)
+                }
+                val identity=when{
+                    r.localNeural->requireNotNull(ReaderNeuralSelection.encode(neuralPreferences(app).effective(UUID.fromString(r.book.id))))
+                    r.engine==0->withContext(Dispatchers.IO){withTimeout(10000L){NativeSystemAudioSynth(app).use{it.checkpointIdentity(r.voice)}}}
+                    r.engine==1->NativeGeminiSpeech.MODEL
+                    r.engine==2->"phonon:"+r.phononLanguage
+                    else->throw IOException("Invalid engine")
+                }
+                val job=QueuedJob(UUID.randomUUID().toString(),r.book.id,r.book.title,digest,r.book.format,r.engine,
+                    r.voice,r.formatIndex,r.localNeural,r.phononLanguage,r.language,identity)
+                val saved=persistQueue(app,queue.value.jobs+job,queue.value.activeId)
+                mutableQueue.value=queue.value.copy(message=conversionQueueCopy(r.language,if(saved)4 else 5))
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){mutableQueue.value=queue.value.copy(message=conversionQueueCopy(r.language,5))}
+            finally{mutableQueue.value=queue.value.copy(preparing=false)}
+        }
+    }
+    fun startQueued(context:Context,id:String,language:String){
+        val app=context.applicationContext
+        initialize(app,language)
+        if(task!=null)return
+        recoverResult(app,language)
+        if(!canStartQueued(id))return
+        val job=queue.value.jobs.firstOrNull{it.id==id}?:return
+        mutableQueue.value=queue.value.copy(preparing=true,message="")
+        scope.launch{
+            try{
+                val book=withContext(Dispatchers.IO){NativeReaderStore(app).list().firstOrNull{it.id==job.bookId}}
+                    ?:throw IOException("Missing book")
+                require(book.format==job.bookFormat)
+                if(job.localNeural)require(ReaderNeuralSelection.encode(neuralPreferences(app).effective(UUID.fromString(book.id)))==job.identity)
+                else if(job.engine==1)require(NativeVoiceCredentials(app).geminiReady()&&NativeGeminiSpeech.MODEL==job.identity)
+                val request=Request(book,job.engine,job.voice,job.formatIndex,job.localNeural,job.phononLanguage,language)
+                mutableQueue.value=queue.value.copy(preparing=false)
+                start(app,request,queueId=id)
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){mutableQueue.value=queue.value.copy(message=conversionQueueCopy(language,5))}
+            finally{mutableQueue.value=queue.value.copy(preparing=false)}
+        }
+    }
     val state=MutableStateFlow(State())
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     private var task:Job?=null
@@ -46,6 +156,7 @@ internal object NativeReaderConversionOwner {
     fun initialize(context:Context,language:String){
         if(initialized)return
         initialized=true
+        loadQueue(context)
         val old=prefs(context).getString("state","")
         val recovered=recoverResult(context,language)
         if(recovered)return
@@ -62,6 +173,7 @@ internal object NativeReaderConversionOwner {
         val id=p.getString("resultId",null)?:return false
         val saved=runCatching{NativeReaderStore(context).list().firstOrNull{it.id==id}}.getOrNull()?:return false
         if(!p.edit().putString("state","complete").commit())return false
+        if(!completeQueued(context))return false
         val discarded=runCatching{NativeGeminiConversionCheckpoint.discard(context)}.getOrDefault(false)
         state.value=State(title=saved.title,status=conversionCopy(language,3),result=saved,
             checkpoint=!discarded&&NativeGeminiConversionCheckpoint.exists(context))
@@ -79,17 +191,23 @@ internal object NativeReaderConversionOwner {
             checkpoint=NativeGeminiConversionCheckpoint.exists(app))
     }
 
-    fun start(context:Context,request:Request){
+    fun start(context:Context,request:Request,queueId:String?=null){
         val app=context.applicationContext
         initialize(app,request.language)
-        if(task!=null)return
+        if(task!=null || queue.value.preparing || queue.value.activeId!=null && queue.value.activeId!=queueId)return
+        if(queueId!=null && !canStartQueued(queueId))return
+        val queuedJob=queue.value.jobs.firstOrNull{it.id==queueId}
+        if(queueId!=null && queuedJob==null)return
         val r=request
         fun label(key:String)=NativeReaderToolsStrings.get(r.language,key)
         val store=NativeReaderStore(app)
         state.value=State(true,r.book.title,label("generating"))
-        if(!prefs(app).edit().remove("resultId").putString("state","running").commit()){
+        val record=prefs(app).edit().remove("resultId").putString("state","running")
+        if(queueId!=null)record.putString("queueActiveId",queueId) else record.remove("queueActiveId")
+        if(!record.commit()){
             state.value=State(status=conversionCopy(r.language,4));return
         }
+        mutableQueue.value=queue.value.copy(activeId=queueId)
         val token=UUID.randomUUID().toString()
         val readiness=CompletableDeferred<Boolean>()
         serviceToken=token
@@ -108,6 +226,10 @@ internal object NativeReaderConversionOwner {
                 if(!started || withTimeoutOrNull(8000){readiness.await()}!=true)
                     throw IOException("Conversion foreground service unavailable")
                 val text=withContext(Dispatchers.IO){store.read(r.book)}
+                if(queuedJob!=null){
+                    require(NativeGeminiConversionCheckpoint.hash(text)==queuedJob.digest)
+                    if(r.localNeural)require(ReaderNeuralSelection.encode(neuralPreferences(app).effective(UUID.fromString(r.book.id)))==queuedJob.identity)
+                }
                 val format=when(r.formatIndex){
                     0->NativeGeminiAudioExport.Format.MP3
                     1->NativeGeminiAudioExport.Format.M4A
@@ -142,6 +264,7 @@ internal object NativeReaderConversionOwner {
                         }
                         if(r.engine==0)NativeSystemAudioSynth(app).use{synth->
                             val identity=synth.checkpointIdentity(r.voice)
+                            if(queuedJob!=null)require(identity==queuedJob.identity)
                             val checkpoint=NativeGeminiConversionCheckpoint.openLocal(app,r.book.id,text,r.voice,
                                 r.formatIndex.toString(),identity)
                             generate{part,voice->checkpoint.render(part,voice){fragment,chosen->synth.render(fragment,chosen)}}
@@ -175,7 +298,7 @@ internal object NativeReaderConversionOwner {
                     store.importGeneratedAudio(file,r.book.title+" - "+labelFormat,extension,resultId){job?.isActive!=false}
                 }
                 state.value=State(false,r.book.title,conversionCopy(r.language,3),saved)
-                if(prefs(app).edit().putString("state","complete").commit()){
+                if(prefs(app).edit().putString("state","complete").commit() && completeQueued(app)){
                     withContext(Dispatchers.IO){NativeGeminiConversionCheckpoint.discard(app)}
                 }
                 notify(app,r.language,true,saved.id)
@@ -237,6 +360,22 @@ internal fun conversionCopy(language:String,key:Int):String {
 internal fun NativeReaderConversionSummary(language:String,state:NativeReaderConversionOwner.State) {
     val context=androidx.compose.ui.platform.LocalContext.current
     var confirm by remember{mutableStateOf(0)}
+    val queued by NativeReaderConversionOwner.queue.collectAsState()
+    if(queued.jobs.isNotEmpty()){
+        Text(conversionQueueCopy(language,0),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics{heading()})
+        Text(conversionQueueCopy(language,6))
+        queued.jobs.forEach{job->
+            val format=listOf("MP3","M4A","WAV","DAISY").getOrElse(job.formatIndex){""}
+            Text(job.title+" — "+format,modifier=Modifier.semantics{heading()})
+            TextButton(enabled=NativeReaderConversionOwner.canStartQueued(job.id),onClick={
+                NativeReaderConversionOwner.startQueued(context,job.id,language)
+            }){Text(conversionQueueCopy(language,2)+": "+job.title)}
+            TextButton(enabled=!queued.preparing && !(queued.activeId==job.id && (state.busy||state.checkpoint)),onClick={
+                NativeReaderConversionOwner.removeQueued(context,job.id)
+            }){Text(conversionQueueCopy(language,3)+": "+job.title)}
+        }
+    }
+    if(queued.message.isNotBlank())Text(queued.message,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
     if(state.busy||state.status.isNotEmpty()||state.checkpoint){
         Text(conversionCopy(language,0),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics{heading()})
         if(state.title.isNotBlank())Text(state.title)
@@ -273,5 +412,19 @@ private fun checkpointCopy(language:String,key:Int):String{
         listOf("Gemini pudo haber consumido cuota en una solicitud sin respuesta confirmada. Autoriza expresamente repetirla si quieres continuar.","Gemini may have used quota for an unconfirmed request. Explicitly allow a retry to continue.","Gemini a pu utiliser du quota pour une requête non confirmée. Autorisez sa répétition.","Gemini könnte Kontingent verbraucht haben. Erlaube ausdrücklich einen erneuten Versuch.","Gemini potrebbe aver consumato quota. Autorizza espressamente la ripetizione.","O Gemini pode ter consumido quota. Autorize expressamente a repetição."),
         listOf("Existe otra conversión guardada. Recupera esa conversión o descarta sus fragmentos.","Another conversion is saved. Resume it or discard its fragments.","Une autre conversion est enregistrée. Reprenez-la ou supprimez ses fragments.","Eine andere Konvertierung ist gespeichert. Setze sie fort oder verwirf ihre Fragmente.","Un’altra conversione è salvata. Riprendila o elimina i frammenti.","Existe outra conversão guardada. Retome-a ou descarte os fragmentos."),
         listOf("¿Autorizar una nueva solicitud que podría volver a consumir cuota?","Allow a new request that might use quota again?","Autoriser une requête pouvant consommer à nouveau du quota ?","Neue Anfrage erlauben, die erneut Kontingent verbrauchen kann?","Autorizzare una richiesta che potrebbe consumare altra quota?","Autorizar um pedido que pode consumir quota novamente?")
+    )[key][i]
+}
+
+
+internal fun conversionQueueCopy(language:String,key:Int):String {
+    val i=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    return listOf(
+        listOf("Cola de conversiones","Conversion queue","File de conversions","Konvertierungswarteschlange","Coda conversioni","Fila de conversões"),
+        listOf("Añadir a la cola","Add to queue","Ajouter à la file","Zur Warteschlange hinzufügen","Aggiungi alla coda","Adicionar à fila"),
+        listOf("Iniciar conversión","Start conversion","Lancer la conversion","Konvertierung starten","Avvia conversione","Iniciar conversão"),
+        listOf("Quitar de la cola","Remove from queue","Retirer de la file","Aus Warteschlange entfernen","Rimuovi dalla coda","Remover da fila"),
+        listOf("Conversión añadida a la cola.","Conversion added to queue.","Conversion ajoutée à la file.","Konvertierung zur Warteschlange hinzugefügt.","Conversione aggiunta alla coda.","Conversão adicionada à fila."),
+        listOf("No se pudo preparar la conversión. Comprueba el documento, la voz y los ajustes guardados.","Could not prepare conversion. Check the document, voice and saved settings.","Impossible de préparer la conversion. Vérifiez le document, la voix et les réglages.","Konvertierung konnte nicht vorbereitet werden. Prüfe Dokument, Stimme und Einstellungen.","Impossibile preparare la conversione. Controlla documento, voce e impostazioni.","Não foi possível preparar a conversão. Verifica o documento, a voz e as definições."),
+        listOf("Los trabajos quedan guardados y se inician por separado. No se repiten solicitudes de pago automáticamente.","Jobs are saved and started individually. Paid requests are not repeated automatically.","Les tâches sont enregistrées et lancées séparément. Les requêtes payantes ne sont pas répétées automatiquement.","Aufträge werden gespeichert und einzeln gestartet. Kostenpflichtige Anfragen werden nicht automatisch wiederholt.","I lavori vengono salvati e avviati singolarmente. Le richieste a pagamento non vengono ripetute automaticamente.","Os trabalhos ficam guardados e iniciam-se separadamente. Os pedidos pagos não são repetidos automaticamente.")
     )[key][i]
 }

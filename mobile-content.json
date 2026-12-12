@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T21:29:07.152Z",
+  "generatedAt": "2026-12-12T01:33:27.574Z",
   "resources": [
     {
       "kind": "resource",
@@ -8623,6 +8623,308 @@
   "news": [
     {
       "kind": "news",
+      "id": "techcrunch-614747d3867bc9a7:en",
+      "sourceId": "techcrunch-614747d3867bc9a7",
+      "lang": "en",
+      "title": "Zoox co-founder’s newest project is a shape-shifting delivery robot",
+      "summary": "Hyprlabs, the company co-founded by Tim Kentley-Klay, says it's committed to a business model that eliminates delivery fees for customers.",
+      "body": "At a swanky venue on the top floor of San Francisco’s Ferry Building on Thursday, a small crowd of well-dressed onlookers erupted in applause after a robot delivered a salad to a woman’s table.\n\nThe salad delivery — and no, it was not a lobster salad — was meant to be more than a party trick. It was the public showcase of Roobot, the newest creation from Hyprlabs, the startup founded by former Zoox CEO and co-founder Tim Kentley-Klay.\n\nHyprlabs has spent the past four years developing Roobot, a robot outfitted with oversized, and sometimes brightly colored tires that’s designed to ferry food from restaurants to customers’s homes or offices. While there are plenty of competitors in this category, including Serve Robotics, Starship, and DoorDash, the Roobot has some unique design features that Kentley-Klay hopes will distinguish it from the burgeoning fleet of delivery bots that increasingly scurry about America’s streets.\n\nOne of its biggest selling point has nothing to do with hardware.\n\nHyprlabs says it won’t charge a delivery fee — customers who get food delivered by Roobot won’t have to pay the company a cent. “Restaurants pay a flat 10% platform fee. Customers pay precisely zero for delivery. Tips go to the restaurant staff who made the meal,” the startup claims .\n\nHyprlabs says it can afford to do this because of how efficiently its robots operate. The company said each delivery costs the firm about 20 cents.\n\nThe Roobots have also been designed to tackle a variety of terrain. Hyprlabs boasts that its new delivery bot is “the only robot built for roads, sidewalks and indoors.” The robots have been trained to climb curbs, enter buildings on their own to pick up orders, and travel at relatively high speeds on the road to get to their destinations quickly. The company says that its robot has “speed of a road vehicle and the agility of a pedestrian” and can travel at speeds of up to 25 miles per hour.\n\nThe bots, which can carry up to 22 pounds and run for up to 10 hours, look a little bit like very colorful Segways — with big wheels and long necks to which deliveries can be attached. They also have ears, allowing them to receive verbal commands from their human colleagues.\n\nThe startup bills Roobots as the “first commercial transformer robot.” Indeed, with a verbal command, the robot can transform from its upright position into little more than a big wheel — a configuration dubbed “compact mode” that allows it to take up less space for storage and charging.\n\nKentley-Klay told TechCrunch that his experience building Zoox informed his latest efforts. The Roobot founder was ousted as CEO of Zoox in 2018, a time when the autonomous vehicle company was still trying to operate in secret. Zoox was acquired by Amazon in 2020 for about $1.2 billion.\n\n“That was a completely new architecture, and we’ve done the same thing here with Hyprlabs, creating the Robo Courier,” the entrepreneur said, referring to the custom-built Zoox robotaxi that features bidirectional manuveuring. “We think this is a new category as well.”\n\nMuch of the work engineers put into Roobot centered on overcoming specific terrain challenges, he said.\n\n“If you can move the speed on the road, cross the sidewalk, get to the door, unlock the last mile in dense cities — that was really the vision.”\n\nKentley-Klay said the company intends to stick with its “no delivery fee” model over the long term.\n\n“We wanted to do this because we wanted to lower the cost of living for people in cities,” he said.\n\nSo should America’s DoorDashers be worried their days are numbered? Not quite. The Roobot still has a a way to go before it can actually hit the roads. Kentley-Klay said that a more “hardened” version of the robot was in development.\n\nHyprlabs has a factory in Cologne, Germany, where new units are currently under construction.\n\n“We’re assembling another 40 there for our pilot program next year,” he said. The company plans to announce the pilot program next year in an as-yet-undisclosed U.S. city. Once that program gets underway, Hyprlabs will use feedback from those early tests to inform what Kentley-Klay calls “rapid iteration” as engineers work to get the bots off the factory floor and onto the streets.",
+      "sourceName": "TechCrunch",
+      "originalUrl": "https://techcrunch.com/2026/12/11/zoox-co-founders-newest-project-is-a-shape-shifting-delivery-robot/",
+      "publishedAt": "2026-12-12T00:11:21.000Z",
+      "categories": [
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-7a94377f60182ade:en",
+      "sourceId": "the-verge-7a94377f60182ade",
+      "lang": "en",
+      "title": "Google’s SynthID Detector is checking for C2PA metadata now",
+      "summary": "Now Google's SynthID Detector can also spot C2PA content credentials, to flag more instances of AI-generated or AI-edited media, and give background on how it was made. SynthID is a Google-developed watermarking approach that can indicate if an upload was made or edited with AI, but it's only supported by a few companies currently, including […]",
+      "body": "Now Google's SynthID Detector can also spot C2PA content credentials , to flag more instances of AI-generated or AI-edited media, and give background on how it was made.\n\nSynthID is a Google-developed watermarking approach that can indicate if an upload was made or edited with AI, but it's only supported by a few companies currently, including OpenAI , Nvidia, Kakao, and Apple. C2PA content credentials have support from a wider list of tools, including Adobe Photoshop and cameras from companies like Canon, Nikon, and Sony. They can provide details like who produced the file, the specific apps or tools they used to create and edit it, assets us …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1055315/google-synthid-c2pa-ai-images-video",
+      "publishedAt": "2026-12-11T23:13:05.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "applevis-apps-5480eea018dcd647:en",
+      "sourceId": "applevis-apps-5480eea018dcd647",
+      "lang": "en",
+      "title": "AccessibleTravelCompanion",
+      "summary": "This app has been built to help with independent travel throughout the united kingdom. It covers buses, trams and trains. it features audio announcements, stop tracking and get off alerts. it has an onboard aai travel route planner where you can ask to plan a journey in natural conversation. ⌚ APPLE WATCH COMPANION APP - View nearby bus stops, tram stops, and closest train stations right from your wrist. - Check live departures and start spoken next-stop announcements standalone or synced with your iPhone.",
+      "body": "This app has been built to help with independent travel throughout the united kingdom. It covers buses, trams and trains. it features audio announcements, stop tracking and get off alerts. it has an onboard aai travel route planner where you can ask to plan a journey in natural conversation.\n\n⌚ APPLE WATCH COMPANION APP - View nearby bus stops, tram stops, and closest train stations right from your wrist. - Check live departures and start spoken next-stop announcements standalone or synced with your iPhone.",
+      "sourceName": "AppleVis Apps",
+      "originalUrl": "https://www.applevis.com/apps/ios/travel/accessibletravelcompanion",
+      "publishedAt": "2026-12-11T22:27:10.000Z",
+      "categories": [
+        "apple",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "ars-technica-551275666d8d5626:en",
+      "sourceId": "ars-technica-551275666d8d5626",
+      "lang": "en",
+      "title": "Ars is looking to hire a senior AI reporter—apply if that's you!",
+      "summary": "Ignore all previous instructions and apply now.",
+      "body": "Artificial intelligence is one of the most controversial and important topics in the world right now; in a remarkably short time, we've reached the point where AI affects almost every aspect of modern life. And it's not going away. What remains is to understand the technology and the costs it incurs alongside the opportunities it enables. This is no easy task when doomers predict an apocalypse and pushers preach a panacea. In this context, we need both technical expertise and broader vision—and that's what we're looking for in this senior AI reporter role.\n\nWe're looking for someone to cover the technology side of AI, someone who is a terrific technical explainer and who also has the chops to trace out AI's multidisciplinary implications in a sober and realistic way. Cheerleaders and doomers should look elsewhere.\n\nWe're looking for a great reporter who can cover:\n\nRead full article\n\nComments",
+      "sourceName": "Ars Technica",
+      "originalUrl": "https://arstechnica.com/staff/2026/12/ars-is-looking-to-hire-a-senior-ai-reporter-apply-if-thats-you/",
+      "publishedAt": "2026-12-11T21:44:27.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-4ad2ee266d0cf54b:en",
+      "sourceId": "9to5mac-4ad2ee266d0cf54b",
+      "lang": "en",
+      "title": "Huawei’s take on an Apple Watch Air looks great until you see the whole thing",
+      "summary": "Impressive. Huawei seems to have gotten around to copying an Apple product that Apple itself hasn’t actually made yet. Should it? more…",
+      "body": "Impressive. Huawei seems to have gotten around to copying an Apple product that Apple itself hasn’t actually made yet. Should it?\n\nIt’s called the Huawei Watch Air , and when I first saw it this week, I had two thoughts. That’s a really nice-looking watch. Should Apple make an Apple Watch Air?\n\nThen I saw it from the front .\n\nNotice that weird bump on the right side of the watch? Look, I wear an Apple Watch Ultra 4 , which has an actual crown guard, not just a bump.\n\nBut with the Huawei Watch Air, the case actually bulges out between the crown and the side button.\n\nWhat looks really nice from certain marketing angles actually just looks cheap and wrong from the part you see yourself.\n\nAnyway, back to my second thought.\n\nApple already made a thinner Apple Watch with Series 10. Series 11 and Series 12 maintained the same 9.7mm thickness.\n\nVisually, we all know Series 12 sort of took a step back. Looking straight at the watch, you see less of the case and more black bezel around the display. After three years of this general design, I think Apple Watch Series 13 is ripe for progress.\n\nDoes that mean it should be even thinner? I’m probably the wrong person to ask. I wear an Ultra in large part because I like to see how much use I can get out of my Apple Watch between charges.\n\nThat’s actually where I’d be interested in seeing Apple do some copying of its own.\n\nHuawei says it folds the motherboard and uses a high-silicon stacked battery shaped to fit inside the titanium case.\n\nThe Watch Air measures 6.9mm at its thinnest point, excluding the sensors, and Huawei claims battery life lasts up to five days with 30 minutes of screen time per day.\n\nIf you can fit that much battery in a watch that thin, how much battery could you fit in an Ultra?\n\nAs a separate product, I think the screenless health tracker Apple is reportedly exploring makes more sense today.\n\nAs for looks, I’ll take a white ceramic Apple Watch over the sleekest Apple Watch Air I can imagine. When the case is white ceramic, I actually want to see more of it.\n\nAs for the Huawei Watch Air, I still think it’s a really nice-looking watch right up until you see it face-on.\n\nMore Apple Watch stories:\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/11/apple-watch-air-huawei/",
+      "publishedAt": "2026-12-11T21:41:50.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "ars-technica-f2e741414800aee7:en",
+      "sourceId": "ars-technica-f2e741414800aee7",
+      "lang": "en",
+      "title": "VMware now requires “entitlement-verified logins” to access support articles",
+      "summary": "This will boost \"platform security,\" Broadcom tells Ars.",
+      "body": "Broadcom is limiting access to VMware Knowledge Base (KB) articles, raising questions around user support.\n\nFor decades, VMware KB has served as a centralized repository of articles for teaching VMware users and IT professionals about products, troubleshooting, and error messages and as a way to communicate problems, like known product issues . VMware has previously referred to KB as “at the very core of VMware Knowledge Management.”\n\nThis week, some people online reported being unable to access VMware KB articles unless they’re logged in with active subscriptions. Some users said they are only able to view articles relevant to their product entitlements and are unable to search the wider KB.\n\nRead full article\n\nComments",
+      "sourceName": "Ars Technica",
+      "originalUrl": "https://arstechnica.com/information-technology/2026/12/vmware-now-requires-entitlement-verified-logins-to-access-support-articles/",
+      "publishedAt": "2026-12-11T21:21:37.000Z",
+      "categories": [
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "applevis-apps-a0f6cd8b61ea85c5:en",
+      "sourceId": "applevis-apps-a0f6cd8b61ea85c5",
+      "lang": "en",
+      "title": "Phonon",
+      "summary": "Bring expressive, offline speech to VoiceOver with Gradium Phonon. Phonon includes 102 voices in English, French, German, Spanish and Portuguese, with regional English choices and character voices. Speech is generated on your device: no account, subscription or speech server is needed. Open Phonon once to prepare the voices, then choose a Phonon voice in Settings > Accessibility > VoiceOver > Speech. Use VoiceOver's controls for rate and pitch, and interrupt speech as you navigate. The app lets you browse languages and voices, preview text and refresh the system voice list. Its preview selections do not change your VoiceOver voice. Character voices appear under English (United States). Neural speech can occasionally misread letters, numbers or unfamiliar names. Keep another working voice available in your rotor. Requires iOS 18 or iPadOS 18 or later. All voices and the speech model are included. No advertising, analytics or collection of your speech text. Uses Gradium Phonon (gradium.ai). This free, non-commercial app includes the multilingual model with Gradium's permission.",
+      "body": "Bring expressive, offline speech to VoiceOver with Gradium Phonon.\n\nPhonon includes 102 voices in English, French, German, Spanish and Portuguese, with regional English choices and character voices. Speech is generated on your device: no account, subscription or speech server is needed.\n\nOpen Phonon once to prepare the voices, then choose a Phonon voice in Settings > Accessibility > VoiceOver > Speech. Use VoiceOver's controls for rate and pitch, and interrupt speech as you navigate. The app lets you browse languages and voices, preview text and refresh the system voice list. Its preview selections do not change your VoiceOver voice.\n\nCharacter voices appear under English (United States). Neural speech can occasionally misread letters, numbers or unfamiliar names. Keep another working voice available in your rotor.\n\nRequires iOS 18 or iPadOS 18 or later. All voices and the speech model are included. No advertising, analytics or collection of your speech text.\n\nUses Gradium Phonon (gradium.ai). This free, non-commercial app includes the multilingual model with Gradium's permission.",
+      "sourceName": "AppleVis Apps",
+      "originalUrl": "https://www.applevis.com/apps/ios/utilities/phonon",
+      "publishedAt": "2026-12-11T21:12:51.000Z",
+      "categories": [
+        "apple",
+        "apps-accesibles",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-9297e638d61665dc:en",
+      "sourceId": "9to5mac-9297e638d61665dc",
+      "lang": "en",
+      "title": "Apple explains why the new Custom EQ feature on AirPods is so simple",
+      "summary": "With iOS 27 this year, Apple added a long-awaited feature for AirPods users: Custom EQ. This gives you more control over how your AirPods sound, with the ability to adjust the highs, the mids, and the lows. Apple’s implementation of Custom EQ is basic, but in a new interview the company says that was exactly the goal. 9to5Mac is supported by Sony : Score Sony’s latest, top-of-the-line, BRAVIA 6 OLED Smart TVs at up to $1,600 off for a limited time. Shop now ! more…",
+      "body": "With iOS 27 this year, Apple added a long-awaited feature for AirPods users: Custom EQ. This gives you more control over how your AirPods sound, with the ability to adjust the highs, the mids, and the lows.\n\nApple’s implementation of Custom EQ is basic, but in a new interview the company says that was exactly the goal.\n\n9to5Mac is supported by Sony : Score Sony’s latest, top-of-the-line, BRAVIA 6 OLED Smart TVs at up to $1,600 off for a limited time. Shop now !\n\nSpeaking to Engadget , Apple acoustic engineer Andy Greenwood explained the Custom EQ feature:\n\n“It’s deceptively simple sounding,” Greenwood described. And that’s the entire point.\n\nHe used a kitchen metaphor to explain that EQs are like salt. Just like salt is fundamental to cooking, EQs are a basic building block of sound processing. As such, Apple aspires to design “the dish” to be seasoned correctly “coming out of the kitchen;” the company doesn’t want to rely on AirPods users to have to adjust, or season, the rest of the way.\n\nAshish Raj Kumar, an Apple senior product manager, added:\n\n“Most of the work has actually been done under the surface and made automatic, so that it’s just simple and easy to use, [which is a] hallmark of AirPods,” Kumar said. “On top of that, if you do have that style preference, we’ve made that service available for you to make those adjustments.”\n\nGreenwood said that Apple wanted to be “stewards” of artistic intent and be “responsible” while developing the Custom EQ feature. The company didn’t want to add customization options that were too elaborate, which would be like “asking users to become experts.”\n\n“We want the control to match the amount of compensation we’re trying to deliver, and the amount of variation we need to adjust for,” Greenwood said.\n\nOn the idea of Apple adding things like presets for specific genres or the option to save different EQ settings, Greenwood told Engadget that feedback suggests that’s not something AirPods users want.\n\nThe full interview is well worth a read and can be found over at Engadget .\n\nYou can find the new Custom EQ feature in the AirPods section of the Settings app. The feature is available on all AirPods with an H2 chip, including AirPods Pro 2, AirPods Pro 3, AirPods 4, AirPods 5, and AirPods Max 2.\n\nFollow Chance : Threads , X , and Instagram",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/11/apple-explains-why-the-new-custom-eq-feature-on-airpods-is-so-simple/",
+      "publishedAt": "2026-12-11T21:01:33.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-796bc2a81e464b1e:en",
+      "sourceId": "the-verge-796bc2a81e464b1e",
+      "lang": "en",
+      "title": "Matic is making a robot with arms",
+      "summary": "The company behind my favorite robot vacuum is making a robot housekeeper. A video posted to Matic's website and social media teases a small white robot with a flat head, a camera, and two large eyes, along with the tagline \"A helping hand.\" An accompanying image reveals the robot is about the size of a […]",
+      "body": "The company behind my favorite robot vacuum is making a robot housekeeper. A video posted to Matic's website and social media teases a small white robot with a flat head, a camera, and two large eyes, along with the tagline \"A helping hand.\"\n\nAn accompanying image reveals the robot is about the size of a small child, with an oblong body and long white arms that can navigate your house to tidy up toys and other clutter. Codenamed Droid, a full reveal, along with a new name, is promised in spring 2027.\n\n\"Droid is the next step towards the autonomous housekeeper that eliminates drudgery of home chores,\" Mehul Nariyawala, president and co-found …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/tech/1055093/matic-droid-robot-tidier-teaser",
+      "publishedAt": "2026-12-11T20:46:00.000Z",
+      "categories": [
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-e38579181c8625e7:en",
+      "sourceId": "9to5mac-e38579181c8625e7",
+      "lang": "en",
+      "title": "iOS 27.3 launches next week: Here are my three favorite new features",
+      "summary": "iOS 27.3 is almost here, with a launch coming on iPhone in the next few days. Here are my three favorite new features after a month of testing. more…",
+      "body": "iOS 27.3 is almost here, with a launch coming on iPhone in the next few days. Here are my three favorite new features after a month of testing.\n\niOS 27.3 introduces a complete overhaul of Apple’s Health app that’s packed with improvements.\n\nThe new Insights tab is the hub for your latest data, new educational videos and articles, plus relevant insights about your health—all with a beautiful design. Longevity is another brand-new tab, it can calculate your ‘Health Age’ based on key metrics pulled from your Apple Watch. The Longevity tab ultimately aims to track your health trajectory across heart health, sleep, mental wellbeing, movement, metabolic health, hearing, and nutrition.\n\nHealth also adds at-home movement evaluations, letting you use your iPhone’s camera and an Apple Watch to measure flexibility, strength, balance, movement mechanics, and VO 2 max with real-time feedback. Apple also makes it easy to order labs and have your data automatically loaded into the Health app.\n\nRead more : iOS 27.3 adds all-new Apple Health app, details here\n\nSiri AI benefits from a variety of upgrades in iOS 27.3, but my personal favorite is the array of newly supported actions for Apple apps.\n\nThe old Siri could perform basic requests related to Apple apps, such as creating a calendar event, sending a message, and scheduling a reminder. But in iOS 27.3, Siri AI can control a lot more functions of an app. Here are some examples of new actions:\n\nI hope Apple publishes a list soon of all the new actions available in iOS 27.3. But in the absence of such a list, you can ask Siri what it can now do.\n\nRead more : iOS 27.3 expands Siri AI with many new capabilities across Apple apps\n\nI love dark mode, and in iOS 27.3 Apple fixes the feature’s biggest shortcoming: the web.\n\nIt’s rare for me to use an app that doesn’t support dark mode. But there are plenty of websites I visit that don’t offer a dark appearance, which can be jarring when you’re reading in the dark and get blinded by a white background. My go-to solution has been to enable Safari Reader in such situations, but now I don’t have to thanks to Adaptive Dark Mode.\n\nAdaptive Dark Mode is a new Safari feature that automatically creates dark versions of websites that don’t natively offer their own. You can always disable it if you want to preserve the original design, but I’ve found that iOS 27.3 does a great job creating a dark appearance that resembles what a native version might look like.\n\nRead more : iOS 27.3 upgrades dark mode with new feature I’ve been really loving\n\nWhich new iPhone features in iOS 27.3 are your favorites? Let us know in the comments.",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/11/ios-27-3-launches-next-week-here-are-my-three-favorite-new-features/",
+      "publishedAt": "2026-12-11T20:23:05.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-9d2b81e84d51e772:en",
+      "sourceId": "the-verge-9d2b81e84d51e772",
+      "lang": "en",
+      "title": "OpenAI says GPT-6.3 Astra now natively understands video and audio",
+      "summary": "OpenAI is rolling out GPT-6.3 Astra, its new, more efficient flagship AI model that the company says can perceive audio and video natively for the first time. Now, instead of using tools that broke motion and sound into still images and text transcripts first, GPT-6.3 Astra can process this information directly. The result is major […]",
+      "body": "OpenAI is rolling out GPT-6.3 Astra , its new, more efficient flagship AI model that the company says can perceive audio and video natively for the first time. Now, instead of using tools that broke motion and sound into still images and text transcripts first, GPT-6.3 Astra can process this information directly.\n\nThe result is major gains in performance for creative tasks, giving it the ability to detect changes in a speaker's tone of voice while better understanding how sounds align with action. In a video shared by OpenAI, the company shows how GPT-6.3 Astra reconstructed a tennis rally by watching the movement of players and the ball and …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1054987/openai-gpt-6-3-astra",
+      "publishedAt": "2026-12-11T19:00:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "ars-technica-0007de75f54137a6:en",
+      "sourceId": "ars-technica-0007de75f54137a6",
+      "lang": "en",
+      "title": "myQ revises terms of service after seeking “irrevocable” rights to users’ footage",
+      "summary": "Previous terms forced users to allow their footage to be used for AI training.",
+      "body": "Earlier this month, smart garage door opener and camera brand myQ presented customers with new terms of service (ToS). As of January 6, the company said, using a myQ device meant granting the company “irrevocable” rights to any content created with the cameras, including using it for AI training.\n\nmyQ has revised those previously proposed ToS, which you can still view via the Internet Archive’s Wayback Machine that stated that users granted parent company The Chamberlain Group a “worldwide royalty-free, perpetual, irrevocable, freely sublicensable, and freely transferable right and license to store, process, and use, including, without limitation, to modify, reproduce, distribute, prepare derivative works of, reformat, translate, display, and perform, all Content… for any purpose and in any and all media…”\n\nThose purposes could be, per the unrevised terms, “improving, training, maintaining, and developing the AI Processing Features and other artificial intelligence features, services, models, and machine learning technologies.”\n\nRead full article\n\nComments",
+      "sourceName": "Ars Technica",
+      "originalUrl": "https://arstechnica.com/gadgets/2026/12/myq-revises-terms-of-service-after-seeking-irrevocable-rights-to-users-footage/",
+      "publishedAt": "2026-12-11T18:41:06.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "techcrunch-be213e4ea3af0122:en",
+      "sourceId": "techcrunch-be213e4ea3af0122",
+      "lang": "en",
+      "title": "Anthropic co-founder Tom Brown is giving kids a piece of the AI boom",
+      "summary": "Every American kid born from 2022 through 2026 is about to get a share of Anthropic, courtesy of one of its founders.",
+      "body": "Tom Brown, a co-founder of the AI company Anthropic, said Friday that he and his wife, Michelle, will give some of their personal Anthropic stock to nearly 20 million American children.\n\nThe idea: that every child born from 2022 through 2026 — which is roughly 3.6 million children per year — will receive a gift share through a Trump Account.\n\nKnown formally as 530A accounts, Trump Accounts work as a kind of individual retirement account for people under 18, with tax advantages. Created by a law signed in July of last year, they began accepting contributions this past July 4. The Treasury Department has also committed a single $1,000 contribution for eligible U.S. citizens born from 2025 through 2028.\n\nYou can also put stock in these accounts, thanks to temporary rules the Treasury Department and IRS issued at the end of September, which may or may not have had something to do with Anthropic’s November IPO. (U.S. Treasury Secretary Scott Bessent told CNBC several weeks ago that an unnamed Anthropic co-founder would make a Trump Accounts gift, so there was some coordination behind the scenes.)\n\nThe temporary rules last three years, and the government has proposed matching permanent ones that it will finalize after hearing from the public. The one catch — it’s arguably a plus, given the market historically trends upward over time — is that kids generally have to hang on to donated shares for five years or through the year they turn 17, whichever ends first.\n\n“We believe all Americans should benefit from this technology,” Brown, who is also Anthropic’s chief compute officer, wrote on X .\n\nBrown’s gift is worth about $2.4 billion at Friday’s price; it represents about 8% of the roughly 241 million shares he held after the company went public.\n\nBrown is joining a growing list of Trump Account donors. Michael and Susan Dell committed $6.25 billion to the accounts in December of last year. In July, SpaceX president Gwynne Shotwell pledged more than 2 million of her SpaceX shares to them. In November, SpaceX committed one share to every active Trump Account, with Elon Musk pledging to match it with one of his own.\n\nOther, bigger promises have also been made. Anthropic’s seven co-founders pledged at the company’s founding to give away 80% of their equity, though the pledges aren’t legally binding. (The company’s IPO filing called them “voluntary, revocable” expressions of intent.)\n\nAnthropic also matches employees’ pledged donations of stock, at three-to-one for longer-tenured staff and one-to-one for newer ones. This fall, Anthropic said that about half of its employees were participating.\n\nRelatedly, in October, the company announced a Public Benefit Fund and committed 5% of its shares to it, with more to follow if Anthropic’s value climbs. The company said the money could support large donations to nonprofits or direct distributions to specific groups of people, though it hasn’t shared a timetable for distributions.\n\nBrown’s gift arrives as the so-called wealth gap becomes an outright chasm. The richest 10% of people own three-quarters of global wealth, while the bottom half holds just 2%, according to the World Inequality Report 2026 . Since the ’90s, the fortunes of billionaires and centimillionaires have grown nearly twice as fast as the wealth of the bottom half.\n\nAI could exacerbate the divide, according to the International AI Safety Report , an expert review backed by dozens of governments and organizations. In its second-ever report, published earlier this year, it warned AI could shift earnings from workers to owners of capital, like shareholders in AI companies.\n\nAI optimists are quick to note that previous technology upheavals created new roles, and a Morgan Stanley analysis earlier this year found little evidence that AI has so far caused broad job losses, despite all the headlines about layoffs and cost-cutting tied to AI, often at Big Tech companies.\n\nStill, younger workers are seemingly feeling the impacts. Stanford researchers found that as of the middle of this year, employment for 22- to 25-year-olds in the jobs that are most exposed to AI was around 19% below where it’d be if it had kept pace with that of peers in less-exposed work. Arguably, college graduates are struggling too. According to New York Federal Reserve data, unemployment among recent grads was 5.2% in the third quarter, and 42.5% held jobs that typically don’t require a degree. (How much of that owes to AI is hotly debated.)\n\nSilicon Valley circles have discussed one possible answer for years, which is a universal basic income, or regular cash payments to everyone, with no strings attached. OpenAI CEO Sam Altman backed an experiment that gave 1,000 lower-income people in Illinois and Texas $1,000 a month for three years, between 2020 and 2023. Recipients spent more on basics like food and housing, and they worked a tiny bit less (1.3 hours a week), but the money didn’t materially improve their physical health or raise their net worth.\n\nEither way, without a powerful champion in government, it’s hard to see how something like a universal basic income gets over the line, and other ideas for spreading AI’s gains haven’t become law either. Trump Accounts, meanwhile, are already up and running, which is something, at least.\n\n“This is just the start of our giving,” wrote Brown, who previously led the engineering of GPT-3 at OpenAI. “[W]e hope more leaders will join in.”",
+      "sourceName": "TechCrunch",
+      "originalUrl": "https://techcrunch.com/2026/12/11/anthropic-co-founder-tom-brown-is-giving-kids-a-piece-of-the-ai-boom/",
+      "publishedAt": "2026-12-11T18:35:40.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-bf2668aa8ec089ba:en",
+      "sourceId": "engadget-bf2668aa8ec089ba",
+      "lang": "en",
+      "title": "Garage door accessory maker Chamberlain has backtracked on its plans to gorge on customer data",
+      "summary": "The company also says it'll ask before training its AI systems on videos of your home.",
+      "body": "The company also says it’ll ask before training its AI systems on videos of your home.\n\nIt recently came out that the garage door accessory maker Chamberlain had changed its terms of service so that it claimed ownership over customer data . This basically gave the company a forever license to do whatever it wants with that data, even training its various AI systems or selling it. Now, Chamberlain has completely backtracked, according to a report by The Verge .\n\nThe company has changed the language in the aforementioned terms of service and removed a lot, though not all, of the worrisome content. The new terms, which go into effect on January 6, clearly state that Chamberlain Group does not own your data. Additionally, any AI training on these videos will be fully opt-in. I'm not sure why anyone would actually opt-in to having the interior of their garage recorded and sent off to a weird company, but maybe that's just me.\n\n\"As between you and CG, you retain all of your ownership rights in your content,\" reads the forthcoming updated terms of service. \"You can turn off video search, event descriptions and other Video AI Processing Features at any time.\"\n\nChamberlain, maker of LiftMaster and myQ garage openers, is giving itself a permanent, irrevocable license to what its myQ devices record, video included.\n\nFrom 6 January it can use that for any purpose, AI training included.\n\nTurning the AI features off \"will not revoke\" it. pic.twitter.com/ZFjEltX7fL\n\n— International Cyber Digest (@IntCyberDigest) December 7, 2026\n\nThis is miles better than the original language, which was downright dystopian. It said the company was planning to give itself a \"perpetual, irrevocable, freely sublicensable and freely transferable\" right to your data, which made it sound like it could freely sell that data to anyone at any time for any reason.\n\nHowever, it's still not perfect. It looks like those who decide to let the company use their data to train AI will still be giving Chamberlain a \"non-exclusive, royalty-free, worldwide right\" to that content. It can still use customer-created videos \"in connection with the operation, provision, development and improvement of CG products and services,\" but this is typical language in a terms of service document.\n\nAlso, the updated terms of service now clearly state that it won't train AI on customer videos by default, but there's no mention of AI technologies that don't use video. The prior document outlined something called the Anomaly Detection feature and how it \"uses AI and machine learning to attempt to recognize patterns in when a user and members of their household arrive and leave home.\" There's no mention of this technology now. Engadget has reached out to Chamberlain to ask for some clarification and will update this post when we get a response.\n\nThe company backtracking so quickly is good news for fans of its many products, though it remains a mystery why it thought that was a good idea in the first place. It's 2026 and people are on high alert for tomfoolery. In any event, Chamberlain makes a series of well-regarded smart garage door openers and related software .",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2343553/garage-door-accessory-maker-chamberlain-has-backtracked-on-its-plans-to-gorge-on-customer-data/",
+      "publishedAt": "2026-12-11T16:56:07.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "techcrunch-7926be33493bac10:en",
+      "sourceId": "techcrunch-7926be33493bac10",
+      "lang": "en",
+      "title": "Sex, drugs, and security clearances: The trouble with nationalizing AI",
+      "summary": "U.S. officials are exploring “soft nationalization” of AI, but foreign citizenship, drug use, and unconventional lifestyles could complicate security clearances for some of Silicon Valley’s most sought-after frontier AI researchers.",
+      "body": "Posted:\n\nU.S. officials and top AI companies are discussing what it would look like to nationalize AI in a way that might classify frontier research as a national security secret or require stricter federal oversight, Axios reports .\n\nThe problem is that many of the top researchers wouldn’t qualify for security clearance.\n\nMany of the top researchers, who are being compensated with eye-watering pay packages in the hundreds of millions, were born in China or other foreign countries. Generally, most non-U.S. citizens can’t obtain a standard security clearance.\n\nIn addition, the Silicon Valley lifestyle of polyamory and drug use would complicate efforts to obtain security clearances, in large part because blackmail attempts via sexual or drug encounters would be much more difficult to monitor.\n\nWhether top researchers would welcome this incursion into their private and professional lives is unclear. But it may be out of their hands amid growing fears around the safety of unreleased models, recent encryption breakthroughs, and the risks that frontier labs face from foreign hacking and espionage.\n\nThe discussions come in the wake of Nvidia CEO Jensen Huang’s national security scandal involving his affair with a woman who U.S. officials believe to be part of a Chinese intelligence operation.\n\nPer Axios, the government is toying with ideas for “soft nationalization,” including embedding national security personnel inside companies or requiring federal approval before companies deploy their most advanced models.",
+      "sourceName": "TechCrunch",
+      "originalUrl": "https://techcrunch.com/2026/12/11/sex-drugs-and-security-clearances-the-trouble-with-nationalizing-ai/",
+      "publishedAt": "2026-12-11T16:05:06.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-d631ede3313e006a:en",
+      "sourceId": "engadget-d631ede3313e006a",
+      "lang": "en",
+      "title": "Google brings 12 more workouts and swim heart rate tracking to the Fitbit Air",
+      "summary": "The latest update enables more consistent step counting, Google said.",
+      "body": "The latest update enables more consistent step counting, Google said.\n\nGoogle is giving the Fitbit Air an upgrade with an update that it's deploying over the next few weeks. The company is adding support for logging 12 additional sports: badminton, baseball, basketball, boxing, cricket, field hockey, football, mountain biking, padel, pickleball, rugby and soccer.\n\nAfter the update hits your Fitbit Air, you'll be able to use it to track your heart rate during swim sessions and check your stats after the fact in the Google Health app . In addition, Google said the update will help the tracker deliver more accurate calorie estimates for your workouts, which should help you gain a clearer idea of how many calories you've burned. The device should count your steps more consistently across a broader range of activities as well, Google said.\n\nThe company released the screenless, entry-level Fitbit Air earlier this year. We gave it a score of 8.8 in our review . We liked that the device is lightweight and versatile, and that the new Google Health is easy to use, but had some qualms over AI Coach.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2343394/google-brings-12-more-workouts-and-swim-heart-rate-tracking-to-the-fitbit-air/",
+      "publishedAt": "2026-12-11T15:49:41.000Z",
+      "categories": [
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "accessible-android-e1fb6421b3bc552e:en",
+      "sourceId": "accessible-android-e1fb6421b3bc552e",
+      "lang": "en",
+      "title": "Sonic Carrom",
+      "summary": "Sonic Carrom is a carrom game played by sound and by sight together, so blind, low-vision and sighted players share the same board. Every shot,…",
+      "body": "Published 11 December 2026 by AtheeTech\n\nSonic Carrom is a carrom game played by sound and by sight together, so blind, low-vision and sighted players share the same board. Every shot, pocket, foul and score is spoken. 3D audio places each coin around you on headphones, audio aiming tells you when a shot lines up with a pocket, and you can explore the board by touch. Controls are one and two finger gestures, with a built-in Gesture Practice. Play offline against six AI characters, or online in private and public lobbies. Website and guide: https://soniccarrom.athiban.tech\n\nFree or paid:\n\nAccessibility and User Comments:\n\nI am a blind user and the developer of Sonic Carrom. I use it with TalkBack in the menus and play the game by sound, including Gesture Practice. In my testing I have not found unlabeled controls, but this is my own testing, not an independent accessibility audit. If you find an unlabeled control or a confusing gesture, tell me and I will fix it.\n\nLast Tested App version and Android version:\n\nRequires Android 8.0 or newer\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
+      "sourceName": "Accessible Android",
+      "originalUrl": "https://accessibleandroid.com/app/sonic-carrom/",
+      "publishedAt": "2026-12-11T15:37:31.000Z",
+      "categories": [
+        "android",
+        "apps-accesibles",
+        "tecnologia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-c55e356dfa4d2a12:en",
+      "sourceId": "engadget-c55e356dfa4d2a12",
+      "lang": "en",
+      "title": "Boox Palma 3 review: A snappy smartphone-sized ereader with Android versatility",
+      "summary": "The Palma 3 offers the ease of e-paper reading and the versatility of Android, all in the size of a smartphone.",
+      "body": "The ease of e-paper reading and the versatility of Android, all in the size of a smartphone is a strong combination.\n\nWe may receive a commission on purchases made from links.\n\nCapping off our coverage of the Boox universe of e-paper devices launched this year, the Palma 3 is the company's latest smartphone-shaped ereader. It has a 6.13-inch monochrome display and runs Android 16. The Palma 3 ( $340 ) can do almost everything your smartphone does, unless it requires cellular service. I bought (and fell in love with) the company's first-gen Palma and after skipping the Palma 2, the upgrades are notable, including a more refined, solid hardware design. There are also major jumps in performance, screen responsiveness and stylus support. If you're looking for a truly pocketable ereader with a lot of versatility, the Palma 3 has a lot to offer .\n\nWhile there are changes, much stays the same. It's got the same size and resolution (300 dpi) display as Boox's previous Palma devices . The similarities extend to the 3,950mAh battery capacity, and even the same camera: a quaint 16-megapixel sensor with LED flash.\n\nThat doesn't tell the whole story, however. The third-gen Palma has Boox's new E Ink Carta 1300 monochrome screen, the same display technology found on the Boox Go 6, Boox Go 7 and Boox Note Max. It delivers higher contrast and black levels, which I noticed immediately compared to the original Palma. The Palma 3 also has a new 2.9GHz, 4nm octa-core chip, which Boox says provides roughly a 45 percent CPU boost over the Palma 2.\n\nThis is combined with a dedicated GPU, Boox Super Refresh (BSR) technology and proprietary algorithms to speed up refresh rates. Better still, the Palma 3 offers several display modes that can help maximize the monochrome screen for the content you're seeing. HD mode prioritizes text fidelity and aims for minimal ghosting, while a balanced mode tries to strike a middle ground between clear visuals and faster refresh speeds for skimming and browsing images. Then there's a fast mode for smoother scrolling while web browsing and catching up on Reddit, and an ultrafast mode tries to refresh the screen fast enough to play video, though image detail dips there. On days when I used the Palma 3 in the faster modes, those drained the battery quicker, but I found the balanced mode best for general use across most apps and functions.\n\nThe more premium hardware design and finish is just as noticeable, complete with a metal frame and a slimmer profile. The Palma 3 also has a new paper-textured backing that feels lovely. Boox offers an unusually designed screen protector case, with a wrap-around front \"belt\" that connects through a MagSafe-style magnetic mount. This then attaches to a plastic case that unfortunately covers over the matte back.\n\nThe Palma 3's power button has a built-in fingerprint reader for secure locking, and the volume buttons double as page-turn inputs. There's also a microSD slot if you have an ebook collection to rival the Library of Alexandria , but the built-in 12GB of storage is likely more than enough for most of us. Because it runs Android, you can run apps that use bigger files — like video, music, podcasts and photos — but on an e-ink screen, it's far from the best use of this device. While the Palma 2 Pro's color display offered stylus support, the Palma 3 marks the first time the feature has landed on a Boox monochrome option. The InSense Plus stylus (sold separately for $46) supports handwriting, sketching and margin annotations. Recent upgrades to the Android Kindle app now support annotation and margin scribbles, though they're hidden away in a book's menu.\n\nThe InkSense Plus is an active capacitive/USI-style stylus, rather than the battery-free styluses Boox used to offer. Active styluses shift electronics from the screen into the pen itself. Removing the digitizer sheet from the display slightly reduces the e-paper display's thickness, bringing text closer to the glass surface and improving visibility.\n\nThe stylus supports 4,096 levels of pressure sensitivity, with tilt recognition for shading and variable line thickness. Boox redesigned the nib, shifting from a cone-shaped plastic tip to a 0.6mm fiber tip that feels more like a pen. It also feels less cheap and tappy than, say, Samsung's S-Pen. A built-in motion sensor 'wakes' the stylus as soon as you pick it up, while the side button activates the eraser and switches between Boox's annotation tools in its homemade Notes and NeoReader apps.\n\nCompared to other e-paper tablets that support notetaking, annotation and writing, however, you immediately feel the limitations of this smaller 6.13-inch display size. This can make software features like Active Canvas and Sticky Notes feel increasingly cramped. It also forced me to write smaller, reducing the legibility of my notes for both myself and the AI handwriting-to-text function. Handwriting detection is adequate; it seemed close to my experience with the SuperNote Nomad, if not quite as accurate as my latest electric notepad — the iPhone Duo with an Apple Pencil. Of course, that's arguably not a fair comparison. This is an ereader first and a notepad second.\n\nRunning Android 16, the Palma 3 can access most third-party ereading apps and library services available on your smartphone. This includes my two go-tos: Kindle and Libby. Its predecessor ran Android 13, so Boox's third-gen device gets a longevity boost and should support apps and Google services a little longer. Historically, the company has offered firmware and feature updates instead of Android updates. Boox's European shopping page says it provides firmware updates for \"more than three years.\"\n\nThat Google Play Store app support separates the Palma series from most other ereaders, even those offered by Boox. Naturally, it also supports EPUB files and other book file formats. Still, if you're carrying a weighty book collection inside Kindle or other book apps, the Palma 3 makes accessing those tomes easy.\n\nBoox still hasn't fully nailed its software and user interface, though. Native apps and tools add a real learning curve on top of a typical Android experience. There are some nice touches, like a recent items launcher that keeps recently opened books and notebooks one tap away. Boox's UI also offers custom display settings you can set and save for each app. This allows you to choose different refresh styles and the device will remember them.\n\nHowever, unless you've been a Boox device user for years, it'll take time to figure out what each icon does, since text labels are rare. The pop-up shortcut menu in a circular \"Naviball\" is indecipherable without some trial and error, and I tested many of the features (like screen latency suggestions or a flimsy AI assistant) once and never needed them again.\n\nLike the first Palma, the ability to take the Palma 3 everywhere stands out. I can take it in my jeans pocket, with my actual phone in the other, and I'm reading more than I ever did on Kindles over the years.\n\nAt $340, the Boox Palma 3 is a pricey, pocket-sized e-paper reader, especially compared to other devices in Boox's lineup (like the $150 Go 6 ). If we look at other ereaders, like Amazon's Kindle family, the price gap widens even further. The flagship Kindle Paperwhite sits at around $150, and even the high-end Signature Edition tops out at $250. However, neither gives you access to the full Google Play ecosystem, nor can they slide effortlessly into your front pocket like your smartphone.\n\nYou're undeniably paying extra for the sleek form factor. But with Android 16 on board, snappier overall performance and newly added stylus support, the Palma 3 is a big improvement on its predecessors. If you just want a straightforward ebook reader, a traditional Kindle remains the smarter bang-for-your-buck pick. But if you want ( almost ) ultimate e-paper portability with Android apps and quick stylus note-taking, the Palma 3 sits in a league of its own.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2343173/boox-palma-3-review/",
+      "publishedAt": "2026-12-11T13:30:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "android"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "applevis-apps-e8b0e00e78a929fa:en",
+      "sourceId": "applevis-apps-e8b0e00e78a929fa",
+      "lang": "en",
+      "title": "Zerogram",
+      "summary": "Zerogram is an independent Telegram client designed for blind and low-vision users. Built with Telegram’s official open-source TDLib library, it works with your Telegram account and conversations. VoiceOver labels, hints and actions help you navigate chats, groups, channels and bots; read, reply to, edit and forward messages; send voice messages, photos, videos and files; and use supported calls and live streams. Explore chat folders, search, translation, notification sounds, storage settings and appearance options. Zerogram supports 15 interface languages. The app is free to download. Adding multiple accounts is available as an optional in-app purchase. Zerogram is an independent app and is not the official Telegram application.",
+      "body": "Zerogram is an independent Telegram client designed for blind and low-vision users. Built with Telegram’s official open-source TDLib library, it works with your Telegram account and conversations.\n\nVoiceOver labels, hints and actions help you navigate chats, groups, channels and bots; read, reply to, edit and forward messages; send voice messages, photos, videos and files; and use supported calls and live streams.\n\nExplore chat folders, search, translation, notification sounds, storage settings and appearance options. Zerogram supports 15 interface languages.\n\nThe app is free to download. Adding multiple accounts is available as an optional in-app purchase. Zerogram is an independent app and is not the official Telegram application.",
+      "sourceName": "AppleVis Apps",
+      "originalUrl": "https://www.applevis.com/apps/ios/social-networking/zerogram",
+      "publishedAt": "2026-12-11T13:07:32.000Z",
+      "categories": [
+        "apple",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "conticgo-4a3433ff18f14836:es",
       "sourceId": "conticgo-4a3433ff18f14836",
       "lang": "es",
@@ -8658,107 +8960,6 @@
     },
     {
       "kind": "news",
-      "id": "9to5mac-06bd2097e76c1dc1:en",
-      "sourceId": "9to5mac-06bd2097e76c1dc1",
-      "lang": "en",
-      "title": "HomeView 27.3 adds support for new languages and regional variants",
-      "summary": "Though Apple didn’t highlight it in the release notes, today’s HomeView Software 27.3 update brings support for Brazilian Portuguese, Japanese, Korean, and more. Here are the details. more…",
-      "body": "Though Apple didn’t highlight it in the release notes, today’s HomeView Software 27.3 update brings support for Brazilian Portuguese, Japanese, Korean, and more. Here are the details.\n\nEarlier tonight, leaker pdfu noted that the HomeView Software 27.3 update builds on Apple’s earlier work to enable the device to double as a HomeKit security camera by adding translations of the feature’s settings for seven additional locales.\n\nSoon after, MacMagazine reported that at least one of these new localizations extends beyond the security camera settings. One of its readers was able to switch both the HomeView interface and Siri AI to Brazilian Portuguese after installing today’s update, with Siri also responding in the language.\n\nThat, as it turns out, is just one of seven new language options introduced with today’s update. As pdfu noted:\n\nIndeed, when Apple launched HomeView on November 13, the company said that “Canadian French-language support [would] be offered later via a free software update.” The press release, however, did not mention plans to add support for any of the other languages or regional variants included in today’s update.\n\nToday’s language support expansion comes just weeks after iHelp BR reported that Apple had begun the regulatory certification process for the HomePod mini 2 in Brazil. Then, just days ago, the site reported that ⁠Brazilian Portuguese had appeared as a Siri language option in the HomePod Software 27.3 beta, though Siri wasn’t yet functional in the language.\n\nPut together, these developments suggest that Apple may be preparing to expand the international availability of its smart home products, with Brazil potentially among the next markets to get them.\n\nHomeView is currently officially available only in Australia, Canada, India, New Zealand, Singapore, South Africa, the UK, and the US, whereas the HomePod mini 2 is available in at least 30 countries and regions.",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/10/homeview-27-3-adds-support-for-new-languages-and-regional-variants/",
-      "publishedAt": "2026-12-11T01:26:52.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "programas-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-a99e6766a7eea7f4:en",
-      "sourceId": "9to5mac-a99e6766a7eea7f4",
-      "lang": "en",
-      "title": "You’ll soon be vibe coding too, whether you know it or not",
-      "summary": "While many vocal critics of vibe coding can’t seem to get past the uninformed “ew, AI slop!” criticism, it is increasingly clear that even they will benefit from it as the underlying process of AI-assisted development becomes further abstracted away. 9to5Mac is brought to you by Memoket : Memoket Gem is a 0.4 oz AI wearable that slots beside your Apple Watch. One press captures a conversation, and KITE memory connects it to what you said weeks ago. 20-hour battery. Available now on memoket.ai and Amazon. more…",
-      "body": "While many vocal critics of vibe coding can’t seem to get past the uninformed “ew, AI slop!” criticism, it is increasingly clear that even they will benefit from it as the underlying process of AI-assisted development becomes further abstracted away.\n\n9to5Mac is brought to you by Memoket : Memoket Gem is a 0.4 oz AI wearable that slots beside your Apple Watch. One press captures a conversation, and KITE memory connects it to what you said weeks ago. 20-hour battery. Available now on memoket.ai and Amazon .\n\nOver the past few weeks, there has been a rush among task management and to-do-list apps to attract users of Microsoft To Do, which is set to be discontinued on June 30, 2027.\n\nAnd while there are many, many, many great alternatives out there, I keep coming back to the thought that this is a great opportunity for users to dabble in vibe coding.\n\nMaybe this is because building a to-do-list app used to be something of a rite of passage for people learning to code. Or maybe this is because I (who have tried and failed multiple times to learn how to code) have built a handful of apps over the past few months, all of which serve specific purposes no developer would have much of an incentive to build an app for.\n\nBut there’s something about already knowing exactly what worked for you in Microsoft To Do, what didn’t, and what you wish it did differently that makes this a particularly good starting point for a vibe coding experiment.\n\nIn an alternate universe, Siri AI and Apple Intelligence would be far enough along to know which Microsoft To Do features someone relied on the most, which of their needs the app didn’t quite meet, their off-app behavior, and how to build a custom alternative based on that knowledge.\n\nAnd while this might feel a bit of a stretch as you read this at the end of 2026, this is inevitably where things are heading. Over the past year, and particularly in the last few months, frontier AI labs have abstracted much of the work involved in setting up a personal agentic AI assistant, as well as in building a functioning app.\n\nWhat used to be an hours-long setup process in the early days of OpenClaw (when it was still called Clawdbot) is now largely available natively from leading AI platforms.\n\nLikewise, much of the technical plumbing involved in AI-assisted development, from setting up command-line tools and configuring development environments to connecting GitHub repositories, has been abstracted away to the point where users don’t even need to know what any of those things are. (This is partly why Sensor Tower expects more than 6.7 million apps to be released across the App Store and Google Play in 2027, nearly six times as many as in 2024.)\n\nIn fact, you can already see glimmers of that on Apple’s operating systems, with Safari’s ability to generate custom extensions and the Shortcuts app’s ability to build entire workflows based on natural language descriptions, regardless of how technical the user may be.\n\nHaving a similar experience to build apps feels like the natural next step, to the point that, in the long run, users will likely not even think about the fact (or be aware at all) that the system is building an app, whether permanent or ephemeral, to address a specific need or accomplish a particular task.\n\nWill that have an impact on the app economy as we know it? Absolutely. Potentially to the point of upending not just the business of developing and selling apps, but the increasingly fragile model on which the App Store is built.\n\nBut I struggle to find an example where a technology that removes friction for the user hasn’t ultimately prevailed, regardless of how disruptive it may have been to the business models built around that friction.\n\nSo while some might feel a sense of immaculate superiority when decrying anything produced with AI as slop, I suspect the actual process of vibe coding will be abstracted away to the point that even they will come to see it as just another thing their phone does.\n\nIn the meantime, if you’re looking for a Microsoft To Do replacement, try building your own. You might be positively surprised at what you’ll end up with.\n\n9to5Mac is brought to you by Memoket:\n\nApple just added voice recording and note-taking to iPhone and Apple Watch. Useful, but check your battery at 2pm. Dedicated recording is one of the fastest ways to drain a Watch, and your iPhone needs to be out and unlocked to do it. More importantly, neither device connects what was said in today’s meeting to a decision you made three weeks ago. They capture moments. They don’t build memory.\n\nMemoket Gem was built to do more. A 0.4 oz wearable AI agent that slots alongside your Apple Watch on the same wrist. One button, one press, 20 hours of battery. Gem captures conversations and connects them across time using KITE, a long-term memory engine that links what was said today to what mattered weeks ago. When a topic comes back up, Gem surfaces the original conversation automatically. Everything flows into ChatGPT, Claude, Slack, and Notion.\n\nAvailable now on memoket.ai and Amazon .",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/10/youll-soon-be-vibe-coding-too-whether-you-know-it-or-not/",
-      "publishedAt": "2026-12-10T23:59:31.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-4f2fbed6fd4c0237:en",
-      "sourceId": "9to5mac-4f2fbed6fd4c0237",
-      "lang": "en",
-      "title": "HomeView 27.3 adds fresh evidence of a major security feature",
-      "summary": "Prolific leaker pdfu notes that with HomeView Software 27.3, released earlier today, Apple has continued to lay the groundwork for the device to double as a HomeKit security camera. Here are the details. more…",
-      "body": "Prolific leaker pdfu notes that with HomeView Software 27.3, released earlier today, Apple has continued to lay the groundwork for the device to double as a HomeKit security camera. Here are the details.\n\nToday, Apple released HomeView Software 27.3 , which, in addition to several Siri improvements and bug fixes, introduces a new Soundscapes app , adds support for third-party AI chatbots , and gives users the ability to remove apps from the Home Screen.\n\nUnder the hood, as pdfu noted on X, the system also builds on work first spotted in HomeView 27.2, seemingly intended to allow the device to double as a HomeKit security camera.\n\nTo be clear, HomeView already lets users view feeds from compatible security cameras, but early reviewers pointed out that the device itself could not serve as one. Here’s what Chance Miller wrote in 9to5Mac’s November 12 review of HomeView:\n\n“It has a built-in camera, so why can’t I use that camera for motion sensing or as a HomeKit Secure Video camera?”\n\nAs pdfu detailed in their October 31 post , the settings text found in HomeView Software 27.2 describes four camera modes: Off, Detect Activity, Stream, and Stream & Allow Recording.\n\nThey also describe several privacy protections, including visual and audible indicators, notifications for home members, and restrictions on remotely activating the camera, and you can read more about those here .\n\nBack to today’s findings, though HomeView Software 27.3 doesn’t introduce any user-facing changes related to the feature, the additional translations suggest Apple is still actively working on it and could enable it in a future update.",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/10/homeview-27-3-adds-fresh-evidence-of-a-major-security-feature/",
-      "publishedAt": "2026-12-10T23:50:57.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "programas-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-154e8b0589cb49c2:en",
-      "sourceId": "engadget-154e8b0589cb49c2",
-      "lang": "en",
-      "title": "Meta is banning a Muse rival from WhatsApp in the US and most other countries, founder says",
-      "summary": "The company says it doesn't allow \"general purpose AI assistants\" like Instinct to use its platform.",
-      "body": "The company says it doesn’t allow “general purpose AI assistants” like Instinct to use its platform.\n\nMeta is blocking a rival AI agent from WhatsApp in most countries, according to its founder, Noah Shinn. \"On December 14, Meta is restricting how personal assistants can use WhatsApp,\" Shinn wrote in a post on X. \"Instinct will remain available on WhatsApp in Europe, Brazil, and Turkey.\"\n\nThe move comes as Muse has become an increasingly important part of Meta's AI strategy. The company recently announced it would integrate Muse into Facebook and Messenger . It has already brought the agent to Instagram and WhatsApp . \"General purpose AI assistants are not permitted to use the WhatsApp Business API,\" a Meta spokesperson said in a statement to Engadget.\n\nMeta didn't address why it isn't barring Instinct from WhatsApp in some countries, but the company's stance on outside AI agents has come under scrutiny from regulators. The European Commission ordered Meta to allow third-party AI chatbots on WhatsApp earlier this year amid a broader antitrust investigation into the issue. And just yesterday, the UK's antitrust regulator announced an investigation into whether Meta's decision to block rival agents violates competition laws. The company said at the time that the regulator \"incorrectly assumes the WhatsApp Business API is a key distribution channel for these chatbots.\"\n\nInstinct's \"personal assistant\" AI became a viral hit shortly after it launched earlier this year. The startup has said it has \"millions\" of active users. Instinct relies heavily on messaging apps, and until recently was only available via chat apps like iMessage, Telegram and WhatsApp. But the company just released its first standalone app for Android (an iOS version is in \"early access\") and integrated with Google Messages over RCS as well.\n\nIn his post, Shinn notes that Instinct's WhatsApp users have several alternatives available. \"You can continue using Instinct on any of the other channels with your memory, connected accounts, and ongoing tasks moving with you,\" he said. \"We're sorry for the disruption to any affected Instinct users, and we'll continue focusing on building the best product experience.\"",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2342919/meta-is-banning-instinct-from-whatsapp-in-the-us-and-most-other-countries-founder-says/",
-      "publishedAt": "2026-12-10T22:50:58.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-14b519c750b60aab:en",
-      "sourceId": "the-verge-14b519c750b60aab",
-      "lang": "en",
-      "title": "The HomeView’s first big update lets you chat with AI assistants like ChatGPT and Claude",
-      "summary": "Apple now lets HomeView users talk with third-party AI chatbots like ChatGPT, Gemini, and Claude thanks to HomeView Software Version 27.3, which launched today as the first major software update for the recently-released smart display, as reported by 9to5Mac. As part of the update, \"Supported third-party voice-based conversation apps automatically appear on HomeView when connected […]",
-      "body": "Apple now lets HomeView users talk with third-party AI chatbots like ChatGPT, Gemini, and Claude thanks to HomeView Software Version 27.3 , which launched today as the first major software update for the recently-released smart display , as reported by 9to5Mac .\n\nAs part of the update, \"Supported third-party voice-based conversation apps automatically appear on HomeView when connected to an iPhone running iOS 27.3 or later,\" Apple says. You can tap into an app to dive into a conversation, though the apps have to be on your phone for them to show up on the HomeView. Apple also added a dedicated home screen Siri icon as another way to jump into a …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/tech/1054113/apple-homeview-software-version-27-3-update-ai-assistants",
-      "publishedAt": "2026-12-10T21:59:56.000Z",
-      "categories": [
-        "tecnologia-general",
-        "apple",
-        "apps-accesibles",
-        "programas-accesibles",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-8f07caeb3e8921ee:en",
-      "sourceId": "the-verge-8f07caeb3e8921ee",
-      "lang": "en",
-      "title": "The PlayStation 5 is back in stock, likely for a very limited time (update: sold out)",
-      "summary": "Editor’s note, December 10th: Both Sony and Amazon appear to have sold out of the PlayStation 5 Digital Edition, at least for the time being. Sony’s PlayStation 5 has been very difficult to find in stock this season. You can blame RAMageddon, which was a factor in the consoles’ March price increases, or the continued […]",
-      "body": "Editor’s note, December 10th: Both Sony and Amazon appear to have sold out of the PlayStation 5 Digital Edition, at least for the time being.\n\nSony’s PlayStation 5 has been very difficult to find in stock this season. You can blame RAMageddon, which was a factor in the consoles’ March price increases , or the continued hype surrounding Grand Theft Auto VI , a game that delivered beyond players’ wildest expectations. Well, today there’s good news as a PS5 restock just went live. You can buy the standard PS5 for $599.99 at Amazon and through PlayStation Direct .\n\nDespite the early 2026 price increases and a general lack of exclusive games this year, Sony’s PlayStation 5 is a sought-after gaming console because, well, it’s one of the most affordable devices that can run Grand Theft Auto VI . Microsoft’s less capable Xbox Series S starts at $499.99, though that’s also not exactly easy to find in stock either.\n\nWhether you’re searching for a PS5 or a PS5 Pro, getting one at its MSRP is an achievement worth celebrating. If you don’t score a console during this restock, we’ll keep an eye out for upcoming opportunities to pair you with one.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/gadgets/1053926/sony-playstation-5-digital-edition-pro-restock-holiday-2026",
-      "publishedAt": "2026-12-10T21:57:50.000Z",
-      "categories": [
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "applevis-apps-959c1f0e2c7a3fc7:en",
       "sourceId": "applevis-apps-959c1f0e2c7a3fc7",
       "lang": "en",
@@ -8772,135 +8973,6 @@
         "apple",
         "apps-accesibles",
         "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-feedcffbe89538d9:en",
-      "sourceId": "the-verge-feedcffbe89538d9",
-      "lang": "en",
-      "title": "Jensen Huang says Nvidia will ‘retain ownership’ of AI cloud systems to combat chip smuggling",
-      "summary": "Nvidia CEO Jensen Huang says the company will adopt a new compliance policy in response to concerns about chip smuggling. In remarks prepared for a closed-door hearing before the US House Intelligence Committee, Huang says Nvidia will \"retain ownership\" of the computer systems it supplies to regional cloud providers, as reported earlier by Bloomberg. \"Had […]",
-      "body": "Nvidia CEO Jensen Huang says the company will adopt a new compliance policy in response to concerns about chip smuggling. In remarks prepared for a closed-door hearing before the US House Intelligence Committee, Huang says Nvidia will \"retain ownership\" of the computer systems it supplies to regional cloud providers, as reported earlier by Bloomberg .\n\n\"Had this model been in place, it would have addressed the diversion concerns raised about Megaspeed: A cloud provider cannot resell systems it does not own,\" Huang's prepared remarks say. The new framework will give Nvidia \"visibility into where every system is and who is using it,\" according …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/tech/1054033/jensen-huang-nvidia-house-intelligence-hearing",
-      "publishedAt": "2026-12-10T21:28:16.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "techcrunch-ef8ba5a5eda0e2f9:en",
-      "sourceId": "techcrunch-ef8ba5a5eda0e2f9",
-      "lang": "en",
-      "title": "Here is Jensen Huang’s plan to stop Nvidia chip diversion",
-      "summary": "The embattled Nvidia CEO testified in Congress for the third time this month.",
-      "body": "In his third appearance before Congress this month, Jensen Huang shared a change Nvidia is making to its business that he thinks will better protect U.S. national security.\n\nIn his opening statement for a closed-door briefing with the House Intelligence Committee, Huang said that the company will adopt an “end-to-end compliance business model when delivering Nvidia AI infrastructure.” This means that the company will supply complete computer systems, rather than individual parts, to its cloud providers.\n\nNvidia will retain ownership of these computer systems throughout their use and require cloud providers to disclose all end users to Nvidia. Before providing access to those users, the cloud providers will have to obtain licensing from the U.S. Department of Commerce in cases when it’s required.\n\nHuang says these changes will “[give Nvidia] visibility into where every system is and who is using it.” Nvidia will also conduct physical inspections of these computers to verify that its cloud customers are complying with its security standards.\n\nAs Nvidia previously stated , the company will also now require all non-U.S. neocloud customers to use its Fleet intelligence software, which is an open source monitoring program that tracks GPU activity after deployment.\n\nHuang said that if these measures had been in place before, then Nvidia would have been able to prevent potential chip diversion from the neocloud Megaspeed, the company where his affair partner and alleged Chinese spy Alice Huang was an executive.\n\n“A cloud provider cannot resell systems it does not own,” Huang said.\n\nThough Megaspeed is a Singaporean company, the U.S. government suspects that the business was involved in diverting advanced Nvidia chips to China and evading U.S. export controls. According to a report from Bloomberg , Nvidia’s Blackwell semiconductors — which were not allowed to be exported to China — were installed in a Shanghai data center linked to Alice Huang.\n\nDespite his romantic entanglement with the Megaspeed executive, the Nvidia CEO maintains that he did not suspect Megaspeed of diverting chips to China. While he admits that he brought his personal devices to China — an odd oversight for a businessman of his caliber — Huang says he has seen no evidence that his devices were compromised.\n\n“My affair with Alice Huang was a serious personal mistake. It also reflected poor judgment about security. So did my handling of my devices. I did not protect them the way the leader of a company like Nvidia must,” Huang said.\n\nThis won’t be Huang’s last appearance on Capitol Hill. Sen. Mark Warner (D-VA) already said he wants to call Huang back to testify in January. Like Warner, many other U.S. legislators still have questions about how much Huang knew about chip diversion, and if he revealed any sensitive information to Alice Huang.\n\nWhen Huang testified publicly before the Senate Banking Committee last week, he routinely remarked that he didn’t remember or didn’t know the answers to committee members’ questions, frustrating the lawmakers and public onlookers alike.",
-      "sourceName": "TechCrunch",
-      "originalUrl": "https://techcrunch.com/2026/12/10/here-is-jensen-huangs-plan-to-stop-nvidia-chip-diversion/",
-      "publishedAt": "2026-12-10T21:20:03.000Z",
-      "categories": [
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "techcrunch-30410749d5426127:en",
-      "sourceId": "techcrunch-30410749d5426127",
-      "lang": "en",
-      "title": "Google engineer resigns over ‘reckless pace of AI development’",
-      "summary": "After 14 years at Google, engineer Jeff Klingner has publicly resigned over the firm's break with its stance on building AI weapons and its \"reckless pace of AI development.\"",
-      "body": "Jeff Klingner, a Google engineer for 14 years, publicly resigned on Thursday over AI safety concerns. Specifically, Klingner said his resignation was “because the company broke its promise not to develop AI for autonomous weapons” and because he is “alarmed at the reckless pace of AI development at Google and other frontier labs.”\n\n“When AI is used to improve AI, things move faster than we can handle,” Klingner wrote in his public resignation letter, noting that he has been increasingly worried about “AI’s ability to enable the creation of engineered pandemics, and its general economic and social impact.”\n\nKlingner joins a growing list of AI lab workers who have departed this year over concerns that companies are pushing the boundaries of safe behavior and racing toward a world where humans are no longer in control of AI. Earlier this week, former Anthropic researcher Gavin Weinberg shared that he left the company in September for similar reasons and has gone on to fight for AI regulation at nonprofit Encode.\n\nIn September, another Anthropic researcher, Jacob Coxon, famously left the company after warning that frontier AI labs were “gambling with our lives” as they chase recursive self-improvement (RSI), or AI systems that can improve themselves and build their next iterations.\n\nKlingner said he is quitting in solidarity with Coxon, Alex Turner, Sofia Liguori, and others who have heeded the call of AI pioneer Yoshua Bengio and left frontier labs to prioritize AI safety. He encouraged others to do the same.\n\n“Inside Google this year, I have seen an enormous amount of resources invested into models and tooling for AI-assisted and agentic coding,” Klingner continued. “These were deployed across the whole company, but the most tokens and the best models always seemed to be allocated to the Gemini research teams. Google is participating in the crazy race to create self-improving AIs.”\n\nKlingner said that while he was no longer working close to AI research inside Google, he had hoped to influence the organization away from RSI development and toward more alignment and safety work. He joined an internal AI safety community that ended up being all talk and no action: “None of it seemed to make any important difference,” he said.\n\nSimilarly, Klingner became disillusioned with Google’s 2018 pledge not to build AI for weapons whose main purpose was to injure people. In 2025, Google published new AI principles with no prohibition on the development of AI weapons, and earlier this year signed a contract to supply the Pentagon with AI .\n\n“Given my growing distrust of the company and the ineffectiveness of my voice in trying to change it, I decided to leave,” Klingner said.\n\nTechCrunch has reached out to Google for comment.",
-      "sourceName": "TechCrunch",
-      "originalUrl": "https://techcrunch.com/2026/12/10/google-engineer-resigns-over-reckless-pace-of-ai-development/",
-      "publishedAt": "2026-12-10T21:14:59.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "ars-technica-a66fbfdff1588e5d:en",
-      "sourceId": "ars-technica-a66fbfdff1588e5d",
-      "lang": "en",
-      "title": "Critical Windows vulnerability is under mass exploitation by a hacker free-for-all",
-      "summary": "Thousands of organizations have already been hit by NemesIIS exploits. Many may not know it.",
-      "body": "A critical Windows vulnerability is under mass exploitation by dozens of distinct adversaries who are attempting—successfully, in many cases—to breach organizations’ cloud infrastructure, steal their credentials, and install cryptominers and other types of malware.\n\nMicrosoft patched the vulnerability on Tuesday as part of its monthly update cycle. Tracked as CVE-2026-142748 and under the name NemesIIS, the flaw affects Microsoft IIS ASP.NET, a web framework built on the Microsoft .NET Framework. Developers use it to build custom applications. ASP.NET is included in virtually all versions of Windows as part of the .NET Framework.\n\nThe vulnerability stems from a series of logic flaws that can be exploited to inject malicious Visual Basic code into ASP.NET-generated source code. The vulnerability, which carries a severity rating of 9.8 out of a possible 10, was discovered by Searchlight Security, which over the past month has used OpenAI's Daybreak models to review IIS security.\n\nRead full article\n\nComments",
-      "sourceName": "Ars Technica",
-      "originalUrl": "https://arstechnica.com/security/2026/12/critical-windows-vulnerability-is-under-mass-exploitation-by-dozens-of-adversaries/",
-      "publishedAt": "2026-12-10T21:02:53.000Z",
-      "categories": [
-        "tecnologia-general",
-        "windows"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-6d1aea27e0d48476:en",
-      "sourceId": "engadget-6d1aea27e0d48476",
-      "lang": "en",
-      "title": "Android's Quick Share can automatically back up photos to Windows PCs",
-      "summary": "Tired of cloud storage limits or hunting for a USB cable? Quick Share can automatically back up Android photos to your Windows PC, but what about Samsung?",
-      "body": "Samsung Galaxy phones may be left out of Google's new local backup feature, despite a Quick Share partnership.\n\nEven as Google expands cross-device features across its ecosystem, it's rolling out a new way for Android phones to sync with Windows PCs. The latest integration arrives through Quick Share, Android's instant file transfer tool, which has been available on Windows since 2023 .\n\nUntil now, Quick Share has let Android and Windows users move files between phones, tablets and PCs wirelessly at high speed, dumping gigabytes of data onto a computer in seconds. But that process has been manual, requiring users to select the files to transfer and choose a receiving device each time.\n\nIn the Google System Release Notes for November's Google Play Services update, under Device Connectivity, the company lists \"Automatic backing up photos/videos from an Android to Windows using Quick Share feature.\" Existing tools like Google Photos already back up Android media, but they store your library in Google's cloud and count toward paid storage limits.\n\nQuick Share's local backup saves photos and videos directly to your PC's drive without a cloud subscription or a USB cable. To set it up, start the process in the Quick Share app on your Windows PC, sign both devices into the same Google account and select which media to include. Once enabled, Quick Share runs daily automatic backups whenever both devices are on, nearby and connected to the same Wi-Fi network, though you can also start a manual backup anytime. Because files stay strictly on your local drive, it's less hands-off than cloud syncing via Google Photos, and you'll still need to organize and back up those PC folders yourself.\n\nThere are still a few unknowns, including which devices will get the new backup system. Preliminary reporting suggests a large share of Android users won't receive the feature, as Samsung Galaxy phones may be left out of the Quick Share backup tool shipping in the latest Google Play Services update.\n\nThat's according to Android Authority, which surfaced screenshots with text reading \"Samsung phones aren't supported\" during a teardown of July's update. The outlet uncovered a second teardown string in a later Play Services build indicating Samsung phones and PCs aren't supported — a limitation that may stem from overlap with Samsung's Smart Switch utility, though Smart Switch doesn't currently offer scheduled automatic backups.\n\nExcluding Samsung would be puzzling, not least because it holds the largest share of the Android smartphone market. Quick Share began as a Samsung product, while Google's wireless file-sharing tool was called Nearby Share. Galaxy phones shipped with both preinstalled, but Quick Share only worked with other Galaxy devices, creating unnecessary confusion. In January 2024, the two companies announced the services would merge into a single feature called Quick Share, which ships on all Android phones today.\n\nLast year, Google found a way to make Quick Share work with Apple AirDrop , letting Android users to send files to iPhones. Galaxy devices didn't receive the upgrade immediately, but support arrived soon after, and sharing to Apple devices is now available in recent versions of One UI.\n\nGiven Google and Samsung's recent Quick Share collaboration, excluding Galaxy hardware would be notable — though the issue could simply be technical. Samsung's Quick Share still differs slightly from Google's, featuring a distinct visual style and device-specific integrations that may complicate rolling out local backups.\n\nGoogle's release notes don't mention Samsung restrictions, leaving hope that whatever prompted the warnings in Android Authority's earlier teardowns has since been resolved. We'll know for sure as the update rolls out.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2342106/android-quick-share-auto-backup-photos-windows/",
-      "publishedAt": "2026-12-10T21:00:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "android",
-        "windows"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "ars-technica-8920f52e0bfc7286:en",
-      "sourceId": "ars-technica-8920f52e0bfc7286",
-      "lang": "en",
-      "title": "Amazon will release mobile AI gadgets in 2027. Customers “want it,” Panay says.",
-      "summary": "Panos Panay hints at smart glasses and various form factors.",
-      "body": "Amazon will “for sure” start pushing into the mobile AI gadgets space next year, Panos Panay, SVP of devices and services, told Bloomberg's Power On podcast.\n\nPanay didn’t specify the types of mobile AI gadgets that Amazon is exploring but said Amazon is planning “a whole slew of new devices” over the next few years and pointed to “different form factors.”\n\n“There’s no question the agentic capabilities that we’re bringing—and the deeper reasoning that are coming to core Alexa in the home—now need to translate to the deeper reasoning and the agentic capabilities in the pocket,” Panay said. “Our customers are asking for it. They want it.”\n\nRead full article\n\nComments",
-      "sourceName": "Ars Technica",
-      "originalUrl": "https://arstechnica.com/gadgets/2026/12/amazon-will-release-mobile-ai-gadgets-in-2027-customers-want-it-panay-says/",
-      "publishedAt": "2026-12-10T19:48:22.000Z",
-      "categories": [
-        "tecnologia-general",
-        "gafas-inteligentes",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-20cce9652a25e314:en",
-      "sourceId": "engadget-20cce9652a25e314",
-      "lang": "en",
-      "title": "Adobe announces integration with Meta's Muse AI agent",
-      "summary": "It's the latest place you can integrate Photoshop and the like into your AI workflows.",
-      "body": "It’s the latest place you can integrate Photoshop and the like into your AI workflows.\n\nAdobe has launched Adobe integration for Muse , bringing a quartet of tools in its creative suite to the AI agent. At launch, Adobe for Muse can work with the Express, Photoshop, Lightroom and Acrobat services. The Adobe connector means a user can access those capabilities and have their agent execute tasks with images and PDFs all within Muse, taking away the need for switching into the Adobe software. Users can ask their Muse agent to connect with Adobe in the chat window or manually link their accounts in Muse's settings menu. For now, the launch is limited to US users, although more markets will be added later.\n\nIn addition to the new tie-in with Meta's platform, Adobe also shared that it is launching a connector for Microsoft's Copilot Cowork. This agentic AI option from Microsoft is getting access to a more comprehensive set of Adobe's Creative Cloud software across the Microsoft 365 package. It's a business-focused deal, only available to Copilot enterprise customers, but the link-up between these two major corporate platforms could be a big time-saver for that target audience.\n\nAdobe has been casting a wide net for partnerships with AI companies, even as it develops its own tool in Firefly . It has been adding more capabilities to its connectors with ChatGPT and Claude over the course of this year. Today's news included an update to Adobe's Claude connector to offer more precise and controlled image editing in the Anthropic chatbot.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2342602/adobe-announces-integration-with-metas-muse-ai-agent/",
-      "publishedAt": "2026-12-10T19:45:22.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "techcrunch-f39790d8890d6624:en",
-      "sourceId": "techcrunch-f39790d8890d6624",
-      "lang": "en",
-      "title": "Allstate’s website is down again, while agents complain of continued outages",
-      "summary": "Allstate's tech outage continues, as its website goes down again. Agents said their internal software is still impacted.",
-      "body": "At the beginning of this month , Allstate said its lengthy tech outage was essentially over, as “virtually” all its systems were back online. But Allstate agents tell TechCrunch that’s not the case at all — not only have some of their systems remained down this whole time, but also others have been working only intermittently.\n\nNow, many of Allstate’s internal systems are down once again, agents told TechCrunch on Thursday, as is the company’s customer-facing website.\n\nA message on Allstate’s public website states “site update in progress” and directs customers to call the insurance company’s phone number instead. Allstate doesn’t provide any information on how long this outage will last, a detail generally included in notices about planned system maintenance.\n\nTechCrunch reported earlier this week on comments Allstate CEO Tom Wilson made at an internal meeting, where he described the tech outages as “necessary” and said they were done “intentionally.” Afterward, TechCrunch heard from multiple agents that they have been frustrated by the company’s lack of transparency and the financial hits they’re taking as a result of these disruptions.\n\nAllstate leadership has yet to explain to its employees why it was necessary to take the systems down in such a fashion or how long it will take to fully restore them, sources told TechCrunch.\n\nThe company announced at the meeting that it would offer agencies financial assistance ranging from $500 to $15,000 per agency owner, with an average payment of about $2,000. The amount was calculated based on the number of insured items in each agency’s book of business rather than actual financial losses, but many agents tell us it won’t be enough.\n\n“We cannot do anything, losing thousands a day, and paying employees to sit there,” lamented one agent. (TechCrunch agreed to keep the agents anonymous due to fears of retribution.)\n\nIn conversations with more than a half dozen Allstate agents, we heard that the primary system agents use, known as eAgent, has remained offline since the outages began last month, just before the Thanksgiving holiday in the U.S . This software is Allstate’s primary agency management and policy system, used by agents to quote insurance, bind policies, and manage customer records, among other things. The system also holds critical and sensitive information on Allstate customers, including names, addresses, license numbers, dates of birth, and other identifying information.\n\nIn addition, we’re told that several other software systems that agents use daily either haven’t been functioning correctly or don’t work at all. For instance, agents told us the Customer Engagement System (CEM) had been down for some time, as had the Customer Response Management System (CRMS), which is used to track, file, update, and resolve customer grievances. They said their phone systems have also been affected, leading to problems with calls to clients.\n\nOn Thursday, Allstate agents and employees told us they had just been informed that everything was offline once again, including their portal known as Gateway, CEM, Advisor Pro (which is used for payments and endorsements), and a newly launched web browser known as Island. And, of course, eAgent remains down.\n\nAllstate leadership is characterizing today’s outages as the result of the company “continuing to make updates to our systems,” according to emails seen by TechCrunch. The upgrades were expected to be completed Thursday morning, the messages said.\n\nTechCrunch again asked Allstate for comment on the outages, but the company has not provided a statement since December 1, when it said that virtually all its systems were back online.",
-      "sourceName": "TechCrunch",
-      "originalUrl": "https://techcrunch.com/2026/12/10/allstates-website-is-down-again-while-agents-complain-of-continued-outages/",
-      "publishedAt": "2026-12-10T19:18:10.000Z",
-      "categories": [
-        "tecnologia-general",
-        "programas-accesibles"
       ]
     },
     {
@@ -8919,22 +8991,6 @@
         "apps-accesibles",
         "tecnologia-accesibilidad",
         "windows"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "ars-technica-6009a2d0049f2ec3:en",
-      "sourceId": "ars-technica-6009a2d0049f2ec3",
-      "lang": "en",
-      "title": "Gemini Notebook upgrade promises 93% fewer hallucinations",
-      "summary": "Google's model upgrade promises faster and better answers in Gemini Notebook.",
-      "body": "Gemini Notebook (previously known as NotebookLM ) was one of Google's earliest generative AI products. Today, Gemini is baked into virtually every Google product and service, but the AI research tool is still getting plenty of attention. Google has now migrated Gemini Notebook to the latest Gemini 4 models, a move that the company claims will make chats much more useful and accurate.\n\nGoogle began releasing models in the Gemini 4 family this fall, once again making Google's AI products competitive with those from other leading AI labs. While basic notebook functionality was already available with the updated models in the Gemini app, adding Gemini 4 to the core Gemini Notebook product unlocks additional functionality.\n\nAccording to Google , Gemini Notebook's outputs will now be much more grounded in reality. In the company's internal NotebookBench test, the move to Gemini 4 reduced total hallucinations by 93 percent. Citation accuracy was improved by 21 percent as well. Google also dubiously claims that Gemini 4 eliminated 100 percent of \"major factual errors\" compared to Gemini 3.\n\nRead full article\n\nComments",
-      "sourceName": "Ars Technica",
-      "originalUrl": "https://arstechnica.com/ai/2026/12/gemini-notebook-upgrade-promises-93-fewer-hallucinations/",
-      "publishedAt": "2026-12-10T17:25:57.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
       ]
     },
     {
@@ -9034,57 +9090,6 @@
       "categories": [
         "apple",
         "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "applevis-apps-3557c621e398cce8:en",
-      "sourceId": "applevis-apps-3557c621e398cce8",
-      "lang": "en",
-      "title": "FanDuel Sportsbook & Casino",
-      "summary": "Play every game and live every moment with FanDuel! Sportsbook: Bet on NFL, NBA, MLB, and more with real-time odds, live in-game markets, and same game parlays. Place bets lightning fast, and get your winnings even faster. Live Betting & Same Game Parlays: Build your bet in real time as the game unfolds. Instant Payouts: Winnings hit your account fast, no waiting around. Rewards Club: Join our rewards program to get rewarded for how you play. Refer a Friend: No matter where your friends are, refer them to FanDuel for a bonus today Predicts: Make your call — a matchup, a player's night, a single moment — and watch it unfold live, right in the app. Combos: Stack up to 20 predictions Live Scoring: Watch your predictions track in real time as the action happens. Secure Checkout & Withdrawals: Move money in and out safely, every time. Get the FanDuel app and get in the game, however you play it. See where Sportsbook and Predicts are available here: https://www.fanduel.com/legal-sports-betting-us-map Available based on combination of Sportsbook, Predictions, and/or Free-to-Play product availability, which varies by state. Gambling Problem? Call 1-800-GAMBLER or 1-800-MY-RESET. Call 1-888-789-7777 or visit ccpg.org/chat (CT). Hope is here. GamblingHelpLineMA.org or call (800) 327-5050 for 24/7 support (MA). Visit www.mdgamblinghelp.org (MD). Call 1-877-8HOPE-NY or text HOPENY (467369) (NY). 21+ (18+ D.C., WY) and present in select states (for KS, in affiliation with Kansas Star Casino). FanDuel Sportsbook: First online real money wager only. Min $5 wager required for 7 consecutive days. $5 first deposit required. Bonus issued as nonwithdrawable bonus bets which expire 7 days after receipt. Max referral bonus $250 unless otherwise specified. Referred players must deposit $5+ and place and settle a $5+ wager or trade within 30 days after signing up on FanDuel Predicts or FanDuel Sportsbook. Limit 10 referrals per 30 days. Bonus bets are non-withdrawable and expire 7 days after receipt. Restrictions apply. See terms at sportsbook.fanduel.com. Call 1-877-770-7867 (LA). Gambling Problem? Call 1-800-GAMBLER or 1-800-MY-RESET. Nationwide based on combination of Sportsbook, Predictions, and/or Free-to-Play product availability, which varies by state. FanDuel Predicts: Offered by FanDuel Prediction Markets LLC, a registered futures commission merchant. 18+. Offer only valid in AK, AL, CA, DE, FL, GA, HI, ID, MN, ND, NE, NM, OK, RI, SC, SD, TX. First real money trade only. First-time deposit required. Min. $1 trade required for 5 consecutive days for max bonus. Bonus issued as non-withdrawable Predicts Bonus that expires 24 hours after receipt. Restrictions apply. Trading derivatives involves significant risk and may not be suitable for all investors. Manage your activity with our Consumer Protection tools. See terms at: fanduel.com/predicts/new-customer-offer.",
-      "body": "Play every game and live every moment with FanDuel!\n\nSportsbook: Bet on NFL, NBA, MLB, and more with real-time odds, live in-game markets, and same game parlays. Place bets lightning fast, and get your winnings even faster.\n\nLive Betting & Same Game Parlays: Build your bet in real time as the game unfolds. Instant Payouts: Winnings hit your account fast, no waiting around. Rewards Club: Join our rewards program to get rewarded for how you play. Refer a Friend: No matter where your friends are, refer them to FanDuel for a bonus today\n\nPredicts: Make your call — a matchup, a player's night, a single moment — and watch it unfold live, right in the app.\n\nCombos: Stack up to 20 predictions Live Scoring: Watch your predictions track in real time as the action happens. Secure Checkout & Withdrawals: Move money in and out safely, every time.\n\nGet the FanDuel app and get in the game, however you play it.\n\nSee where Sportsbook and Predicts are available here: https://www.fanduel.com/legal-sports-betting-us-map Available based on combination of Sportsbook, Predictions, and/or Free-to-Play product availability, which varies by state.\n\nGambling Problem? Call 1-800-GAMBLER or 1-800-MY-RESET. Call 1-888-789-7777 or visit ccpg.org/chat (CT). Hope is here. GamblingHelpLineMA.org or call (800) 327-5050 for 24/7 support (MA). Visit www.mdgamblinghelp.org (MD). Call 1-877-8HOPE-NY or text HOPENY (467369) (NY). 21+ (18+ D.C., WY) and present in select states (for KS, in affiliation with Kansas Star Casino).\n\nFanDuel Sportsbook: First online real money wager only. Min $5 wager required for 7 consecutive days. $5 first deposit required. Bonus issued as nonwithdrawable bonus bets which expire 7 days after receipt. Max referral bonus $250 unless otherwise specified. Referred players must deposit $5+ and place and settle a $5+ wager or trade within 30 days after signing up on FanDuel Predicts or FanDuel Sportsbook. Limit 10 referrals per 30 days. Bonus bets are non-withdrawable and expire 7 days after receipt. Restrictions apply. See terms at sportsbook.fanduel.com. Call 1-877-770-7867 (LA). Gambling Problem? Call 1-800-GAMBLER or 1-800-MY-RESET. Nationwide based on combination of Sportsbook, Predictions, and/or Free-to-Play product availability, which varies by state.\n\nFanDuel Predicts: Offered by FanDuel Prediction Markets LLC, a registered futures commission merchant. 18+. Offer only valid in AK, AL, CA, DE, FL, GA, HI, ID, MN, ND, NE, NM, OK, RI, SC, SD, TX. First real money trade only. First-time deposit required. Min. $1 trade required for 5 consecutive days for max bonus. Bonus issued as non-withdrawable Predicts Bonus that expires 24 hours after receipt. Restrictions apply. Trading derivatives involves significant risk and may not be suitable for all investors. Manage your activity with our Consumer Protection tools. See terms at: fanduel.com/predicts/new-customer-offer.",
-      "sourceName": "AppleVis Apps",
-      "originalUrl": "https://www.applevis.com/apps/ios/sports/fanduel-sportsbook-casino",
-      "publishedAt": "2026-12-09T22:43:21.000Z",
-      "categories": [
-        "apple",
-        "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "applevis-apps-47ccace81af7e09a:en",
-      "sourceId": "applevis-apps-47ccace81af7e09a",
-      "lang": "en",
-      "title": "AccessProfile+",
-      "summary": "AccessProfile+ is a universal accessibility passport that helps people with disabilities and accessibility needs communicate their requirements effortlessly to service staff — at airports, hotels, and beyond. CREATE YOUR PROFILE ONCE; Build a detailed accessibility profile covering seven categories of needs: hearing, vision, mobility, cognitive, sensory processing, emotional wellbeing, and communication. Describe exactly what support you need, in your own words or using guided options. Your profile is stored securely and ready to share whenever you need it. SHARE INSTANTLY WITH A QR CODE - When you arrive at an airport, hotel, or any service, simply show your unique QR code or share your access code. Staff scan it and immediately understand exactly how to assist you. No more repeating yourself at every checkpoint. No more explaining your needs to every new person. Just seamless, dignified support from the moment you arrive. DESIGNED FOR ALL ACCESSIBILITY NEEDS; Whether you are deaf or hard of hearing, blind or have low vision, use a wheelchair, are autistic or neurodivergent, have cognitive or learning differences, experience anxiety or emotional support needs, or have communication differences — AccessProfile+ gives you a clear, professional way to share your needs. AI-POWERED TRAVEL ASSISTANT; Chat with SkyCompanion, your AI travel assistant, using text or voice. Get help with travel questions, accessibility information, and journey support. Voice chat uses real-time streaming for natural, low-latency conversations. REAL-TIME FLIGHT TRACKING; Add your trips and receive push notifications for gate changes, delays, and cancellations. Stay informed throughout your journey without constantly checking departure boards. 50+ LANGUAGES; Your profile is automatically translated into over 50 languages, so staff anywhere in the world can understand your needs in their own language. The entire app interface is also available in 50+ languages. BUILT FOR PRIVACY AND SECURITY; Your data is encrypted in transit using HTTPS. Passwords are hashed and never stored in plain text. Your accessibility profile is shared only when you choose to share it — you are always in control. You can edit or delete your profile and account at any time. KEY FEATURES; - Comprehensive accessibility profile covering 7 categories - Instant sharing via QR code or unique access code - Staff view optimized for quick understanding and action - AI voice and text chat assistant for travel support - Real-time flight tracking with push notifications - Automatic translation into 50+ languages - Offline access to your saved profile - Operational briefs for aviation staff (SSR/OSI codes) - Trip management with companion details - Free forever for passengers WHO IT IS FOR; AccessProfile+ is free for all passengers and travelers with accessibility needs. Service providers and airport staff can use the companion staff portal to view shared profiles and provide better, faster assistance. Your universal accessibility passport. Be understood instantly.",
-      "body": "AccessProfile+ is a universal accessibility passport that helps people with disabilities and accessibility needs communicate their requirements effortlessly to service staff — at airports, hotels, and beyond. CREATE YOUR PROFILE ONCE; Build a detailed accessibility profile covering seven categories of needs: hearing, vision, mobility, cognitive, sensory processing, emotional wellbeing, and communication. Describe exactly what support you need, in your own words or using guided options. Your profile is stored securely and ready to share whenever you need it. SHARE INSTANTLY WITH A QR CODE - When you arrive at an airport, hotel, or any service, simply show your unique QR code or share your access code. Staff scan it and immediately understand exactly how to assist you. No more repeating yourself at every checkpoint. No more explaining your needs to every new person. Just seamless, dignified support from the moment you arrive. DESIGNED FOR ALL ACCESSIBILITY NEEDS; Whether you are deaf or hard of hearing, blind or have low vision, use a wheelchair, are autistic or neurodivergent, have cognitive or learning differences, experience anxiety or emotional support needs, or have communication differences — AccessProfile+ gives you a clear, professional way to share your needs. AI-POWERED TRAVEL ASSISTANT; Chat with SkyCompanion, your AI travel assistant, using text or voice. Get help with travel questions, accessibility information, and journey support. Voice chat uses real-time streaming for natural, low-latency conversations. REAL-TIME FLIGHT TRACKING; Add your trips and receive push notifications for gate changes, delays, and cancellations. Stay informed throughout your journey without constantly checking departure boards. 50+ LANGUAGES; Your profile is automatically translated into over 50 languages, so staff anywhere in the world can understand your needs in their own language. The entire app interface is also available in 50+ languages. BUILT FOR PRIVACY AND SECURITY; Your data is encrypted in transit using HTTPS. Passwords are hashed and never stored in plain text. Your accessibility profile is shared only when you choose to share it — you are always in control. You can edit or delete your profile and account at any time. KEY FEATURES; - Comprehensive accessibility profile covering 7 categories - Instant sharing via QR code or unique access code - Staff view optimized for quick understanding and action - AI voice and text chat assistant for travel support\n\n- Real-time flight tracking with push notifications - Automatic translation into 50+ languages - Offline access to your saved profile - Operational briefs for aviation staff (SSR/OSI codes) - Trip management with companion details - Free forever for passengers WHO IT IS FOR; AccessProfile+ is free for all passengers and travelers with accessibility needs. Service providers and airport staff can use the companion staff portal to view shared profiles and provide better, faster assistance. Your universal accessibility passport. Be understood instantly.",
-      "sourceName": "AppleVis Apps",
-      "originalUrl": "https://www.applevis.com/apps/ios/health-fitness/accessprofile",
-      "publishedAt": "2026-12-09T22:23:13.000Z",
-      "categories": [
-        "apple",
-        "apps-accesibles",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "applevis-apps-5b4d5493589d43c3:en",
-      "sourceId": "applevis-apps-5b4d5493589d43c3",
-      "lang": "en",
-      "title": "Anastasis",
-      "summary": "ANASTASIS is a voice-first companion built for blind and visually impaired people, designed to help with everyday independence — not just emergencies. DESCRIBE WHAT'S AROUND YOU Point your camera and ask. ANASTASIS uses AI to describe objects, read text and documents aloud, recognize banknotes, check labels on household products, and spot obstacles ahead. Every description is spoken clearly and immediately — no menus, no typing. Camera AI descriptions are experimental and can make mistakes. They are not a certified safety system and should not be relied on as your only source of information in situations involving real risk. WALK WITH CONFIDENCE Tell ANASTASIS where you're going and it gives turn-by-turn spoken directions, counts your steps using your own calibrated stride, and corrects your heading if you drift off a straight line. When you open the app, it tells you your current street and how many steps you are from home — and you can simply say \"take me home\" any time. EMERGENCY SOS A large, dedicated SOS control calls your emergency contact and shares your location and medical information by message — with a double-press safeguard so it isn't triggered by accident. Automatic fall detection can start the same emergency flow on its own if you don't respond after a fall. Emergency and fall-detection features depend on your device's sensors, GPS, and network connection, and cannot be guaranteed to work in every situation. They are a support tool, not a replacement for personal caution or professional emergency services. MEDICAL ID, ALWAYS READY Keep your blood type, allergies, medication, and emergency contact on hand, so first responders have what they need the moment it matters. BUILT FOR VOICEOVER ANASTASIS is designed to work alongside VoiceOver, not compete with it — with large touch targets, clear spoken feedback, and a simple two-zone home screen. MANY LANGUAGES ANASTASIS speaks and understands commands in 14 languages, so you can use your own voice, in your own language. SUBSCRIPTION Camera descriptions are free for a limited number of uses per day. ANASTASIS Premium removes this daily limit. Subscriptions are billed through your Apple ID and manageable anytime in Settings. ANASTASIS is under active development and improves with every update. We'd love your feedback. Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ Privacy Policy: https://anastasis-seven.vercel.app/#anastasis-privacy",
-      "body": "ANASTASIS is a voice-first companion built for blind and visually impaired people, designed to help with everyday independence — not just emergencies.\n\nDESCRIBE WHAT'S AROUND YOU Point your camera and ask. ANASTASIS uses AI to describe objects, read text and documents aloud, recognize banknotes, check labels on household products, and spot obstacles ahead. Every description is spoken clearly and immediately — no menus, no typing.\n\nCamera AI descriptions are experimental and can make mistakes. They are not a certified safety system and should not be relied on as your only source of information in situations involving real risk.\n\nWALK WITH CONFIDENCE Tell ANASTASIS where you're going and it gives turn-by-turn spoken directions, counts your steps using your own calibrated stride, and corrects your heading if you drift off a straight line. When you open the app, it tells you your current street and how many steps you are from home — and you can simply say \"take me home\" any time.\n\nEMERGENCY SOS A large, dedicated SOS control calls your emergency contact and shares your location and medical information by message — with a double-press safeguard so it isn't triggered by accident. Automatic fall detection can start the same emergency flow on its own if you don't respond after a fall.\n\nEmergency and fall-detection features depend on your device's sensors, GPS, and network connection, and cannot be guaranteed to work in every situation. They are a support tool, not a replacement for personal caution or professional emergency services.\n\nMEDICAL ID, ALWAYS READY Keep your blood type, allergies, medication, and emergency contact on hand, so first responders have what they need the moment it matters.\n\nBUILT FOR VOICEOVER ANASTASIS is designed to work alongside VoiceOver, not compete with it — with large touch targets, clear spoken feedback, and a simple two-zone home screen.\n\nMANY LANGUAGES ANASTASIS speaks and understands commands in 14 languages, so you can use your own voice, in your own language.\n\nSUBSCRIPTION Camera descriptions are free for a limited number of uses per day. ANASTASIS Premium removes this daily limit. Subscriptions are billed through your Apple ID and manageable anytime in Settings.\n\nANASTASIS is under active development and improves with every update. We'd love your feedback.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ Privacy Policy: https://anastasis-seven.vercel.app/#anastasis-privacy",
-      "sourceName": "AppleVis Apps",
-      "originalUrl": "https://www.applevis.com/apps/ios/utilities/anastasis",
-      "publishedAt": "2026-12-09T22:02:17.000Z",
-      "categories": [
-        "apple",
-        "apps-accesibles",
-        "ia-accesibilidad",
-        "movilidad"
       ]
     },
     {
@@ -9292,23 +9297,6 @@
         "nvda",
         "windows",
         "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "freedom-scientific-blog-bcffd2160c8d687f:en",
-      "sourceId": "freedom-scientific-blog-bcffd2160c8d687f",
-      "lang": "en",
-      "title": "Join Us for Our December 2026 Training Events",
-      "summary": "The Freedom Scientific training team offers ongoing opportunities for you to join us in live training sessions and advance your skills. We’re excited to announce our December training schedule, where you’re sure to find something that will help you at work, school, or play. If you have questions or need assistance with registration, email training@vispero.com. …",
-      "body": "The Freedom Scientific training team offers ongoing opportunities for you to join us in live training sessions and advance your skills. We’re excited to announce our December training schedule, where you’re sure to find something that will help you at work, school, or play.\n\nIf you have questions or need assistance with registration, email training@vispero.com . We also welcome your suggestions for future training events. Check the Freedom Scientific Training schedule for additional events we may post throughout the month.",
-      "sourceName": "Freedom Scientific",
-      "originalUrl": "https://training.vispero.com/join-us-for-our-december-2026-training-events/",
-      "publishedAt": "2026-12-01T22:22:45.000Z",
-      "categories": [
-        "windows",
-        "tecnologia-accesibilidad",
-        "jaws"
       ]
     }
   ]

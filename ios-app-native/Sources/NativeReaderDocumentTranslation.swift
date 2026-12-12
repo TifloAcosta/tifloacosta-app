@@ -64,14 +64,10 @@ struct NativeReaderDocumentTranslationScreen: View {
         Form {
             Section {
                 Text(document.title)
-                Picker("Idioma de destino", selection: $targetLanguage) {
-                    Text("Español").tag("es")
-                    Text("Inglés").tag("en")
-                    Text("Francés").tag("fr")
-                    Text("Portugués").tag("pt")
-                    Text("Italiano").tag("it")
-                    Text("Alemán").tag("de")
-                }
+                NativeValueChoiceMenu(title: "Idioma de destino",
+                    values: ["es", "en", "fr", "pt", "it", "de"],
+                    labels: ["Español", "Inglés", "Francés", "Portugués", "Italiano", "Alemán"],
+                    selection: $targetLanguage)
                 .disabled(isTranslating)
                 Text("Se guardará una copia traducida en la biblioteca. El documento original no se modifica.")
                     .font(.footnote)

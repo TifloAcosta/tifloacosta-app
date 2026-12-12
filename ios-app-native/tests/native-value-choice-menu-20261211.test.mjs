@@ -20,3 +20,22 @@ test('radio filters, external voice settings and backup frequency use the common
  assert.match(voice,/selection: \$phononLanguage\)\s+\.onChange\(of: phononLanguage\)/);
  assert.match(backup,/selection: \$frequency\)/);
 });
+
+
+test('document translation uses shared menu with stable language codes and stays disabled during translation', () => {
+ const source = read('NativeReaderDocumentTranslation.swift');
+ assert.match(source, /NativeValueChoiceMenu\(title: "Idioma de destino",\s*values: \["es", "en", "fr", "pt", "it", "de"\]/);
+ assert.match(source, /selection: \$targetLanguage\)\s*\.disabled\(isTranslating\)/);
+ assert.match(source, /target: Locale.Language\(identifier: targetLanguage\)/);
+ assert.doesNotMatch(source, /Picker\("Idioma de destino"/);
+});
+
+test('Audiocinemateca type, language and genre follow global menu style with existing filter values', () => {
+ const source = read('NativeAudiocinematecaBrowser.swift');
+ assert.match(source, /NativeValueChoiceMenu\(title: "Tipo de contenido",[\s\S]*?selection: \$kind\)/);
+ assert.match(source, /supportedLanguages: \[AccessibleCinemaLanguage\] = \[\.all, \.spain, \.latino\]/);
+ assert.match(source, /NativeValueChoiceMenu\(title: "Idioma", values: supportedLanguages,[\s\S]*?selection: \$language\)/);
+ assert.match(source, /NativeValueChoiceMenu\(title: "Género", values: \[""\] \+ genres,[\s\S]*?selection: \$genre\)/);
+ for (const field of ['kind','language','genre']) assert.ok(source.includes('.onChange(of: '+field+') { _, _ in limit = 100 }'));
+ assert.doesNotMatch(source, /Picker\(/);
+});

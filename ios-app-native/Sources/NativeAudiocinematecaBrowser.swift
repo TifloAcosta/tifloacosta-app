@@ -51,21 +51,15 @@ struct NativeAudiocinematecaBrowser: View {
                 if !errorMessage.isEmpty { Text(errorMessage) }
                 if loaded {
                     Section("Obras disponibles") {
-                        Picker("Tipo de contenido", selection: $kind) {
-                            ForEach(AccessibleCinemaKind.allCases, id: \.self) { value in
-                                Text(MusicLocalized.message(value.rawValue)).tag(value)
-                            }
-                        }
-                        Picker("Idioma", selection: $language) {
-                            ForEach([AccessibleCinemaLanguage.all, .spain, .latino], id: \.self) { value in
-                                Text(MusicLocalized.message(value.rawValue)).tag(value)
-                            }
-                        }
+                        NativeValueChoiceMenu(title: "Tipo de contenido",
+                            values: AccessibleCinemaKind.allCases,
+                            labels: AccessibleCinemaKind.allCases.map(\.rawValue), selection: $kind)
+                        let supportedLanguages: [AccessibleCinemaLanguage] = [.all, .spain, .latino]
+                        NativeValueChoiceMenu(title: "Idioma", values: supportedLanguages,
+                            labels: supportedLanguages.map(\.rawValue), selection: $language)
                         if !genres.isEmpty {
-                            Picker("Género", selection: $genre) {
-                                Text("Todos los contenidos").tag("")
-                                ForEach(genres, id: \.self) { Text($0).tag($0) }
-                            }
+                            NativeValueChoiceMenu(title: "Género", values: [""] + genres,
+                                labels: ["Todos los contenidos"] + genres, selection: $genre)
                         }
                         let results = filtered
                         Text(MusicLocalized.format("Resultados: %d", results.count))

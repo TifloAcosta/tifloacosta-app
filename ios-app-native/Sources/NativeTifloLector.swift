@@ -2275,6 +2275,101 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
     static let shared = NativeReaderAudioConversionOwner()
     private static let recordKey = "native-reader-conversion-state-v1"
     private static let resultIDKey = "native-reader-conversion-result-id-v1"
+    private static let queueKey = "native-reader-conversion-queue-v1"
+    private static let queueActiveKey = "native-reader-conversion-queue-active-v1"
+    struct QueuedJob: Codable, Identifiable {
+        let id: UUID
+        let bookID: UUID
+        let title: String
+        let digest: String
+        let sourceFormat: String?
+        let format: String
+        let engine: String
+        let voice: String
+        let headingVoice: String?
+        let language: String
+        let speed: Double
+        let pitch: Float
+        let useLocal: Bool
+        let neuralIdentity: String?
+        let phononLanguage: String
+    }
+    @Published private(set) var queued: [QueuedJob] = []
+    @Published private(set) var activeQueueID: UUID?
+    @Published private(set) var queueMessage = ""
+
+    private func persistQueue(_ value: [QueuedJob]) -> Bool {
+        guard let data = try? JSONEncoder().encode(value) else { return false }
+        UserDefaults.standard.set(data,forKey:Self.queueKey)
+        queued = value
+        return true
+    }
+    func enqueue(bookID: UUID, text: String, title: String, sourceFormat: String?,
+                 format: NativeGeminiAudioExport.Format, engine: NativeGeminiAudioExport.Engine,
+                 voice: String, headingVoice: String?, language: String, speed: Double,
+                 pitch: Float, useLocal: Bool) {
+        guard !text.isEmpty, speed.isFinite, pitch.isFinite else { queueMessage = nativeConversionQueueCopy(5); return }
+        let neural = useLocal ? ReaderNeuralSelection.encode(ReaderNeuralPreferenceStore().effective(book:bookID)) : nil
+        guard !useLocal || neural != nil else { queueMessage = nativeConversionQueueCopy(5); return }
+        let job = QueuedJob(id:UUID(),bookID:bookID,title:title,
+            digest:NativeReaderConversionCheckpoint.hash([text]),sourceFormat:sourceFormat,
+            format:format.rawValue,engine:engine.rawValue,voice:voice,headingVoice:headingVoice,
+            language:language,speed:speed,pitch:pitch,useLocal:useLocal,neuralIdentity:neural,
+            phononLanguage:UserDefaults.standard.string(forKey:"native-reader-phonon-language") ?? "en")
+        queueMessage = nativeConversionQueueCopy(persistQueue(queued + [job]) ? 4 : 5)
+    }
+    func canStartQueued(_ id: UUID) -> Bool {
+        !busy && (activeQueueID == nil || activeQueueID == id) &&
+            (!hasCheckpoint || activeQueueID == id)
+    }
+    func removeQueued(_ id: UUID) {
+        guard activeQueueID != id || (!busy && !hasCheckpoint) else { return }
+        if persistQueue(queued.filter { $0.id != id }) && activeQueueID == id {
+            activeQueueID = nil
+            UserDefaults.standard.removeObject(forKey:Self.queueActiveKey)
+        }
+    }
+    private func completeQueued() {
+        guard let id = activeQueueID else { return }
+        if persistQueue(queued.filter { $0.id != id }) {
+            activeQueueID = nil
+            UserDefaults.standard.removeObject(forKey:Self.queueActiveKey)
+        }
+    }
+    func startQueued(_ id: UUID, library: NativeReaderLibrary) {
+        recoverResult(in:library)
+        guard canStartQueued(id), let job = queued.first(where: { $0.id == id }),
+              let book = library.documents.first(where: { $0.id == job.bookID }),
+              NativeReaderConversionCheckpoint.hash([book.body]) == job.digest,
+              book.fileExtension == job.sourceFormat,
+              let format = NativeGeminiAudioExport.Format(rawValue:job.format),
+              let engine = NativeGeminiAudioExport.Engine(rawValue:job.engine),
+              job.speed.isFinite, job.pitch.isFinite else {
+            queueMessage = nativeConversionQueueCopy(5); return
+        }
+        if job.useLocal {
+            guard ReaderNeuralSelection.encode(ReaderNeuralPreferenceStore().effective(book:job.bookID)) == job.neuralIdentity else {
+                queueMessage = nativeConversionQueueCopy(5); return
+            }
+        } else if engine == .phonon {
+            guard NativePhononRuntime.isUsable,
+                  (UserDefaults.standard.string(forKey:"native-reader-phonon-language") ?? "en") == job.phononLanguage else {
+                queueMessage = nativeConversionQueueCopy(5); return
+            }
+        } else if engine == .gemini {
+            guard NativeVoiceCredentialStore.hasKey("gemini") else { queueMessage = nativeConversionQueueCopy(5); return }
+        } else {
+            guard AVSpeechSynthesisVoice(identifier:job.voice) != nil,
+                  job.headingVoice.map({ AVSpeechSynthesisVoice(identifier:$0) != nil }) ?? true else {
+                queueMessage = nativeConversionQueueCopy(5); return
+            }
+        }
+        queueMessage = ""
+        start(bookID:job.bookID,text:book.body,title:job.title,sourceFormat:job.sourceFormat,
+              format:format,engine:engine,voice:job.voice,headingVoice:job.headingVoice,
+              language:job.language,speed:job.speed,pitch:job.pitch,useLocal:job.useLocal,
+              library:library,queueID:job.id,prepare:{})
+    }
     @Published private(set) var busy = false
     @Published private(set) var status = ""
     @Published private(set) var title = ""
@@ -2367,6 +2462,15 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
 
 
     private init() {
+        if let data = UserDefaults.standard.data(forKey:Self.queueKey),
+           let saved = try? JSONDecoder().decode([QueuedJob].self,from:data) {
+            var known = Set<UUID>()
+            queued = saved.filter { known.insert($0.id).inserted }
+        }
+        if let raw = UserDefaults.standard.string(forKey:Self.queueActiveKey),
+           let id = UUID(uuidString:raw), queued.contains(where:{ $0.id == id }) {
+            activeQueueID = id
+        }
         let old = UserDefaults.standard.string(forKey: Self.recordKey)
         if old == "running" {
             status = nativeConversionStatusText(2)
@@ -2401,6 +2505,7 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
         savedURL = url
         status = MusicLocalized.message("Conversión completada. Archivo guardado en la biblioteca.")
         defaults.set("complete", forKey: Self.recordKey)
+        completeQueued()
         try? NativeReaderConversionCheckpoint.discard()
         hasCheckpoint = NativeReaderConversionCheckpoint.exists
     }
@@ -2426,8 +2531,9 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                format: NativeGeminiAudioExport.Format, engine: NativeGeminiAudioExport.Engine,
                voice: String, headingVoice: String?, language: String, speed: Double,
                pitch: Float, useLocal: Bool, library: NativeReaderLibrary,
-               prepare: @escaping @MainActor () async -> Void) {
-        guard task == nil, !text.isEmpty else { return }
+               queueID: UUID? = nil, prepare: @escaping @MainActor () async -> Void) {
+        guard task == nil, !text.isEmpty, activeQueueID == nil || activeQueueID == queueID else { return }
+        if let queueID, !canStartQueued(queueID) { return }
         busy = true
         expired = false
         let conversionID = UUID()
@@ -2437,6 +2543,10 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
         savedURL = nil
         status = MusicLocalized.message("Preparando exportación…")
         UserDefaults.standard.removeObject(forKey: Self.resultIDKey)
+        if let queueID {
+            activeQueueID = queueID
+            UserDefaults.standard.set(queueID.uuidString,forKey:Self.queueActiveKey)
+        }
         UserDefaults.standard.set("running",forKey:Self.recordKey)
         background = UIApplication.shared.beginBackgroundTask(withName: "TifloLector conversion") { [weak self] in
             Task { @MainActor in
@@ -2515,6 +2625,7 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
                 completed = true
                 status = MusicLocalized.message("Conversión completada. Archivo guardado en la biblioteca.")
                 UserDefaults.standard.set("complete",forKey:Self.recordKey)
+                completeQueued()
                 try? NativeReaderConversionCheckpoint.discard()
                 notify(success:true)
             } catch let failure as NativeReaderConversionCheckpoint.Failure {
@@ -2577,6 +2688,43 @@ private func nativeCheckpointCopy(_ key:Int) -> String {
         ["Hay otra conversión guardada. Usa los ajustes originales o descarta sus fragmentos.","Another conversion is saved. Use its original settings or discard its fragments.","Une autre conversion est enregistrée. Utilisez ses réglages ou supprimez ses fragments.","Andere Konvertierung gespeichert. Nutze ihre Einstellungen oder verwirf Fragmente.","Un'altra conversione è salvata. Usa le impostazioni originali o elimina i frammenti.","Existe outra conversão guardada. Use as definições originais ou descarte os fragmentos."],
         ["¿Autorizar una nueva solicitud que podría volver a consumir cuota?","Allow a new request that might use quota again?","Autoriser une requête pouvant consommer à nouveau du quota ?","Neue Anfrage erlauben, die erneut Kontingent verbrauchen kann?","Autorizzare una richiesta che potrebbe consumare altra quota?","Autorizar um pedido que pode consumir quota novamente?"]
     ][key][i]
+}
+
+private func nativeConversionQueueCopy(_ key:Int) -> String {
+    let code=NativeAppLanguage.code(for:UserDefaults.standard.integer(forKey:NativeAppLanguage.storageKey))
+    let i=["es","en","fr","de","it","pt"].firstIndex(of:code) ?? 0
+    return [
+        ["Cola de conversiones","Conversion queue","File de conversions","Konvertierungswarteschlange","Coda conversioni","Fila de conversões"],
+        ["Añadir a la cola","Add to queue","Ajouter à la file","Zur Warteschlange hinzufügen","Aggiungi alla coda","Adicionar à fila"],
+        ["Iniciar conversión","Start conversion","Lancer la conversion","Konvertierung starten","Avvia conversione","Iniciar conversão"],
+        ["Quitar de la cola","Remove from queue","Retirer de la file","Aus Warteschlange entfernen","Rimuovi dalla coda","Remover da fila"],
+        ["Conversión añadida a la cola.","Conversion added to queue.","Conversion ajoutée à la file.","Konvertierung zur Warteschlange hinzugefügt.","Conversione aggiunta alla coda.","Conversão adicionada à fila."],
+        ["No se pudo preparar la conversión. Comprueba el documento, la voz y los ajustes guardados.","Could not prepare conversion. Check the document, voice and saved settings.","Impossible de préparer la conversion. Vérifiez le document, la voix et les réglages.","Konvertierung konnte nicht vorbereitet werden. Prüfe Dokument, Stimme und Einstellungen.","Impossibile preparare la conversione. Controlla documento, voce e impostazioni.","Não foi possível preparar a conversão. Verifica o documento, a voz e as definições."],
+        ["Los trabajos quedan guardados y se inician por separado. No se repiten solicitudes de pago automáticamente.","Jobs are saved and started individually. Paid requests are not repeated automatically.","Les tâches sont enregistrées et lancées séparément. Les requêtes payantes ne sont pas répétées automatiquement.","Aufträge werden gespeichert und einzeln gestartet. Kostenpflichtige Anfragen werden nicht automatisch wiederholt.","I lavori vengono salvati e avviati singolarmente. Le richieste a pagamento non vengono ripetute automaticamente.","Os trabalhos ficam guardados e iniciam-se separadamente. Os pedidos pagos não são repetidos automaticamente."]
+    ][key][i]
+}
+
+private struct NativeReaderConversionQueueRows: View {
+    @EnvironmentObject private var library: NativeReaderLibrary
+    @ObservedObject private var conversion = NativeReaderAudioConversionOwner.shared
+    var body: some View {
+        if !conversion.queued.isEmpty {
+            Section {
+                Text(nativeConversionQueueCopy(6))
+                ForEach(conversion.queued) { job in
+                    Text(job.title + " — " + job.format + " — " + (job.useLocal ? "Local" : job.engine))
+                        .accessibilityAddTraits(.isHeader)
+                    Button(nativeConversionQueueCopy(2)) { conversion.startQueued(job.id,library:library) }
+                        .disabled(!conversion.canStartQueued(job.id))
+                        .accessibilityHint(job.title)
+                    Button(nativeConversionQueueCopy(3),role:.destructive) { conversion.removeQueued(job.id) }
+                        .disabled(conversion.activeQueueID == job.id && (conversion.busy || conversion.hasCheckpoint))
+                        .accessibilityHint(job.title)
+                }
+                if !conversion.queueMessage.isEmpty { Text(conversion.queueMessage).accessibilityAddTraits(.updatesFrequently) }
+            } header: { Text(nativeConversionQueueCopy(0)) }
+        }
+    }
 }
 
 private struct NativeReaderConversionSummary: View {
@@ -2945,6 +3093,7 @@ struct NativeReaderLibraryScreen: View {
                 }
             }
             NativeReaderConversionSummary()
+            NativeReaderConversionQueueRows()
             Section("Mi biblioteca") {
                 if shownDocuments.isEmpty { Text("No hay documentos con el filtro actual.") }
                 ForEach(shownDocuments) { document in
@@ -5196,7 +5345,6 @@ struct NativeReadingScreen: View {
     }
 
     private func openAudioExport() {
-        if audioExportBusy { showAudioExport = true; return }
         // Snapshot the actual document settings, or their global defaults.
         // Changes in this sheet belong to the export, not the reading profile.
         switch ReaderNeuralPreferenceStore().effective(book:document.id){
@@ -5257,8 +5405,8 @@ struct NativeReadingScreen: View {
         audioExportVoicesLoaded && filteredAudioExportVoices.contains { $0.id == audioExportSystemVoice }
     }
 
-    private func exportGeneratedAudio() {
-        guard !audioExportBusy, !latest.body.isEmpty else { return }
+    private func exportGeneratedAudio(queueOnly: Bool = false) {
+        guard (queueOnly || !audioExportBusy), !latest.body.isEmpty else { return }
         let useLocal=audioExportLocal
         guard useLocal || availableExportEngines.contains(where: { $0.engine == audioExportEngine }) else {
             audioExportProgress = "El motor seleccionado debe prepararse en Motores externos."
@@ -5280,7 +5428,7 @@ struct NativeReadingScreen: View {
         case .phonon:
             voice = audioExportPhononVoice
         } }
-        if useLocal && (speech.isPlaying || speech.isPaused) { stopPlayback() }
+        if !queueOnly && useLocal && (speech.isPlaying || speech.isPaused) { stopPlayback() }
         audioExportProgress = ""
         let body = latest.body
         let sourceFormat = latest.fileExtension
@@ -5289,6 +5437,13 @@ struct NativeReadingScreen: View {
         let speed = NativeReaderSpeedOptions.rate(for: effectiveSpeedIndex)
         let exportPitch = pitch
         let title = latest.title
+        if queueOnly {
+            audioConversion.enqueue(bookID:document.id,text:body,title:title,sourceFormat:sourceFormat,
+                format:format,engine:engine,voice:voice,headingVoice:headingVoice,language:language,
+                speed:speed,pitch:exportPitch,useLocal:useLocal)
+            audioExportProgress = audioConversion.queueMessage
+            return
+        }
         let readerSpeech = speech
         audioConversion.start(bookID:document.id,text:body,title:title,sourceFormat:sourceFormat,
             format:format,engine:engine,voice:voice,headingVoice:headingVoice,language:language,
@@ -5431,14 +5586,15 @@ struct NativeReadingScreen: View {
                 }
                 }
                 }
-                .disabled(audioExportBusy)
                 Section("Estado") {
                     Text(!audioExportProgress.isEmpty ? audioExportProgress : (audioConversion.status.isEmpty ? MusicLocalized.message("Selecciona el formato y el motor.") : audioConversion.status))
                         .accessibilityAddTraits(.updatesFrequently)
                     Button(MusicLocalized.message(audioExportBusy ? "Generando…" : "Convertir y guardar")) {
                         exportGeneratedAudio()
                     }
-                    .disabled(audioExportBusy || (!audioExportLocal && audioExportEngine == .system && !audioExportVoiceIsAvailable))
+                    .disabled(audioExportBusy || audioConversion.activeQueueID != nil || (!audioExportLocal && audioExportEngine == .system && !audioExportVoiceIsAvailable))
+                    Button(nativeConversionQueueCopy(1)) { exportGeneratedAudio(queueOnly:true) }
+                        .disabled(!audioExportLocal && audioExportEngine == .system && !audioExportVoiceIsAvailable)
                     if audioExportBusy {
                         Text(nativeConversionStatusText(1)).font(.footnote)
                         Button("Cancelar generación", role: .cancel) {
@@ -5448,6 +5604,7 @@ struct NativeReadingScreen: View {
                         Button("Compartir") { NativeShare.present(url: url) }
                     }
                 }
+                NativeReaderConversionQueueRows()
             }
             .navigationTitle("Convertir a audio o DAISY")
             .task(id: audioExportEngine) { await loadAudioExportVoices() }

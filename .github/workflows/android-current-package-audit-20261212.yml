@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: 8ae423dc5744a0a06590d4e014f8b6549b799171
+          # Audit the exact push that includes these package rules.
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
@@ -42,7 +42,7 @@ jobs:
           paths = {'apk': root/'outputs/apk/debug/app-debug.apk', 'aab': root/'outputs/bundle/debug/app-debug.aab'}
           report = {'source': subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
                     'scope':'Minified debug diagnostic without credentials or optional neural SDK; not the signed release or Play download estimate.',
-                    'packages':{}, 'native_findings':[]}
+                    'packages':{}, 'native_findings':[], 'legacy_32bit_alignment_observations':[]}
           expected_machines={'arm64-v8a':183,'armeabi-v7a':40,'x86_64':62,'x86':3}
           for kind, path in paths.items():
               with zipfile.ZipFile(path) as z, path.open('rb') as raw:
@@ -76,10 +76,16 @@ jobs:
                           raw.seek(e.header_offset+26)
                           name_size,extra_size=struct.unpack('<HH',raw.read(4))
                           row['apk_16kb']=(e.header_offset+30+name_size+extra_size)%16384==0
-                      if not row['architecture_ok'] or not row['elf_16kb'] or row.get('apk_16kb') is False:
+                      # Android's documented 16 KB ELF gate applies to arm64-v8a and x86_64.
+                      # Preserve 32-bit support; report its alignment separately.
+                      if not row['architecture_ok'] or (abi in ('arm64-v8a','x86_64') and (not row['elf_16kb'] or row.get('apk_16kb') is False)):
                           report['native_findings'].append({'package':kind,**row})
+                      if abi in ('armeabi-v7a','x86') and not row['elf_16kb']:
+                          report['legacy_32bit_alignment_observations'].append({'package':kind,**row})
                       native.append(row)
                   assert native, f'{kind}: native libraries missing'
+                  for abi in expected_machines:
+                      assert any(r['entry'].endswith('/lib/'+abi+'/libchromaprint.so') or r['entry']=='lib/'+abi+'/libchromaprint.so' for r in native), (kind,abi,'Chromaprint missing')
                   report['packages'][kind]={'file_bytes':path.stat().st_size,
                       'dex_bytes':sum(e.file_size for e in dex),'dex_count':len(dex),
                       'groups':dict(groups),'native':native}

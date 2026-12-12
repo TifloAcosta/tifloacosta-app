@@ -218,6 +218,9 @@ object NativeReaderBackup {
         return json.toString()
     }
 
+    internal fun canRestorePhononVoice(voice: String, installed: Collection<String>, runtimeAvailable: Boolean): Boolean =
+        voice.isEmpty() || (runtimeAvailable && voice in installed)
+
     /** Parse before committing any library files; preserve existing settings. */
     private fun restorePreferences(context: Context, values: JSONObject, bookIds: Set<String>): Int {
         val prefs = context.getSharedPreferences("native-reader-preferences", 0)
@@ -245,6 +248,13 @@ object NativeReaderBackup {
                 continue
             }
             if (prefs.contains(key)) continue
+            // A named local voice must exist in the destination model. A backup
+            // cannot install a model or enable an unavailable engine.
+            if (key == "phonon.voice" && value is String && value.isNotEmpty() &&
+                !canRestorePhononVoice(value, NativePhononModelStore.voices(context),
+                    NativePhononReader.isAvailable(context))) {
+                omitted++; continue
+            }
             // Restore cannot authorize a remote engine or install a model.
             if (key.startsWith("engine.") && value is Int &&
                 ((value == 1 && !NativeVoiceCredentials(context).geminiReady()) ||

@@ -24,6 +24,15 @@ class NativeReaderBackupPreferenceTest {
         assertFalse(NativeReaderBackup.portablePreference("layout.order",true,ids))
         assertFalse(NativeReaderBackup.portablePreference("layout.other","visual",ids))
     }
+    @Test fun phononVoiceRestoreRequiresExactLocalVoiceAndRuntime() {
+        assertTrue(NativeReaderBackup.canRestorePhononVoice("", emptyList(), false))
+        assertTrue(NativeReaderBackup.canRestorePhononVoice("voice-a", listOf("voice-a"), true))
+        assertFalse(NativeReaderBackup.canRestorePhononVoice("voice-a", listOf("voice-a"), false))
+        assertFalse(NativeReaderBackup.canRestorePhononVoice("voice-a", listOf("voice-b"), true))
+        assertFalse(NativeReaderBackup.canRestorePhononVoice("voice-a", emptyList(), true))
+        assertFalse(NativeReaderBackup.portablePreference("native-reader-neural-selection-v1-global","v1|existing",ids))
+        assertFalse(NativeReaderBackup.portablePreference("native-reader-neural-selection-v1-$id","v1|existing",ids))
+    }
     @Test fun permitsKnownTypedPreferencesOnly() {
         assertTrue(NativeReaderBackup.portablePreference("rate",1f,ids))
         assertTrue(NativeReaderBackup.portablePreference("pause.bookmark",true,ids))

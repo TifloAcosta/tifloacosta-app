@@ -32,7 +32,11 @@ test('DAISY uses its clip sequence from the library and preserves the initial cl
   const library = reader.split('private func play(_ document: NativeReadingDocument)')[1]
     .split('private func shareDocumentFromLibrary')[0];
   assert.match(library, /try speech\.playDaisySequence[\s\S]*?else \{\s*try speech\.playPlaylist/);
-  assert.match(reader, /if latest\.daisyClips\?\.isEmpty != false \{\s*speech\.seek\(toSeconds: targetSeconds\)/);
+  const track = reader.split('private func playTrack()')[1].split('private func restoreAudioPosition()')[0];
+  assert.match(track, /try speech\.playDaisySequence[\s\S]*?seconds: seconds,/);
+  assert.match(track, /try speech\.playPlaylist[\s\S]*?atSeconds: seconds,/);
+  const restore = reader.split('private func restoreAudioPosition()')[1].split('private func jumpToDaisy(')[0];
+  assert.doesNotMatch(restore, /speech\.seek\(/);
 });
 
 test('braille settings guidance and precise progress labels exist in all six languages', () => {

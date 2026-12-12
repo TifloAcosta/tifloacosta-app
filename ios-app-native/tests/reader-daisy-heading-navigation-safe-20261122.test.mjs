@@ -53,11 +53,16 @@ test('text navigation keeps active speech and focus on adjustable control', () =
 
 test('reader resumes DAISY audio from exact point only after Play', () => {
   const play = part('private func play() {', 'private func refreshLiveReadingSettings()');
-  assert.match(play, /if let targetSeconds = pendingDaisyAudioSeconds, speech\.hasAudio/);
-  assert.match(play, /speech\.seek\(toSeconds: targetSeconds\)/);
-  assert.match(play, /pendingDaisyAudioSeconds = nil/);
+  assert.match(play, /playTrack\(\)\s*restoreAudioPosition\(\)/);
+  const track = part('private func playTrack()', 'private func restoreAudioPosition()');
+  assert.match(track, /let seconds = pendingDaisyAudioSeconds\s*\?\?/);
+  assert.match(track, /playDaisySequence[\s\S]*?seconds: seconds,/);
+  assert.match(track, /playPlaylist[\s\S]*?atSeconds: seconds,/);
+  const restore = part('private func restoreAudioPosition()', 'private func jumpToDaisy(');
+  assert.doesNotMatch(restore, /speech\.seek\(/);
+  assert.match(restore, /pendingDaisyAudioSeconds = nil/);
   const progress = part('private func persistPosition(markPause: Bool = false) {', 'private func move(to percent: Int)');
-  assert.match(progress, /pendingDaisyAudioSeconds \?\? storedSeconds/);
+  assert.match(progress, /pendingDaisyAudioSeconds \?\? \(\(startPercent == nil \|\| didRestoreAudioPosition\) \? storedSeconds : nil\)/);
 });
 
 test('short navigation feedback and fallback are translated', () => {

@@ -79,6 +79,10 @@ struct NativeReadingDocument: Codable, Identifiable, Hashable {
     var lastTrackIndex: Int? = nil
     // Exact elapsed audio seconds; optional for legacy library records.
     var lastAudioSeconds: TimeInterval? = nil
+    // A DAISY package can repeat the same physical file and time interval.
+    // The occurrence is optional for migration from older libraries.
+    var lastDaisyClipIndex: Int? = nil
+    var lastDaisyFinished: Bool? = nil
     var audioBookmarks: [NativeAudioBookmark]? = nil
     var pausedTextBookmark: NativeTextBookmark? = nil
     var pausedAudioBookmark: NativeAudioBookmark? = nil
@@ -1106,15 +1110,27 @@ final class NativeReaderLibrary: ObservableObject {
     }
 
     func saveAudioPosition(_ document: NativeReadingDocument, track: Int, percent: Int,
-                           seconds: TimeInterval? = nil, markPause: Bool = false) {
+                           seconds: TimeInterval? = nil, markPause: Bool = false,
+                           daisyClip: Int? = nil, daisyFinished: Bool? = nil) {
         guard let i = documents.firstIndex(where: { $0.id == document.id }), track >= 0 else { return }
         let value = max(0, min(100, percent))
         let position = seconds.flatMap { $0.isFinite ? max(0, $0) : nil }
+        let clips = documents[i].daisyClips ?? []
+        let suppliedClip = daisyClip.flatMap { clips.indices.contains($0) && clips[$0].track == track ? $0 : nil }
+        let sameLocation = documents[i].lastTrackIndex == track && documents[i].lastAudioSeconds == position &&
+            documents[i].lastPercent == value
+        let retainOccurrence = sameLocation && daisyClip == nil && daisyFinished == nil
+        let occurrence = retainOccurrence ? documents[i].lastDaisyClipIndex : suppliedClip
+        let finished = retainOccurrence ? documents[i].lastDaisyFinished
+            : (daisyFinished == true && suppliedClip != nil && suppliedClip == clips.indices.last ? true : nil)
         if documents[i].lastTrackIndex != track || documents[i].lastPercent != value ||
-           documents[i].lastAudioSeconds != position {
+           documents[i].lastAudioSeconds != position ||
+           documents[i].lastDaisyClipIndex != occurrence || documents[i].lastDaisyFinished != finished {
             documents[i].lastTrackIndex = track
             documents[i].lastPercent = value
             documents[i].lastAudioSeconds = position
+            documents[i].lastDaisyClipIndex = occurrence
+            documents[i].lastDaisyFinished = finished
             hasUnsavedReadingPosition = true
         }
         if markPause && (UserDefaults.standard.object(forKey: "native-reader-pause-bookmark-v1") as? Bool ?? true) {
@@ -1189,6 +1205,7 @@ final class NativeReadingSpeech: ObservableObject {
     private var playlistIndex = 0
     private var playlistSpeed = 1.0
     private var onTrackChanged: ((Int) -> Void)?
+    private var onRecordedFinish: ((Int, Int, TimeInterval, Int?) -> Void)?
     private var onAudioError: ((String) -> Void)?
     private var baseUTF16 = 0
     private var totalUTF16 = 0
@@ -1395,14 +1412,20 @@ final class NativeReadingSpeech: ObservableObject {
                     }
                     return
                 }
+                // The old player cannot advance after a user pause.
+                guard self.isPlaying, !self.isPaused else { return }
                 if !self.daisyClips.isEmpty {
                     if success { self.advanceDaisyClip() }
                     else { self.onAudioError?(MusicLocalized.message("No se pudo completar el fragmento DAISY.")); self.stop() }
                     return
                 }
-                self.isPlaying = false
-                self.isPaused = false
-                guard success, self.playlistURLs.indices.contains(self.playlistIndex + 1) else {
+                guard success else {
+                    self.onAudioError?(MusicLocalized.message("No se pudo completar el fragmento de voz."))
+                    self.stop()
+                    return
+                }
+                guard self.playlistURLs.indices.contains(self.playlistIndex + 1) else {
+                    self.finishRecordedAudio(track: self.playlistIndex, seconds: completed.duration, clip: nil)
                     return
                 }
                 let next = self.playlistIndex + 1
@@ -1479,6 +1502,10 @@ final class NativeReadingSpeech: ObservableObject {
     @Published private(set) var systemSpeechInterruption = 0
 
     var hasAudio: Bool { player != nil }
+    var recordedDaisyClipIndex: Int? {
+        guard player != nil, !isGeneratedSpeech, daisyClips.indices.contains(daisyClipIndex) else { return nil }
+        return daisyClipIndex
+    }
     var audioDuration: TimeInterval { player?.duration ?? 0 }
     var audioElapsed: TimeInterval { player?.currentTime ?? 0 }
     var audioPercent: Int {
@@ -1965,7 +1992,8 @@ final class NativeReadingSpeech: ObservableObject {
     func playPlaylist(_ urls: [URL], speed: Double, track: Int, at percent: Int,
                       atSeconds seconds: TimeInterval? = nil,
                       onTrackChanged: @escaping (Int) -> Void,
-                      onError: @escaping (String) -> Void) throws {
+                      onError: @escaping (String) -> Void,
+                      onFinished: ((Int, Int, TimeInterval, Int?) -> Void)? = nil) throws {
         guard urls.indices.contains(track) else {
             throw NativeReaderFormatError.unsupported("pista de audio no disponible")
         }
@@ -1975,6 +2003,7 @@ final class NativeReadingSpeech: ObservableObject {
         playlistSpeed = speed
         self.onTrackChanged = onTrackChanged
         self.onAudioError = onError
+        self.onRecordedFinish = onFinished
         do {
             try startAudio(urls[track], speed: speed, at: percent, atSeconds: seconds)
         } catch {
@@ -1988,9 +2017,10 @@ final class NativeReadingSpeech: ObservableObject {
     /// without this metadata continue using playPlaylist.
     func playDaisySequence(_ urls: [URL], clips: [NativeDaisyAudioClip],
                            speed: Double, track: Int, at percent: Int,
-                           seconds: TimeInterval?,
+                           seconds: TimeInterval?, resumeClip: Int? = nil,
                            onTrackChanged: @escaping (Int) -> Void,
-                           onError: @escaping (String) -> Void) throws {
+                           onError: @escaping (String) -> Void,
+                           onFinished: ((Int, Int, TimeInterval, Int?) -> Void)? = nil) throws {
         guard urls.indices.contains(track), !clips.isEmpty,
               clips.allSatisfy({ urls.indices.contains($0.track) &&
                 $0.begin.isFinite && $0.begin >= 0 &&
@@ -2001,11 +2031,15 @@ final class NativeReadingSpeech: ObservableObject {
             $0.isFinite ? max(0, $0) : nil
         } ?? (percent > 0 ? (try? AVAudioPlayer(contentsOf: urls[track]))
             .map { $0.duration * Double(percent) / 100 } : nil)
-        let candidate = clips.firstIndex { clip in
+        func containsResume(_ clip: NativeDaisyAudioClip) -> Bool {
             guard clip.track == track else { return false }
             guard let resumeSeconds else { return true }
             return resumeSeconds >= clip.begin && (clip.end.map { resumeSeconds < $0 } ?? true)
-        } ?? clips.firstIndex { clip in
+        }
+        let occurrence = resumeClip.flatMap {
+            clips.indices.contains($0) && containsResume(clips[$0]) ? $0 : nil
+        }
+        let candidate = occurrence ?? clips.firstIndex(where: containsResume) ?? clips.firstIndex { clip in
             clip.track == track && (resumeSeconds.map { clip.begin >= $0 } ?? false)
         } ?? clips.firstIndex(where: { $0.track == track })
         guard let index = candidate else { throw NativeReaderFormatError.invalidArchive }
@@ -2014,6 +2048,7 @@ final class NativeReadingSpeech: ObservableObject {
         playlistSpeed = speed
         self.onTrackChanged = onTrackChanged
         self.onAudioError = onError
+        self.onRecordedFinish = onFinished
         daisyClips = clips
         daisyClipIndex = index
         let clip = clips[index]
@@ -2051,15 +2086,34 @@ final class NativeReadingSpeech: ObservableObject {
         }
     }
 
+    private func finishRecordedAudio(track: Int, seconds: TimeInterval, clip: Int?) {
+        guard let finishedPlayer = player else { return }
+        let duration = finishedPlayer.duration
+        let end = max(0, min(duration, seconds))
+        let percent = duration > 0 ? Int(end / duration * 100) : 0
+        let finished = onRecordedFinish
+        // Discard the player identity before stopping it: a late callback
+        // must never advance or overwrite another book's saved position.
+        player = nil
+        finishedPlayer.stop()
+        isPlaying = false
+        isPaused = false
+        daisyClips = []
+        daisyBoundaryTask?.cancel()
+        daisyBoundaryTask = nil
+        sleepTask?.cancel()
+        sleepTask = nil
+        finished?(track, percent, end, clip)
+    }
+
     private func advanceDaisyClip() {
         daisyBoundaryTask?.cancel()
         daisyBoundaryTask = nil
         guard daisyClips.indices.contains(daisyClipIndex + 1) else {
-            player?.stop()
-            player = nil
-            isPlaying = false
-            isPaused = false
-            daisyClips = []
+            if daisyClips.indices.contains(daisyClipIndex), let player {
+                let clip = daisyClips[daisyClipIndex]
+                finishRecordedAudio(track:clip.track, seconds:clip.end ?? player.duration, clip:daisyClipIndex)
+            }
             return
         }
         let next = daisyClipIndex + 1
@@ -2256,6 +2310,7 @@ final class NativeReadingSpeech: ObservableObject {
         daisyClipIndex = 0
         playlistIndex = 0
         onTrackChanged = nil
+        onRecordedFinish = nil
         onAudioError = nil
         synthesizer.stopSpeaking(at: .immediate)
         systemSpeechNeedsRestart = false
@@ -2496,7 +2551,10 @@ final class NativeReaderAudioConversionOwner: ObservableObject {
         guard !busy else { return }
         let defaults = UserDefaults.standard
         let record = defaults.string(forKey: Self.recordKey)
-        guard record == "complete" || record == "publishing" || record == "interrupted",
+        // An import may commit just before cancellation or an error is
+        // delivered. Its durable result ID, not the last UI state, decides.
+        guard record == "complete" || record == "publishing" || record == "interrupted" ||
+              record == "failed" || record == "cancelled",
               let raw = defaults.string(forKey: Self.resultIDKey),
               let id = UUID(uuidString: raw) else { return }
         guard let document = library.documents.first(where: { $0.id == id }),
@@ -3023,21 +3081,32 @@ struct NativeReaderLibraryScreen: View {
             do {
                 let onTrackChanged: (Int) -> Void = { [weak targetLibrary, weak speech = self.speech] index in
                     targetLibrary?.saveAudioPosition(document, track: index,
-                        percent: speech?.audioPercent ?? 0, seconds: speech?.audioElapsed)
+                        percent: speech?.audioPercent ?? 0, seconds: speech?.audioElapsed,
+                        daisyClip:speech?.recordedDaisyClipIndex)
+                }
+                let onFinished: (Int, Int, TimeInterval, Int?) -> Void = { [weak targetLibrary] track, percent, seconds, clip in
+                    targetLibrary?.saveAudioPosition(document,track:track,percent:percent,seconds:seconds,
+                        daisyClip:clip,daisyFinished:clip != nil)
                 }
                 let onError: (String) -> Void = {
                     importError = MusicLocalized.format("No se pudo reproducir: %@", $0)
                 }
                 if latest.fileExtension?.lowercased() == "daisy",
                    let clips = latest.daisyClips, !clips.isEmpty {
+                    if latest.lastDaisyFinished == true && latest.lastDaisyClipIndex == clips.indices.last {
+                        importError = MusicLocalized.message("No hay más recorrido en esa dirección.")
+                        return
+                    }
                     try speech.playDaisySequence(urls, clips: clips, speed: speed,
                         track: startingTrack, at: latest.lastPercent ?? 0, seconds: latest.lastAudioSeconds,
-                        onTrackChanged: onTrackChanged, onError: onError)
+                        resumeClip:latest.lastDaisyClipIndex,
+                        onTrackChanged: onTrackChanged, onError: onError, onFinished:onFinished)
                 } else {
                     try speech.playPlaylist(urls, speed: speed, track: startingTrack,
-                        at: latest.lastPercent ?? 0, onTrackChanged: onTrackChanged, onError: onError)
-                    if let seconds = latest.lastAudioSeconds { speech.seek(toSeconds: seconds) }
+                        at: latest.lastPercent ?? 0, atSeconds:latest.lastAudioSeconds,
+                        onTrackChanged: onTrackChanged, onError: onError, onFinished:onFinished)
                 }
+                onTrackChanged(startingTrack)
             } catch { importError = error.localizedDescription }
         } else {
             let offset = max(0, min(latest.body.count,
@@ -4478,7 +4547,8 @@ struct NativeReadingScreen: View {
             if speech.hasAudio { currentPercent = speech.audioPercent }
             library.saveAudioPosition(document, track: trackIndex, percent: currentPercent,
                                       seconds: speech.hasAudio ? speech.audioElapsed
-                                          : (pendingDaisyAudioSeconds ?? ((startPercent == nil || didRestoreAudioPosition) ? storedSeconds : nil)), markPause: markPause)
+                                          : (pendingDaisyAudioSeconds ?? ((startPercent == nil || didRestoreAudioPosition) ? storedSeconds : nil)), markPause: markPause,
+                                      daisyClip:speech.recordedDaisyClipIndex)
         }
         lastSavedPercent = currentPercent
     }
@@ -4705,6 +4775,21 @@ struct NativeReadingScreen: View {
         let onError: (String) -> Void = { error in
             actionMessage = MusicLocalized.format("No se pudo reproducir: %@", error)
         }
+        let onFinished: (Int, Int, TimeInterval, Int?) -> Void = { track, percent, seconds, clip in
+            trackIndex = track
+            currentPercent = percent
+            pendingDaisyAudioSeconds = nil
+            didRestoreAudioPosition = true
+            lastSavedPercent = percent
+            sleepDeadline = nil
+            library.saveAudioPosition(document,track:track,percent:percent,seconds:seconds,
+                daisyClip:clip,daisyFinished:clip != nil)
+            if NativeRemotePlaybackOwner.current == .reader {
+                var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+                info[MPNowPlayingInfoPropertyPlaybackRate] = 0.0
+                MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+            }
+        }
         do {
             // An explicit heading jump takes precedence. An explicit opening
             // percentage must not be overwritten by an older saved second.
@@ -4712,15 +4797,24 @@ struct NativeReadingScreen: View {
             let seconds = pendingDaisyAudioSeconds
                 ?? ((startPercent == nil || didRestoreAudioPosition) &&
                     trackIndex == (latest.lastTrackIndex ?? 0) ? latest.lastAudioSeconds : nil)
+            let useSavedOccurrence = pendingDaisyAudioSeconds == nil &&
+                (startPercent == nil || didRestoreAudioPosition) &&
+                trackIndex == latest.lastTrackIndex && seconds == latest.lastAudioSeconds
             if latest.fileExtension?.lowercased() == "daisy",
                let clips = latest.daisyClips, !clips.isEmpty {
+                if useSavedOccurrence, latest.lastDaisyFinished == true,
+                   latest.lastDaisyClipIndex == clips.indices.last {
+                    actionMessage = MusicLocalized.message("No hay más recorrido en esa dirección.")
+                    return
+                }
                 try speech.playDaisySequence(urls, clips: clips, speed: speed,
                     track: trackIndex, at: currentPercent, seconds: seconds,
-                    onTrackChanged: onChanged, onError: onError)
+                    resumeClip:useSavedOccurrence ? latest.lastDaisyClipIndex : nil,
+                    onTrackChanged: onChanged, onError: onError, onFinished:onFinished)
             } else {
                 try speech.playPlaylist(urls, speed: speed,
                     track: trackIndex, at: currentPercent, atSeconds: seconds,
-                    onTrackChanged: onChanged, onError: onError)
+                    onTrackChanged: onChanged, onError: onError, onFinished:onFinished)
             }
             actionMessage = nil
         } catch {

@@ -1,0 +1,50 @@
+name: Envío único autorizado de iOS 1.7.2 tras auditorías
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - '.github/workflows/ios-authorized-testflight-172-once.yml'
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: tifloacosta-authorized-172-dispatch-once
+  cancel-in-progress: false
+jobs:
+  dispatch-once:
+    if: >-
+      github.event_name == 'push' &&
+      github.event.before == '67b29a0a0a68d50a980109ee1af129c175ca3f98' &&
+      github.event.head_commit.message == 'Dispatch authorized iOS 1.7.2 internal beta once after successful audits 20261212' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_AUDITED_SHA: 67b29a0a0a68d50a980109ee1af129c175ca3f98
+      TARGET_BRANCH: development/next-public-1.6-500200-20261121
+    steps:
+      - name: Confirmar las tres auditorías de la versión autorizada
+        shell: bash
+        run: |
+          set -euo pipefail
+          for entry in '49024515498:ios-next-beta-validation.yml' '49024515447:ios-localization-ui-audit.yml' '49024515452:ios-testflight-preflight-check.yml'; do
+            ID="${entry%%:*}"
+            FILE="${entry#*:}"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" | jq -e --arg sha "$EXPECTED_AUDITED_SHA" --arg branch "$TARGET_BRANCH" --arg path ".github/workflows/$FILE" '.status == "completed" and .conclusion == "success" and .head_sha == $sha and .head_branch == $branch and .path == $path' >/dev/null
+          done
+      - name: Confirmar que solo se añadió este mecanismo y que no existe otro envío
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$TARGET_BRANCH" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/compare/$EXPECTED_AUDITED_SHA...$GITHUB_SHA" | jq -e --arg file '.github/workflows/ios-authorized-testflight-172-once.yml' '.ahead_by == 1 and (.files | length) == 1 and .files[0].filename == $file and .files[0].status == "added"' >/dev/null
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ios-native-testflight-upload.yml/runs" -f branch="$TARGET_BRANCH" -f per_page=100 | jq -e '.workflow_runs | all(.created_at <= "2026-12-12T20:02:02Z")' >/dev/null
+      - name: Activar únicamente el envío interno autorizado
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$TARGET_BRANCH" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh workflow run ios-native-testflight-upload.yml --repo "$GITHUB_REPOSITORY" --ref "$TARGET_BRANCH" -f mode=upload
+          echo 'Orden de envío interno solicitada. La disponibilidad deberá confirmarse en el flujo de TestFlight.'

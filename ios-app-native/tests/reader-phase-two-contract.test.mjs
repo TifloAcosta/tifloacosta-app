@@ -151,7 +151,12 @@ test('El índice DAISY respeta fragmentos SMIL y tiempos dentro de las pistas', 
   assert.match(formats, /seconds: target\.seconds/);
   assert.match(reader, /var seconds: TimeInterval\? = nil/);
   assert.match(reader, /func seek\(toSeconds seconds: TimeInterval\)/);
-  assert.match(reader, /speech\.seek\(toSeconds: seconds\)/);
+  const track = reader.split('private func playTrack()')[1].split('private func restoreAudioPosition()')[0];
+  assert.match(track, /let seconds = pendingDaisyAudioSeconds\s*\?\?/);
+  assert.match(track, /try speech\.playDaisySequence[\s\S]*?seconds: seconds,/);
+  assert.match(track, /try speech\.playPlaylist[\s\S]*?atSeconds: seconds,/);
+  const start = reader.split('private func startAudio(')[1].split('func playAudio(')[0];
+  assert.ok(start.indexOf('audio.currentTime =') >= 0 && start.indexOf('audio.currentTime =') < start.indexOf('guard audio.play()'));
   assert.match(reader, /jumpToDaisy\(point\)/);
 });
 
@@ -180,7 +185,12 @@ test('DAISY guarda la posición exacta en segundos, conservando libros anteriore
   assert.match(reader, /func saveAudioPosition\(_ document: NativeReadingDocument, track: Int, percent: Int,/);
   assert.match(reader, /documents\[i\]\.lastAudioSeconds = position/);
   assert.match(reader, /let seconds = speech\.hasAudio \? speech\.audioElapsed\s+: \(pendingDaisyAudioSeconds \?\?/);
-  assert.match(reader, /speech\.seek\(toSeconds: seconds\)/);
+  const track = reader.split('private func playTrack()')[1].split('private func restoreAudioPosition()')[0];
+  assert.match(track, /let seconds = pendingDaisyAudioSeconds\s*\?\?/);
+  assert.match(track, /try speech\.playDaisySequence[\s\S]*?seconds: seconds,/);
+  assert.match(track, /try speech\.playPlaylist[\s\S]*?atSeconds: seconds,/);
+  const start = reader.split('private func startAudio(')[1].split('func playAudio(')[0];
+  assert.ok(start.indexOf('audio.currentTime =') >= 0 && start.indexOf('audio.currentTime =') < start.indexOf('guard audio.play()'));
   assert.match(reader, /restoreAudioPosition\(\)/);
   assert.match(reader, /didRestoreAudioPosition = true/);
 });
@@ -191,7 +201,12 @@ test('Las marcas de audio guardan segundos exactos con compatibilidad anterior',
   assert.match(reader, /func addAudioBookmark\(_ document: NativeReadingDocument, track: Int, percent: Int,/);
   assert.match(reader, /let seconds = speech\.hasAudio \? speech\.audioElapsed\s+: \(pendingDaisyAudioSeconds \?\?/);
   assert.match(reader, /selectAudioLocation\(track: mark\.track, percent: mark\.percent,\s+seconds: mark\.seconds, resumeIfPlaying: false\)\s*showSavedMarks = false\s*play\(\)/);
-  assert.match(reader, /speech\.seek\(toSeconds: seconds\)/);
+  const track = reader.split('private func playTrack()')[1].split('private func restoreAudioPosition()')[0];
+  assert.match(track, /let seconds = pendingDaisyAudioSeconds\s*\?\?/);
+  assert.match(track, /try speech\.playDaisySequence[\s\S]*?seconds: seconds,/);
+  assert.match(track, /try speech\.playPlaylist[\s\S]*?atSeconds: seconds,/);
+  const start = reader.split('private func startAudio(')[1].split('func playAudio(')[0];
+  assert.ok(start.indexOf('audio.currentTime =') >= 0 && start.indexOf('audio.currentTime =') < start.indexOf('guard audio.play()'));
 });
 
 test('Detener conserva la posición de audio antes de liberar el reproductor', () => {

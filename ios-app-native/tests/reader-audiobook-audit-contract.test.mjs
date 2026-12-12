@@ -28,7 +28,10 @@ test('ZIP: audiolibros de varias pistas y DAISY, sin aceptar ZIP arbitrarios', (
 
 test('reproducción automática continúa de pista en pista, sin saltar al pausar', () => {
   assert.match(reader, /audioPlayerDidFinishPlaying/);
-  assert.match(reader, /guard success, self\.playlistURLs\.indices\.contains\(self\.playlistIndex \+ 1\)/);
+  const finish = reader.split('audioDelegate.onFinish =')[1].split('private var player: AVAudioPlayer?')[0];
+  assert.match(finish, /guard self\.isPlaying, !self\.isPaused else \{ return \}/);
+  assert.match(finish, /guard success else \{/);
+  assert.match(finish, /guard self\.playlistURLs\.indices\.contains\(self\.playlistIndex \+ 1\) else \{\s*self\.finishRecordedAudio/);
   assert.match(reader, /self\.playlistIndex = next/);
   assert.match(reader, /self\.onTrackChanged\?\(next\)/);
   assert.match(reader, /player\.pause\(\)/);

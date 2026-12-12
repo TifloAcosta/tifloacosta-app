@@ -161,7 +161,7 @@ class NativeYouTubeAccount(private val context: Context) {
     }
 
     private suspend fun api(path: String, method: String = "GET",
-                            body: JSONObject? = null, bearer: String? = ticket): JSONObject =
+                            body: JSONObject? = null, bearer: String? = ticket, publicComments: Boolean = false): JSONObject =
         withContext(Dispatchers.IO) {
             val url = URL(BASE + "/" + path.removePrefix("/"))
             require(url.protocol == "https" && url.host == "youtube-auth.tifloacosta.com")
@@ -170,6 +170,11 @@ class NativeYouTubeAccount(private val context: Context) {
             connection.readTimeout = 20000
             connection.requestMethod = method
             connection.setRequestProperty("Accept", "application/json")
+            if (publicComments) {
+                connection.setRequestProperty("Origin", "https://tifloacosta.com")
+                connection.useCaches = false
+                connection.instanceFollowRedirects = false
+            }
             if (!bearer.isNullOrBlank()) connection.setRequestProperty("Authorization", "Bearer $bearer")
             if (body != null) {
                 connection.doOutput = true
@@ -179,7 +184,10 @@ class NativeYouTubeAccount(private val context: Context) {
             try {
                 val code = connection.responseCode
                 val input = if (code in 200..299) connection.inputStream else connection.errorStream
-                val content = input?.use { it.readBytes().take(128_000).toByteArray().toString(Charsets.UTF_8) }.orEmpty()
+                val content = input?.use {
+                    if (publicComments) NativeReaderFormats.readBounded(it, 512 * 1024).toString(Charsets.UTF_8)
+                    else it.readBytes().take(128_000).toByteArray().toString(Charsets.UTF_8)
+                }.orEmpty()
                 val data = try { JSONObject(content) } catch (_: Exception) { JSONObject() }
                 if (code !in 200..299) throw IllegalStateException(data.optString("error", "NETWORK"))
                 data
@@ -327,6 +335,44 @@ class NativeYouTubeAccount(private val context: Context) {
             )
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: Exception) { if(generation == sessionGeneration)message = errorText(e.message.orEmpty()) }
+    }
+
+    internal suspend fun commentPage(videoId: String, parentId: String?, pageToken: String): NativeYouTubeCommentPage {
+        require(MediaLogic.youTubeVideoId("https://youtu.be/$videoId") == videoId)
+        val route = if (parentId == null) "video-comments?videoId=" + Uri.encode(videoId)
+            else "comment-replies?parentId=" + Uri.encode(parentId)
+        try {
+            val data = api(route + "&pageToken=" + Uri.encode(pageToken), bearer = "", publicComments = true)
+            val rows = data.getJSONArray("items")
+            val items = (0 until rows.length()).map { i ->
+                val row = rows.getJSONObject(i)
+                NativeYouTubeComment(row.getString("id"), row.optString("author"),
+                    row.optString("text"), row.optString("publishedAt"), row.optInt("replyCount"))
+            }
+            return NativeYouTubeCommentPage(items, data.optString("nextPageToken"))
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { throw IllegalStateException(errorText(e.message.orEmpty())) }
+    }
+
+    internal suspend fun publishReply(videoId: String, parentId: String, text: String): Boolean {
+        if (!authenticated || busy || text.isBlank() || text.length > 10000) return false
+        val generation = sessionGeneration
+        busy = true
+        return try {
+            val result = api("comment-reply", "POST", JSONObject().put("videoId", videoId)
+                .put("parentId", parentId).put("text", text.trim()))
+            if(generation != sessionGeneration || !authenticated)return false
+            if (!result.optBoolean("commented")) throw IllegalStateException("YOUTUBE_ERROR")
+            message = label("commentPublished")
+            true
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) {
+            if(generation == sessionGeneration){
+                if (e.message == "SESSION_EXPIRED") expire()
+                else message = errorText(e.message.orEmpty())
+            }
+            false
+        } finally { if(generation == sessionGeneration)busy = false }
     }
 
     suspend fun act(action: String, videoId: String, comment: String? = null): Boolean {

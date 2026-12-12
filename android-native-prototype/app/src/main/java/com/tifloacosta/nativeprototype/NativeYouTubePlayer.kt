@@ -147,6 +147,7 @@ fun NativeYouTubePlayer(
     var seekValue by remember(videoId) { mutableFloatStateOf(0f) }
     var gestureIndex by remember(videoId) { mutableIntStateOf(0) }
     var editingComment by remember(videoId) { mutableStateOf(false) }
+    var showComments by remember(videoId) { mutableStateOf(false) }
     var commentText by remember(videoId) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val actions = NativeYouTubePlayerStrings.actions(uiLanguage).mapIndexed { index, label ->
@@ -483,6 +484,7 @@ fun NativeYouTubePlayer(
             )
         }
         if (videoId != null) {
+            OutlinedButton(onClick = { showComments = true }) { Text(nativeCommentCopy(uiLanguage, 0)) }
             if (!account.authenticated) {
                 Text(
                     NativeYouTubePlayerStrings.get(uiLanguage, "signInHelp")
@@ -528,6 +530,10 @@ fun NativeYouTubePlayer(
             }
         }
         if (item.summary.isNotBlank()) Text(item.summary)
+    }
+
+    if (showComments && videoId != null) {
+        NativeYouTubeCommentsDialog(videoId, account, uiLanguage) { showComments = false }
     }
 
     if (editingComment && videoId != null) {

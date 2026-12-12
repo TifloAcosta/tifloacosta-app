@@ -56,7 +56,9 @@ struct NativeBackupRecoveryPayload: Codable {
         "native-podcast-continuous-playback", "music.cellularPlayback", "music.cellularDownloads",
         "music.detailedVoiceOver", "native-reading-text-size", "native-reading-pause-comma",
         "native-reading-pause-semicolon", "native-reading-pause-colon", "native-reading-pause-sentence",
-        "native-reading-pause-paragraph", "native-reading-voice-id", "native-reader-gemini-voice"
+        "native-reading-pause-paragraph", "native-reading-voice-id", "native-reader-gemini-voice",
+        "native-reader-pause-bookmark-v1", "mi-musica-shuffle", "native-reading-folder-filter",
+        "native-reader-phonon-voice", "mi-musica-repeat"
     ]
 
     static func allowedKey(_ key: String) -> Bool {

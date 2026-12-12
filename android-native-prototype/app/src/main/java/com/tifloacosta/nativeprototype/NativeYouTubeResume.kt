@@ -10,7 +10,7 @@ import org.json.JSONObject
 import java.io.File
 
 private const val retention=30L*24*60*60*1000
-internal data class NativeVideoResume(val id:String,val title:String,val seconds:Double,val duration:Double,val updated:Long) {
+internal data class NativeVideoResume(val id:String,val title:String,val seconds:Double,val duration:Double,val updated:Long,val metadataAt:Long=0) {
     fun media()=MediaItem(id,"video",title,"YouTube","https://www.youtube.com/","https://www.youtube.com/watch?v="+id,"","","","")
 }
 internal object NativeVideoResumePolicy {
@@ -42,12 +42,16 @@ internal class NativeYouTubeResume(context:Context) {
             val seconds=o.optDouble("seconds");val duration=o.optDouble("duration");val updated=o.optLong("updated")
             if(!id.matches(Regex("[A-Za-z0-9_-]{11}"))||title.isBlank()||updated !in (now-retention)..now||
                 (NativeVideoResumePolicy.position(seconds,duration)?:0.0)<=0) null
-            else NativeVideoResume(id,title,seconds,duration,updated)
+            else {
+                val stamp=o.optLong("metadataAt")
+                val current=NativeYouTubeMetadata.current(stamp,now)
+                NativeVideoResume(id,if(current)title else NativeYouTubeMetadata.videoLink(id),seconds,duration,updated,if(current)stamp else 0)
+            }
         }.distinctBy{it.id}.sortedByDescending{it.updated}
     }catch(_:Exception){emptyList()}
     private fun persist(next:List<NativeVideoResume>):Boolean {
         val array=JSONArray()
-        next.forEach{array.put(JSONObject().put("id",it.id).put("title",it.title).put("seconds",it.seconds).put("duration",it.duration).put("updated",it.updated))}
+        next.forEach{array.put(JSONObject().put("id",it.id).put("title",it.title).put("seconds",it.seconds).put("duration",it.duration).put("updated",it.updated).put("metadataAt",it.metadataAt))}
         val stream=try{file.startWrite()}catch(_:Exception){return false}
         return try{
             stream.write(array.toString().toByteArray(Charsets.UTF_8));file.finishWrite(stream);entries=next;true
@@ -64,7 +68,7 @@ internal class NativeYouTubeResume(context:Context) {
     fun prune(){
         if(!enabled)return
         val now=System.currentTimeMillis()
-        val next=entries.filter{it.updated in (now-retention)..now}
+        val next=entries.filter{it.updated in (now-retention)..now}.map{if(NativeYouTubeMetadata.current(it.metadataAt,now))it else it.copy(title=NativeYouTubeMetadata.videoLink(it.id),metadataAt=0)}
         if(needsPrune || next!=entries){
             if(persist(next))needsPrune=false
         }
@@ -81,7 +85,16 @@ internal class NativeYouTubeResume(context:Context) {
         val existing=entries.filter{it.updated in (now-retention)..now}
         val rest=existing.filterNot{it.id==id}
         if(position==0.0)return if(rest==entries)true else persist(rest)
-        return persist((listOf(NativeVideoResume(id,title.trim().take(500),position,duration,now))+rest).take(300))
+        val prior=existing.firstOrNull{it.id==id}
+        val stamp=prior?.metadataAt?:now
+        val current=NativeYouTubeMetadata.current(stamp,now)
+        return persist((listOf(NativeVideoResume(id,if(current)title.trim().take(500)else NativeYouTubeMetadata.videoLink(id),position,duration,now,if(current)stamp else 0))+rest).take(300))
+    }
+    suspend fun refresh(id:String):Boolean {
+        val old=entries.firstOrNull{it.id==id}?:return false
+        val title=NativeYouTubeMetadata.title(id,false)
+        if(!enabled || entries.none{it==old})return false
+        return persist(entries.map{if(it.id==id)it.copy(title=title,metadataAt=System.currentTimeMillis())else it})
     }
     fun remove(id:String)=persist(entries.filterNot{it.id==id})
     fun clear()=persist(emptyList())

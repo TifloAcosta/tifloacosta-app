@@ -412,6 +412,9 @@ private fun PrototypeHome(
 
     if(section == PrototypeNavigation.VIDEOS && localVideosOpen && playingMediaItem == null) {
         val saved = remember(context){NativeYouTubeLocalLibrary.get(context)}
+        val metadataScope=rememberCoroutineScope()
+        var metadataBusy by remember{mutableStateOf(false)}
+        LaunchedEffect(Unit){saved.prune()}
         var confirmClear by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf(false) }
         BackHandler { localVideosOpen=false }
@@ -425,6 +428,10 @@ private fun PrototypeHome(
             LazyColumn(Modifier.weight(1f)){
                 itemsIndexed(saved.entries,key={_,entry->entry.id}){_,entry->
                     val item=CatalogItem(entry.id,entry.title,"","",emptyList(),"","https://www.youtube.com/watch?v="+entry.id)
+                    if(!NativeYouTubeMetadata.current(entry.metadataAt))TextButton(enabled=!metadataBusy,onClick={
+                        metadataBusy=true
+                        metadataScope.launch{try{error=!saved.refresh(entry.id)}catch(e:kotlinx.coroutines.CancellationException){throw e}catch(e:Exception){error=true}finally{metadataBusy=false}}
+                    }){Text(NativeYouTubeMetadata.refreshCopy(language)+": "+entry.title)}
                     NativeYouTubeListRow(item,english,account,onSignIn,onPlay={playingMediaItem=entry.media()})
                     TextButton(onClick={error=!saved.remove(entry.id)}){Text(localVideoCopy(language,2)+": "+entry.title)}
                 }
@@ -441,6 +448,8 @@ private fun PrototypeHome(
 
     if(section == PrototypeNavigation.VIDEOS && resumeVideosOpen && playingMediaItem==null){
         val history=remember(context){NativeYouTubeResume.get(context)}
+        val metadataScope=rememberCoroutineScope()
+        var metadataBusy by remember{mutableStateOf(false)}
         var confirmClear by remember{mutableStateOf(false)}
         var confirmDisable by remember{mutableStateOf(false)}
         var error by remember{mutableStateOf(false)}
@@ -463,6 +472,10 @@ private fun PrototypeHome(
                     else TextButton(onClick={confirmClear=true}){Text(localVideoCopy(language,6))}
                     LazyColumn(Modifier.weight(1f)){
                         itemsIndexed(history.entries,key={_,entry->entry.id}){_,entry->
+                            if(!NativeYouTubeMetadata.current(entry.metadataAt))TextButton(enabled=!metadataBusy,onClick={
+                                metadataBusy=true
+                                metadataScope.launch{try{error=!history.refresh(entry.id)}catch(e:kotlinx.coroutines.CancellationException){throw e}catch(e:Exception){error=true}finally{metadataBusy=false}}
+                            }){Text(NativeYouTubeMetadata.refreshCopy(language)+": "+entry.title)}
                             TextButton(onClick={playingMediaItem=entry.media()}){
                                 Text(entry.title+", "+resumeCopy(language,5)+" "+(entry.seconds.toLong()/60)+":"+((entry.seconds.toLong()%60).toString().padStart(2,'0')))
                             }

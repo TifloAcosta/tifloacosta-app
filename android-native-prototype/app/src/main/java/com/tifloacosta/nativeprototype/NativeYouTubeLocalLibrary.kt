@@ -10,7 +10,7 @@ import org.json.JSONObject
 import java.io.File
 
 /** Explicit device-local bookmarks; never derived from account history or sent to Google. */
-internal data class NativeLocalVideo(val id:String,val title:String,val savedAt:Long) {
+internal data class NativeLocalVideo(val id:String,val title:String,val savedAt:Long,val metadataAt:Long=0) {
     fun media():MediaItem = MediaItem(id,"video",title,"YouTube","https://www.youtube.com/",
         "https://www.youtube.com/watch?v="+id,"","","","")
 }
@@ -18,6 +18,10 @@ internal class NativeYouTubeLocalLibrary(context:Context) {
     private val file=AtomicFile(File(context.noBackupFilesDir,"native-youtube-local-saved-v1.json"))
     var entries by mutableStateOf(load())
         private set
+    init { prune() }
+    private fun sanitized(item:NativeLocalVideo)=if(NativeYouTubeMetadata.current(item.metadataAt))item
+        else item.copy(title=NativeYouTubeMetadata.videoLink(item.id),metadataAt=0)
+    fun prune()=persist(entries.map(::sanitized))
     private fun load():List<NativeLocalVideo> = try {
         val array=file.openRead().use { input ->
             require(file.baseFile.length()<=2_000_000L)
@@ -28,12 +32,12 @@ internal class NativeYouTubeLocalLibrary(context:Context) {
             val id=row.optString("id")
             val title=row.optString("title").trim().take(500)
             if(!id.matches(Regex("[A-Za-z0-9_-]{11}"))||title.isEmpty())null
-            else NativeLocalVideo(id,title,row.optLong("savedAt"))
+            else sanitized(NativeLocalVideo(id,title,row.optLong("savedAt"),row.optLong("metadataAt")))
         }.distinctBy{it.id}
     } catch(_:Exception){emptyList()}
     private fun persist(next:List<NativeLocalVideo>):Boolean {
         val array=JSONArray()
-        next.forEach { array.put(JSONObject().put("id",it.id).put("title",it.title).put("savedAt",it.savedAt)) }
+        next.forEach { array.put(JSONObject().put("id",it.id).put("title",it.title).put("savedAt",it.savedAt).put("metadataAt",it.metadataAt)) }
         val output=try{file.startWrite()}catch(_:Exception){return false}
         return try{
             output.write(array.toString().toByteArray(Charsets.UTF_8))
@@ -47,7 +51,14 @@ internal class NativeYouTubeLocalLibrary(context:Context) {
         if(!id.matches(Regex("[A-Za-z0-9_-]{11}")))return false
         if(contains(id))return persist(entries.filterNot{it.id==id})
         if(entries.size>=500||title.isBlank())return false
-        return persist(listOf(NativeLocalVideo(id,title.trim().take(500),System.currentTimeMillis()))+entries)
+        val now=System.currentTimeMillis()
+        return persist(listOf(NativeLocalVideo(id,title.trim().take(500),now,now))+entries.map(::sanitized))
+    }
+    suspend fun refresh(id:String):Boolean {
+        val old=entries.firstOrNull{it.id==id}?:return false
+        val title=NativeYouTubeMetadata.title(id,false)
+        if(entries.none{it==old})return false
+        return persist(entries.map{if(it.id==id)it.copy(title=title,metadataAt=System.currentTimeMillis()) else sanitized(it)})
     }
     fun remove(id:String)=persist(entries.filterNot{it.id==id})
     fun clear()=persist(emptyList())

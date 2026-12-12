@@ -216,6 +216,8 @@ fun NativeYouTubeSearch(
     val uiLanguage = LocalNativeUiLanguage.current
     val accountContext = androidx.compose.ui.platform.LocalContext.current
     val localChannels=remember(accountContext){NativeYouTubeLocalChannels.get(accountContext)}
+    var metadataBusy by remember{mutableStateOf(false)}
+    androidx.compose.runtime.LaunchedEffect(Unit){localChannels.prune()}
     var localChannelError by remember{mutableStateOf(false)}
     var showLocalChannels by remember{mutableStateOf(false)}
     var showAccountCollections by remember{mutableStateOf(false)}
@@ -373,6 +375,10 @@ fun NativeYouTubeSearch(
                 TextButton(onClick={confirmClearLocal=true}){Text(localVideoCopy(uiLanguage,6))}
                 LazyColumn(Modifier.heightIn(max=220.dp)){
                     items(localChannels.entries,key={it.first}){channel->
+                        if(localChannels.needsRefresh(channel.first))TextButton(enabled=!metadataBusy,onClick={
+                            metadataBusy=true
+                            scope.launch{try{localChannelError=!localChannels.refresh(channel.first)}catch(e:kotlinx.coroutines.CancellationException){throw e}catch(e:Exception){localChannelError=true}finally{metadataBusy=false}}
+                        }){Text(NativeYouTubeMetadata.refreshCopy(uiLanguage)+": "+channel.second)}
                         TextButton(onClick={searchChannel(channel)}){Text(channel.second)}
                     }
                 }

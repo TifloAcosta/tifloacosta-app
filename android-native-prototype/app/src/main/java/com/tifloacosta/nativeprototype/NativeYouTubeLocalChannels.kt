@@ -12,8 +12,12 @@ import java.io.File
 /** User-selected public channels, not Google subscriptions. */
 internal class NativeYouTubeLocalChannels(context:Context) {
     private val file=AtomicFile(File(context.noBackupFilesDir,"native-youtube-local-channels-v1.json"))
+    private val stamps=mutableMapOf<String,Long>()
     var entries by mutableStateOf(load())
         private set
+    init{prune()}
+    fun needsRefresh(id:String)=!NativeYouTubeMetadata.current(stamps[id]?:0)
+    fun prune()=persist(entries.map{(id,title)->id to if(needsRefresh(id))NativeYouTubeMetadata.channelLink(id)else title})
     private fun load():List<Pair<String,String>> = try {
         val array=file.openRead().use {
             require(file.baseFile.length()<=1_000_000L)
@@ -23,16 +27,20 @@ internal class NativeYouTubeLocalChannels(context:Context) {
             val row=array.optJSONObject(index)?:return@mapNotNull null
             val id=row.optString("id")
             val title=row.optString("title").trim().take(500)
-            if(!id.matches(Regex("UC[A-Za-z0-9_-]{22}"))||title.isBlank())null else id to title
+            if(!id.matches(Regex("UC[A-Za-z0-9_-]{22}"))||title.isBlank())null else {
+                val stamp=row.optLong("metadataAt")
+                if(NativeYouTubeMetadata.current(stamp)){stamps[id]=stamp;id to title}
+                else id to NativeYouTubeMetadata.channelLink(id)
+            }
         }.distinctBy{it.first}
     }catch(_:Exception){emptyList()}
     private fun persist(next:List<Pair<String,String>>):Boolean{
         val array=JSONArray()
-        next.forEach{(id,title)->array.put(JSONObject().put("id",id).put("title",title))}
+        next.forEach{(id,title)->array.put(JSONObject().put("id",id).put("title",title).put("metadataAt",stamps[id]?:0))}
         val stream=try{file.startWrite()}catch(_:Exception){return false}
         return try{
             stream.write(array.toString().toByteArray(Charsets.UTF_8))
-            file.finishWrite(stream);entries=next;true
+            file.finishWrite(stream);entries=next;stamps.keys.retainAll(next.map{it.first}.toSet());true
         }catch(_:Exception){file.failWrite(stream);false}
     }
     fun contains(id:String)=entries.any{it.first==id}
@@ -40,7 +48,19 @@ internal class NativeYouTubeLocalChannels(context:Context) {
         if(!channel.first.matches(Regex("UC[A-Za-z0-9_-]{22}")))return false
         if(contains(channel.first))return persist(entries.filterNot{it.first==channel.first})
         if(entries.size>=300||channel.second.isBlank())return false
-        return persist(entries+(channel.first to channel.second.trim().take(500)))
+        stamps[channel.first]=System.currentTimeMillis()
+        if(persist(entries+(channel.first to channel.second.trim().take(500))))return true
+        stamps.remove(channel.first);return false
+    }
+    suspend fun refresh(id:String):Boolean {
+        val old=entries.firstOrNull{it.first==id}?:return false
+        val title=NativeYouTubeMetadata.title(id,true)
+        if(old !in entries)return false
+        val oldStamp=stamps[id]
+        stamps[id]=System.currentTimeMillis()
+        if(persist(entries.map{if(it.first==id)id to title else it}))return true
+        if(oldStamp==null)stamps.remove(id) else stamps[id]=oldStamp
+        return false
     }
     fun clear()=persist(emptyList())
     companion object{

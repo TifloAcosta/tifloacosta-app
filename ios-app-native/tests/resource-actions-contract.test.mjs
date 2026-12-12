@@ -57,3 +57,23 @@ test('Recursos conserva el archivo original y resuelve enlaces relativos en la i
   assert.match(formats, /resolved.user == nil, resolved.password == nil/);
   assert.match(formats, /textLinks = Self.textLinks\(in: html, extracted: text, sourceURL: sourceURL\)/);
 });
+
+
+test('Resources shares original local file bytes on every document surface, never the URL', () => {
+  const service = source('NativeResourceService.swift').split('func shareDocument(')[1].split('func exportToFiles(')[0];
+  const list = source('NativeScreens.swift').split('struct NativeResourcesScreen: View {')[1].split('struct NativeVideosScreen: View {')[0];
+  const details = source('NativeDocuments.swift').split('struct NativeRemoteResourceScreen: View {')[1];
+  const updates = source('NativeUpdatesSettings.swift').split('private func share(_ item: NativeCatalogItem, isVideo: Bool)')[1].split('private func titleLabel')[0];
+  assert.match(service, /try await payload\(for: item\)/);
+  assert.match(service, /resource\.data\.write\(to: destination, options: \.atomic\)/);
+  assert.match(service, /UIActivityViewController\(activityItems: \[destination\]/);
+  assert.match(service, /completionWithItemsHandler/);
+  assert.doesNotMatch(service, /NativeShare\.present|activityItems: \[resource\.source\]/);
+  assert.match(list, /try await resourceService\.shareDocument\(item\)/);
+  assert.doesNotMatch(list, /NativeShare\.present\(url:/);
+  assert.match(details, /try await resourceService\.shareDocument\(item\)/);
+  assert.equal((details.match(/shareResourceDocument\(\) \}/g) || []).length, 2);
+  assert.doesNotMatch(details, /NativeShare\.present\(url:/);
+  assert.match(updates, /if isVideo[\s\S]*NativeShare\.present\(url: url\)[\s\S]*return[\s\S]*try await resourceService\.shareDocument\(item\)/);
+  assert.doesNotMatch(updates, /item\.resourceURL/);
+});

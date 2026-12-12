@@ -9,6 +9,7 @@ enum NativeResourceError: LocalizedError {
     case oversized
     case emptyDocument
     case unavailablePresentation
+    case unavailableSharePresentation
 
     var errorDescription: String? {
         switch self {
@@ -17,6 +18,7 @@ enum NativeResourceError: LocalizedError {
         case .oversized: return MusicLocalized.message("El documento supera el límite de 12 MB para esta descarga.")
         case .emptyDocument: return MusicLocalized.message("El documento no contiene texto legible.")
         case .unavailablePresentation: return MusicLocalized.message("No se ha podido abrir el selector de Archivos.")
+        case .unavailableSharePresentation: return MusicLocalized.message("No se pudo abrir el menú Compartir.")
         }
     }
 }
@@ -33,6 +35,7 @@ struct NativeResourcePayload: Codable, Sendable {
 final class NativeResourceService: ObservableObject {
     private var cache: [String: NativeResourcePayload] = [:]
     private var cacheOrder: [String] = []
+    private var sharingResource = false
     @Published private(set) var offlineRevision = 0
 
     private func key(for item: NativeCatalogItem) -> String {
@@ -112,6 +115,68 @@ final class NativeResourceService: ObservableObject {
         try Task.checkCancellation()
         try await library.importFile(from: file, originalName: filename,
                                      preferredTitle: item.title, sourceURL: content.source)
+    }
+
+    /// Share the actual cached or downloaded bytes, never the source web URL.
+    func shareDocument(_ item: NativeCatalogItem) async throws {
+        guard !sharingResource else { return }
+        sharingResource = true
+        defer { sharingResource = false }
+        let resource = try await payload(for: item)
+        try Task.checkCancellation()
+        guard !resource.data.isEmpty else { throw NativeResourceError.emptyDocument }
+        let sourceName = resource.source.lastPathComponent
+        let sourceExtension = resource.source.pathExtension.lowercased()
+        let knownExtensions = ["html", "htm", "txt", "pdf", "rtf", "doc", "docx", "epub", "odt", "md", "xml", "fb2"]
+        let fileName: String
+        if knownExtensions.contains(sourceExtension) {
+            fileName = sourceName
+        } else {
+            // Extensionless editorial HTML is still a document. Do not invent
+            // an extension for an unknown binary or a provider error response.
+            let prefix = String(decoding: resource.data.prefix(4096), as: UTF8.self).lowercased()
+            guard prefix.contains("<html") || prefix.contains("<!doctype html") else {
+                throw NativeResourceError.invalidResponse
+            }
+            fileName = item.title + ".html"
+        }
+        let safeName = fileName
+            .replacingOccurrences(of: "[/\\\\:*?\"<>|\\p{C}]", with: "-", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !safeName.isEmpty, safeName != ".", safeName != ".." else { throw NativeResourceError.invalidResponse }
+
+        guard let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive }),
+            var presenter = scene.keyWindow?.rootViewController else {
+            throw NativeResourceError.unavailableSharePresentation
+        }
+        while let presented = presenter.presentedViewController { presenter = presented }
+        guard !(presenter is UIActivityViewController), presenter.viewIfLoaded?.window != nil else {
+            throw NativeResourceError.unavailableSharePresentation
+        }
+        let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("RecursosParaCompartir", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let destination = directory.appendingPathComponent(safeName)
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try resource.data.write(to: destination, options: .atomic)
+            try Task.checkCancellation()
+        } catch {
+            try? FileManager.default.removeItem(at: directory)
+            throw error
+        }
+        let activity = UIActivityViewController(activityItems: [destination], applicationActivities: nil)
+        if let popover = activity.popoverPresentationController {
+            popover.sourceView = presenter.view
+            popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+            popover.permittedArrowDirections = []
+        }
+        activity.completionWithItemsHandler = { _, _, _, _ in
+            try? FileManager.default.removeItem(at: directory)
+        }
+        presenter.present(activity, animated: true)
     }
 
     func exportToFiles(_ item: NativeCatalogItem) async throws {

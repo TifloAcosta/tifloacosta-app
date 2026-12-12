@@ -333,6 +333,17 @@ struct NativeRemoteResourceScreen: View {
         }
     }
 
+    private func shareResourceDocument() {
+        guard !busy else { return }
+        busy = true
+        announce(MusicLocalized.message("Preparando exportación…"))
+        Task {
+            defer { busy = false }
+            do { try await resourceService.shareDocument(item) }
+            catch { announce(MusicLocalized.format("No se pudo compartir: %@", error.localizedDescription)) }
+        }
+    }
+
     private func headingTrait(_ level: Int) -> AccessibilityHeadingLevel {
         switch level {
         case 1: return .h1
@@ -355,9 +366,7 @@ struct NativeRemoteResourceScreen: View {
                     .accessibilityAction(named: Text("Leer")) { readAloud() }
                     .accessibilityAction(named: Text("Guardar")) { saveInReader() }
                     .accessibilityAction(named: Text("Descargar")) { download() }
-                    .accessibilityAction(named: Text("Compartir")) {
-                        if let url = item.resourceURL { NativeShare.present(url: url) }
-                    }
+                    .accessibilityAction(named: Text("Compartir")) { shareResourceDocument() }
 
                 if loading { ProgressView("Abriendo recurso") }
 
@@ -457,10 +466,9 @@ struct NativeRemoteResourceScreen: View {
         .navigationTitle(item.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let url = item.resourceURL {
-                Button("Compartir", systemImage: "square.and.arrow.up") {
-                    NativeShare.present(url: url)
-                }
+            if item.resourceURL != nil {
+                Button("Compartir", systemImage: "square.and.arrow.up") { shareResourceDocument() }
+                    .disabled(busy)
             }
         }
         .task(id: item.id) {

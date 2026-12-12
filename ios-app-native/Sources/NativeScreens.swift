@@ -986,7 +986,11 @@ struct NativeResourcesScreen: View {
                 "Recurso retirado de Leer después."))
         }
         .accessibilityAction(named: Text("Compartir")) {
-            if let url = item.resourceURL { NativeShare.present(url: url) }
+            announce(MusicLocalized.message("Preparando exportación…"))
+            Task {
+                do { try await resourceService.shareDocument(item) }
+                catch { announce(MusicLocalized.format("No se pudo compartir: %@", error.localizedDescription)) }
+            }
         }
         .accessibilityAction(named: Text(favorites.contains(.resource, item: item)
             ? "Quitar de favoritos" : "Añadir a favoritos")) {

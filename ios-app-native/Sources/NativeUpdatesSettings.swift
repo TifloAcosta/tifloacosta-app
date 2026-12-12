@@ -108,11 +108,18 @@ struct NativeUpdatesScreen: View {
     }
 
     private func share(_ item: NativeCatalogItem, isVideo: Bool) {
-        let url = isVideo ? item.videoURL : item.resourceURL
-        if let url {
-            NativeShare.present(url: url)
-        } else {
-            announce(MusicLocalized.message("No hay un enlace disponible para compartir."))
+        if isVideo {
+            if let url = item.videoURL {
+                NativeShare.present(url: url)
+            } else {
+                announce(MusicLocalized.message("No hay un enlace disponible para compartir."))
+            }
+            return
+        }
+        announce(MusicLocalized.message("Preparando exportación…"))
+        Task {
+            do { try await resourceService.shareDocument(item) }
+            catch { announce(MusicLocalized.format("No se pudo compartir: %@", error.localizedDescription)) }
         }
     }
 

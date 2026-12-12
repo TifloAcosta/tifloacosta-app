@@ -22,3 +22,15 @@ test('every portable fixed preference is also covered by durable restore recover
  for(const key of keys) assert.ok(allowlist.includes('"'+key+'"'), 'Missing recovery key: '+key);
  assert.ok(!allowlist.includes('native-reader-gemini-validated'));
 });
+
+test('reader control layout backup matches the current stable IDs and validates restored values',()=>{
+ const s=read('NativeBackupPersonalData.swift'), reader=read('NativeTifloLector.swift');
+ const ids=body=>[...body.matchAll(/"([^"]+)"/g)].map(m=>m[1]).sort();
+ const live=reader.match(/private var layoutDefaults: \[String\] \{\s*\[([^\]]+)\]/);
+ const portable=s.match(/static func validReaderLayout[\s\S]*?let allowed: Set<String> = \[([^\]]+)\]/);
+ assert.ok(live && portable);
+ assert.deepEqual(ids(live[1]),ids(portable[1]));
+ assert.match(s,/case "native-reader-control-order-v1", "native-reader-hidden-controls-v1":\s*offer\(key, value, allowed: NativeBackupPreferencesSnapshot\.validReaderLayout\(value\)\)/);
+ assert.match(s,/Set\(ids\)\.count == ids\.count && ids\.allSatisfy/);
+ assert.match(s,/!validReaderLayout\(value\) \{ return nil \}/);
+});

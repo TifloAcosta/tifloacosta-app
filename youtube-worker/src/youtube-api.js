@@ -216,6 +216,66 @@ async function youtubeKeyFetch(path, apiKey, fetchImpl = fetch) {
   return response.json();
 }
 
+// Public comment data is returned only on explicit requests, as plain text.
+const COMMENT_ID_RE = /^[A-Za-z0-9_.-]{1,256}$/;
+function validCommentId(value) {
+  const id = typeof value === 'string' ? value.trim() : '';
+  if (!COMMENT_ID_RE.test(id)) throw typedError('INVALID_COMMENT', 400);
+  return id;
+}
+function publicComment(item, replyCount = 0) {
+  const id = String(item?.id || '');
+  if (!COMMENT_ID_RE.test(id)) return null;
+  const snippet = item?.snippet || {};
+  return {
+    id,
+    author: String(snippet.authorDisplayName || '').slice(0, 256),
+    text: String(snippet.textDisplay || '').slice(0, 10000),
+    publishedAt: String(snippet.publishedAt || ''),
+    replyCount: Math.max(0, Math.min(2147483647, Number(replyCount) || 0))
+  };
+}
+export async function listVideoComments(apiKey, videoId, pageToken = '', fetchImpl = fetch) {
+  const id = validVideoId(videoId);
+  const token = validPageToken(pageToken);
+  const entries = [['part','snippet'],['videoId',id],['maxResults','10'],['textFormat','plainText'],['order','time']];
+  if (token) entries.push(['pageToken',token]);
+  const data = await youtubeKeyFetch(query('commentThreads',entries),apiKey,fetchImpl);
+  return {items:(Array.isArray(data?.items)?data.items:[]).slice(0,10).flatMap(thread=>{
+    if (thread?.snippet?.videoId !== id || thread?.snippet?.isPublic === false) return [];
+    const item = publicComment(thread.snippet.topLevelComment,thread.snippet.totalReplyCount);
+    return item ? [item] : [];
+  }),nextPageToken:String(data?.nextPageToken || '')};
+}
+export async function listCommentReplies(apiKey, parentId, pageToken = '', fetchImpl = fetch) {
+  const id = validCommentId(parentId);
+  const token = validPageToken(pageToken);
+  const entries = [['part','snippet'],['parentId',id],['maxResults','10'],['textFormat','plainText']];
+  if (token) entries.push(['pageToken',token]);
+  const data = await youtubeKeyFetch(query('comments',entries),apiKey,fetchImpl);
+  return {items:(Array.isArray(data?.items)?data.items:[]).slice(0,10).flatMap(reply=>{
+    if(reply?.snippet?.parentId !== id) return [];
+    const item = publicComment(reply);
+    return item ? [item] : [];
+  }),nextPageToken:String(data?.nextPageToken || '')};
+}
+export async function publishCommentReply(accessToken, videoId, parentId, text, fetchImpl = fetch) {
+  const video = validVideoId(videoId);
+  const parent = validCommentId(parentId);
+  const cleaned = typeof text === 'string' ? text.trim() : '';
+  if (!cleaned) throw typedError('INVALID_COMMENT',400);
+  if (cleaned.length > 10000) throw typedError('COMMENT_TOO_LONG',400);
+  // Recheck target with Google, not just the client-supplied video identifier.
+  const data = await youtubeFetch(query('comments',[['part','snippet'],['id',parent],['textFormat','plainText']]),{accessToken,fetchImpl});
+  const found = (Array.isArray(data?.items)?data.items:[]).find(item=>item?.id===parent);
+  if (!found || found.snippet?.parentId || found.snippet?.videoId !== video) throw typedError('INVALID_COMMENT',400);
+  const created = await youtubeFetch(query('comments',[['part','snippet']]),{
+    accessToken,method:'POST',body:{snippet:{parentId:parent,textOriginal:cleaned}},fetchImpl
+  });
+  if (!created?.id || created.snippet?.parentId !== parent) throw typedError('YOUTUBE_ERROR',502);
+  return {commented:true};
+}
+
 export async function listMySubscriptions(accessToken, pageToken = '', fetchImpl = fetch) {
   const token = validPageToken(pageToken);
   const entries = [

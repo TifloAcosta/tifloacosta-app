@@ -26,7 +26,10 @@ import {
   mutateAccountPlaylist,
   searchVideos,
   listPlaylistVideos,
-  getPublicVideoDetails
+  getPublicVideoDetails,
+  listVideoComments,
+  listCommentReplies,
+  publishCommentReply
 } from './youtube-api.js';
 
 const PUBLIC_SEARCH_ORIGINS = new Set([
@@ -43,7 +46,7 @@ function corsHeaders(request, env) {
   const origin = request.headers.get('Origin') || '';
   const url = new URL(request.url);
   const allowed = origin === env.ALLOWED_ORIGIN ||
-    (['/search', '/channel-videos', '/playlist-items', '/video-details'].includes(url.pathname) && PUBLIC_SEARCH_ORIGINS.has(origin));
+    (['/search', '/channel-videos', '/playlist-items', '/video-details', '/video-comments', '/comment-replies'].includes(url.pathname) && PUBLIC_SEARCH_ORIGINS.has(origin));
   if (!allowed) return {};
   return {
     'Access-Control-Allow-Origin': origin,
@@ -349,6 +352,29 @@ export async function handleRequest(request, env, deps = {}) {
     } catch (error) {
       return errorResponse(error, cors);
     }
+  }
+
+  if (['/video-comments','/comment-replies'].includes(url.pathname) && request.method === 'GET') {
+    const headers = {...cors,'Cache-Control':'no-store'};
+    if (!searchOriginAllowed(request,env)) return json({error:'ORIGIN_NOT_ALLOWED'},403,headers);
+    try {
+      const token = url.searchParams.get('pageToken') || '';
+      const page = url.pathname === '/video-comments'
+        ? await listVideoComments(env.YOUTUBE_API_KEY,url.searchParams.get('videoId') || '',token,fetchImpl)
+        : await listCommentReplies(env.YOUTUBE_API_KEY,url.searchParams.get('parentId') || '',token,fetchImpl);
+      return json(page,200,headers);
+    } catch (error) { return errorResponse(error,headers); }
+  }
+
+  if (url.pathname === '/comment-reply' && request.method === 'POST') {
+    const headers = {...cors,'Cache-Control':'private, no-store'};
+    if (!nativeCredential(request) || !actionOriginAllowed(request,env)) return json({error:'CSRF_INVALID'},403,headers);
+    try {
+      const {accessToken,native} = await authenticatedContext(request,env,fetchImpl);
+      if (!native) throw appError('SESSION_EXPIRED',401);
+      const body = await readJson(request);
+      return json(await publishCommentReply(accessToken,body.videoId,body.parentId,body.text,fetchImpl),200,headers);
+    } catch (error) { return errorResponse(error,headers); }
   }
 
   if (url.pathname === '/playlist-items' && request.method === 'GET') {

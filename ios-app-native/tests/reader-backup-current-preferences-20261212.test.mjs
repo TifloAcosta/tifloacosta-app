@@ -11,3 +11,14 @@ test('backup preserves current navigation and pause preference but never exports
  assert.match(reader,/options\.append\(\(17, readerPercentageStepLabel\(\)\)\)/);
  assert.match(s,/defaults\.bool\(forKey: "native-reader-gemini-validated-3\.8-flash-tts"\) &&\s*NativeVoiceCredentialStore\.hasKey\("gemini"\)/);
 });
+
+test('every portable fixed preference is also covered by durable restore recovery',()=>{
+ const s=read('NativeBackupPersonalData.swift'), recovery=read('NativeBackupRecoveryPayload.swift');
+ const groups=[...s.matchAll(/static let (?:integer|boolean|number|string)Keys = \[([\s\S]*?)\]/g)];
+ assert.equal(groups.length,4);
+ const keys=groups.flatMap(m=>[...m[1].matchAll(/"([^"]+)"/g)].map(k=>k[1]));
+ assert.ok(keys.length>30);
+ const allowlist=recovery.split('private static let keys: Set<String> = [')[1].split(']')[0];
+ for(const key of keys) assert.ok(allowlist.includes('"'+key+'"'), 'Missing recovery key: '+key);
+ assert.ok(!allowlist.includes('native-reader-gemini-validated'));
+});

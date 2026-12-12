@@ -281,7 +281,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                     val segment = segments.getOrNull(segmentIndex)
                     if (segment != null && segment.endMs > 0 &&
                         observed >= segment.endMs - 80) {
-                        nextSegment()
+                        completeRecordedSegment()
                     } else {
                         publish()
                         // Notify UI every second but avoid a full metadata fsync
@@ -386,12 +386,10 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                 val id = intent.getStringExtra(EXTRA_BOOK).orEmpty()
                 // Begin the foreground service immediately, before large book IO.
                 showNotification(startForegroundNow = true)
-                openBook(id, if (intent.action == ACTION_START_AUDIO) "audio" else "text")
                 val desiredSegment = intent.getIntExtra(EXTRA_START_SEGMENT, -1)
-                if (kind == "audio" && desiredSegment in segments.indices) {
-                    openSegment(desiredSegment,
-                        intent.getIntExtra(EXTRA_START_POSITION, -1).coerceAtLeast(0))
-                }
+                val desiredPosition = intent.getIntExtra(EXTRA_START_POSITION, -1)
+                openBook(id, if (intent.action == ACTION_START_AUDIO) "audio" else "text",
+                    desiredSegment, desiredPosition)
                 val requestedSpeed = intent.getIntExtra(EXTRA_SPEED, 0)
                 if (requestedSpeed != 0) {
                     speed = (requestedSpeed / 100f).coerceIn(.6f, 2f)
@@ -465,14 +463,21 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         return START_NOT_STICKY
     }
 
-    private fun openBook(id: String, target: String) {
+    private fun openBook(id: String, target: String, desiredSegment: Int = -1, desiredPosition: Int = -1) {
         val found = store.list().firstOrNull { it.id == id }
         if (found == null) {
             publish("No se encontró el libro en Mi biblioteca.")
             stopReading()
             return
         }
-        if (book?.id == id && kind == target) { playReading(); return }
+        if (book?.id == id && kind == target) {
+            if (target == "audio" && desiredSegment in segments.indices) {
+                pauseReading()
+                openSegment(desiredSegment, desiredPosition.coerceAtLeast(0))
+            }
+            playReading()
+            return
+        }
         pauseReading()
         if(neuralEnabled)neuralPlayback.stop()
         invalidateGeminiRequest()
@@ -498,14 +503,20 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             audioPaths = store.audioFiles(found)
             segments = found.audioSegments.ifEmpty {
                 audioPaths.indices.map { ReaderAudioSegment(it) }
-            }.filter { it.fileIndex in audioPaths.indices }
-            segmentIndex = found.trackIndex.coerceIn(0, (segments.size - 1).coerceAtLeast(0))
-            positionMs = found.audioPositionMs
-            if (segments.isEmpty()) {
-                publish("El audiolibro no contiene pistas reproducibles.")
+            }
+            // Never compact a damaged track list: subsequent SMIL indexes
+            // would silently refer to a different file.
+            if (audioPaths.size != found.tracks.size || segments.isEmpty() ||
+                segments.any { it.fileIndex !in audioPaths.indices }) {
+                book = null
+                kind = ""
                 stopReading()
+                snapshot.value = NativePlaybackSnapshot(error="El audiolibro no contiene todas las pistas reproducibles.")
                 return
             }
+            val explicit = desiredSegment in segments.indices
+            segmentIndex = if (explicit) desiredSegment else found.trackIndex.coerceIn(0, segments.lastIndex)
+            positionMs = if (explicit) desiredPosition.coerceAtLeast(0) else found.audioPositionMs
         } else {
             text = store.read(found)
             textUnit = prefs.getInt("unit." + id, prefs.getInt("unit", 1))
@@ -586,6 +597,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             if (player == null) openSegment(segmentIndex, positionMs)
             else try { player?.start(); applyRecordedAudioSpeed() }
             catch (_: Exception) { openSegment(segmentIndex, positionMs) }
+            if (!playing) return
         } else if (neuralEnabled) {
             if(neuralPlayback.hasWork)neuralPlayback.resume() else speakNeural()
             if(!playing)return
@@ -620,8 +632,30 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
     private fun sampleRecordedAudioPosition() {
         if (kind != "audio") return
         val media = player ?: return
-        positionMs = try { media.currentPosition.coerceAtLeast(0) }
+        val segment = segments.getOrNull(segmentIndex)
+        val minimum = segment?.startMs?.coerceIn(0,durationMs) ?: 0
+        val maximum = segment?.endMs?.takeIf { it > minimum }
+            ?.coerceAtMost(durationMs) ?: durationMs
+        positionMs = try { media.currentPosition.coerceIn(minimum,maximum) }
             catch (_: Exception) { positionMs }
+    }
+
+    private fun completeRecordedSegment() {
+        if (!playing || kind != "audio") return
+        if (segmentIndex < segments.lastIndex) {
+            openSegment(segmentIndex + 1)
+            return
+        }
+        val segment = segments.getOrNull(segmentIndex)
+        val endpoint = segment?.endMs?.takeIf { it > segment.startMs }
+            ?.coerceAtMost(durationMs) ?: durationMs
+        // Some players reset currentPosition at natural EOF. Save the verified
+        // clip/file endpoint instead of sampling a reset or unrelated audio.
+        val completed = player
+        player = null
+        positionMs = endpoint.coerceAtLeast(0)
+        runCatching { completed?.release() }
+        pauseReading()
     }
 
     private fun openSegment(index: Int, position: Int = 0) {
@@ -641,8 +675,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                 // A released player can still have a queued completion callback.
                 if (player !== media || kind != "audio" || !playing || segmentIndex != index)
                     return@setOnCompletionListener
-                if (index < segments.lastIndex) nextSegment()
-                else pauseReading()
+                completeRecordedSegment()
             }
             durationMs = media.duration
             segmentIndex = index
@@ -652,6 +685,10 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             positionMs = (if (position > 0) position else minimum).coerceIn(minimum, maximum)
             media.seekTo(positionMs)
             player = media
+            if (playing && positionMs >= maximum && maximum > minimum) {
+                completeRecordedSegment()
+                return
+            }
             if (playing) {
                 media.start()
                 applyRecordedAudioSpeed()

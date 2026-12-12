@@ -177,7 +177,15 @@ internal object NativeReaderConversionOwner {
     private fun recoverResult(context:Context,language:String):Boolean{
         val p=prefs(context)
         val id=p.getString("resultId",null)?:return false
-        val saved=runCatching{NativeReaderStore(context).list().firstOrNull{it.id==id}}.getOrNull()?:return false
+        val saved=runCatching{
+            val store=NativeReaderStore(context)
+            val book=store.list().firstOrNull{it.id==id}?:return@runCatching null
+            val tracks=store.audioFiles(book)
+            if(book.tracks.isEmpty() || tracks.size!=book.tracks.size ||
+                tracks.any{it.length()<=0L} || store.originalFile(book)?.let{it.length()>0L}!=true)
+                return@runCatching null
+            book
+        }.getOrNull()?:return false
         if(!p.edit().putString("state","complete").commit())return false
         if(!completeQueued(context))return false
         val discarded=runCatching{NativeGeminiConversionCheckpoint.discard(context)}.getOrDefault(false)

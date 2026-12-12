@@ -51,18 +51,24 @@ object NativeReaderBackup {
         keepWorking: () -> Boolean = { true }) {
         val directory = File(context.filesDir, "tiflolector-native")
         val store = NativeReaderStore(context.applicationContext)
-        val books = store.list()
-        val allowed = books.map { it.id }.toSet()
-        val entries = directory.walkTopDown().filter { it.isFile }
+        val jsonNames = listOf("index.json", "folders.json", "reading-queue.json")
+        // Capture the index, metadata and file inventory under the same library lock.
+        // Do not hold it while writing to a potentially slow document provider.
+        data class SnapshotFile(val name: String, val file: File, val size: Long, val modified: Long)
+        fun inventory(allowed: Set<String>) = directory.walkTopDown().filter { it.isFile }
             .mapNotNull { file ->
                 val relative = file.relativeTo(directory).invariantSeparatorsPath
                 relative.takeIf { safeDataPath(it) && bookId(it) in allowed }
-                    ?.let { relative to file }
-            }.sortedBy { it.first }.toList()
-        val jsonNames = listOf("index.json", "folders.json", "reading-queue.json")
-        val metadata = jsonNames.map { name ->
+                    ?.let { SnapshotFile(it, file, file.length(), file.lastModified()) }
+            }.sortedBy { it.name }.toList()
+        fun metadataFor(allowed: Set<String>) = jsonNames.map { name ->
             name to (NativeReaderPersistence.read(File(directory, name)) ?: "[]")
         } + ("preferences.json" to exportPreferences(context, allowed))
+        val (allowed, entries, metadata) = synchronized(NativeReaderPersistence.lock) {
+            val ids = store.list().map { it.id }.toSet()
+            Triple(ids, inventory(ids), metadataFor(ids))
+        }
+        if (!keepWorking()) throw InterruptedException("Copia cancelada.")
         val dest = context.contentResolver.openOutputStream(uri, "w")
             ?: throw IOException("No se concedió permiso para guardar la copia.")
         dest.use { output ->
@@ -72,8 +78,8 @@ object NativeReaderBackup {
                     zip.write(body)
                     zip.closeEntry()
                 }
-                write("manifest.txt", SIGNATURE.toByteArray(Charsets.UTF_8))
                 metadata.forEach { (name, content) ->
+                    if (!keepWorking()) throw InterruptedException("Copia cancelada.")
                     write(name, content.toByteArray(Charsets.UTF_8))
                 }
                 entries.forEachIndexed { i, (name, file) ->
@@ -91,6 +97,17 @@ object NativeReaderBackup {
                     zip.closeEntry()
                     if (i % 10 == 0 || i + 1 == entries.size)
                         onProgress(i + 1, entries.size)
+                }
+                // Refuse to certify a snapshot if the library changed during export.
+                synchronized(NativeReaderPersistence.lock) {
+                    if (!keepWorking()) throw InterruptedException("Copia cancelada.")
+                    val current = store.list().map { it.id }.toSet()
+                    if (current != allowed || inventory(current) != entries ||
+                        metadataFor(current) != metadata)
+                        throw IOException("La biblioteca cambió durante la copia. Vuelve a intentarlo.")
+                    // A cancelled or failed export must never contain a valid manifest.
+                    // Older backups with the manifest first remain readable.
+                    write("manifest.txt", SIGNATURE.toByteArray(Charsets.UTF_8))
                 }
             }
         }

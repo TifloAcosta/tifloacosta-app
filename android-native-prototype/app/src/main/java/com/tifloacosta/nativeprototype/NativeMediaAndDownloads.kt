@@ -548,7 +548,6 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var favorites by remember { mutableStateOf(library.favorites()) }
     var followed by remember { mutableStateOf(library.subscriptions()) }
     var folderFilter by remember { mutableStateOf<String?>(null) }
-    var folderMenu by remember { mutableStateOf(false) }
     var movingSubscription by remember { mutableStateOf<NativeFollowedPodcast?>(null) }
     var folderName by remember { mutableStateOf("") }
     var showHistory by remember { mutableStateOf(false) }
@@ -564,10 +563,8 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     val historyRevision by NativePodcastLibrary.historyRevision.collectAsState()
     val playbackHistory = remember(historyRevision) { library.playbackHistory() }
     var speed by remember { mutableStateOf(NativeStreamPlaybackService.podcastSpeed(context)) }
-    var speedMenu by remember { mutableStateOf(false) }
     var forwardSeconds by remember { mutableIntStateOf(NativeStreamPlaybackService.podcastJumpSeconds(context, true)) }
     var backSeconds by remember { mutableIntStateOf(NativeStreamPlaybackService.podcastJumpSeconds(context, false)) }
-    var jumpMenu by remember { mutableStateOf<Boolean?>(null) }
     val speedFormat = remember(uiLanguage) {
         java.text.NumberFormat.getNumberInstance(java.util.Locale.forLanguageTag(uiLanguage))
     }
@@ -1085,43 +1082,25 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 }) { Text(label("removeQueued") + episode.title) }
             }
         }
-        Box {
-            OutlinedButton(onClick = { speedMenu = true }) {
-                Text(label("podcastSpeed", rate(speed)))
-            }
-            DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
-                for (value in NativeStreamPlaybackService.podcastSpeeds) {
-                    DropdownMenuItem(
-                        text = { Text(rate(value)) },
-                        onClick = {
-                            NativeStreamPlaybackService.selectPodcastSpeed(context, value)
-                            speed = value
-                            speedMenu = false
-                        },
-                        modifier = Modifier.semantics {
-                            selected = value == speed
-                        }
-                    )
+        val speeds = NativeStreamPlaybackService.podcastSpeeds
+        ReaderCompactChoice(podcastChoiceCopy(uiLanguage,0),speeds.map(::rate),
+            speeds.indexOf(speed).coerceAtLeast(0),english) { index ->
+            speeds.getOrNull(index)?.let { value ->
+                if (value != speed) {
+                    NativeStreamPlaybackService.selectPodcastSpeed(context, value)
+                    speed = value
                 }
             }
         }
         for (forward in listOf(false, true)) {
             val seconds = if (forward) forwardSeconds else backSeconds
-            Box {
-                OutlinedButton(onClick = { jumpMenu = forward }) {
-                    Text(label(if (forward) "forwardInterval" else "backInterval", seconds))
-                }
-                DropdownMenu(expanded = jumpMenu == forward, onDismissRequest = { jumpMenu = null }) {
-                    for (option in NativeStreamPlaybackService.podcastJumpOptions) {
-                        DropdownMenuItem(
-                            text = { Text(label("seconds", option)) },
-                            onClick = {
-                                NativeStreamPlaybackService.setPodcastJumpSeconds(context, forward, option)
-                                if (forward) forwardSeconds = option else backSeconds = option
-                                jumpMenu = null
-                            },
-                            modifier = Modifier.semantics { selected = option == seconds }
-                        )
+            val options = NativeStreamPlaybackService.podcastJumpOptions
+            ReaderCompactChoice(podcastChoiceCopy(uiLanguage,if(forward)2 else 1),
+                options.map { label("seconds",it) },options.indexOf(seconds).coerceAtLeast(0),english) { index ->
+                options.getOrNull(index)?.let { option ->
+                    if (option != seconds) {
+                        NativeStreamPlaybackService.setPodcastJumpSeconds(context, forward, option)
+                        if (forward) forwardSeconds = option else backSeconds = option
                     }
                 }
             }
@@ -1232,22 +1211,11 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         })
         if (followed.isNotEmpty()) {
             val folders = followed.map { it.folder }.distinct().sorted()
-            Box {
-                OutlinedButton(onClick = { folderMenu = true }) {
-                    Text(folderFilter?.ifBlank { label("uncategorized") } ?: label("allFolders"))
-                }
-                DropdownMenu(expanded = folderMenu, onDismissRequest = { folderMenu = false }) {
-                    DropdownMenuItem(text = { Text(label("allFolders")) }, onClick = {
-                        folderFilter = null
-                        folderMenu = false
-                    })
-                    folders.forEach { folder ->
-                        DropdownMenuItem(text = { Text(folder.ifBlank { label("uncategorized") }) }, onClick = {
-                            folderFilter = folder
-                            folderMenu = false
-                        })
-                    }
-                }
+            val folderValues = listOf<String?>(null) + folders
+            val folderLabels = listOf(label("allFolders")) + folders.map { it.ifBlank { label("uncategorized") } }
+            ReaderCompactChoice(podcastChoiceCopy(uiLanguage,3),folderLabels,
+                folderValues.indexOf(folderFilter).coerceAtLeast(0),english) { index ->
+                if(index in folderValues.indices) folderFilter = folderValues[index]
             }
         }
         movingSubscription?.let { subscription ->
@@ -1477,4 +1445,15 @@ private fun podcastRemovalLabels(language: String) = when (language) {
     "it" -> listOf("Elimina download dei podcast","Elimina dalla cronologia e cancella i progressi","Episodio attivo, download in corso, preferiti e iscrizioni verranno conservati.","Eliminati","Alcuni elementi sono attivi o non eliminabili.")
     "pt" -> listOf("Eliminar transferências de podcasts","Remover do histórico e apagar progresso","O episódio ativo, as transferências em curso, os favoritos e as subscrições serão mantidos.","Eliminados","Alguns itens estão ativos ou não puderam ser eliminados.")
     else -> listOf("Delete podcast downloads","Remove from history and clear progress","The active episode, ongoing downloads, favorites and subscriptions are kept.","Removed","Some items are active or could not be removed.")
+}
+
+
+internal fun podcastChoiceCopy(language:String,key:Int):String {
+    val index=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    return listOf(
+        listOf("Velocidad de reproducción","Playback speed","Vitesse de lecture","Wiedergabegeschwindigkeit","Velocità di riproduzione","Velocidade de reprodução"),
+        listOf("Intervalo de retroceso","Rewind interval","Intervalle de recul","Rücksprungintervall","Intervallo indietro","Intervalo de retrocesso"),
+        listOf("Intervalo de avance","Fast-forward interval","Intervalle d’avance","Vorsprungintervall","Intervallo avanti","Intervalo de avanço"),
+        listOf("Carpeta","Folder","Dossier","Ordner","Cartella","Pasta")
+    )[key][index]
 }

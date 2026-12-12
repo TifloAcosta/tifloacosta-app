@@ -495,3 +495,19 @@ test('GET /video-details rejects bad origins, bad IDs and unavailable videos', a
     { fetchImpl: async () => jsonResponse({ items: [] }) });
   assert.equal(missing.status, 404);
 });
+
+
+test('GET /search filter=upcoming exposes public scheduled broadcasts with no account session', async () => {
+  const calls = [];
+  const response = await handleRequest(new Request(
+    'https://youtube-auth.tifloacosta.com/search?q=VoiceOver&filter=upcoming',
+    { headers: { Origin: env.ALLOWED_ORIGIN } }
+  ), env, { fetchImpl: async url => {
+    calls.push(new URL(url));
+    return jsonResponse({ items: [] });
+  } });
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].searchParams.get('eventType'), 'upcoming');
+  assert.equal(calls[0].searchParams.get('type'), 'video');
+});

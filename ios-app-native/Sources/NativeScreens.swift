@@ -1171,9 +1171,9 @@ private struct NativeYouTubeSearchScreen: View {
 
     private let searchFilters = [
         "Todos", "Vídeos", "Canales", "Listas de reproducción",
-        "Vídeos cortos, menos de cuatro minutos", "En directo", "Con subtítulos"
+        "Vídeos cortos, menos de cuatro minutos", "En directo", "Con subtítulos", "Próximos directos"
     ]
-    private let filterValues = ["all", "video", "channel", "playlist", "short", "live", "captions"]
+    private let filterValues = ["all", "video", "channel", "playlist", "short", "live", "captions", "upcoming"]
 
     private func search(loadMore: Bool = false) {
         let filter = filterValues[filterIndex]

@@ -444,3 +444,21 @@ test('subscription updates use official uploads playlist, not expensive search.l
   assert.equal(page.items[0].durationSeconds, 120);
   assert.equal(page.nextPageToken, 'AFTER');
 });
+
+
+test('upcoming broadcasts use the official upcoming video filter without changing live search', async () => {
+  for (const filter of ['live', 'upcoming']) {
+    const calls = [];
+    const result = await searchVideos('key', 'accesibilidad', 'NEXT', async raw => {
+      calls.push(new URL(raw));
+      return jsonResponse({ items: [], nextPageToken: 'MORE' });
+    }, { filter });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].searchParams.get('type'), 'video');
+    assert.equal(calls[0].searchParams.get('eventType'), filter);
+    assert.equal(calls[0].searchParams.get('q'), 'accesibilidad');
+    assert.equal(calls[0].searchParams.get('pageToken'), 'NEXT');
+    assert.equal(calls[0].searchParams.has('videoDuration'), false);
+    assert.equal(result.nextPageToken, 'MORE');
+  }
+});

@@ -57,3 +57,13 @@ test('Buscar en un canal es independiente de buscar en todo YouTube', () => {
   assert.match(channelScreen, /channelQuery, channelID: channel\.id, loadMore: true/);
   assert.match(channelScreen, /\.submitLabel\(\.search\)/);
 });
+
+
+test('Upcoming live broadcasts are a distinct localized choice using the existing filter', () => {
+  assert.match(screens, /"En directo", "Con subtítulos", "Próximos directos"/);
+  assert.match(screens, /"live", "captions", "upcoming"\]/);
+  assert.match(screens, /youtubeSearch\.search\(searchText, filter: filter, loadMore: loadMore\)/);
+  for (const lang of ['en', 'fr', 'de', 'it', 'pt']) {
+    assert.match(read(lang + '.lproj/Localizable.strings'), /"Próximos directos" = "[^"]+";/);
+  }
+});

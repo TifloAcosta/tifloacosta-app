@@ -247,7 +247,7 @@ export async function searchVideos(apiKey, searchTerm, pageToken = '', fetchImpl
   if (channelId && !/^UC[A-Za-z0-9_-]{22}$/.test(channelId)) {
     throw typedError('INVALID_CHANNEL', 400);
   }
-  const allowed = new Set(['video', 'all', 'channel', 'playlist', 'short', 'live', 'captions']);
+  const allowed = new Set(['video', 'all', 'channel', 'playlist', 'short', 'live', 'captions', 'upcoming']);
   const filter = String(options.filter || 'video');
   if (!allowed.has(filter)) throw typedError('INVALID_SEARCH', 400);
   // Browsing a channel accepts an empty query; searching within it must
@@ -276,7 +276,7 @@ export async function searchVideos(apiKey, searchTerm, pageToken = '', fetchImpl
     entries.push(['channelId', channelId], ['order', 'date']);
   }
   if (filter === 'short') entries.push(['videoDuration', 'short']);
-  if (filter === 'live') entries.push(['eventType', 'live']);
+  if (filter === 'live' || filter === 'upcoming') entries.push(['eventType', filter]);
   if (filter === 'captions') entries.push(['videoCaption', 'closedCaption']);
   if (token) entries.push(['pageToken', token]);
 

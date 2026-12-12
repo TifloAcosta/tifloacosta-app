@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T01:33:27.574Z",
+  "generatedAt": "2026-12-12T11:31:17.561Z",
   "resources": [
     {
       "kind": "resource",
@@ -9248,54 +9248,6 @@
       "categories": [
         "android",
         "apps-accesibles",
-        "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "usable-y-accesible-439ba17b11141e9e:es",
-      "sourceId": "usable-y-accesible-439ba17b11141e9e",
-      "lang": "es",
-      "title": "Crónica de la a11yConf Zaragoza 2026 desde dentro",
-      "summary": "Cuando un día de febrero el equipo organizador de la a11yConf me propuso unirme al grupo para traer la conferencia a Zaragoza, no me lo pensé dos veces. Inconsciente de mí, no tenía idea del inmenso trabajo que supone sacar adelante un congreso. Pero hoy, mirando atrás, creo que cada hora de trabajo ha merecido la pena. El año pasado volví de la primera edición en Girona como en una nube,",
-      "body": "Nota 1: como todos los artículos de este blog, este artículo NO está promocionado.\n\nNota 2: como todos los artículos de este blog, este artículo se ha ideado y elaborado sin el uso de herramientas IA, solo se han usado para la revisión final de la ortografía.\n\nAutor: Olga Carreras Montoto\n\nEtiquetas: a11yConf , accesibilidad general , eventos\n\nCompártelo en:\n\nHistórico de artículos:\n\nSubir al comienzo de la página",
-      "sourceName": "Usable y accesible",
-      "originalUrl": "https://olgacarreras.blogspot.com/2026/12/cronica-de-la-a11yconf-zaragoza-2026.html",
-      "publishedAt": "2026-12-02T11:19:41.698Z",
-      "categories": [
-        "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "conticgo-bb13925e2deeeafe:es",
-      "sourceId": "conticgo-bb13925e2deeeafe",
-      "lang": "es",
-      "title": "FEEL: el cinturón inteligente que utiliza inteligencia artificial y señales táctiles para ayudar a las personas ciegas",
-      "summary": "La tecnología sigue explorando nuevas formas de mejorar la autonomía de las personas con discapacidad visual. Una de las propuestas más recientes es FEEL, un dispositivo de asistencia desarrollado por el estudiante argentino Martín Ezequiel Pulitano junto a su equipo, que combina inteligencia artificial, sensores y estimulación táctil para advertir de posibles obstáculos durante los […] La entrada FEEL: el cinturón inteligente que utiliza inteligencia artificial y señales táctiles para ayudar a las personas ciegas se publicó primero en Conticgo .",
-      "body": "La tecnología sigue explorando nuevas formas de mejorar la autonomía de las personas con discapacidad visual. Una de las propuestas más recientes es FEEL , un dispositivo de asistencia desarrollado por el estudiante argentino Martín Ezequiel Pulitano junto a su equipo, que combina inteligencia artificial, sensores y estimulación táctil para advertir de posibles obstáculos durante los desplazamientos.\n\nEl proyecto consiguió el primer premio general en HackHarvard 2026 , una competición internacional de innovación tecnológica celebrada en la Universidad de Harvard, en Estados Unidos. Su propuesta destaca por una idea sencilla, pero interesante: utilizar el sentido del tacto para transmitir información del entorno sin depender constantemente de instrucciones habladas.\n\nFEEL es un sistema de asistencia pensado para facilitar la orientación y la detección de obstáculos a las personas ciegas. Su funcionamiento combina sensores capaces de captar información del entorno con un sistema de procesamiento que interpreta lo que sucede alrededor del usuario.\n\nLa primera versión del dispositivo utilizaba un iPhone con sensor LiDAR, una tecnología que permite medir distancias y obtener información espacial mediante luz láser. El teléfono captaba el espacio situado delante del usuario y enviaba esa información a un pequeño dispositivo táctil que se sostenía en la palma de la mano.\n\nEste primer prototipo incorporaba 24 pequeños pines móviles que subían y bajaban para representar mediante el tacto la distribución de los elementos detectados. De esta manera, el usuario podía percibir dónde se encontraban determinados objetos sin necesidad de recibir una descripción hablada de cada uno.\n\nEl proyecto también contempla funciones de inteligencia artificial para interpretar el entorno y facilitar consultas sobre determinados elementos. Su objetivo no es únicamente identificar objetos, sino ofrecer información que resulte útil durante la movilidad.\n\nUna de las principales novedades de FEEL es su evolución hacia un formato de cinturón. El primer diseño tenía una limitación evidente: para utilizarlo era necesario ocupar una mano. Por eso, el equipo comenzó a trabajar en una alternativa que pudiera llevarse alrededor de la cintura y permitiera mantener las manos libres.\n\nEsta nueva versión utiliza señales vibratorias para transmitir información. Según las explicaciones de Pulitano recogidas en una entrevista publicada por iProfesional el 26 de noviembre de 2026, el equipo está probando un código sencillo: una vibración serviría como indicación de orientación, mientras que dos vibraciones advertirían de un posible choque.\n\nAdemás, el cinturón se conecta a una aplicación que utiliza los sensores del teléfono y el procesamiento de inteligencia artificial para decidir qué señal enviar al usuario.\n\nEl planteamiento también ha cambiado gracias al contacto con personas ciegas. En lugar de intentar comunicar absolutamente todo lo que ocurre alrededor, el equipo está dando prioridad a los obstáculos que se encuentran delante y que pueden suponer un riesgo inmediato. Esta decisión busca evitar un exceso de avisos y proporcionar información más práctica.\n\nOtro de los aspectos destacados de FEEL es su presupuesto inicial. El primer prototipo se construyó durante HackHarvard con un coste aproximado de 70 dólares, una cifra que demuestra las posibilidades de desarrollar soluciones tecnológicas funcionales utilizando componentes relativamente económicos.\n\nNo obstante, este presupuesto corresponde al prototipo inicial y no debe confundirse con el precio de un futuro producto comercial. El desarrollo de nuevas versiones, la fabricación y las pruebas necesarias pueden modificar considerablemente el coste final.\n\nLa participación de las personas con discapacidad visual también está teniendo un papel importante. Pulitano ha explicado que ha mantenido conversaciones con numerosos usuarios para conocer sus necesidades y recoger opiniones que permitan modificar el dispositivo. Además, el equipo trabaja en un entorno de pruebas en el Instituto Román Rosell, donde puede continuar evaluando y perfeccionando el proyecto.\n\nPor el momento, FEEL continúa en desarrollo y todavía no es un producto comercial disponible para su adquisición. Según la información publicada por iProfesional, el equipo trabaja en nuevas versiones y contempla fabricar una primera serie de entre 30 y 50 unidades para realizar más pruebas con usuarios.\n\nEl objetivo es comprobar que el dispositivo responde realmente a las necesidades de las personas que podrían utilizarlo antes de plantear una producción más amplia.\n\nFEEL representa una línea de innovación especialmente interesante para la tiflotecnología: aprovechar el tacto como canal complementario de información para facilitar los desplazamientos, mantener libres las manos y reducir la dependencia de las instrucciones auditivas.\n\nAunque todavía queda camino por recorrer, su evolución demuestra la importancia de escuchar a los propios usuarios a la hora de diseñar tecnologías de apoyo. Porque una solución accesible no depende únicamente de incorporar inteligencia artificial, sino de conseguir que esa tecnología responda a necesidades reales.\n\nSi te ha gustado esta noticia no te pierdas las últimas novedades en tiflotectnología en nuestro apartado de noticias y redes sociales .\n\nFuentes consultadas: Documentación oficial del proyecto FEEL , HackHarvard 2026 – Devpost , iProfesional , La 100 .",
-      "sourceName": "Conticgo",
-      "originalUrl": "https://conticgo.net/feel-cinturon-inteligente-ia-personas-ciegas/",
-      "publishedAt": "2026-12-02T09:45:45.000Z",
-      "categories": [
-        "tecnologia-accesibilidad",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "nvda-es-d49024fa03cd4ef5:es",
-      "sourceId": "nvda-es-d49024fa03cd4ef5",
-      "lang": "es",
-      "title": "Ya disponible la versión final de NVDA 2026.3.2 con correcciones de seguridad",
-      "summary": "Tras una candidata a liberación, NV Access ha anunciado mediante esta publicación que ya se encuentra disponible para su descarga la versión final de NVDA 2026.3.2, el lector de pantalla gratuito y de código abierto para Microsoft Windows. Se recomienda a todos los usuarios actualizar a esta nueva versión, cuyo uso se considera apto también … Continuar leyendo \"Ya disponible la versión final de NVDA 2026.3.2 con correcciones de seguridad\" La entrada Ya disponible la versión final de NVDA 2026.3.2 con correcciones de seguridad se publicó primero en NVDA en español .",
-      "body": "Tras una candidata a liberación, NV Access ha anunciado mediante esta publicación que ya se encuentra disponible para su descarga la versión final de NVDA 2026.3.2, el lector de pantalla gratuito y de código abierto para Microsoft Windows. Se recomienda a todos los usuarios actualizar a esta nueva versión, cuyo uso se considera apto también en entornos de producción.\n\nEsta versión contiene un parche que resuelve incidencias de seguridad y un fallo en diversos sistemas al usar NVDA. Ahora ya se puede garantizar que NVDA funciona incluso con el control inteligente de aplicaciones activado. Se han corregido varios casos en los que la cortina de pantalla parpadeaba brevemente al cambiar la configuración. Tan pronto como actualices NVDA, no olvides reiniciar el equipo. El reinicio garantiza que se pueden actualizar archivos que antes no se podían modificar porque estaban abiertos para escritura. En la práctica, al reiniciar vuelven a funcionar aplicaciones basadas en Electron, tales como Teams, Dropbox o Google Drive, y dejan de producirse comportamientos extraños con el explorador de archivos, Thunderbird, Office y algunos navegadores. Reiniciar es lo primero que debes hacer antes de informar de cualquier fallo. Hazlo pulsando windows+d para ir al escritorio, alt+f4, e intro sobre la opción Reiniciar. Puedes descargar NVDA 2026.3.2, así como las últimas versiones compatibles con sistemas antiguos y material útil para desarrolladores, desde nuestra página de descargas . La suma SHA256 de NVDA 2026.3.2, que se usa para garantizar la integridad de la descarga, es daf2abfe6f94ba4cb842d39f1a65224a6c6954ad1cb965332d554b70169bd13e. Si tienes una versión estable anterior, también puedes actualizar automáticamente desde el menú Ayuda. Y desde la rc1, con el complemento Selector del canal de actualización, se puede hacer del mismo modo configurando previamente el canal estable. Si todavía no conoces NVDA y quieres leer algo más sobre él antes de probarlo, te recomendamos consultar la guía de usuario y la referencia rápida de órdenes . Si te gustan nuestros proyectos y el contenido que ofrecemos, plantéate contribuir mensualmente con una pequeña cantidad. Tan sólo un euro es capaz de marcar la diferencia y ayudarnos a mejorar. Visita la página de donaciones para obtener más información, o la tienda para hacerte con libros de formación traducidos y sintetizadores de voz de alta calidad. ¡Feliz miércoles!\n\nLa entrada Ya disponible la versión final de NVDA 2026.3.2 con correcciones de seguridad se publicó primero en NVDA en español .",
-      "sourceName": "NVDA en español",
-      "originalUrl": "https://nvda.es/2026/12/02/ya-disponible-la-version-final-de-nvda-2026-3-2-con-correcciones-de-seguridad/",
-      "publishedAt": "2026-12-02T06:39:40.000Z",
-      "categories": [
-        "nvda",
-        "windows",
         "tecnologia-accesibilidad"
       ]
     }

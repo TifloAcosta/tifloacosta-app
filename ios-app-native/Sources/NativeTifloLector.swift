@@ -1963,6 +1963,7 @@ final class NativeReadingSpeech: ObservableObject {
     }
 
     func playPlaylist(_ urls: [URL], speed: Double, track: Int, at percent: Int,
+                      atSeconds seconds: TimeInterval? = nil,
                       onTrackChanged: @escaping (Int) -> Void,
                       onError: @escaping (String) -> Void) throws {
         guard urls.indices.contains(track) else {
@@ -1975,7 +1976,7 @@ final class NativeReadingSpeech: ObservableObject {
         self.onTrackChanged = onTrackChanged
         self.onAudioError = onError
         do {
-            try startAudio(urls[track], speed: speed, at: percent)
+            try startAudio(urls[track], speed: speed, at: percent, atSeconds: seconds)
         } catch {
             stop()
             throw error
@@ -4473,9 +4474,11 @@ struct NativeReadingScreen: View {
             }
         } else {
             let storedSeconds = trackIndex == latest.lastTrackIndex ? latest.lastAudioSeconds : nil
+            // The one-second UI refresh can lag the actual player at Pause/Exit.
+            if speech.hasAudio { currentPercent = speech.audioPercent }
             library.saveAudioPosition(document, track: trackIndex, percent: currentPercent,
                                       seconds: speech.hasAudio ? speech.audioElapsed
-                                          : (pendingDaisyAudioSeconds ?? storedSeconds), markPause: markPause)
+                                          : (pendingDaisyAudioSeconds ?? ((startPercent == nil || didRestoreAudioPosition) ? storedSeconds : nil)), markPause: markPause)
         }
         lastSavedPercent = currentPercent
     }
@@ -4630,17 +4633,7 @@ struct NativeReadingScreen: View {
             speech.resume()
         } else if !tracks.isEmpty {
             playTrack()
-            if let targetSeconds = pendingDaisyAudioSeconds, speech.hasAudio {
-                if latest.daisyClips?.isEmpty != false {
-                    speech.seek(toSeconds: targetSeconds)
-                }
-                currentPercent = speech.audioPercent
-                pendingDaisyAudioSeconds = nil
-                persistPosition()
-            } else if !didRestoreAudioPosition {
-                if latest.daisyClips?.isEmpty != false { restoreAudioPosition() }
-                didRestoreAudioPosition = true
-            }
+            restoreAudioPosition()
         } else {
             startTextSpeech(restoreCheckpoint: startPercent == nil)
         }
@@ -4713,19 +4706,20 @@ struct NativeReadingScreen: View {
             actionMessage = MusicLocalized.format("No se pudo reproducir: %@", error)
         }
         do {
+            // An explicit heading jump takes precedence. An explicit opening
+            // percentage must not be overwritten by an older saved second.
+            // Every later restart uses the live, previously persisted second.
+            let seconds = pendingDaisyAudioSeconds
+                ?? ((startPercent == nil || didRestoreAudioPosition) &&
+                    trackIndex == (latest.lastTrackIndex ?? 0) ? latest.lastAudioSeconds : nil)
             if latest.fileExtension?.lowercased() == "daisy",
                let clips = latest.daisyClips, !clips.isEmpty {
-                // An explicit heading jump takes precedence over a saved
-                // location. No user gesture for navigation starts playback.
-                let seconds = pendingDaisyAudioSeconds
-                    ?? (trackIndex == (latest.lastTrackIndex ?? 0)
-                        ? latest.lastAudioSeconds : nil)
                 try speech.playDaisySequence(urls, clips: clips, speed: speed,
                     track: trackIndex, at: currentPercent, seconds: seconds,
                     onTrackChanged: onChanged, onError: onError)
             } else {
                 try speech.playPlaylist(urls, speed: speed,
-                    track: trackIndex, at: currentPercent,
+                    track: trackIndex, at: currentPercent, atSeconds: seconds,
                     onTrackChanged: onChanged, onError: onError)
             }
             actionMessage = nil
@@ -4736,10 +4730,12 @@ struct NativeReadingScreen: View {
     }
 
     private func restoreAudioPosition() {
-        guard speech.hasAudio, trackIndex == (latest.lastTrackIndex ?? 0),
-              let seconds = latest.lastAudioSeconds else { return }
-        speech.seek(toSeconds: seconds)
+        // The exact position was applied before AVAudioPlayer.play(), not
+        // through a second seek after the first audio has already escaped.
+        guard speech.hasAudio else { return }
         currentPercent = speech.audioPercent
+        pendingDaisyAudioSeconds = nil
+        didRestoreAudioPosition = true
         persistPosition()
     }
 

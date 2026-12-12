@@ -759,6 +759,7 @@ struct NativeYouTubePlayerScreen: View {
     private var mayRecordProgress: Bool { personalLibrary.progressRecording && !account.authenticated }
 
     @State private var detailsVideo: NativeYouTubeVideo?
+    @State private var commentsVideo: NativeYouTubeVideo?
     @State private var choosingSubtitles = false
     @State private var announceSubtitles = false
     @State private var subtitles: [NativeVideoSubtitle] = []
@@ -920,6 +921,8 @@ struct NativeYouTubePlayerScreen: View {
 
                 Button("Detalles del vídeo") { detailsVideo = currentVideo }
                     .buttonStyle(TifloSecondaryActionStyle())
+                Button(nativeCommentCopy(0)) { commentsVideo = currentVideo }
+                    .buttonStyle(TifloSecondaryActionStyle())
 
                 Button(personalLibrary.isWatchLater(currentVideo.id)
                     ? MusicLocalized.message("Quitar de Ver después") : MusicLocalized.message("Guardar para ver después")) {
@@ -1070,6 +1073,10 @@ struct NativeYouTubePlayerScreen: View {
         .sheet(item: $detailsVideo) { video in
             NavigationStack { NativeYouTubeVideoDetailsScreen(video: video) }
         }
+        .sheet(item: $commentsVideo) { video in
+            NavigationStack { NativeYouTubeCommentsScreen(video: video) }
+                .environmentObject(account)
+        }
         .task(id: currentVideo.id) {
             await account.verifySession()
             await account.loadState(videoID: currentVideo.id)
@@ -1077,6 +1084,152 @@ struct NativeYouTubePlayerScreen: View {
         .onDisappear {
             saveLocalProgress()
             engine.stop()
+        }
+    }
+}
+
+
+// Public comments are held only in this screen; no persistent comment cache.
+struct NativeYouTubeComment: Decodable, Identifiable {
+    let id: String
+    let author: String
+    let text: String
+    let publishedAt: String
+    let replyCount: Int
+}
+struct NativeYouTubeCommentPage: Decodable {
+    let items: [NativeYouTubeComment]
+    let nextPageToken: String
+}
+struct NativeYouTubeCommentFailure: LocalizedError {
+    let message: String
+    var errorDescription: String? { message }
+}
+
+private func nativeCommentCopy(_ key: Int) -> String {
+    let language = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+    let i = ["es","en","fr","de","it","pt"].firstIndex(of: language) ?? 0
+    return [
+        ["Comentarios","Comments","Commentaires","Kommentare","Commenti","Comentários"],
+        ["Consultar comentarios","Load comments","Consulter les commentaires","Kommentare laden","Carica commenti","Consultar comentários"],
+        ["Más resultados","More results","Plus de résultats","Weitere Ergebnisse","Altri risultati","Mais resultados"],
+        ["No hay resultados.","No results.","Aucun résultat.","Keine Ergebnisse.","Nessun risultato.","Sem resultados."],
+        ["Respuestas","Replies","Réponses","Antworten","Risposte","Respostas"],
+        ["Consultar respuestas","Load replies","Consulter les réponses","Antworten laden","Carica risposte","Consultar respostas"],
+        ["Escribir respuesta pública","Write a public reply","Écrire une réponse publique","Öffentliche Antwort schreiben","Scrivi una risposta pubblica","Escrever resposta pública"],
+        ["Publicar respuesta","Publish reply","Publier la réponse","Antwort veröffentlichen","Pubblica risposta","Publicar resposta"],
+        ["La respuesta será pública en YouTube.","Your reply will be public on YouTube.","Votre réponse sera publique sur YouTube.","Deine Antwort wird auf YouTube öffentlich sein.","La risposta sarà pubblica su YouTube.","A resposta será pública no YouTube."],
+        ["Respuesta publicada.","Reply published.","Réponse publiée.","Antwort veröffentlicht.","Risposta pubblicata.","Resposta publicada."],
+        ["Comprueba las respuestas antes de volver a publicar.","Check the replies before posting again.","Vérifiez les réponses avant de republier.","Prüfe die Antworten vor erneutem Veröffentlichen.","Controlla le risposte prima di pubblicare di nuovo.","Verifica as respostas antes de publicar novamente."],
+        ["Inicia sesión con Google para responder.","Sign in with Google to reply.","Connectez-vous avec Google pour répondre.","Melde dich bei Google an, um zu antworten.","Accedi con Google per rispondere.","Inicia sessão com Google para responder."],
+        ["Actualizando…","Loading…","Chargement…","Wird geladen…","Caricamento…","A carregar…"],
+        ["Cerrar","Close","Fermer","Schließen","Chiudi","Fechar"]
+    ][key][i]
+}
+
+@MainActor
+private struct NativeYouTubeCommentsScreen: View {
+    let video: NativeYouTubeVideo
+    var parent: NativeYouTubeComment? = nil
+    @EnvironmentObject private var account: NativeYouTubeAccountStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var items: [NativeYouTubeComment] = []
+    @State private var token = ""
+    @State private var consumed = Set<String>()
+    @State private var loaded = false
+    @State private var loading = false
+    @State private var sending = false
+    @State private var refreshRequired = false
+    @State private var status = ""
+    @State private var draft = ""
+    @State private var confirm = false
+
+    private func load(more: Bool = false) {
+        guard !loading, !sending, !more || (!token.isEmpty && !consumed.contains(token)) else { return }
+        let requested = more ? token : ""
+        loading = true
+        status = ""
+        Task {
+            defer { loading = false }
+            do {
+                let page = try await account.commentPage(videoID: video.id, parentID: parent?.id, pageToken: requested)
+                try Task.checkCancellation()
+                if !more { items = []; consumed = [] }
+                consumed.insert(requested)
+                var known = Set(items.map(\.id))
+                items += page.items.filter { known.insert($0.id).inserted }
+                token = consumed.contains(page.nextPageToken) ? "" : page.nextPageToken
+                loaded = true
+                if !more { refreshRequired = false }
+            } catch is CancellationError {} catch { status = error.localizedDescription }
+        }
+    }
+
+    private func send() {
+        guard let parent, account.authenticated, !account.busy, !sending, !refreshRequired else { return }
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text.utf16.count <= 10000 else { return }
+        sending = true
+        refreshRequired = true
+        Task {
+            defer { sending = false }
+            do {
+                try await account.publishReply(text, videoID: video.id, parentID: parent.id)
+                draft = ""
+                status = nativeCommentCopy(9) + " " + nativeCommentCopy(10)
+            } catch is CancellationError {
+                status = nativeCommentCopy(10)
+            } catch { status = error.localizedDescription + " " + nativeCommentCopy(10) }
+        }
+    }
+
+    var body: some View {
+        List {
+            Text(video.title).accessibilityAddTraits(.isHeader)
+            if let parent {
+                Text(parent.author).accessibilityAddTraits(.isHeader)
+                Text(parent.text)
+            }
+            Button(nativeCommentCopy(parent == nil ? 1 : 5)) { load() }.disabled(loading || sending)
+            if loading || sending { ProgressView(nativeCommentCopy(12)) }
+            if loaded && items.isEmpty { Text(nativeCommentCopy(3)) }
+            ForEach(items) { item in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(item.author).font(.headline)
+                    Text(item.text).textSelection(.enabled)
+                    if !item.publishedAt.isEmpty { Text(item.publishedAt).font(.caption) }
+                    if parent == nil {
+                        NavigationLink(nativeCommentCopy(4) + ": \(item.replyCount)") {
+                            NativeYouTubeCommentsScreen(video: video, parent: item)
+                        }
+                    }
+                }
+            }
+            if !token.isEmpty {
+                Button(nativeCommentCopy(2)) { load(more: true) }.disabled(loading || sending)
+            }
+            if parent != nil {
+                if account.authenticated {
+                    TextField(nativeCommentCopy(6), text: $draft, axis: .vertical)
+                        .disabled(sending)
+                    Button(nativeCommentCopy(7)) { confirm = true }
+                        .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                                  draft.utf16.count > 10000 || sending || loading || account.busy || refreshRequired)
+                } else {
+                    Text(nativeCommentCopy(11))
+                }
+            }
+            if !status.isEmpty { Text(status).accessibilityAddTraits(.updatesFrequently) }
+        }
+        .navigationTitle(nativeCommentCopy(parent == nil ? 0 : 4))
+        .tifloScreenSurface()
+        .toolbar { ToolbarItem(placement: .topBarTrailing) {
+            Button(nativeCommentCopy(13)) { dismiss() }.disabled(sending)
+        } }
+        .interactiveDismissDisabled(sending)
+        .onChange(of: account.sessionGeneration) { _, _ in draft = ""; confirm = false }
+        .confirmationDialog(nativeCommentCopy(8), isPresented: $confirm, titleVisibility: .visible) {
+            Button(nativeCommentCopy(7)) { send() }
         }
     }
 }

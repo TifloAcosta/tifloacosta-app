@@ -163,6 +163,10 @@ final class NativeYouTubeAccountStore: NSObject, ObservableObject {
         request.httpMethod = method
         request.timeoutInterval = 25
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if ["video-comments", "comment-replies"].contains(path) {
+            request.setValue("https://tifloacosta.com", forHTTPHeaderField: "Origin")
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+        }
         if let bearer = bearer ?? credential, !bearer.isEmpty {
             request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
         }
@@ -444,6 +448,40 @@ final class NativeYouTubeAccountStore: NSObject, ObservableObject {
 
     func setSubscribed(_ value: Bool, videoID: String) async {
         _ = await perform(value ? "subscribe" : "unsubscribe", videoID: videoID)
+    }
+
+    func commentPage(videoID: String, parentID: String?, pageToken: String) async throws -> NativeYouTubeCommentPage {
+        var query = [URLQueryItem(name: parentID == nil ? "videoId" : "parentId", value: parentID ?? videoID)]
+        if !pageToken.isEmpty { query.append(.init(name: "pageToken", value: pageToken)) }
+        do {
+            // An empty bearer intentionally suppresses the stored account ticket.
+            return try await call(parentID == nil ? "video-comments" : "comment-replies",
+                                  queryItems: query, bearer: "")
+        } catch {
+            if Task.isCancelled { throw CancellationError() }
+            throw NativeYouTubeCommentFailure(message: errorText((error as? YouTubeFailure)?.code ?? "NETWORK"))
+        }
+    }
+
+    func publishReply(_ text: String, videoID: String, parentID: String) async throws {
+        guard authenticated, !busy else {
+            throw NativeYouTubeCommentFailure(message: errorText("SESSION_EXPIRED"))
+        }
+        let generation = sessionGeneration
+        busy = true
+        defer { if sessionGeneration == generation { busy = false } }
+        do {
+            let result: ActionState = try await call("comment-reply", method: "POST",
+                body: ["videoId": videoID, "parentId": parentID, "text": text])
+            try Task.checkCancellation()
+            guard authenticated, sessionGeneration == generation else { throw CancellationError() }
+            guard result.commented == true else { throw YouTubeFailure("YOUTUBE_ERROR") }
+        } catch {
+            if Task.isCancelled || generation != sessionGeneration { throw CancellationError() }
+            let code = (error as? YouTubeFailure)?.code ?? "NETWORK"
+            if code == "SESSION_EXPIRED" { busy = false; forget() }
+            throw NativeYouTubeCommentFailure(message: errorText(code))
+        }
     }
 
     func publishComment(_ text: String, videoID: String) async -> Bool {

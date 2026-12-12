@@ -395,8 +395,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                 val requestedSpeed = intent.getIntExtra(EXTRA_SPEED, 0)
                 if (requestedSpeed != 0) {
                     speed = (requestedSpeed / 100f).coerceIn(.6f, 2f)
-                    try { player?.playbackParams = player!!.playbackParams.setSpeed(speed) }
-                    catch (_: Exception) {}
+                    if (kind == "audio" && playing) applyRecordedAudioSpeed()
                 }
                 setSleepTimer(intent.getIntExtra(EXTRA_SLEEP, 0))
             }
@@ -413,8 +412,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             ACTION_SPEED -> {
                 val n = intent.getIntExtra(EXTRA_VALUE, 100)
                 speed = (n / 100f).coerceIn(.6f, 2f)
-                try { player?.playbackParams = player!!.playbackParams.setSpeed(speed) }
-                catch (_: Exception) {}
+                if (kind == "audio" && playing) applyRecordedAudioSpeed()
                 if (kind == "text" && playing) speakCurrent()
                 publish()
             }
@@ -586,7 +584,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         holdPlaybackWakeLock()
         if (kind == "audio") {
             if (player == null) openSegment(segmentIndex, positionMs)
-            else try { player?.start() } catch (_: Exception) { openSegment(segmentIndex, positionMs) }
+            else try { player?.start(); applyRecordedAudioSpeed() }
+            catch (_: Exception) { openSegment(segmentIndex, positionMs) }
         } else if (neuralEnabled) {
             if(neuralPlayback.hasWork)neuralPlayback.resume() else speakNeural()
             if(!playing)return
@@ -609,16 +608,39 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         publish()
     }
 
+    /** Setting a nonzero MediaPlayer speed on a prepared or paused player
+     * implicitly starts it. Never apply rate changes until playback is intended. */
+    private fun applyRecordedAudioSpeed() {
+        if (!playing || kind != "audio") return
+        val media = player ?: return
+        try { media.playbackParams = media.playbackParams.setSpeed(speed) }
+        catch (_: Exception) {}
+    }
+
+    private fun sampleRecordedAudioPosition() {
+        if (kind != "audio") return
+        val media = player ?: return
+        positionMs = try { media.currentPosition.coerceAtLeast(0) }
+            catch (_: Exception) { positionMs }
+    }
+
     private fun openSegment(index: Int, position: Int = 0) {
         val segment = segments.getOrNull(index) ?: return
         val file = audioPaths.getOrNull(segment.fileIndex) ?: return
+        var candidate: MediaPlayer? = null
         try {
-            player?.release()
+            val previous = player
+            player = null
+            previous?.release()
             val media = MediaPlayer()
+            candidate = media
             media.setAudioAttributes(audioAttributes)
             media.setDataSource(file.absolutePath)
             media.prepare()
             media.setOnCompletionListener {
+                // A released player can still have a queued completion callback.
+                if (player !== media || kind != "audio" || !playing || segmentIndex != index)
+                    return@setOnCompletionListener
                 if (index < segments.lastIndex) nextSegment()
                 else pauseReading()
             }
@@ -629,13 +651,17 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                 ?.coerceAtMost(durationMs) ?: durationMs
             positionMs = (if (position > 0) position else minimum).coerceIn(minimum, maximum)
             media.seekTo(positionMs)
-            media.playbackParams = media.playbackParams.setSpeed(speed)
             player = media
-            if (playing) media.start()
+            if (playing) {
+                media.start()
+                applyRecordedAudioSpeed()
+            }
             persist()
         } catch (e: Exception) {
-            publish("No se pudo reproducir la pista de audio.")
+            if (player === candidate) player = null
+            runCatching { candidate?.release() }
             pauseReading()
+            publish("No se pudo reproducir la pista de audio.")
         }
     }
 
@@ -1145,8 +1171,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         clearSystemSpeech()
         if (playing) {
             if (kind == "audio") {
-                positionMs = try { player?.currentPosition ?: positionMs }
-                    catch (_: Exception) { positionMs }
+                sampleRecordedAudioPosition()
                 try { player?.pause() } catch (_: Exception) {}
             } else if (neuralEnabled) {
                 // Mark paused first so a native error cannot recurse into pause.
@@ -1397,6 +1422,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        // Read the current player before releasing it, not the last UI tick.
+        if (playing) sampleRecordedAudioPosition()
         if(neuralEnabled)neuralPlayback.stop()
         NativePlaybackOwner.arbiter.release(playbackLease)
         focusRecovery.cancel()

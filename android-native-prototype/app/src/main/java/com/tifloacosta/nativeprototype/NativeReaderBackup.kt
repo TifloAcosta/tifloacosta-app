@@ -155,7 +155,12 @@ object NativeReaderBackup {
         fun voice() = value is String && value.length <= 256 &&
             value.none { it.isISOControl() } && !value.contains("://")
         fun language() = value is String && NativeReaderTranslation.languages.any { it.tag == value }
+        fun layout() = value is String && value.length <= 256 &&
+            (value.isEmpty() || value.split(',').let { ids ->
+                ids.distinct().size == ids.size && ids.all { it in nativeReaderLayoutDefaults }
+            })
         return when (key) {
+            "layout.order", "layout.hidden" -> layout()
             "rate" -> rate(.6f..2f)
             "pitch" -> rate(.6f..1.6f)
             "pause.comma" -> integer(0..2000)
@@ -191,8 +196,14 @@ object NativeReaderBackup {
 
     private fun exportPreferences(context: Context, bookIds: Set<String>): String {
         val prefs = context.getSharedPreferences("native-reader-preferences", 0)
+        val layout = context.getSharedPreferences("native-reader-control-layout-v1", 0)
+        val snapshot = mutableMapOf<String, Any?>()
+        snapshot.putAll(prefs.all.filterKeys { !it.startsWith("layout.") })
+        for (key in listOf("order", "hidden")) {
+            if (layout.contains(key)) snapshot["layout.$key"] = layout.all[key]
+        }
         val json = JSONObject()
-        for ((key, value) in prefs.all) {
+        for ((key, value) in snapshot.toSortedMap()) {
             if (!portablePreference(key, value, bookIds)) continue
             val entry = JSONObject()
             when (value) {
@@ -211,6 +222,8 @@ object NativeReaderBackup {
     private fun restorePreferences(context: Context, values: JSONObject, bookIds: Set<String>): Int {
         val prefs = context.getSharedPreferences("native-reader-preferences", 0)
         val editor = prefs.edit()
+        val layout = context.getSharedPreferences("native-reader-control-layout-v1", 0)
+        val layoutEditor = layout.edit()
         var omitted = 0
         val keys = values.keys()
         while (keys.hasNext()) {
@@ -225,6 +238,12 @@ object NativeReaderBackup {
                 else -> null
             }
             if (!portablePreference(key,value,bookIds)) { omitted++; continue }
+            if (key == "layout.order" || key == "layout.hidden") {
+                val localKey = key.removePrefix("layout.")
+                if (!layout.contains(localKey) && value is String)
+                    layoutEditor.putString(localKey, value)
+                continue
+            }
             if (prefs.contains(key)) continue
             // Restore cannot authorize a remote engine or install a model.
             if (key.startsWith("engine.") && value is Int &&
@@ -239,7 +258,8 @@ object NativeReaderBackup {
                 is Boolean -> editor.putBoolean(key,value)
             }
         }
-        if (!editor.commit()) throw IOException("No se pudieron guardar los ajustes restaurados.")
+        if (!editor.commit() || !layoutEditor.commit())
+            throw IOException("No se pudieron guardar los ajustes restaurados.")
         return omitted
     }
 

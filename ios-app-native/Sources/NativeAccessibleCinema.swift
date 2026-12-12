@@ -1836,6 +1836,7 @@ private struct NativeCinemaOwnedCollectionScreen: View {
         importTask = Task { @MainActor in
             var imported = 0, duplicates = 0, failures = 0
             defer { importTask = nil }
+            @MainActor
             func add(_ url: URL, folder: UUID?) async throws {
                 try Task.checkCancellation()
                 do {

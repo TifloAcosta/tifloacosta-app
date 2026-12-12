@@ -91,7 +91,7 @@ test('radio and preferences preserve explicit personal data without copying acco
     assert.match(voiceProfiles, /JSONDecoder\(\).decode\(NativeReaderVoiceProfile.self, from: data\)/);
     const capture = section(personal, 'struct NativeBackupPreferencesSnapshot', 'enum NativeBackupMetadataArchive');
     assert.doesNotMatch(capture, /"native-reader-gemini-validated"|"mi-musica-auto-backup-destination-bookmark"/);
-    assert.match(personal, /defaults.bool\(forKey: "native-reader-gemini-validated"\)/);
+    assert.match(personal, /defaults.bool\(forKey: "native-reader-gemini-validated-3\.8-flash-tts"\)/);
 });
 test('all six selected archives must exist before publication, and missing stores abort', () => {
     for (const name of ['reader','music','cinema','podcasts','radio','preferences']) {

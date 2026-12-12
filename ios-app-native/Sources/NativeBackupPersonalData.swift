@@ -88,7 +88,7 @@ struct NativeBackupPreferencesSnapshot: Codable {
     ]
     static let booleanKeys = [
         "native-ios-strong-text", "native-reading-strong-text",
-        "native-reader-braille-initial-text-focus", "native-podcast-continuous-playback",
+        "native-reader-braille-initial-text-focus", "native-reader-pause-bookmark-v1", "native-podcast-continuous-playback",
         "music.cellularPlayback", "music.cellularDownloads", "music.detailedVoiceOver", "mi-musica-shuffle"
     ]
     static let numberKeys = ["native-reading-text-size", "native-reading-pause-comma", "native-reading-pause-semicolon", "native-reading-pause-colon", "native-reading-pause-sentence", "native-reading-pause-paragraph"]
@@ -173,7 +173,8 @@ enum NativeBackupPersonalDataValidation {
         case "native-reading-filter": return (0...10).contains(value)
         case "native-reading-sort": return (0...5).contains(value)
         case "native-reading-speed-index": return validSpeed(value)
-        case "native-reading-pitch-index", "native-reader-navigation-unit": return (0...4).contains(value)
+        case "native-reading-pitch-index": return (0...4).contains(value)
+        case "native-reader-navigation-unit": return (0...17).contains(value)
         case "native-reader-ocr-language-index": return (0...7).contains(value)
         case "native-cinema-collection-language-index-v1", "native-cinema-language-index-v1":
             return AccessibleCinemaLanguage.allCases.indices.contains(value)
@@ -491,7 +492,7 @@ enum NativeBackupSettingsRestore {
         for (key, value) in backup.integers {
             if key == "native-reader-reading-engine" {
                 let available = value == 0 ||
-                    (value == 1 && defaults.bool(forKey: "native-reader-gemini-validated") &&
+                    (value == 1 && defaults.bool(forKey: "native-reader-gemini-validated-3.8-flash-tts") &&
                      NativeVoiceCredentialStore.hasKey("gemini")) ||
                     (value == 2 && NativePhononRuntime.isUsable)
                 offer(key, value, allowed: available)

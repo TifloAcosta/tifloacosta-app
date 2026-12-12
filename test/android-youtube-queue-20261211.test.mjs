@@ -30,3 +30,12 @@ test('automatic continuation requires real playback and an official ended state'
  assert.match(player,/queueAdvanced=true\s*savePosition\(\)\s*onNextVideo\(\)/);
  assert.match(player,/savedPosition!=null && !autoStart/);
 });
+
+test('buffering retains audio ownership and yielded iframe cannot reclaim or resume',()=>{
+ const player=read('NativeYouTubePlayer.kt');
+ const block=player.split('val iframeState = json.optInt("state", -1)')[1].split('if(state.ready && state.error==0')[0];
+ assert.match(block,/if \(state\.playing \|\| iframeState == 3\)/);
+ assert.match(block,/if \(yielded \|\| openingExternal\) \{\s*view\?\.evaluateJavascript\("if\(window\.ready && window\.yt\)\{yt\.pauseVideo\(\);\}"/);
+ assert.match(block,/else if \(iframeState == 0 \|\| iframeState == 2 \|\| state\.error != 0\) \{[\s\S]*?arbiter\.release\(videoLease\)/);
+ assert.doesNotMatch(block,/!state\.playing && wasPlaying/);
+});

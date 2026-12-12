@@ -229,10 +229,17 @@ fun NativeYouTubePlayer(
                             }
                         }
                     }
-                    if (state.playing && !wasPlaying) {
-                        if (yielded) view?.evaluateJavascript("if(window.ready && window.yt){yt.pauseVideo();}", null)
-                        else if(!NativePlaybackOwner.arbiter.owns(videoLease)) NativePlaybackOwner.arbiter.claim(videoLease)
-                    } else if (!state.playing && wasPlaying) {
+                    val iframeState = json.optInt("state", -1)
+                    if (state.playing || iframeState == 3) {
+                        // Buffering is part of the current playback request. Keep
+                        // ownership so another player can revoke it while loading.
+                        if (yielded || openingExternal) {
+                            view?.evaluateJavascript("if(window.ready && window.yt){yt.pauseVideo();}", null)
+                        } else if (state.playing && !NativePlaybackOwner.arbiter.owns(videoLease)) {
+                            NativePlaybackOwner.arbiter.claim(videoLease)
+                        }
+                    } else if (iframeState == 0 || iframeState == 2 || state.error != 0) {
+                        // Do not release on a transient unstarted/cued snapshot.
                         NativePlaybackOwner.arbiter.release(videoLease)
                     }
                     if(state.ready && state.error==0 && json.optInt("state",-1)==0 &&

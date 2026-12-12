@@ -1,0 +1,144 @@
+name: Coordinated candidate preparation (unsigned, no distribution)
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/coordinated-release-preparation-20261212.yml']
+permissions:
+  contents: read
+jobs:
+  android-release-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: cfb315781435f583a7f3acdfe910f9e39b36154f
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare integrated Android project
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run sync:android
+      - name: Compile actual release configuration without signing or distribution
+        working-directory: mobile/android
+        run: bash gradlew --no-daemon :app:bundleRelease
+      - name: Verify release package and report metrics
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, re, struct, subprocess, tempfile, zipfile
+          root=pathlib.Path("mobile/android/app/build")
+          aab=root/"outputs/bundle/release/app-release.aab"
+          mapping=root/"outputs/mapping/release/mapping.txt"
+          machines={"arm64-v8a":183,"armeabi-v7a":40,"x86_64":62,"x86":3}
+          result={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+                  "scope":"Unsigned Release preflight without distribution credentials, experimental neural SDK or finalized version metadata. No Play optimization coverage certification.",
+                  "aab_bytes":aab.stat().st_size,"native":[]}
+          with zipfile.ZipFile(aab) as z:
+              dex=[x for x in z.infolist() if re.fullmatch(r"[^/]+/dex/classes(?:[0-9]+)?\.dex",x.filename)]
+              assert dex
+              result["dex_bytes"]=sum(x.file_size for x in dex)
+              result["dex_count"]=len(dex)
+              assert not any(n.upper().startswith("META-INF/") and n.upper().endswith((".RSA",".DSA",".EC")) for n in z.namelist()),"Unexpected signature"
+              for e in z.infolist():
+                  match=re.fullmatch(r"[^/]+/lib/([^/]+)/([^/]+\.so)",e.filename)
+                  if not match: continue
+                  abi,lib=match.groups()
+                  assert abi in machines,(abi,lib)
+                  with tempfile.TemporaryDirectory() as d:
+                      p=pathlib.Path(d)/lib
+                      p.write_bytes(z.read(e))
+                      header=p.read_bytes()[:20]
+                      assert header[:4]==b"\x7fELF" and struct.unpack_from("<H",header,18)[0]==machines[abi],e.filename
+                      lines=subprocess.check_output(["readelf","-lW",str(p)],text=True).splitlines()
+                      loads=[l.split() for l in lines if l.lstrip().startswith("LOAD ")]
+                      aligned=bool(loads) and all(int(l[-1],16)>=16384 and int(l[1],16)%16384==int(l[2],16)%16384 for l in loads)
+                  if abi in ("arm64-v8a","x86_64"): assert aligned,e.filename
+                  result["native"].append({"entry":e.filename,"elf_16kb":aligned,"bytes":e.file_size})
+              for abi in machines: assert "base/lib/"+abi+"/libchromaprint.so" in z.namelist()
+              assert not any(re.search(r"/lib(?:onnxruntime|tiflo_neural_g2p|sherpa-onnx-jni)\.so$",n) for n in z.namelist()),"Experimental neural runtime in release"
+          assert mapping.is_file() and mapping.stat().st_size>0
+          result["r8_mapping_present"]=True
+          pathlib.Path("android-release-preflight.json").write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-unsigned-release-preflight-metrics
+          path: android-release-preflight.json
+          if-no-files-found: error
+          retention-days: 7
+  ios-release-preflight:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: dbb2d8479cf059ffe64f6aac2db097fa51e28ded
+          persist-credentials: false
+      - name: Select Xcode 26 and generate native project
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          (cd ios-app-native && xcodegen generate --spec project.yml)
+      - name: Compile iPhone Release configuration without signing or upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios-app-native/TifloAcostaNative.xcodeproj \
+            -scheme TifloAcostaNative -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/tiflo-release" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+      - name: Verify main application and share extension
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib, plistlib, subprocess
+          product=pathlib.Path(os.environ["RUNNER_TEMP"])/"tiflo-release/Build/Products/Release-iphoneos"
+          apps=list(product.glob("*.app"))
+          assert len(apps)==1,apps
+          app=apps[0]
+          info=plistlib.loads((app/"Info.plist").read_bytes())
+          assert info["CFBundleIdentifier"]=="com.tifloacosta.app"
+          exe=app/info["CFBundleExecutable"]
+          assert "arm64" in subprocess.check_output(["lipo","-archs",str(exe)],text=True)
+          extensions=list((app/"PlugIns").glob("*.appex"))
+          assert len(extensions)==1,extensions
+          extinfo=plistlib.loads((extensions[0]/"Info.plist").read_bytes())
+          assert extinfo["CFBundleIdentifier"]=="com.tifloacosta.app.ShareExtension"
+          assert extinfo["NSExtension"]["NSExtensionPointIdentifier"]=="com.apple.share-services"
+          assert not (app/"embedded.mobileprovision").exists()
+          assert not (extensions[0]/"embedded.mobileprovision").exists()
+          result={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+                  "scope":"Unsigned iPhone Release build, not an IPA or TestFlight delivery; version/build metadata not finalized.",
+                  "app_bytes":sum(p.stat().st_size for p in app.rglob("*") if p.is_file()),
+                  "executable_bytes":exe.stat().st_size,
+                  "share_extension":extinfo["CFBundleIdentifier"],
+                  "min_os":info.get("MinimumOSVersion")}
+          pathlib.Path("ios-release-preflight.json").write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-release-preflight-metrics
+          path: ios-release-preflight.json
+          if-no-files-found: error
+          retention-days: 7

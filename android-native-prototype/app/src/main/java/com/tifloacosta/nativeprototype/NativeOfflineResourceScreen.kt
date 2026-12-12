@@ -31,6 +31,9 @@ internal object OfflineResourceText {
         "notSaved" to listOf("Documento no guardado", "Document not saved", "Documento não guardado", "Document non enregistré", "Documento non salvato", "Dokument nicht gespeichert"),
         "delete" to listOf("Eliminar copia sin conexión", "Remove offline copy", "Eliminar cópia offline", "Supprimer la copie hors ligne", "Elimina copia offline", "Offline-Kopie löschen"),
         "deleted" to listOf("Copia sin conexión eliminada", "Offline copy removed", "Cópia offline eliminada", "Copie hors ligne supprimée", "Copia offline eliminata", "Offline-Kopie gelöscht"),
+        "share" to listOf("Compartir documento", "Share document", "Partilhar documento", "Partager le document", "Condividi documento", "Dokument teilen"),
+        "sharing" to listOf("Preparando documento para compartir", "Preparing document to share", "A preparar documento para partilha", "Préparation du document à partager", "Preparazione del documento da condividere", "Dokument wird zum Teilen vorbereitet"),
+        "shareError" to listOf("No se pudo compartir el documento", "Could not share the document", "Não foi possível partilhar o documento", "Impossible de partager le document", "Impossibile condividere il documento", "Dokument konnte nicht geteilt werden"),
         "batch" to listOf("Guardar selección sin conexión", "Save selection offline", "Guardar seleção offline", "Enregistrer la sélection hors ligne", "Salva selezione offline", "Auswahl offline speichern")
     )
     fun get(language: String, key: String): String =
@@ -45,6 +48,7 @@ internal fun NativeOfflineResourceScreen(item: CatalogItem, html: String, langua
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         TextButton(onClick = onBack) { Text(NativeUiText.get(language, "back")) }
         Text(item.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+        NativeResourceShareButton(item, language)
         key(item.readerUrl, html) {
             AndroidView(modifier = Modifier.weight(1f).fillMaxWidth(), factory = {
                 WebView(it).apply {

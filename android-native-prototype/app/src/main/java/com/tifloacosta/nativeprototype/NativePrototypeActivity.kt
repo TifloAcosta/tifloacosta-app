@@ -950,6 +950,7 @@ private fun PrototypeHome(
                         NativeNewsResourcesStrings.get(language, "description")
                     })
                     if (section == PrototypeNavigation.RESOURCES && NativeOfflineResources.acceptedUrl(item.readerUrl)) {
+                        NativeResourceShareButton(item, language)
                         TextButton(onClick = { saveOffline(listOf(item)); selectedItem = null },
                             enabled = offlineJob == null) { Text(OfflineResourceText.get(language, "save")) }
                         TextButton(onClick = {

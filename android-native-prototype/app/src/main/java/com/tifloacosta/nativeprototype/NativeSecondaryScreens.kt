@@ -129,6 +129,7 @@ private fun NativeCatalogResult(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(item.summary.ifBlank { NativeSecondaryStrings.get(uiLanguage, "noDescription") })
+                if (kind == "resource") NativeResourceShareButton(item, uiLanguage)
                 TextButton(onClick = {
                     favorites.toggle(kind, item.id)
                     onFavoriteChange()

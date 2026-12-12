@@ -24,6 +24,13 @@ internal class NativeOfflineResources(context: Context) {
                 uri.path.startsWith("/docs/") && uri.path.endsWith(".html", ignoreCase = true) &&
                 uri.normalize().path == uri.path
         }.getOrDefault(false)
+        fun shareFilename(url: String): String {
+            require(acceptedUrl(url))
+            val original = URI(url).path.substringAfterLast('/')
+            val cleaned = original.map { if (it.isISOControl() || it in "/\\:*?\"<>|") '-' else it }.joinToString("")
+            return cleaned.takeIf { it.isNotBlank() && it.endsWith(".html", ignoreCase = true) && it.toByteArray(Charsets.UTF_8).size <= 240 }
+                ?: "Recurso.html"
+        }
         fun cacheKey(url: String): String = MessageDigest.getInstance("SHA-256")
             .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
         fun validHtml(bytes: ByteArray): Boolean {
@@ -53,18 +60,22 @@ internal class NativeOfflineResources(context: Context) {
         }
     }
 
-    suspend fun read(url: String): String? = withContext(Dispatchers.IO) {
+    suspend fun read(url: String): String? = readBytes(url)?.toString(Charsets.UTF_8)
+
+    private suspend fun readBytes(url: String): ByteArray? = withContext(Dispatchers.IO) {
         if (!acceptedUrl(url)) return@withContext null
         val target = file(url)
         if (!target.exists() && !File(target.path + ".bak").exists()) return@withContext null
         synchronized(writeLock) { AtomicFile(target).openRead().use { input ->
             val bytes = NativeReaderFormats.readBounded(input, MAX_BYTES)
             if (!validHtml(bytes)) throw IOException("Invalid cached HTML")
-            bytes.toString(Charsets.UTF_8)
+            bytes
         } }
     }
 
-    suspend fun save(url: String) = withContext(Dispatchers.IO) {
+    suspend fun documentBytes(url: String): ByteArray = readBytes(url) ?: downloadBytes(url)
+
+    private suspend fun downloadBytes(url: String): ByteArray = withContext(Dispatchers.IO) {
         require(acceptedUrl(url))
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         val bytes = try {
@@ -89,6 +100,11 @@ internal class NativeOfflineResources(context: Context) {
             }
         } finally { connection.disconnect() }
         if (!validHtml(bytes)) throw IOException("Invalid HTML")
+        bytes
+    }
+
+    suspend fun save(url: String) = withContext(Dispatchers.IO) {
+        val bytes = downloadBytes(url)
         coroutineContext.ensureActive()
         if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) throw IOException("Cannot create resource cache")
         synchronized(writeLock) {

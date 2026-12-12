@@ -8,6 +8,13 @@ class CatalogLogicTest {
     private val android = CatalogItem("1", "Noticia Android", "es", "", listOf("android"), "", "")
     private val apple = CatalogItem("2", "Noticia Apple", "es", "", listOf("apple"), "", "")
 
+    @Test fun resourceAttachmentPreservesOriginalFilenameAndRejectsExternalLinks() {
+        assertEquals("Píldoras 27.html", NativeOfflineResources.shareFilename("https://tifloacosta.com/docs/P%C3%ADldoras%2027.html"))
+        assertEquals("curso.html", NativeOfflineResources.shareFilename("https://tifloacosta.com/docs/curso.html?version=1"))
+        assertTrue(runCatching { NativeOfflineResources.shareFilename("https://example.com/docs/curso.html") }.isFailure)
+        assertTrue(runCatching { NativeOfflineResources.shareFilename("https://tifloacosta.com/docs/../curso.html") }.isFailure)
+    }
+
     @Test fun backNavigationFromEitherSectionReturnsToHome() {
         assertEquals(-1, PrototypeNavigation.HOME)
         assertEquals(

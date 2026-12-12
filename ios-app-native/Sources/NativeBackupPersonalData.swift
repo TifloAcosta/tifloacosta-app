@@ -94,8 +94,18 @@ struct NativeBackupPreferencesSnapshot: Codable {
     static let numberKeys = ["native-reading-text-size", "native-reading-pause-comma", "native-reading-pause-semicolon", "native-reading-pause-colon", "native-reading-pause-sentence", "native-reading-pause-paragraph"]
     static let stringKeys = [
         "native-reading-folder-filter", "native-reading-voice-id",
-        "native-reader-gemini-voice", "native-reader-phonon-voice", "mi-musica-repeat"
+        "native-reader-gemini-voice", "native-reader-phonon-voice", "mi-musica-repeat",
+        "native-reader-control-order-v1", "native-reader-hidden-controls-v1"
     ]
+
+    // Keep the accepted IDs aligned with the reader's stable layout identifiers.
+    static func validReaderLayout(_ value: String) -> Bool {
+        guard value.utf8.count <= 256 else { return false }
+        if value.isEmpty { return true }
+        let allowed: Set<String> = ["speed", "navigation", "tracks", "addMark", "search", "sleep", "marks", "audio", "visual"]
+        let ids = value.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+        return Set(ids).count == ids.count && ids.allSatisfy { allowed.contains($0) }
+    }
 
     @MainActor
     static func capture(favorites: NativeFavoritesStore, activity: NativeReadingActivity,
@@ -113,6 +123,8 @@ struct NativeBackupPreferencesSnapshot: Codable {
         })
         let strings = Dictionary(uniqueKeysWithValues: stringKeys.compactMap { key -> (String, String)? in
             guard let value = defaults.string(forKey: key), value.utf8.count <= 4096 else { return nil }
+            if ["native-reader-control-order-v1", "native-reader-hidden-controls-v1"].contains(key),
+               !validReaderLayout(value) { return nil }
             return (key, value)
         })
         let youtube = NativeYouTubePersonalLibrary.shared
@@ -513,6 +525,8 @@ enum NativeBackupSettingsRestore {
                 offer(key, value, allowed: value.isEmpty || AVSpeechSynthesisVoice(identifier: value) != nil)
             case "native-reader-gemini-voice":
                 offer(key, value, allowed: NativeGeminiSpeech.voices.contains(value))
+            case "native-reader-control-order-v1", "native-reader-hidden-controls-v1":
+                offer(key, value, allowed: NativeBackupPreferencesSnapshot.validReaderLayout(value))
             default:
                 // Folder selection, Phonon voices and repeat mode still need
                 // live-store or asynchronous device resolution.

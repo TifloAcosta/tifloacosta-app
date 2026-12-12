@@ -6080,6 +6080,7 @@ struct NativeReadingScreen: View {
         showTextSelection = true
     }
 
+    @ViewBuilder
     private var documentActions: some View {
         Button("Ir a posición") { showAbsolutePosition = true }
         Button("Información de la obra") { showDocumentInformation = true }

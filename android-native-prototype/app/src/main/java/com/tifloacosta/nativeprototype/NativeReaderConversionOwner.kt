@@ -99,7 +99,7 @@ internal object NativeReaderConversionOwner {
                     r.localNeural->requireNotNull(ReaderNeuralSelection.encode(neuralPreferences(app).effective(UUID.fromString(r.book.id))))
                     r.engine==0->withContext(Dispatchers.IO){withTimeout(10000L){NativeSystemAudioSynth(app).use{it.checkpointIdentity(r.voice)}}}
                     r.engine==1->NativeGeminiSpeech.MODEL
-                    r.engine==2->"phonon:"+r.phononLanguage
+                    r.engine==2->withContext(Dispatchers.IO){phononConversionIdentity(app,r.phononLanguage)}
                     else->throw IOException("Invalid engine")
                 }
                 val job=QueuedJob(UUID.randomUUID().toString(),r.book.id,r.book.title,digest,r.book.format,r.engine,
@@ -110,6 +110,11 @@ internal object NativeReaderConversionOwner {
             catch(e:Exception){mutableQueue.value=queue.value.copy(message=conversionQueueCopy(r.language,5))}
             finally{mutableQueue.value=queue.value.copy(preparing=false)}
         }
+    }
+    private fun phononConversionIdentity(context:Context,language:String):String{
+        val revision=NativePhononModelStore.resumeRevision(context)
+            ?:throw IOException("Phonon model unavailable")
+        return "phonon-v2:"+language+":"+revision
     }
     fun startQueued(context:Context,id:String,language:String){
         val app=context.applicationContext
@@ -126,6 +131,7 @@ internal object NativeReaderConversionOwner {
                 require(book.format==job.bookFormat)
                 if(job.localNeural)require(ReaderNeuralSelection.encode(neuralPreferences(app).effective(UUID.fromString(book.id)))==job.identity)
                 else if(job.engine==1)require(NativeVoiceCredentials(app).geminiReady()&&NativeGeminiSpeech.MODEL==job.identity)
+                else if(job.engine==2)require(withContext(Dispatchers.IO){phononConversionIdentity(app,job.phononLanguage)}==job.identity)
                 val request=Request(book,job.engine,job.voice,job.formatIndex,job.localNeural,job.phononLanguage,language)
                 mutableQueue.value=queue.value.copy(preparing=false)
                 start(app,request,queueId=id)
@@ -268,10 +274,28 @@ internal object NativeReaderConversionOwner {
                             val checkpoint=NativeGeminiConversionCheckpoint.openLocal(app,r.book.id,text,r.voice,
                                 r.formatIndex.toString(),identity)
                             generate{part,voice->checkpoint.render(part,voice){fragment,chosen->synth.render(fragment,chosen)}}
-                        }else NativePhononAudioSynth(app,r.phononLanguage).use{synth->
-                            val checkpoint=NativeGeminiConversionCheckpoint.openLocal(app,r.book.id,text,r.voice,
-                                r.formatIndex.toString(),"phonon:"+r.phononLanguage)
-                            generate{part,voice->checkpoint.render(part,voice){fragment,chosen->synth.render(fragment,chosen)}}
+                        }else {
+                            val identity=phononConversionIdentity(app,r.phononLanguage)
+                            if(queuedJob!=null)require(identity==queuedJob.identity)
+                            fun validateModel(){
+                                if(phononConversionIdentity(app,r.phononLanguage)!=identity)
+                                    throw NativeGeminiConversionCheckpoint.DifferentRequest()
+                            }
+                            NativePhononAudioSynth(app,r.phononLanguage).use{synth->
+                                validateModel()
+                                val actualVoice=r.voice.ifBlank{synth.voices.firstOrNull().orEmpty()}
+                                require(actualVoice.isNotBlank() && actualVoice in synth.voices)
+                                val checkpoint=NativeGeminiConversionCheckpoint.openLocal(app,r.book.id,text,actualVoice,
+                                    r.formatIndex.toString(),identity)
+                                val output=generate{part,voice->
+                                    validateModel()
+                                    val chosenVoice=voice.ifBlank{actualVoice}
+                                    checkpoint.render(part,chosenVoice){fragment,chosen->
+                                        synth.render(fragment,chosen).also{validateModel()}
+                                    }
+                                }
+                                try{validateModel();output}catch(e:Exception){output.delete();throw e}
+                            }
                         }
                     }
                 }else {

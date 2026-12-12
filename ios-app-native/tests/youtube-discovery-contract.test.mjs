@@ -67,3 +67,12 @@ test('Upcoming live broadcasts are a distinct localized choice using the existin
     assert.match(read(lang + '.lproj/Localizable.strings'), /"Próximos directos" = "[^"]+";/);
   }
 });
+
+
+test('official categories are loaded explicitly and appended to the shared menu',()=>{
+ assert.match(screens,/Button\("Consultar categorías de YouTube"\)/);
+ assert.match(screens,/choices: searchFilters \+ youtubeSearch.categories.map/);
+ assert.match(player,/appendingPathComponent\("video-categories"\)/);
+ assert.match(player,/let categoryBrowsing = filter.hasPrefix\("category:"\) && cleanQuery.isEmpty/);
+ assert.match(player,/currentFilter = filter/);
+});

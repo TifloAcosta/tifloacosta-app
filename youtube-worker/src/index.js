@@ -29,7 +29,8 @@ import {
   getPublicVideoDetails,
   listVideoComments,
   listCommentReplies,
-  publishCommentReply
+  publishCommentReply,
+  listVideoCategories
 } from './youtube-api.js';
 
 const PUBLIC_SEARCH_ORIGINS = new Set([
@@ -46,7 +47,7 @@ function corsHeaders(request, env) {
   const origin = request.headers.get('Origin') || '';
   const url = new URL(request.url);
   const allowed = origin === env.ALLOWED_ORIGIN ||
-    (['/search', '/channel-videos', '/playlist-items', '/video-details', '/video-comments', '/comment-replies'].includes(url.pathname) && PUBLIC_SEARCH_ORIGINS.has(origin));
+    (['/search', '/channel-videos', '/playlist-items', '/video-details', '/video-comments', '/comment-replies', '/video-categories'].includes(url.pathname) && PUBLIC_SEARCH_ORIGINS.has(origin));
   if (!allowed) return {};
   return {
     'Access-Control-Allow-Origin': origin,
@@ -374,6 +375,15 @@ export async function handleRequest(request, env, deps = {}) {
       if (!native) throw appError('SESSION_EXPIRED',401);
       const body = await readJson(request);
       return json(await publishCommentReply(accessToken,body.videoId,body.parentId,body.text,fetchImpl),200,headers);
+    } catch (error) { return errorResponse(error,headers); }
+  }
+
+  if (url.pathname === '/video-categories' && request.method === 'GET') {
+    const headers = {...cors,'Cache-Control':'no-store'};
+    if (!searchOriginAllowed(request,env)) return json({error:'ORIGIN_NOT_ALLOWED'},403,headers);
+    try {
+      return json(await listVideoCategories(env.YOUTUBE_API_KEY,url.searchParams.get('regionCode') || '',
+        url.searchParams.get('hl') || 'en',fetchImpl),200,headers);
     } catch (error) { return errorResponse(error,headers); }
   }
 

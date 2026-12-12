@@ -1176,7 +1176,9 @@ private struct NativeYouTubeSearchScreen: View {
     private let filterValues = ["all", "video", "channel", "playlist", "short", "live", "captions", "upcoming"]
 
     private func search(loadMore: Bool = false) {
-        let filter = filterValues[filterIndex]
+        let available = filterValues + youtubeSearch.categories.map { "category:\($0.id):\(youtubeSearch.categoriesRegion)" }
+        guard available.indices.contains(filterIndex) else { return }
+        let filter = available[filterIndex]
         Task { await youtubeSearch.search(searchText, filter: filter, loadMore: loadMore) }
     }
 
@@ -1192,9 +1194,16 @@ private struct NativeYouTubeSearchScreen: View {
                     .onSubmit { search() }
                 NativeChoiceMenu(
                     title: "Tipo de resultados",
-                    choices: searchFilters,
+                    choices: searchFilters + youtubeSearch.categories.map { MusicLocalized.message("Categoría") + ": " + $0.title },
                     selectedIndex: $filterIndex
                 )
+                .disabled(youtubeSearch.isLoading || youtubeSearch.categoriesLoading)
+                if youtubeSearch.categories.isEmpty {
+                    Button("Consultar categorías de YouTube") { Task { await youtubeSearch.loadCategories() } }
+                        .disabled(youtubeSearch.isLoading || youtubeSearch.categoriesLoading)
+                }
+                if youtubeSearch.categoriesLoading { ProgressView("Buscando en YouTube") }
+                if let message = youtubeSearch.categoriesMessage { Text(message).accessibilityAddTraits(.updatesFrequently) }
                 Button("Buscar en YouTube") { search() }
                     .disabled(youtubeSearch.isLoading)
                 if youtubeSearch.isLoading {

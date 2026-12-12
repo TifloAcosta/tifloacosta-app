@@ -212,6 +212,45 @@ final class NativeYouTubeSearchStore: ObservableObject {
         }
     }
 
+    struct Category: Decodable, Identifiable { let id: String; let title: String }
+    private struct CategoryPage: Decodable { let items: [Category] }
+    @Published private(set) var categories: [Category] = []
+    @Published private(set) var categoriesRegion = "US"
+    @Published private(set) var categoriesLoading = false
+    @Published private(set) var categoriesMessage: String?
+
+    func loadCategories() async {
+        guard !categoriesLoading, !isLoading else { return }
+        if Date() < Self.blockedUntil { categoriesMessage = Self.blockedMessage; return }
+        categoriesLoading = true
+        categoriesMessage = nil
+        defer { categoriesLoading = false }
+        let proposed = Locale.current.region?.identifier.uppercased() ?? "US"
+        let region = proposed.range(of: "^[A-Z]{2}$", options: .regularExpression) != nil ? proposed : "US"
+        let lang = NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))
+        var url = URLComponents(url: endpoint.deletingLastPathComponent().appendingPathComponent("video-categories"), resolvingAgainstBaseURL: false)!
+        url.queryItems = [.init(name: "regionCode", value: region), .init(name: "hl", value: lang)]
+        var request = URLRequest(url: url.url!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        request.setValue("https://tifloacosta.com", forHTTPHeaderField: "Origin")
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            try Task.checkCancellation()
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                if let http = response as? HTTPURLResponse, http.statusCode == 429 {
+                    Self.recordLimit(http, message: MusicLocalized.message("YouTube ha alcanzado temporalmente su límite de solicitudes."), quota: false)
+                }
+                throw URLError(.badServerResponse)
+            }
+            let page = try JSONDecoder().decode(CategoryPage.self, from: data)
+            var known = Set<String>()
+            categories = page.items.filter { known.insert($0.id).inserted }
+            categoriesRegion = region
+            if categories.isEmpty { categoriesMessage = MusicLocalized.message("No se encontraron resultados.") }
+        } catch {
+            if !Task.isCancelled { categoriesMessage = MusicLocalized.message("No se pudo conectar con el servicio de YouTube. Comprueba la conexión.") }
+        }
+    }
+
     private var currentQuery = ""
     private var currentFilter = "video"
     private var currentChannelID: String?
@@ -247,7 +286,8 @@ final class NativeYouTubeSearchStore: ObservableObject {
         guard !isLoading else { return }
         rateLimited = false
         let cleanQuery = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !loadMore && channelID == nil && cleanQuery.count < 2 {
+        let categoryBrowsing = filter.hasPrefix("category:") && cleanQuery.isEmpty
+        if !loadMore && channelID == nil && cleanQuery.count < 2 && !categoryBrowsing {
             // Invalid new queries cannot leave an unrelated old result list.
             hasSearched = false
             searchFailed = false

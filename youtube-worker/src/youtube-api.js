@@ -302,6 +302,22 @@ export async function listMySubscriptions(accessToken, pageToken = '', fetchImpl
 
 // El filtro "short" aplica el filtro oficial de duración (<4 minutos),
 // que NO equivale a la categoría Shorts de la aplicación de YouTube.
+export async function listVideoCategories(apiKey, regionCode, language, fetchImpl = fetch) {
+  const region = String(regionCode || '').toUpperCase();
+  const hl = String(language || 'en');
+  if (!/^[A-Z]{2}$/.test(region) || !['es','en','fr','de','it','pt'].includes(hl)) throw typedError('INVALID_SEARCH',400);
+  const data = await youtubeKeyFetch(query('videoCategories',[
+    ['part','snippet'],['regionCode',region],['hl',hl]
+  ]),apiKey,fetchImpl);
+  return {items:(Array.isArray(data?.items)?data.items:[]).slice(0,100).flatMap(item=>{
+    const id = String(item?.id || '');
+    const title = String(item?.snippet?.title || '').trim().slice(0,256);
+    return /^[1-9][0-9]{0,3}$/.test(id) && title && item.snippet.assignable === true ? [{id,title}] : [];
+  })};
+}
+
+// Categories are fetched from Google's official regional catalogue. An explicit
+// category filter preserves its region across pagination, including blank queries.
 export async function searchVideos(apiKey, searchTerm, pageToken = '', fetchImpl = fetch, options = {}) {
   const channelId = String(options.channelId || '').trim();
   if (channelId && !/^UC[A-Za-z0-9_-]{22}$/.test(channelId)) {
@@ -309,11 +325,12 @@ export async function searchVideos(apiKey, searchTerm, pageToken = '', fetchImpl
   }
   const allowed = new Set(['video', 'all', 'channel', 'playlist', 'short', 'live', 'captions', 'upcoming']);
   const filter = String(options.filter || 'video');
-  if (!allowed.has(filter)) throw typedError('INVALID_SEARCH', 400);
+  const category = /^category:([1-9][0-9]{0,3}):([A-Z]{2})$/.exec(filter);
+  if (!allowed.has(filter) && !category || category && channelId) throw typedError('INVALID_SEARCH', 400);
   // Browsing a channel accepts an empty query; searching within it must
   // preserve the user's words instead of silently discarding them.
   const normalizedTerm = String(searchTerm || '').trim();
-  const q = channelId && !normalizedTerm ? '' : validSearchTerm(searchTerm);
+  const q = (channelId || category) && !normalizedTerm ? '' : validSearchTerm(searchTerm);
   const token = validPageToken(pageToken);
   // A channel's official uploads playlist costs far less quota than search.list.
   // Keep normal channel browsing and query/filter semantics unchanged.
@@ -332,6 +349,7 @@ export async function searchVideos(apiKey, searchTerm, pageToken = '', fetchImpl
     ['safeSearch', 'moderate']
   ];
   if (q) entries.push(['q', q]);
+  if (category) entries.push(['videoCategoryId',category[1]],['regionCode',category[2]]);
   if (channelId) {
     entries.push(['channelId', channelId], ['order', 'date']);
   }

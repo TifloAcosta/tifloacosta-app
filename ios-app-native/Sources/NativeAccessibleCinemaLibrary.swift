@@ -244,6 +244,61 @@ final class NativeCinemaLocalLibrary: ObservableObject {
         return true
     }
 
+    static func audescCopyKey(_ hit: NativeCinemaDriveSearchHit) -> String {
+        "audesc:" + hit.sourceID + ":" + NativeCinemaRecent.digest(hit.entry.id)
+    }
+
+    /// The publisher allows individual private copies. Preserve provider
+    /// identity and exclude these files from portable backups, as with other
+    /// downloaded provider media.
+    func downloadAudesc(_ hit: NativeCinemaDriveSearchHit, allowsCellular: Bool) async throws -> Bool {
+        guard ["audesc-es", "audesc-latino"].contains(hit.sourceID),
+              providerDownloadKey == nil else { throw NativeCinemaLocalError.invalidFile }
+        let key = Self.audescCopyKey(hit)
+        if downloadedProviderItem(key) != nil { return false }
+        guard NativeMusicConnectionPolicy.shared.canDownload(allowCellular: allowsCellular) else {
+            throw URLError(.dataNotAllowed)
+        }
+        providerDownloadKey = key
+        defer { providerDownloadKey = nil; providerProgress = nil }
+        let file = try await NativeCinemaPublicDrive().downloadAuthorizedCopy(hit, allowsCellular: allowsCellular)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let ext = file.pathExtension.lowercased()
+        guard Self.allowedExtensions.contains(ext) else { throw NativeCinemaLocalError.unsupported }
+        let duration = try await AVURLAsset(url: file).load(.duration).seconds
+        guard duration.isFinite, duration > 0 else { throw NativeCinemaLocalError.invalidFile }
+        let worker = Task.detached(priority: .utility) { () throws -> String in
+            let input = try FileHandle(forReadingFrom: file)
+            defer { try? input.close() }
+            var hash = SHA256()
+            while let chunk = try input.read(upToCount: 65536), !chunk.isEmpty {
+                try Task.checkCancellation()
+                hash.update(data: chunk)
+            }
+            return hash.finalize().map { String(format: "%02x", $0) }.joined()
+        }
+        let digest = try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
+        try Task.checkCancellation()
+        var root = Self.providerDirectory
+        let manager = FileManager.default
+        try manager.createDirectory(at: root, withIntermediateDirectories: true)
+        var exclusion = URLResourceValues()
+        exclusion.isExcludedFromBackup = true
+        try root.setResourceValues(exclusion)
+        let id = UUID()
+        let filename = id.uuidString + "." + ext
+        let destination = root.appendingPathComponent(filename)
+        var item = NativeCinemaLocalItem(id: id, title: hit.entry.name, storedName: filename,
+            language: hit.sourceID == "audesc-es" ? .spain : .latino, kind: .film,
+            lastSeconds: 0, importedAt: .now)
+        item.providerKey = key
+        item.contentDigest = digest
+        try manager.moveItem(at: file, to: destination)
+        do { try persist(items + [item]); items.append(item) }
+        catch { try? manager.removeItem(at: destination); throw error }
+        return true
+    }
+
     func downloadedProviderItem(_ key: String) -> NativeCinemaLocalItem? {
         items.first { $0.providerKey == key && fileURL(for: $0) != nil }
     }

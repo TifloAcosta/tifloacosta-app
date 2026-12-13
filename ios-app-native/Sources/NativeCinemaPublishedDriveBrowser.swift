@@ -125,12 +125,28 @@ struct NativeCinemaPublishedDriveBrowser: View {
                                 returnEntryID = entry.id
                                 selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, fromBeginning: true)
                             }
+                            .accessibilityAction(named: Text(nativeCinemaOwnedText(33))) {
+                                returnEntryID = entry.id
+                                selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, offlineRequested: true)
+                            }
+                            .accessibilityAction(named: Text(nativeCinemaOwnedText(34))) {
+                                returnEntryID = entry.id
+                                selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, exportRequested: true)
+                            }
                             .accessibilityAction(named: Text("Información de la obra")) {
                                 returnEntryID = entry.id
                                 selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, informationOnly: true)
                             }
                             .contextMenu {
                                 Button("Reproducir") { Task { await play(entry) } }
+                                Button(nativeCinemaOwnedText(33)) {
+                                    returnEntryID = entry.id
+                                    selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, offlineRequested: true)
+                                }
+                                Button(nativeCinemaOwnedText(34)) {
+                                    returnEntryID = entry.id
+                                    selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, exportRequested: true)
+                                }
                                 Button(MusicLocalized.message(recents.isFavorite(selection) ? "Quitar de favoritos" : "Añadir a favoritos")) {
                                     recents.toggleFavorite(selection)
                                 }
@@ -344,4 +360,103 @@ struct NativeCinemaPublishedDriveBrowser: View {
             alertMessage = error.localizedDescription
         }
     }
+}
+
+@MainActor
+struct NativeCinemaAudescDownloadRow: View {
+    let hit: NativeCinemaDriveSearchHit
+    var offlineRequested = false
+    var exportRequested = false
+    @ObservedObject private var library = NativeCinemaLocalLibrary.shared
+    @State private var confirm = false
+    @State private var exporting = false
+    @State private var didPrompt = false
+    @State private var task: Task<Void, Never>?
+    @State private var status = ""
+    @State private var exportFile: URL?
+    @State private var showingExport = false
+    @State private var offlinePlayback: NativeCinemaPlaybackRequest?
+    private var key: String { NativeCinemaLocalLibrary.audescCopyKey(hit) }
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            if let item = library.downloadedProviderItem(key) {
+                Text(nativeCinemaOwnedText(26))
+                Button(nativeCinemaOwnedText(1)) {
+                    offlinePlayback = NativeCinemaPlaybackRequest(selection: .personal(item))
+                }
+            } else {
+                Button(nativeCinemaOwnedText(33)) { exporting = false; confirm = true }
+                    .disabled(task != nil || library.providerDownloadKey != nil)
+            }
+            Button(nativeCinemaOwnedText(34)) { exporting = true; confirm = true }
+                .disabled(task != nil || library.providerDownloadKey != nil)
+            if task != nil {
+                ProgressView()
+                Button("Cancelar") { task?.cancel() }
+            }
+            if !status.isEmpty { Text(status).accessibilityAddTraits(.updatesFrequently) }
+        }
+        .confirmationDialog(nativeCinemaOwnedText(exporting ? 34 : 33), isPresented: $confirm, titleVisibility: .visible) {
+            Button(nativeCinemaOwnedText(23)) { download(false) }
+            Button(nativeCinemaOwnedText(24)) { download(true) }
+            Button("Cancelar", role: .cancel) {}
+        } message: { Text(nativeCinemaOwnedText(exporting ? 36 : 35)) }
+        .task {
+            guard !didPrompt, offlineRequested || exportRequested else { return }
+            didPrompt = true
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, library.providerDownloadKey == nil else { return }
+            exporting = exportRequested
+            if exporting || library.downloadedProviderItem(key) == nil { confirm = true }
+        }
+        .sheet(item: $offlinePlayback) { request in
+            NavigationStack { NativeCinemaDirectPlaybackScreen(request: request) }
+        }
+        .sheet(isPresented: $showingExport, onDismiss: cleanExport) {
+            if let exportFile { NativeAudescFileExporter(url: exportFile) }
+        }
+        .onDisappear {
+            task?.cancel()
+            if !showingExport { cleanExport() }
+        }
+    }
+
+    private func cleanExport() {
+        if let file = exportFile { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        exportFile = nil
+    }
+
+    private func download(_ cellular: Bool) {
+        guard task == nil, library.providerDownloadKey == nil else { return }
+        let export = exporting
+        status = ""
+        task = Task { @MainActor in
+            defer { task = nil }
+            do {
+                if export {
+                    guard NativeMusicConnectionPolicy.shared.canDownload(allowCellular: cellular) else { throw URLError(.dataNotAllowed) }
+                    let file = try await NativeCinemaPublicDrive().downloadAuthorizedCopy(hit, allowsCellular: cellular)
+                    if Task.isCancelled {
+                        try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+                        throw CancellationError()
+                    }
+                    exportFile = file
+                    showingExport = true
+                } else {
+                    let added = try await library.downloadAudesc(hit, allowsCellular: cellular)
+                    status = nativeCinemaOwnedText(added ? 25 : 26)
+                }
+            } catch is CancellationError { status = MusicLocalized.message("Cancelar") }
+            catch { status = error.localizedDescription }
+        }
+    }
+}
+
+private struct NativeAudescFileExporter: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+    }
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
 }

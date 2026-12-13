@@ -505,6 +505,7 @@ struct NativeCinemaPlaybackRequest: Identifiable {
     var partIndex: Int? = nil
     var previousPosition: Double = 0
     var offlineRequested = false
+    var exportRequested = false
 }
 
 @MainActor
@@ -569,7 +570,9 @@ struct NativeCinemaDirectPlaybackScreen: View {
                     }
                 case .privateDrive:
                     Text("El archivo se ha descargado temporalmente para reproducirse. No se ha importado a tu colección personal.")
-                case .drive, .movie:
+                case .drive(let hit):
+                    NativeCinemaAudescDownloadRow(hit: hit, offlineRequested: request.offlineRequested, exportRequested: request.exportRequested)
+                case .movie:
                     Text(nativeCinemaOwnedText(32))
                 default: EmptyView()
             }
@@ -611,7 +614,7 @@ struct NativeCinemaDirectPlaybackScreen: View {
             initialFocusSet = true
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            if !request.offlineRequested { playbackFocused = true }
+            if !request.offlineRequested && !request.exportRequested { playbackFocused = true }
         }
     }
     private func play(fromBeginning: Bool) async {

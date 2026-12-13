@@ -102,11 +102,29 @@ test('authorized provider download actions open a confirmation, not autoplay or 
     const row=source.slice(source.indexOf('private func playbackRow('),source.indexOf('private struct SearchRow'));
     assert.match(row,/case \.tape\(let film\):[\s\S]*?offlineRequested: true/);
     assert.match(row,/case \.audio\(let entry\):[\s\S]*?offlineRequested: true/);
-    assert.doesNotMatch(row,/case \.drive/);
+    assert.match(row,/case \.drive:[\s\S]*?offlineRequested: true[\s\S]*?exportRequested: true/);
     assert.match(history,/promptOnAppear: request.offlineRequested/);
     for(const provider of [audio,tape]){
         assert.match(provider,/guard promptOnAppear, !didPrompt else \{ return \}/);
         assert.match(provider,/if library.providerDownloadKey == nil \{ confirm = true \}/);
         assert.match(provider,/Button\(nativeCinemaOwnedText\(23\)\) \{ download\(false\) \}/);
     }
+});
+
+
+test('Audesc copies recheck live permission, keep offline copies private, and export only on request', () => {
+    const read=n=>readFileSync(new URL('../Sources/'+n,import.meta.url),'utf8');
+    const drive=read('NativeCinemaPublicDrive.swift');
+    const library=read('NativeAccessibleCinemaLibrary.swift');
+    const browser=read('NativeCinemaPublishedDriveBrowser.swift');
+    const authorized=drive.slice(drive.indexOf('func downloadAuthorizedCopy'),drive.indexOf('func searchPublished(',drive.indexOf('func downloadAuthorizedCopy')));
+    assert.match(authorized,/resolveSearchHit\(hit\)/);
+    assert.match(authorized,/capabilities\(canDownload\)/);
+    assert.match(authorized,/size == expected/);
+    assert.match(library,/func downloadAudesc/);
+    assert.match(library,/item\.providerKey = key/);
+    assert.match(library,/exclusion\.isExcludedFromBackup = true/);
+    assert.match(browser,/UIDocumentPickerViewController\(forExporting: \[url\], asCopy: true\)/);
+    assert.match(browser,/if export \{[\s\S]*?downloadAuthorizedCopy[\s\S]*?showingExport = true/);
+    assert.match(browser,/library\.downloadAudesc\(hit, allowsCellular: cellular\)/);
 });

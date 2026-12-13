@@ -867,6 +867,46 @@ extension NativeCinemaPublicDrive {
         throw NativeCinemaPublicDriveError.invalidFolder
     }
 
+    /// Individual copy explicitly requested by the user. Revalidate the
+    /// publisher's root, live membership and per-file download capability.
+    func downloadAuthorizedCopy(_ hit: NativeCinemaDriveSearchHit, allowsCellular: Bool) async throws -> URL {
+        let resolved = try await resolveSearchHit(hit)
+        let entry = resolved.entry
+        let url = try endpoint(for: entry.id, query: [
+            URLQueryItem(name: "fields", value: "id,name,mimeType,trashed,size,capabilities(canDownload)"),
+            URLQueryItem(name: "supportsAllDrives", value: "true")
+        ])
+        var req = request(url, resourceKeys: resolved.path + [entry])
+        req.allowsCellularAccess = allowsCellular
+        let (data, response) = try await session.data(for: req)
+        try validated(response, body: data)
+        guard data.count < Self.metadataLimit,
+              let meta = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              meta["id"] as? String == entry.id, meta["trashed"] as? Bool != true,
+              (meta["capabilities"] as? [String: Any])?["canDownload"] as? Bool == true,
+              let expected = (meta["size"] as? String).flatMap(Int64.init) ?? (meta["size"] as? NSNumber)?.int64Value,
+              expected > 0, expected <= Self.sizeLimit else { throw NativeCinemaPublicDriveError.denied }
+        let current = NativeCinemaPublicDriveEntry(id: entry.id, name: entry.name, isFolder: false,
+                                                    size: expected, resourceKey: entry.resourceKey)
+        let file = try await download(current, ancestors: resolved.path, allowsCellular: allowsCellular)
+        do {
+            try Task.checkCancellation()
+            let size = (try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.int64Value
+            guard size == expected else { throw NativeCinemaPublicDriveError.badResponse }
+            // The name is a single sanitized component, not a provider path.
+            let name = (entry.name as NSString).lastPathComponent
+                .replacingOccurrences(of: ":", with: "_")
+                .replacingOccurrences(of: "/", with: "_")
+            let destination = file.deletingLastPathComponent().appendingPathComponent(name)
+            guard !name.isEmpty, name != ".", name != ".." else { throw NativeCinemaPublicDriveError.unsupported }
+            if destination != file { try FileManager.default.moveItem(at: file, to: destination) }
+            return destination
+        } catch {
+            try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+            throw error
+        }
+    }
+
     func searchPublished(sourceID: String, query: String, kind: AccessibleCinemaKind,
                          refresh: Bool = false,
                          progress: @MainActor @Sendable (NativeCinemaDriveSearchResult, Int) -> Void = { _, _ in }) async throws -> NativeCinemaDriveSearchResult {

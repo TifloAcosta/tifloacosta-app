@@ -887,6 +887,15 @@ private struct NativeCinemaContentScreen: View {
                         selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, offlineRequested: true)
                     }
                 }
+            case .drive:
+                Button(nativeCinemaOwnedText(33)) {
+                    playbackReturnRow = rowID
+                    selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, offlineRequested: true)
+                }
+                Button(nativeCinemaOwnedText(34)) {
+                    playbackReturnRow = rowID
+                    selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, exportRequested: true)
+                }
             default: EmptyView()
             }
         }
@@ -1826,7 +1835,11 @@ func nativeCinemaOwnedText(_ key: Int) -> String {
         ["Descargas oficiales de Tape Territory","Official Tape Territory downloads","Téléchargements officiels de Tape Territory","Offizielle Downloads von Tape Territory","Download ufficiali di Tape Territory","Descargas oficiais de Tape Territory"],
         ["Descargar audio audiodescrito","Download described audio","Télécharger l’audio décrit","Audiodeskription herunterladen","Scarica audio descritto","Descarregar áudio audiodescrito"],
         ["Se guardará la banda sonora audiodescrita oficial, sin vídeo, para escuchar sin conexión.","The official described soundtrack, without video, will be saved for offline listening.","La bande sonore audiodécrite officielle sera enregistrée sans vidéo.","Die offizielle audiodeskribierte Tonspur ohne Video wird gespeichert.","Verrà salvata la traccia audiodescritta ufficiale, senza video.","Será guardada a banda sonora audiodescrita oficial, sem vídeo."],
-        ["Descarga directa no disponible. Utiliza las descargas oficiales del proveedor.","Direct download unavailable. Use the publisher’s official downloads.","Téléchargement direct indisponible. Utilisez les téléchargements officiels.","Direkter Download nicht verfügbar. Verwende die offiziellen Downloads.","Download diretto non disponibile. Usa i download ufficiali.","Descarga direta indisponível. Utilize as descargas oficiais."]
+        ["Descarga directa no disponible. Utiliza las descargas oficiales del proveedor.","Direct download unavailable. Use the publisher’s official downloads.","Téléchargement direct indisponible. Utilisez les téléchargements officiels.","Direkter Download nicht verfügbar. Verwende die offiziellen Downloads.","Download diretto non disponibile. Usa i download ufficiali.","Descarga direta indisponível. Utilize as descargas oficiais."],
+        ["Descargar para ver sin conexión","Download for offline playback","Télécharger pour lire hors ligne","Zur Offline-Wiedergabe herunterladen","Scarica per la riproduzione offline","Descarregar para reprodução offline"],
+        ["Descargar al dispositivo","Download to device","Télécharger sur l’appareil","Auf das Gerät herunterladen","Scarica sul dispositivo","Descarregar para o dispositivo"],
+        ["Se guardará una copia en TifloAcosta para uso personal sin conexión.","A copy will be saved in TifloAcosta for personal offline use.","Une copie sera enregistrée dans TifloAcosta pour un usage personnel hors ligne.","Eine Kopie wird in TifloAcosta zur persönlichen Offline-Nutzung gespeichert.","Una copia sarà salvata in TifloAcosta per uso personale offline.","Será guardada uma cópia no TifloAcosta para uso pessoal offline."],
+        ["Elige dónde guardar el archivo cuando termine la descarga.","Choose where to save the file when the download finishes.","Choisissez où enregistrer le fichier à la fin du téléchargement.","Wähle nach dem Download den Speicherort der Datei.","Scegli dove salvare il file al termine del download.","Escolhe onde guardar o ficheiro quando terminar a descarga."]
     ][key][index]
 }
 
@@ -2002,7 +2015,7 @@ private struct NativeCinemaOwnedCollectionScreen: View {
                 NavigationLink { NativeCinemaPersonalDetailScreen(itemID: item.id) } label: {
                     VStack(alignment: .leading) {
                         Text(item.title)
-                        if let providerKey = item.providerKey { Text(providerKey.hasPrefix("tape-territory:") ? "Tape Territory" : "Audiocinemateca") }
+                        if let providerKey = item.providerKey { Text(providerKey.hasPrefix("audesc:") ? "Universo Audesc" : providerKey.hasPrefix("tape-territory:") ? "Tape Territory" : "Audiocinemateca") }
                         Text(ByteCountFormatter.string(fromByteCount: library.personalSize(item), countStyle: .file))
                     }
                 }

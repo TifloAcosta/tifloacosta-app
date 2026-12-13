@@ -45,3 +45,22 @@ test('signature diagnosis cannot upload, assign beta groups, or issue new certif
   assert.ok(profiles.includes("Diagnóstico sin cambios de capacidades"));
   assert.ok(workflow.includes('no se ha enviado ni se publicará como artefacto'));
 });
+
+
+test('experimental neural signing is explicit, isolated and cannot upload', () => {
+    const prepare = readFileSync(new URL('../NeuralRuntimeCandidate/prepare-project.py', import.meta.url), 'utf8');
+    assert.match(workflow, /neural_signing_diagnostic:[\s\S]*?type: boolean[\s\S]*?default: false/);
+    assert.ok(workflow.includes('if [ "$TIFLO_NEURAL_SIGNING_DIAGNOSTIC" = "1" ] && [ "$TIFLO_SIGNING_PREFLIGHT" != "1" ]'));
+    assert.ok(workflow.indexOf('Impedir distribución del motor experimental') < workflow.indexOf('Recuperar certificado Apple Distribution existente'));
+    assert.ok(workflow.includes('--internal-signing-validation'));
+    assert.ok(workflow.includes('project-neural-signing-validation.yml'));
+    assert.ok(workflow.includes('xcodegen generate --spec project.yml'));
+    assert.ok(prepare.includes('os.environ.get("TIFLO_SIGNING_PREFLIGHT")!="1"'));
+    assert.ok(prepare.includes('source.count("CODE_SIGNING_ALLOWED: YES")!=2'));
+    assert.ok(prepare.includes('source.count("CODE_SIGNING_ALLOWED: NO")!=2'));
+    assert.ok(verifier.includes('if len(notices) != 21'));
+    assert.ok(verifier.includes('z.read(root + \'/\' + notice.name) != notice.read_bytes()'));
+    assert.ok(verifier.includes("os.environ.get('TIFLO_SIGNING_PREFLIGHT') != '1'"));
+    const publicWorkflow = readFileSync(new URL('../../.github/workflows/ios-native-appstore-upload.yml', import.meta.url), 'utf8');
+    assert.doesNotMatch(publicWorkflow, /internal-signing-validation|TIFLO_NEURAL_SIGNING_DIAGNOSTIC/);
+});

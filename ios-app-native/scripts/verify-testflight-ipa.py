@@ -31,6 +31,21 @@ with zipfile.ZipFile(files[0]) as z:
         if not resource:
             raise SystemExit('Falta el catálogo de idioma ' + language + ' dentro de la IPA')
     print('Seis idiomas de TifloAcosta declarados y empaquetados correctamente')
+    if os.environ.get('TIFLO_NEURAL_SIGNING_DIAGNOSTIC') == '1':
+        if os.environ.get('TIFLO_SIGNING_PREFLIGHT') != '1':
+            raise SystemExit('Diagnóstico neuronal no distribuible')
+        import json
+        root = app_info_path.rsplit('/Info.plist', 1)[0]
+        notices = sorted((Path(os.environ['RUNNER_TEMP']) / 'neural' / 'notices').glob('*.txt'))
+        if len(notices) != 21:
+            raise SystemExit('Inventario de licencias neuronales incompleto')
+        for notice in notices:
+            if z.read(root + '/' + notice.name) != notice.read_bytes():
+                raise SystemExit('Aviso neuronal distinto del verificado: ' + notice.name)
+        catalog = json.loads(z.read(root + '/reader-neural-voice-catalog.json'))
+        if len(catalog['voices']) != 102 or sum(bool(x.get('preview')) for x in catalog['voices']) != 40:
+            raise SystemExit('Catálogo neuronal incompleto')
+        print('Diagnóstico neuronal: 102 entradas, 40 muestras y 21 avisos verificados. No distribución.')
     if os.environ.get('TIFLO_IOS_MARKETING_VERSION') in {'1.7', '1.7.1', '1.7.2'}:
         # ShazamKit is an App ID service, not a signed entitlement.
         # The owner verified activation in Apple Developer (issue 352).

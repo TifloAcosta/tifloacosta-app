@@ -24,6 +24,10 @@ struct NativeCinemaDriveBrowser: View {
     @State private var downloadingID: String?
     @State private var message: String?
     @State private var alertMessage: String?
+    @ObservedObject private var recents = NativeCinemaRecentStore.shared
+    @State private var selectedPlayback: NativeCinemaPlaybackRequest?
+    @State private var returnItemID: String?
+    @AccessibilityFocusState(for: .voiceOver) private var focusedItemID: String?
 
     private var storedFolderKey: String { "cinema.drive.root." + sourceID }
 
@@ -102,12 +106,24 @@ struct NativeCinemaDriveBrowser: View {
                             }
                             .disabled(loading || downloadingID != nil)
                         } else {
-                            Button(downloadingID == item.id
-                                ? MusicLocalized.message("Descargando: ") + item.name
-                                : MusicLocalized.message("Descargar temporalmente y reproducir: ") + item.name) {
-                                Task { await loadAndPlay(item) }
+                            let selection = NativeCinemaPlaybackSelection.privateDrive(sourceID: sourceID, item: item)
+                            Button(item.name) {
+                                returnItemID = item.id
+                                selectedPlayback = NativeCinemaPlaybackRequest(selection: selection)
                             }
                             .disabled(loading || downloadingID != nil)
+                            .accessibilityFocused($focusedItemID, equals: item.id)
+                            .accessibilityHint("El archivo se ha descargado temporalmente para reproducirse. No se ha importado a tu colección personal.")
+                            .accessibilityAction(named: Text("Reproducir")) {
+                                Task { await loadAndPlay(item) }
+                            }
+                            .accessibilityAction(named: Text(MusicLocalized.message(recents.isFavorite(selection) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
+                                recents.toggleFavorite(selection)
+                            }
+                            .accessibilityAction(named: Text("Información de la obra")) {
+                                returnItemID = item.id
+                                selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, informationOnly: true)
+                            }
                         }
                     }
                     if nextCursor != nil {
@@ -147,6 +163,17 @@ struct NativeCinemaDriveBrowser: View {
         .navigationTitle(sourceName)
         .tifloScreenSurface()
         .task { await restoreFolder() }
+        .sheet(item: $selectedPlayback, onDismiss: {
+            guard let id = returnItemID else { return }
+            returnItemID = nil
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                guard selectedPlayback == nil else { return }
+                focusedItemID = id
+            }
+        }) { request in
+            NavigationStack { NativeCinemaDirectPlaybackScreen(request: request) }
+        }
         .alert("Google Drive", isPresented: Binding(
             get: { alertMessage != nil },
             set: { if !$0 { alertMessage = nil } }

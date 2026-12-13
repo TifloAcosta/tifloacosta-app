@@ -59,7 +59,10 @@ test('cinema reuses AVPlayer and system background controls for transient cloud 
 });
 
 test('preview playback is transparent about the full temporary download and never imports silently', () => {
-  assert.match(browser, /Descargar temporalmente y reproducir:/);
+  assert.match(browser, /Button\(item\.name\)\s*\{[\s\S]*?selectedPlayback = NativeCinemaPlaybackRequest\(selection: selection\)/);
+  assert.match(browser, /\.accessibilityAction\(named: Text\("Reproducir"\)\)\s*\{\s*Task \{ await loadAndPlay\(item\) \}/);
+  assert.match(browser, /NativeCinemaDirectPlaybackScreen\(request: request\)/);
+  assert.doesNotMatch(browser, /Descargar temporalmente y reproducir:/);
   assert.match(browser, /La reproducción comenzará al terminar/);
   assert.match(browser, /No se ha importado a tu colección personal/);
   assert.doesNotMatch(browser, /importAudio\(/);

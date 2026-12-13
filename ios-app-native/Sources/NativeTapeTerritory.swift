@@ -93,6 +93,10 @@ struct NativeTapeTerritoryScreen: View {
     @State private var confirmDownload = false
     @State private var downloadTask: Task<Void,Never>?
     @State private var downloadStatus = ""
+    @ObservedObject private var recents = NativeCinemaRecentStore.shared
+    @State private var selectedPlayback: NativeCinemaPlaybackRequest?
+    @State private var returnFilmID: String?
+    @AccessibilityFocusState(for: .voiceOver) private var focusedFilmID: String?
     init(query: String = "", initialFilms: [NativeTapeTerritoryCatalogue.Film] = []) {
         _query = State(initialValue: query)
         _films = State(initialValue: initialFilms)
@@ -124,16 +128,37 @@ struct NativeTapeTerritoryScreen: View {
             ForEach(matches) { film in
                 Section {
                     if let synopsis = film.synopsis, !synopsis.isEmpty { Text(synopsis) }
-                    Button(MusicLocalized.format("Reproducir: %@", film.title)) {
+                    let selection = NativeCinemaPlaybackSelection.tape(film)
+                    Button(film.title) {
+                        returnFilmID = film.id
+                        selectedPlayback = NativeCinemaPlaybackRequest(selection: selection)
+                    }
+                    .accessibilityFocused($focusedFilmID, equals: film.id)
+                    .accessibilityAction(named: Text("Reproducir")) {
                         playbackFailed = false
-                        guard let url = film.describedStream else { return }
-                        do { try player.openTapeTerritory(url, title: film.title, slug: film.slug, library: library) }
-                        catch { playbackFailed = true }
+                        Task {
+                            do { try await selection.start(fromBeginning: false, library: library, player: player) }
+                            catch { playbackFailed = true }
+                        }
+                    }
+                    .accessibilityAction(named: Text(MusicLocalized.message(recents.isFavorite(selection) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
+                        recents.toggleFavorite(selection)
+                    }
+                    .accessibilityAction(named: Text("Información de la obra")) {
+                        returnFilmID = film.id
+                        selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, informationOnly: true)
+                    }
+                    .accessibilityActions {
+                        if library.downloadedProviderItem("tape-territory:" + NativeCinemaRecent.digest(film.slug)) == nil {
+                            Button(nativeCinemaOwnedText(30)) { selectedDownload = film; confirmDownload = true }
+                                .disabled(downloadTask != nil || library.providerDownloadKey != nil)
+                        }
                     }
                     if let item = library.downloadedProviderItem("tape-territory:" + NativeCinemaRecent.digest(film.slug)) {
                         Text(nativeCinemaOwnedText(26))
-                        Button(MusicLocalized.message("Reproducir") + " — " + nativeCinemaOwnedText(1)) {
-                            do { try player.open(item, library: library) } catch { playbackFailed = true }
+                        Button(nativeCinemaOwnedText(1)) {
+                            returnFilmID = film.id
+                            selectedPlayback = NativeCinemaPlaybackRequest(selection: .personal(item))
                         }
                     } else {
                         Button(nativeCinemaOwnedText(30) + ": " + film.title) { selectedDownload = film; confirmDownload = true }
@@ -156,6 +181,17 @@ struct NativeTapeTerritoryScreen: View {
         .searchable(text: $query, prompt: "Buscar plataformas y contenidos audiodescritos")
         .task { if films.isEmpty { await load() } }
         .refreshable { await load() }
+        .sheet(item: $selectedPlayback, onDismiss: {
+            guard let id = returnFilmID else { return }
+            returnFilmID = nil
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                guard selectedPlayback == nil else { return }
+                focusedFilmID = id
+            }
+        }) { request in
+            NavigationStack { NativeCinemaDirectPlaybackScreen(request: request) }
+        }
         .confirmationDialog(nativeCinemaOwnedText(30), isPresented: $confirmDownload, titleVisibility: .visible) {
             Button(nativeCinemaOwnedText(23)) { download(false) }
             Button(nativeCinemaOwnedText(24)) { download(true) }
@@ -193,4 +229,56 @@ struct NativeTapeTerritoryScreen: View {
 
 private final class NativeTapeTerritoryNoRedirect: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
+}
+
+@MainActor
+struct NativeTapeTerritoryOfflineRow: View {
+    let film: NativeTapeTerritoryCatalogue.Film
+    @ObservedObject private var library = NativeCinemaLocalLibrary.shared
+    @ObservedObject private var player = NativeCinemaAudioPlayer.shared
+    @State private var confirm = false
+    @State private var task: Task<Void, Never>?
+    @State private var status = ""
+    private var key: String { "tape-territory:" + NativeCinemaRecent.digest(film.slug) }
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            if let item = library.downloadedProviderItem(key) {
+                Text(nativeCinemaOwnedText(26))
+                Button(MusicLocalized.message("Reproducir") + " — " + nativeCinemaOwnedText(1)) {
+                    do { try player.open(item, library: library) }
+                    catch { status = error.localizedDescription }
+                }
+            } else {
+                Button(nativeCinemaOwnedText(30)) { confirm = true }
+                    .disabled(task != nil || library.providerDownloadKey != nil)
+            }
+            if library.providerDownloadKey == key, let progress = library.providerProgress {
+                ProgressView(value: Double(progress), total: 100) {
+                    Text(nativeCinemaOwnedText(30))
+                } currentValueLabel: { Text(String(progress) + " %") }
+            }
+            if task != nil { Button("Cancelar") { task?.cancel() } }
+            if !status.isEmpty { Text(status).accessibilityAddTraits(.updatesFrequently) }
+        }
+        .confirmationDialog(nativeCinemaOwnedText(30), isPresented: $confirm, titleVisibility: .visible) {
+            Button(nativeCinemaOwnedText(23)) { download(false) }
+            Button(nativeCinemaOwnedText(24)) { download(true) }
+            Button("Cancelar", role: .cancel) {}
+        } message: { Text(nativeCinemaOwnedText(31)) }
+        .onDisappear { task?.cancel() }
+    }
+
+    private func download(_ cellular: Bool) {
+        guard task == nil, library.providerDownloadKey == nil else { return }
+        status = ""
+        task = Task { @MainActor in
+            defer { task = nil }
+            do {
+                let added = try await library.downloadTapeTerritory(film: film, allowsCellular: cellular)
+                status = nativeCinemaOwnedText(added ? 25 : 26)
+            } catch is CancellationError { status = MusicLocalized.message("Cancelar") }
+            catch { status = nativeCinemaOwnedText(32) }
+        }
+    }
 }

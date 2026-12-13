@@ -553,8 +553,12 @@ struct NativeCinemaDirectPlaybackScreen: View {
                         NativeAudiocinematecaDownloadRow(entry: entry, part: part, label: entry.title)
                     }
                     NavigationLink("Ficha de la obra") { NativeAudiocinematecaDetail(entry: entry) }
+                case .tape(let film):
+                    NativeTapeTerritoryOfflineRow(film: film)
                 case .personal(let item):
                     Text(MusicLocalized.message(item.kind.rawValue))
+                case .privateDrive:
+                    Text("El archivo se ha descargado temporalmente para reproducirse. No se ha importado a tu colección personal.")
                 default: EmptyView()
             }
             Button(MusicLocalized.message(recents.isFavorite(request.selection) ? "Quitar de favoritos" : "Añadir a favoritos")) {
@@ -585,6 +589,7 @@ struct NativeCinemaDirectPlaybackScreen: View {
         .tifloScreenSurface()
         .navigationTitle(request.selection.title)
         .accessibilityAction(.magicTap) {
+            guard request.selection.containsCurrent(player) else { return }
             activatePlayback()
         }
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { dismiss() } } }

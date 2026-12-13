@@ -669,13 +669,49 @@ private enum NativePersonalNewsFeed {
         }
     }
 
+    /// Some publishers link to their RSS directory from the footer instead
+    /// of advertising every feed with link rel=alternate.
+    private static func linkedFeedAddresses(_ data: Data, base: URL) -> [URL] {
+        let html = String(decoding: data, as: UTF8.self)
+        let anchorPattern = #/(?i)<a\b[^>]*>/#
+        let hrefPattern = #/(?i)\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/#
+        var seen = Set<URL>()
+        return html.matches(of: anchorPattern).compactMap { anchor in
+            guard let match = String(anchor.output).firstMatch(of: hrefPattern) else { return nil }
+            let (_, doubleQuoted, singleQuoted, unquoted) = match.output
+            let raw = String(doubleQuoted ?? singleQuoted ?? unquoted ?? "")
+                .replacingOccurrences(of: "&amp;", with: "&")
+            guard let url = webURL(raw, relativeTo: base),
+                  base.scheme != "https" || url.scheme == "https",
+                  seen.insert(url).inserted else { return nil }
+            let host = url.host?.lowercased() ?? ""
+            let segments = url.path.lowercased().split(separator: "/")
+            let isFeedPath = segments.contains { part in
+                part == "rss" || part == "feed" || part == "feeds" || part == "atom"
+                    || part == "rss.xml" || part == "feed.xml" || part == "atom.xml"
+                    || part.hasSuffix(".rss") || part.hasSuffix(".atom")
+            }
+            return host.hasPrefix("feeds.") || host.hasPrefix("rss.") || isFeedPath ? url : nil
+        }
+    }
+
+    private static func sameSite(_ lhs: URL, _ rhs: URL) -> Bool {
+        func normalized(_ url: URL) -> String? {
+            guard let host = url.host?.lowercased() else { return nil }
+            return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        }
+        guard let host = normalized(lhs) else { return false }
+        return host == normalized(rhs)
+    }
+
     static func load(_ source: URL, discover: Bool = false) async throws -> NativePersonalNewsSource {
         let sources = try await candidates(source, discover: discover, canonicalize: discover)
         guard sources.count == 1, let only = sources.first else { throw URLError(.cannotParseResponse) }
         return only
     }
 
-    static func candidates(_ source: URL, discover: Bool = true, canonicalize: Bool = true) async throws -> [NativePersonalNewsSource] {
+    static func candidates(_ source: URL, discover: Bool = true, canonicalize: Bool = true,
+                           directoryDepth: Int = 1) async throws -> [NativePersonalNewsSource] {
         var request = URLRequest(url: source)
         request.timeoutInterval = 20
         let (bytes, response) = try await URLSession.shared.bytes(for: request)
@@ -708,24 +744,40 @@ private enum NativePersonalNewsFeed {
                 guard discover else { throw URLError(.cannotParseResponse) }
                 var found: [NativePersonalNewsSource] = []
                 var seen = Set<URL>()
-                func validate(_ urls: [URL]) async throws {
-                    for feed in urls.prefix(6) where feed != resolvedURL {
+                var checked = Set<URL>()
+                func validate(_ urls: [URL], limit: Int = 6, followDirectory: Bool = false) async throws {
+                    for feed in urls.prefix(limit) where feed != resolvedURL && checked.insert(feed).inserted {
                         try Task.checkCancellation()
                         do {
-                            let results = try await candidates(feed, discover: false, canonicalize: true)
+                            let follow = followDirectory && directoryDepth > 0 && sameSite(feed, resolvedURL)
+                            let results = try await candidates(feed, discover: follow, canonicalize: true,
+                                                               directoryDepth: max(0, directoryDepth - 1))
                             for result in results where seen.insert(result.id).inserted { found.append(result) }
                         } catch is CancellationError { throw CancellationError() }
                         catch { try Task.checkCancellation() }
                     }
                 }
                 try await validate(advertisedFeeds(data, base: resolvedURL))
-                if found.isEmpty, let components = URLComponents(url: resolvedURL, resolvingAgainstBaseURL: true),
+                if found.isEmpty {
+                    let links = linkedFeedAddresses(data, base: resolvedURL)
+                    let direct = links.filter { !sameSite($0, resolvedURL) || $0.path.lowercased().hasSuffix(".xml") || $0.path.lowercased().hasSuffix(".rss") }
+                    try await validate(direct, limit: 12)
+                    if found.isEmpty {
+                        try await validate(links.filter { sameSite($0, resolvedURL) }, limit: 3, followDirectory: true)
+                    }
+                }
+                if found.isEmpty, directoryDepth > 0,
+                   let components = URLComponents(url: resolvedURL, resolvingAgainstBaseURL: true),
                    let scheme = components.scheme, let host = components.host {
                     var origin = URLComponents()
                     origin.scheme = scheme; origin.host = host; origin.port = components.port
                     if let base = origin.url {
                         let common = ["/feed/", "/rss", "/rss.xml", "/atom.xml", "/feed.xml", "/index.xml"]
                         try await validate(common.compactMap { webURL($0, relativeTo: base) })
+                        if found.isEmpty {
+                            try await validate(["/info/rss/", "/rss/"].compactMap { webURL($0, relativeTo: base) },
+                                               limit: 2, followDirectory: true)
+                        }
                     }
                 }
                 guard !found.isEmpty else { throw URLError(.cannotParseResponse) }

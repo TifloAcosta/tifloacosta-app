@@ -1,0 +1,65 @@
+name: iOS - validar voces neuronales en Release sin distribución
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - 'ios-app-native/NeuralRuntimeCandidate/prepare-project.py'
+      - 'ios-app-native/NeuralRuntimeCandidate/prepare-notices.py'
+      - '.github/workflows/ios-neural-internal-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unsigned-neural-release:
+    if: github.ref == 'refs/heads/development/next-public-1.6-500200-20261121'
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar herramientas
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          brew install xcodegen
+      - name: Recuperar avisos verificados y generar proyecto aislado
+        run: |
+          set -euo pipefail
+          python3 ios-app-native/NeuralRuntimeCandidate/prepare-notices.py "$RUNNER_TEMP/neural"
+          mkdir -p ios-app-native/NeuralRuntimeCandidate/Notices
+          cp "$RUNNER_TEMP/neural/notices/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          cd ios-app-native
+          python3 NeuralRuntimeCandidate/prepare-project.py --internal-validation
+          xcodegen generate --spec project-neural-internal-validation.yml
+          git diff --exit-code -- project.yml
+      - name: Validar contratos y compilar para iPhone sin firma
+        run: |
+          set -euo pipefail
+          node --test ios-app-native/tests/reader-neural-preview-accessibility-contract.test.mjs
+          cd ios-app-native
+          xcodebuild -project TifloAcostaNativeNeuralInternalValidation.xcodeproj -scheme TifloAcostaNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ios-neural" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -showBuildSettings > "$RUNNER_TEMP/neural-settings.txt"
+          grep -q 'SWIFT_ACTIVE_COMPILATION_CONDITIONS = .*TIFLO_NEURAL_CANDIDATE' "$RUNNER_TEMP/neural-settings.txt"
+          xcodebuild -project TifloAcostaNativeNeuralInternalValidation.xcodeproj -scheme TifloAcostaNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ios-neural" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Verificar identidad y 21 avisos íntegros
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib,plistlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"ios-neural/Build/Products/Release-iphoneos/TifloAcostaNative.app"
+          assert root.is_dir(),root
+          with (root/"Info.plist").open("rb") as f: info=plistlib.load(f)
+          assert info["CFBundleIdentifier"]=="com.tifloacosta.app"
+          assert (root/info["CFBundleExecutable"]).is_file()
+          catalog=json.loads((root/"reader-neural-voice-catalog.json").read_text())
+          assert len(catalog["voices"])==102
+          assert sum(1 for v in catalog["voices"] if v.get("preview"))==40
+          notices=sorted((pathlib.Path(os.environ["RUNNER_TEMP"])/"neural/notices").glob("*.txt"))
+          assert len(notices)==21
+          for f in notices:
+              assert (root/f.name).is_file(),f.name
+              assert (root/f.name).read_bytes()==f.read_bytes(),f.name
+          print("Unsigned Release: 102 catalog entries, 40 previews, 21 exact notices. No TestFlight upload.")
+          PY

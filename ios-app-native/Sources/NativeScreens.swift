@@ -1519,12 +1519,100 @@ private struct NativeYouTubeLocalChannelsScreen: View {
 /// Noticias de canales seguidos sin cuenta Google. Cada canal aporta una página
 /// de 10 elementos por cada pulsación de Cargar 10 más, y la lista se ordena
 /// conjuntamente por fecha, no agrupada por canal.
+/// Persist only public video metadata and the channel membership of this
+/// specific local library or authorised session. Never store media or tokens.
+@MainActor
+enum NativeYouTubeUpdatesCache {
+    struct Snapshot: Codable {
+        var subscriptionIDs: Set<String> = []
+        var subscriptionsCheckedAt: Date?
+        var videos: [String: [NativeSavedYouTubeVideo]] = [:]
+        var checkedAt: [String: Date] = [:]
+
+        mutating func prune() {
+            if !NativeYouTubePersonalLibrary.metadataCurrent(subscriptionsCheckedAt) {
+                subscriptionIDs = []
+                subscriptionsCheckedAt = nil
+            }
+            videos = videos.mapValues { entries in
+                entries.filter {
+                    NativeYouTubeVideo.validID($0.id) &&
+                    NativeYouTubePersonalLibrary.metadataCurrent($0.metadataFetchedAt)
+                }
+            }.filter { !$0.value.isEmpty }
+            checkedAt = checkedAt.filter { NativeYouTubePersonalLibrary.metadataCurrent($0.value) }
+        }
+
+        mutating func retain(_ ids: Set<String>) {
+            videos = videos.filter { ids.contains($0.key) }
+            checkedAt = checkedAt.filter { ids.contains($0.key) }
+        }
+
+        mutating func record(_ entries: [NativeYouTubeVideo], channelID: String) {
+            var seen = Set<String>()
+            let fresh = entries.map {
+                NativeSavedYouTubeVideo(id: $0.id, title: $0.title,
+                    channelTitle: $0.channelTitle, description: "", publishedAt: $0.publishedAt,
+                    durationSeconds: $0.durationSeconds, watchLater: false, resumeSeconds: 0,
+                    lastWatchedAt: nil, metadataFetchedAt: $0.metadataFetchedAt ?? Date())
+            }
+            // Fresh entries replace earlier metadata for the same ID; previously
+            // retrieved pages keep their original retention timestamps.
+            let combined = (fresh + (videos[channelID] ?? [])).filter {
+                seen.insert($0.id).inserted &&
+                NativeYouTubePersonalLibrary.metadataCurrent($0.metadataFetchedAt)
+            }
+            videos[channelID] = Array(combined.prefix(100))
+            checkedAt[channelID] = Date()
+        }
+    }
+
+    private static var directory: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("TifloYouTubeUpdates", isDirectory: true)
+    }
+    private static func file(_ scope: String, subscriptionsOnly: Bool) -> URL? {
+        directory?.appendingPathComponent(scope + (subscriptionsOnly ? "-subscriptions.json" : "-channels.json"))
+    }
+    static func load(_ scope: String, subscriptionsOnly: Bool) -> Snapshot {
+        guard let url = file(scope, subscriptionsOnly: subscriptionsOnly),
+              let data = try? Data(contentsOf: url), data.count <= 20 * 1024 * 1024,
+              var snapshot = try? JSONDecoder().decode(Snapshot.self, from: data)
+        else { return Snapshot() }
+        snapshot.prune()
+        return snapshot
+    }
+    static func save(_ snapshot: Snapshot, scope: String, subscriptionsOnly: Bool) {
+        guard let directory, let url = file(scope, subscriptionsOnly: subscriptionsOnly) else { return }
+        var copy = snapshot
+        copy.prune()
+        let retained = Set(copy.checkedAt.sorted { $0.value > $1.value }.prefix(500).map(\.key))
+        copy.retain(retained)
+        guard let data = try? JSONEncoder().encode(copy), data.count <= 20 * 1024 * 1024 else { return }
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try data.write(to: url, options: [.atomic, .completeFileProtection])
+        } catch { /* The visible feed remains usable when the cache cannot be written. */ }
+    }
+    static func purgeAccounts(except scope: String? = nil) {
+        guard let directory,
+              let urls = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        else { return }
+        for url in urls where url.lastPathComponent.hasPrefix("account-") {
+            if let scope, url.lastPathComponent.hasPrefix(scope + "-") { continue }
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+}
+
 private struct NativeYouTubeFollowedUpdatesScreen: View {
     let useYouTubeSubscriptions: Bool
     @EnvironmentObject private var account: NativeYouTubeAccountStore
     @ObservedObject private var personalVideos = NativeYouTubePersonalLibrary.shared
     @State private var searches: [String: NativeYouTubeSearchStore] = [:]
     @State private var collected: [NativeYouTubeVideo] = []
+    @State private var snapshot = NativeYouTubeUpdatesCache.Snapshot()
+    @State private var restoredScope: String?
     @State private var previousChannelSignature: String?
     @State private var visibleCount = 10
     @State private var loading = false
@@ -1549,6 +1637,27 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
         return "\(account.authenticated):\(account.sessionGeneration):" + local.sorted().joined(separator: ",")
     }
 
+    private var localIDs: Set<String> {
+        useYouTubeSubscriptions ? [] : Set(personalVideos.followedChannels.map(\.id))
+    }
+
+    private var visibleChannelIDs: Set<String> {
+        let subscribed = account.authenticated ? snapshot.subscriptionIDs.union(account.subscriptions.map(\.id)) : []
+        return localIDs.union(subscribed)
+    }
+
+    private var lastCompleteUpdate: Date? {
+        let ids = visibleChannelIDs
+        guard !ids.isEmpty, ids.allSatisfy({ snapshot.checkedAt[$0] != nil }) else { return nil }
+        return ids.compactMap { snapshot.checkedAt[$0] }.min()
+    }
+
+    private func persistSnapshot() {
+        guard restoredScope == account.updatesCacheScope else { return }
+        NativeYouTubeUpdatesCache.save(snapshot, scope: account.updatesCacheScope,
+                                       subscriptionsOnly: useYouTubeSubscriptions)
+    }
+
     private var hasMore: Bool {
         channels.contains { searches[$0.id] == nil } ||
             searches.values.contains { !$0.nextPageToken.isEmpty }
@@ -1565,8 +1674,12 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
 
     private func gather() {
         var seen = Set<String>()
-        collected = searches.values.flatMap(\.videos)
-            .filter { seen.insert($0.id).inserted }
+        let ids = visibleChannelIDs
+        let live = searches.filter { ids.contains($0.key) }.values.flatMap(\.videos)
+        let saved = snapshot.videos.filter { ids.contains($0.key) }.values.flatMap { $0 }
+            .compactMap(NativeYouTubeVideo.init(saved:))
+        collected = (live + saved)
+            .filter { NativeYouTubePersonalLibrary.metadataCurrent($0.metadataFetchedAt) && seen.insert($0.id).inserted }
             .sorted {
                 let left = Self.publicationDate($0.publishedAt) ?? .distantPast
                 let right = Self.publicationDate($1.publishedAt) ?? .distantPast
@@ -1595,8 +1708,14 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
                 searches.removeAll()
                 collected.removeAll()
                 previousChannelSignature = channelSignature
+                restoredScope = account.updatesCacheScope
+                snapshot = NativeYouTubeUpdatesCache.load(account.updatesCacheScope,
+                                                          subscriptionsOnly: useYouTubeSubscriptions)
             }
-            visibleCount = 10
+            snapshot.prune()
+            snapshot.retain(visibleChannelIDs)
+            gather()
+            persistSnapshot()
             message = nil
             if account.authenticated {
                 // The subscription screen may already be fetching the first page.
@@ -1622,13 +1741,23 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
                     await account.loadSubscriptions(loadMore: true)
                     if account.subscriptionsMessage != nil { break }
                 }
+                guard generation == loadGeneration, !Task.isCancelled else { return }
+                let noSubscriptions = account.subscriptionsMessage ==
+                    MusicLocalized.message("No hay canales suscritos en esta cuenta.")
+                if account.subscriptionsNextPageToken.isEmpty &&
+                    (account.subscriptionsMessage == nil || noSubscriptions) {
+                    snapshot.subscriptionIDs = Set(account.subscriptions.map(\.id))
+                    snapshot.subscriptionsCheckedAt = Date()
+                }
             }
         }
         guard generation == loadGeneration, !Task.isCancelled else { return }
         let targets = channels
-        let targetIDs = Set(targets.map(\.id))
+        let targetIDs = visibleChannelIDs
         searches = searches.filter { targetIDs.contains($0.key) }
+        snapshot.retain(targetIDs)
         gather()
+        persistSnapshot()
         var failures: [String] = []
         if account.authenticated, let subscriptionError = account.subscriptionsMessage {
             failures.append(subscriptionError)
@@ -1638,13 +1767,15 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
         let missing = targets.filter { searches[$0.id] == nil }
         let pending = loadMore
             ? (missing.isEmpty ? targets.filter { !(searches[$0.id]?.nextPageToken ?? "").isEmpty } : missing)
-            : targets
+            : targets.filter {
+                reloadSubscriptions || snapshot.checkedAt[$0.id].map { Date().timeIntervalSince($0) >= 300 } ?? true
+            }
         // Do not burst requests for all subscriptions or continue after a
         // quota/rate-limit response. Unconsulted channels remain recoverable.
         for (offset, channel) in pending.enumerated() {
             guard generation == loadGeneration, !Task.isCancelled else { return }
             channelProgress = "\(offset + 1)/\(pending.count)"
-            let result = await consultChannel(channel, loadMore: loadMore, generation: generation)
+            let result = await consultChannel(channel, loadMore: loadMore, generation: generation, forceRefresh: reloadSubscriptions)
             guard generation == loadGeneration, !Task.isCancelled else { return }
             if let error = result.message { failures.append(error) }
             if result.limited { break }
@@ -1657,7 +1788,7 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
     }
 
     @MainActor
-    private func consultChannel(_ channel: NativeYouTubeChannel, loadMore: Bool, generation: Int)
+    private func consultChannel(_ channel: NativeYouTubeChannel, loadMore: Bool, generation: Int, forceRefresh: Bool)
         async -> (message: String?, limited: Bool) {
         guard generation == loadGeneration, !Task.isCancelled else { return (nil, false) }
         let previous = searches[channel.id]
@@ -1666,13 +1797,15 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
             guard !store.nextPageToken.isEmpty else { return (nil, false) }
             await store.search("", channelID: channel.id, loadMore: true, recentUploads: true)
         } else {
-            await store.search("", channelID: channel.id, recentUploads: true)
+            await store.search("", channelID: channel.id, recentUploads: true, forceRefresh: forceRefresh)
         }
         guard generation == loadGeneration, !Task.isCancelled else { return (nil, false) }
         if store.searchFailed {
             return (channel.title + (store.message.map { ": " + $0 } ?? ""), store.rateLimited)
         }
         searches[channel.id] = store
+        snapshot.record(store.videos, channelID: channel.id)
+        persistSnapshot()
         gather()
         return (nil, false)
     }
@@ -1685,6 +1818,14 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
                 if loading {
                     ProgressView("Consultando canales seguidos")
                     if !channelProgress.isEmpty { Text(channelProgress).accessibilityAddTraits(.updatesFrequently) }
+                }
+                if let date = lastCompleteUpdate {
+                    HStack {
+                        Text("Última actualización")
+                        Text(date, style: .date)
+                        Text(date, style: .time)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 if let message { Text(message).accessibilityAddTraits(.updatesFrequently) }
                 if !loading && !account.subscriptionsBusy && channels.isEmpty && message == nil {

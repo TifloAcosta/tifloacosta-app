@@ -24,6 +24,12 @@ final class NativeYouTubeAccountStore: NSObject, ObservableObject {
     private let baseURL = URL(string: "https://youtube-auth.tifloacosta.com")!
     private let keychainService = "com.tifloacosta.app.youtube-account"
     private var credential: String?
+    var updatesCacheScope: String {
+        guard authenticated, expiresAt > Date().timeIntervalSince1970 * 1000, let credential else { return "local" }
+        // A one-way namespace, never the ticket itself, isolates different sessions.
+        let digest = SHA256.hash(data: Data(credential.utf8)).map { String(format: "%02x", $0) }.joined()
+        return "account-" + digest
+    }
     private var expiresAt: Double = 0
     private var activeVideoID: String?
     private var browserSession: ASWebAuthenticationSession?
@@ -67,6 +73,7 @@ final class NativeYouTubeAccountStore: NSObject, ObservableObject {
         } else {
             eraseCredential()
         }
+        NativeYouTubeUpdatesCache.purgeAccounts(except: updatesCacheScope)
     }
 
     private func keychainBase() -> [String: Any] {
@@ -105,6 +112,7 @@ final class NativeYouTubeAccountStore: NSObject, ObservableObject {
             throw NSError(domain: "TifloYouTube", code: 2)
         }
         if credential != token {
+            NativeYouTubeUpdatesCache.purgeAccounts()
             subscriptions = []
             subscriptionsNextPageToken = ""
             subscriptionsMessage = nil
@@ -191,6 +199,7 @@ final class NativeYouTubeAccountStore: NSObject, ObservableObject {
     }
 
     private func forget() {
+        NativeYouTubeUpdatesCache.purgeAccounts()
         eraseCredential()
         credential = nil
         sessionGeneration = UUID()

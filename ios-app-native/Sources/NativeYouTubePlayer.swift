@@ -290,7 +290,7 @@ final class NativeYouTubeSearchStore: ObservableObject {
     }
 
     func search(_ text: String, filter: String = "video", channelID: String? = nil,
-                loadMore: Bool = false, recentUploads: Bool = false) async {
+                loadMore: Bool = false, recentUploads: Bool = false, forceRefresh: Bool = false) async {
         guard !isLoading else { return }
         rateLimited = false
         let cleanQuery = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -350,7 +350,7 @@ final class NativeYouTubeSearchStore: ObservableObject {
             let cacheKey = currentRecentUploads && currentQuery.isEmpty
                 ? currentChannelID.map { $0 + ":" + requestedPageToken } : nil
             let page: NativeYouTubeSearchPage
-            if let cacheKey, let cached = Self.uploadCache[cacheKey],
+            if !forceRefresh, let cacheKey, let cached = Self.uploadCache[cacheKey],
                Date().timeIntervalSince(cached.date) < 300 {
                 page = cached.page
             } else {

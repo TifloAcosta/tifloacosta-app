@@ -50,3 +50,17 @@ export function assertNewBuild(candidate, builds) {
   }
   return highest;
 }
+
+// Check all iOS release trains, including the previous marketing version.
+export async function collectIOSBuilds(api, appID) {
+  if (typeof appID !== 'string' || !appID) throw Error('Aplicación Apple no verificable.');
+  const trains = await collectApplePages(api, 'preReleaseVersions?filter%5Bapp%5D='+encodeURIComponent(appID)+'&filter%5Bplatform%5D=IOS&limit=200');
+  const builds = [], seen = new Set();
+  for (const train of trains) {
+    if (typeof train.id !== 'string' || !train.id || seen.has(train.id) || train.attributes?.platform !== 'IOS')
+      throw Error('Versión preliminar iOS no verificable.');
+    seen.add(train.id);
+    builds.push(...await collectApplePages(api, 'builds?filter%5BpreReleaseVersion%5D='+encodeURIComponent(train.id)+'&limit=200'));
+  }
+  return builds;
+}

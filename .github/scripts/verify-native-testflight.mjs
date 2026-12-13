@@ -3,7 +3,7 @@
 // No publica en la App Store ni incorpora probadores externos.
 import crypto from 'node:crypto';
 import { appendFileSync } from 'node:fs';
-import { plannedBuild, collectApplePages, assertNewBuild } from './native-testflight-preflight.mjs';
+import { plannedBuild, collectIOSBuilds, assertNewBuild } from './native-testflight-preflight.mjs';
 const preflight = process.argv[2] === '--preflight';
 const required=['API_ID','API_ISSUER','API_PRIVATE',...(preflight ? [] : ['TARGET_BUILD','UPLOAD_STARTED_AT'])];
 for(const key of required)if(!process.env[key])throw Error('Falta configuración protegida: '+key);
@@ -45,16 +45,12 @@ if (preflight) {
     throw Error('Otro grupo tiene acceso automático a todas las compilaciones. Revisar antes de subir.');
   const candidate = plannedBuild(process.env);
   if (!process.env.GITHUB_ENV) throw Error('Falta entorno protegido de numeración.');
-  if (process.env.TIFLO_IOS_MARKETING_VERSION !== '1.7.2') throw Error('Versión no autorizada.');
-  const trains = await collectApplePages(api, 'preReleaseVersions?filter%5Bapp%5D='+encodeURIComponent(app.id)+'&filter%5Bversion%5D='+encodeURIComponent(process.env.TIFLO_IOS_MARKETING_VERSION)+'&filter%5Bplatform%5D=IOS&limit=200');
-  const builds = [];
-  for (const train of trains) {
-    if (typeof train.id !== 'string' || !train.id) throw Error('Versión preliminar no verificable.');
-    builds.push(...await collectApplePages(api, 'builds?filter%5BpreReleaseVersion%5D='+encodeURIComponent(train.id)+'&limit=200'));
-  }
+  // The next authorized beta is 1.7.3, not another 1.7.2 upload.
+  if (process.env.TIFLO_IOS_MARKETING_VERSION !== '1.7.3') throw Error('Versión no autorizada: se requiere 1.7.3.');
+  const builds = await collectIOSBuilds(api, app.id);
   const highest = assertNewBuild(candidate, builds);
   appendFileSync(process.env.GITHUB_ENV, 'TIFLO_IOS_BUILD_NUMBER='+candidate+'\n');
-  console.log('Comprobación de solo lectura: grupo interno confirmado; compilación 1.7.2 candidata '+candidate+'; máximo existente '+highest+'; sin duplicados ni otros grupos automáticos.');
+  console.log('Comprobación de solo lectura: grupo interno confirmado; compilación 1.7.3 candidata '+candidate+'; máximo existente '+highest+'; sin duplicados ni otros grupos automáticos.');
   process.exit(0);
 }
 let assigned=false;

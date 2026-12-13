@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { plannedBuild, collectApplePages, assertNewBuild } from './native-testflight-preflight.mjs';
+import { plannedBuild, collectApplePages, collectIOSBuilds, assertNewBuild } from './native-testflight-preflight.mjs';
 const env = {GITHUB_RUN_NUMBER:'182', GITHUB_RUN_ATTEMPT:'1'};
 const build = (version, processingState='VALID') => ({attributes:{version,processingState}});
 test('allows another beta with a higher build number', () => {
@@ -47,4 +47,32 @@ test('upload checks numbering twice, validates IPA, and keeps internal group res
   assert.ok(verify.includes("x.attributes.isInternalGroup===true"));
   assert.ok(verify.includes('assertNewBuild(candidate, builds)'));
   assert.ok(verify.includes("TIFLO_IOS_BUILD_NUMBER="));
+});
+
+test('new 1.7.3 must exceed numbers from 1.7.2 and every earlier iOS train', async () => {
+  const trains='preReleaseVersions?filter%5Bapp%5D=app123&filter%5Bplatform%5D=IOS&limit=200';
+  const page2='preReleaseVersions?cursor=two';
+  const previous={id:'old',attributes:{version:'1.7.2',platform:'IOS'}};
+  const next={id:'new',attributes:{version:'1.7.3',platform:'IOS'}};
+  const pages={
+    [trains]:{data:[next],links:{next:'https://api.appstoreconnect.apple.com/v1/'+page2}},
+    [page2]:{data:[previous]},
+    'builds?filter%5BpreReleaseVersion%5D=new&limit=200':{data:[]},
+    'builds?filter%5BpreReleaseVersion%5D=old&limit=200':{data:[build('500190')]}
+  };
+  const builds=await collectIOSBuilds(async route=>pages[route], 'app123');
+  assert.equal(assertNewBuild('500191', builds),500190);
+  for(const candidate of ['500189','500190']) assert.throws(()=>assertNewBuild(candidate,builds),/no superior/);
+  pages['builds?filter%5BpreReleaseVersion%5D=old&limit=200'].data=[build('500190','PROCESSING')];
+  const pending=await collectIOSBuilds(async route=>pages[route], 'app123');
+  assert.throws(()=>assertNewBuild('500191',pending),/procesamiento no está resuelto/);
+});
+
+test('cross-train preflight fails closed on unknown or repeated train identifiers', async () => {
+  for(const entries of [[{id:'one',attributes:{platform:'MAC_OS'}}],[{id:'one',attributes:{platform:'IOS'}},{id:'one',attributes:{platform:'IOS'}}]]) {
+    await assert.rejects(collectIOSBuilds(async route=>route.startsWith('preReleaseVersions')?{data:entries}:{data:[]},'app123'),/no verificable/);
+  }
+  const verify=readFileSync(new URL('./verify-native-testflight.mjs',import.meta.url),'utf8');
+  assert.ok(verify.includes("TIFLO_IOS_MARKETING_VERSION !== '1.7.3'"));
+  assert.ok(verify.includes('collectIOSBuilds(api, app.id)'));
 });

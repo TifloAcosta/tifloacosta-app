@@ -38,11 +38,35 @@ test('followed updates wait for an in-flight subscription page and bound channel
   assert.ok(screens.includes('while account.subscriptionsBusy, ContinuousClock.now < deadline'));
   assert.ok(screens.includes('let missing = targets.filter { searches[$0.id] == nil }'));
   assert.ok(screens.includes('for (offset, channel) in pending.enumerated()'));
-  assert.ok(screens.includes('let result = await consultChannel(channel, loadMore: loadMore, generation: generation)'));
+  assert.ok(screens.includes('let result = await consultChannel(channel, loadMore: loadMore, generation: generation, forceRefresh: reloadSubscriptions)'));
   assert.ok(screens.includes('if result.limited { break }'));
   assert.ok(screens.includes('Task.sleep(for: .milliseconds(350))'));
   assert.doesNotMatch(screens, /async let \w+ = consultChannel/);
   assert.match(screens, /if loadMore, previous != nil[\s\S]*?loadMore: true, recentUploads: true[\s\S]*?else \{[\s\S]*?recentUploads: true/);
   assert.ok(screens.includes('account.sessionGeneration'));
   assert.ok(screens.includes('!loading && !account.subscriptionsBusy && channels.isEmpty && message == nil'));
+});
+
+
+test('followed updates restore protected bounded metadata before network requests', () => {
+  const cache = screens.split('enum NativeYouTubeUpdatesCache {')[1].split('private struct NativeYouTubeFollowedUpdatesScreen')[0];
+  const screen = screens.split('private struct NativeYouTubeFollowedUpdatesScreen: View {')[1].split('// Una sola definición')[0];
+  const player = readFileSync(new URL('../Sources/NativeYouTubePlayer.swift', import.meta.url), 'utf8');
+  const account = readFileSync(new URL('../Sources/NativeYouTubeAccount.swift', import.meta.url), 'utf8');
+  assert.match(cache, /\.cachesDirectory/);
+  assert.match(cache, /\.atomic, \.completeFileProtection/);
+  assert.match(cache, /metadataCurrent\(\$0\.metadataFetchedAt\)/);
+  assert.match(cache, /prefix\(100\)/);
+  assert.match(cache, /prefix\(500\)/);
+  assert.match(cache, /description: ""/);
+  assert.match(cache, /seen\.insert\(\$0\.id\)\.inserted/);
+  assert.ok(screen.indexOf('snapshot = NativeYouTubeUpdatesCache.load') < screen.indexOf('await account.loadSubscriptions()'));
+  assert.ok(screen.indexOf('gather()' , screen.indexOf('snapshot = NativeYouTubeUpdatesCache.load')) < screen.indexOf('await account.loadSubscriptions()'));
+  assert.match(screen, /snapshot\.retain\(targetIDs\)/);
+  assert.match(screen, /guard restoredScope == account\.updatesCacheScope/);
+  assert.match(screen, /if store\.searchFailed \{[\s\S]*?return \(channel\.title[\s\S]*?snapshot\.record/);
+  assert.match(screen, /Date\(\)\.timeIntervalSince\(\$0\) >= 300/);
+  assert.match(player, /if !forceRefresh, let cacheKey/);
+  assert.match(account, /SHA256\.hash\(data: Data\(credential\.utf8\)\)/);
+  assert.match(account, /private func forget\(\) \{\s*NativeYouTubeUpdatesCache\.purgeAccounts\(\)/);
 });

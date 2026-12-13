@@ -1717,7 +1717,7 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
             gather()
             persistSnapshot()
             message = nil
-            if account.authenticated {
+            if account.updatesCacheScope != "local" {
                 // The subscription screen may already be fetching the first page.
                 // Wait for that request rather than treating its in-flight state as empty.
                 let deadline = ContinuousClock.now.advanced(by: .seconds(25))
@@ -1730,7 +1730,9 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
                     message = MusicLocalized.message("Consultando canales seguidos")
                     return
                 }
-                if reloadSubscriptions || account.subscriptions.isEmpty {
+                let membershipDue = snapshot.subscriptionsCheckedAt.map { Date().timeIntervalSince($0) >= 300 } ?? true
+                let refreshMembership = reloadSubscriptions || account.subscriptions.isEmpty || membershipDue
+                if refreshMembership {
                     await account.loadSubscriptions()
                 }
                 var tokens = Set<String>()
@@ -1744,7 +1746,8 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
                 guard generation == loadGeneration, !Task.isCancelled else { return }
                 let noSubscriptions = account.subscriptionsMessage ==
                     MusicLocalized.message("No hay canales suscritos en esta cuenta.")
-                if account.subscriptionsNextPageToken.isEmpty &&
+                if refreshMembership && account.updatesCacheScope == restoredScope &&
+                    account.subscriptionsNextPageToken.isEmpty &&
                     (account.subscriptionsMessage == nil || noSubscriptions) {
                     snapshot.subscriptionIDs = Set(account.subscriptions.map(\.id))
                     snapshot.subscriptionsCheckedAt = Date()
@@ -1803,8 +1806,8 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
         if store.searchFailed {
             return (channel.title + (store.message.map { ": " + $0 } ?? ""), store.rateLimited)
         }
-        searches[channel.id] = store
         guard restoredScope == account.updatesCacheScope else { return (nil, false) }
+        searches[channel.id] = store
         snapshot.record(store.videos, channelID: channel.id)
         persistSnapshot()
         gather()
@@ -1834,10 +1837,12 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
                         ? "No hay suscripciones disponibles. Comprueba tu sesión y actualiza las suscripciones."
                         : "Sigue un canal desde los resultados de YouTube para ver aquí sus novedades."))
                 }
-                ForEach(Array(collected.prefix(visibleCount))) { video in
-                    NativeYouTubeVideoRow(video: video,
-                        onPlay: { selectedVideo = $0 },
-                        onComment: { commentingOnVideo = $0 })
+                if restoredScope == account.updatesCacheScope {
+                    ForEach(Array(collected.prefix(visibleCount))) { video in
+                        NativeYouTubeVideoRow(video: video,
+                            onPlay: { selectedVideo = $0 },
+                            onComment: { commentingOnVideo = $0 })
+                    }
                 }
                 if !loading && collected.isEmpty && !channels.isEmpty && message == nil {
                     Text("Todavía no se han recibido vídeos de los canales seguidos.")

@@ -1529,7 +1529,7 @@ enum NativeYouTubeUpdatesCache {
         var videos: [String: [NativeSavedYouTubeVideo]] = [:]
         var checkedAt: [String: Date] = [:]
 
-        mutating func prune() {
+        @MainActor mutating func prune() {
             if !NativeYouTubePersonalLibrary.metadataCurrent(subscriptionsCheckedAt) {
                 subscriptionIDs = []
                 subscriptionsCheckedAt = nil
@@ -1548,7 +1548,7 @@ enum NativeYouTubeUpdatesCache {
             checkedAt = checkedAt.filter { ids.contains($0.key) }
         }
 
-        mutating func record(_ entries: [NativeYouTubeVideo], channelID: String) {
+        @MainActor mutating func record(_ entries: [NativeYouTubeVideo], channelID: String) {
             var seen = Set<String>()
             let fresh = entries.map {
                 NativeSavedYouTubeVideo(id: $0.id, title: $0.title,
@@ -1624,7 +1624,7 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
 
     private var channels: [NativeYouTubeChannel] {
         let local = personalVideos.followedChannels.compactMap(NativeYouTubeChannel.init(saved:))
-        let subscriptions = account.authenticated ? account.subscriptions : []
+        let subscriptions = account.updatesCacheScope != "local" ? account.subscriptions : []
         var seen = Set<String>()
         return (useYouTubeSubscriptions ? subscriptions : subscriptions + local)
             .filter { seen.insert($0.id).inserted }
@@ -1634,7 +1634,7 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
         // Subscription pagination changes the list during loading; it must
         // not cancel the very task that requested those pages.
         let local = useYouTubeSubscriptions ? [] : personalVideos.followedChannels.compactMap(NativeYouTubeChannel.init(saved:)).map(\.id)
-        return "\(account.authenticated):\(account.sessionGeneration):" + local.sorted().joined(separator: ",")
+        return "\(account.authenticated):\(account.sessionGeneration):\(account.updatesCacheScope):" + local.sorted().joined(separator: ",")
     }
 
     private var localIDs: Set<String> {
@@ -1642,7 +1642,7 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
     }
 
     private var visibleChannelIDs: Set<String> {
-        let subscribed = account.authenticated ? snapshot.subscriptionIDs.union(account.subscriptions.map(\.id)) : []
+        let subscribed: Set<String> = account.updatesCacheScope != "local" ? snapshot.subscriptionIDs.union(account.subscriptions.map(\.id)) : []
         return localIDs.union(subscribed)
     }
 
@@ -1768,7 +1768,7 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
         let pending = loadMore
             ? (missing.isEmpty ? targets.filter { !(searches[$0.id]?.nextPageToken ?? "").isEmpty } : missing)
             : targets.filter {
-                reloadSubscriptions || snapshot.checkedAt[$0.id].map { Date().timeIntervalSince($0) >= 300 } ?? true
+                reloadSubscriptions || (snapshot.checkedAt[$0.id].map { Date().timeIntervalSince($0) >= 300 } ?? true)
             }
         // Do not burst requests for all subscriptions or continue after a
         // quota/rate-limit response. Unconsulted channels remain recoverable.
@@ -1804,6 +1804,7 @@ private struct NativeYouTubeFollowedUpdatesScreen: View {
             return (channel.title + (store.message.map { ": " + $0 } ?? ""), store.rateLimited)
         }
         searches[channel.id] = store
+        guard restoredScope == account.updatesCacheScope else { return (nil, false) }
         snapshot.record(store.videos, channelID: channel.id)
         persistSnapshot()
         gather()

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T06:52:21.320Z",
+  "generatedAt": "2026-12-13T18:30:46.543Z",
   "resources": [
     {
       "kind": "resource",
@@ -9198,23 +9198,6 @@
         "windows",
         "nvda",
         "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "accessible-android-fb4b14ac3133adab:en",
-      "sourceId": "accessible-android-fb4b14ac3133adab",
-      "lang": "en",
-      "title": "ReadFlow",
-      "summary": "ReadFlow is an Android reading app for screen reader users who read their own books and documents. You import a PDF, scanned pages, EPUB, DOCX…",
-      "body": "Published 3 December 2026 by Ranjith\n\nReadFlow is an Android reading app for screen reader users who read their own books and documents. You import a PDF, scanned pages, EPUB, DOCX or TXT file. For scans, OCR in all languages turns them into a clean, structured book. Then you read by paragraph, move through a table of contents that goes down to sub-chapters, and read tables row by row and column by column. Optimized Reading adds heading navigation, so you can jump straight to a heading or subheading in a long book. You can hide repeated headers and footers, add highlights and notes, and share a processed book so others don’t need to run OCR again. Browse Books lets you read public-domain books in English. Built by a blind developer and tested with TalkBack.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nHi, I am an accessibility professional and the developer of ReadFlow. Since I work in accessibility, I can make sure the app is accessible, and there are no blockers at all. ReadFlow mainly aims to give you a rich reading experience. In my own testing with TalkBack, paragraph-based swipe reading, heading navigation (Optimized Reading), table navigation and the table of contents work well. Known limitation: the Jieshuo screen reader does not support heading navigation in Optimized Reading mode.\n\nLast Tested App version and Android version:\n\n0.2.19. Android 16\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
-      "sourceName": "Accessible Android",
-      "originalUrl": "https://accessibleandroid.com/app/readflow/",
-      "publishedAt": "2026-12-03T15:02:23.000Z",
-      "categories": [
-        "android",
-        "apps-accesibles",
-        "tecnologia-accesibilidad"
       ]
     }
   ]

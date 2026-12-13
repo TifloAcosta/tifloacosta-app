@@ -1,0 +1,46 @@
+name: Diagnóstico firmado neuronal único sin distribución
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - '.github/workflows/ios-authorized-neural-signing-diagnostic-once.yml'
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: tifloacosta-neural-signing-diagnostic-once-20261213
+  cancel-in-progress: false
+jobs:
+  dispatch-signing-diagnostic:
+    if: >-
+      github.event_name == 'push' &&
+      github.event.before == '243b10cc12f1e5c918ce3fc90bbf654c2db71ae5' &&
+      github.event.head_commit.message == 'Run authorized iOS neural signing diagnostic once without distribution 20261213' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_AUDITED_SHA: 243b10cc12f1e5c918ce3fc90bbf654c2db71ae5
+      TARGET_BRANCH: development/next-public-1.6-500200-20261121
+    steps:
+      - name: Confirmar auditorías y conservar las fuentes verificadas
+        shell: bash
+        run: |
+          set -euo pipefail
+          for entry in '49154020018:ios-next-beta-validation.yml' '49154020006:ios-localization-ui-audit.yml' '49154020004:ios-neural-internal-validation.yml'; do
+            ID="${entry%%:*}"
+            FILE="${entry#*:}"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" | jq -e --arg sha "$EXPECTED_AUDITED_SHA" --arg branch "$TARGET_BRANCH" --arg path ".github/workflows/$FILE" '.status == "completed" and .conclusion == "success" and .head_sha == $sha and .head_branch == $branch and .path == $path' >/dev/null
+          done
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$TARGET_BRANCH" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/compare/$EXPECTED_AUDITED_SHA...$GITHUB_SHA" | jq -e --arg file '.github/workflows/ios-authorized-neural-signing-diagnostic-once.yml' '.ahead_by == 1 and (.files | length) == 1 and .files[0].filename == $file and .files[0].status == "added"' >/dev/null
+      - name: Iniciar exclusivamente diagnóstico firmado sin subida
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ios-native-testflight-upload.yml/runs" -f branch="$TARGET_BRANCH" -f head_sha="$GITHUB_SHA" | jq -e '.total_count == 0' >/dev/null
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$TARGET_BRANCH" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh workflow run ios-native-testflight-upload.yml --repo "$GITHUB_REPOSITORY" --ref "$TARGET_BRANCH" -f mode=sign-only -f neural_signing_diagnostic=true
+          echo 'Diagnóstico solicitado; no se ha autorizado distribución mediante este mecanismo.'

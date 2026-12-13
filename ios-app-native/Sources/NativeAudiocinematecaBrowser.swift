@@ -13,6 +13,10 @@ struct NativeAudiocinematecaBrowser: View {
     @State private var hasAccount = false
     @State private var accountScreen = false
     @State private var genre = ""
+    @ObservedObject private var recents = NativeCinemaRecentStore.shared
+    @State private var selectedPlayback: NativeCinemaPlaybackRequest?
+    @State private var returnEntryID: String?
+    @AccessibilityFocusState(for: .voiceOver) private var focusedEntryID: String?
     init(query: String = "", kind: AccessibleCinemaKind = .all, language: AccessibleCinemaLanguage = .all) {
         _query = State(initialValue: query)
         _kind = State(initialValue: kind)
@@ -64,14 +68,24 @@ struct NativeAudiocinematecaBrowser: View {
                         let results = filtered
                         Text(MusicLocalized.format("Resultados: %d", results.count))
                         ForEach(results.prefix(limit)) { entry in
-                            NavigationLink {
-                                NativeAudiocinematecaDetail(entry: entry)
+                            let selection = NativeCinemaPlaybackSelection.audio(entry)
+                            Button {
+                                returnEntryID = entry.id
+                                selectedPlayback = NativeCinemaPlaybackRequest(selection: selection)
                             } label: {
                                 VStack(alignment: .leading) {
                                     Text(entry.title)
                                     if !entry.year.isEmpty { Text(entry.year).font(.subheadline) }
                                 }
                                 .accessibilityElement(children: .combine)
+                            }
+                            .accessibilityFocused($focusedEntryID, equals: entry.id)
+                            .accessibilityAction(named: Text(MusicLocalized.message(recents.isFavorite(selection) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
+                                recents.toggleFavorite(selection)
+                            }
+                            .accessibilityAction(named: Text("Información de la obra")) {
+                                returnEntryID = entry.id
+                                selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, informationOnly: true)
                             }
                         }
                         if results.count > limit {
@@ -83,6 +97,17 @@ struct NativeAudiocinematecaBrowser: View {
         }
         .tifloScreenSurface()
         .navigationTitle("Audiocinemateca")
+        .sheet(item: $selectedPlayback, onDismiss: {
+            guard let id = returnEntryID else { return }
+            returnEntryID = nil
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                guard selectedPlayback == nil else { return }
+                focusedEntryID = id
+            }
+        }) { request in
+            NavigationStack { NativeCinemaDirectPlaybackScreen(request: request) }
+        }
         .sheet(isPresented: $accountScreen, onDismiss: {
             entries = []
             loaded = false
@@ -169,7 +194,7 @@ struct NativeAudiocinematecaDetail: View {
             } else if !entry.parts.isEmpty {
                 Section("Partes de la obra") {
                     ForEach(entry.parts) { part in
-                        NativeAudiocinematecaPlaybackRow(entry: entry, part: part, label: entry.parts.count == 1 ? MusicLocalized.message("Reproducir") : MusicLocalized.format("Parte %@", part.number))
+                        NativeAudiocinematecaPlaybackRow(entry: entry, part: part, label: entry.parts.count == 1 ? entry.title : MusicLocalized.format("Parte %@", part.number))
                     }
                 }
             }
@@ -187,6 +212,8 @@ struct NativeAudiocinematecaPlaybackRow: View {
     @ObservedObject private var player = NativeCinemaAudioPlayer.shared
     @ObservedObject private var library = NativeCinemaLocalLibrary.shared
     @State private var failed = false
+    @State private var selectedPlayback: NativeCinemaPlaybackRequest?
+    @AccessibilityFocusState(for: .voiceOver) private var rowFocused: Bool
 
     private var reference: String { Self.reference(entry: entry, part: part) }
     static func reference(entry: NativeAudiocinematecaCatalogueIndex.Entry, part: NativeAudiocinematecaCatalogueIndex.Part) -> String {
@@ -208,11 +235,23 @@ struct NativeAudiocinematecaPlaybackRow: View {
                 NativeCinemaTransportControls(player: player, library: library)
             } else {
                 Button(label) {
-                    startPlayback()
+                    if let index = entry.parts.firstIndex(where: { $0.id == part.id }) {
+                        selectedPlayback = NativeCinemaPlaybackRequest(selection: .audio(entry), partIndex: index)
+                    }
                 }
+                .accessibilityFocused($rowFocused)
+                .accessibilityAction(named: Text("Reproducir")) { startPlayback() }
             }
             NativeAudiocinematecaDownloadRow(entry: entry, part: part, label: label)
             if failed { Text("No se pudo reproducir este archivo. Comprueba que el formato es compatible.") }
+        }
+        .sheet(item: $selectedPlayback, onDismiss: {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                rowFocused = true
+            }
+        }) { request in
+            NavigationStack { NativeCinemaDirectPlaybackScreen(request: request) }
         }
     }
 

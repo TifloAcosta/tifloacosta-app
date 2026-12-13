@@ -65,6 +65,10 @@ struct NativeMoviesForTheBlindScreen: View {
     @State private var search = ""
     @State private var loading = false
     @State private var failed = false
+    @State private var selectedPlayback: NativeCinemaPlaybackRequest?
+    @State private var returnPartID: String?
+    @AccessibilityFocusState(for: .voiceOver) private var focusedPartID: String?
+    @ObservedObject private var recents = NativeCinemaRecentStore.shared
     init(query: String = "", initialWorks: [NativeMoviesForTheBlindWork] = []) {
         _search = State(initialValue: query)
         _works = State(initialValue: initialWorks)
@@ -90,6 +94,17 @@ struct NativeMoviesForTheBlindScreen: View {
                 Section {
                     ForEach(work.parts) { part in
                         Button(part.title) {
+                            if let index = work.parts.firstIndex(where: { $0.id == part.id }) {
+                                returnPartID = part.id
+                                selectedPlayback = NativeCinemaPlaybackRequest(selection: .movie(work),
+                                    partIndex: index, previousPosition: library.progress(for: part))
+                            }
+                        }
+                        .accessibilityFocused($focusedPartID, equals: part.id)
+                        .accessibilityAction(named: Text(MusicLocalized.message(recents.isFavorite(.movie(work)) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
+                            recents.toggleFavorite(.movie(work))
+                        }
+                        .accessibilityAction(named: Text("Reproducir")) {
                             playbackFailed = false
                             let upcoming = work.parts.drop(while: { $0.id != part.id }).dropFirst()
                             do {
@@ -105,6 +120,17 @@ struct NativeMoviesForTheBlindScreen: View {
         .navigationTitle(Text(verbatim: "Movies for the Blind"))
         .searchable(text: $search, prompt: Text("Buscar obras"))
         .task { if works.isEmpty { await refresh() } }
+        .sheet(item: $selectedPlayback, onDismiss: {
+            guard let id = returnPartID else { return }
+            returnPartID = nil
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                guard selectedPlayback == nil else { return }
+                focusedPartID = id
+            }
+        }) { request in
+            NavigationStack { NativeCinemaDirectPlaybackScreen(request: request) }
+        }
     }
     @MainActor private func refresh() async {
         guard !loading else { return }

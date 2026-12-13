@@ -36,7 +36,7 @@ test('magic tap and interruption respect media ownership',()=>{
   assert.ok(player.includes('NativeRemotePlaybackOwner.current == .cinema || NativeRemotePlaybackOwner.current == nil'));
   assert.ok(history.includes('request.selection.containsCurrent(player), player.playbackError == nil, !startAtBeginning'));
   assert.ok(history.includes('player.magicToggle(library: library)'));
-  assert.match(history,/\.accessibilityAction\(\.magicTap\) \{\s*activatePlayback\(\)/);
+  assert.match(history,/\.accessibilityAction\(\.magicTap\) \{\s*guard pendingPartIndex == nil, request\.selection\.containsCurrent\(player\) else \{ return \}\s*activatePlayback\(\)/);
   assert.ok(screen.includes('.accessibilityAction(.magicTap) { personalPlayer.magicToggle'));
 });
 test('personal favorites and restored positions remain consistent',()=>{

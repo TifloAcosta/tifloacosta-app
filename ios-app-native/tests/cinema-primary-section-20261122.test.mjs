@@ -107,6 +107,10 @@ test('Tape Territory uses the authorized player and selects only described HLS v
   assert.match(cinema, /NativeTapeTerritoryScreen\(\)/);
   assert.match(tape, /https:\/\/tapeterritory\.com\/api\/apple\/catalog/);
   assert.match(tape, /\.id == "described"/);
-  assert.match(tape, /openTapeTerritory/);
+  assert.match(tape, /NativeCinemaDirectPlaybackScreen/);
+  assert.match(tape, /selection\.start\(fromBeginning: false/);
+  const history = readFileSync(new URL('../Sources/NativeCinemaHistory.swift', import.meta.url), 'utf8');
+  assert.match(history, /player\.openTapeTerritory/);
+  assert.doesNotMatch(tape, /Button\(MusicLocalized\.format\("Reproducir: %@"/);
   assert.match(tape, /Audiodescripción de Tape Territory/);
 });

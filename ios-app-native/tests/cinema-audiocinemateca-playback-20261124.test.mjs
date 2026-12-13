@@ -31,7 +31,8 @@ test('versioned cache is private and removed on account logout',()=>{
 
 test('retry creates a fresh authenticated stream with the same position reference',()=>{
   assert.match(browser,/Button\("Volver a intentar"\)\s*\{\s*startPlayback\(\)/);
-  assert.match(browser,/Button\(label\)\s*\{\s*startPlayback\(\)/);
+  assert.match(browser,/Button\(label\)\s*\{[\s\S]*?selectedPlayback = NativeCinemaPlaybackRequest\(selection: \.audio\(entry\), partIndex: index\)/);
+  assert.match(browser,/\.accessibilityAction\(named: Text\("Reproducir"\)\) \{ startPlayback\(\) \}/);
   const action=browser.slice(browser.indexOf('private func startPlayback()'));
   assert.match(action,/player\.openAudiocinematecaPart\(entry: entry, part: part, followedBy: remaining/);
   const shared = player.slice(player.indexOf('func openAudiocinematecaPart'), player.indexOf('private func cleanUpTemporaryPlayback'));

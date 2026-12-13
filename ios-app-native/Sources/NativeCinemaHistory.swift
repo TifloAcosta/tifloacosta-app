@@ -393,8 +393,8 @@ enum NativeCinemaPlaybackSelection {
             fromBeginning: fromBeginning)
     }
 
-    func start(fromBeginning: Bool, library: NativeCinemaLocalLibrary, player: NativeCinemaAudioPlayer) async throws {
-        if containsCurrent(player), !fromBeginning, player.playbackError == nil {
+    func start(fromBeginning: Bool, library: NativeCinemaLocalLibrary, player: NativeCinemaAudioPlayer, partIndex: Int? = nil, previousPosition: Double = 0) async throws {
+        if partIndex == nil, containsCurrent(player), !fromBeginning, player.playbackError == nil {
             if !player.playing { player.toggle(library: library) }
             return
         }
@@ -406,12 +406,12 @@ enum NativeCinemaPlaybackSelection {
             guard let url = film.describedStream else { throw NativeCinemaLocalError.unsupported }
             try player.openTapeTerritory(url, title: film.title, slug: film.slug, library: library, fromBeginning: fromBeginning)
         case .movie(let work):
-            let index = startIndex(fromBeginning: fromBeginning)
+            let index = partIndex ?? startIndex(fromBeginning: fromBeginning)
             guard work.parts.indices.contains(index) else { throw NativeCinemaLocalError.missing }
             try player.openMoviePart(work.parts[index], workTitle: work.title,
-                followedBy: Array(work.parts.dropFirst(index + 1)), library: library, fromBeginning: fromBeginning)
+                followedBy: Array(work.parts.dropFirst(index + 1)), library: library, previousPosition: previousPosition, fromBeginning: fromBeginning)
         case .audio(let entry):
-            let index = startIndex(fromBeginning: fromBeginning)
+            let index = partIndex ?? startIndex(fromBeginning: fromBeginning)
             guard entry.parts.indices.contains(index) else { throw NativeCinemaLocalError.missing }
             // Films in several files continue automatically; series respect the selected episode.
             let remaining = entry.category == "series" ? [] : Array(entry.parts.dropFirst(index + 1))
@@ -502,6 +502,8 @@ struct NativeCinemaPlaybackRequest: Identifiable {
     let selection: NativeCinemaPlaybackSelection
     var fromBeginning = false
     var informationOnly = false
+    var partIndex: Int? = nil
+    var previousPosition: Double = 0
 }
 
 @MainActor
@@ -517,21 +519,23 @@ struct NativeCinemaDirectPlaybackScreen: View {
     @State private var loading = false
     @State private var failure: String?
     @State private var retryFromBeginning = false
+    @State private var pendingPartIndex: Int?
 
     init(request: NativeCinemaPlaybackRequest) {
         self.request = request
         _startAtBeginning = State(initialValue: request.fromBeginning)
+        _pendingPartIndex = State(initialValue: request.partIndex)
     }
 
     private var primaryTitle: String {
-        if request.selection.containsCurrent(player), player.playbackError == nil, !startAtBeginning {
+        if pendingPartIndex == nil, request.selection.containsCurrent(player), player.playbackError == nil, !startAtBeginning {
             return player.playing ? "Pausar reproducción" : "Reanudar reproducción"
         }
         return request.selection.hasSavedPosition && !startAtBeginning ? "Reanudar reproducción" : "Reproducir"
     }
     private func activatePlayback() {
         guard !loading else { return }
-        if request.selection.containsCurrent(player), player.playbackError == nil, !startAtBeginning {
+        if pendingPartIndex == nil, request.selection.containsCurrent(player), player.playbackError == nil, !startAtBeginning {
             player.magicToggle(library: library)
         } else {
             Task { await play(fromBeginning: startAtBeginning) }
@@ -549,7 +553,9 @@ struct NativeCinemaDirectPlaybackScreen: View {
             if let details = request.selection.details, !details.isEmpty { Text(details) }
             switch request.selection {
                 case .audio(let entry):
-                    if entry.parts.count == 1, let part = entry.parts.first {
+                    if let index = request.partIndex, entry.parts.indices.contains(index) {
+                        NativeAudiocinematecaDownloadRow(entry: entry, part: entry.parts[index], label: entry.parts[index].title)
+                    } else if entry.parts.count == 1, let part = entry.parts.first {
                         NativeAudiocinematecaDownloadRow(entry: entry, part: part, label: entry.title)
                     }
                     NavigationLink("Ficha de la obra") { NativeAudiocinematecaDetail(entry: entry) }
@@ -570,7 +576,7 @@ struct NativeCinemaDirectPlaybackScreen: View {
                 Button("Reintentar") { Task { await play(fromBeginning: retryFromBeginning) } }
                     .disabled(loading)
             }
-            if request.selection.containsCurrent(player) {
+            if pendingPartIndex == nil, request.selection.containsCurrent(player) {
                 if let error = player.playbackError {
                     Text(error).accessibilityAddTraits(.updatesFrequently)
                     Button("Volver a intentar") { Task { await play(fromBeginning: false) } }
@@ -589,7 +595,7 @@ struct NativeCinemaDirectPlaybackScreen: View {
         .tifloScreenSurface()
         .navigationTitle(request.selection.title)
         .accessibilityAction(.magicTap) {
-            guard request.selection.containsCurrent(player) else { return }
+            guard pendingPartIndex == nil, request.selection.containsCurrent(player) else { return }
             activatePlayback()
         }
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { dismiss() } } }
@@ -609,7 +615,9 @@ struct NativeCinemaDirectPlaybackScreen: View {
         retryFromBeginning = fromBeginning
         defer { loading = false }
         do {
-            try await request.selection.start(fromBeginning: fromBeginning, library: library, player: player)
+            try await request.selection.start(fromBeginning: fromBeginning, library: library, player: player,
+                partIndex: fromBeginning ? request.partIndex : pendingPartIndex, previousPosition: request.previousPosition)
+            pendingPartIndex = nil
             startAtBeginning = false
         }
         catch { if !Task.isCancelled { failure = error.localizedDescription } }

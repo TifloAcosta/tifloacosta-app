@@ -30,6 +30,10 @@ struct NativeCinemaPublishedDriveBrowser: View {
     @State private var message: String?
     @State private var alertMessage: String?
     @State private var lastSelected: NativeCinemaPublicDriveEntry?
+    @ObservedObject private var recents = NativeCinemaRecentStore.shared
+    @State private var selectedPlayback: NativeCinemaPlaybackRequest?
+    @State private var returnEntryID: String?
+    @AccessibilityFocusState(for: .voiceOver) private var focusedEntryID: String?
 
     private var currentFolder: NativeCinemaPublicDriveEntry? { path.last }
     private var activeSourcePrefix: String {
@@ -102,10 +106,31 @@ struct NativeCinemaPublishedDriveBrowser: View {
                             }
                             .disabled(loading || downloading)
                         } else {
-                            Button(MusicLocalized.message("Reproducir: ") + entry.name) {
-                                Task { await play(entry) }
+                            let selection = NativeCinemaPlaybackSelection.drive(
+                                NativeCinemaDriveSearchHit(sourceID: sourceID, entry: entry,
+                                    path: path, pageCursor: nil))
+                            Button(entry.name) {
+                                returnEntryID = entry.id
+                                selectedPlayback = NativeCinemaPlaybackRequest(selection: selection)
                             }
                             .disabled(loading || downloading)
+                            .accessibilityFocused($focusedEntryID, equals: entry.id)
+                            .accessibilityAction(named: Text("Reproducir")) {
+                                Task { await play(entry) }
+                            }
+                            .accessibilityAction(named: Text(MusicLocalized.message(recents.isFavorite(selection) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
+                                recents.toggleFavorite(selection)
+                            }
+                            .accessibilityAction(named: Text("Información de la obra")) {
+                                returnEntryID = entry.id
+                                selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, informationOnly: true)
+                            }
+                            .contextMenu {
+                                Button("Reproducir") { Task { await play(entry) } }
+                                Button(MusicLocalized.message(recents.isFavorite(selection) ? "Quitar de favoritos" : "Añadir a favoritos")) {
+                                    recents.toggleFavorite(selection)
+                                }
+                            }
                         }
                     }
                     if cursor != nil {
@@ -161,6 +186,17 @@ struct NativeCinemaPublishedDriveBrowser: View {
         .navigationTitle(sourceName)
         .tifloScreenSurface()
         .task { if path.isEmpty { await openRoot() } }
+        .sheet(item: $selectedPlayback, onDismiss: {
+            guard let entryID = returnEntryID else { return }
+            returnEntryID = nil
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                guard selectedPlayback == nil else { return }
+                focusedEntryID = entryID
+            }
+        }) { request in
+            NavigationStack { NativeCinemaDirectPlaybackScreen(request: request) }
+        }
         .alert("Google Drive", isPresented: Binding(
             get: { alertMessage != nil },
             set: { if !$0 { alertMessage = nil } }

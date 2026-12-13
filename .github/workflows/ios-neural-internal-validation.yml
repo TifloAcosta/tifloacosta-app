@@ -5,7 +5,10 @@ on:
       - development/next-public-1.6-500200-20261121
     paths:
       - 'ios-app-native/NeuralRuntimeCandidate/prepare-project.py'
-      - 'ios-app-native/NeuralRuntimeCandidate/prepare-notices.py'
+      - 'ios-app-native/NeuralRuntimeCandidate/**'
+      - 'ios-app-native/Sources/ReaderNeural*.swift'
+      - 'ios-app-native/Sources/NativeReader*.swift'
+      - 'ios-app-native/project.yml'
       - '.github/workflows/ios-neural-internal-validation.yml'
   workflow_dispatch:
 permissions:
@@ -39,7 +42,7 @@ jobs:
       - name: Validar contratos y compilar para iPhone sin firma
         run: |
           set -euo pipefail
-          node --test ios-app-native/tests/reader-neural-preview-accessibility-contract.test.mjs
+          node --test ios-app-native/tests/*.test.mjs
           cd ios-app-native
           xcodebuild -project TifloAcostaNativeNeuralInternalValidation.xcodeproj -scheme TifloAcostaNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ios-neural" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -showBuildSettings > "$RUNNER_TEMP/neural-settings.txt"
           grep -q 'SWIFT_ACTIVE_COMPILATION_CONDITIONS = .*TIFLO_NEURAL_CANDIDATE' "$RUNNER_TEMP/neural-settings.txt"

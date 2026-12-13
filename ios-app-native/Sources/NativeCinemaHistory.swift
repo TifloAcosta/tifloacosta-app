@@ -563,6 +563,9 @@ struct NativeCinemaDirectPlaybackScreen: View {
                     NativeTapeTerritoryOfflineRow(film: film)
                 case .personal(let item):
                     Text(MusicLocalized.message(item.kind.rawValue))
+                    if item.providerKey == nil, let url = library.fileURL(for: item) {
+                        Button("Compartir") { NativeShare.present(url: url) }
+                    }
                 case .privateDrive:
                     Text("El archivo se ha descargado temporalmente para reproducirse. No se ha importado a tu colección personal.")
                 default: EmptyView()

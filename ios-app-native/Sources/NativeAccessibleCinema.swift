@@ -1054,6 +1054,11 @@ private struct NativeCinemaContentScreen: View {
             .accessibilityAction(named: Text(MusicLocalized.message(cinemaRecents.isFavorite(.personal(item)) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
                 cinemaRecents.toggleFavorite(.personal(item))
             }
+            .accessibilityActions {
+                if item.providerKey == nil, let url = personalLibrary.fileURL(for: item) {
+                    Button("Compartir") { NativeShare.present(url: url) }
+                }
+            }
         }
     }
 
@@ -1361,6 +1366,8 @@ private struct NativeCinemaPersonalDetailScreen: View {
     @StateObject private var cinemaRecents = NativeCinemaRecentStore.shared
     @State private var confirmDeletion = false
     @State private var playbackStatus = ""
+    @AccessibilityFocusState(for: .voiceOver) private var primaryFocused: Bool
+    @State private var initialFocusSet = false
 
     private var item: NativeCinemaLocalItem? {
         personalLibrary.items.first { $0.id == itemID }
@@ -1371,6 +1378,10 @@ private struct NativeCinemaPersonalDetailScreen: View {
             if let item {
                 if personalPlayer.currentID == item.id, personalPlayer.playbackError == nil {
                     Section("Reproductor") {
+                        Button(MusicLocalized.message(personalPlayer.playing ? "Pausar reproducción" : "Reanudar reproducción")) {
+                            personalPlayer.magicToggle(library: personalLibrary)
+                        }
+                        .accessibilityFocused($primaryFocused)
                         if item.isVideoFile, let videoPlayer = personalPlayer.videoPlayer {
                             NativeCinemaVideoSurface(player: videoPlayer)
                                 .frame(maxWidth: .infinity)
@@ -1378,7 +1389,7 @@ private struct NativeCinemaPersonalDetailScreen: View {
                                 .accessibilityHidden(true)
                             NativeVideoCaptionControls(player: videoPlayer)
                         }
-                        NativeCinemaTransportControls(player: personalPlayer, library: personalLibrary)
+                        NativeCinemaTransportControls(player: personalPlayer, library: personalLibrary, showsPrimary: false)
                     }
                 } else {
                     if personalPlayer.currentID == item.id, let playbackError = personalPlayer.playbackError {
@@ -1389,6 +1400,10 @@ private struct NativeCinemaPersonalDetailScreen: View {
                         do { try personalPlayer.open(item, library: personalLibrary) }
                         catch { playbackStatus = error.localizedDescription }
                     }
+                    .accessibilityFocused($primaryFocused)
+                }
+                if item.providerKey == nil, let url = personalLibrary.fileURL(for: item) {
+                    Button("Compartir") { NativeShare.present(url: url) }
                 }
                 if !playbackStatus.isEmpty {
                     Text(playbackStatus).accessibilityAddTraits(.updatesFrequently)
@@ -1413,6 +1428,13 @@ private struct NativeCinemaPersonalDetailScreen: View {
         }
         .tifloScreenSurface()
         .navigationTitle(item?.title ?? MusicLocalized.message("Mi colección personal"))
+        .task {
+            guard !initialFocusSet else { return }
+            initialFocusSet = true
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            primaryFocused = true
+        }
         .accessibilityAction(.magicTap) {
             guard personalPlayer.currentID == itemID else { return }
             personalPlayer.magicToggle(library: personalLibrary)
@@ -1969,6 +1991,9 @@ private struct NativeCinemaOwnedCollectionScreen: View {
                 }
                 .accessibilityActions {
                     if !offlineOnly { Button(t(8)) { movingItem = item } }
+                    if item.providerKey == nil, let url = library.fileURL(for: item) {
+                        Button("Compartir") { NativeShare.present(url: url) }
+                    }
                 }
                 .accessibilityAction(named: Text(t(10))) {
                     if importTask == nil && player.currentID != item.id { deleteIDs = [item.id]; confirmCopies = true }

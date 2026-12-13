@@ -97,3 +97,16 @@ test('Tape Territory soundtrack is resolved from the official film page without 
     assert.ok(library.includes('account: nil, allowsCellular: allowsCellular'));
     assert.ok(library.includes('if let account { request.setValue("Basic "'));
 });
+
+
+test('personal player focuses the primary control and shares owned files only', () => {
+    const screen=read('NativeAccessibleCinema.swift');
+    const detail=screen.slice(screen.indexOf('private struct NativeCinemaPersonalDetailScreen'),screen.indexOf('private struct NativeCinemaPlatformsScreen'));
+    assert.match(detail, /\.accessibilityFocused\(\$primaryFocused\)/);
+    assert.match(detail, /primaryFocused = true/);
+    assert.match(detail, /if item\.providerKey == nil, let url = personalLibrary\.fileURL\(for: item\)/);
+    assert.match(detail, /NativeShare\.present\(url: url\)/);
+    assert.doesNotMatch(detail.slice(detail.indexOf('.task {'),detail.indexOf('.accessibilityAction(.magicTap)')),/personalPlayer\.open/);
+    const shared=read('NativeCinemaHistory.swift');
+    assert.match(shared, /if item\.providerKey == nil, let url = library\.fileURL\(for: item\)/);
+});

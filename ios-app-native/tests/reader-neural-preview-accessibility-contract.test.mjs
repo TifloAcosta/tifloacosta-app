@@ -19,3 +19,16 @@ test("neural preview lifecycle, interruptions and integrity guards remain connec
   assert.match(s,/completionHandler\(nil\)/);
   assert.match(s,/Content-Encoding/);
 });
+
+test("neural catalog can be opened from general reader settings in release and internal beta builds",()=>{
+  const settings=readFileSync(new URL("../Sources/NativeReaderSettings.swift",import.meta.url),"utf8");
+  const link=settings.slice(settings.indexOf("private struct NativeReaderNeuralCatalogLink"),settings.indexOf("struct NativeReaderAudioSettingsScreen"));
+  assert.match(link,/ReaderNeuralCatalogScreen\(\)/);
+  assert.match(link,/tiflo\.reader\.neural\.catalog/);
+  const general=settings.slice(settings.indexOf("struct NativeReaderSettingsScreen: View"));
+  assert.match(general,/NativeReaderNeuralCatalogLink\(\)/);
+  assert.doesNotMatch(general,/#if DEBUG/);
+  assert.doesNotMatch(settings.slice(settings.indexOf("struct NativeReaderAudioSettingsScreen"),settings.indexOf("struct NativeReaderVisualSettingsScreen")),/#if DEBUG/);
+  const manifest=readFileSync(new URL("../Sources/ReaderNeuralApprovedManifest.swift",import.meta.url),"utf8");
+  assert.match(manifest,/#else\s+return compile\(\[\]\)/);
+});

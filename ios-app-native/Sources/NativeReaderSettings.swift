@@ -667,17 +667,23 @@ struct NativeReaderVisualControls: View {
     }
 }
 
+// Preview catalog is safe independently of model installation approval.
+private struct NativeReaderNeuralCatalogLink: View {
+    var body: some View {
+        NavigationLink {
+            ReaderNeuralCatalogScreen()
+        } label: {
+            Text(verbatim: ReaderNeuralCopy.text(0, language: NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))))
+        }
+        .accessibilityIdentifier("tiflo.reader.neural.catalog")
+    }
+}
+
 struct NativeReaderAudioSettingsScreen: View {
     var body: some View {
         List {
             Section("Audio y voces del sistema") { NativeReaderAudioControls() }
-            #if DEBUG
-            NavigationLink {
-                ReaderNeuralCatalogScreen()
-            } label: {
-                Text(verbatim: ReaderNeuralCopy.text(0, language: NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey))))
-            }
-            #endif
+            NativeReaderNeuralCatalogLink()
         }
         .tifloScreenSurface()
         .navigationTitle("Audio y voces")
@@ -914,6 +920,7 @@ struct NativeReaderSettingsScreen: View {
                 .navigationBarTitleDisplayMode(.inline)
             }
             .accessibilityIdentifier("tiflo.reader.presentation.settings")
+            NativeReaderNeuralCatalogLink()
             NavigationLink("Motores externos") { NativeReaderExternalVoiceSettingsScreen() }
                 .accessibilityHint("Prepara Gemini o Phonon antes de seleccionarlos para leer.")
             NavigationLink("Creación rápida de marcas") { NativeQuickBookmarkHelpScreen() }

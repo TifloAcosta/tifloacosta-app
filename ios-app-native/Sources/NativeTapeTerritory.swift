@@ -234,9 +234,12 @@ private final class NativeTapeTerritoryNoRedirect: NSObject, URLSessionTaskDeleg
 @MainActor
 struct NativeTapeTerritoryOfflineRow: View {
     let film: NativeTapeTerritoryCatalogue.Film
+    var promptOnAppear = false
     @ObservedObject private var library = NativeCinemaLocalLibrary.shared
     @ObservedObject private var player = NativeCinemaAudioPlayer.shared
     @State private var confirm = false
+    @State private var didPrompt = false
+    @AccessibilityFocusState(for: .voiceOver) private var downloadFocused: Bool
     @State private var task: Task<Void, Never>?
     @State private var status = ""
     private var key: String { "tape-territory:" + NativeCinemaRecent.digest(film.slug) }
@@ -251,6 +254,7 @@ struct NativeTapeTerritoryOfflineRow: View {
                 }
             } else {
                 Button(nativeCinemaOwnedText(30)) { confirm = true }
+                    .accessibilityFocused($downloadFocused)
                     .disabled(task != nil || library.providerDownloadKey != nil)
             }
             if library.providerDownloadKey == key, let progress = library.providerProgress {
@@ -266,6 +270,14 @@ struct NativeTapeTerritoryOfflineRow: View {
             Button(nativeCinemaOwnedText(24)) { download(true) }
             Button("Cancelar", role: .cancel) {}
         } message: { Text(nativeCinemaOwnedText(31)) }
+        .task {
+            guard promptOnAppear, !didPrompt else { return }
+            didPrompt = true
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, library.downloadedProviderItem(key) == nil else { return }
+            downloadFocused = true
+            if library.providerDownloadKey == nil { confirm = true }
+        }
         .onDisappear { task?.cancel() }
     }
 

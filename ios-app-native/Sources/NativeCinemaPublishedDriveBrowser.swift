@@ -121,6 +121,10 @@ struct NativeCinemaPublishedDriveBrowser: View {
                             .accessibilityAction(named: Text(MusicLocalized.message(recents.isFavorite(selection) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
                                 recents.toggleFavorite(selection)
                             }
+                            .accessibilityAction(named: Text("Reproducir desde el principio")) {
+                                returnEntryID = entry.id
+                                selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, fromBeginning: true)
+                            }
                             .accessibilityAction(named: Text("Información de la obra")) {
                                 returnEntryID = entry.id
                                 selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, informationOnly: true)

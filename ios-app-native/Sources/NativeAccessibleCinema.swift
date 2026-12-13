@@ -870,6 +870,26 @@ private struct NativeCinemaContentScreen: View {
         .accessibilityAction(named: Text(MusicLocalized.message(cinemaRecents.isFavorite(selection) ? "Quitar de favoritos" : "Añadir a favoritos"))) {
             cinemaRecents.toggleFavorite(selection)
         }
+        .accessibilityActions {
+            switch selection {
+            case .tape(let film):
+                if personalLibrary.downloadedProviderItem("tape-territory:" + NativeCinemaRecent.digest(film.slug)) == nil {
+                    Button(nativeCinemaOwnedText(30)) {
+                        playbackReturnRow = rowID
+                        selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, offlineRequested: true)
+                    }
+                }
+            case .audio(let entry):
+                if entry.parts.count == 1, let part = entry.parts.first,
+                   personalLibrary.downloadedProviderItem(NativeAudiocinematecaPlaybackRow.reference(entry: entry, part: part)) == nil {
+                    Button(nativeCinemaOwnedText(21)) {
+                        playbackReturnRow = rowID
+                        selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, offlineRequested: true)
+                    }
+                }
+            default: EmptyView()
+            }
+        }
     }
 
     private struct SearchRow: Identifiable {

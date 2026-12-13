@@ -71,9 +71,12 @@ test('each personal title opens a single detail, with one shared transport and l
   const rows = source.slice(source.indexOf('private var personalRows'), source.indexOf('var body: some View', source.indexOf('private var personalRows')));
   const detail = source.slice(source.indexOf('private struct NativeCinemaPersonalDetailScreen'), source.indexOf('private struct NativeCinemaPlatformsScreen'));
   assert.ok(rows.includes('NativeCinemaPersonalDetailScreen(itemID: item.id)'));
-  assert.ok(!rows.includes('Button('));
+  // Contextual rotor actions are not additional visible row controls.
+  const visibleRow = rows.slice(0, rows.indexOf('.accessibilityActions {'));
+  assert.ok(!visibleRow.includes('Button('));
+  assert.match(rows, /\.accessibilityActions \{[\s\S]*?item\.providerKey == nil[\s\S]*?Button\("Compartir"\)/);
   assert.ok(!rows.includes('NativeCinemaTransportControls'));
-  assert.ok(detail.includes('NativeCinemaTransportControls(player: personalPlayer, library: personalLibrary)'));
+  assert.ok(detail.includes('NativeCinemaTransportControls(player: personalPlayer, library: personalLibrary, showsPrimary: false)'));
   assert.ok(detail.includes('.confirmationDialog('));
   assert.ok(detail.includes('personalPlayer.pauseAndSave(library: personalLibrary)'));
   assert.ok(detail.indexOf('try personalLibrary.remove(item)') < detail.indexOf('dismiss()'));
@@ -88,4 +91,22 @@ test('Audesc and Audiocinemateca expose information directly on the provider scr
   assert.ok(source.includes('tiflo.cinema.audiocinemateca.info'));
   assert.ok(!source.includes('Las plataformas muestran obras audiodescritas según su catálogo'));
   assert.ok(!source.includes('Agradecemos a %@'));
+});
+
+
+test('authorized provider download actions open a confirmation, not autoplay or public Drive retention', () => {
+    const read = n => readFileSync(new URL('../Sources/'+n, import.meta.url), 'utf8');
+    const history=read('NativeCinemaHistory.swift');
+    const audio=read('NativeAudiocinematecaBrowser.swift');
+    const tape=read('NativeTapeTerritory.swift');
+    const row=source.slice(source.indexOf('private func playbackRow('),source.indexOf('private struct SearchRow'));
+    assert.match(row,/case \.tape\(let film\):[\s\S]*?offlineRequested: true/);
+    assert.match(row,/case \.audio\(let entry\):[\s\S]*?offlineRequested: true/);
+    assert.doesNotMatch(row,/case \.drive/);
+    assert.match(history,/promptOnAppear: request.offlineRequested/);
+    for(const provider of [audio,tape]){
+        assert.match(provider,/guard promptOnAppear, !didPrompt else \{ return \}/);
+        assert.match(provider,/if library.providerDownloadKey == nil \{ confirm = true \}/);
+        assert.match(provider,/Button\(nativeCinemaOwnedText\(23\)\) \{ download\(false\) \}/);
+    }
 });

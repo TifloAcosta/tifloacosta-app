@@ -504,6 +504,7 @@ struct NativeCinemaPlaybackRequest: Identifiable {
     var informationOnly = false
     var partIndex: Int? = nil
     var previousPosition: Double = 0
+    var offlineRequested = false
 }
 
 @MainActor
@@ -554,13 +555,13 @@ struct NativeCinemaDirectPlaybackScreen: View {
             switch request.selection {
                 case .audio(let entry):
                     if let index = request.partIndex, entry.parts.indices.contains(index) {
-                        NativeAudiocinematecaDownloadRow(entry: entry, part: entry.parts[index], label: entry.parts[index].title)
+                        NativeAudiocinematecaDownloadRow(entry: entry, part: entry.parts[index], label: entry.parts[index].title, promptOnAppear: request.offlineRequested)
                     } else if entry.parts.count == 1, let part = entry.parts.first {
-                        NativeAudiocinematecaDownloadRow(entry: entry, part: part, label: entry.title)
+                        NativeAudiocinematecaDownloadRow(entry: entry, part: part, label: entry.title, promptOnAppear: request.offlineRequested)
                     }
                     NavigationLink("Ficha de la obra") { NativeAudiocinematecaDetail(entry: entry) }
                 case .tape(let film):
-                    NativeTapeTerritoryOfflineRow(film: film)
+                    NativeTapeTerritoryOfflineRow(film: film, promptOnAppear: request.offlineRequested)
                 case .personal(let item):
                     Text(MusicLocalized.message(item.kind.rawValue))
                     if item.providerKey == nil, let url = library.fileURL(for: item) {
@@ -568,6 +569,8 @@ struct NativeCinemaDirectPlaybackScreen: View {
                     }
                 case .privateDrive:
                     Text("El archivo se ha descargado temporalmente para reproducirse. No se ha importado a tu colección personal.")
+                case .drive, .movie:
+                    Text(nativeCinemaOwnedText(32))
                 default: EmptyView()
             }
             Button(MusicLocalized.message(recents.isFavorite(request.selection) ? "Quitar de favoritos" : "Añadir a favoritos")) {
@@ -608,7 +611,7 @@ struct NativeCinemaDirectPlaybackScreen: View {
             initialFocusSet = true
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            playbackFocused = true
+            if !request.offlineRequested { playbackFocused = true }
         }
     }
     private func play(fromBeginning: Bool) async {

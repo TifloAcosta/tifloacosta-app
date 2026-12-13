@@ -87,6 +87,15 @@ struct NativeAudiocinematecaBrowser: View {
                                 returnEntryID = entry.id
                                 selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, informationOnly: true)
                             }
+                            .accessibilityActions {
+                                if entry.parts.count == 1, let part = entry.parts.first,
+                                   NativeCinemaLocalLibrary.shared.downloadedProviderItem(NativeAudiocinematecaPlaybackRow.reference(entry: entry, part: part)) == nil {
+                                    Button(nativeCinemaOwnedText(21)) {
+                                        returnEntryID = entry.id
+                                        selectedPlayback = NativeCinemaPlaybackRequest(selection: selection, offlineRequested: true)
+                                    }
+                                }
+                            }
                         }
                         if results.count > limit {
                             Button("Cargar más resultados") { limit += 100 }
@@ -241,6 +250,15 @@ struct NativeAudiocinematecaPlaybackRow: View {
                 }
                 .accessibilityFocused($rowFocused)
                 .accessibilityAction(named: Text("Reproducir")) { startPlayback() }
+                .accessibilityActions {
+                    if library.downloadedProviderItem(reference) == nil {
+                        Button(nativeCinemaOwnedText(21)) {
+                            if let index = entry.parts.firstIndex(where: { $0.id == part.id }) {
+                                selectedPlayback = NativeCinemaPlaybackRequest(selection: .audio(entry), partIndex: index, offlineRequested: true)
+                            }
+                        }
+                    }
+                }
             }
             NativeAudiocinematecaDownloadRow(entry: entry, part: part, label: label)
             if failed { Text("No se pudo reproducir este archivo. Comprueba que el formato es compatible.") }
@@ -273,9 +291,12 @@ struct NativeAudiocinematecaDownloadRow: View {
     let entry: NativeAudiocinematecaCatalogueIndex.Entry
     let part: NativeAudiocinematecaCatalogueIndex.Part
     let label: String
+    var promptOnAppear = false
     @ObservedObject private var library = NativeCinemaLocalLibrary.shared
     @ObservedObject private var player = NativeCinemaAudioPlayer.shared
     @State private var confirm = false
+    @State private var didPrompt = false
+    @AccessibilityFocusState(for: .voiceOver) private var downloadFocused: Bool
     @State private var task: Task<Void,Never>?
     @State private var status = ""
     private var reference: String { NativeAudiocinematecaPlaybackRow.reference(entry: entry, part: part) }
@@ -288,6 +309,7 @@ struct NativeAudiocinematecaDownloadRow: View {
                 }
             } else {
                 Button(nativeCinemaOwnedText(21) + ": " + label) { confirm = true }
+                    .accessibilityFocused($downloadFocused)
                     .disabled(library.providerDownloadKey != nil || task != nil)
             }
             if library.providerDownloadKey == reference, let progress = library.providerProgress {
@@ -303,6 +325,14 @@ struct NativeAudiocinematecaDownloadRow: View {
             Button(nativeCinemaOwnedText(24)) { download(true) }
             Button("Cancelar", role: .cancel) {}
         } message: { Text(nativeCinemaOwnedText(22)) }
+        .task {
+            guard promptOnAppear, !didPrompt else { return }
+            didPrompt = true
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, library.downloadedProviderItem(reference) == nil else { return }
+            downloadFocused = true
+            if library.providerDownloadKey == nil { confirm = true }
+        }
         .onDisappear { task?.cancel() }
     }
     private func download(_ cellular: Bool) {

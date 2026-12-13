@@ -311,10 +311,27 @@ private enum NativePodcastFeedReader {
         else { throw URLError(.badURL) }
         var request = URLRequest(url: url)
         request.timeoutInterval = 20
-        let (data, response) = try await URLSession.shared.data(for: request)
+        // Long-running programmes can publish years of episodes in one feed.
+        // Bound memory while receiving the response rather than rejecting every
+        // valid feed over 2 MB after downloading it in full.
+        let (bytes, response) = try await URLSession.shared.bytes(for: request)
         try Task.checkCancellation()
-        guard data.count <= 2_000_000, (response as? HTTPURLResponse)?.statusCode == 200
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let resolved = response.url, resolved.host?.isEmpty == false,
+              resolved.user == nil, resolved.password == nil,
+              ["http", "https"].contains(resolved.scheme?.lowercased() ?? ""),
+              url.scheme?.lowercased() != "https" || resolved.scheme?.lowercased() == "https"
         else { throw URLError(.badServerResponse) }
+        let maximumFeedBytes = 12 * 1024 * 1024
+        if response.expectedContentLength > Int64(maximumFeedBytes) {
+            throw URLError(.dataLengthExceedsMaximum)
+        }
+        var data = Data()
+        for try await byte in bytes {
+            guard data.count < maximumFeedBytes else { throw URLError(.dataLengthExceedsMaximum) }
+            data.append(byte)
+        }
+        try Task.checkCancellation()
         let parser = XMLParser(data: data)
         let delegate = NativeRSSParser()
         parser.shouldResolveExternalEntities = false
@@ -354,7 +371,7 @@ private struct NativePodcastDirectoryDetail: View {
                 Section {
                     if busy { ProgressView("Consultando episodios.") }
                     if !status.isEmpty { Text(status) }
-                    if !busy && episodes.isEmpty {
+                    if !busy {
                         Button("Actualizar episodios") { retry += 1 }
                     }
                     ForEach(episodes) { episode in
@@ -388,7 +405,7 @@ private struct NativePodcastDirectoryDetail: View {
         }
         .task(id: retry) {
             busy = true
-            episodes = []
+            // Keep the last successful episode list visible during refresh.
             status = ""
             defer { busy = false }
             do {

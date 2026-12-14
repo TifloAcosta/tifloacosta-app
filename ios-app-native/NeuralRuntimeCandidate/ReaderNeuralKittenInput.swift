@@ -49,6 +49,7 @@ enum ReaderNeuralKittenInput {
 /// A local diagnostic session. Its caller supplies an already verified model,
 /// vocabulary and voice matrix from the same package revision.
 final class ReaderNeuralKittenSession {
+    private static let textParts = try! NSRegularExpression(pattern: #"[\p{L}\p{M}]+|[.,!?;:]|\s+"#)
     private let runtime: ReaderNeuralKittenONNX
     private let vocabulary: [String: Int64]
     private let voiceEmbedding: [Float]
@@ -57,6 +58,35 @@ final class ReaderNeuralKittenSession {
         runtime = try ReaderNeuralKittenONNX(model: model)
         self.vocabulary = vocabulary
         self.voiceEmbedding = voiceEmbedding
+    }
+
+    func render(spanish text: String, frontend: ReaderNeuralLocalG2P,
+                cancelled: () -> Bool) throws -> [Float] {
+        let prepared = try ReaderNeuralSpanishText.prepare(text)
+        let source = prepared as NSString
+        var position = 0
+        var ipa = ""
+        for match in Self.textParts.matches(in: prepared, range: NSRange(location: 0, length: source.length)) {
+            guard !cancelled() else { throw CancellationError() }
+            guard match.range.location == position else {
+                throw ReaderNeuralKittenInput.Failure.unsupportedPhoneme
+            }
+            position = NSMaxRange(match.range)
+            let part = source.substring(with: match.range)
+            if part.rangeOfCharacter(from: .letters) != nil {
+                ipa += try frontend.phonemes(for: part)
+            } else {
+                ipa += part.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? " " : part
+            }
+        }
+        guard position == source.length else {
+            throw ReaderNeuralKittenInput.Failure.unsupportedPhoneme
+        }
+        for (sequence, symbol) in [("t͡ʃ", "ʧ"), ("tʃ", "ʧ"), ("d͡ʒ", "ʤ"), ("dʒ", "ʤ")]
+        where vocabulary[symbol] != nil {
+            ipa = ipa.replacingOccurrences(of: sequence, with: symbol)
+        }
+        return try render(ipa: ipa, cancelled: cancelled)
     }
 
     func render(ipa: String, cancelled: () -> Bool) throws -> [Float] {

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Generate isolated development, unsigned Release, or signed diagnostic specs."""
-import os,pathlib,sys
+import os,pathlib,runpy,sys
 root=pathlib.Path(__file__).resolve().parents[1]
-if sys.argv[1:] not in ([],["--internal-validation"],["--internal-signing-validation"]):
+if sys.argv[1:] not in ([],["--internal-validation"],["--internal-signing-validation"],["--with-phonon"]):
     raise SystemExit("Unsupported candidate configuration")
 signing_validation="--internal-signing-validation" in sys.argv
-internal_validation="--internal-validation" in sys.argv or signing_validation
+with_phonon="--with-phonon" in sys.argv
+internal_validation="--internal-validation" in sys.argv or signing_validation or with_phonon
 if signing_validation and (os.environ.get("TIFLO_SIGNING_PREFLIGHT")!="1" or os.environ.get("TIFLO_NEURAL_SIGNING_DIAGNOSTIC")!="1"):
     raise RuntimeError("Signed neural candidate is a sign-only diagnostic, not an upload")
 if internal_validation:
@@ -19,7 +20,13 @@ def once(old,new):
     source=source.replace(old,new,1)
 project_name=("TifloAcostaNativeNeuralSigningValidation" if signing_validation else
               "TifloAcostaNativeNeuralInternalValidation" if internal_validation else "TifloAcostaNativeNeuralCandidate")
-once("name: TifloAcostaNative","name: "+project_name)
+if with_phonon:
+    diagnostic_spec=runpy.run_path(str(root/"scripts"/"generate-phonon-diagnostic.py"))["diagnostic_spec"]
+    source=diagnostic_spec(source)
+    once("name: TifloAcostaPhononDiagnostic\n","name: TifloAcostaNeuralPhononDiagnostic\n")
+    # Keep both targets on the dedicated Phonon diagnostic identity.
+else:
+    once("name: TifloAcostaNative","name: "+project_name)
 once("packages:\n","packages:\n  Sherpa:\n    url: https://github.com/k2-fsa/sherpa-onnx\n    exactVersion: 2.0.4\n  ORT:\n    url: https://github.com/csukuangfj/onnxruntime-libs\n    exactVersion: 1.28.2\n")
 once("      - PDFEngine\n","      - PDFEngine\n      - path: NeuralRuntimeCandidate\n        excludes: [prepare-project.py, Candidate-Bridging.h, README.md, Notices]\n      - path: NeuralRuntimeCandidate/Notices\n        buildPhase: resources\n")
 once("        SWIFT_OBJC_BRIDGING_HEADER: Sources/NativeCinemaCompression.h","        SWIFT_OBJC_BRIDGING_HEADER: NeuralRuntimeCandidate/Candidate-Bridging.h\n        CLANG_CXX_LANGUAGE_STANDARD: c++17\n        CLANG_ENABLE_MODULES: YES\n        OTHER_CPLUSPLUSFLAGS: '$(inherited) -fmodules -fcxx-modules'\n        SWIFT_ACTIVE_COMPILATION_CONDITIONS: '$(inherited) TIFLO_NEURAL_CANDIDATE'")
@@ -39,9 +46,11 @@ else:
                 raise RuntimeError("Existing signing profile missing")
     elif source.count("CODE_SIGNING_ALLOWED: NO")!=2:
         raise RuntimeError("Unsigned internal validation must remain unsigned")
-    if "PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.app\n" not in source:
+    expected_bundle="com.tifloacosta.diagnostic.phonon" if with_phonon else "com.tifloacosta.app"
+    if f"PRODUCT_BUNDLE_IDENTIFIER: {expected_bundle}\n" not in source:
         raise RuntimeError("Unexpected internal validation identity")
-output=root/("project-neural-signing-validation.yml" if signing_validation else
+output=root/("project-neural-phonon-diagnostic.yml" if with_phonon else
+             "project-neural-signing-validation.yml" if signing_validation else
              "project-neural-internal-validation.yml" if internal_validation else "project-neural-candidate.yml")
 output.write_text(source)
 print(output)

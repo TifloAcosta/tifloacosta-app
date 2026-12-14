@@ -105,12 +105,12 @@ struct NativeCinemaPublishedDriveBrowser: View {
                             Task { await loadPage(reset: restartRequired) }
                         }
                     } else if incomplete {
-                        Text("Google Drive no ha podido confirmar todos los archivos de esta carpeta.")
+                        Text("Información del catálogo; puede estar incompleta.")
                     } else if filtered.isEmpty {
                         if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             Text("No hay obras compatibles en esta carpeta.")
                         } else {
-                            Text("No se encontraron coincidencias en esta carpeta.")
+                            Text("No se han encontrado coincidencias.")
                         }
                     }
                     ForEach(filtered) { entry in

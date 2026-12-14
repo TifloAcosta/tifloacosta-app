@@ -120,6 +120,18 @@
     "publishedAt": null
   },
   {
+    "id": "applevis-apps-77bc7fd0e206f60a",
+    "title": "Pray Watch",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/reference/pray-watch",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "Prayer times, beautifully simple. Pray Watch shows the day's prayers in an elegant, modern design inspired by Apple's own apps, built around its signature green prayer ring. 100% private. Always free. No ads, ever. No account, no tracking. We use Pray Watch every day ourselves, so we've made it quick, calm and easy, on iPhone, iPad, Apple Watch and Mac. NEW IN 28.1 • Play the full adhan from the ring or a notification's Adhan button, with Lock Screen controls • Wake-up alarms before Fajr for sahoor and before sunrise for Fajr • Live Activities: the next prayer counts down on the Lock Screen, in the Dynamic Island and in CarPlay • Controls for Control Center, the Lock Screen and the Action button • A native Mac app, with the countdown in your menu bar and the full adhan at prayer time • An iMessage app to meet around a prayer, pray together or share today's times • Designed for iPad and iPhone Duo, with two columns when there's room • A redesigned Apple Watch app and icons that match your theme PRAYER TIMES • Set up automatically for any city in the world, and your times follow you as you travel • Over 20 calculation methods, or your own custom angles • Fine-tune any prayer to match your masjid's timetable • Pick a city on one device and your other devices follow, through iCloud • Midnight and the last third of the night, to plan tahajjud and qiyam • A monthly calendar with the full timetable, to print or share as a PDF • The Hijri date on the main screen, widgets and complications, plus upcoming Islamic holidays ADHAN AND REMINDERS • A large collection of beautiful adhans from around the world, and gentle tones for more discreet alerts • Pre-adhan reminders, to catch the current prayer or prepare for the next • Iqama times and reminders, so you can join the congregation • Duha reminders • Play the full adhan, with the duaa after it and the takbeerat on Eid • Wake-up alarms before Fajr and sunrise, with snooze (iOS 26.1 and later) • Snooze any alert and be reminded later • Long-press a notification to see the Qibla and the countdown without opening the app APPLE WATCH • The prayer ring on your wrist, with the day's prayers around it • Complications for every face, and the Smart Stack at the right time • Settings stay in sync with your iPhone through iCloud WIDGETS, CONTROLS AND LIVE ACTIVITIES • Home Screen, Lock Screen and desktop widgets • Controls in Control Center, on the Lock Screen and the Action button: the next prayer, the current prayer's adhan, mute the next prayer, and the Qibla (iOS 18 and later) • Live Activities on the Lock Screen, in the Dynamic Island and in CarPlay, through to the iqama, before every prayer or only in the car (iOS 26 and later) QIBLA AND MORE • A simple Qibla compass with haptic feedback on iPhone and Apple Watch, and a Qibla map on Mac • Masjid Locator finds the nearest masjid • Siri and Shortcuts in English, Arabic and Turkish: ask for a prayer or its iqama, the time left or the Hijri date, mute a prayer, play the adhan, or set iqama times from a shortcut MAKE IT YOURS • Color themes for the app, widgets, complications and even the app icon • Light, dark or automatic appearance • 24-hour time • English, Arabic and Turkish • Accessibility support, including VoiceOver and Dynamic Type Light on battery and data, built on the latest Apple technologies.",
+    "publishedAt": "2026-12-13T23:17:46.000Z"
+  },
+  {
     "id": "applevis-apps-1859242eca04dc16",
     "title": "Midway Season",
     "sourceId": "applevis-apps",
@@ -226,17 +238,5 @@
     "platform": "Apple",
     "summary": "Bring expressive, offline speech to VoiceOver with Gradium Phonon. Phonon includes 102 voices in English, French, German, Spanish and Portuguese, with regional English choices and character voices. Speech is generated on your device: no account, subscription or speech server is needed. Open Phonon once to prepare the voices, then choose a Phonon voice in Settings > Accessibility > VoiceOver > Speech. Use VoiceOver's controls for rate and pitch, and interrupt speech as you navigate. The app lets you browse languages and voices, preview text and refresh the system voice list. Its preview selections do not change your VoiceOver voice. Character voices appear under English (United States). Neural speech can occasionally misread letters, numbers or unfamiliar names. Keep another working voice available in your rotor. Requires iOS 18 or iPadOS 18 or later. All voices and the speech model are included. No advertising, analytics or collection of your speech text. Uses Gradium Phonon (gradium.ai). This free, non-commercial app includes the multilingual model with Gradium's permission.",
     "publishedAt": "2026-12-11T21:12:51.000Z"
-  },
-  {
-    "id": "applevis-apps-e8b0e00e78a929fa",
-    "title": "Zerogram",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/social-networking/zerogram",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "Zerogram is an independent Telegram client designed for blind and low-vision users. Built with Telegram’s official open-source TDLib library, it works with your Telegram account and conversations. VoiceOver labels, hints and actions help you navigate chats, groups, channels and bots; read, reply to, edit and forward messages; send voice messages, photos, videos and files; and use supported calls and live streams. Explore chat folders, search, translation, notification sounds, storage settings and appearance options. Zerogram supports 15 interface languages. The app is free to download. Adding multiple accounts is available as an optional in-app purchase. Zerogram is an independent app and is not the official Telegram application.",
-    "publishedAt": "2026-12-11T13:07:32.000Z"
   }
 ]

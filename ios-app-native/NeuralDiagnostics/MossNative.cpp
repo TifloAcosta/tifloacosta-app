@@ -1,7 +1,12 @@
 // Native MOSS diagnostic: pinned ONNX graphs, no remote synthesis.
 // Derived from the upstream mobile example's tensor sequence; native text
 // tokenization and iOS integration remain separate gates.
+#if __has_include(<onnxruntime/onnxruntime_cxx_api.h>)
+#include <onnxruntime/onnxruntime_cxx_api.h>
+#else
 #include <onnxruntime_cxx_api.h>
+#endif
+#include <functional>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -67,7 +72,7 @@ struct Engine {
         require(std::all_of(out.begin(),out.end(),[](float f){return std::isfinite(f);}),"nonfinite hidden");
         return out;
     }
-    std::vector<float> synth(std::vector<int32_t> &rows,int32_t slot,int maxFrames,uint32_t seed) {
+    std::vector<float> synth(std::vector<int32_t> &rows,int32_t slot,int maxFrames,uint32_t seed, const std::function<bool()> &cancelled = {}) {
         require(!rows.empty() && rows.size()%17==0 && rows.size()/17<=2048 &&
                 maxFrames>0 && maxFrames<=375, "request bounds");
         int32_t n=static_cast<int32_t>(rows.size()/17);
@@ -75,6 +80,7 @@ struct Engine {
         std::vector<Ort::Value> inputs;
         inputs.emplace_back(tensor(rows.data(),rows.size(),{1,n,17}));
         inputs.emplace_back(tensor(attention.data(),attention.size(),{1,n}));
+        require(!cancelled || !cancelled(), "cancelled");
         auto kv=run(prefill,{"input_ids","attention_mask"},inputs,present);
         auto hidden=lastHidden(kv[0]);
         std::vector<int32_t> seen(16*1024,0), codes;
@@ -82,6 +88,7 @@ struct Engine {
         std::uniform_real_distribution<float> uniform(0.000001f,0.999999f);
         bool finished=false;
         for(int i=0;i<maxFrames;++i) {
+            require(!cancelled || !cancelled(), "cancelled");
             float assistant=uniform(rng);
             std::array<float,16> audioRandom{};
             for(auto &x:audioRandom)x=uniform(rng);
@@ -115,6 +122,7 @@ struct Engine {
         std::vector<Ort::Value> c;
         c.emplace_back(tensor(codes.data(),codes.size(),{1,count,16}));
         c.emplace_back(tensor(&count,1,{1}));
+        require(!cancelled || !cancelled(), "cancelled");
         auto pcm=run(codec,{"audio_codes","audio_code_lengths"},c,{"audio","audio_lengths"});
         auto shape=pcm[0].GetTensorTypeAndShapeInfo().GetShape();
         require(shape.size()==3 && shape[0]==1 && (shape[1]==1 || shape[1]==2) &&
@@ -134,10 +142,16 @@ struct Engine {
             sound=sound || std::abs(mono[i])>0.0001f;
         }
         require(sound,"silent audio");
+        // Reduce over-range peaks without clipping or raising quiet audio.
+        float peak=0;
+        for (auto v:mono) peak=std::max(peak,std::abs(v));
+        if(peak>0.95f) for(auto &v:mono) v*=0.95f/peak;
+        require(!cancelled || !cancelled(), "cancelled");
         return mono;
     }
 };
 }
+#ifndef TIFLO_MOSS_LIBRARY
 int main(int argc,char **argv){
     try{
         require(argc==4,"usage: model-root rows.txt output.f32");
@@ -155,3 +169,5 @@ int main(int argc,char **argv){
         return 0;
     } catch(const std::exception &e){std::cerr<<e.what()<<"\n";return 1;}
 }
+
+#endif

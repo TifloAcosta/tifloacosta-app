@@ -1,0 +1,53 @@
+name: iOS - síntesis MOSS real con tokenizador nativo
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/MossIOS/**'
+      - 'ios-app-native/NeuralDiagnostics/MossNative.cpp'
+      - '.github/workflows/ios-moss-native-iphone.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios-synthesis:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparar herramientas y modelos verificados
+        run: |
+          set -euo pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          command -v cmake >/dev/null || brew install cmake
+          command -v ninja >/dev/null || brew install ninja
+          python -m pip install onnxruntime==1.21.0 numpy==1.26.4
+          python ios-app-native/NeuralDiagnostics/verify-moss.py "$RUNNER_TEMP/moss-models"
+          mv "$RUNNER_TEMP/moss-models" ios-app-native/NeuralDiagnostics/MossIOS/Models
+      - name: Compilar SentencePiece y proyecto iPhoneOS sin firma
+        run: |
+          set -euo pipefail
+          cd ios-app-native/NeuralDiagnostics/MossIOS
+          bash build-sentencepiece.sh "$PWD" "$RUNNER_TEMP/moss-sp"
+          xcodegen generate
+          xcodebuild -project MossIOSDiagnostic.xcodeproj -scheme MossProbe -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/moss-device" CODE_SIGNING_ALLOWED=NO build
+      - name: Verificar siete idiomas y WAV de TifloLector en simulador
+        run: |
+          set -euo pipefail
+          cd ios-app-native/NeuralDiagnostics/MossIOS
+          SIM="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for v in json.load(sys.stdin)["devices"].values() for x in v if x["name"].startswith("iPhone") and x["isAvailable"]))')"
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcodebuild -project MossIOSDiagnostic.xcodeproj -scheme MossProbe -configuration Debug -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/moss-sim" CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moss-sentencepiece-notice
+          path: ${{ runner.temp }}/moss-sp/sentencepiece-LICENSE.txt
+          if-no-files-found: warn

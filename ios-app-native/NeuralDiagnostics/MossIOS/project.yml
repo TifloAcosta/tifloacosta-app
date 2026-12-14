@@ -1,0 +1,55 @@
+name: MossIOSDiagnostic
+options:
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  ORT:
+    url: https://github.com/csukuangfj/onnxruntime-libs
+    exactVersion: 1.28.2
+targets:
+  MossProbe:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - path: MossIOSBridge.mm
+      - path: MossIOSBridge.h
+      - path: ../../Sources/ReaderLocalPCM.swift
+      - path: Models
+        type: folder
+        buildPhase: resources
+      - path: ../moss-pins.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.moss
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+        SWIFT_OBJC_BRIDGING_HEADER: MossIOSBridge.h
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        CLANG_ENABLE_MODULES: YES
+        OTHER_CPLUSPLUSFLAGS: "$(inherited) -fmodules -fcxx-modules"
+        HEADER_SEARCH_PATHS: "$(inherited) $(SRCROOT)/SentencePieceHeaders"
+    dependencies:
+      - package: ORT
+        product: onnxruntime-ios
+      - framework: SentencePiece.xcframework
+        embed: false
+  MossProbeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.moss.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+    dependencies:
+      - target: MossProbe
+schemes:
+  MossProbe:
+    build:
+      targets:
+        MossProbe: all
+    test:
+      targets: [MossProbeTests]

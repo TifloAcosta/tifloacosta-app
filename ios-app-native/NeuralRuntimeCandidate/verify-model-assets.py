@@ -6,6 +6,7 @@ its own inventory. This tool neither downloads files nor approves distribution.
 """
 import argparse
 import hashlib
+import tempfile
 from pathlib import Path
 
 # Evidence: Kitten 48133604866, Supertonic 48134124459, MOSS 48133619263,
@@ -73,15 +74,43 @@ def verify(root: Path, assets: dict) -> None:
             raise ValueError(f"SHA-256 mismatch: {name}")
 
 
+def export_kitten_voices(root: Path, destination: Path) -> None:
+    import numpy as np
+
+    names = {"elena", "mateo", "pablo", "sofia"}
+    if destination.exists():
+        raise ValueError("Voice output directory already exists")
+    with np.load(root / "voices.npz", allow_pickle=False) as archive:
+        if len(archive.files) != len(names) or set(archive.files) != names:
+            raise ValueError("Unexpected Kitten voice inventory")
+        with tempfile.TemporaryDirectory(dir=destination.parent) as stage:
+            staged = Path(stage) / "voices"
+            staged.mkdir()
+            for name in sorted(names):
+                matrix = archive[name]
+                if matrix.shape != (510, 256) or matrix.dtype != np.dtype("float32") or not np.isfinite(matrix).all():
+                    raise ValueError(f"Invalid Kitten voice matrix: {name}")
+                data = matrix.astype("<f4", copy=False).tobytes(order="C")
+                (staged / f"{name}.f32").write_bytes(data)
+                print(f"{hashlib.sha256(data).hexdigest()}  {name}.f32  {len(data)} bytes")
+            staged.rename(destination)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("engine", choices=ASSETS)
     parser.add_argument("root", type=Path)
+    parser.add_argument("--kitten-voices", type=Path, help="Export four verified raw voice matrices for native tests")
     args = parser.parse_args()
+    if args.kitten_voices and args.engine != "kitten":
+        parser.error("--kitten-voices requires the kitten engine")
     assets = ASSETS[args.engine]
     try:
-        verify(args.root.resolve(strict=True), assets)
-    except (OSError, ValueError) as error:
+        root = args.root.resolve(strict=True)
+        verify(root, assets)
+        if args.kitten_voices:
+            export_kitten_voices(root, args.kitten_voices)
+    except (OSError, ValueError, ImportError) as error:
         parser.exit(1, f"{error}\n")
     print(f"{args.engine}: {len(assets)} pinned diagnostic assets verified.")
 

@@ -38,8 +38,9 @@ def main():
         assert len(manifests) == 1 and manifests[0].file_size <= 4 * 1024**2
         manifest = json.loads(archive.read(manifests[0]))
         prefix = manifests[0].filename[:-len("bundle.json")]
-        assert set(manifest["voices"]) == VOICES
-        assert set(manifest["languages"]) == {"en"}
+        actual_voices = set(manifest["voices"])
+        actual_languages = set(manifest["languages"])
+        print(json.dumps({"officialVoices": sorted(actual_voices), "officialLanguages": sorted(actual_languages), "missingCatalogVoices": sorted(VOICES - actual_voices)}, ensure_ascii=False), flush=True)
         declared = set()
         for item in manifest["files"]:
             name = prefix + item["path"]
@@ -53,8 +54,10 @@ def main():
     voices = [v for v in catalog["voices"] if v["engine"] == "phonon-en"]
     assert {v["providerVoice"] for v in voices} == VOICES and len(voices) == 5
     assert all(v["providerLocale"] == "en-US" for v in voices)
-    report = {"scope": "official archive and manifest only; no iOS synthesis or distribution approval", "archiveSHA256": SHA, "voices": sorted(VOICES), "language": "en", "verifiedFiles": len(declared)}
+    report = {"scope": "official archive and manifest only; no iOS synthesis or distribution approval", "archiveSHA256": SHA, "officialVoices": sorted(actual_voices), "officialLanguages": sorted(actual_languages), "missingCatalogVoices": sorted(VOICES - actual_voices), "verifiedFiles": len(declared)}
     (root / "report.json").write_text(json.dumps(report, indent=2))
-    print(json.dumps(report))
+    print(json.dumps(report), flush=True)
+    assert VOICES <= actual_voices, "Missing requested voices: " + ", ".join(sorted(VOICES - actual_voices))
+    assert actual_languages == {"en"}, "Unexpected model languages"
 if __name__ == "__main__":
     main()

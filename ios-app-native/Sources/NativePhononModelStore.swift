@@ -170,7 +170,7 @@ enum NativePhononModelStore {
         if requireOfficialArchive {
             let data = try Data(contentsOf: root.appendingPathComponent("bundle.json"))
             let manifest = try JSONDecoder().decode(Manifest.self, from: data)
-            guard Set(manifest.voices ?? []) == ["freya", "claire", "lukas", "sofia", "lucas"],
+            guard Set(["freya", "claire", "lukas", "sofia", "lucas"]).isSubset(of: Set(manifest.voices ?? [])),
                   Set(manifest.languages ?? []) == ["en"] else { throw InstallationError.unsupportedModel }
         }
         var previousExists = false

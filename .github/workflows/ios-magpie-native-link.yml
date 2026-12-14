@@ -6,6 +6,10 @@ on:
     paths:
       - 'ios-app-native/NeuralDiagnostics/build-magpie-ios.sh'
       - 'ios-app-native/NeuralDiagnostics/MagpieLinkProbe.cpp'
+      - 'ios-app-native/NeuralDiagnostics/MagpieBridge.cpp'
+      - 'ios-app-native/NeuralDiagnostics/MagpieCorpus.cpp'
+      - 'ios-app-native/NeuralDiagnostics/magpie-model-pins.json'
+      - 'ios-app-native/NeuralDiagnostics/verify-magpie-models.py'
       - '.github/workflows/ios-magpie-native-link.yml'
   workflow_dispatch:
 permissions:
@@ -30,4 +34,45 @@ jobs:
           path: |
             ${{ runner.temp }}/magpie-ios/platform.txt
             ${{ runner.temp }}/magpie-ios/dependencies.txt
+            ${{ runner.temp }}/magpie-ios/architecture.txt
           if-no-files-found: error
+  native-corpus:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar el puente con el runtime oficial y los trece pares
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/magpie-corpus"
+          mkdir -p "$work/runtime"
+          cd "$work"
+          case "$(uname -m)" in
+            arm64) arch=aarch64; digest=d829fedaf29a397c7ce2ff86761c465323efdeab1c61851e2b249cf8e8f85122 ;;
+            x86_64) arch=x86_64; digest=4cbb90da580458391f768f4f3c4cb3650b0e5837972f06a84e231923577bbc1a ;;
+            *) exit 1 ;;
+          esac
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-filesize 100000000 "https://github.com/NVIDIA/NeMo-Speech.cpp/releases/download/v0.3.1/nemo-speech-0.3.1-macos-$arch-cpu.tar.gz" -o runtime.tgz
+          printf '%s  %s\n' "$digest" runtime.tgz | shasum -a 256 -c
+          tar -xzf runtime.tgz -C runtime
+          cli="$(find runtime -type f -name nemo-speech -print -quit)"
+          test -x "$cli"
+          export NEMO_SPEECH_MODEL_DIR="$work/models"
+          "$cli" pull magpie
+          python3 "$GITHUB_WORKSPACE/ios-app-native/NeuralDiagnostics/verify-magpie-models.py" "$work/models"
+          git init source
+          git -C source fetch --depth=1 https://github.com/NVIDIA/NeMo-Speech.cpp.git abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8
+          git -C source checkout --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8
+          lib="$(find "$work/runtime" -name 'libnemo_speech_tts.dylib' -print -quit)"
+          test -n "$lib"
+          libdir="$(dirname "$lib")"
+          clang++ -std=c++17 -O2 -I "$work/source/include" "$GITHUB_WORKSPACE/ios-app-native/NeuralDiagnostics/MagpieCorpus.cpp" "$lib" -Wl,-rpath,"$libdir" -o "$work/corpus"
+          python3 - <<'PY'
+          import json,os,pathlib,subprocess
+          work=pathlib.Path(os.environ["RUNNER_TEMP"])/"magpie-corpus"
+          p=json.loads((work/"models/verified-paths.json").read_text())
+          subprocess.run([str(work/"corpus"),p["tts"],p["codec"],p["tokenizer"]],check=True)
+          PY

@@ -46,9 +46,13 @@ cmake -S "$source" -B "$work/build" -G Ninja \
   -DGGML_METAL=OFF -DGGML_CUDA=OFF -DGGML_VULKAN=OFF \
   -DGGML_OPENMP=OFF -DGGML_LLAMAFILE=OFF -DGGML_BACKEND_DL=OFF
 cmake --build "$work/build" --target tiflo_magpie_link_probe --parallel 3
-probe="$work/build/bin/tiflo_magpie_link_probe"
+probe="$work/build/bin/tiflo_magpie_link_probe.app/tiflo_magpie_link_probe"
+if [ ! -f "$probe" ]; then probe="$work/build/bin/tiflo_magpie_link_probe"; fi
 test -f "$probe"
-file "$probe"
+file "$probe" | tee "$work/architecture.txt"
+grep -q "arm64" "$work/architecture.txt"
+xcrun nm -gU "$probe" > "$work/symbols.txt"
+grep -q "_nemo_speech_tts_synthesize_text" "$work/symbols.txt"
 xcrun vtool -show-build "$probe" | tee "$work/platform.txt"
 grep -Eq 'platform[[:space:]]+IOS' "$work/platform.txt"
 xcrun otool -L "$probe" | tee "$work/dependencies.txt"

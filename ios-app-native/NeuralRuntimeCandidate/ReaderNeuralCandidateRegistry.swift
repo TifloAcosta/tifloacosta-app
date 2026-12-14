@@ -25,14 +25,47 @@ enum ReaderNeuralCandidateRegistry {
             return ReaderNeuralApprovedManifest.DataFile(source:pin.source,artifact:.init(name:name,bytes:pin.bytes,sha256:pin.sha),license:"Apache-2.0",licenseEvidence:license)
         }
         let pkg=ReaderNeuralApprovedManifest.Package(files:files)
-        return ReaderNeuralSpanishAdapter.variants.map{variant in
+        let kokoroApprovals: [ReaderNeuralApprovedManifest.Approval] = ReaderNeuralSpanishAdapter.variants.map{variant in
             .init(voice:variant.voice,packages:[pkg],
                 runtimeEvidence:evidence("Internal development only; Sherpa 2.0.4 and ORT 1.28.2: Android 48582750759 job149280706203 SUCCESS; iOS 48572033447 job149242361275 produced twelve valid clips, test deletion expectation corrected; latest iOS test pending. No production certification."),
                 readingEvidence:evidence("Internal development only; four Spanish phrases and three voices, Android normalization/cancellation/recovery verified 48582750759; iOS combined 48558656242 SUCCESS. General reading fidelity and current iOS normalization verification remain pending. No production certification."),
                 distributionEvidence:evidence("Internal development only; 48558751828 seven verified artifacts and four resumed transfers; 48563625907 exact runtime archive inventory; docs/reader-neural-kokoro-attributions.md. Public distribution not approved; full notices and dependency review required."),
                 offline:true,noAdditionalCost:true)
         }
+        return kokoroApprovals + kittenDevelopmentApprovals()
     }
+    private static func kittenDevelopmentApprovals() -> [ReaderNeuralApprovedManifest.Approval] {
+        let base = "https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc/"
+        // KittenML, Kitten TTS 2 Pico. Apache-2.0 as declared in the pinned
+        // model card (README.md), captured by diagnostic run 49308175641.
+        let card = "ebb56326d2bfd9dd89b9cf7e11e966fc39b4714d5c3a716c7512cba29c788a56"
+        func file(_ local: String, _ remote: String, _ bytes: Int64, _ digest: String)
+            -> ReaderNeuralApprovedManifest.DataFile {
+            .init(source: base + remote, artifact: .init(name: local, bytes: bytes, sha256: digest),
+                  license: "Apache-2.0", licenseEvidence: card)
+        }
+        let model = ReaderNeuralApprovedManifest.Package(files: [
+            file("model.onnx", "kitten_tts_2_pico_es_int4.onnx", 3967605, "53b72529e05b3bd92c754185cada01b9414947a6795a24540d792dcf2b7ad92c"),
+            file("vocab.json", "vocab.json", 1313, "f96ba7baac25095152c28d9d23bca33685cd7411aad802f9fb1c9a3d2b06d046")
+        ])
+        let voices = ReaderNeuralApprovedManifest.Package(files: [
+            file("voices.npz", "voices_es.npz", 2089950, "832e908c27bc7f8e63dbd96e2a9b15c8e45c7c67b9fe2aff27435887ea2e7c07")
+        ])
+        let assets = exact.filter { $0.key.hasPrefix("g2p_") }.map { name, pin in
+            ReaderNeuralApprovedManifest.DataFile(source: pin.source,
+                artifact: .init(name: name, bytes: pin.bytes, sha256: pin.sha), license: "Apache-2.0",
+                licenseEvidence: "c453c7b25c9128700edbf46d323dcd6945cafdc2f74e24bf006171627dd5ebf7")
+        }
+        let frontend = ReaderNeuralApprovedManifest.Package(files: assets)
+        return kittenVoiceHashes.keys.sorted().map { name in
+            .init(voice: "kitten-pico-es:\(name):es", packages: [model, voices, frontend],
+                runtimeEvidence: evidence("Diagnostic only: four voice matrices verified in run 49298033419; native ONNX build 49294327259. Real-device synthesis pending."),
+                readingEvidence: evidence("Diagnostic only: offline Spanish corpus run 48133604866 used a different phonemizer; iOS frontend fidelity pending."),
+                distributionEvidence: evidence("Unpublished development only: pinned KittenML model card run 49308175641 and upstream G2P notices. Distribution not cleared."),
+                offline: true, noAdditionalCost: true)
+        }
+    }
+
     static func adapters()->[ReaderNeuralNativeRuntimeOwner.Adapter] {
         let manifest=ReaderNeuralApprovedManifest.production()
         let matches=manifest.packages.filter{id,pins in

@@ -1,0 +1,49 @@
+name: iOS - Kokoro cinco idiomas adicionales sin distribución
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/KokoroInternationalProbe.swift'
+      - 'ios-app-native/NeuralDiagnostics/verify-kokoro-international.py'
+      - '.github/workflows/ios-kokoro-international-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frontend-and-audio:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compilar fonemizadores Swift fijados a una revisión
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/kokoro"
+          git init "$RUNNER_TEMP/kokoro/upstream"
+          git -C "$RUNNER_TEMP/kokoro/upstream" fetch --depth=1 https://github.com/soniqo/speech-swift.git e2fbb6d3de66ab5cb60440608ce1567e12778e87
+          git -C "$RUNNER_TEMP/kokoro/upstream" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/kokoro/upstream" rev-parse HEAD)" = e2fbb6d3de66ab5cb60440608ce1567e12778e87
+          cp ios-app-native/NeuralDiagnostics/KokoroInternationalProbe.swift "$RUNNER_TEMP/kokoro/main.swift"
+          upstream="$RUNNER_TEMP/kokoro/upstream/Sources/KokoroTTS"
+          swiftc -O "$RUNNER_TEMP/kokoro/main.swift" "$upstream/LatinPhonemizer.swift" "$upstream/HindiPhonemizer.swift" "$upstream/JapanesePhonemizer.swift" "$upstream/ChinesePhonemizer.swift" -o "$RUNNER_TEMP/kokoro/probe"
+          "$RUNNER_TEMP/kokoro/probe" "$RUNNER_TEMP/kokoro/phonemes.json"
+      - name: Probar las 22 voces con el modelo exacto
+        run: |
+          set -euo pipefail
+          python -m pip install onnxruntime==1.21.0 numpy==1.26.4
+          python ios-app-native/NeuralDiagnostics/verify-kokoro-international.py "$RUNNER_TEMP/kokoro"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kokoro-international-diagnostic
+          path: |
+            ${{ runner.temp }}/kokoro/phonemes.json
+            ${{ runner.temp }}/kokoro/report.json
+            ${{ runner.temp }}/kokoro/upstream/LICENSE
+          if-no-files-found: warn

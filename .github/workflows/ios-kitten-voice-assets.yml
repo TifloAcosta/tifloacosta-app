@@ -29,7 +29,17 @@ jobs:
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 2089950 "$base/voices_es.npz" -o "$assets/voices.npz"
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 30 --max-filesize 1313 "$base/vocab.json" -o "$assets/vocab.json"
           python ios-app-native/NeuralRuntimeCandidate/verify-model-assets.py kitten "$assets" --kitten-voices "$RUNNER_TEMP/kitten-voices"
-          (cd "$RUNNER_TEMP/kitten-voices" && sha256sum *.f32 > SHA256SUMS)
+          output="$RUNNER_TEMP/kitten-voices"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 30 --max-filesize 250000 "$base/README.md" -o "$output/KittenML-model-card.md"
+          python - "$assets/voices.npz" <<'PYTHON'
+          import sys
+          import zipfile
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              for voice in ("elena", "mateo", "pablo", "sofia"):
+                  with archive.open(voice + ".npy") as matrix:
+                      assert matrix.read(8) == b"\x93NUMPY\x01\x00", voice
+          PYTHON
+          (cd "$output" && sha256sum *.f32 KittenML-model-card.md | tee SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: kitten-pico-es-diagnostic-voices

@@ -4,7 +4,9 @@ on:
     branches:
       - development/next-public-1.6-500200-20261121
     paths:
-      - 'ios-app-native/NeuralDiagnostics/**'
+      - 'ios-app-native/NeuralDiagnostics/moss-pins.json'
+      - 'ios-app-native/NeuralDiagnostics/verify-moss.py'
+      - 'ios-app-native/NeuralDiagnostics/MagpieBridge.cpp'
       - '.github/workflows/ios-moss-magpie-diagnostics.yml'
   workflow_dispatch:
 permissions:

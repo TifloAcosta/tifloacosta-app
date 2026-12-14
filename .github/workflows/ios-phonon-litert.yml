@@ -1,4 +1,4 @@
-name: iOS - Phonon LiteRT cinco voces originales
+name: iOS - LiteRT Phonon y Kokoro 59 voces originales
 on:
   push:
     branches:
@@ -12,12 +12,12 @@ permissions:
 jobs:
   exact-model:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Preparar modelo exacto y proyecto aislado
+      - name: Preparar los dos modelos exactos y proyecto aislado
         run: |
           set -euo pipefail
           command -v xcodegen >/dev/null || brew install xcodegen
@@ -25,9 +25,13 @@ jobs:
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 87205888 https://huggingface.co/litert-community/phonon-31m-en/resolve/e01ceb6/phonon_int8.litertlm -o Tests/phonon_int8.litertlm
           test "$(wc -c < Tests/phonon_int8.litertlm | tr -d ' ')" = 87205888
           printf '%s\n' 'b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe  Tests/phonon_int8.litertlm' | shasum -a 256 -c
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 294783298 https://huggingface.co/litert-community/Kokoro-82M/resolve/bdb0c6b9f81ad6622711236de0d1f1188b296fca/kokoro_int8_fp16.litertlm -o Tests/kokoro_int8_fp16.litertlm
+          test "$(wc -c < Tests/kokoro_int8_fp16.litertlm | tr -d ' ')" = 294783298
+          printf '%s\n' 'e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1  Tests/kokoro_int8_fp16.litertlm' | shasum -a 256 -c
+          cp ../../Resources/reader-neural-voice-catalog.json Tests/
           xcodegen generate
           xcodebuild -project PhononLiteRTDiagnostic.xcodeproj -scheme PhononProbe -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/phonon-device" CODE_SIGNING_ALLOWED=NO build
-      - name: Probar las cinco voces reales en simulador
+      - name: Probar las 59 voces reales en simulador
         run: |
           set -euo pipefail
           cd ios-app-native/NeuralDiagnostics/PhononLiteRT

@@ -22,7 +22,15 @@ targets:
   PhononProbeTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [Tests]
+    sources:
+      - path: Tests
+        excludes: [phonon_int8.litertlm, kokoro_int8_fp16.litertlm, reader-neural-voice-catalog.json]
+      - path: Tests/phonon_int8.litertlm
+        buildPhase: resources
+      - path: Tests/kokoro_int8_fp16.litertlm
+        buildPhase: resources
+      - path: Tests/reader-neural-voice-catalog.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.phononlitert.tests

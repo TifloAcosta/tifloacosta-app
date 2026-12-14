@@ -13,18 +13,18 @@ final class ReaderNeuralSupertonicEngine {
     init(root: URL, language: String, speaker: Int) throws {
         self.language = language
         self.speaker = speaker
-        let files = ["duration_predictor.int8.onnx", "text_encoder.int8.onnx",
-                     "vector_estimator.int8.onnx", "vocoder.int8.onnx",
+        let files = ["duration_predictor_int8.onnx", "text_encoder_int8.onnx",
+                     "vector_estimator_int8.onnx", "vocoder_int8.onnx",
                      "tts.json", "unicode_indexer.bin", "voice.bin"]
         for file in files {
             let resource = try root.appendingPathComponent(file).resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             guard resource.isRegularFile == true, resource.isSymbolicLink == false else { throw Failure.unavailable }
         }
         let config = sherpaOnnxOfflineTtsSupertonicModelConfig(
-            durationPredictor: root.appendingPathComponent("duration_predictor.int8.onnx").path,
-            textEncoder: root.appendingPathComponent("text_encoder.int8.onnx").path,
-            vectorEstimator: root.appendingPathComponent("vector_estimator.int8.onnx").path,
-            vocoder: root.appendingPathComponent("vocoder.int8.onnx").path,
+            durationPredictor: root.appendingPathComponent("duration_predictor_int8.onnx").path,
+            textEncoder: root.appendingPathComponent("text_encoder_int8.onnx").path,
+            vectorEstimator: root.appendingPathComponent("vector_estimator_int8.onnx").path,
+            vocoder: root.appendingPathComponent("vocoder_int8.onnx").path,
             ttsJson: root.appendingPathComponent("tts.json").path,
             unicodeIndexer: root.appendingPathComponent("unicode_indexer.bin").path,
             voiceStyle: root.appendingPathComponent("voice.bin").path)

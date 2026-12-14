@@ -32,7 +32,7 @@ enum ReaderNeuralCandidateRegistry {
                 distributionEvidence:evidence("Internal development only; 48558751828 seven verified artifacts and four resumed transfers; 48563625907 exact runtime archive inventory; docs/reader-neural-kokoro-attributions.md. Public distribution not approved; full notices and dependency review required."),
                 offline:true,noAdditionalCost:true)
         }
-        return kokoroApprovals + kittenDevelopmentApprovals()
+        return kokoroApprovals + kittenDevelopmentApprovals() + ReaderNeuralSupertonicRegistry.approvals()
     }
     private static func kittenDevelopmentApprovals() -> [ReaderNeuralApprovedManifest.Approval] {
         let base = "https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc/"
@@ -72,7 +72,7 @@ enum ReaderNeuralCandidateRegistry {
             pins.count==exact.count && Set(pins.map{$0.artifact.name})==Set(exact.keys) &&
             pins.allSatisfy{p in p.version==id && exact[p.artifact.name]==Pin(bytes:p.artifact.bytes,sha:p.artifact.sha256,source:p.source)}
         }
-        var adapters = kittenAdapters(manifest)
+        var adapters = kittenAdapters(manifest) + ReaderNeuralSupertonicRegistry.adapters(manifest)
         if matches.count == 1, let id = matches.keys.first {
             adapters += ReaderNeuralSpanishAdapter.adapters(approved: manifest.voices.mapValues { Set($0) },
                 packageID: id, compatible: { true }, open: ReaderNeuralKokoroEngine.open)

@@ -150,3 +150,83 @@ struct PersistentFrontend {
     }
 }
 @end
+
+namespace {
+struct KittenSession {
+    G2pOrtOwned<OrtEnv,dropEnv> env{nullptr,dropEnv};
+    G2pOrtOwned<OrtSession,dropSession> session{nullptr,dropSession};
+    G2pOrtOwned<OrtMemoryInfo,dropMemory> memory{nullptr,dropMemory};
+};
+}
+
+@implementation ReaderNeuralKittenONNX {
+    std::unique_ptr<KittenSession> _kitten;
+}
+- (nullable instancetype)initWithModel:(NSURL *)model error:(NSError **)error {
+    self = [super init];
+    if (!self) return nil;
+    try {
+        if (!model.isFileURL) throw std::runtime_error("Expected a local Kitten model");
+        _kitten = std::make_unique<KittenSession>();
+        OrtEnv *env = nullptr;
+        checked(api()->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "kitten", &env));
+        _kitten->env.reset(env);
+        OrtSessionOptions *rawOptions = nullptr;
+        checked(api()->CreateSessionOptions(&rawOptions));
+        G2pOrtOwned<OrtSessionOptions,dropOptions> options(rawOptions,dropOptions);
+        checked(api()->SetIntraOpNumThreads(options.get(), 2));
+        checked(api()->SetInterOpNumThreads(options.get(), 1));
+        OrtSession *session = nullptr;
+        checked(api()->CreateSession(env, model.path.fileSystemRepresentation, options.get(), &session));
+        _kitten->session.reset(session);
+        OrtMemoryInfo *memory = nullptr;
+        checked(api()->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &memory));
+        _kitten->memory.reset(memory);
+        return self;
+    } catch (const std::exception &) {
+        if (error) *error = [NSError errorWithDomain:@"ReaderNeuralKittenONNX" code:1 userInfo:nil];
+        return nil;
+    }
+}
+- (nullable NSData *)waveformWithIDs:(NSData *)ids style:(NSData *)style error:(NSError **)error {
+    try {
+        if (!_kitten || ids.length % sizeof(int64_t) || ids.length < 3 * sizeof(int64_t)
+            || ids.length > 352 * sizeof(int64_t) || style.length != 256 * sizeof(float))
+            throw std::runtime_error("Invalid Kitten input shape");
+        std::vector<int64_t> tokens(ids.length / sizeof(int64_t));
+        std::vector<float> embedding(256);
+        [ids getBytes:tokens.data() length:ids.length];
+        [style getBytes:embedding.data() length:style.length];
+        auto memory = _kitten->memory.get();
+        auto input = tensor(memory, tokens.data(), ids.length, tokens.size(), ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64);
+        auto voice = tensor(memory, embedding.data(), style.length, embedding.size(), ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT);
+        float speed = 1.0f;
+        int64_t speedShape = 1;
+        OrtValue *rawSpeed = nullptr;
+        checked(api()->CreateTensorWithDataAsOrtValue(memory, &speed, sizeof(speed), &speedShape, 1,
+                   ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &rawSpeed));
+        Value speedValue(rawSpeed,dropValue);
+        const char *names[] = {"input_ids", "style", "speed"};
+        const OrtValue *inputs[] = {input.get(), voice.get(), speedValue.get()};
+        const char *outputName = "waveform";
+        OrtValue *rawOutput = nullptr;
+        checked(api()->Run(_kitten->session.get(), nullptr, names, inputs, 3, &outputName, 1, &rawOutput));
+        Value output(rawOutput,dropValue);
+        OrtTensorTypeAndShapeInfo *rawShape = nullptr;
+        checked(api()->GetTensorTypeAndShape(output.get(), &rawShape));
+        G2pOrtOwned<OrtTensorTypeAndShapeInfo,dropShape> shape(rawShape,dropShape);
+        size_t count = 0;
+        ONNXTensorElementDataType type;
+        checked(api()->GetTensorShapeElementCount(shape.get(), &count));
+        checked(api()->GetTensorElementType(shape.get(), &type));
+        if (type != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT || !count || count > 24000 * 180)
+            throw std::runtime_error("Invalid Kitten waveform");
+        float *samples = nullptr;
+        checked(api()->GetTensorMutableData(output.get(), reinterpret_cast<void **>(&samples)));
+        return [NSData dataWithBytes:samples length:count * sizeof(float)];
+    } catch (const std::exception &) {
+        if (error) *error = [NSError errorWithDomain:@"ReaderNeuralKittenONNX" code:2 userInfo:nil];
+        return nil;
+    }
+}
+@end

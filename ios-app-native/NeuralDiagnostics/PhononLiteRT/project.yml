@@ -1,0 +1,39 @@
+name: PhononLiteRTDiagnostic
+options:
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  MediaPipe:
+    url: https://github.com/google-ai-edge/mediapipe.git
+    revision: dd1d0716a979cc3c94803df6c65c0cde3c53726e
+targets:
+  PhononProbe:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.phononlitert
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+    dependencies:
+      - package: MediaPipe
+        product: MediaPipeTasksAudio
+  PhononProbeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.phononlitert.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+    dependencies:
+      - target: PhononProbe
+schemes:
+  PhononProbe:
+    build:
+      targets:
+        PhononProbe: all
+    test:
+      targets: [PhononProbeTests]

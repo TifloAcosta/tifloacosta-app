@@ -1,0 +1,37 @@
+name: iOS - Phonon LiteRT cinco voces originales
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/PhononLiteRT/**'
+      - '.github/workflows/ios-phonon-litert.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-model:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar modelo exacto y proyecto aislado
+        run: |
+          set -euo pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cd ios-app-native/NeuralDiagnostics/PhononLiteRT
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 87205888 https://huggingface.co/litert-community/phonon-31m-en/resolve/e01ceb6/phonon_int8.litertlm -o Tests/phonon_int8.litertlm
+          test "$(wc -c < Tests/phonon_int8.litertlm | tr -d ' ')" = 87205888
+          printf '%s\n' 'b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe  Tests/phonon_int8.litertlm' | shasum -a 256 -c
+          xcodegen generate
+          xcodebuild -project PhononLiteRTDiagnostic.xcodeproj -scheme PhononProbe -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/phonon-device" CODE_SIGNING_ALLOWED=NO build
+      - name: Probar las cinco voces reales en simulador
+        run: |
+          set -euo pipefail
+          cd ios-app-native/NeuralDiagnostics/PhononLiteRT
+          SIM="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for v in d.values() for x in v if x["name"].startswith("iPhone") and x["isAvailable"]))')"
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcodebuild -project PhononLiteRTDiagnostic.xcodeproj -scheme PhononProbe -configuration Debug -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/phonon-sim" CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO test

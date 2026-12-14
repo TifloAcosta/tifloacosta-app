@@ -28,11 +28,11 @@ if with_phonon:
 else:
     once("name: TifloAcostaNative","name: "+project_name)
 once("packages:\n","packages:\n  Sherpa:\n    url: https://github.com/k2-fsa/sherpa-onnx\n    exactVersion: 2.0.4\n  ORT:\n    url: https://github.com/csukuangfj/onnxruntime-libs\n    exactVersion: 1.28.2\n")
-once("      - PDFEngine\n","      - PDFEngine\n      - path: NeuralRuntimeCandidate\n        excludes: [prepare-project.py, Candidate-Bridging.h, README.md, Notices, KittenML-Attribution.txt, verify-model-assets.py, verify-supertonic-sherpa.py]\n      - path: NeuralRuntimeCandidate/KittenML-Attribution.txt\n        buildPhase: resources\n      - path: NeuralRuntimeCandidate/Notices\n        buildPhase: resources\n")
+once("      - PDFEngine\n","      - PDFEngine\n      - path: NeuralRuntimeCandidate\n        excludes: [prepare-project.py, Candidate-Bridging.h, README.md, Notices, KittenML-Attribution.txt, verify-model-assets.py, verify-supertonic-sherpa.py, verify-phonon-coreml.py]\n      - path: NeuralRuntimeCandidate/KittenML-Attribution.txt\n        buildPhase: resources\n      - path: NeuralRuntimeCandidate/Notices\n        buildPhase: resources\n")
 once("        SWIFT_OBJC_BRIDGING_HEADER: Sources/NativeCinemaCompression.h","        SWIFT_OBJC_BRIDGING_HEADER: NeuralRuntimeCandidate/Candidate-Bridging.h\n        CLANG_CXX_LANGUAGE_STANDARD: c++17\n        CLANG_ENABLE_MODULES: YES\n        OTHER_CPLUSPLUSFLAGS: '$(inherited) -fmodules -fcxx-modules'\n        SWIFT_ACTIVE_COMPILATION_CONDITIONS: '$(inherited) TIFLO_NEURAL_CANDIDATE'")
 once("      - package: SwiftMP3\n","      - package: SwiftMP3\n      - package: Sherpa\n        product: sherpa-onnx\n      - package: ORT\n        product: onnxruntime-ios\n")
 # This flag is unavailable in signing-validation and distribution.
-if not signing_validation and not with_phonon:
+if not signing_validation:
     once("TIFLO_NEURAL_CANDIDATE'", "TIFLO_NEURAL_CANDIDATE TIFLO_SUPERTONIC_DIAGNOSTIC TIFLO_KOKORO_INTERNATIONAL_DIAGNOSTIC'")
 # Development keeps its separate identity. Internal validation preserves the
 # real bundle ID and Release build shape, but remains unsigned and undistributed.

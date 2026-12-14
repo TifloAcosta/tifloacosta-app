@@ -42,6 +42,8 @@ enum NativePhononModelStore {
         }
         var built: Int
         var files: [Entry]
+        var voices: [String]?
+        var languages: [String]?
     }
 
     // Full cryptographic verification takes place on installation, not on every
@@ -150,8 +152,10 @@ enum NativePhononModelStore {
             try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
             if entry.type == .directory {
                 try fm.createDirectory(at: dest, withIntermediateDirectories: true)
-            } else {
+            } else if entry.type == .file {
                 _ = try archive.extract(entry, to: dest)
+            } else {
+                throw InstallationError.invalidZIP
             }
         }
         let root: URL
@@ -163,6 +167,12 @@ enum NativePhononModelStore {
             root = dirs[0]
         }
         guard verifyBundle(root) else { throw InstallationError.incomplete }
+        if requireOfficialArchive {
+            let data = try Data(contentsOf: root.appendingPathComponent("bundle.json"))
+            let manifest = try JSONDecoder().decode(Manifest.self, from: data)
+            guard Set(manifest.voices ?? []) == ["freya", "claire", "lukas", "sofia", "lucas"],
+                  Set(manifest.languages ?? []) == ["en"] else { throw InstallationError.unsupportedModel }
+        }
         var previousExists = false
         if fm.fileExists(atPath: directory.path) {
             try fm.moveItem(at: directory, to: old)

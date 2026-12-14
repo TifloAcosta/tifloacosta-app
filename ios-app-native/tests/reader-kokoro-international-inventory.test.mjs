@@ -16,7 +16,7 @@ test('Kokoro has exact speaker identities and never assumes catalog order', () =
 });
 test('international route remains restricted to unsigned diagnostic builds', () => {
     const spec = read('NeuralRuntimeCandidate/prepare-project.py');
-    assert.match(spec, /if not signing_validation and not with_phonon:/);
+    assert.match(spec, /if not signing_validation:/);
     assert.match(spec, /TIFLO_KOKORO_INTERNATIONAL_DIAGNOSTIC/);
     const registry = read('NeuralRuntimeCandidate/ReaderNeuralCandidateRegistry.swift');
     assert.match(registry, /#if TIFLO_KOKORO_INTERNATIONAL_DIAGNOSTIC/);

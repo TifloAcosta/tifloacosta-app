@@ -1,0 +1,67 @@
+name: iOS - Phonon y motores neuronales juntos sin distribución
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - '.github/workflows/ios-neural-phonon-joint.yml'
+      - 'ios-app-native/NeuralRuntimeCandidate/verify-phonon-coreml.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-phonon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verificar paquete oficial y cinco voces
+        run: python ios-app-native/NeuralRuntimeCandidate/verify-phonon-coreml.py "$RUNNER_TEMP/phonon"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phonon-coreml-inventory
+          path: ${{ runner.temp }}/phonon/report.json
+          if-no-files-found: error
+  combined-unsigned:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar herramientas y avisos
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          brew install xcodegen
+          python3 ios-app-native/NeuralRuntimeCandidate/prepare-notices.py "$RUNNER_TEMP/neural"
+          mkdir -p ios-app-native/NeuralRuntimeCandidate/Notices
+          cp "$RUNNER_TEMP/neural/notices/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+      - name: Comprobar compilación conjunta sin firma
+        run: |
+          set -euo pipefail
+          node --test ios-app-native/tests/*.test.mjs
+          cd ios-app-native
+          python3 NeuralRuntimeCandidate/prepare-project.py --with-phonon
+          probe=Sources/ReaderPhononJointImport.swift
+          test ! -e "$probe"
+          trap 'rm -f -- "$probe"' EXIT
+          printf '%s\n' '#if !canImport(PhononTTS)' '#error("Phonon SDK missing")' '#endif' '#if !TIFLO_SUPERTONIC_DIAGNOSTIC || !TIFLO_KOKORO_INTERNATIONAL_DIAGNOSTIC' '#error("Combined neural flags missing")' '#endif' > "$probe"
+          xcodegen generate --spec project-neural-phonon-diagnostic.yml
+          xcodebuild -project TifloAcostaNeuralPhononDiagnostic.xcodeproj -scheme TifloAcostaNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/joint" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          git diff --exit-code -- project.yml
+          python3 - <<'PY'
+          import os,pathlib,plistlib
+          app=pathlib.Path(os.environ["RUNNER_TEMP"])/"joint/Build/Products/Release-iphoneos/TifloAcostaNative.app"
+          with (app/"Info.plist").open("rb") as f: info=plistlib.load(f)
+          assert info["CFBundleIdentifier"]=="com.tifloacosta.diagnostic.phonon"
+          assert (app/"KittenML-Attribution.txt").is_file()
+          print("Combined unsigned diagnostic; no upload.")
+          PY

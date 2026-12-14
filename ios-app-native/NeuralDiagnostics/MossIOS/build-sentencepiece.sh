@@ -7,6 +7,18 @@ git init "$work/source"
 git -C "$work/source" fetch --depth=1 https://github.com/google/sentencepiece.git 31646a467d2051eb904e0b45de3a73e91fe1c1e3
 git -C "$work/source" checkout --detach FETCH_HEAD
 test "$(git -C "$work/source" rev-parse HEAD)" = 31646a467d2051eb904e0b45de3a73e91fe1c1e3
+# Upstream's final iOS block only sets bundle identifiers for unused command-line
+# tools via a helper that does not exist when CMake uses Ninja. Do not patch
+# the tokenizer implementation, model, or any of the static library targets.
+python3 - "$work/source/src/CMakeLists.txt" <<'PY'
+import pathlib,sys
+p=pathlib.Path(sys.argv[1])
+s=p.read_text()
+old='if (CMAKE_SYSTEM_NAME STREQUAL "iOS")\n  set_xcode_property(spm_encode PRODUCT_BUNDLE_IDENTIFIER "SentencePiece" All)'
+new='if (CMAKE_SYSTEM_NAME STREQUAL "iOS" AND COMMAND set_xcode_property)\n  set_xcode_property(spm_encode PRODUCT_BUNDLE_IDENTIFIER "SentencePiece" All)'
+assert s.count(old)==1,p
+p.write_text(s.replace(old,new,1))
+PY
 for sdk in iphoneos iphonesimulator; do
   arch=arm64
   if [ "$sdk" = iphonesimulator ]; then arch="$(uname -m)"; fi

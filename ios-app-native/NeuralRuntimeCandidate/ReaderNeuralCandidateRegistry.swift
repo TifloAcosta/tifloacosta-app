@@ -38,8 +38,69 @@ enum ReaderNeuralCandidateRegistry {
             pins.count==exact.count && Set(pins.map{$0.artifact.name})==Set(exact.keys) &&
             pins.allSatisfy{p in p.version==id && exact[p.artifact.name]==Pin(bytes:p.artifact.bytes,sha:p.artifact.sha256,source:p.source)}
         }
-        guard matches.count==1,let id=matches.keys.first else{return []}
-        return ReaderNeuralSpanishAdapter.adapters(approved:manifest.voices.mapValues{Set($0)},packageID:id,
-            compatible:{true},open:ReaderNeuralKokoroEngine.open)
+        var adapters = kittenAdapters(manifest)
+        if matches.count == 1, let id = matches.keys.first {
+            adapters += ReaderNeuralSpanishAdapter.adapters(approved: manifest.voices.mapValues { Set($0) },
+                packageID: id, compatible: { true }, open: ReaderNeuralKokoroEngine.open)
+        }
+        return adapters
+    }
+    private final class KittenHandle {
+        let session: ReaderNeuralKittenSession
+        let frontend: ReaderNeuralLocalG2P
+
+        init(model: URL, voice: URL, frontendRoot: URL) throws {
+            let vocabulary = try JSONDecoder().decode([String: Int64].self,
+                from: Data(contentsOf: model.deletingLastPathComponent().appendingPathComponent("vocab.json")))
+            let bytes = try Data(contentsOf: voice)
+            guard bytes.count == 510 * 256 * MemoryLayout<Float>.stride else {
+                throw ReaderNeuralKittenInput.Failure.invalidVoice
+            }
+            var embedding = [Float](repeating: 0, count: 510 * 256)
+            _ = embedding.withUnsafeMutableBytes { bytes.copyBytes(to: $0) }
+            frontend = try ReaderNeuralLocalG2P(root: frontendRoot)
+            session = try ReaderNeuralKittenSession(model: model, vocabulary: vocabulary, voiceEmbedding: embedding)
+        }
+    }
+
+    private static func kittenAdapters(_ manifest: ReaderNeuralApprovedManifest.Compiled)
+        -> [ReaderNeuralNativeRuntimeOwner.Adapter] {
+        let frontendFiles: Set<String> = ["g2p_encoder_int8.onnx", "g2p_decoder_int8.onnx", "g2p_tokenizer.json"]
+        return ["elena", "mateo", "pablo", "sofia"].compactMap { name in
+            let voice = "kitten-pico-es:\(name):es"
+            let voiceFile = "\(name).f32"
+            guard let ids = manifest.voices[voice], ids.count == 3 else { return nil }
+            func package(with files: Set<String>) -> String? {
+                ids.first { id in
+                    manifest.packages[id].map { Set($0.map { $0.artifact.name }) == files } ?? false
+                }
+            }
+            guard let modelID = package(with: ["model.onnx", "vocab.json"]),
+                  let voiceID = package(with: [voiceFile]),
+                  let frontendID = package(with: frontendFiles) else { return nil }
+            let choice = ReaderNeuralReadingGate.Choice(voice: voice, packages: Set(ids))
+            return .init(runtime: .init(choice: choice, uses: [.reading, .preview, .audio, .daisy], offline: true),
+                         fragmentLimit: 120, open: { access in
+                guard Set(access.directories.keys) == choice.packages,
+                      let model = access.directories[modelID], let voice = access.directories[voiceID],
+                      let frontend = access.directories[frontendID] else {
+                    return .failedClean(ReaderNeuralSpanishAdapter.Failure.invalidLease)
+                }
+                do {
+                    return .opened(try KittenHandle(model: model.appendingPathComponent("model.onnx"),
+                        voice: voice.appendingPathComponent(voiceFile), frontendRoot: frontend))
+                } catch {
+                    return .failedClean(error)
+                }
+            }, render: { raw, text, cancelled in
+                guard let handle = raw as? KittenHandle else {
+                    throw ReaderNeuralSpanishAdapter.Failure.invalidHandle
+                }
+                let samples = try handle.session.render(spanish: text, frontend: handle.frontend, cancelled: cancelled)
+                var pcm = ReaderLocalPCM(limit: 1_440_044)
+                try pcm.append(samples, cancelled: cancelled)
+                return try pcm.finish(cancelled: cancelled)
+            }, close: { _ in })
+        }
     }
 }

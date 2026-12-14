@@ -43,8 +43,27 @@ final class ReaderNeuralKokoroEngine: ReaderNeuralSpanishAdapter.Engine {
     }
     func render(_ text:String,sid:Int,cancelled:()->Bool)throws->[Float] {
         guard !cancelled() else{throw Failure.cancelled}
-        guard let frontend,let engine,[28,29,53].contains(sid) else{throw Failure.unavailable}
-        let prepared=try ReaderNeuralSpanishText.prepare(text)
+        guard let frontend,let engine else{throw Failure.unavailable}
+        let language: String
+        #if TIFLO_KOKORO_INTERNATIONAL_DIAGNOSTIC
+        guard let diagnosticLanguage = ReaderNeuralKokoroInventory.diagnosticLanguage(sid: sid) else { throw Failure.unavailable }
+        language = diagnosticLanguage
+        #else
+        guard [28,29,53].contains(sid) else { throw Failure.unavailable }
+        language = "es"
+        #endif
+        let prepared: String
+        if language == "es" {
+            prepared = try ReaderNeuralSpanishText.prepare(text)
+        } else {
+            // Fail closed on numbers and unknown punctuation until the
+            // language-specific normalizers are independently validated.
+            guard (1...120).contains(text.utf16.count) else { throw Failure.unsupported }
+            prepared = text.precomposedStringWithCanonicalMapping
+                .replacingOccurrences(of: "’", with: "'")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !prepared.isEmpty else { throw Failure.unsupported }
+        }
         let ns=prepared as NSString
         var position=0,ipa=""
         for match in regex.matches(in:prepared,range:NSRange(location:0,length:ns.length)) {
@@ -52,7 +71,7 @@ final class ReaderNeuralKokoroEngine: ReaderNeuralSpanishAdapter.Engine {
             guard match.range.location==position else{throw Failure.unsupported}
             position=NSMaxRange(match.range)
             let part=ns.substring(with:match.range)
-            if part.rangeOfCharacter(from:.letters) != nil {ipa += try frontend.phonemes(for:part)}
+            if part.rangeOfCharacter(from:.letters) != nil {ipa += try frontend.phonemes(for:part, language:language)}
             else if part.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {ipa += " "}
             else {ipa += part}
         }

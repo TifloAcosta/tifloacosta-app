@@ -28,7 +28,7 @@ enum ReaderNeuralSpanishAdapter {
     }
     enum Failure:Error {case invalidLease,invalidHandle,cancelled}
     static func adapters(approved:[String:Set<String>],packageID:String,
-                         compatible:()->Bool,open:@escaping (ModelFiles)->Open)->[ReaderNeuralNativeRuntimeOwner.Adapter] {
+                         compatible:()->Bool,variants:[Variant] = ReaderNeuralSpanishAdapter.variants,open:@escaping (ModelFiles)->Open)->[ReaderNeuralNativeRuntimeOwner.Adapter] {
         guard compatible(),packageID.range(of:#"\A[a-f0-9]{64}\z"#,options:.regularExpression) != nil else{return []}
         return variants.compactMap{variant in
             let choice=ReaderNeuralReadingGate.Choice(voice:variant.voice,packages:[packageID])

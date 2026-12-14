@@ -141,9 +141,13 @@ struct PersistentFrontend {
     }
 }
 - (nullable NSString *)phonemesForWord:(NSString *)word error:(NSError **)error {
+    return [self phonemesForWord:word language:@"es" error:error];
+}
+- (nullable NSString *)phonemesForWord:(NSString *)word language:(NSString *)language error:(NSError **)error {
     try {
+        if(![@[@"es",@"en",@"fr"] containsObject:language])throw std::runtime_error("Unsupported diagnostic language");
         if(!_state||!_state->encoder||!_state->decoder||!_state->memory)throw std::runtime_error("Closed frontend");
-        return phonemes(word,@"es",_src,_dst,_state->encoder.get(),_state->decoder.get(),_state->memory.get());
+        return phonemes(word,language,_src,_dst,_state->encoder.get(),_state->decoder.get(),_state->memory.get());
     } catch(const std::exception &failure){
         if(error)*error=[NSError errorWithDomain:@"ReaderNeuralLocalG2P" code:2 userInfo:@{NSLocalizedDescriptionKey:@(failure.what())}];
         return nil;

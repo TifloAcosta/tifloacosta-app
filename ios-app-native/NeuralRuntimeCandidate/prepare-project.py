@@ -33,7 +33,7 @@ once("        SWIFT_OBJC_BRIDGING_HEADER: Sources/NativeCinemaCompression.h","  
 once("      - package: SwiftMP3\n","      - package: SwiftMP3\n      - package: Sherpa\n        product: sherpa-onnx\n      - package: ORT\n        product: onnxruntime-ios\n")
 # This flag is unavailable in signing-validation and distribution.
 if not signing_validation and not with_phonon:
-    once("TIFLO_NEURAL_CANDIDATE'", "TIFLO_NEURAL_CANDIDATE TIFLO_SUPERTONIC_DIAGNOSTIC'")
+    once("TIFLO_NEURAL_CANDIDATE'", "TIFLO_NEURAL_CANDIDATE TIFLO_SUPERTONIC_DIAGNOSTIC TIFLO_KOKORO_INTERNATIONAL_DIAGNOSTIC'")
 # Development keeps its separate identity. Internal validation preserves the
 # real bundle ID and Release build shape, but remains unsigned and undistributed.
 if not internal_validation:

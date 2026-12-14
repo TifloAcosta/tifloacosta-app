@@ -18,6 +18,13 @@ enum ReaderNeuralCandidateRegistry {
     }
     // Internal evaluation only. Evidence records explicitly retain the
     // remaining limits; the default App Store configuration has no entries.
+    private static var kokoroVariants: [ReaderNeuralSpanishAdapter.Variant] {
+        #if TIFLO_KOKORO_INTERNATIONAL_DIAGNOSTIC
+        return ReaderNeuralKokoroInventory.diagnosticVariants
+        #else
+        return ReaderNeuralSpanishAdapter.variants
+        #endif
+    }
     static func developmentApprovals()->[ReaderNeuralApprovedManifest.Approval] {
         let files=exact.map{name,pin in
             let license=name.hasPrefix("g2p_") ? "c453c7b25c9128700edbf46d323dcd6945cafdc2f74e24bf006171627dd5ebf7" :
@@ -25,9 +32,9 @@ enum ReaderNeuralCandidateRegistry {
             return ReaderNeuralApprovedManifest.DataFile(source:pin.source,artifact:.init(name:name,bytes:pin.bytes,sha256:pin.sha),license:"Apache-2.0",licenseEvidence:license)
         }
         let pkg=ReaderNeuralApprovedManifest.Package(files:files)
-        let kokoroApprovals: [ReaderNeuralApprovedManifest.Approval] = ReaderNeuralSpanishAdapter.variants.map{variant in
+        let kokoroApprovals: [ReaderNeuralApprovedManifest.Approval] = kokoroVariants.map{variant in
             .init(voice:variant.voice,packages:[pkg],
-                runtimeEvidence:evidence("Internal development only; Sherpa 2.0.4 and ORT 1.28.2: Android 48582750759 job149280706203 SUCCESS; iOS 48572033447 job149242361275 produced twelve valid clips, test deletion expectation corrected; latest iOS test pending. No production certification."),
+                runtimeEvidence:evidence("International candidates not yet validated on iOS; Spanish-only prior evidence: Sherpa 2.0.4 and ORT 1.28.2: Android 48582750759 job149280706203 SUCCESS; iOS 48572033447 job149242361275 produced twelve valid clips, test deletion expectation corrected; latest iOS test pending. No production certification."),
                 readingEvidence:evidence("Internal development only; four Spanish phrases and three voices, Android normalization/cancellation/recovery verified 48582750759; iOS combined 48558656242 SUCCESS. General reading fidelity and current iOS normalization verification remain pending. No production certification."),
                 distributionEvidence:evidence("Internal development only; 48558751828 seven verified artifacts and four resumed transfers; 48563625907 exact runtime archive inventory; docs/reader-neural-kokoro-attributions.md. Public distribution not approved; full notices and dependency review required."),
                 offline:true,noAdditionalCost:true)
@@ -75,7 +82,7 @@ enum ReaderNeuralCandidateRegistry {
         var adapters = kittenAdapters(manifest) + ReaderNeuralSupertonicRegistry.adapters(manifest)
         if matches.count == 1, let id = matches.keys.first {
             adapters += ReaderNeuralSpanishAdapter.adapters(approved: manifest.voices.mapValues { Set($0) },
-                packageID: id, compatible: { true }, open: ReaderNeuralKokoroEngine.open)
+                packageID: id, compatible: { true }, variants: kokoroVariants, open: ReaderNeuralKokoroEngine.open)
         }
         return adapters
     }

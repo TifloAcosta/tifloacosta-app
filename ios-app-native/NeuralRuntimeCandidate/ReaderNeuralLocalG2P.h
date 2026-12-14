@@ -3,6 +3,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface ReaderNeuralLocalG2P : NSObject
 - (nullable instancetype)initWithRoot:(NSURL *)root error:(NSError **)error NS_SWIFT_NAME(init(root:));
 - (nullable NSString *)phonemesForWord:(NSString *)word error:(NSError **)error NS_SWIFT_NAME(phonemes(for:));
+- (nullable NSString *)phonemesForWord:(NSString *)word language:(NSString *)language error:(NSError **)error NS_SWIFT_NAME(phonemes(for:language:));
 @end
 
 // Serial owner of the pinned Kitten Pico ES waveform session.

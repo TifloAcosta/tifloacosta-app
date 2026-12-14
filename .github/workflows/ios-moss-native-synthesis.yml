@@ -1,0 +1,61 @@
+name: iOS - síntesis MOSS nativa C++ en CPU sin distribución
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/MossNative.cpp'
+      - 'ios-app-native/NeuralDiagnostics/prepare-moss-rows.py'
+      - '.github/workflows/ios-moss-native-synthesis.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparar modelos verificados
+        run: |
+          set -euo pipefail
+          python -m pip install onnxruntime==1.21.0 numpy==1.26.4 sentencepiece==0.2.1
+          python ios-app-native/NeuralDiagnostics/verify-moss.py "$RUNNER_TEMP/moss"
+          python ios-app-native/NeuralDiagnostics/prepare-moss-rows.py "$RUNNER_TEMP/moss"
+      - name: Compilar código nativo con ONNX Runtime
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-filesize 7585530 https://github.com/microsoft/onnxruntime/releases/download/v1.21.0/onnxruntime-linux-x64-1.21.0.tgz -o ort.tgz
+          test "$(wc -c < ort.tgz)" = 7585530
+          tar -xzf ort.tgz
+          ort="$RUNNER_TEMP/onnxruntime-linux-x64-1.21.0"
+          g++ -std=c++17 -O2 -Wall -Wextra -I "$ort/include" "$GITHUB_WORKSPACE/ios-app-native/NeuralDiagnostics/MossNative.cpp" -L "$ort/lib" -Wl,-rpath,"$ort/lib" -lonnxruntime -o "$RUNNER_TEMP/moss-native"
+      - name: Ejecutar siete idiomas con los modelos reales
+        run: |
+          set -euo pipefail
+          for lang in es en de fr it pt zh; do
+            echo "MOSS_NATIVE_LANGUAGE $lang"
+            "$RUNNER_TEMP/moss-native" "$RUNNER_TEMP/moss" "$RUNNER_TEMP/moss/$lang.rows" "$RUNNER_TEMP/moss/$lang.f32"
+          done
+          python - <<'PY'
+          import json,os,pathlib,numpy as np
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"moss"
+          report={}
+          for lang in ("es","en","de","fr","it","pt","zh"):
+              s=np.fromfile(root/f"{lang}.f32",dtype="<f4")
+              assert len(s)>1000 and np.isfinite(s).all() and np.max(np.abs(s))>0.0001
+              report[lang]={"samples":len(s),"peak":float(np.max(np.abs(s)))}
+          (root/"native-synthesis-report.json").write_text(json.dumps(report,indent=2))
+          print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moss-native-cpu-report
+          path: ${{ runner.temp }}/moss/native-synthesis-report.json
+          if-no-files-found: error

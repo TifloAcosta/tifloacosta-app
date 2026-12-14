@@ -77,7 +77,14 @@ def verify(root: Path, assets: dict) -> None:
 def export_kitten_voices(root: Path, destination: Path) -> None:
     import numpy as np
 
-    names = {"elena", "mateo", "pablo", "sofia"}
+    # Native diagnostic artifact 16755054010 from run 49298033419.
+    expected = {
+        "elena": "cf8dd81492f8abee15d207743aaa23d2ee5d4c825ebeed03ac264bedf32fea95",
+        "mateo": "fce203963fa919e87e22c390ce5832f9527fee1d9140c7b9464947b36e175780",
+        "pablo": "4252607dda288d7ab8c23b5c072319a36bea43a264a2348dbb289cb969409dec",
+        "sofia": "2af5752abe38204daf89718cfdc2de2c9a03a3e31511b79104e54f1b0be67ff4",
+    }
+    names = set(expected)
     if destination.exists():
         raise ValueError("Voice output directory already exists")
     with np.load(root / "voices.npz", allow_pickle=False) as archive:
@@ -91,8 +98,11 @@ def export_kitten_voices(root: Path, destination: Path) -> None:
                 if matrix.shape != (510, 256) or matrix.dtype != np.dtype("float32") or not np.isfinite(matrix).all():
                     raise ValueError(f"Invalid Kitten voice matrix: {name}")
                 data = matrix.astype("<f4", copy=False).tobytes(order="C")
+                digest = hashlib.sha256(data).hexdigest()
+                if digest != expected[name]:
+                    raise ValueError(f"Unexpected converted SHA-256: {name}")
                 (staged / f"{name}.f32").write_bytes(data)
-                print(f"{hashlib.sha256(data).hexdigest()}  {name}.f32  {len(data)} bytes")
+                print(f"{digest}  {name}.f32  {len(data)} bytes")
             staged.rename(destination)
 
 

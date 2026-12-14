@@ -46,8 +46,8 @@ enum ReaderNeuralCandidateRegistry {
         return adapters
     }
     private final class KittenHandle {
-        let session: ReaderNeuralKittenSession
-        let frontend: ReaderNeuralLocalG2P
+        var session: ReaderNeuralKittenSession?
+        var frontend: ReaderNeuralLocalG2P?
 
         init(model: URL, voice: URL, frontendRoot: URL) throws {
             let vocabulary = try JSONDecoder().decode([String: Int64].self,
@@ -93,14 +93,21 @@ enum ReaderNeuralCandidateRegistry {
                     return .failedClean(error)
                 }
             }, render: { raw, text, cancelled in
-                guard let handle = raw as? KittenHandle else {
+                guard let handle = raw as? KittenHandle, let session = handle.session,
+                      let frontend = handle.frontend else {
                     throw ReaderNeuralSpanishAdapter.Failure.invalidHandle
                 }
-                let samples = try handle.session.render(spanish: text, frontend: handle.frontend, cancelled: cancelled)
+                let samples = try session.render(spanish: text, frontend: frontend, cancelled: cancelled)
                 var pcm = ReaderLocalPCM(limit: 1_440_044)
                 try pcm.append(samples, cancelled: cancelled)
                 return try pcm.finish(cancelled: cancelled)
-            }, close: { _ in })
+            }, close: { raw in
+                guard let handle = raw as? KittenHandle else {
+                    throw ReaderNeuralSpanishAdapter.Failure.invalidHandle
+                }
+                handle.session = nil
+                handle.frontend = nil
+            })
         }
     }
 }

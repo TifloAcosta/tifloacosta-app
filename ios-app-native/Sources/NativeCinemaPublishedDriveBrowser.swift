@@ -24,6 +24,10 @@ struct NativeCinemaPublishedDriveBrowser: View {
     @State private var path: [NativeCinemaPublicDriveEntry] = []
     @State private var entries: [NativeCinemaPublicDriveEntry] = []
     @State private var cursor: String?
+    @State private var visitedCursors: Set<String> = []
+    @State private var incomplete = false
+    @State private var folderError: String?
+    @State private var restartRequired = false
     @State private var loading = false
     @State private var downloading = false
     @State private var query = ""
@@ -49,11 +53,12 @@ struct NativeCinemaPublishedDriveBrowser: View {
                 (search.isEmpty || $0.name.localizedStandardContains(search))
         }.sorted {
             if $0.isFolder != $1.isFolder { return $0.isFolder }
-            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+            let order = $0.name.localizedStandardCompare($1.name)
+            return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
         }
     }
     private var providerLink: URL? {
-        guard let first = path.first else { return nil }
+        guard let first = currentFolder else { return nil }
         var address = URLComponents(string: "https://drive.google.com/drive/folders/" + first.id)
         if let key = first.resourceKey {
             address?.queryItems = [URLQueryItem(name: "resourcekey", value: key)]
@@ -94,8 +99,19 @@ struct NativeCinemaPublishedDriveBrowser: View {
                         .submitLabel(.search)
                     if loading {
                         ProgressView("Consultando la carpeta…")
+                    } else if let folderError {
+                        Text(folderError)
+                        Button("Reintentar conexión") {
+                            Task { await loadPage(reset: restartRequired) }
+                        }
+                    } else if incomplete {
+                        Text("Google Drive no ha podido confirmar todos los archivos de esta carpeta.")
                     } else if filtered.isEmpty {
-                        Text("No hay obras compatibles en esta carpeta.")
+                        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Text("No hay obras compatibles en esta carpeta.")
+                        } else {
+                            Text("No se encontraron coincidencias en esta carpeta.")
+                        }
                     }
                     ForEach(filtered) { entry in
                         if entry.isFolder {
@@ -113,7 +129,7 @@ struct NativeCinemaPublishedDriveBrowser: View {
                                 returnEntryID = entry.id
                                 selectedPlayback = NativeCinemaPlaybackRequest(selection: selection)
                             }
-                            .disabled(loading || downloading)
+                            .disabled(downloading)
                             .accessibilityFocused($focusedEntryID, equals: entry.id)
                             .accessibilityAction(named: Text("Reproducir")) {
                                 Task { await play(entry) }
@@ -152,12 +168,6 @@ struct NativeCinemaPublishedDriveBrowser: View {
                                 }
                             }
                         }
-                    }
-                    if cursor != nil {
-                        Button("Cargar más archivos de esta carpeta") {
-                            Task { await loadPage(reset: false) }
-                        }
-                        .disabled(loading || downloading)
                     }
                 }
             } else if loading {
@@ -243,7 +253,8 @@ struct NativeCinemaPublishedDriveBrowser: View {
                 path = resolved.path
                 query = resolved.entry.name
                 entries = [resolved.entry]
-                cursor = nil
+                loading = false
+                await loadPage(reset: true, seed: resolved.entry)
             } else {
                 path = [root]
                 loading = false
@@ -254,35 +265,36 @@ struct NativeCinemaPublishedDriveBrowser: View {
         }
     }
 
-    private func loadPage(reset: Bool, initialCursor: String? = nil) async {
+    private func loadPage(reset: Bool, seed: NativeCinemaPublicDriveEntry? = nil) async {
         guard !loading, let folder = currentFolder else { return }
         loading = true
         defer { loading = false }
+        if reset {
+            entries = seed.map { [$0] } ?? []
+            cursor = nil
+            visitedCursors = []
+            incomplete = false
+            restartRequired = false
+        }
+        folderError = nil
+        let ancestors = Array(path.dropLast())
+        var known = Set(entries.map(\.id))
         do {
             let service = try NativeCinemaPublicDrive()
-            let page = try await service.listFolder(
-                folder, ancestors: Array(path.dropLast()),
-                cursor: reset ? initialCursor : cursor
-            )
-            if reset {
-                entries = page.entries
-            } else {
-                let existing = Set(entries.map(\.id))
-                entries.append(contentsOf: page.entries.filter {
-                    !existing.contains($0.id)
-                })
-            }
-            cursor = page.nextCursor
-            message = nil
-            UIAccessibility.post(
-                notification: .announcement,
-                argument: MusicLocalized.format(
-                    "%d elementos en %@", entries.count, folder.name)
-            )
+            repeat {
+                try Task.checkCancellation()
+                let page = try await service.listFolder(folder, ancestors: ancestors, cursor: cursor)
+                try Task.checkCancellation()
+                entries.append(contentsOf: page.entries.filter { known.insert($0.id).inserted })
+                incomplete = incomplete || page.incomplete
+                if let next = page.nextCursor, !visitedCursors.insert(next).inserted {
+                    restartRequired = true
+                    throw NativeCinemaPublicDriveError.badResponse
+                }
+                cursor = page.nextCursor
+            } while cursor != nil
         } catch {
-            if reset { entries = [] }
-            cursor = nil
-            alertMessage = error.localizedDescription
+            folderError = error.localizedDescription
         }
     }
 
@@ -291,7 +303,7 @@ struct NativeCinemaPublishedDriveBrowser: View {
     }
 
     private func play(_ entry: NativeCinemaPublicDriveEntry) async {
-        guard !loading, !downloading else { return }
+        guard !downloading else { return }
         guard network.canDownload(allowCellular: allowCellularDownloads) else {
             alertMessage = MusicLocalized.message(
                 "La descarga está limitada a Wi-Fi. Activa los datos móviles si quieres permitirla.")

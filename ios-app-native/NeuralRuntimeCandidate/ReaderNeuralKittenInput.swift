@@ -45,3 +45,32 @@ enum ReaderNeuralKittenInput {
         return waveform.map { $0 / peak }
     }
 }
+
+/// A local diagnostic session. Its caller supplies an already verified model,
+/// vocabulary and voice matrix from the same package revision.
+final class ReaderNeuralKittenSession {
+    private let runtime: ReaderNeuralKittenONNX
+    private let vocabulary: [String: Int64]
+    private let voiceEmbedding: [Float]
+
+    init(model: URL, vocabulary: [String: Int64], voiceEmbedding: [Float]) throws {
+        runtime = try ReaderNeuralKittenONNX(model: model)
+        self.vocabulary = vocabulary
+        self.voiceEmbedding = voiceEmbedding
+    }
+
+    func render(ipa: String, cancelled: () -> Bool) throws -> [Float] {
+        guard !cancelled() else { throw CancellationError() }
+        let tensors = try ReaderNeuralKittenInput.tensors(
+            ipa: ipa, vocabulary: vocabulary, voiceEmbedding: voiceEmbedding)
+        let ids = tensors.inputIDs.withUnsafeBytes { Data($0) }
+        let style = tensors.style.withUnsafeBytes { Data($0) }
+        let waveform = try runtime.waveform(ids: ids, style: style)
+        guard !cancelled() else { throw CancellationError() }
+        let stride = MemoryLayout<Float>.stride
+        guard waveform.count % stride == 0 else { throw ReaderNeuralKittenInput.Failure.invalidAudio }
+        var samples = [Float](repeating: 0, count: waveform.count / stride)
+        _ = samples.withUnsafeMutableBytes { waveform.copyBytes(to: $0) }
+        return try ReaderNeuralKittenInput.pcmSamples(samples)
+    }
+}

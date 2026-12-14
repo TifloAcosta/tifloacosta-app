@@ -63,9 +63,7 @@ final class NativePhononDriver {
         try acquire(); defer { release() }
         let tts = try await load()
         try Task.checkCancellation()
-        if !voice.isEmpty && voice != tts.voice {
-            try await tts.setVoice(voice)
-        }
+        try await selectVoice(voice, on: tts)
         let samples = try await tts.synthesize(text)
         try Task.checkCancellation()
         guard !samples.isEmpty else {
@@ -90,15 +88,19 @@ final class NativePhononDriver {
         try acquire(); defer { release() }
         let tts = try await load(language: language)
         try Task.checkCancellation()
+        try await selectVoice(voice, on: tts)
+        try Task.checkCancellation()
+        return try await ReaderStreamingPCM.render(limit: budget) { sink in
+            _ = try await tts.speak(text, onAudio: sink)
+        }
+    }
+
+    private func selectVoice(_ voice: String, on tts: Phonon) async throws {
         let chosen = voice.isEmpty ? (tts.voices.first ?? "") : voice
         guard !chosen.isEmpty, tts.voices.contains(chosen) else {
             throw NativePhononRuntime.RuntimeError.unsupportedVoice
         }
         if chosen != tts.voice { try await tts.setVoice(chosen) }
-        try Task.checkCancellation()
-        return try await ReaderStreamingPCM.render(limit: budget) { sink in
-            _ = try await tts.speak(text, onAudio: sink)
-        }
     }
 
     func unload() {

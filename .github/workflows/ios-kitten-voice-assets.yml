@@ -31,9 +31,12 @@ jobs:
           python ios-app-native/NeuralRuntimeCandidate/verify-model-assets.py kitten "$assets" --kitten-voices "$RUNNER_TEMP/kitten-voices"
           output="$RUNNER_TEMP/kitten-voices"
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 30 --max-filesize 250000 "$base/README.md" -o "$output/KittenML-model-card.md"
-          python - "$assets/voices.npz" <<'PYTHON'
+          python - "$assets/voices.npz" "$output/KittenML-model-card.md" <<'PYTHON'
           import sys
+          import hashlib
+          import pathlib
           import zipfile
+          assert hashlib.sha256(pathlib.Path(sys.argv[2]).read_bytes()).hexdigest() == "ebb56326d2bfd9dd89b9cf7e11e966fc39b4714d5c3a716c7512cba29c788a56", "KittenML model card SHA-256 mismatch"
           with zipfile.ZipFile(sys.argv[1]) as archive:
               for voice in ("elena", "mateo", "pablo", "sofia"):
                   with archive.open(voice + ".npy") as matrix:

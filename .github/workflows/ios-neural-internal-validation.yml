@@ -47,7 +47,7 @@ jobs:
           xcodebuild -project TifloAcostaNativeNeuralInternalValidation.xcodeproj -scheme TifloAcostaNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ios-neural" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -showBuildSettings > "$RUNNER_TEMP/neural-settings.txt"
           grep -q 'SWIFT_ACTIVE_COMPILATION_CONDITIONS = .*TIFLO_NEURAL_CANDIDATE' "$RUNNER_TEMP/neural-settings.txt"
           xcodebuild -project TifloAcostaNativeNeuralInternalValidation.xcodeproj -scheme TifloAcostaNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ios-neural" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-      - name: Verificar identidad y 21 avisos íntegros
+      - name: Verificar identidad, 21 avisos íntegros y atribución KittenML
         run: |
           python3 - <<'PY'
           import json,os,pathlib,plistlib
@@ -64,5 +64,8 @@ jobs:
           for f in notices:
               assert (root/f.name).is_file(),f.name
               assert (root/f.name).read_bytes()==f.read_bytes(),f.name
-          print("Unsigned Release: 102 catalog entries, 40 previews, 21 exact notices. No TestFlight upload.")
+          attribution=pathlib.Path("ios-app-native/NeuralRuntimeCandidate/KittenML-Attribution.txt")
+          assert (root/attribution.name).is_file(),attribution.name
+          assert (root/attribution.name).read_bytes()==attribution.read_bytes(),attribution.name
+          print("Unsigned Release: 102 catalog entries, 40 previews, 21 exact notices and KittenML attribution. No TestFlight upload.")
           PY

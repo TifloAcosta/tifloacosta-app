@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import OSLog
 import UniformTypeIdentifiers
 
 /// AVFoundation public-media bridge using its documented resource-loading API.
@@ -16,6 +17,21 @@ final class NativeCinemaDriveResourceLoader: NSObject, AVAssetResourceLoaderDele
     private let loaderQueue = DispatchQueue(label: "com.tifloacosta.cinema.drive-resource-loader")
     private var active: [ObjectIdentifier: Task<Void, Never>] = [:]
     private static let chunkLimit: Int64 = 256 * 1024
+    private static let diagnostics = Logger(subsystem: "com.tifloacosta.app", category: "CinemaDrive")
+    private let metricsLock = NSLock()
+    private let sessionStart = ProcessInfo.processInfo.systemUptime
+    private var requestsStarted = 0
+    private var receivedBytes: Int64 = 0
+
+    private func recordTransfer(bytes: Int, status: Int, offset: Int64, length: Int64, outcome: String) {
+        let totals = metricsLock.withLock {
+            receivedBytes += Int64(bytes)
+            return (requestsStarted, receivedBytes)
+        }
+        guard outcome != "ok", outcome != "cancelled" else { return }
+        let elapsed = Int(ProcessInfo.processInfo.systemUptime - sessionStart)
+        Self.diagnostics.notice("Drive stream: outcome=\(outcome, privacy: .public) status=\(status, privacy: .public) sessionSeconds=\(elapsed, privacy: .public) requests=\(totals.0, privacy: .public) receivedBytes=\(totals.1, privacy: .public) offset=\(offset, privacy: .public) requestedBytes=\(length, privacy: .public)")
+    }
 
     init?(item: NativeCinemaPublicDriveEntry,
           ancestors: [NativeCinemaPublicDriveEntry],
@@ -75,12 +91,39 @@ final class NativeCinemaDriveResourceLoader: NSObject, AVAssetResourceLoaderDele
                              forHTTPHeaderField: "X-Goog-Drive-Resource-Keys")
         }
         request.timeoutInterval = 30
-        let (data, response) = try await session.data(for: request)
+        metricsLock.withLock { requestsStarted += 1 }
+        var status = 0
+        var bytes = 0
+        var outcome = "invalid-response"
+        defer { recordTransfer(bytes: bytes, status: status, offset: offset, length: length, outcome: outcome) }
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            if Task.isCancelled || (error as? URLError)?.code == .cancelled {
+                outcome = "cancelled"
+            } else if let code = (error as? URLError)?.code {
+                outcome = "url-error-\(code.rawValue)"
+            } else {
+                outcome = "transport-error"
+            }
+            throw error
+        }
+        bytes = data.count
+        status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard let http = response as? HTTPURLResponse,
               http.url?.scheme == "https", http.url?.host == "www.googleapis.com" else {
             throw NativeCinemaPublicDriveError.badResponse
         }
         if let failure = NativeCinemaDriveHTTP.failure(status: http.statusCode, body: data) {
+            switch failure {
+            case .temporarilyLimited: outcome = "provider-limit"
+            case .unconfigured: outcome = "configuration"
+            case .denied: outcome = "permission"
+            case .noLongerAvailable: outcome = "not-available"
+            default: outcome = "http-error"
+            }
             throw failure
         }
         // For large media, refusing a 200 response avoids treating a
@@ -107,6 +150,7 @@ final class NativeCinemaDriveResourceLoader: NSObject, AVAssetResourceLoaderDele
               Int64(data.count) == length || last == total - 1 else {
             throw NativeCinemaPublicDriveError.badResponse
         }
+        outcome = "ok"
         return (data, total)
     }
 

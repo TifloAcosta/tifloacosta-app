@@ -8,7 +8,9 @@ enum ReaderNeuralPinnedRedirectPolicy {
     private static let cdn="us.aws.cdn.hf.co"
     private static let kokoro="/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/"
     private static let g2p="/northlight-ai/gpl-free-multilingual-g2p-onnx/resolve/2df88f5dbfbafc2dc6f23ea126a779578096bcea/"
+    private static let kitten="/KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc/"
     private static let pinnedPaths:Set<String>=[
+        kitten+"kitten_tts_2_pico_es_int4.onnx",kitten+"voices_es.npz",kitten+"vocab.json",
         kokoro+"model.int8.onnx",kokoro+"voices.bin",kokoro+"tokens.txt",
         g2p+"onnx/g2p_encoder_int8.onnx",g2p+"onnx/g2p_decoder_int8.onnx",g2p+"g2p_tokenizer.json"]
     private static func parse(_ value:String)->URLComponents? {

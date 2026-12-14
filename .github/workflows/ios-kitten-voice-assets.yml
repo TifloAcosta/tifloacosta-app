@@ -1,0 +1,37 @@
+name: Generar voces Kitten para diagnóstico iOS
+on:
+  push:
+    branches:
+      - development/next-public-1.6-500200-20261121
+    paths:
+      - .github/workflows/ios-kitten-voice-assets.yml
+      - ios-app-native/NeuralRuntimeCandidate/verify-model-assets.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Descargar y verificar el paquete Kitten fijado
+        run: |
+          set -euo pipefail
+          python -m pip install --only-binary=:all: numpy==2.2.6
+          assets="$RUNNER_TEMP/kitten-input"
+          mkdir "$assets"
+          base=https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 3967605 "$base/kitten_tts_2_pico_es_int4.onnx" -o "$assets/model.onnx"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 2089950 "$base/voices_es.npz" -o "$assets/voices.npz"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 30 --max-filesize 1313 "$base/vocab.json" -o "$assets/vocab.json"
+          python ios-app-native/NeuralRuntimeCandidate/verify-model-assets.py kitten "$assets" --kitten-voices "$RUNNER_TEMP/kitten-voices"
+          (cd "$RUNNER_TEMP/kitten-voices" && sha256sum *.f32 > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kitten-pico-es-diagnostic-voices
+          path: ${{ runner.temp }}/kitten-voices/
+          if-no-files-found: error

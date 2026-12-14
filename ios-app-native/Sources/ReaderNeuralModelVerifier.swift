@@ -24,7 +24,7 @@ enum ReaderNeuralModelVerifier {
         var names = Set<String>()
         var total: Int64 = 0
         for artifact in artifacts {
-            guard (liteRTSpeechNames.contains(artifact.name) ||
+            guard (artifact.name == "voices.npz" || liteRTSpeechNames.contains(artifact.name) ||
                    artifact.name.range(of: #"\A[A-Za-z0-9][A-Za-z0-9_-]{0,127}\.(onnx|ort|bin|json|txt|npy)\z"#, options: .regularExpression) != nil),
                   names.insert(artifact.name.lowercased()).inserted,
                   artifact.bytes > 0,

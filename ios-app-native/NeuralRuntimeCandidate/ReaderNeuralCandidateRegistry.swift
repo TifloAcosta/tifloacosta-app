@@ -60,7 +60,7 @@ enum ReaderNeuralCandidateRegistry {
         let entries = archive.filter { $0.path == "\(name).npy" }
         let sampleBytes = 510 * 256 * MemoryLayout<Float>.stride
         guard entries.count == 1, let entry = entries.first, entry.type == .file,
-              entry.uncompressedSize <= sampleBytes + 4096 else { throw failure }
+              entry.uncompressedSize <= UInt64(sampleBytes + 4096) else { throw failure }
         var matrix = Data()
         _ = try archive.extract(entry) { chunk in
             guard chunk.count <= sampleBytes + 4096 - matrix.count else { throw failure }

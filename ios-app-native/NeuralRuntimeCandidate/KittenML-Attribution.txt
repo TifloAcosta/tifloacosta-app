@@ -1,0 +1,12 @@
+Kitten TTS 2 Pico — KittenML
+Spanish voice assets: Elena, Mateo, Pablo and Sofía.
+Upstream model: https://huggingface.co/KittenML/kitten-tts-2-pico
+Revision: a5632deac7d92f6178db814d933eba746a97f2dc
+Model card: https://huggingface.co/KittenML/kitten-tts-2-pico/blob/a5632deac7d92f6178db814d933eba746a97f2dc/README.md
+Model-card SHA-256: ebb56326d2bfd9dd89b9cf7e11e966fc39b4714d5c3a716c7512cba29c788a56
+License declared by the upstream model card: Apache License, Version 2.0.
+https://www.apache.org/licenses/LICENSE-2.0
+
+TifloAcosta extracts the selected voice matrix locally from the unchanged
+upstream voices archive and adjusts the output level if audio exceeds full scale.
+The separate Spanish phonemizer is credited in the bundled G2P notices.

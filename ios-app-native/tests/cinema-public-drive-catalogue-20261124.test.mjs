@@ -45,9 +45,11 @@ test('public directory is read-only, does not mix OAuth, and supports pagination
 test('listing refreshes on demand and does not persist expired premieres', () => {
   assert.match(publisher, /\.task \{ if path\.isEmpty \{ await openRoot\(\) \} \}/);
   assert.match(publisher, /Button\("Actualizar esta carpeta"\)/);
-  assert.match(publisher, /entries = page\.entries/);
+  assert.match(publisher, /entries\.append\(contentsOf: page\.entries\.filter \{ known\.insert\(\$0\.id\)\.inserted \}\)/);
   assert.match(publisher, /cursor = page\.nextCursor/);
-  assert.match(publisher, /Butto[n]\("Cargar más archivos de esta carpeta"\)/);
+  assert.match(publisher, /\} while cursor != nil/);
+  assert.match(publisher, /await loadPage\(reset: restartRequired\)/);
+  assert.doesNotMatch(publisher, /Butto[n]\("Cargar más archivos de esta carpeta"\)/);
   assert.doesNotMatch(publisher, /FileManager\.default\.copyItem|catalogo\.json|JSONEncoder/);
 });
 

@@ -6,7 +6,11 @@ final class MossProbeTests: XCTestCase {
     func testSevenLanguagesAndCancellation() throws {
         let root = try XCTUnwrap(Bundle.main.resourceURL).appendingPathComponent("Models")
         let pins = try XCTUnwrap(Bundle.main.url(forResource: "moss-pins", withExtension: "json"))
-        let engine = try MossReaderProbe(root: root, pins: pins)
+        let tts = root.appendingPathComponent("MOSS-TTS-Nano-100M-ONNX", isDirectory: true)
+        let codec = root.appendingPathComponent("MOSS-Audio-Tokenizer-Nano-ONNX", isDirectory: true)
+        XCTAssertThrowsError(try MossReaderProbe(ttsRoot: tts, codecRoot: tts, pins: pins))
+        XCTAssertThrowsError(try MossReaderProbe(ttsRoot: codec, codecRoot: tts, pins: pins))
+        let engine = try MossReaderProbe(ttsRoot: tts, codecRoot: codec, pins: pins)
         let phrases = [
             "es":"Hoy continuamos leyendo el libro.",
             "en":"Today we continue reading the book.",

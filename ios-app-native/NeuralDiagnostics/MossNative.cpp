@@ -27,11 +27,11 @@ struct Engine {
     Ort::MemoryInfo mem = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
     Ort::Session prefill{nullptr}, decode{nullptr}, frame{nullptr}, codec{nullptr};
     std::vector<std::string> present, past;
-    Engine(const std::filesystem::path &root) {
+    Engine(const std::filesystem::path &root)
+        : Engine(root / "MOSS-TTS-Nano-100M-ONNX", root / "MOSS-Audio-Tokenizer-Nano-ONNX") {}
+    Engine(const std::filesystem::path &tts, const std::filesystem::path &audio) {
         options.SetIntraOpNumThreads(2);
         options.SetInterOpNumThreads(1);
-        auto tts = root / "MOSS-TTS-Nano-100M-ONNX";
-        auto audio = root / "MOSS-Audio-Tokenizer-Nano-ONNX";
         prefill = Ort::Session(env, (tts/"moss_tts_prefill.onnx").c_str(), options);
         decode = Ort::Session(env, (tts/"moss_tts_decode_step.onnx").c_str(), options);
         frame = Ort::Session(env, (tts/"moss_tts_local_fixed_sampled_frame.onnx").c_str(), options);

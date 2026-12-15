@@ -1,0 +1,50 @@
+{
+  "run": 49652524320,
+  "artifact": 16930979792,
+  "artifactSHA256": "41d74654ca905766a2c8338fea3f11fdedfb47e10cf8f7ed2ab3f09c341d4007",
+  "cards": [
+    {
+      "name": "moss-tts-README.md",
+      "source": "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX/resolve/1a901c370ea95b087bb36ed0b6e227c51c9801ef/README.md",
+      "bytes": 6277,
+      "sha256": "8c0e74cdf4adae7c9140291cd10b6e9591d47bd2594896bff6b125ced0d67cc1",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "name": "moss-codec-README.md",
+      "source": "https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae/README.md",
+      "bytes": 4892,
+      "sha256": "3c7b9e9ef1c8c5e5c829a077a1d32c1f7aea1668f2bf17ead318ff04bf1e6fe4",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "name": "magpie-tts-README.md",
+      "source": "https://huggingface.co/nvidia/magpie_tts_multilingual_357m/resolve/19806879b16d3f2ccf28fb112b1bcd16a3c7923e/README.md",
+      "bytes": 31738,
+      "sha256": "a819e61bcc4b1f39372e0085b7b90ef128eb8eb764cca2dc39f63895384eb1fa",
+      "declaredLicense": "NVIDIA Open Model License"
+    },
+    {
+      "name": "magpie-codec-README.md",
+      "source": "https://huggingface.co/nvidia/nemo-nano-codec-22khz-1.89kbps-21.5fps/resolve/fc00890b604aa2de298d2641ffc6c5f6caf8c4d7/README.md",
+      "bytes": 13074,
+      "sha256": "80c494428488c0c5823b52b0c87efed0f2f48d53087cb27e38b76e4aa8f0608e",
+      "declaredLicense": "NVIDIA Open Model License"
+    },
+    {
+      "name": "phonon-conversion-README.md",
+      "source": "https://huggingface.co/litert-community/phonon-31m-en/resolve/ee374c33f0f6f8ed1d9f761e21cdb97df6accfe8/README.md",
+      "bytes": 15208,
+      "sha256": "f7ca69c1ab442c913819946267deec70d5050843df0f4cc7c071ae6c5f6afd6a",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "name": "phonon-original-README.md",
+      "source": "https://huggingface.co/gradium/phonon-31m-en/resolve/52433c46975bfa13144c56204c9f4ee1c5b148aa/README.md",
+      "bytes": 8893,
+      "sha256": "00f09ecdcd23ed9904f3a503baecc1f0c77515637ce6172b572ed3f50ce50c29",
+      "declaredLicense": "Apache-2.0"
+    }
+  ],
+  "scope": "Reviewed model-card declarations; not distribution clearance"
+}

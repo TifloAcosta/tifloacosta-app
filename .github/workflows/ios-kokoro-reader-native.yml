@@ -1,4 +1,4 @@
-name: iOS - Kokoro 18 voces internacionales con el motor nativo
+name: iOS - Kokoro 50 voces internacionales con el motor nativo
 on:
   push:
     branches:
@@ -10,7 +10,7 @@ permissions:
 jobs:
   kokoro-reader:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,7 +23,7 @@ jobs:
           command -v xcodegen >/dev/null || brew install xcodegen
           python3 prepare-assets.py
           xcodegen generate
-      - name: Sintetizar y comprobar las 18 voces en simulador iOS
+      - name: Sintetizar y comprobar las 50 voces en simulador iOS
         working-directory: ios-app-native/NeuralDiagnostics/KokoroReaderIOS
         run: |
           set -euo pipefail

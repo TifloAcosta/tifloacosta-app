@@ -3,7 +3,7 @@ import XCTest
 @testable import KokoroProbe
 
 final class KokoroReaderTests: XCTestCase {
-    func test18RetainedInternationalVoices() throws {
+    func testAll50RetainedVoices() throws {
         let root = try XCTUnwrap(Bundle.main.resourceURL).appendingPathComponent("Assets")
         let files = ReaderNeuralSpanishAdapter.ModelFiles(
             model: root.appendingPathComponent("model_int8.onnx"),
@@ -20,6 +20,10 @@ final class KokoroReaderTests: XCTestCase {
         }
         defer { try? engine.close() }
         let samples = [
+            "en-US": ["Hello. This is a new voice.", "Today we read a book."],
+            "en-GB": ["Hello. This is a new voice.", "Today we read a book."],
+            "es": ["Hola. Esta es una nueva voz.", "Hoy leemos un libro."],
+            "fr": ["Bonjour. Voici une nouvelle voix.", "Nous lisons un livre."],
             "it": ["Oggi continuiamo a leggere il libro.", "Questa è una nuova voce."],
             "ja": ["今日は本の続きを読みます。", "これは新しい声です。"],
             "pt-BR": ["Hoje continuamos a ler o livro.", "Esta é uma nova voz."],
@@ -27,8 +31,8 @@ final class KokoroReaderTests: XCTestCase {
         ]
         let all = ReaderNeuralKokoroInventory.diagnosticVariants
         XCTAssertEqual(all.count,50)
-        let entries = ReaderNeuralKokoroInventory.releaseEntries.filter { (35...52).contains($0.sid) }
-        XCTAssertEqual(entries.map(\.sid),Array(35...52))
+        let entries = ReaderNeuralKokoroInventory.releaseEntries
+        XCTAssertEqual(entries.map(\.sid),Array(0...30)+Array(35...53))
         for sid in 31...34 {
             XCTAssertNil(ReaderNeuralKokoroInventory.diagnosticLanguage(sid:sid))
             XCTAssertThrowsError(try engine.render("Hello.",sid:sid,cancelled:{false}))

@@ -1,0 +1,7 @@
+# Hindi phonemizer investigation
+
+Run 49509174722 generated audio for 18 of 22 additional Kokoro voices, but both Hindi phrases failed token validation. The pinned Swift frontend maps romanized h to U+0266; its transliteration also introduces an ASCII apostrophe in one phrase. Original Kokoro describes Hindi training with espeak-ng hi and Misaki's EspeakG2P (https://github.com/hexgrad/misaki/blob/main/misaki/espeak.py). Misaki's source does not establish a general deletion or substitution for these two symbols.
+
+A local historical eSpeak 1.48.15 reference probe, not the current eSpeak NG pipeline, returned h for these Hindi examples. This supports investigating a candidate h representation but does not establish equivalence for all Hindi. The optional --hindi-h-experiment preserves text and all other phonemes, records original and candidate strings and retains strict token checks. It is not enabled by default, does not remove apostrophes and cannot approve a voice. The second sample may still block. Capture complete phonemizer output and context, compare with the exact upstream reference, and obtain listening/pronunciation review. No GPL dependency is introduced in the app, no new language gate is enabled, and no missing symbol is silently discarded. All four Hindi voices remain required.
+
+The report now preserves the actual phoneme strings for both successful and blocked samples. Do not equate generation of sound with correct reading.

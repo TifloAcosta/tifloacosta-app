@@ -1,18 +1,15 @@
-name: iOS - síntesis MOSS real con tokenizador nativo
+name: iOS - MOSS paquetes independientes y síntesis de siete idiomas
 on:
   push:
     branches:
-      - development/next-public-1.6-500200-20261121
+      - diagnostics/moss-package-integration-20261215
     paths:
-      - 'ios-app-native/NeuralDiagnostics/MossIOS/**'
-      - 'ios-app-native/NeuralDiagnostics/MossNative.cpp'
-      - '.github/workflows/ios-moss-native-iphone.yml'
-  workflow_dispatch:
+      - 'ios-app-native/NeuralDiagnostics/MossIOS/RUN_PACKAGE_TEST'
 permissions:
   contents: read
 jobs:
   ios-synthesis:
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

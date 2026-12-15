@@ -1,2 +1,3 @@
 2026-12-15: obtain exact byte offsets from the original verified 31,076,864 bytes; no full archive, no model data artifact, no signing.
 Retry: normalize only explicit ./ prefixes in original tar names; report exact missing members. All original hashes and bounds unchanged.
+Inspect regular-file metadata and hashes for every occurrence; require exact final pinned content as in upstream extraction, with all original range checks unchanged.

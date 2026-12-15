@@ -64,13 +64,22 @@ for r,data in zip(artifact["ranges"],segments):
             if "/" in name or "\\" in name or name in (".",".."):
                 raise ValueError("Unsafe member path")
             pin=expected[name]
-            if name in seen or not member.isfile() or member.size!=pin["size"]:
-                raise ValueError("Unexpected member identity: "+name)
-            # Refuse PAX fields that could reinterpret data offsets.
-            if set(member.pax_headers)-{"mtime","atime","ctime"}: raise ValueError("Unexpected PAX data")
             offset=member.offset_data
-            if offset<512 or offset+member.size>len(data): raise ValueError("Member not inside pinned bytes")
-            if digest(data[offset:offset+member.size])!=pin["sha256"]: raise ValueError("Member digest mismatch")
+            print("MEMBER_METADATA",repr(name),"type",repr(member.type),"size",member.size,
+                  "expected",pin["size"],"offset",offset,"duplicate",name in seen)
+            # Original NVIDIA extraction uses the final occurrence of a member.
+            # Record the final regular-file occurrence, but do not accept it
+            # unless every exact pin and range check passes below.
+            if not member.isfile() or offset<512 or offset+member.size>len(data):
+                raise ValueError("Invalid archive member: "+name)
+            if set(member.pax_headers)-{"mtime","atime","ctime"}:
+                raise ValueError("Unexpected PAX data")
+            actual=digest(data[offset:offset+member.size])
+            print("MEMBER_DIGEST",name,actual,"matches",actual==pin["sha256"])
+            if member.size!=pin["size"] or actual!=pin["sha256"]:
+                seen.pop(name,None)
+                print("Member does not match the final pinned bytes:",name)
+                continue
             seen[name]={**pin,"start":r["start"]+offset,"end":r["start"]+offset+member.size-1}
     if r.get("stop_before") and not stopped: raise ValueError("Missing expected stop marker")
 if set(seen)!=set(expected): raise ValueError("Missing pinned tokenizer members: "+repr(sorted(set(expected)-set(seen))))

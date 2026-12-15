@@ -45,7 +45,9 @@ jobs:
           xcrun otool -L "$app" | tee "$RUNNER_TEMP/joint-dependencies.txt"
           if grep -E 'lib(nemo_speech|ggml).*\.dylib|/opt/homebrew|/usr/local/' "$RUNNER_TEMP/joint-dependencies.txt"; then exit 1; fi
           xcrun nm -gU "$app" > "$RUNNER_TEMP/joint-symbols.txt"
-          for symbol in _tiflo_magpie_create _tiflo_magpie_render _tiflo_magpie_destroy; do grep -q "$symbol" "$RUNNER_TEMP/joint-symbols.txt"; done
+          map="$RUNNER_TEMP/joint-device/Build/Intermediates.noindex/TifloAcostaNeuralJointDiagnostic.build/Release-iphoneos/TifloAcostaNative.build/TifloAcostaNative-LinkMap-normal-arm64.txt"
+          python3 NeuralDiagnostics/verify-joint-link-map.py "$map" | tee "$RUNNER_TEMP/joint-live-symbols.txt"
+          test -f "$(dirname "$app")/Frameworks/MediaPipeTasksCommon.framework/MediaPipeTasksCommon"
           test -f "$RUNNER_TEMP/joint-device/Build/Products/Release-iphoneos/TifloAcostaNative.app/moss-pins.json"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -57,5 +59,6 @@ jobs:
             ${{ runner.temp }}/joint-platform.txt
             ${{ runner.temp }}/joint-dependencies.txt
             ${{ runner.temp }}/joint-symbols.txt
+            ${{ runner.temp }}/joint-live-symbols.txt
             ${{ runner.temp }}/joint-device/Build/Intermediates.noindex/**/*LinkMap*.txt
           if-no-files-found: warn

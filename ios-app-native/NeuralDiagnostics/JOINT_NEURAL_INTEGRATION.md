@@ -18,3 +18,6 @@ Applied exact iOS scope projection: 98 entries and 40 unchanged previews, shared
 
 ## Kokoro iOS functional result and joint wiring
 Scope run 49582373361 succeeded. Native engine simulator run 49586575879, job 152692085027, succeeded: 37 WAV renders, all SIDs 35–52, rejection of SIDs 31–34, cancellation and recovery. Preserve the exact three source blobs at speech-swift e2fbb6d3de66ab5cb60440608ce1567e12778e87; only the unsigned joint diagnostic enables the extended frontend. All 50 retained Kokoro identities can be registered by that diagnostic; this is not full reading-fidelity certification. Additional notices are discoverable only when actually packaged. Existing sign-only project and distribution gates remain unchanged.
+
+## Installation and native Kitten archive
+The candidate's exact NPZ importer is shared with the simulator test rather than substituting pre-extracted matrices; compare all four against independent verified matrices. The redirect allowlist now includes the exact 16 MOSS files, two Magpie weights and the tested Phonon source only. This does not authorize distribution or cover Magpie tokenizer archive extraction, or certify live HTTP endpoints. No arbitrary host/path permission added. Phonon full immutable revision and actual redirects remain to be confirmed.

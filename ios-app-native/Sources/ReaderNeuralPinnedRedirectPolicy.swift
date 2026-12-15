@@ -14,7 +14,27 @@ enum ReaderNeuralPinnedRedirectPolicy {
         supertonic+"duration_predictor.int8.onnx",supertonic+"text_encoder.int8.onnx",supertonic+"vector_estimator.int8.onnx",supertonic+"vocoder.int8.onnx",supertonic+"tts.json",supertonic+"unicode_indexer.bin",supertonic+"voice.bin",
         kitten+"kitten_tts_2_pico_es_int4.onnx",kitten+"voices_es.npz",kitten+"vocab.json",
         kokoro+"model.int8.onnx",kokoro+"voices.bin",kokoro+"tokens.txt",
-        g2p+"onnx/g2p_encoder_int8.onnx",g2p+"onnx/g2p_decoder_int8.onnx",g2p+"g2p_tokenizer.json"]
+        g2p+"onnx/g2p_encoder_int8.onnx",g2p+"onnx/g2p_decoder_int8.onnx",g2p+"g2p_tokenizer.json",
+        "/OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX/resolve/1a901c370ea95b087bb36ed0b6e227c51c9801ef/browser_poc_manifest.json",
+        "/OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX/resolve/1a901c370ea95b087bb36ed0b6e227c51c9801ef/moss_tts_decode_step.onnx",
+        "/OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX/resolve/1a901c370ea95b087bb36ed0b6e227c51c9801ef/moss_tts_global_shared.data",
+        "/OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX/resolve/1a901c370ea95b087bb36ed0b6e227c51c9801ef/moss_tts_local_cached_step.onnx",
+        "/OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX/resolve/1a901c370ea95b087bb36ed0b6e227c51c9801ef/moss_tts_local_decoder.onnx",
+        "/OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX/resolve/1a901c370ea95b087bb36ed0b6e227c51c9801ef/moss_tts_local_fixed_sampled_frame.onnx",
+        "/OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX/resolve/1a901c370ea95b087bb36ed0b6e227c51c9801ef/moss_tts_local_shared.data",
+        "/OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX/resolve/1a901c370ea95b087bb36ed0b6e227c51c9801ef/moss_tts_prefill.onnx",
+        "/OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX/resolve/1a901c370ea95b087bb36ed0b6e227c51c9801ef/tokenizer.model",
+        "/OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX/resolve/1a901c370ea95b087bb36ed0b6e227c51c9801ef/tts_browser_onnx_meta.json",
+        "/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae/codec_browser_onnx_meta.json",
+        "/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae/moss_audio_tokenizer_decode_full.onnx",
+        "/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae/moss_audio_tokenizer_decode_shared.data",
+        "/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae/moss_audio_tokenizer_decode_step.onnx",
+        "/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae/moss_audio_tokenizer_encode.data",
+        "/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae/moss_audio_tokenizer_encode.onnx",
+        "/nvidia/magpie_tts_multilingual_357m/resolve/19806879b16d3f2ccf28fb112b1bcd16a3c7923e/magpie_tts_multilingual_357m.v2607.f16.gguf",
+        "/nvidia/nemo-nano-codec-22khz-1.89kbps-21.5fps/resolve/fc00890b604aa2de298d2641ffc6c5f6caf8c4d7/nemo_nano_codec_22khz_1.89kbps_21.5fps.decoder.f16.gguf",
+        "/litert-community/phonon-31m-en/resolve/e01ceb6/phonon_int8.litertlm"
+    ]
     private static func parse(_ value:String)->URLComponents? {
         guard value.utf8.count<=16384,
               !value.unicodeScalars.contains(where:{$0.value<=32 || $0.value==127 || $0.value==92}),

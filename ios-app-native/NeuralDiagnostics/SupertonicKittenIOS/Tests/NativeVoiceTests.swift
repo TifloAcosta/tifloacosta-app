@@ -59,8 +59,12 @@ final class NativeVoiceTests: XCTestCase {
         let names = try voices("kitten-pico-es").map(\.providerVoice)
         XCTAssertEqual(names.count, 4)
         XCTAssertEqual(Set(names), Set(["elena","mateo","pablo","sofia"]))
+        XCTAssertThrowsError(try ReaderNeuralKittenArchive.matrix("unknown", in:model.appendingPathComponent("voices.npz")))
+        XCTAssertThrowsError(try ReaderNeuralKittenArchive.matrix("elena", in:model.appendingPathComponent("missing.npz")))
         for name in names {
-            let data = try Data(contentsOf: model.appendingPathComponent("Matrices").appendingPathComponent(name + ".f32"))
+            let data = try ReaderNeuralKittenArchive.matrix(name, in: model.appendingPathComponent("voices.npz"))
+            let reference = try Data(contentsOf: model.appendingPathComponent("Matrices").appendingPathComponent(name + ".f32"))
+            XCTAssertEqual(data,reference, "Native importer differs from independently verified matrix: " + name)
             XCTAssertEqual(data.count, 510 * 256 * MemoryLayout<Float>.stride)
             guard data.count == 510 * 256 * MemoryLayout<Float>.stride else { continue }
             var matrix = [Float](repeating: 0, count: 510 * 256)

@@ -1,0 +1,46 @@
+name: iOS - archivo original Kitten y rutas exactas de instalación
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/SupertonicKittenIOS/RUN_INSTALL_CONTRACT'
+permissions:
+  contents: read
+jobs:
+  archive-and-transfer:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Comprobar rutas exactas, redirecciones y rechazos
+        working-directory: ios-app-native
+        run: |
+          set -euo pipefail
+          swiftc Sources/ReaderNeuralTransferPolicy.swift Sources/ReaderNeuralPinnedRedirectPolicy.swift tests/reader-neural-extra-redirect-smoke.swift -o "$RUNNER_TEMP/extra-redirect"
+          "$RUNNER_TEMP/extra-redirect"
+      - name: Preparar modelos originales
+        working-directory: ios-app-native/NeuralDiagnostics/SupertonicKittenIOS
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          command -v xcodegen >/dev/null || brew install xcodegen
+          python3 -m pip install --break-system-packages numpy
+          python3 prepare-assets.py
+          xcodegen generate
+      - name: Abrir NPZ original y sintetizar cuatro voces Kitten
+        working-directory: ios-app-native/NeuralDiagnostics/SupertonicKittenIOS
+        run: |
+          set -euo pipefail
+          SIM="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for v in json.load(sys.stdin)["devices"].values() for x in v if x["name"].startswith("iPhone") and x["isAvailable"]))')"
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcodebuild -project SupertonicKittenIOSDiagnostic.xcodeproj -scheme NeuralProbe -configuration Debug -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/kitten-native" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -only-testing:NeuralProbeTests/NativeVoiceTests/testKitten4 test | tee "$RUNNER_TEMP/kitten-native.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kitten-native-archive-evidence
+          path: ${{ runner.temp }}/kitten-native.log
+          if-no-files-found: warn

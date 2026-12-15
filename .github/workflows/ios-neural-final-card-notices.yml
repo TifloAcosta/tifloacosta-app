@@ -1,0 +1,35 @@
+name: iOS - verificar los seis avisos originales de los modelos
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/RUN_FINAL_CARD_NOTICES'
+permissions:
+  contents: read
+jobs:
+  verify-cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          python3 ios-app-native/NeuralDiagnostics/prepare-model-card-notices.py "$RUNNER_TEMP/model-cards"
+          python3 - <<'PY'
+          import pathlib,os
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"model-cards"
+          ui=pathlib.Path("ios-app-native/Sources/ReaderNeuralNotices.swift").read_text()
+          files=list(p.glob("*.txt"))
+          assert len(files)==6
+          for f in files:
+              assert '"'+f.stem+'"' in ui,f.name
+          print("Six verified documents are listed in the accessible local notice UI")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-model-card-notices
+          path: ${{ runner.temp }}/model-cards/*.txt
+          if-no-files-found: error

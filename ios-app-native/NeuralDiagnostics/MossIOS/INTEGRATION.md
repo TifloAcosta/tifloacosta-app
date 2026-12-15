@@ -1,0 +1,5 @@
+# MOSS candidate integration boundary
+
+This branch adds a candidate adapter for the seven Junhao language entries. It validates the exact ten TTS files and six codec files by source, size, hash and package identity. It opens only the two verified directories supplied by the existing serialized installer and uses the existing 24 kHz WAV synthesis path. It exposes the four intended use contracts only when an independently compiled manifest approves the exact voice and packages.
+
+The TIFLO_MOSS_DIAGNOSTIC flag is intentionally NOT enabled. No approval entries are generated here. The candidate project still needs the diagnostic bridge, SentencePiece framework and pinned resource wiring, the additional filename-verifier changes, exact model/voice rights review, integration tests for all four use paths and device evidence. The successful original MOSS diagnostic does not certify these new integration changes. Do not enable the flag in signing or public distribution until those requirements are satisfied. Existing test and release gates are unchanged.

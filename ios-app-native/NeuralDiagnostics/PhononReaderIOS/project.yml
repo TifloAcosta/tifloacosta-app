@@ -1,0 +1,47 @@
+name: PhononReaderIOSDiagnostic
+options:
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  MediaPipe:
+    url: https://github.com/google-ai-edge/mediapipe.git
+    revision: dd1d0716a979cc3c94803df6c65c0cde3c53726e
+targets:
+  PhononReaderProbe:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - ../../NeuralRuntimeCandidate/ReaderNeuralPhononLiteRTEngine.swift
+      - ../../Sources/ReaderLocalPCM.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.phononreader
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) TIFLO_PHONON_LITERT_DIAGNOSTIC"
+    dependencies:
+      - package: MediaPipe
+        product: MediaPipeTasksAudio
+  PhononReaderProbeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+        excludes: [phonon_int8.litertlm]
+      - path: Tests/phonon_int8.litertlm
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.phononreader.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+    dependencies:
+      - target: PhononReaderProbe
+schemes:
+  PhononReaderProbe:
+    build:
+      targets:
+        PhononReaderProbe: all
+    test:
+      targets: [PhononReaderProbeTests]

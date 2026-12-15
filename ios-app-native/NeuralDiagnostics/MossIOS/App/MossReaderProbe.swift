@@ -10,14 +10,20 @@ final class MossReaderProbe {
         let files: [Item]
     }
     private let engine: MossIOSBridge
-    init(root: URL, pins: URL) throws {
+    convenience init(root: URL, pins: URL) throws {
+        try self.init(ttsRoot: root.appendingPathComponent("MOSS-TTS-Nano-100M-ONNX", isDirectory: true),
+                      codecRoot: root.appendingPathComponent("MOSS-Audio-Tokenizer-Nano-ONNX", isDirectory: true), pins: pins)
+    }
+    init(ttsRoot: URL, codecRoot: URL, pins: URL) throws {
+        guard ttsRoot.isFileURL, codecRoot.isFileURL,
+              ttsRoot.standardizedFileURL != codecRoot.standardizedFileURL else { throw Failure.invalidAsset }
         let expected = try JSONDecoder().decode(Pins.self, from: Data(contentsOf: pins)).files
         guard expected.count == 16 else { throw Failure.invalidAsset }
         for item in expected {
             guard let dir = item.repo.split(separator: "/").last,
                   ["MOSS-TTS-Nano-100M-ONNX", "MOSS-Audio-Tokenizer-Nano-ONNX"].contains(String(dir)),
                   !item.name.contains("/"), item.name != ".", item.name != ".." else { throw Failure.invalidAsset }
-            let folder = root.appendingPathComponent(String(dir), isDirectory: true)
+            let folder = dir == "MOSS-TTS-Nano-100M-ONNX" ? ttsRoot : codecRoot
             let folderInfo = try folder.resourceValues(forKeys: [.isDirectoryKey,.isSymbolicLinkKey])
             guard folderInfo.isDirectory == true, folderInfo.isSymbolicLink == false else { throw Failure.invalidAsset }
             let file = folder.appendingPathComponent(item.name)
@@ -34,7 +40,7 @@ final class MossReaderProbe {
             guard size == item.bytes, hash.finalize().map({String(format:"%02x",$0)}).joined() == item.sha256
             else { throw Failure.invalidAsset }
         }
-        engine = try MossIOSBridge(root: root)
+        engine = try MossIOSBridge(ttsRoot: ttsRoot, codecRoot: codecRoot)
     }
     func wav(_ text: String, cancelled: () -> Bool) throws -> Data {
         guard !cancelled() else { throw CancellationError() }

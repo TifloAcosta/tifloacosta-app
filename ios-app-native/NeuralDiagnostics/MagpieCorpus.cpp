@@ -50,6 +50,29 @@ int main(int argc,char **argv) {
         if(!failed||checks<2)throw std::runtime_error("cancellation not observed");
         std::cout<<"MAGPIE_RECOVERY"<<std::flush;
         verify(session.render("Continuamos leyendo.","es",0,nullptr,nullptr));
+        // Exercise the new C boundary without removing any original corpus checks.
+        if (tiflo_magpie_create(nullptr, argv[2], argv[3]) != nullptr)
+            throw std::runtime_error("invalid model path accepted");
+        std::unique_ptr<TifloMagpieHandle, decltype(&tiflo_magpie_destroy)>
+            bridge(tiflo_magpie_create(argv[1], argv[2], argv[3]), &tiflo_magpie_destroy);
+        if (!bridge) throw std::runtime_error("C bridge startup failed");
+        const uint8_t *data = nullptr; size_t bytes = 0; int rate = 0;
+        auto good = [&]() {
+            if (!tiflo_magpie_render(bridge.get(),"Continuamos leyendo.","es",0,nullptr,nullptr,&data,&bytes,&rate)
+                || !data || bytes == 0 || rate != 22050) throw std::runtime_error("C bridge PCM failure");
+            verify(std::vector<uint8_t>(data, data+bytes));
+        };
+        good();
+        auto fail = [&](int speaker, TifloMagpieCancel cancel, void *ctx) {
+            if (tiflo_magpie_render(bridge.get(),"Continuamos leyendo.","es",speaker,cancel,ctx,&data,&bytes,&rate)
+                || data || bytes || rate) throw std::runtime_error("C bridge published failed output");
+        };
+        fail(-1,nullptr,nullptr);
+        int bridgeChecks = 0;
+        fail(0,[](void *p){return ++*static_cast<int*>(p)>=2;},&bridgeChecks);
+        if (bridgeChecks < 2) throw std::runtime_error("C bridge cancellation not observed");
+        good();
+        std::cout<<"MAGPIE_C_BRIDGE_RECOVERY_COMPLETE"<<std::endl;
         std::cout<<"MAGPIE_NATIVE_13_COMPLETE"<<std::endl;
         return 0;
     } catch(const std::exception &e) {

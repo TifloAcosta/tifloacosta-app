@@ -31,9 +31,7 @@ struct MossSession {
     std::unique_ptr<Engine> engine;
     std::vector<int32_t> prefix,afterReference,assistantPrefix,prompt;
     int32_t pad,start,end,user,assistant,frames,rate;
-    MossSession(NSURL *root) {
-        NSURL *tts=[root URLByAppendingPathComponent:@"MOSS-TTS-Nano-100M-ONNX" isDirectory:YES];
-        NSURL *codec=[root URLByAppendingPathComponent:@"MOSS-Audio-Tokenizer-Nano-ONNX" isDirectory:YES];
+    MossSession(NSURL *tts, NSURL *codec) {
         NSDictionary *manifest=readObject([tts URLByAppendingPathComponent:@"browser_poc_manifest.json"]);
         NSDictionary *cfg=manifest[@"tts_config"],*templates=manifest[@"prompt_templates"];
         require([cfg isKindOfClass:NSDictionary.class] && [templates isKindOfClass:NSDictionary.class],"invalid prompt");
@@ -63,7 +61,7 @@ struct MossSession {
         rate=integer(readObject([codec URLByAppendingPathComponent:@"codec_browser_onnx_meta.json"])[@"codec_config"][@"sample_rate"],8000,96000);
         auto status=sp.Load([tts URLByAppendingPathComponent:@"tokenizer.model"].path.fileSystemRepresentation);
         require(status.ok(),"tokenizer load failed");
-        engine=std::make_unique<Engine>(root.path.fileSystemRepresentation);
+        engine=std::make_unique<Engine>(tts.path.fileSystemRepresentation, codec.path.fileSystemRepresentation);
     }
     std::vector<float> render(NSString *text, BOOL (^cancelled)(void)) {
         require(text.length>0 && text.length<=120 && !cancelled(),"invalid or cancelled text");
@@ -91,10 +89,14 @@ struct MossSession {
     std::unique_ptr<MossSession> _session;
 }
 - (nullable instancetype)initWithRoot:(NSURL *)root error:(NSError **)error {
+    return [self initWithTTSRoot:[root URLByAppendingPathComponent:@"MOSS-TTS-Nano-100M-ONNX" isDirectory:YES]
+                     codecRoot:[root URLByAppendingPathComponent:@"MOSS-Audio-Tokenizer-Nano-ONNX" isDirectory:YES] error:error];
+}
+- (nullable instancetype)initWithTTSRoot:(NSURL *)ttsRoot codecRoot:(NSURL *)codecRoot error:(NSError **)error {
     self=[super init];if(!self)return nil;
     try {
-        require(root.isFileURL,"local models required");
-        _session=std::make_unique<MossSession>(root);
+        require(ttsRoot.isFileURL && codecRoot.isFileURL && ![ttsRoot.path isEqualToString:codecRoot.path],"two distinct local model directories required");
+        _session=std::make_unique<MossSession>(ttsRoot,codecRoot);
         return self;
     } catch(const std::exception &) {
         if(error)*error=[NSError errorWithDomain:@"MossIOSBridge" code:1 userInfo:nil];

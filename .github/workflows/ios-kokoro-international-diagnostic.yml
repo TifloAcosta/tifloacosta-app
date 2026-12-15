@@ -1,18 +1,15 @@
-name: iOS - Kokoro cinco idiomas adicionales sin distribución
+name: iOS - Kokoro ONNX fonemizadores de cinco idiomas y 22 voces
 on:
   push:
     branches:
-      - development/next-public-1.6-500200-20261121
+      - diagnostics/kokoro-onnx-international-20261215
     paths:
-      - 'ios-app-native/NeuralDiagnostics/KokoroInternationalProbe.swift'
-      - 'ios-app-native/NeuralDiagnostics/verify-kokoro-international.py'
-      - '.github/workflows/ios-kokoro-international-diagnostic.yml'
-  workflow_dispatch:
+      - 'ios-app-native/NeuralDiagnostics/RUN_KOKORO_INTERNATIONAL'
 permissions:
   contents: read
 jobs:
   frontend-and-audio:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +21,7 @@ jobs:
       - name: Compilar fonemizadores Swift fijados a una revisión
         run: |
           set -euo pipefail
+          test "$(uname -m)" = arm64
           mkdir -p "$RUNNER_TEMP/kokoro"
           git init "$RUNNER_TEMP/kokoro/upstream"
           git -C "$RUNNER_TEMP/kokoro/upstream" fetch --depth=1 https://github.com/soniqo/speech-swift.git e2fbb6d3de66ab5cb60440608ce1567e12778e87
@@ -40,10 +38,11 @@ jobs:
           python ios-app-native/NeuralDiagnostics/verify-kokoro-international.py "$RUNNER_TEMP/kokoro"
       - uses: actions/upload-artifact@v4
         if: always()
+        if: always()
         with:
           name: kokoro-international-diagnostic
           path: |
             ${{ runner.temp }}/kokoro/phonemes.json
             ${{ runner.temp }}/kokoro/report.json
             ${{ runner.temp }}/kokoro/upstream/LICENSE
-          if-no-files-found: warn
+          if-no-files-found: error

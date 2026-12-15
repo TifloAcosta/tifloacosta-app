@@ -1,8 +1,8 @@
-name: iOS - enlace nativo estático NVIDIA Magpie sin distribución
+name: iOS - diagnóstico aislado NVIDIA Magpie macOS Intel
 on:
   push:
     branches:
-      - development/next-public-1.6-500200-20261121
+      - diagnostics/magpie-intel-20261215
     paths:
       - 'ios-app-native/NeuralDiagnostics/build-magpie-ios.sh'
       - 'ios-app-native/NeuralDiagnostics/MagpieLinkProbe.cpp'
@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   ios-link:
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +37,8 @@ jobs:
             ${{ runner.temp }}/magpie-ios/architecture.txt
           if-no-files-found: error
   native-corpus:
-    runs-on: macos-15
+    needs: ios-link
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BT Braille: guía práctica de uso — Tony Acosta - TifloAcosta</title>
+<meta name="author" content="Tony Acosta - TifloAcosta">
+<meta name="description" content="Guía práctica en español para aprender a utilizar el BT Braille de 20 y 40 celdas, con comandos, ejercicios y recursos de formación.">
+<style>
+:root {color-scheme:light dark; font-family:system-ui, sans-serif; line-height:1.65; font-size:100%;} body{max-width:76ch;margin:auto;padding:1.25rem;overflow-wrap:break-word} h1,h2,h3{line-height:1.3} h2{margin-top:2.4rem;border-top:1px solid currentColor;padding-top:.7rem} h3{margin-top:1.5rem} a{text-decoration:underline;text-underline-offset:.15em} a:focus-visible{outline:3px solid currentColor;outline-offset:4px} li{margin:.4rem 0} nav{border-block:1px solid currentColor;padding-block:.7rem} .nota{border-inline-start:3px solid currentColor;padding-inline-start:1rem} footer{border-top:1px solid currentColor;margin-top:2rem;padding-top:1rem} @media print{body{max-width:none;padding:0}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body>
+<header>
+<p>TifloAcosta · Guía de recursos · 15 de diciembre de 2026</p>
+<h1>BT Braille: aprende a manejarlo y a sacarle partido</h1>
+<p>He preparado esta guía para que puedas ir descubriendo las posibilidades de tu BT Braille y, sobre todo, para que sepas cómo aprovecharlas, tanto si acabas de adquirirlo como si ya llevas tiempo utilizándolo. No pretendo que te aprendas todos los comandos de memoria. Lo que quiero es que, cuando necesites hacer algo, tengas dónde buscarlo y sepas por dónde empezar.</p>
+<p>Vamos a utilizar ejemplos sencillos: escribir una nota, guardar una dirección, leer un libro, escuchar un podcast, consultar el correo o manejar el ordenador desde la línea braille. Una vez que domines unas pocas combinaciones, verás que muchas se repiten de una aplicación a otra.</p>
+<p>La guía sirve para las versiones de 20 y 40 celdas del BT Braille de Blazie Technologies. He tomado como referencia las funciones documentadas hasta las actualizaciones de septiembre y octubre de 2026. Según la versión que tengas instalada y la configuración de tu aparato, algunas denominaciones pueden variar. Te indicaré expresamente cuándo debes consultar la ayuda del propio dispositivo.</p>
+<p><a href="#inicio">Saltar al contenido de la guía</a></p>
+</header>
+<nav aria-label="Índice de la guía" id="indice">
+<h2>Índice</h2>
+<ol>
+<li><a href="#inicio">Conoce tu aparato y sus tres formas de uso</a></li>
+<li><a href="#teclas">Teclado, botones y comandos básicos</a></li>
+<li><a href="#ayuda">Cómo encontrar ayuda sin salir del dispositivo</a></li>
+<li><a href="#ajustes">Ponlo a tu gusto: voz, braille e idioma</a></li>
+<li><a href="#red">Conexión a Internet, Bluetooth y actualizaciones</a></li>
+<li><a href="#escribir">Escribir, editar y guardar tus notas</a></li>
+<li><a href="#archivos">Organizar, copiar y compartir archivos</a></li>
+<li><a href="#leer">Leer documentos, libros y braille</a></li>
+<li><a href="#nube">Google Drive y Dropbox</a></li>
+<li><a href="#correo">Enviar y recibir correo electrónico</a></li>
+<li><a href="#escritorio">Usar el escritorio Linux, Internet y ofimática</a></li>
+<li><a href="#terminal">Usarlo como línea braille de otros dispositivos</a></li>
+<li><a href="#audio">Escuchar radio, música, podcasts y audiolibros</a></li>
+<li><a href="#dictado">Grabar, transcribir y dictar</a></li>
+<li><a href="#agenda">Agenda, contactos, calculadora y tareas</a></li>
+<li><a href="#ia">Inteligencia artificial y otras aplicaciones</a></li>
+<li><a href="#problemas">Copias de seguridad y solución de problemas</a></li>
+<li><a href="#practica">Un plan de aprendizaje para ir practicando</a></li>
+<li><a href="#chuleta">Comandos que te conviene tener a mano</a></li>
+<li><a href="#recursos">Manuales, audios, formación y soporte</a></li>
+</ol>
+</nav>
+<main id="inicio" tabindex="-1">
+<section aria-labelledby="h-inicio">
+<h2 id="h-inicio">1. Conoce tu aparato y sus tres formas de uso</h2>
+<p>Lo primero que debes tener claro es que tienes un ordenador en formato braille. No necesitas tener un móvil cerca para escribir, leer documentos que hayas guardado o hacer cálculos. Para otras tareas, como consultar el correo o escuchar una radio por Internet, necesitarás conexión.</p>
+<p>El BT Braille incorpora un teclado Perkins de ocho puntos y espacio, una línea de 20 o 40 celdas, teclas de encaminamiento del cursor y seis botones de navegación. Tiene almacenamiento interno de 1 TB, conexión wifi y Bluetooth, dos puertos USB-C, ranura microSD, micrófono, altavoces y salida para auriculares. No necesitas aprender Linux para empezar.</p>
+<h3>Modo Blazie</h3>
+<p>Este será tu punto de partida. Es el entorno propio del aparato, donde podrás abrir aplicaciones mediante menús y comandos braille. Desde aquí puedes hacer prácticamente todas las tareas cotidianas que te propongo.</p>
+<h3>Modo escritorio</h3>
+<p>Es un escritorio de Linux, llamado MATE, que utiliza el lector de pantalla Orca. Aquí tienes programas como Firefox, Chromium, LibreOffice y Thunderbird. Lo utilizarás cuando necesites una página web completa, un documento con formato o una hoja de cálculo.</p>
+<h3>Modo terminal braille</h3>
+<p>En este modo el BT Braille se convierte en el teclado y la línea braille de otro equipo. Por ejemplo, puedes utilizar VoiceOver en un iPhone o NVDA en un ordenador Windows y regresar después a las aplicaciones de tu BT Braille.</p>
+<p>No confundas el modo terminal braille con la terminal de comandos de Linux. No tienes que escribir instrucciones de programación para conectar tu iPhone.</p>
+</section>
+<section id="teclas">
+<h2>2. Teclado, botones y comandos básicos</h2>
+<p>Con el aparato colocado en posición de escritura, identifica la barra espaciadora, las ocho teclas de puntos y la línea braille. Cada celda tiene su tecla de encaminamiento, que permite situar el cursor en el carácter correspondiente cuando la aplicación lo admite.</p>
+<p>Los tres pequeños botones situados a la izquierda de la línea se llaman L1, L2 y L3, de arriba abajo. Los de la derecha, R1, R2 y R3. No confundas R1 con el punto 1. Son botones distintos.</p>
+<h3>Qué significa una combinación con espacio</h3>
+<p>Si te digo «H con espacio», pulsa los puntos 1, 2 y 5 y la barra espaciadora simultáneamente. Suéltalos después. No escribas la H y luego un espacio: eso sería otra cosa. En los manuales ingleses encontrarás la palabra <span lang="en">chord</span> para estas combinaciones.</p>
+<p>En cambio, si te digo «O con espacio, seguida de H», primero ejecuta la combinación O con espacio, suelta las teclas y después escribe la H sola.</p>
+<h3>Los primeros comandos</h3>
+<ul>
+<li>O con espacio (1, 3, 5 y espacio): abre Opciones en modo Blazie.</li>
+<li>Punto 4 con espacio: baja al elemento siguiente de un menú.</li>
+<li>Punto 1 con espacio: vuelve al elemento anterior.</li>
+<li>Punto 8 solo: confirma una opción cuando el aparato te solicita Intro.</li>
+<li>Z con espacio (1, 3, 5, 6 y espacio): retrocede o cancela en muchos menús.</li>
+<li>H con espacio (1, 2, 5 y espacio): pide ayuda sobre la tarea en la que estás.</li>
+</ul>
+<p>Haz una prueba ahora mismo. Abre Opciones, avanza dos o tres elementos con punto 4 y espacio, vuelve atrás con punto 1 y espacio, abre la ayuda y sal de ella con Z y espacio. No tienes que cambiar nada. Solo familiarizarte con la navegación.</p>
+<p>Los comandos de esta guía corresponden principalmente al modo Blazie. En un programa de escritorio o cuando manejas el iPhone pueden cambiar de significado.</p>
+</section>
+<section id="ayuda">
+<h2>3. Cómo encontrar ayuda sin salir del dispositivo</h2>
+<p>Si solo memorizas un comando de toda esta guía, que sea H con espacio. Si estás en la calculadora, te explica la calculadora. Si estás en el editor, te explica cómo editar. Si estás en la aplicación de radio, te indica los controles disponibles. Con Z y espacio regresarás al lugar en el que estabas.</p>
+<p>Para consultar la documentación general:</p>
+<ol><li>Abre Opciones con O y espacio.</li><li>Escribe H, sin espacio, para entrar en Ayuda.</li><li>Busca la sección de guías y tutoriales o la de temas por categorías.</li><li>Selecciona el tema que te interesa y confirma con Intro.</li></ol>
+<p>Ahí encontrarás material de introducción, información sobre las teclas y las preferencias de voz y braille, además de las novedades de las actualizaciones. El fabricante ha incorporado temas de ayuda en español; no todos los documentos externos tienen por qué estar traducidos.</p>
+<p>Si quieres leer un tema de ayuda en braille literario, prueba G con espacio (puntos 1, 2, 4 y 5 más espacio) dentro de la ayuda. Comprueba qué tabla de braille se está utilizando.</p>
+<p>Cuando tengas un menú delante y no sepas qué hace una opción, te aconsejo que utilices esta ayuda antes de pulsar teclas al azar. Te ahorrará más de un disgusto.</p>
+</section>
+<section id="ajustes">
+<h2>4. Ponlo a tu gusto: voz, braille e idioma</h2>
+<h3>Regular la voz</h3>
+<ol><li>Pulsa S con espacio (puntos 2, 3, 4 más espacio) para abrir los controles de voz.</li><li>Desplázate con punto 1 o 4 más espacio hasta volumen, velocidad o tono.</li><li>Para reducir el valor, pulsa punto 7 con espacio; para aumentarlo, punto 8 con espacio.</li><li>Cuando termines, sal con Z y espacio.</li></ol>
+<p>Puedes ir directamente al volumen con la letra V, a la velocidad con R y al tono con T dentro de este menú. En el selector de motor de voz, identificado por G, escucha las alternativas y confirma con Intro la que quieras usar. No confundas el punto 8 con espacio, que ajusta un valor, con el punto 8 solo, que confirma.</p>
+<p>También encontrarás ajustes de puntuación y verbalización de caracteres y palabras. Si estás aprendiendo, puede ser útil que el aparato te diga las letras que escribes. Cuando tengas soltura, puedes reducir ese aviso.</p>
+<h3>Idioma y tabla de braille</h3>
+<p>Desde Opciones, entra en Ajustes (<span lang="en">Settings</span>). Busca las preferencias de idioma, voz y braille. Son cuestiones diferentes: puedes tener una voz española y, sin embargo, estar escribiendo con una tabla braille inglesa. Comprueba que la tabla seleccionada sea la adecuada para el braille español que utilizas.</p>
+<p>Prueba escribiendo una frase con ñ, tildes y signos de interrogación. Léela tanto en la línea como por voz. Si los caracteres no se corresponden con lo que esperabas, revisa la tabla y consulta H con espacio dentro de las preferencias.</p>
+<h3>Leer en braille sin escuchar la voz</h3>
+<p>El BT Braille permite trabajar sin síntesis de voz. Desde la actualización de septiembre existe un control para silenciar la voz con L3 y punto 7. Antes de usarlo, consulta la ayuda de los controles de voz para conocer cómo reactivarla en tu versión. Te conviene conservar la voz activa hasta que conozcas bien las teclas.</p>
+<p>Busca también en los ajustes de braille la función de voz durante el desplazamiento de la línea y el avance automático. Si prefieres leer a tu ritmo, puedes mantener desactivado el avance automático. Si la voz te distrae al desplazarte por las celdas, desactiva la voz de desplazamiento sin necesidad de renunciar a todos los avisos hablados.</p>
+</section>
+<section id="red">
+<h2>5. Conexión a Internet, Bluetooth y actualizaciones</h2>
+<h3>Conectarte a tu wifi</h3>
+<ol><li>Abre Opciones con O y espacio y entra en Ajustes.</li><li>Busca Wi-Fi, entra y selecciona la opción para buscar redes o conectarte a una red.</li><li>Localiza el nombre de tu red doméstica.</li><li>Introduce la contraseña y confirma. Si necesitas verificar cómo escribir mayúsculas o símbolos, consulta la ayuda antes de introducirla.</li><li>Regresa a Wi-Fi y consulta el estado de conexión.</li></ol>
+<p>Si la red requiere una contraseña, evita que se verbalice en presencia de otras personas. Si usas una wifi pública que te pide aceptar condiciones en una web, quizá necesites hacerlo desde Firefox en el escritorio. No confundas estar conectado a una red wifi con tener realmente acceso a Internet: abre una radio o una página web para comprobarlo.</p>
+<h3>Conectar auriculares Bluetooth</h3>
+<p>Pon los auriculares en modo de emparejamiento. En Opciones, Ajustes, busca Bluetooth y el menú de dispositivos de audio. Selecciona tus auriculares, confirma la asociación y comprueba la salida de sonido. Si no oyes nada, vuelve al altavoz o conecta unos auriculares por cable. Para vincular un teléfono como terminal braille, utiliza el procedimiento de la sección 12, que es diferente.</p>
+<h3>Actualizar el sistema</h3>
+<p>Antes de continuar, guarda tu trabajo, conecta el aparato a la corriente y asegúrate de que tenga al menos un 40 % de batería y una conexión estable.</p>
+<ol><li>Abre Opciones (O con espacio).</li><li>En las versiones recientes, pulsa M para abrir la gestión del dispositivo.</li><li>Pulsa U para buscar actualizaciones de software.</li><li>Si te ofrece una actualización, escucha su descripción y acepta con Y cuando corresponda.</li><li>No apagues ni desconectes el aparato mientras instala. Deja que termine y se reinicie.</li></ol>
+<p>En versiones más antiguas la actualización se encontraba en Opciones, Sistema operativo, Administración del sistema. Si la ruta reciente no coincide con lo que oyes, navega por los menús y consulta la ayuda. No pulses M o U a ciegas si estás en una sección diferente.</p>
+<p>Para saber qué versión tienes, busca la información del dispositivo en los menús de información o gestión. Anótala: te será útil si alguna función no aparece.</p>
+</section>
+<section id="escribir">
+<h2>6. Escribir, editar y guardar tus notas</h2>
+<p>Vamos a crear un archivo que se llame <strong>Practicas.txt</strong>. Utilizaremos texto normal para que puedas abrirlo también desde el ordenador o el móvil. Si prefieres escribir directamente en braille literario, puedes crear una nota braille en lugar de una nota de texto.</p>
+<ol><li>Abre el explorador de archivos con O y espacio, seguida de F (puntos 1, 2, 4 sin espacio).</li><li>Busca la opción Crear archivo. En la ayuda del explorador aparece identificada con C (puntos 1, 4).</li><li>Escribe el nombre Practicas.txt, confirma y espera a que se abra el editor.</li><li>Escribe: «Hoy estoy aprendiendo a manejar mi BT Braille».</li><li>Para crear una línea nueva, utiliza punto 8 con espacio en el editor de texto.</li><li>Escribe una segunda frase, por ejemplo, «Mañana practicaré con el correo electrónico».</li></ol>
+<p>Si el explorador no te ofrece Crear archivo de esa forma, abre su ayuda. Desde un documento también tienes el menú del editor con E y espacio (puntos 1 y 5), que en versiones recientes incluye notas rápidas de texto y braille. No te preocupes por que el nombre de la opción cambie: lo importante es crear y guardar un archivo identificable.</p>
+<h3>Desplazarte por lo que acabas de escribir</h3>
+<ul>
+<li>Anterior y siguiente carácter: puntos 3 o 6 con espacio.</li>
+<li>Anterior y siguiente palabra: puntos 2 o 5 con espacio.</li>
+<li>Anterior y siguiente línea: puntos 1 o 4 con espacio.</li>
+<li>Inicio y final de línea: puntos 1 y 3, o 4 y 6, con espacio.</li>
+<li>Inicio y final del archivo: puntos 1, 2, 3, o 4, 5, 6, con espacio.</li>
+<li>Escuchar la línea actual: puntos 1 y 4 con espacio.</li>
+<li>Retroceder borrando un carácter: punto 7 con espacio, en el editor.</li>
+</ul>
+<p>Para cambiar una palabra, sitúa el cursor en ella; también puedes utilizar su tecla de encaminamiento en la línea braille. Borra únicamente lo que necesites y escribe la corrección. Practica primero con el archivo de prueba y no con un documento importante.</p>
+<h3>Guardar y recuperar el documento</h3>
+<ol><li>Abre el menú Editor con E y espacio.</li><li>Selecciona Guardar archivo actual sin cerrar, normalmente con S.</li><li>Para cerrar, busca Cerrar y guardar. No elijas Salir sin guardar si quieres conservar los cambios.</li><li>Vuelve al explorador mediante O con espacio, seguida de F. Busca Practicas.txt y pulsa Intro.</li></ol>
+<p>Comprueba que están las dos frases. Si es así, ya sabes crear, editar, guardar y recuperar documentos, que es una parte fundamental del manejo del aparato.</p>
+<h3>Buscar, copiar y pegar</h3>
+<p>En un archivo de prueba, pulsa F con espacio para buscar una palabra hacia delante. Escribe «Mañana» y confirma. El cursor debería situarse en la coincidencia. Para seleccionar un texto, puedes establecer una marca con M y espacio, desplazarte al final del fragmento y copiar con puntos 1, 2 y 6 más espacio. Ve a otro punto del texto y pega con puntos 3, 4 y 6 más espacio.</p>
+<p>La selección termina antes del carácter en el que queda el cursor. Verifica siempre el resultado. Si las combinaciones difieren en tu versión, abre los menús de edición y pegado o utiliza H con espacio para consultar los comandos de selección y portapapeles. Es preferible copiar antes que cortar hasta que domines el procedimiento.</p>
+<p class="nota">Algunas combinaciones de la documentación del editor son anteriores a las últimas actualizaciones. Para operaciones delicadas, especialmente borrar, cerrar o sustituir texto, utiliza los nombres de las opciones y la ayuda actual del equipo.</p>
+</section>
+<section id="archivos">
+<h2>7. Organizar, copiar y compartir archivos</h2>
+<p>Un archivo es un documento, una grabación, una canción o cualquier otro contenido guardado. Una carpeta sirve para agruparlos. Te aconsejo que crees unas pocas carpetas con nombres fáciles: Notas, Libros, Audio y Documentos. Así no tendrás que buscar todo en una lista interminable.</p>
+<ol><li>Abre el explorador de archivos: O con espacio y F.</li><li>Localiza tu carpeta personal (<span lang="en">Home</span>).</li><li>Consulta H con espacio para conocer el comando de creación de directorios en tu versión; crea una carpeta llamada Notas.</li><li>Entra en la carpeta con Intro y crea un documento de prueba.</li><li>Regresa al nivel anterior mediante la opción correspondiente del explorador.</li></ol>
+<h3>Copiar un archivo sin arriesgar el original</h3>
+<p>Sitúate sobre el archivo, abre su menú de acciones y selecciona Copiar. Elige la carpeta de destino. Una vez terminada la operación, entra en el destino y abre la copia. Solo cuando tengas la certeza de que se ha copiado correctamente deberías plantearte eliminar el original, si es que ya no lo necesitas.</p>
+<p>Mover un archivo es diferente de copiarlo: deja de estar en su ubicación anterior. Renombrarlo cambia su nombre. Borrarlo puede ser irreversible. Por eso quiero que practiques estas acciones con Practicas.txt antes de hacerlo con documentos personales.</p>
+<h3>Memorias USB y tarjetas microSD</h3>
+<p>Introduce una memoria compatible en el puerto USB-C adecuado, con adaptador si lo necesitas, o una tarjeta microSD. Desde el explorador de archivos, busca la unidad externa y abre su contenido. Copia los archivos a tu carpeta personal o desde ella hacia la unidad. Antes de desconectar, comprueba que la copia ha terminado y utiliza la opción de expulsión o desmontaje si se ofrece.</p>
+<p>Si necesitas cambiar un formato, en el explorador existe la función de traducción o conversión identificada con T en las versiones recientes. Selecciona primero una copia del documento. Comprueba qué formatos te ofrece y revisa el resultado: convertir un documento no garantiza que conserve todos sus elementos visuales.</p>
+</section>
+<section id="leer">
+<h2>8. Leer documentos, libros y braille</h2>
+<h3>Abrir un documento</h3>
+<p>Copia un libro o un documento que ya tengas a la carpeta Libros. Abre el explorador, busca el archivo y pulsa Intro. El aparato puede utilizar el editor para extraer y mostrar texto de distintos formatos. También podrás utilizar aplicaciones del escritorio cuando necesites mantener la estructura original.</p>
+<p>Empieza por un TXT, BRL o BRF que conozcas. Después prueba un EPUB. En las versiones recientes, los EPUB pueden abrirse desde el explorador y conservar una navegación por encabezados y capítulos. Para acceder a estos controles, abre el menú Navegación con N y espacio (puntos 1, 3, 4, 5 más espacio) o consulta la ayuda.</p>
+<p>Un PDF que contiene texto puede convertirse para su lectura, pero un PDF formado por fotografías o imágenes escaneadas puede requerir reconocimiento óptico de caracteres (OCR). No des por hecho que cualquier PDF se leerá perfectamente. Si el aparato no extrae texto, pide una versión accesible o utiliza una herramienta de OCR aparte.</p>
+<h3>Lectura continua</h3>
+<p>Dentro del editor, la combinación de puntos 1, 2, 4, 5 y 6 con espacio permite iniciar la lectura continua por voz. Para detenerla, pulsa juntos los puntos 7 y 8, sin espacio. Si prefieres leer tú mismo, desplaza la línea braille manualmente. El avance automático se configura en las preferencias braille; consulta su ayuda antes de activarlo para conocer el comando de inicio y parada de tu versión.</p>
+<p>Si tienes un archivo que utiliza una tabla braille distinta de la tuya, abre el menú Editor con E y espacio, localiza la opción para utilizar una tabla de braille específica para ese archivo, selecciona la adecuada y confirma. Esto te permitirá leer documentos con diferentes convenciones sin cambiar todos tus ajustes.</p>
+<h3>Libros gratuitos y audiolibros</h3>
+<p>En modo Blazie, abre Opciones, Aplicaciones, Biblioteca. Allí encontrarás Proyecto Gutenberg y LibriVox en versiones recientes.</p>
+<ol><li>En Proyecto Gutenberg, busca un autor, por ejemplo Benito Pérez Galdós, o el título de una obra.</li><li>Abre el resultado y selecciona Leer ahora para consultar el libro o Descargar para guardarlo.</li><li>En LibriVox, busca una obra o un autor y selecciona una grabación disponible en el idioma que prefieras.</li><li>Escucha por Internet o descarga la grabación si quieres disponer de ella sin conexión.</li></ol>
+<p>No todos los títulos están disponibles en español. Servicios como BARD, NFB Newsline o Bookshare pueden exigir una cuenta, residencia, acreditación o determinadas condiciones de acceso. Si estás en España, Gutenberg y LibriVox son un buen punto de partida. No necesitas contratar nada para consultar sus obras de dominio público.</p>
+</section>
+<section id="nube">
+<h2>9. Google Drive y Dropbox</h2>
+<p>Si tienes documentos en la nube, no necesitas copiarlos siempre mediante una memoria USB. Puedes conectar tu cuenta y recuperar los archivos desde el BT Braille. Ten en cuenta que sincronizar o guardar un archivo en la nube no es lo mismo que tenerlo descargado en el aparato.</p>
+<h3>Dropbox</h3>
+<ol><li>Abre Opciones, Aplicaciones y la categoría Personal.</li><li>Entra en Dropbox y elige la opción para conectar tu cuenta.</li><li>El aparato abrirá Firefox para que te identifiques y autorices el acceso. Utiliza únicamente la página oficial del servicio.</li><li>Regresa al modo Blazie cuando termine la autorización. Abre tus archivos, busca uno de prueba y descárgalo.</li><li>Si lo abres para editarlo y guardarlo de nuevo en Dropbox, verifica que se hayan conservado los cambios.</li></ol>
+<h3>Google Drive</h3>
+<p>Localiza la aplicación Google Drive en el menú de aplicaciones y consulta su ayuda para conectar tu cuenta. Completa la autorización de Google en el navegador cuando te lo solicite. Después explora tus carpetas y recupera un documento que ya conozcas.</p>
+<p>Para subir un archivo local, puedes situarte en él desde el explorador y utilizar la función de guardar archivo o directorio en la nube (S en las versiones recientes). Si tienes ambos servicios vinculados, el aparato te permite escoger el destino. Si ya hay otro archivo con el mismo nombre, no confirmes que lo sobrescriba hasta estar seguro.</p>
+<p>Como ejercicio, sube Practicas.txt y comprueba desde el móvil u ordenador que aparece y se abre. Si lo necesitas sin Internet, conserva además una copia local. Si compartes el aparato, utiliza las opciones de desconexión de las cuentas cuando corresponda.</p>
+</section>
+<section id="correo">
+<h2>10. Enviar y recibir correo electrónico</h2>
+<p>Si tienes instalada la actualización de octubre de 2026 o una posterior compatible, puedes utilizar BT Mail, que es una aplicación de correo dentro del modo Blazie. Si no la encuentras, comprueba las actualizaciones. También tienes Thunderbird en el escritorio.</p>
+<h3>Configurar tu cuenta en BT Mail</h3>
+<ol><li>Abre Opciones, Aplicaciones, Web.</li><li>Selecciona BT Mail (atajo M dentro de Web).</li><li>Abre su menú y entra en Cuentas, Añadir cuenta.</li><li>Elige tu proveedor de correo e introduce la dirección que utilizas.</li><li>Si es Gmail o Microsoft, sigue la autorización oficial en el navegador. Si es otro proveedor, puede pedirte los servidores y puertos IMAP y SMTP; utiliza los datos oficiales de ese proveedor.</li><li>Una vez añadida, entra en la bandeja de entrada y confirma que aparecen tus mensajes.</li></ol>
+<p>No me envíes tu contraseña por WhatsApp ni por correo. Si necesitas ayuda, dime qué mensaje te aparece, pero nunca me pases códigos de verificación.</p>
+<h3>Leer y responder un mensaje</h3>
+<p>En la bandeja de entrada, recorre los mensajes con los comandos de menú. Cuando localices uno, pulsa Intro. Para leerlo en braille o por voz, utiliza los controles de lectura correspondientes. Abre las acciones del mensaje y selecciona Responder. Escribe el texto, verifica el destinatario y selecciona Enviar. Si solo quieres prepararlo para después, guárdalo como borrador.</p>
+<h3>Enviar tu primer correo</h3>
+<p>Busca Redactar o Nuevo mensaje. Introduce tu propia dirección como destinatario, escribe «Prueba de BT Braille» en el asunto y un pequeño saludo en el cuerpo. Si quieres adjuntar un documento, abre la opción de adjuntos y busca Practicas.txt. Revisa todo y envíalo. Comprueba que lo recibes y que el mensaje aparece en Enviados.</p>
+<p>BT Mail también permite buscar mensajes, agrupar conversaciones, gestionar varias cuentas y trabajar con adjuntos. Si algo no se corresponde con lo que te indico, pulsa H con espacio dentro de BT Mail para consultar sus comandos propios. No uses las teclas del editor general suponiendo que van a hacer lo mismo en el correo.</p>
+</section>
+<section id="escritorio">
+<h2>11. Usar el escritorio Linux, Internet y ofimática</h2>
+<p>Hasta ahora has trabajado con los menús de Blazie. Ahora te voy a enseñar a entrar en el otro entorno y, lo más importante, a regresar.</p>
+<ul><li>Ir al escritorio: puntos 1, 2, 3, 4, 5, 6 y 8 más espacio.</li><li>Regresar a Blazie: puntos 1, 2, 3, 4, 5, 6 y 7 más espacio.</li></ul>
+<p>Espera a que Orca esté hablando antes de empezar. En el escritorio, O con espacio abre el menú de aplicaciones. Usa los puntos 1 y 4 con espacio para moverte por las opciones, y confirma con Intro. Para pasar al control siguiente, pulsa puntos 4 y 5 con espacio; para ir al anterior, puntos 1 y 2 con espacio. Z y espacio cancela un diálogo.</p>
+<h3>Navegar por Internet</h3>
+<ol><li>En el escritorio, abre el menú Aplicaciones y busca Firefox o Chromium en Internet.</li><li>Cuando se abra el navegador, sitúate en la barra de direcciones. Si utilizas un teclado convencional, Control+L suele llevarte directamente allí.</li><li>Escribe, por ejemplo, tifloacosta.com y confirma con Intro.</li><li>Utiliza las teclas de navegación de Orca para recorrer los encabezados, enlaces y formularios. Consulta H con espacio o la formación de navegación web del fabricante para conocer su equivalencia en el teclado Perkins.</li><li>Cuando termines, puedes cerrar la aplicación con Z, punto 7 y espacio, o volver directamente al modo Blazie.</li></ol>
+<p>Si conectas un teclado convencional compatible, puedes utilizar las combinaciones habituales del navegador y de Orca. No te recomiendo aprenderlas todas a la vez. Comienza por abrir una web, leer un encabezado y activar un enlace. Una página que no esté diseñada de manera accesible puede seguir planteando dificultades.</p>
+<h3>Crear documentos de Word y hojas de cálculo</h3>
+<p>En el menú de aplicaciones, busca LibreOffice Writer. Crea un documento nuevo, escribe un pequeño texto y busca Guardar como. Si lo vas a compartir con alguien que utiliza Word, selecciona DOCX; si vas a seguir trabajando con LibreOffice, ODT es su formato habitual. Confirma los avisos de compatibilidad que puedan aparecer y abre el archivo guardado para comprobarlo.</p>
+<p>LibreOffice Calc sirve para hojas de cálculo. Abre una hoja, introduce un número en una celda, otro en la siguiente y practica el desplazamiento. Si necesitas empezar por una suma, puedes utilizar la calculadora de Blazie antes de aprender Calc. Los formatos XLSX y PPTX pueden abrirse con las aplicaciones correspondientes de LibreOffice, aunque algunos elementos avanzados pueden variar.</p>
+<p>La escritura braille literaria en el escritorio ha cambiado entre las actualizaciones de julio y octubre de 2026. La documentación de octubre describe el uso de G con espacio para cambiar entre entrada literaria y braille informático. Si no te funciona, consulta la ayuda de entrada braille de tu versión; no des por supuesto que estás introduciendo el mismo código que en Blazie.</p>
+</section>
+<section id="terminal">
+<h2>12. Usarlo como línea braille de otros dispositivos</h2>
+<p>Esta función te permitirá aprovechar el aparato aunque estés trabajando con otro ordenador o teléfono. Se introdujo para BT Braille en septiembre de 2026 y el menú se reorganizó en octubre. Por eso te describo el procedimiento general y los comandos documentados inicialmente; contrástalos con la ayuda Terminal de tu versión.</p>
+<h3>Vincular un iPhone o iPad</h3>
+<ol><li>Activa VoiceOver y Bluetooth en el iPhone.</li><li>En el BT Braille, abre Opciones, busca Terminal o Modo terminal y habilita la conexión braille. En la versión de septiembre se accedía mediante R desde Opciones.</li><li>Activa el modo de emparejamiento del terminal. Si ya has vinculado otros equipos, quizá debas habilitarlo expresamente.</li><li>En el iPhone, entra en Ajustes, Accesibilidad, VoiceOver, Braille.</li><li>Busca BT Braille entre las líneas disponibles y selecciónala. Confirma el emparejamiento si se solicita.</li><li>Una vez conectado, prueba a leer la pantalla de inicio y abre Notas para escribir una frase.</li></ol>
+<p>En el iPhone puedes consultar Ajustes, Accesibilidad, VoiceOver, Braille, y la configuración de los comandos de la línea conectada. Los comandos para manejar VoiceOver no son necesariamente los mismos que los de Blazie. Consulta también la guía de Apple sobre el uso de líneas braille.</p>
+<h3>Vincular un ordenador con Windows y JAWS o NVDA</h3>
+<ol><li>Activa el emparejamiento del modo terminal en BT Braille.</li><li>En Windows, abre Configuración, Bluetooth y dispositivos, Añadir dispositivo, Bluetooth.</li><li>Selecciona el BT Braille y confirma la conexión.</li><li>En tu lector de pantalla, abre la configuración de braille. Prueba la opción de detección automática o la línea genérica HID braille, si está disponible.</li><li>Con NVDA, elige la línea desde Preferencias, Configuración, Braille. Con JAWS, utiliza sus ajustes de línea braille. Si no la reconoce, reinicia el lector de pantalla tras el emparejamiento.</li><li>Abre un documento sencillo y comprueba la lectura y la escritura.</li></ol>
+<p>Para Mac, activa VoiceOver, abre Utilidad VoiceOver y busca la configuración de líneas braille Bluetooth. Vincula el aparato desde allí siguiendo las indicaciones del sistema.</p>
+<h3>Regresar a tu BT Braille y alternar equipos</h3>
+<p>El esquema documentado en septiembre utiliza L1 con espacio para volver al aparato. L2 y L3 con espacio seleccionan las dos primeras conexiones, y R1, R2 y R3 con espacio las tres siguientes. Si no corresponden a tus ajustes después de la reorganización de octubre, consulta la ayuda del menú Terminal y la lista de dispositivos vinculados. Allí podrás comprobar qué equipo corresponde a cada posición y desconectarlo o eliminar la asociación.</p>
+<p>No es necesario desvincular el iPhone cada vez que quieras escribir una nota en tu BT Braille. Puedes volver al modo propio y regresar al dispositivo cuando lo necesites. La conexión terminal descrita es Bluetooth; no he confirmado compatibilidad como terminal con Android o Linux ni mediante USB. No confundas esa limitación con la conexión de memorias USB al propio BT Braille.</p>
+</section>
+<section id="audio">
+<h2>13. Escuchar radio, música, podcasts y audiolibros</h2>
+<p>En Opciones, Aplicaciones, Multimedia (<span lang="en">Media</span>), busca las aplicaciones de audio. Te explico algunas tareas que puedes realizar con ellas. Dentro de cada una, H con espacio te dará sus controles concretos.</p>
+<h3>Escuchar una emisora de radio</h3>
+<ol><li>Conéctate a Internet.</li><li>Abre Radio Tuner o Sintonizador de radio.</li><li>Busca una emisora por nombre. Si aparecen varias, consulta el país o la descripción antes de seleccionarla.</li><li>Selecciona Reproducir. Cuando compruebes que es la emisora correcta, añádela a favoritos si te interesa conservarla.</li></ol>
+<p>Si una emisora no funciona, prueba otra. Puede ser una dirección de emisión que haya cambiado, no un fallo del aparato. No todas las emisoras del directorio estarán siempre disponibles.</p>
+<h3>Suscribirte a un podcast</h3>
+<p>Abre Podcasts. Busca un programa por nombre y, una vez encontrado, suscríbete si quieres tener sus episodios localizados. Entra en la lista de episodios y elige uno. Puedes escucharlo por Internet o descargarlo si la aplicación y el programa lo permiten.</p>
+<p>En episodios que incluyen capítulos, las versiones recientes admiten avanzar con puntos 4 y 5 juntos y retroceder con puntos 1 y 2 juntos, sin espacio. Si el episodio no tiene capítulos, esos comandos no tienen por qué producir el mismo resultado. En la gestión de podcasts también puedes importar o exportar suscripciones mediante un archivo OPML.</p>
+<h3>Reproducir archivos de audio propios</h3>
+<p>Guarda unos MP3 en la carpeta Audio y abre el explorador multimedia. Elige un archivo o crea una cola con varios. En el apartado de reproducción actual encontrarás controles de posición y otras opciones. En las versiones de septiembre, puedes ir a un instante concreto mediante la opción G: por ejemplo, escribe 15:00 para saltar al minuto quince.</p>
+<p>La combinación puntos 1, 2, 5 y 6 con espacio funciona como reproducción o pausa. Con los ajustes de reanudación activados, puede continuar el último archivo guardando su posición. Es una función muy útil para audiolibros largos. Comprueba en Ajustes de audio que se conservan las posiciones y practica pausando y reabriendo un archivo de prueba.</p>
+<h3>YouTube</h3>
+<p>Busca la aplicación de YouTube en Multimedia o en el menú de aplicaciones. Utiliza la búsqueda y selecciona un resultado. Si necesitas identificarte con Google, realiza el proceso oficial que te indique. La disponibilidad de vídeos depende de YouTube; no todos pueden reproducirse fuera de su aplicación o página habitual. Para consultar la web completa, puedes utilizar el navegador del escritorio.</p>
+</section>
+<section id="dictado">
+<h2>14. Grabar, transcribir y dictar</h2>
+<p>Imagina que estás hablando con alguien y necesitas recordar una dirección. En lugar de escribirla en ese instante, puedes utilizar Notas de voz (<span lang="en">Voice Notes</span>), que encontrarás en el menú de aplicaciones. Abre su ayuda, localiza la opción de grabar y haz una grabación de unos diez segundos. Detén la grabación y búscala en el explorador para escucharla.</p>
+<h3>Pasar una grabación a texto</h3>
+<p>Desde las actualizaciones recientes, puedes situarte sobre una grabación en el explorador de archivos y pulsar K (puntos 1 y 3), sin espacio, para transcribirla. El aparato crea un archivo de texto junto a la grabación, con un nombre que suele incorporar la terminación _transcript.txt. El proceso se realiza en el equipo.</p>
+<p>Lee ese archivo después. Los nombres propios, números de teléfono y signos de puntuación pueden contener errores. Conserva el audio original hasta haber revisado todo lo importante.</p>
+<h3>Dictar directamente mientras escribes</h3>
+<ol><li>Abre Opciones, Ajustes, Dictado.</li><li>Descarga el modelo de dictado si no está instalado. Necesitarás Internet para esa primera descarga.</li><li>Abre un documento de prueba.</li><li>Mantén pulsados R2 y R3 simultáneamente y pronuncia una frase corta; haz una pausa para que se inserte el texto.</li><li>Suelta los botones y revisa lo escrito.</li></ol>
+<p>Con el modelo instalado, esta función se puede utilizar sin conexión. No es lo mismo que los comandos de voz: el dictado escribe lo que dices, mientras que los comandos de voz ejecutan determinadas acciones. Revisa las preferencias y la ayuda si tienes dificultades con el idioma de reconocimiento.</p>
+</section>
+<section id="agenda">
+<h2>15. Agenda, contactos, calculadora y tareas</h2>
+<h3>Calendario y contactos</h3>
+<p>Abre Opciones y Aplicaciones. Busca Calendario y Contactos o Agenda telefónica. Dentro del calendario, consulta la ayuda para añadir un evento. Practica creando una cita para mañana a las diez, con el título «Práctica BT Braille». Después búscala en la fecha correspondiente. Comprueba si hay avisos y cuándo se producen, en lugar de dar por supuesto que te notificará la cita.</p>
+<p>En Contactos, añade una ficha de prueba, escribe un nombre y un teléfono ficticio y guárdala. Busca la ficha por su nombre. Si quieres sincronizar el calendario con Google, utiliza la opción de sincronización de la aplicación cuando esté disponible y comprueba que no se duplican tus citas. Los cambios de una cuenta sincronizada pueden afectar a otros dispositivos.</p>
+<h3>Calculadora</h3>
+<p>Abre Calculadora desde el menú de aplicaciones y pulsa H con espacio. Busca cómo introducir números y operadores con tu tabla braille. Escribe una operación sencilla, por ejemplo 25 más 17, y ejecuta el cálculo tal como indica la ayuda. El resultado debe ser 42. Luego practica con una división o porcentaje. El aparato dispone también de funciones científicas y conversiones de unidades.</p>
+<h3>Una lista de tareas en el editor</h3>
+<p>Crea un archivo llamado Tareas.txt. Escribe una tarea por línea: llamar a un amigo, comprar pan y revisar el correo. En las versiones a partir de agosto, sitúate en una línea, abre Navegación con N y espacio y utiliza la opción Añadir o alternar tarea (T). Repite para las otras líneas. Al terminar una tarea, vuelve a ella y utiliza la misma opción para marcarla como hecha.</p>
+<p>Si te interesa localizar las que quedan pendientes, consulta el menú Navegación. Ahí encontrarás opciones adicionales para desplazarte entre tareas y organizarlas. Para empezar, con crear y marcar tres tareas es más que suficiente.</p>
+</section>
+<section id="ia">
+<h2>16. Inteligencia artificial y otras aplicaciones</h2>
+<p>El BT Braille incorpora herramientas de asistencia mediante inteligencia artificial. Algunas están integradas con el editor y otras funcionan como aplicaciones independientes. Pueden ayudarte a resumir, corregir o traducir textos, explicar una cuestión o redactar un borrador.</p>
+<p>En un archivo de prueba, busca el menú de herramientas de IA desde el editor. En las actualizaciones recientes puedes intentar abrirlo directamente con E, punto 8 y espacio (puntos 1, 5 y 8 más espacio). Consulta su ayuda y selecciona la función que te interesa. Escribe una petición sencilla: «Resume estas tres frases en una». Lee el resultado y decide si te sirve.</p>
+<p>Antes de empezar, comprueba qué servicio utiliza la herramienta, si necesita Internet, una cuenta, una clave de API o un contrato de mantenimiento. No compres créditos ni contrates un servicio sin saber lo que vas a pagar. No envíes datos bancarios, contraseñas ni información privada. La IA puede equivocarse, de modo que debes verificar sus respuestas.</p>
+<p>También encontrarás Smart Help para consultas, BT Learn para determinados aprendizajes de braille —especialmente UEB, no el código español— y BT Code para aprender Python. Si te interesa la programación, empieza por las lecciones incorporadas en BT Code; no hace falta que utilices la terminal Linux ni que ejecutes comandos encontrados por Internet. Son posibilidades adicionales, no requisitos para manejar el aparato.</p>
+</section>
+<section id="problemas">
+<h2>17. Copias de seguridad y solución de problemas</h2>
+<h3>Conservar tus documentos y ajustes</h3>
+<p>Cuando ya tengas notas y libros importantes, no los dejes en un único sitio. En el menú de gestión del dispositivo busca Copia de seguridad y restauración. En versiones recientes puedes guardar una copia de tu carpeta personal y ajustes en una memoria USB, una tarjeta SD u otro destino admitido. Selecciona un destino privado, comprueba que el espacio es suficiente y verifica que la copia se ha completado.</p>
+<p>Las copias pueden incluir datos de configuración de red. No compartas ese archivo con otras personas. No utilices Restaurar como forma de probar si funciona: podría sustituir los datos actuales.</p>
+<h3>Si dejas de oír la voz</h3>
+<p>Comprueba si la línea braille sigue mostrando información, si hay auriculares conectados y si has desactivado la voz o reducido demasiado su volumen. Vuelve a los controles de voz. Si estabas manejando el iPhone como terminal, prueba a regresar al modo propio con L1 y espacio, si corresponde a tu configuración.</p>
+<h3>Si no responde una aplicación</h3>
+<p>Primero intenta volver atrás con Z y espacio. Si estás en el escritorio, prueba a cerrar solo la aplicación afectada. Si puedes, guarda los documentos que tengas abiertos y realiza un reinicio normal desde las opciones de gestión. No cortes la alimentación durante una actualización ni hagas un restablecimiento de fábrica para resolver un fallo que todavía no has identificado.</p>
+<h3>Si no abre una página, correo o radio</h3>
+<p>Comprueba el estado de wifi y prueba otra página o emisora conocida. Si solo falla un servicio, anota el error. Si todos fallan, revisa la conexión. Si el dispositivo te indica que necesita volver a autorizar una cuenta, hazlo mediante el proveedor oficial.</p>
+<h3>Cómo comunicar una incidencia</h3>
+<p>Si te surge algún problema y necesitas ayuda, anota qué versión de software tienes, en qué modo estabas trabajando, qué aplicación habías abierto, qué combinación de teclas pulsaste y qué mensaje te dio. Si puedes repetir el fallo con un archivo sin datos personales, mucho mejor. Con esos datos será más sencillo identificar el problema y ofrecerte una solución.</p>
+<p>Para una avería de hardware o un fallo persistente puedes contactar con el fabricante en <a href="mailto:support@blazie.net">support@blazie.net</a>. Las condiciones del soporte y de las funciones sujetas a mantenimiento pueden depender de tu contrato.</p>
+</section>
+<section id="practica">
+<h2>18. Un plan de aprendizaje para ir practicando</h2>
+<p>Te propongo que utilices esta guía por etapas, a tu ritmo. No tienes que hacer todo el mismo día.</p>
+<ol><li><strong>Primera etapa.</strong> Abre Opciones, entra en una sección, vuelve atrás, consulta la ayuda y modifica la velocidad de la voz.</li><li><strong>Segunda etapa.</strong> Escribe y guarda Practicas.txt. Cierra el archivo y vuelve a abrirlo. Corrige una palabra y copia una frase.</li><li><strong>Tercera etapa.</strong> Crea tus carpetas, copia un libro y escucha un archivo de audio. Aprende a reanudarlo.</li><li><strong>Cuarta etapa.</strong> Conéctate al wifi, busca una emisora, consulta las actualizaciones y prueba un podcast.</li><li><strong>Quinta etapa.</strong> Configura tu correo o tu nube, si los utilizas. Envíate el documento de prueba.</li><li><strong>Sexta etapa.</strong> Entra en el escritorio, abre una web y regresa a Blazie. Si lo necesitas, vincula el aparato con tu iPhone o tu PC.</li><li><strong>Séptima etapa.</strong> Prueba el dictado, el calendario y las funciones adicionales que realmente te interesen.</li></ol>
+<p>Cuando consigas hacer una tarea sin consultar la guía, pasa a la siguiente. Y si vuelves a olvidarte de un comando, no pasa absolutamente nada: para eso tienes la ayuda incorporada y este documento.</p>
+</section>
+<section id="chuleta">
+<h2>19. Comandos que te conviene tener a mano</h2>
+<p>Recuerda que cuando digo «con espacio», todas las teclas se pulsan a la vez. Cuando digo «seguido de», sueltas primero las teclas y ejecutas el segundo comando. Estas combinaciones corresponden al contexto indicado.</p>
+<dl>
+<dt><strong>Ayuda contextual</strong></dt><dd>H: puntos 1, 2, 5 con espacio.</dd>
+<dt><strong>Opciones</strong></dt><dd>O: puntos 1, 3, 5 con espacio.</dd>
+<dt><strong>Retroceder o cancelar</strong></dt><dd>Z: puntos 1, 3, 5, 6 con espacio.</dd>
+<dt><strong>Anterior / siguiente elemento de menú</strong></dt><dd>Punto 1 con espacio / punto 4 con espacio.</dd>
+<dt><strong>Confirmar</strong></dt><dd>Punto 8 solo cuando el equipo pide Intro.</dd>
+<dt><strong>Explorador de archivos</strong></dt><dd>O con espacio, seguida de F.</dd>
+<dt><strong>Controles de voz</strong></dt><dd>S: puntos 2, 3, 4 con espacio. Dentro del control, punto 7 con espacio disminuye; punto 8 con espacio aumenta.</dd>
+<dt><strong>Menú del editor</strong></dt><dd>E: puntos 1, 5 con espacio, desde un documento.</dd>
+<dt><strong>Inicio / final de documento</strong></dt><dd>Puntos 1, 2, 3 con espacio / puntos 4, 5, 6 con espacio, en el editor.</dd>
+<dt><strong>Lectura continua por voz</strong></dt><dd>Puntos 1, 2, 4, 5, 6 con espacio, en el editor.</dd>
+<dt><strong>Detener lectura continua</strong></dt><dd>Puntos 7 y 8 juntos, sin espacio.</dd>
+<dt><strong>Reproducción o pausa de audio</strong></dt><dd>Puntos 1, 2, 5, 6 con espacio.</dd>
+<dt><strong>Ir al escritorio / volver a Blazie</strong></dt><dd>Puntos 1 a 6 y 8 con espacio / puntos 1 a 6 y 7 con espacio.</dd>
+<dt><strong>Volver desde el terminal al propio BT Braille</strong></dt><dd>L1 con espacio, según la asignación documentada en septiembre.</dd>
+<dt><strong>Dictado directo</strong></dt><dd>Mantener R2 y R3 juntos, una vez instalado y activado el modelo.</dd>
+</dl>
+<p>No te aprendas todo este apartado de golpe. Empieza por O, H y Z con espacio, los puntos 1 y 4 con espacio e Intro. El resto irá llegando conforme lo necesites.</p>
+</section>
+<section id="recursos">
+<h2>20. Manuales, audios, formación y soporte</h2>
+<p>Te dejo aquí los enlaces para que puedas ampliar lo que te he explicado. Muchos materiales externos están en inglés. En el propio aparato puedes acceder a la ayuda en español cuando esté disponible. Si necesitas aclarar un procedimiento concreto, consulta primero la ayuda correspondiente a esa función y las novedades de tu versión.</p>
+<ul>
+<li><a href="https://www.blazietech.com/manual-collection">Manuales oficiales del BT Braille y BT Speak, en Word y PDF</a>. Busca BT Braille, segunda edición. Es preferible el formato Word o la ayuda incorporada si el PDF no te resulta cómodo.</li>
+<li><a href="https://www.blazietech.com/bt-speak-audio-tutorial">Curso de iniciación de 21 capítulos en audio</a>. Está orientado al BT Speak, que comparte gran parte del software; utiliza los capítulos 6 a 18 para navegación, ajustes, wifi, archivos y editor. Las teclas físicas específicas de BT Braille y las novedades posteriores requieren su propia ayuda.</li>
+<li><a href="https://www.blazietech.com/training-session-1">Sesiones de formación sobre escritorio, navegador y Thunderbird</a>. Algunas incluyen transcripción.</li>
+<li><a href="https://www.blazietech.com/webinars">Seminarios y demostraciones de las actualizaciones</a>. Busca los de septiembre y octubre de 2026 para las funciones de terminal y correo.</li>
+<li><a href="https://www.blazietech.com/resource-center">Centro de recursos del fabricante</a>.</li>
+</ul>
+<h3>Documentación de referencia para esta guía</h3>
+<p>He utilizado las siguientes páginas del fabricante para contrastar los procedimientos. Te las dejo por si deseas profundizar:</p>
+<ul>
+<li><a href="https://www.blazietech.com/bt-braille">Características y aplicaciones del BT Braille</a>.</li>
+<li><a href="https://www.blazietech.com/post/need-help-it-s-just-a-keystroke-away">Cómo utilizar la ayuda contextual</a>.</li>
+<li><a href="https://www.blazietech.com/editor-help">Comandos del editor</a> (algunos pertenecen a versiones anteriores).</li>
+<li><a href="https://www.blazietech.com/desktop-navigation">Comandos del escritorio MATE</a>.</li>
+<li><a href="https://www.blazietech.com/releasenotes/june-2026">Cambios de junio: controles de voz y ajustes</a>.</li>
+<li><a href="https://www.blazietech.com/releasenotes/july-2026">Cambios de julio: podcasts, braille y otras aplicaciones</a>.</li>
+<li><a href="https://www.blazietech.com/releasenotes/august-2026">Cambios de agosto: actualización, tareas y lectura</a>.</li>
+<li><a href="https://www.blazietech.com/releasenotes/september-2026">Cambios de septiembre: terminal, Dropbox, libros y audio</a>.</li>
+<li><a href="https://www.blazietech.com/post/yes-your-braille-computer-can-do-that-now-october-s-biggest-update-yet">Resumen de novedades de octubre</a>.</li>
+<li><a href="https://www.blazietech.com/bt-mail">Configuración y funciones de BT Mail</a>.</li>
+<li><a href="https://www.blazietech.com/btspeak-applications">Aplicaciones comunes de la familia BT</a>.</li>
+<li><a href="https://groups.io/g/tech-vi/topic/from_blazie_technologies/109437673">Nota de actualización de noviembre de 2024 sobre los comandos del editor</a>, distribuida en Tech-VI.</li>
+</ul>
+<p>Esta guía no es una traducción íntegra del manual. He podido contrastar las páginas de ayuda y las notas de actualización, pero no abrir el archivo de la segunda edición del manual durante la preparación. Por eso no te doy combinaciones de teclas físicas ni rutas de menús que no haya podido confirmar; en esos casos, te remito a la ayuda de tu propio aparato, que es la que mejor refleja la versión instalada.</p>
+<p>Espero que esta guía te ayude a sacarle partido al BT Braille. Empieza por aquellas funciones que más te interesen, sin complicarte con las demás. Conserva el documento para volver a consultarlo cuando necesites recordar un comando o aprender a utilizar una función nueva. No hace falta dominar todas las posibilidades del aparato para empezar a disfrutar de las que realmente te resultan útiles.</p>
+<p>Un abrazo.</p>
+<p><strong>Tony Acosta - TifloAcosta</strong></p>
+</section>
+</main>
+<footer><p><a href="#indice">Volver al índice de la guía</a></p><p>Documento HTML autónomo: puedes guardarlo y consultarlo sin conexión. Los enlaces a los recursos externos necesitan Internet.</p></footer>
+</body>
+</html>

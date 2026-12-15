@@ -1,5 +1,27 @@
 window.TIFLO_RESOURCES = [
   {
+    "id": "es-guia-bt-braille-2026",
+    "lang": "es",
+    "category": "Guías de TifloAcosta",
+    "title": "BT Braille: aprende a manejarlo y a sacarle partido",
+    "searchText": "BT Braille Blazie Technologies guía tutorial línea braille Perkins anotador accesibilidad comandos lectura escritura",
+    "url": "https://tifloacosta.com/docs/es/guias-tifloacosta/guia-bt-braille.html",
+    "openUrl": "https://tifloacosta.com/docs/es/guias-tifloacosta/guia-bt-braille.html",
+    "new": true,
+    "newsDate": "2026-12-15T12:36:00Z"
+  },
+  {
+    "id": "en-bt-braille-guide-2026",
+    "lang": "en",
+    "category": "TifloAcosta Guides",
+    "title": "BT Braille: Learn to Use It and Make the Most of It",
+    "searchText": "BT Braille Blazie Technologies guide tutorial braille display Perkins notetaker accessibility commands reading writing",
+    "url": "https://tifloacosta.com/docs/en/tifloacosta-guides/bt-braille-practical-guide.html",
+    "openUrl": "https://tifloacosta.com/docs/en/tifloacosta-guides/bt-braille-practical-guide.html",
+    "new": true,
+    "newsDate": "2026-12-15T12:36:00Z"
+  },
+  {
     "id": "es-pildoras-2026-27",
     "lang": "es",
     "category": "Píldoras",

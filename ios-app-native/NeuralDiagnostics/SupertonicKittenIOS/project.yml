@@ -1,0 +1,60 @@
+name: SupertonicKittenIOSDiagnostic
+options:
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  Sherpa:
+    url: https://github.com/k2-fsa/sherpa-onnx
+    exactVersion: 2.0.4
+  ORT:
+    url: https://github.com/csukuangfj/onnxruntime-libs
+    exactVersion: 1.28.2
+targets:
+  NeuralProbe:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - path: ../../NeuralRuntimeCandidate/ReaderNeuralSupertonicEngine.swift
+      - path: ../../NeuralRuntimeCandidate/ReaderNeuralKittenInput.swift
+      - path: ../../NeuralRuntimeCandidate/ReaderNeuralLocalG2P.h
+      - path: ../../NeuralRuntimeCandidate/ReaderNeuralLocalG2P.mm
+      - path: ../../Sources/ReaderLocalPCM.swift
+      - path: ../../Sources/ReaderNeuralSpanishText.swift
+      - path: ../../Resources/reader-neural-voice-catalog.json
+        buildPhase: resources
+      - path: Assets
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.supertonickitten
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+        SWIFT_OBJC_BRIDGING_HEADER: ../../NeuralRuntimeCandidate/ReaderNeuralLocalG2P.h
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        CLANG_ENABLE_MODULES: YES
+        OTHER_CPLUSPLUSFLAGS: "$(inherited) -fmodules -fcxx-modules"
+    dependencies:
+      - package: Sherpa
+        product: sherpa-onnx
+      - package: ORT
+        product: onnxruntime-ios
+  NeuralProbeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.supertonickitten.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+    dependencies:
+      - target: NeuralProbe
+schemes:
+  NeuralProbe:
+    build:
+      targets:
+        NeuralProbe: all
+    test:
+      targets: [NeuralProbeTests]

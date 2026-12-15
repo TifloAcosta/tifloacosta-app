@@ -24,3 +24,6 @@ The candidate's exact NPZ importer is shared with the simulator test rather than
 
 ## Fixed Magpie archive members
 Run 49625087771 verified all ten final members; earlier TAR occurrences of the Hindi dictionary/config are superseded in the original archive. Download only the exact byte ranges of the verified final files, with per-member size and SHA256 checked by existing transactional model store. For resume, offset is relative to the member and translated to absolute archive position; HTTP 206 and exact total/range/strong ETag on resume are mandatory. No generic archive extractor or redistribution host. This path remains diagnostic until installation and distribution approvals complete.
+
+## Unsigned joint registry
+All six engines can be evaluated together with 98 exact catalog IDs through the existing installer and adapter interface. New MOSS/Magpie/Phonon packages use a separate diagnostic identity namespace and only the unsigned joint bundle ID may resolve them. No license approval objects were fabricated; public and signed candidate configurations retain their prior gates. Live installation and synthesis in the joint app, source terms, notice packaging and signing remain to be verified.

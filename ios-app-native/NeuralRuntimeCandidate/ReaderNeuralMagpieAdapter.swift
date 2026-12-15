@@ -33,6 +33,15 @@ enum ReaderNeuralMagpieAdapter {
         (0,"es"),(1,"en"),(2,"de"),(3,"fr"),(4,"it"),(3,"ko"),(4,"hi"),
         (1,"vi"),(4,"es"),(0,"pt-BR"),(0,"ar-MSA"),(0,"ar-AE"),(0,"ar-SA")
     ]
+    #if TIFLO_NEURAL_JOINT_DIAGNOSTIC
+    static func diagnosticPackages() -> [ReaderNeuralJointDiagnosticRegistry.Group] {
+        func pins(_ files:[Pin])->[ReaderNeuralJointDiagnosticRegistry.File] {
+            files.map { .init(name:$0.name,bytes:$0.bytes,sha:$0.sha,source:$0.source) }
+        }
+        return [.init(voices: variants.map { "magpie:\($0.0):\($0.1)" }, packages: [pins(tts),pins(codec),pins(tokenizer)])]
+    }
+    #endif
+
     private enum Failure: Error { case invalidLease, unavailable, invalidAudio }
     private static func package(_ expected: [Pin], in manifest: ReaderNeuralApprovedManifest.Compiled) -> String? {
         let matches = manifest.packages.filter { id, actual in

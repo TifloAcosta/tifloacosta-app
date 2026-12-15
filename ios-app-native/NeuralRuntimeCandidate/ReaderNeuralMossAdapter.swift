@@ -32,6 +32,15 @@ enum ReaderNeuralMossAdapter {
         Pin(name: "moss_audio_tokenizer_encode.onnx", bytes: 815775, sha: "eadea4a645abdcf98714c7aead122ee2ce7da6e080f9f80b977cd1ca8e19473a", source: "https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae/moss_audio_tokenizer_encode.onnx")
     ]
     private static let languages = ["es", "en", "de", "fr", "it", "pt", "zh"]
+    #if TIFLO_NEURAL_JOINT_DIAGNOSTIC
+    static func diagnosticPackages() -> [ReaderNeuralJointDiagnosticRegistry.Group] {
+        func pins(_ files:[Pin])->[ReaderNeuralJointDiagnosticRegistry.File] {
+            files.map { .init(name:$0.name,bytes:$0.bytes,sha:$0.sha,source:$0.source) }
+        }
+        return [.init(voices: languages.map { "moss-nano:Junhao:" + $0 }, packages: [pins(tts),pins(codec)])]
+    }
+    #endif
+
     private enum Failure: Error { case invalidLease, unavailable }
     private final class Handle {
         var engine: MossReaderProbe?

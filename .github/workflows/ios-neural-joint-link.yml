@@ -23,6 +23,9 @@ jobs:
           python3 ios-app-native/NeuralRuntimeCandidate/prepare-notices.py "$RUNNER_TEMP/neural-notices"
           mkdir -p ios-app-native/NeuralRuntimeCandidate/Notices
           cp "$RUNNER_TEMP/neural-notices/notices/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          python3 ios-app-native/NeuralDiagnostics/prepare-extra-notices.py "$RUNNER_TEMP/joint-extra-notices"
+          cp "$RUNNER_TEMP/joint-extra-notices/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          python3 ios-app-native/NeuralDiagnostics/verify-kokoro-frontend-pins.py
       - name: Construir bibliotecas nativas fijadas
         run: |
           set -euo pipefail

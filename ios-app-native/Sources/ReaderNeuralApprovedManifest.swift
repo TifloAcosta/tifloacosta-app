@@ -65,7 +65,9 @@ enum ReaderNeuralApprovedManifest {
     }
     // No production approval until all evidence has been reviewed.
     static func production()->Compiled {
-        #if TIFLO_NEURAL_CANDIDATE
+        #if TIFLO_NEURAL_JOINT_DIAGNOSTIC
+        return ReaderNeuralJointDiagnosticRegistry.manifest()
+        #elseif TIFLO_NEURAL_CANDIDATE
         return compile(ReaderNeuralCandidateRegistry.developmentApprovals()) ?? Compiled(voices:[:],packages:[:])
         #else
         return compile([]) ?? Compiled(voices:[:],packages:[:])

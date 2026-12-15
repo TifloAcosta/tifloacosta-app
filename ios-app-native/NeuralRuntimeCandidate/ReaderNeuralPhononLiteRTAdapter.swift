@@ -2,6 +2,14 @@
 import Foundation
 
 enum ReaderNeuralPhononLiteRTAdapter {
+    #if TIFLO_NEURAL_JOINT_DIAGNOSTIC
+    static func diagnosticPackages() -> [ReaderNeuralJointDiagnosticRegistry.Group] {
+        typealias E = ReaderNeuralPhononLiteRTEngine
+        return [.init(voices:E.voices.sorted().map { "phonon-en:" + $0 }, packages:[[
+            .init(name:E.filename,bytes:Int64(E.bytes),sha:E.sha,source:E.source)
+        ]])]
+    }
+    #endif
     private enum Failure: Error { case invalidLease, invalidHandle }
     static func adapters(_ manifest: ReaderNeuralApprovedManifest.Compiled) -> [ReaderNeuralNativeRuntimeOwner.Adapter] {
         typealias E = ReaderNeuralPhononLiteRTEngine

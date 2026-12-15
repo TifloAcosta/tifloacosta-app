@@ -1,0 +1,25 @@
+name: iOS - identificar rangos exactos de los diccionarios Magpie
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/RUN_MAGPIE_TOKENIZER_MAP'
+permissions:
+  contents: read
+jobs:
+  tokenizer-map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar archivo original y posiciones de los diez diccionarios
+        run: python3 ios-app-native/NeuralDiagnostics/map-magpie-tokenizer-ranges.py "$RUNNER_TEMP/tokenizer-map"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: magpie-tokenizer-member-range-evidence
+          path: ${{ runner.temp }}/tokenizer-map/magpie-tokenizer-member-ranges.json
+          if-no-files-found: error

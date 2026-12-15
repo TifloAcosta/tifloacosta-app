@@ -1,0 +1,59 @@
+name: KokoroReaderIOSDiagnostic
+options:
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  Sherpa:
+    url: https://github.com/k2-fsa/sherpa-onnx
+    exactVersion: 2.0.4
+  ORT:
+    url: https://github.com/csukuangfj/onnxruntime-libs
+    exactVersion: 1.28.2
+targets:
+  KokoroProbe:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - path: ../../NeuralRuntimeCandidate/ReaderNeuralKokoroEngine.swift
+      - path: ../../NeuralRuntimeCandidate/ReaderNeuralKokoroInventory.swift
+      - path: ../../NeuralRuntimeCandidate/ReaderNeuralLocalG2P.h
+      - path: ../../NeuralRuntimeCandidate/ReaderNeuralLocalG2P.mm
+      - path: ../../Sources/ReaderLocalPCM.swift
+      - path: ../../Sources/ReaderNeuralSpanishText.swift
+      - path: Assets
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.kokororeader
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+        SWIFT_OBJC_BRIDGING_HEADER: ../../NeuralRuntimeCandidate/ReaderNeuralLocalG2P.h
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) TIFLO_KOKORO_INTERNATIONAL_DIAGNOSTIC TIFLO_KOKORO_EXTENDED_DIAGNOSTIC"
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        CLANG_ENABLE_MODULES: YES
+        OTHER_CPLUSPLUSFLAGS: "$(inherited) -fmodules -fcxx-modules"
+    dependencies:
+      - package: Sherpa
+        product: sherpa-onnx
+      - package: ORT
+        product: onnxruntime-ios
+  KokoroProbeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.kokororeader.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+    dependencies:
+      - target: KokoroProbe
+schemes:
+  KokoroProbe:
+    build:
+      targets:
+        KokoroProbe: all
+    test:
+      targets: [KokoroProbeTests]

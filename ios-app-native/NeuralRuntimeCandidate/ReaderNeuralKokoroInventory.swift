@@ -75,6 +75,9 @@ enum ReaderNeuralKokoroInventory {
         case "es": return "es"
         case "en-US", "en-GB": return "en"
         case "fr": return "fr"
+        #if TIFLO_KOKORO_EXTENDED_DIAGNOSTIC
+        case "it", "ja", "pt-BR", "zh-CN": return entry.locale
+        #endif
         default: return nil
         }
     }

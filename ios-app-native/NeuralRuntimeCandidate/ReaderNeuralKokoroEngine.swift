@@ -66,6 +66,13 @@ final class ReaderNeuralKokoroEngine: ReaderNeuralSpanishAdapter.Engine {
         }
         let ns=prepared as NSString
         var position=0,ipa=""
+        #if TIFLO_KOKORO_EXTENDED_DIAGNOSTIC
+        if let result = try ReaderNeuralKokoroExtendedFrontend.phonemes(prepared, language: language, cancelled: cancelled) {
+            ipa = result
+            position = ns.length
+        }
+        #endif
+        if position == 0 {
         for match in regex.matches(in:prepared,range:NSRange(location:0,length:ns.length)) {
             guard !cancelled() else{throw Failure.cancelled}
             guard match.range.location==position else{throw Failure.unsupported}
@@ -74,6 +81,7 @@ final class ReaderNeuralKokoroEngine: ReaderNeuralSpanishAdapter.Engine {
             if part.rangeOfCharacter(from:.letters) != nil {ipa += try frontend.phonemes(for:part, language:language)}
             else if part.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {ipa += " "}
             else {ipa += part}
+        }
         }
         guard position==ns.length,!ipa.isEmpty,ipa.unicodeScalars.allSatisfy({allowed.contains($0)}) else{throw Failure.unsupported}
         var gen=SherpaOnnxGenerationConfigSwift()

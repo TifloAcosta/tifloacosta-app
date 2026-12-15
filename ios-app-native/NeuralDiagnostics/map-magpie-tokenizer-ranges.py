@@ -54,18 +54,26 @@ for r,data in zip(artifact["ranges"],segments):
             if member.name.rsplit("/",1)[-1]==r.get("stop_before"):
                 stopped=True
                 break
-            if member.name not in expected: continue
-            pin=expected[member.name]
-            if member.name in seen or not member.isfile() or member.size!=pin["size"]:
-                raise ValueError("Unexpected member identity")
+            # The upstream extractor accepts relative "./" prefixes.
+            # Normalize only that harmless prefix, never arbitrary subdirectories.
+            name=member.name
+            while name.startswith("./"): name=name[2:]
+            if name not in expected:
+                print("Skipping non-package TAR entry:",repr(member.name),"size",member.size)
+                continue
+            if "/" in name or "\\" in name or name in (".",".."):
+                raise ValueError("Unsafe member path")
+            pin=expected[name]
+            if name in seen or not member.isfile() or member.size!=pin["size"]:
+                raise ValueError("Unexpected member identity: "+name)
             # Refuse PAX fields that could reinterpret data offsets.
             if set(member.pax_headers)-{"mtime","atime","ctime"}: raise ValueError("Unexpected PAX data")
             offset=member.offset_data
             if offset<512 or offset+member.size>len(data): raise ValueError("Member not inside pinned bytes")
             if digest(data[offset:offset+member.size])!=pin["sha256"]: raise ValueError("Member digest mismatch")
-            seen[member.name]={**pin,"start":r["start"]+offset,"end":r["start"]+offset+member.size-1}
+            seen[name]={**pin,"start":r["start"]+offset,"end":r["start"]+offset+member.size-1}
     if r.get("stop_before") and not stopped: raise ValueError("Missing expected stop marker")
-if set(seen)!=set(expected): raise ValueError("Missing pinned tokenizer members")
+if set(seen)!=set(expected): raise ValueError("Missing pinned tokenizer members: "+repr(sorted(set(expected)-set(seen))))
 rows=sorted(seen.values(),key=lambda m:m["start"])
 for a,b in zip(rows,rows[1:]):
     if a["end"]>=b["start"]: raise ValueError("Overlapping exact ranges")

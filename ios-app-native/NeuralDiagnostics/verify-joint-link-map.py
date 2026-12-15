@@ -7,7 +7,8 @@ import re
 import sys
 
 p = pathlib.Path(sys.argv[1])
-s = p.read_text()
+# Link maps may contain non-UTF-8 symbol bytes; Latin-1 preserves every byte.
+s = p.read_bytes().decode('latin-1')
 if not re.search(r"^# Arch: arm64$", s, re.M):
     raise SystemExit("Incorrect link-map architecture")
 if "# Symbols:" not in s or "# Dead Stripped Symbols:" not in s:

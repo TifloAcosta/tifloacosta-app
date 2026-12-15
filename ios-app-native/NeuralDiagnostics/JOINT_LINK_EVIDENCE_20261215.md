@@ -1,0 +1,5 @@
+# Joint link evidence, 2026-12-15
+
+Run 49544560491, commit 127574b1c8c5c6450314d6c0e37e3da40e95f4c8: Xcode BUILD SUCCEEDED; post-build job failed. Original artifact 16881174920, SHA-256 c315162a72d5bd28b98a476a917964db617ba28bd405064c02809b40a061ece4 verified against downloaded bytes. Actual link map contains non-UTF-8 bytes; verified its ASCII architecture and live-symbol records directly as bytes. Live ARM64 Magpie functions create 0x100004214 size 0xA8, render 0x1000042BC size 0xF0, destroy 0x1000043AC size 0x44. All six adapter names found in live address/size records. iOS platform and arm64 executable verified. Dependency list has no desktop paths or dynamic Nemo/GGML; build log confirms MOSS pins and MediaPipe Common framework copy. This is compilation/link evidence only, not runtime synthesis, signed bundle or distribution approval.
+
+Run 49548483749: job cancelled, workflow reports failure; GitHub log download returned BlobNotFound. Cause unconfirmed. Fix link-map reader to preserve non-UTF-8 bytes without weakening checks; controlled retry on standard ARM64, no signing/distribution.

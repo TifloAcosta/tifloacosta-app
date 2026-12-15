@@ -1,1 +1,1 @@
-2026-12-15: verify successful joint compilation from run 49544560491 with precise live link-map checks. Previous artifact 16881174920 SHA256 c315162a72d5bd28b98a476a917964db617ba28bd405064c02809b40a061ece4 showed all three retained Magpie symbols. Keep architecture, dependency, resource and all other gates. No signing or distribution.
+2026-12-15: controlled retry after cancelled job 49548483749. Preserve all link checks; correct parser for non-UTF-8 link-map bytes observed in verified artifact 16881174920. Unsigned diagnostic only.

@@ -1,0 +1,26 @@
+{
+  "revision": "e2fbb6d3de66ab5cb60440608ce1567e12778e87",
+  "repository": "soniqo/speech-swift",
+  "files": [
+    {
+      "name": "LatinPhonemizer.swift",
+      "blob": "e4805ca8474865b3b4d09b65358c37ce7fc6580c"
+    },
+    {
+      "name": "JapanesePhonemizer.swift",
+      "blob": "72d7922cc8cf5047fa54de9cb7c05996922e7204"
+    },
+    {
+      "name": "ChinesePhonemizer.swift",
+      "blob": "2877aebade8e6425173f03ad83b4d467cddf1dc4"
+    }
+  ],
+  "license": "Apache-2.0",
+  "licenseBlob": "8340a9931225e516119c90f53e09abfe8413dd6a",
+  "chineseMapping": {
+    "repository": "stefantaubert/pinyin-to-ipa",
+    "license": "MIT",
+    "licenseRevision": "8dfee4d37d18618ce44fbb6452f630b375beec19",
+    "licenseBlob": "b3f366e8240390e89f311346a2ab676133a322e9"
+  }
+}

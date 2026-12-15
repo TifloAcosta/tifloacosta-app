@@ -45,7 +45,9 @@ def once(old,new):
 once("name: TifloAcostaNativeNeuralCandidate","name: TifloAcostaNeuralJointDiagnostic")
 source=source.replace("com.tifloacosta.neuralcandidate","com.tifloacosta.diagnostic.neuraljoint")
 once("packages:\n","packages:\n  MediaPipe:\n    url: https://github.com/google-ai-edge/mediapipe.git\n    revision: dd1d0716a979cc3c94803df6c65c0cde3c53726e\n")
-once("      - path: NeuralRuntimeCandidate/KittenML-Attribution.txt\n", """      - path: NeuralDiagnostics/MossIOS/MossIOSBridge.mm
+once("      - path: NeuralRuntimeCandidate/KittenML-Attribution.txt\n", """      - path: NeuralDiagnostics/KokoroPinnedFrontend
+      - path: NeuralDiagnostics/KokoroReaderIOS/App/ReaderNeuralKokoroExtendedFrontend.swift
+      - path: NeuralDiagnostics/MossIOS/MossIOSBridge.mm
       - path: NeuralDiagnostics/MossIOS/MossIOSBridge.h
       - path: NeuralDiagnostics/MossIOS/App/MossReaderProbe.swift
       - path: NeuralDiagnostics/MagpieBridge.cpp
@@ -58,7 +60,7 @@ once("        SWIFT_OBJC_BRIDGING_HEADER: NeuralRuntimeCandidate/Candidate-Bridg
      "        SWIFT_OBJC_BRIDGING_HEADER: NeuralRuntimeCandidate/Candidate-Bridging.h\n"
      "        GCC_PREPROCESSOR_DEFINITIONS: '$(inherited) TIFLO_MOSS_DIAGNOSTIC=1 TIFLO_MAGPIE_DIAGNOSTIC=1'")
 once("TIFLO_SUPERTONIC_DIAGNOSTIC TIFLO_KOKORO_INTERNATIONAL_DIAGNOSTIC'",
-     "TIFLO_SUPERTONIC_DIAGNOSTIC TIFLO_KOKORO_INTERNATIONAL_DIAGNOSTIC TIFLO_MOSS_DIAGNOSTIC TIFLO_MAGPIE_DIAGNOSTIC TIFLO_PHONON_LITERT_DIAGNOSTIC'")
+     "TIFLO_SUPERTONIC_DIAGNOSTIC TIFLO_KOKORO_INTERNATIONAL_DIAGNOSTIC TIFLO_MOSS_DIAGNOSTIC TIFLO_MAGPIE_DIAGNOSTIC TIFLO_PHONON_LITERT_DIAGNOSTIC TIFLO_KOKORO_EXTENDED_DIAGNOSTIC'")
 def append_setting(key, extra):
     global source
     prefix="        "+key+': "'

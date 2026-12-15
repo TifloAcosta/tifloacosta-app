@@ -1,0 +1,1 @@
+2026-12-15: verify exact vendored native Kokoro frontend and stage 15 pinned notice documents. Audit only; no macOS build, signing or distribution.

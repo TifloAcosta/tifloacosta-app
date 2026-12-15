@@ -88,6 +88,8 @@ GIT = [
         "LICENSE",
         "0e03e3911e0ac02c72ed527b34efe250f0fb9bef"
     ]
+    ,["speech-swift-license.txt","soniqo/speech-swift","e2fbb6d3de66ab5cb60440608ce1567e12778e87","LICENSE","8340a9931225e516119c90f53e09abfe8413dd6a"],
+    ["pinyin-to-ipa-license.txt","stefantaubert/pinyin-to-ipa","8dfee4d37d18618ce44fbb6452f630b375beec19","LICENSE","b3f366e8240390e89f311346a2ab676133a322e9"]
 ]
 HF = [
     ["supertonic-openrail-m.txt", "https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE", 15007, "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f"],

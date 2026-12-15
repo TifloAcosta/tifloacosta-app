@@ -1,0 +1,28 @@
+name: iOS - comprobar fuentes de Kokoro y avisos adicionales
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/RUN_NOTICE_EVIDENCE'
+permissions:
+  contents: read
+jobs:
+  source-notices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Comprobar las fuentes exactas y licencias fijadas
+        run: |
+          set -euo pipefail
+          python3 ios-app-native/NeuralDiagnostics/verify-kokoro-frontend-pins.py
+          python3 ios-app-native/NeuralDiagnostics/prepare-extra-notices.py "$RUNNER_TEMP/extra-neural-notices"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: extra-neural-source-notices
+          path: ${{ runner.temp }}/extra-neural-notices
+          if-no-files-found: warn

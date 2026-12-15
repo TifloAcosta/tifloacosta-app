@@ -1,8 +1,8 @@
-name: iOS - LiteRT Phonon y Kokoro 59 voces originales
+name: iOS - diagnóstico aislado Phonon y Kokoro 59 voces macOS Intel
 on:
   push:
     branches:
-      - development/next-public-1.6-500200-20261121
+      - diagnostics/phonon-kokoro-intel-20261215
     paths:
       - 'ios-app-native/NeuralDiagnostics/PhononLiteRT/**'
       - '.github/workflows/ios-phonon-litert.yml'
@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   exact-model:
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

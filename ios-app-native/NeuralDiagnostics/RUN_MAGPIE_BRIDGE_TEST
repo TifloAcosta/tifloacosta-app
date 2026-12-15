@@ -1,1 +1,1 @@
-2026-12-15: run verified native bridge and thirteen voice combinations after successful MOSS run 49510062877. Unsigned diagnostic only.
+2026-12-15: controlled ARM64 retry after cancelled run 49516229646; exact same bridge and corpus, 75-minute job limits, unsigned only. No signing or distribution.

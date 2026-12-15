@@ -9,8 +9,8 @@ permissions:
   contents: read
 jobs:
   ios-link:
-    runs-on: macos-26-intel
-    timeout-minutes: 45
+    runs-on: macos-26
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,21 +18,24 @@ jobs:
       - name: Compilar y enlazar motor real para iPhoneOS
         run: |
           set -euo pipefail
+          test "$(uname -m)" = arm64
           command -v cmake >/dev/null || brew install cmake
           command -v ninja >/dev/null || brew install ninja
-          bash ios-app-native/NeuralDiagnostics/build-magpie-ios.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/magpie-ios"
+          bash ios-app-native/NeuralDiagnostics/build-magpie-ios.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/magpie-ios" 2>&1 | tee "$RUNNER_TEMP/magpie-link.log"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: magpie-ios-link-report
           path: |
             ${{ runner.temp }}/magpie-ios/platform.txt
             ${{ runner.temp }}/magpie-ios/dependencies.txt
             ${{ runner.temp }}/magpie-ios/architecture.txt
+            ${{ runner.temp }}/magpie-link.log
           if-no-files-found: error
   native-corpus:
     needs: ios-link
-    runs-on: macos-26-intel
-    timeout-minutes: 45
+    runs-on: macos-26
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,6 +43,7 @@ jobs:
       - name: Validar el puente con el runtime oficial y los trece pares
         run: |
           set -euo pipefail
+          test "$(uname -m)" = arm64
           work="$RUNNER_TEMP/magpie-corpus"
           mkdir -p "$work/runtime"
           cd "$work"

@@ -1,1 +1,2 @@
 2026-12-15 exact pinned source redirect policy and candidate NPZ importer. No signing or distribution.
+Retry: permit literal dot-separated components in exact repository paths while rejecting traversal, percent escapes, hidden and empty segments. Prior run stopped before model preparation.

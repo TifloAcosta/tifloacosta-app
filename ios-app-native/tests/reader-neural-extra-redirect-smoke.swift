@@ -27,7 +27,7 @@ import Foundation
             let origin = "https://huggingface.co"+path
             let cache = "/api/resolve-cache/models"+path.replacingOccurrences(of:"/resolve/",with:"/")
             let cacheURL = "https://huggingface.co"+cache
-            precondition(ReaderNeuralTransferPolicy.validSource(origin))
+            precondition(ReaderNeuralTransferPolicy.validSource(origin), "Invalid pinned source: "+origin)
             precondition(ReaderNeuralPinnedRedirectPolicy.next(source:origin,current:origin,location:cdn,status:302,hops:0)==cdn)
             precondition(ReaderNeuralPinnedRedirectPolicy.next(source:origin,current:origin,location:cache,status:302,hops:0)==cacheURL)
             precondition(ReaderNeuralPinnedRedirectPolicy.next(source:origin,current:cacheURL,location:cdn,status:302,hops:1)==cdn)

@@ -11,6 +11,10 @@ struct ReaderNeuralTransferPolicySmoke {
             "https://example.invalid/v1//model.onnx", "https://example.invalid/"] {
             precondition(!P.validSource(u))
         }
+        precondition(P.validSource("https://huggingface.co/nvidia/nemo-nano-codec-22khz_1.89kbps/resolve/abc/model.f16.gguf"))
+        for path in ["/v1/./model.onnx","/v1/../model.onnx","/v1/%2e%2e/model.onnx","/v1/model..onnx","/v1/.hidden","/v1/model.onnx/"] {
+            precondition(!P.validSource("https://example.invalid"+path),path)
+        }
         let tag = "\"v1\""
         let r = P.Resume(offset: 40, etag: tag)
         func a(_ status: Int, _ length: Int64?, _ range: String?, _ etag: String?, _ encoding: String? = nil,

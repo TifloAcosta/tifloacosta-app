@@ -16,7 +16,7 @@ enum ReaderNeuralTransferPolicy {
               let host = u.host, !host.isEmpty,
               u.user == nil, u.password == nil, u.port == nil,
               u.query == nil, u.fragment == nil,
-              u.percentEncodedPath.range(of: #"\A/[A-Za-z0-9_/-]+(?:\.[A-Za-z0-9_-]+)*\z"#, options: .regularExpression) != nil,
+              u.percentEncodedPath.range(of: #"\A/(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\z"#, options: .regularExpression) != nil,
               !u.percentEncodedPath.contains("//") else { return false }
         return true
     }

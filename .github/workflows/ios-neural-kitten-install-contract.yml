@@ -21,6 +21,8 @@ jobs:
           set -euo pipefail
           swiftc Sources/ReaderNeuralTransferPolicy.swift Sources/ReaderNeuralPinnedRedirectPolicy.swift tests/reader-neural-extra-redirect-smoke.swift -o "$RUNNER_TEMP/extra-redirect"
           "$RUNNER_TEMP/extra-redirect"
+          swiftc Sources/ReaderNeuralTransferPolicy.swift tests/reader-neural-transfer-policy-smoke.swift -o "$RUNNER_TEMP/transfer-policy"
+          "$RUNNER_TEMP/transfer-policy"
       - name: Preparar modelos originales
         working-directory: ios-app-native/NeuralDiagnostics/SupertonicKittenIOS
         run: |

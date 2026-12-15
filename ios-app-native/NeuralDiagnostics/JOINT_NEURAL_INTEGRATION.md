@@ -21,3 +21,6 @@ Scope run 49582373361 succeeded. Native engine simulator run 49586575879, job 15
 
 ## Installation and native Kitten archive
 The candidate's exact NPZ importer is shared with the simulator test rather than substituting pre-extracted matrices; compare all four against independent verified matrices. The redirect allowlist now includes the exact 16 MOSS files, two Magpie weights and the tested Phonon source only. This does not authorize distribution or cover Magpie tokenizer archive extraction, or certify live HTTP endpoints. No arbitrary host/path permission added. Phonon full immutable revision and actual redirects remain to be confirmed.
+
+## Fixed Magpie archive members
+Run 49625087771 verified all ten final members; earlier TAR occurrences of the Hindi dictionary/config are superseded in the original archive. Download only the exact byte ranges of the verified final files, with per-member size and SHA256 checked by existing transactional model store. For resume, offset is relative to the member and translated to absolute archive position; HTTP 206 and exact total/range/strong ETag on resume are mandatory. No generic archive extractor or redistribution host. This path remains diagnostic until installation and distribution approvals complete.

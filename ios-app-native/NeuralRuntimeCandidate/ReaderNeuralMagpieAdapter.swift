@@ -2,14 +2,14 @@
 import AVFoundation
 import Foundation
 
-// Candidate only. Does not authorize models or provide tokenizer downloads.
+// Candidate only. Does not authorize models. Tokenizer sources are fixed verified archive ranges.
 // A reviewed compiled manifest and verified installer leases are mandatory.
 enum ReaderNeuralMagpieAdapter {
     private struct Pin {
         let name: String
         let bytes: Int64
         let sha: String
-        let source: String?
+        let source: String
     }
     private static let tts: [Pin] = [
         Pin(name: "magpie_tts_multilingual_357m.v2607.f16.gguf", bytes: 568663328, sha: "30d27551fc4a050e8095139f0185796024493373e83d49443c8ddba33c514e68", source: "https://huggingface.co/nvidia/magpie_tts_multilingual_357m/resolve/19806879b16d3f2ccf28fb112b1bcd16a3c7923e/magpie_tts_multilingual_357m.v2607.f16.gguf")
@@ -18,16 +18,16 @@ enum ReaderNeuralMagpieAdapter {
         Pin(name: "nemo_nano_codec_22khz_1.89kbps_21.5fps.decoder.f16.gguf", bytes: 78823104, sha: "cc86d36d821a27cdc1d4ef600a3e2b0dabe76e88fcc2a8652d9543134c07ef2d", source: "https://huggingface.co/nvidia/nemo-nano-codec-22khz-1.89kbps-21.5fps/resolve/fc00890b604aa2de298d2641ffc6c5f6caf8c4d7/nemo_nano_codec_22khz_1.89kbps_21.5fps.decoder.f16.gguf")
     ]
     private static let tokenizer: [Pin] = [
-        Pin(name: "05adc40366e149b69319acd4b28a4919_pt_br_prondict-v1.0.dict", bytes: 3580284, sha: "6492abc404db16bbad83dd9d7f9a60eb617699f0a3ff54b3be6184e14507b745", source: nil),
-        Pin(name: "339da71c54b046f98cbcf38ef6d4ff67_hindi_phoneme_merged_phoneme_dict.dict", bytes: 7319864, sha: "3b50cc2c21cd8d34983d8492c91308e9db4a58c1194d6506fdbb2b97aead75fc", source: nil),
-        Pin(name: "41913ebaa70342058574da74293b7630_magpie_tts_multilingual_357m.nemo.speakers.json", bytes: 68, sha: "36cdcf01ebc0afb506660ac71f2d0a211236374ad5c872d7d8d985a3f9f6ccaf", source: nil),
-        Pin(name: "61d57a4ccb064d1e8e3d9f871c571932_heteronyms-052722", bytes: 1606, sha: "b701909aedf753172eff223950f8859cd4b9b4c80199cf0a6e9ac4a307c8f8ec", source: nil),
-        Pin(name: "74b3e832fe914a569fcd42b51d06b2f1_ipa_dict_nv23.05.txt", bytes: 5419, sha: "252e8eaf60dfd891520759913dc8534393eebfa8d57192365f76f9229f294e9e", source: nil),
-        Pin(name: "7dbc31751f224f2486090d59dc95b9f7_es_ES_nv230301.dict", bytes: 2230910, sha: "94c9a25bb359f733cd863c887d0112e7ae19a744b0333ef64b6a88e576428669", source: nil),
-        Pin(name: "c5e4ec2af5a14ce294f4b9edcc936535_de_nv230119.heteronym", bytes: 44566, sha: "771cc585a574fd35bd14f4ce6108edf1e0e512a8dbc810db7de4c1165ba9d0ef", source: nil),
-        Pin(name: "cf01ab5c48c84f3282ef7888263361e5_de_nv230119.dict", bytes: 4313907, sha: "5c7bbf3346ebd6dc57769b5cc805124215cb1bcc3b8174c4254e9e928c5d6094", source: nil),
-        Pin(name: "dc7d60d6b15a4651b21c9ca2932b62c6_ipa_cmudict-0.7b_nv23.01.txt", bytes: 3093097, sha: "7ea5c4c2c59cc780748b24d4ab60bd689779c4ac4ea7e27c0a8c3e20f300c0fa", source: nil),
-        Pin(name: "model_config.yaml", bytes: 8358, sha: "9577bfa4769981849feccd6a54d38425d81fff41ac16c282f60be97faf46ebe4", source: nil)
+        Pin(name: "05adc40366e149b69319acd4b28a4919_pt_br_prondict-v1.0.dict", bytes: 3580284, sha: "6492abc404db16bbad83dd9d7f9a60eb617699f0a3ff54b3be6184e14507b745", source: ReaderNeuralMagpieRange.source),
+        Pin(name: "339da71c54b046f98cbcf38ef6d4ff67_hindi_phoneme_merged_phoneme_dict.dict", bytes: 7319864, sha: "3b50cc2c21cd8d34983d8492c91308e9db4a58c1194d6506fdbb2b97aead75fc", source: ReaderNeuralMagpieRange.source),
+        Pin(name: "41913ebaa70342058574da74293b7630_magpie_tts_multilingual_357m.nemo.speakers.json", bytes: 68, sha: "36cdcf01ebc0afb506660ac71f2d0a211236374ad5c872d7d8d985a3f9f6ccaf", source: ReaderNeuralMagpieRange.source),
+        Pin(name: "61d57a4ccb064d1e8e3d9f871c571932_heteronyms-052722", bytes: 1606, sha: "b701909aedf753172eff223950f8859cd4b9b4c80199cf0a6e9ac4a307c8f8ec", source: ReaderNeuralMagpieRange.source),
+        Pin(name: "74b3e832fe914a569fcd42b51d06b2f1_ipa_dict_nv23.05.txt", bytes: 5419, sha: "252e8eaf60dfd891520759913dc8534393eebfa8d57192365f76f9229f294e9e", source: ReaderNeuralMagpieRange.source),
+        Pin(name: "7dbc31751f224f2486090d59dc95b9f7_es_ES_nv230301.dict", bytes: 2230910, sha: "94c9a25bb359f733cd863c887d0112e7ae19a744b0333ef64b6a88e576428669", source: ReaderNeuralMagpieRange.source),
+        Pin(name: "c5e4ec2af5a14ce294f4b9edcc936535_de_nv230119.heteronym", bytes: 44566, sha: "771cc585a574fd35bd14f4ce6108edf1e0e512a8dbc810db7de4c1165ba9d0ef", source: ReaderNeuralMagpieRange.source),
+        Pin(name: "cf01ab5c48c84f3282ef7888263361e5_de_nv230119.dict", bytes: 4313907, sha: "5c7bbf3346ebd6dc57769b5cc805124215cb1bcc3b8174c4254e9e928c5d6094", source: ReaderNeuralMagpieRange.source),
+        Pin(name: "dc7d60d6b15a4651b21c9ca2932b62c6_ipa_cmudict-0.7b_nv23.01.txt", bytes: 3093097, sha: "7ea5c4c2c59cc780748b24d4ab60bd689779c4ac4ea7e27c0a8c3e20f300c0fa", source: ReaderNeuralMagpieRange.source),
+        Pin(name: "model_config.yaml", bytes: 8358, sha: "9577bfa4769981849feccd6a54d38425d81fff41ac16c282f60be97faf46ebe4", source: ReaderNeuralMagpieRange.source)
     ]
     private static let variants: [(Int32, String)] = [
         (0,"es"),(1,"en"),(2,"de"),(3,"fr"),(4,"it"),(3,"ko"),(4,"hi"),
@@ -41,7 +41,7 @@ enum ReaderNeuralMagpieAdapter {
             actual.allSatisfy { p in
                 p.version == id && expected.contains { pin in
                     pin.name == p.artifact.name && pin.bytes == p.artifact.bytes &&
-                    pin.sha == p.artifact.sha256 && (pin.source == nil || pin.source == p.source)
+                    pin.sha == p.artifact.sha256 && pin.source == p.source
                 }
             }
         }

@@ -1,0 +1,27 @@
+name: iOS - comprobar descarga parcial de diccionarios Magpie
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/RUN_MAGPIE_RANGE_TRANSFER'
+permissions:
+  contents: read
+jobs:
+  range-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Comprobar límites, origen, respuesta HTTP y reanudación
+        working-directory: ios-app-native
+        run: |
+          set -euo pipefail
+          swiftc Sources/ReaderNeuralTransferPolicy.swift Sources/ReaderNeuralPinnedRedirectPolicy.swift tests/reader-neural-magpie-range-smoke.swift -o "$RUNNER_TEMP/range-policy"
+          "$RUNNER_TEMP/range-policy"
+          swiftc Sources/ReaderNeuralTransferPolicy.swift tests/reader-neural-transfer-policy-smoke.swift -o "$RUNNER_TEMP/transfer-policy"
+          "$RUNNER_TEMP/transfer-policy"
+          swiftc Sources/ReaderNeuralTransferPolicy.swift Sources/ReaderNeuralPinnedRedirectPolicy.swift tests/reader-neural-extra-redirect-smoke.swift -o "$RUNNER_TEMP/extra-redirect"
+          "$RUNNER_TEMP/extra-redirect"

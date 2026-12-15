@@ -38,6 +38,8 @@ enum ReaderNeuralModelTransfer {
               ReaderNeuralModelVerifier.requiredBytes([artifact]) != nil,
               let root = try? stage.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
               root.isDirectory == true, root.isSymbolicLink == false else { return .restartRequired }
+        let member = ReaderNeuralMagpieRange.member(source:source,name:artifact.name,bytes:artifact.bytes,sha:artifact.sha256)
+        guard source != ReaderNeuralMagpieRange.source || member != nil else { return .restartRequired }
         let file = stage.appendingPathComponent(artifact.name)
         let offset = resume?.offset ?? 0
         if let resume {
@@ -60,12 +62,18 @@ enum ReaderNeuralModelTransfer {
         if let protocolClasses {config.protocolClasses=protocolClasses}
         let session = URLSession(configuration: config, delegate: ReaderNeuralModelNoRedirect(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: url)
-        request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
-        if let resume {
-            request.setValue("bytes=\(offset)-", forHTTPHeaderField: "Range")
-            request.setValue(resume.etag, forHTTPHeaderField: "If-Range")
+        func makeRequest(_ url: URL) -> URLRequest {
+            var request = URLRequest(url:url)
+            request.setValue("identity",forHTTPHeaderField:"Accept-Encoding")
+            if let member {
+                request.setValue("bytes=\(member.start + offset)-\(member.end)",forHTTPHeaderField:"Range")
+            } else if resume != nil {
+                request.setValue("bytes=\(offset)-",forHTTPHeaderField:"Range")
+            }
+            if let resume { request.setValue(resume.etag,forHTTPHeaderField:"If-Range") }
+            return request
         }
+        var request = makeRequest(url)
         var output: FileHandle?
         defer { try? output?.close() }
         var count = offset
@@ -99,21 +107,23 @@ enum ReaderNeuralModelTransfer {
                     visited.insert(next).inserted,let nextURL=URL(string:next) else { return .restartRequired }
                 current=next
                 hops += 1
-                request=URLRequest(url:nextURL)
-                request.setValue("identity",forHTTPHeaderField:"Accept-Encoding")
-                if let resume {
-                    request.setValue("bytes=\(offset)-",forHTTPHeaderField:"Range")
-                    request.setValue(resume.etag,forHTTPHeaderField:"If-Range")
-                }
+                request=makeRequest(nextURL)
             }
             let rawLength = response.value(forHTTPHeaderField: "Content-Length")
             let length = rawLength.flatMap(Int64.init)
             if rawLength != nil && length == nil { return .restartRequired }
-            guard let accepted = ReaderNeuralTransferPolicy.accept(total: artifact.bytes, resume: resume,
-                status: response.statusCode, length: length,
-                range: response.value(forHTTPHeaderField: "Content-Range"),
-                etag: response.value(forHTTPHeaderField: "ETag"),
-                encoding: response.value(forHTTPHeaderField: "Content-Encoding")) else { return .restartRequired }
+            let range = response.value(forHTTPHeaderField:"Content-Range")
+            let etag = response.value(forHTTPHeaderField:"ETag")
+            let encoding = response.value(forHTTPHeaderField:"Content-Encoding")
+            let candidate: ReaderNeuralTransferPolicy.Accepted?
+            if let member {
+                candidate = ReaderNeuralMagpieRange.accept(member:member,resume:resume,status:response.statusCode,
+                    length:length,range:range,etag:etag,encoding:encoding)
+            } else {
+                candidate = ReaderNeuralTransferPolicy.accept(total:artifact.bytes,resume:resume,
+                    status:response.statusCode,length:length,range:range,etag:etag,encoding:encoding)
+            }
+            guard let accepted = candidate else { return .restartRequired }
             tag = accepted.strongETag
             if resume == nil {
                 guard fm.createFile(atPath: file.path, contents: nil) else { return .restartRequired }

@@ -1,4 +1,4 @@
-name: iOS - diagnóstico aislado Phonon y Kokoro 59 voces macOS Intel
+name: iOS - diagnóstico Phonon y Kokoro 59 voces macOS ARM64
 on:
   push:
     branches:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   exact-model:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +31,20 @@ jobs:
           cp ../../Resources/reader-neural-voice-catalog.json Tests/
           xcodegen generate
           xcodebuild -project PhononLiteRTDiagnostic.xcodeproj -scheme PhononProbe -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/phonon-device" CODE_SIGNING_ALLOWED=NO build
+      - name: Verificar arquitectura real del servidor y SDK de simulador
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          python3 - <<'PY'
+          import os,pathlib,plistlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"phonon-device/SourcePackages/artifacts/mediapipe"
+          for name in ("MediaPipeTasksAudio","MediaPipeTasksCommon"):
+              found=list(root.glob("*/"+name+".xcframework/Info.plist"))
+              assert len(found)==1,found
+              with found[0].open("rb") as f: libs=plistlib.load(f)["AvailableLibraries"]
+              print(name,libs,flush=True)
+              assert any(x.get("SupportedPlatform")=="ios" and x.get("SupportedPlatformVariant")=="simulator" and "arm64" in x.get("SupportedArchitectures",[]) for x in libs),name+" lacks ARM64 simulator slice"
+          PY
       - name: Probar las 59 voces reales en simulador
         run: |
           set -euo pipefail
@@ -38,4 +52,4 @@ jobs:
           SIM="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for v in d.values() for x in v if x["name"].startswith("iPhone") and x["isAvailable"]))')"
           xcrun simctl boot "$SIM" || true
           xcrun simctl bootstatus "$SIM" -b
-          xcodebuild -project PhononLiteRTDiagnostic.xcodeproj -scheme PhononProbe -configuration Debug -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/phonon-sim" CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO test
+          xcodebuild -project PhononLiteRTDiagnostic.xcodeproj -scheme PhononProbe -configuration Debug -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/phonon-sim" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO test

@@ -8,8 +8,6 @@
 int main(int argc,char **argv) {
     try {
         if(argc!=4) throw std::runtime_error("expected model, codec and tokenizer");
-        tiflo_magpie::Session session(argv[1],argv[2],argv[3]);
-        if(session.sampleRate()!=22050) throw std::runtime_error("unexpected native rate");
         struct Case { const char *language; int speaker; const char *text; };
         const Case cases[] = {
             {"es",0,"Hoy continuamos leyendo el libro."},
@@ -38,18 +36,22 @@ int main(int argc,char **argv) {
             if(peak<=3 || rms<=0.000001) throw std::runtime_error("silent PCM");
             std::cout<<" samples="<<bytes.size()/2<<" peak="<<peak<<" rms="<<rms<<std::endl;
         };
-        for(const auto &c:cases) {
-            std::cout<<"MAGPIE_NATIVE_VOICE "<<c.speaker<<":"<<c.language<<std::flush;
-            verify(session.render(c.text,c.language,c.speaker,nullptr,nullptr));
-        }
-        int checks=0; bool failed=false;
-        try {
-            session.render("La lectura continúa después de una pausa.","es",0,
-                [](void *p){return ++*static_cast<int*>(p)>=2;},&checks);
-        } catch(const std::runtime_error&) {failed=true;}
-        if(!failed||checks<2)throw std::runtime_error("cancellation not observed");
-        std::cout<<"MAGPIE_RECOVERY"<<std::flush;
-        verify(session.render("Continuamos leyendo.","es",0,nullptr,nullptr));
+        {
+            tiflo_magpie::Session session(argv[1],argv[2],argv[3]);
+            if(session.sampleRate()!=22050) throw std::runtime_error("unexpected native rate");
+            for(const auto &c:cases) {
+                std::cout<<"MAGPIE_NATIVE_VOICE "<<c.speaker<<":"<<c.language<<std::flush;
+                verify(session.render(c.text,c.language,c.speaker,nullptr,nullptr));
+            }
+            int checks=0; bool failed=false;
+            try {
+                session.render("La lectura continúa después de una pausa.","es",0,
+                    [](void *p){return ++*static_cast<int*>(p)>=2;},&checks);
+            } catch(const std::runtime_error&) {failed=true;}
+            if(!failed||checks<2)throw std::runtime_error("cancellation not observed");
+            std::cout<<"MAGPIE_RECOVERY"<<std::flush;
+            verify(session.render("Continuamos leyendo.","es",0,nullptr,nullptr));
+        } // Release native model before opening the second handle.
         // Exercise the new C boundary without removing any original corpus checks.
         if (tiflo_magpie_create(nullptr, argv[2], argv[3]) != nullptr)
             throw std::runtime_error("invalid model path accepted");

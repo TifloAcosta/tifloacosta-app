@@ -1,0 +1,43 @@
+name: iOS - instalación real Magpie y documentación de modelos
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/RUN_FINAL_INSTALL_EVIDENCE'
+permissions:
+  contents: read
+jobs:
+  license-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 ios-app-native/NeuralDiagnostics/capture-model-license-evidence.py "$RUNNER_TEMP/model-licenses"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-model-license-evidence
+          path: ${{ runner.temp }}/model-licenses/
+          if-no-files-found: warn
+  live-install:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar el instalador real y la reanudación con los diez diccionarios originales
+        working-directory: ios-app-native
+        run: |
+          set -euo pipefail
+          swiftc -O -swift-version 5 Sources/ReaderNeuralModelVerifier.swift Sources/ReaderNeuralTransferPolicy.swift Sources/ReaderNeuralCheckpoint.swift Sources/ReaderNeuralModelStore.swift Sources/ReaderNeuralPinnedRedirectPolicy.swift Sources/ReaderNeuralModelTransfer.swift Sources/ReaderNeuralInstallCoordinator.swift tests/reader-neural-magpie-live-install-smoke.swift -o "$RUNNER_TEMP/magpie-live-install"
+          "$RUNNER_TEMP/magpie-live-install"
+      - name: Regresión del transporte original
+        working-directory: ios-app-native
+        run: |
+          set -euo pipefail
+          swiftc -swift-version 5 Sources/ReaderNeuralModelVerifier.swift Sources/ReaderNeuralTransferPolicy.swift Sources/ReaderNeuralPinnedRedirectPolicy.swift Sources/ReaderNeuralModelTransfer.swift tests/reader-neural-transfer-integration-smoke.swift -o "$RUNNER_TEMP/transfer-regression"
+          "$RUNNER_TEMP/transfer-regression"

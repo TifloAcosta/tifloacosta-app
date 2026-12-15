@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Collect immutable upstream model cards and candidate license files, not approval."""
+import hashlib,json,pathlib,sys,urllib.request,urllib.error
+out=pathlib.Path(sys.argv[1])
+out.mkdir(exist_ok=False)
+repos=[
+("moss-tts","OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX","1a901c370ea95b087bb36ed0b6e227c51c9801ef"),
+("moss-codec","OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX","ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae"),
+("magpie-tts","nvidia/magpie_tts_multilingual_357m","19806879b16d3f2ccf28fb112b1bcd16a3c7923e"),
+("magpie-codec","nvidia/nemo-nano-codec-22khz-1.89kbps-21.5fps","fc00890b604aa2de298d2641ffc6c5f6caf8c4d7"),
+("phonon","litert-community/phonon-31m-en","e01ceb6")]
+def read(url,maxbytes=1000000):
+    with urllib.request.urlopen(url,timeout=45) as r:
+        if not r.geturl().startswith("https://"): raise ValueError("Non HTTPS")
+        data=r.read(maxbytes+1)
+        if not data or len(data)>maxbytes: raise ValueError("Unexpected document length")
+        return data
+evidence=[]
+for key,repo,rev in repos:
+    meta=json.loads(read(f"https://huggingface.co/api/models/{repo}/revision/{rev}"))
+    full=meta["sha"]
+    if not full.startswith(rev) or len(full)!=40: raise ValueError("Revision mismatch")
+    files=[f["rfilename"] for f in meta.get("siblings",[])]
+    print(key,"revision",full,"declared license",meta.get("cardData",{}).get("license"),"license candidates",[f for f in files if "license" in f.lower() or "notice" in f.lower()])
+    candidates=[f for f in files if "/" not in f and (f.lower()=="readme.md" or f.lower().startswith(("license","notice","copying","attribution")))]
+    if not any(f.lower()=="readme.md" for f in candidates): raise ValueError("Missing card: "+key)
+    for name in candidates:
+        if not all(c.isascii() and (c.isalnum() or c in "._-") for c in name): raise ValueError("Unsafe name")
+        url=f"https://huggingface.co/{repo}/resolve/{full}/{name}"
+        data=read(url)
+        filename=key+"-"+name
+        (out/filename).write_bytes(data)
+        evidence.append(dict(repo=repo,revision=full,name=filename,url=url,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
+    if key=="phonon":
+        print("PHONON_FULL_REVISION",full)
+(out/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+print("Collected",len(evidence),"immutable documents for manual review; no distribution approval.")

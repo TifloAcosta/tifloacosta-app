@@ -84,6 +84,9 @@ enum ReaderNeuralCandidateRegistry {
             adapters += ReaderNeuralSpanishAdapter.adapters(approved: manifest.voices.mapValues { Set($0) },
                 packageID: id, compatible: { true }, variants: kokoroVariants, open: ReaderNeuralKokoroEngine.open)
         }
+        #if TIFLO_PHONON_LITERT_DIAGNOSTIC && canImport(MediaPipeTasksAudio)
+        adapters += ReaderNeuralPhononLiteRTAdapter.adapters(manifest)
+        #endif
         return adapters
     }
     private static let kittenVoiceHashes = [

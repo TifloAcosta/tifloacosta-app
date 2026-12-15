@@ -1,0 +1,36 @@
+name: iOS - Phonon cinco voces y audio de TifloLector
+on:
+  push:
+    branches:
+      - diagnostics/phonon-reader-integration-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/PhononReaderIOS/RUN_REQUEST'
+permissions:
+  contents: read
+jobs:
+  phonon-reader:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar modelo original y compilar para iPhone
+        working-directory: ios-app-native/NeuralDiagnostics/PhononReaderIOS/
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          command -v xcodegen >/dev/null || brew install xcodegen
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 87205888 https://huggingface.co/litert-community/phonon-31m-en/resolve/e01ceb6/phonon_int8.litertlm -o Tests/phonon_int8.litertlm
+          test "$(wc -c < Tests/phonon_int8.litertlm | tr -d ' ')" = 87205888
+          printf '%s\n' 'b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe  Tests/phonon_int8.litertlm' | shasum -a 256 -c
+          xcodegen generate
+          xcodebuild -project PhononReaderIOSDiagnostic.xcodeproj -scheme PhononReaderProbe -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/phonon-reader-device" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+      - name: Comprobar cinco voces, WAV, cancelación y recuperación
+        working-directory: ios-app-native/NeuralDiagnostics/PhononReaderIOS/
+        run: |
+          set -euo pipefail
+          SIM="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for v in json.load(sys.stdin)["devices"].values() for x in v if x["name"].startswith("iPhone") and x["isAvailable"]))')"
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcodebuild -project PhononReaderIOSDiagnostic.xcodeproj -scheme PhononReaderProbe -configuration Debug -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/phonon-reader-sim" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO test

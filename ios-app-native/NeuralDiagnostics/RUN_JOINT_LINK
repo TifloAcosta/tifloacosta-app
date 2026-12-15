@@ -1,0 +1,1 @@
+2026-12-15: controlled unsigned joint ARM64 link diagnostic after MOSS 49510062877 and Magpie 49534591849 succeeded. No signing, upload, distribution or runtime approvals. All engines and existing application components retained. This is link validation, not a complete synthesis/physical-device gate.

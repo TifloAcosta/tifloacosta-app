@@ -1,0 +1,52 @@
+name: iOS - instalación y funcionamiento conjunto de seis motores
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/RUN_JOINT_RUNTIME'
+permissions:
+  contents: read
+jobs:
+  joint-runtime:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar herramientas y avisos verificados
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          for tool in xcodegen cmake ninja; do command -v "$tool" >/dev/null || brew install "$tool"; done
+          python3 ios-app-native/NeuralRuntimeCandidate/prepare-notices.py "$RUNNER_TEMP/neural-notices"
+          mkdir -p ios-app-native/NeuralRuntimeCandidate/Notices
+          cp "$RUNNER_TEMP/neural-notices/notices/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          python3 ios-app-native/NeuralDiagnostics/prepare-extra-notices.py "$RUNNER_TEMP/joint-extra-notices"
+          cp "$RUNNER_TEMP/joint-extra-notices/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          python3 ios-app-native/NeuralDiagnostics/prepare-model-card-notices.py "$RUNNER_TEMP/joint-model-cards"
+          cp "$RUNNER_TEMP/joint-model-cards/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          python3 ios-app-native/NeuralDiagnostics/verify-kokoro-frontend-pins.py
+      - name: Construir las bibliotecas para simulador ARM64
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/joint-moss"
+          bash ios-app-native/NeuralDiagnostics/MossIOS/build-sentencepiece.sh "$RUNNER_TEMP/joint-moss" "$RUNNER_TEMP/joint-sp"
+          bash ios-app-native/NeuralDiagnostics/build-magpie-ios.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/joint-magpie" iphonesimulator
+      - name: Compilar la aplicación aislada y probar instalación y síntesis
+        run: |
+          set -euo pipefail
+          cd ios-app-native
+          python3 NeuralDiagnostics/prepare-joint-neural-project.py "$RUNNER_TEMP/joint-magpie" "$RUNNER_TEMP/joint-moss" --simulator-test
+          xcodegen generate --spec project-neural-joint-diagnostic.yml
+          SIM="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for v in json.load(sys.stdin)["devices"].values() for x in v if x["name"].startswith("iPhone") and x["isAvailable"]))')"
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcodebuild -project TifloAcostaNeuralJointDiagnostic.xcodeproj -scheme JointNeuralDiagnostic -configuration Release -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/joint-sim" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ENABLE_TESTABILITY=YES -parallel-testing-enabled NO test | tee "$RUNNER_TEMP/joint-runtime.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: joint-runtime-evidence
+          path: ${{ runner.temp }}/joint-runtime.log
+          if-no-files-found: warn

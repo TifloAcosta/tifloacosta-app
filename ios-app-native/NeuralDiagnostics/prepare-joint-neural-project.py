@@ -9,8 +9,9 @@ import subprocess
 import sys
 
 root=pathlib.Path(__file__).resolve().parents[1]
-if len(sys.argv)!=3:
-    raise SystemExit("Usage: prepare-joint-neural-project.py MAGPIE_WORK MOSS_OUTPUT")
+if len(sys.argv)!=3 and (len(sys.argv)!=4 or sys.argv[3]!="--simulator-test"):
+    raise SystemExit("Usage: prepare-joint-neural-project.py MAGPIE_WORK MOSS_OUTPUT [--simulator-test]")
+simulator_test=len(sys.argv)==4
 magpie=pathlib.Path(sys.argv[1]).resolve()
 moss=pathlib.Path(sys.argv[2]).resolve()
 archives=[
@@ -87,6 +88,32 @@ if "PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.neuraljoint\n" not in 
     raise RuntimeError("Wrong diagnostic bundle")
 if "PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.app\n" in source:
     raise RuntimeError("Public app identity forbidden")
+if simulator_test:
+    source += """
+  JointNeuralTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - NeuralDiagnostics/JointNeuralIOS/Tests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.neuraljoint.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+    dependencies:
+      - target: TifloAcostaNative
+schemes:
+  JointNeuralDiagnostic:
+    build:
+      targets:
+        TifloAcostaNative: all
+        JointNeuralTests: [test]
+    test:
+      config: Release
+      targets:
+        - JointNeuralTests
+"""
 output=root/"project-neural-joint-diagnostic.yml"
 output.write_text(source)
 print(output)

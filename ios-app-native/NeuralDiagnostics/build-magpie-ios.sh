@@ -3,6 +3,12 @@
 set -euo pipefail
 repo_dir="$1"
 work="$2"
+sdk="${3:-iphoneos}"
+case "$sdk" in
+  iphoneos) expected_platform=IOS ;;
+  iphonesimulator) expected_platform=IOSSIMULATOR ;;
+  *) echo "Unsupported iOS SDK"; exit 1 ;;
+esac
 mkdir -p "$work"
 source="$work/nemo"
 git init "$source"
@@ -30,7 +36,7 @@ with (source / "CMakeLists.txt").open("a") as out:
     out.write(")\ntarget_link_libraries(tiflo_magpie_link_probe PRIVATE nemo_speech_tts)\n")
 PY
 cmake -S "$source" -B "$work/build" -G Ninja \
-  -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos \
+  -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT="$sdk" \
   -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
   -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
@@ -54,10 +60,10 @@ grep -q "arm64" "$work/architecture.txt"
 xcrun nm -gU "$probe" > "$work/symbols.txt"
 grep -q "_nemo_speech_tts_synthesize_text" "$work/symbols.txt"
 xcrun vtool -show-build "$probe" | tee "$work/platform.txt"
-grep -Eq 'platform[[:space:]]+IOS' "$work/platform.txt"
+grep -Eq "platform[[:space:]]+$expected_platform([[:space:]]|$)" "$work/platform.txt"
 xcrun otool -L "$probe" | tee "$work/dependencies.txt"
 # No bare NeMo/ggml dylibs or desktop dependencies in the linked probe.
 if grep -E 'lib(nemo_speech|ggml).*\.dylib|/opt/homebrew|/usr/local/' "$work/dependencies.txt"; then
   echo "Unexpected non-system dynamic dependency"; exit 1
 fi
-echo "iPhoneOS static link passed; no physical-device synthesis tested."
+echo "$sdk static link passed; no physical-device synthesis tested."

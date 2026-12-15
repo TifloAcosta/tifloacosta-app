@@ -34,7 +34,7 @@ for p in libs+[magpie/"nemo"/"include",sp,sp_headers]:
     if any(c in str(p) for c in ('"', "'", "\n", "\r", "$", "\\")):
         raise RuntimeError("Unsafe generated build path")
 for p in libs:
-    subprocess.run(["xcrun","lipo","-verify_arch","arm64",str(p)],check=True)
+    subprocess.run(["xcrun","lipo",str(p),"-verify_arch","arm64"],check=True)
 subprocess.run([sys.executable,str(root/"NeuralRuntimeCandidate"/"prepare-project.py")],check=True)
 source=(root/"project-neural-candidate.yml").read_text()
 def once(old,new):

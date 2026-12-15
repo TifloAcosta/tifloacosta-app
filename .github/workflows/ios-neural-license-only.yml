@@ -1,0 +1,24 @@
+name: iOS - completar evidencia de licencia Phonon
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/RUN_PHONON_LICENSE_EVIDENCE'
+permissions:
+  contents: read
+jobs:
+  license-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 ios-app-native/NeuralDiagnostics/capture-model-license-evidence.py "$RUNNER_TEMP/model-licenses"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: immutable-model-license-evidence
+          path: ${{ runner.temp }}/model-licenses/
+          if-no-files-found: warn

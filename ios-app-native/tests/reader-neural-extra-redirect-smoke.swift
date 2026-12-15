@@ -20,7 +20,7 @@ import Foundation
             "/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae/moss_audio_tokenizer_encode.onnx",
             "/nvidia/magpie_tts_multilingual_357m/resolve/19806879b16d3f2ccf28fb112b1bcd16a3c7923e/magpie_tts_multilingual_357m.v2607.f16.gguf",
             "/nvidia/nemo-nano-codec-22khz-1.89kbps-21.5fps/resolve/fc00890b604aa2de298d2641ffc6c5f6caf8c4d7/nemo_nano_codec_22khz_1.89kbps_21.5fps.decoder.f16.gguf",
-            "/litert-community/phonon-31m-en/resolve/e01ceb6/phonon_int8.litertlm"
+            "/litert-community/phonon-31m-en/resolve/e01ceb6d4b3ddbf46f4853a1d8795b02a2d3b550/phonon_int8.litertlm"
         ]
         let cdn = "https://us.aws.cdn.hf.co/xet-bridge-us/model?signature=opaque"
         for path in paths {

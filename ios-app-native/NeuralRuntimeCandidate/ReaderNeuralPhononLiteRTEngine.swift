@@ -5,7 +5,7 @@ import MediaPipeTasksAudio
 
 // Candidate only; synchronous work belongs on the serialized neural worker.
 final class ReaderNeuralPhononLiteRTEngine {
-    static let source = "https://huggingface.co/litert-community/phonon-31m-en/resolve/e01ceb6/phonon_int8.litertlm"
+    static let source = "https://huggingface.co/litert-community/phonon-31m-en/resolve/e01ceb6d4b3ddbf46f4853a1d8795b02a2d3b550/phonon_int8.litertlm"
     static let filename = "phonon_int8.litertlm"
     static let bytes = 87_205_888
     static let sha = "b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe"

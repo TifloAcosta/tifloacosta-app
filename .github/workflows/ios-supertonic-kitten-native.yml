@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   native-voices:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +25,7 @@ jobs:
         working-directory: ios-app-native/NeuralDiagnostics/SupertonicKittenIOS
         run: |
           set -euo pipefail
+          test "$(uname -m)" = arm64
           command -v xcodegen >/dev/null || brew install xcodegen
           python -m pip install --only-binary=:all: numpy==2.2.6
           python prepare-assets.py
@@ -47,7 +48,7 @@ jobs:
           SIM="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for v in json.load(sys.stdin)["devices"].values() for x in v if x["name"].startswith("iPhone") and x["isAvailable"]))')"
           xcrun simctl boot "$SIM" || true
           xcrun simctl bootstatus "$SIM" -b
-          xcodebuild -project SupertonicKittenIOSDiagnostic.xcodeproj -scheme NeuralProbe -configuration Debug -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/native-sim" CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/native-voices.xcresult" test | tee "$RUNNER_TEMP/native-voices.log"
+          xcodebuild -project SupertonicKittenIOSDiagnostic.xcodeproj -scheme NeuralProbe -configuration Debug -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/native-sim" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/native-voices.xcresult" test | tee "$RUNNER_TEMP/native-voices.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

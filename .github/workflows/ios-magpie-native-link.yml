@@ -1,22 +1,15 @@
-name: iOS - enlace nativo estático NVIDIA Magpie sin distribución
+name: iOS - NVIDIA Magpie puente nativo y recuperación
 on:
   push:
     branches:
-      - development/next-public-1.6-500200-20261121
+      - diagnostics/magpie-runtime-bridge-20261215
     paths:
-      - 'ios-app-native/NeuralDiagnostics/build-magpie-ios.sh'
-      - 'ios-app-native/NeuralDiagnostics/MagpieLinkProbe.cpp'
-      - 'ios-app-native/NeuralDiagnostics/MagpieBridge.cpp'
-      - 'ios-app-native/NeuralDiagnostics/MagpieCorpus.cpp'
-      - 'ios-app-native/NeuralDiagnostics/magpie-model-pins.json'
-      - 'ios-app-native/NeuralDiagnostics/verify-magpie-models.py'
-      - '.github/workflows/ios-magpie-native-link.yml'
-  workflow_dispatch:
+      - 'ios-app-native/NeuralDiagnostics/RUN_MAGPIE_BRIDGE_TEST'
 permissions:
   contents: read
 jobs:
   ios-link:
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +30,8 @@ jobs:
             ${{ runner.temp }}/magpie-ios/architecture.txt
           if-no-files-found: error
   native-corpus:
-    runs-on: macos-15
+    needs: ios-link
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

@@ -1,1 +1,1 @@
-2026-12-15: run the existing 22-voice pinned ONNX and Swift frontend diagnostic after successful Supertonic/Kitten run 49507358902. No signing or distribution.
+2026-12-15: final authorized Hindi phoneme experiment (U+0266 to h only; no silent removal of apostrophes or other symbols). Test all 22 voices with pinned model. Distinguish linguistic failure from infrastructure cancellation. If Hindi-specific failure persists, defer its four voices as authorized; preserve all other engines. No signing or distribution.

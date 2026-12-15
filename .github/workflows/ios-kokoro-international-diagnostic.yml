@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install onnxruntime==1.21.0 numpy==1.26.4
-          python ios-app-native/NeuralDiagnostics/verify-kokoro-international.py "$RUNNER_TEMP/kokoro"
+          python ios-app-native/NeuralDiagnostics/verify-kokoro-international.py "$RUNNER_TEMP/kokoro" --hindi-h-experiment
       - uses: actions/upload-artifact@v4
         if: always()
         with:

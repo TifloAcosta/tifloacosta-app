@@ -33,9 +33,18 @@ ranges={"hi":range(31,35),"it":range(35,37),"ja":range(37,42),"pt-BR":range(42,4
 report=[]
 for sample in samples:
     locale=sample["locale"]; phonemes=sample["phonemes"]
+    original=phonemes
+    # Opt-in research experiment only. Preserve the original result by default.
+    # U+0266 -> h is a candidate representation, not a pronunciation approval.
+    # Never discard apostrophes or other unsupported symbols silently.
+    if locale=="hi" and "--hindi-h-experiment" in sys.argv[2:]:
+        phonemes=phonemes.replace("\u0266","h")
+        assert len(phonemes)==len(original)
+        if phonemes!=original:
+            print("HINDI_EXPERIMENT",json.dumps({"text":sample["text"],"original":original,"candidate":phonemes},ensure_ascii=False),flush=True)
     unknown=sorted(set(phonemes)-set(tokens))
     if unknown:
-        report.append({"locale":locale,"text":sample["text"],"unsupported":unknown,"status":"blocked"});continue
+        report.append({"locale":locale,"text":sample["text"],"originalPhonemes":original,"testedPhonemes":phonemes,"unsupported":unknown,"status":"blocked"});continue
     ids=[tokens[x] for x in phonemes]
     assert 0<len(ids)<510
     for sid in ranges[locale]:
@@ -43,7 +52,7 @@ for sample in samples:
         assert out.size>1000 and np.isfinite(out).all()
         peak=float(np.max(np.abs(out)))
         assert peak>0.0001
-        report.append({"locale":locale,"sid":sid,"samples":int(out.size),"peak":peak,"status":"audio-generated"})
+        report.append({"locale":locale,"sid":sid,"text":sample["text"],"originalPhonemes":original,"testedPhonemes":phonemes,"samples":int(out.size),"peak":peak,"status":"audio-generated"})
 (root/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print(json.dumps(report,ensure_ascii=False))
 passed={x["sid"] for x in report if x["status"]=="audio-generated"}

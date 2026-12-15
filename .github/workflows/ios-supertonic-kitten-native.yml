@@ -1,0 +1,60 @@
+name: iOS - síntesis nativa Supertonic y Kitten sin distribución
+on:
+  push:
+    branches:
+      - diagnostics/supertonic-kitten-ios-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/SupertonicKittenIOS/RUN_REQUEST'
+permissions:
+  contents: read
+concurrency:
+  group: supertonic-kitten-native-diagnostic
+  cancel-in-progress: false
+jobs:
+  native-voices:
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparar herramientas y modelos originales verificados
+        working-directory: ios-app-native/NeuralDiagnostics/SupertonicKittenIOS
+        run: |
+          set -euo pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          python -m pip install --only-binary=:all: numpy==2.2.6
+          python prepare-assets.py
+          xcodegen generate
+      - name: Compilar los motores para iPhone ARM64 sin firma
+        working-directory: ios-app-native/NeuralDiagnostics/SupertonicKittenIOS
+        run: |
+          set -euo pipefail
+          xcodebuild -project SupertonicKittenIOSDiagnostic.xcodeproj -scheme NeuralProbe -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/native-device" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          app="$RUNNER_TEMP/native-device/Build/Products/Release-iphoneos/NeuralProbe.app/NeuralProbe"
+          test -f "$app"
+          file "$app" | tee "$RUNNER_TEMP/native-device-architecture.txt"
+          grep -q arm64 "$RUNNER_TEMP/native-device-architecture.txt"
+          xcrun vtool -show-build "$app" | tee "$RUNNER_TEMP/native-device-platform.txt"
+          grep -Eq 'platform[[:space:]]+IOS' "$RUNNER_TEMP/native-device-platform.txt"
+      - name: Sintetizar y comprobar las 23 combinaciones en simulador
+        working-directory: ios-app-native/NeuralDiagnostics/SupertonicKittenIOS
+        run: |
+          set -euo pipefail
+          SIM="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for v in json.load(sys.stdin)["devices"].values() for x in v if x["name"].startswith("iPhone") and x["isAvailable"]))')"
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcodebuild -project SupertonicKittenIOSDiagnostic.xcodeproj -scheme NeuralProbe -configuration Debug -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/native-sim" CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/native-voices.xcresult" test | tee "$RUNNER_TEMP/native-voices.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: supertonic-kitten-native-report
+          path: |
+            ${{ runner.temp }}/native-device-architecture.txt
+            ${{ runner.temp }}/native-device-platform.txt
+            ${{ runner.temp }}/native-voices.log
+            ${{ runner.temp }}/native-voices.xcresult
+          if-no-files-found: warn

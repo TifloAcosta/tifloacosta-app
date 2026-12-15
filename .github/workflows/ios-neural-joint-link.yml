@@ -27,6 +27,9 @@ jobs:
           cp "$RUNNER_TEMP/joint-extra-notices/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
           python3 ios-app-native/NeuralDiagnostics/prepare-model-card-notices.py "$RUNNER_TEMP/joint-model-cards"
           cp "$RUNNER_TEMP/joint-model-cards/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          command -v pdftotext >/dev/null || brew install poppler
+          python3 ios-app-native/NeuralDiagnostics/prepare-nvidia-notices.py "$RUNNER_TEMP/joint-nvidia-notices"
+          cp "$RUNNER_TEMP/joint-nvidia-notices/"*.txt "$RUNNER_TEMP/joint-nvidia-notices/"*.pdf ios-app-native/NeuralRuntimeCandidate/Notices/
           python3 ios-app-native/NeuralDiagnostics/verify-kokoro-frontend-pins.py
       - name: Construir bibliotecas nativas fijadas
         run: |

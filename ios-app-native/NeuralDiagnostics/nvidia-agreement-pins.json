@@ -1,0 +1,29 @@
+{
+  "run": 49662409442,
+  "artifact": 16937014390,
+  "archiveSHA256": "6a4ddfdc3283e19e0e84f0e4f8d254e9f4a2b330a6a7fe983d5ce5b330ca8c73",
+  "documents": [
+    {
+      "name": "nvidia-open-model-license-2025",
+      "pdfBytes": 79005,
+      "pdfSHA256": "4d2fb590aa9b30c47f2058bff17291df7fa2aa0c1bd775a20703da9bb267cfab",
+      "textBytes": 10224,
+      "textSHA256": "53626f5acb0fabd3d95dbfe3c04f17758e46f2ad6d286f0f18151edca53a1792"
+    },
+    {
+      "name": "nvidia-open-model-license-2024",
+      "pdfBytes": 151612,
+      "pdfSHA256": "396d7de220f6b0e6fcfe33836f1b99a9943769b97c56330444f8efe1b441f607",
+      "textBytes": 8720,
+      "textSHA256": "4baa161b4651680abab2530d0014345ba95e92d9a57d76b1c142f74a70a77018"
+    },
+    {
+      "name": "nvidia-trustworthy-ai-terms",
+      "pdfBytes": 179137,
+      "pdfSHA256": "18c09faa73a1521d9e68b4e1daff9a8380ced481b061ab6d1e3ffdffb1da91bd",
+      "textBytes": 975,
+      "textSHA256": "91be275e18f0f0921cc93ca3a7275804b33641c3932068333506ea005ef67670"
+    }
+  ],
+  "scope": "Original agreement evidence; not blanket distribution clearance"
+}

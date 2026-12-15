@@ -1,0 +1,31 @@
+name: iOS - comprobar avisos NVIDIA íntegros y accesibles
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/RUN_NVIDIA_NOTICES'
+permissions:
+  contents: read
+jobs:
+  verify-notices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          command -v pdftotext >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y poppler-utils; }
+          python3 ios-app-native/NeuralDiagnostics/prepare-nvidia-notices.py "$RUNNER_TEMP/nvidia"
+          python3 - <<'PY'
+          import os,pathlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"nvidia"
+          ui=pathlib.Path("ios-app-native/Sources/ReaderNeuralNotices.swift").read_text()
+          assert len(list(p.glob("*.pdf")))==3
+          assert len(list(p.glob("*.txt")))==4
+          for f in p.glob("*.txt"):
+              assert '"'+f.stem+'"' in ui,f.name
+          print("Three PDF originals and four accessible notices verified")
+          PY

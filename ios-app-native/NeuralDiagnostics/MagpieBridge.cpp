@@ -1,4 +1,5 @@
 // Standalone diagnostic bridge, not linked to the distributed application.
+#include "MagpieRuntimeBridge.h"
 #include <nemo_speech/tts.h>
 #include <cstddef>
 #include <cstdint>
@@ -67,6 +68,7 @@ public:
         auto status = nemo_speech_tts_synthesize_text(engine.get(), &options, text, receive, &b, &stats);
         if (status != NEMO_SPEECH_TTS_OK || b.failed || b.bytes.empty() ||
             stats.sample_rate < 8000 || stats.sample_rate > 96000 ||
+            stats.sample_rate != sampleRate() ||
             (cancelled && cancelled(context))) throw std::runtime_error("Magpie synthesis failed");
         return b.bytes;
     }
@@ -78,3 +80,35 @@ std::vector<uint8_t> probe(const char *model,const char *codec,const char *token
     return s.render(text,lang,speaker,nullptr,nullptr);
 }
 }
+
+// Opaque boundary for a future Swift adapter. No registry or distribution is enabled here.
+struct TifloMagpieHandle {
+    tiflo_magpie::Session session;
+    std::vector<uint8_t> pcm;
+    TifloMagpieHandle(const char *model, const char *codec, const char *tokenizer)
+        : session(model, codec, tokenizer) {}
+};
+extern "C" TifloMagpieHandle *tiflo_magpie_create(const char *model, const char *codec, const char *tokenizer) {
+    if (!model || !*model || !codec || !*codec || !tokenizer || !*tokenizer) return nullptr;
+    try { return new TifloMagpieHandle(model, codec, tokenizer); } catch (...) { return nullptr; }
+}
+extern "C" int tiflo_magpie_render(TifloMagpieHandle *handle, const char *text, const char *language, int speaker,
+                                    TifloMagpieCancel cancelled, void *context, const uint8_t **pcm,
+                                    size_t *bytes, int *sample_rate) {
+    if (pcm) *pcm = nullptr;
+    if (bytes) *bytes = 0;
+    if (sample_rate) *sample_rate = 0;
+    if (handle) handle->pcm.clear();
+    if (!handle || !pcm || !bytes || !sample_rate || !text || !*text || !language || !*language) return 0;
+    try {
+        handle->pcm = handle->session.render(text, language, speaker, cancelled, context);
+        *pcm = handle->pcm.data();
+        *bytes = handle->pcm.size();
+        *sample_rate = handle->session.sampleRate();
+        return 1;
+    } catch (...) {
+        handle->pcm.clear();
+        return 0;
+    }
+}
+extern "C" void tiflo_magpie_destroy(TifloMagpieHandle *handle) { delete handle; }

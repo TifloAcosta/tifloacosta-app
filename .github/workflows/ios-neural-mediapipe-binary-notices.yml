@@ -1,0 +1,24 @@
+name: iOS - inventario de avisos de los SDK Google utilizados
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/RUN_MEDIAPIPE_BINARY_NOTICES'
+permissions:
+  contents: read
+jobs:
+  inspect-sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 ios-app-native/NeuralDiagnostics/inspect-mediapipe-binary-notices.py "$RUNNER_TEMP/sdk-notices"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-mediapipe-sdk-notice-inventory
+          path: ${{ runner.temp }}/sdk-notices/
+          if-no-files-found: warn

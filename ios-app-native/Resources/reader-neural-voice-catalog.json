@@ -16,7 +16,6 @@
         "en-GB",
         "es",
         "fr",
-        "hi",
         "it",
         "ja",
         "pt-BR",
@@ -851,42 +850,6 @@
       "preview": null,
       "evidenceRun": 48125245108,
       "providerLocale": "fr"
-    },
-    {
-      "id": "kokoro:hf_alpha",
-      "engine": "kokoro",
-      "providerVoice": "hf_alpha",
-      "locale": "hi",
-      "preview": null,
-      "evidenceRun": 48125245108,
-      "providerLocale": "hi"
-    },
-    {
-      "id": "kokoro:hf_beta",
-      "engine": "kokoro",
-      "providerVoice": "hf_beta",
-      "locale": "hi",
-      "preview": null,
-      "evidenceRun": 48125245108,
-      "providerLocale": "hi"
-    },
-    {
-      "id": "kokoro:hm_omega",
-      "engine": "kokoro",
-      "providerVoice": "hm_omega",
-      "locale": "hi",
-      "preview": null,
-      "evidenceRun": 48125245108,
-      "providerLocale": "hi"
-    },
-    {
-      "id": "kokoro:hm_psi",
-      "engine": "kokoro",
-      "providerVoice": "hm_psi",
-      "locale": "hi",
-      "preview": null,
-      "evidenceRun": 48125245108,
-      "providerLocale": "hi"
     },
     {
       "id": "kokoro:if_sara",

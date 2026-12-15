@@ -9,8 +9,13 @@ test('Kokoro has exact speaker identities and never assumes catalog order', () =
     const catalog = JSON.parse(read('Resources/reader-neural-voice-catalog.json')).voices.filter(v => v.engine === 'kokoro');
     assert.equal(entries.length, 54);
     assert.deepEqual(entries.map(v => v.sid), Array.from({length: 54}, (_,i) => i));
-    assert.deepEqual(entries.map(v => v.id).sort(), catalog.map(v => v.id).sort());
-    for (const e of entries) assert.equal(e.locale, catalog.find(v => v.id === e.id).providerLocale);
+    const retained = entries.filter(v => v.sid < 31 || v.sid > 34);
+    assert.equal(retained.length, 50);
+    assert.deepEqual(retained.map(v => v.id).sort(), catalog.map(v => v.id).sort());
+    for (const e of retained) assert.equal(e.locale, catalog.find(v => v.id === e.id).providerLocale);
+    assert.ok(source.includes('static var releaseEntries: [Entry] { entries.filter { !(31...34).contains($0.sid) } }'));
+    assert.ok(source.includes('guard let entry = releaseEntries.first'));
+    assert.ok(source.includes('releaseEntries.filter { diagnosticLanguage'));
     assert.equal(entries[53].id, 'kokoro:em_santa');
     assert.equal(entries[19].id, 'kokoro:am_santa');
 });

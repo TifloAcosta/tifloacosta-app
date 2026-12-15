@@ -57,7 +57,7 @@ jobs:
           set -euo pipefail
           swiftc -swift-version 6 -strict-concurrency=complete ios-app-native/Sources/ReaderNeuralCatalog.swift \
             ios-app-native/tests/reader-neural-catalog-smoke.swift -o "$RUNNER_TEMP/reader-neural-catalog-check"
-          "$RUNNER_TEMP/reader-neural-catalog-check" shared/reader-neural-voice-catalog.json
+          "$RUNNER_TEMP/reader-neural-catalog-check" ios-app-native/Resources/reader-neural-voice-catalog.json
       - name: Verificar archivos de modelos neuronales con Swift real
         run: |
           set -euo pipefail

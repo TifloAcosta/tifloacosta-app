@@ -1,0 +1,23 @@
+name: iOS - alcance de 98 voces sin cambiar Android
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - 'ios-app-native/NeuralDiagnostics/RUN_98_SCOPE'
+permissions:
+  contents: read
+jobs:
+  scope:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar inventario, exclusiones exactas y muestras
+        run: |
+          set -euo pipefail
+          node --test ios-app-native/tests/reader-kokoro-international-inventory.test.mjs test/reader-neural-voice-catalog.test.mjs ios-app-native/tests/reader-neural-preview-accessibility-contract.test.mjs
+          swiftc ios-app-native/Sources/ReaderNeuralCatalog.swift ios-app-native/tests/reader-neural-catalog-smoke.swift -o "$RUNNER_TEMP/catalog-check"
+          "$RUNNER_TEMP/catalog-check" ios-app-native/Resources/reader-neural-voice-catalog.json

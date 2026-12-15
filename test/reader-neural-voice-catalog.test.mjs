@@ -68,11 +68,19 @@ test("reject duplicated identities, false approvals and untrusted preview metada
   assert.throws(() => validateResearchCatalog(e));
 });
 
-test("native packaged inventory is byte-for-byte identical to canonical research data", () => {
-  const canonical = readFileSync(new URL("../shared/reader-neural-voice-catalog.json", import.meta.url));
-  for (const path of ["ios-app-native/Resources/reader-neural-voice-catalog.json"]) {
-    assert.deepEqual(readFileSync(new URL("../" + path, import.meta.url)), canonical);
-  }
+test("iOS packaged inventory differs only by the four explicitly deferred Kokoro Hindi voices", () => {
+  const expected = structuredClone(catalog);
+  const deferred = new Set(["kokoro:hf_alpha","kokoro:hf_beta","kokoro:hm_omega","kokoro:hm_psi"]);
+  assert.equal(expected.voices.filter(v => deferred.has(v.id)).length,4);
+  expected.voices = expected.voices.filter(v => !deferred.has(v.id));
+  const engine = expected.engines.find(e => e.id === "kokoro");
+  engine.locales = engine.locales.filter(locale => locale !== "hi");
+  const actual = JSON.parse(readFileSync(new URL("../ios-app-native/Resources/reader-neural-voice-catalog.json", import.meta.url),"utf8"));
+  assert.deepEqual(actual, expected);
+  assert.equal(actual.voices.length,98);
+  assert.equal(actual.voices.filter(v => v.preview).length,40);
+  assert.equal(actual.engines.length,6);
+  assert.equal(actual.voices.filter(v => v.locale === "hi").length,catalog.voices.filter(v => v.locale === "hi").length-4);
 });
 test("untrusted hosts cannot be introduced through catalog metadata", () => {
   const c = structuredClone(catalog);

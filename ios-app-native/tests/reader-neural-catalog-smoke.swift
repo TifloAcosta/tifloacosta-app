@@ -3,7 +3,10 @@ import Foundation
     static func main() throws {
         let original = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
         let catalog = try ReaderNeuralCatalog.decode(original)
-        precondition(catalog.engines.count == 6 && catalog.voices.count == 102)
+        precondition(catalog.engines.count == 6 && catalog.voices.count == 98)
+        precondition(catalog.voices.filter { $0.engine == "kokoro" }.count == 50)
+        precondition(!catalog.filtered("hi").contains { $0.engine == "kokoro" })
+        precondition(catalog.filtered("hi").contains { $0.engine != "kokoro" })
         precondition(catalog.filtered("en-GB").count == 8)
         precondition(catalog.filtered("en").count > 28)
         precondition(catalog.filtered("es-ES").isEmpty)
@@ -14,7 +17,7 @@ import Foundation
         precondition(evaluationVoices.count == 40)
         precondition(evaluationVoices.filter { $0.engine == "kokoro" }.count == 35)
         precondition(evaluationVoices.filter { $0.engine == "phonon-en" }.count == 5)
-        precondition(catalog.voices.filter { $0.preview == nil }.count == 62)
+        precondition(catalog.voices.filter { $0.preview == nil }.count == 58)
         precondition(evaluationVoices.allSatisfy {
             guard let p = catalog.approvedPreview($0) else { return false }
             return (p.url.hasPrefix("https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/6afaec89ed15fea317bc638e614f5042afca5bea/research/reader-previews/v1/") || p.url.hasPrefix("https://raw.githubusercontent.com/TifloAcosta/tifloacosta-app/8b673bb8016542bed8d603cefe58573d5a1f8658/research/reader-previews/v2-es/"))
@@ -58,6 +61,6 @@ import Foundation
             let raw = try JSONSerialization.data(withJSONObject: object)
             precondition((try? ReaderNeuralCatalog.decode(raw)) == nil)
         }
-        print("NEURAL_CATALOG_SWIFT_OK engines=6 voice_locale_pairs=102; preview gates and corruption checks passed")
+        print("NEURAL_CATALOG_SWIFT_OK engines=6 voice_locale_pairs=98; preview gates and corruption checks passed")
     }
 }

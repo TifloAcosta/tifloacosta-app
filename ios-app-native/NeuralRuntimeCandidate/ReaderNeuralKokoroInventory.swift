@@ -64,11 +64,13 @@ enum ReaderNeuralKokoroInventory {
         .init(voice: "kokoro:zm_yunyang", sid: 52, locale: "zh-CN"),
         .init(voice: "kokoro:em_santa", sid: 53, locale: "es")
     ]
+    // Preserve all 54 immutable model SIDs; only the four Hindi voices are deferred for iOS 1.7.3.
+    static var releaseEntries: [Entry] { entries.filter { !(31...34).contains($0.sid) } }
     // The pinned neural G2P supports en/fr/es/ja. Japanese needs separate
     // segmentation; other languages need a suitable verified frontend.
     // UK accent and English contextual homographs are not yet certified.
     static func diagnosticLanguage(sid: Int) -> String? {
-        guard let entry = entries.first(where: { $0.sid == sid }) else { return nil }
+        guard let entry = releaseEntries.first(where: { $0.sid == sid }) else { return nil }
         switch entry.locale {
         case "es": return "es"
         case "en-US", "en-GB": return "en"
@@ -77,7 +79,7 @@ enum ReaderNeuralKokoroInventory {
         }
     }
     static var diagnosticVariants: [ReaderNeuralSpanishAdapter.Variant] {
-        entries.filter { diagnosticLanguage(sid: $0.sid) != nil }.map {
+        releaseEntries.filter { diagnosticLanguage(sid: $0.sid) != nil }.map {
             .init(voice: $0.voice, sid: $0.sid)
         }
     }

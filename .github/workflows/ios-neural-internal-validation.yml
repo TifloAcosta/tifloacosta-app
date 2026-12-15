@@ -57,7 +57,9 @@ jobs:
           assert info["CFBundleIdentifier"]=="com.tifloacosta.app"
           assert (root/info["CFBundleExecutable"]).is_file()
           catalog=json.loads((root/"reader-neural-voice-catalog.json").read_text())
-          assert len(catalog["voices"])==102
+          assert len(catalog["voices"])==98
+          assert len([v for v in catalog["voices"] if v["engine"]=="kokoro"])==50
+          assert not any(v["engine"]=="kokoro" and v["providerLocale"]=="hi" for v in catalog["voices"])
           assert sum(1 for v in catalog["voices"] if v.get("preview"))==40
           notices=sorted((pathlib.Path(os.environ["RUNNER_TEMP"])/"neural/notices").glob("*.txt"))
           assert len(notices)==21
@@ -67,5 +69,5 @@ jobs:
           attribution=pathlib.Path("ios-app-native/NeuralRuntimeCandidate/KittenML-Attribution.txt")
           assert (root/attribution.name).is_file(),attribution.name
           assert (root/attribution.name).read_bytes()==attribution.read_bytes(),attribution.name
-          print("Unsigned Release: 102 catalog entries, 40 previews, 21 exact notices and KittenML attribution. No TestFlight upload.")
+          print("Unsigned Release: 98 catalog entries, 40 previews, 21 exact notices and KittenML attribution. No TestFlight upload.")
           PY

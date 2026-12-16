@@ -89,6 +89,13 @@ if "PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.neuraljoint\n" not in 
 if "PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.app\n" in source:
     raise RuntimeError("Public app identity forbidden")
 if simulator_test:
+    # Swift scans the app bridging header when XCTest imports the app module.
+    app_build_dir = "$(CONFIGURATION_TEMP_DIR)/TifloAcostaNative.build/DerivedSources"
+    app_settings = []
+    for key in ("HEADER_SEARCH_PATHS", "GCC_PREPROCESSOR_DEFINITIONS"):
+        prefix = "        " + key + ":"
+        (setting,) = (line for line in source.splitlines() if line.startswith(prefix))
+        app_settings.append(setting.replace("$(DERIVED_FILE_DIR)", app_build_dir))
     source += """
   JointNeuralTests:
     type: bundle.unit-test
@@ -101,6 +108,7 @@ if simulator_test:
         PRODUCT_BUNDLE_IDENTIFIER: com.tifloacosta.diagnostic.neuraljoint.tests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGNING_ALLOWED: NO
+""" + "\n".join(app_settings) + """
     dependencies:
       - target: TifloAcostaNative
 schemes:

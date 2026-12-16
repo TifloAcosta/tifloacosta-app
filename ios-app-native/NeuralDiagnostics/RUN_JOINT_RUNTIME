@@ -1,1 +1,1 @@
-2026-12-16: validate the joint simulator runtime after fixing native header paths in the XCTest target. Unsigned diagnostic only.
+2026-12-16: retry joint simulator runtime with matching nonempty host and share extension bundle versions, after native header path fix. Unsigned diagnostic only.

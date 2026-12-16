@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T21:46:31.805Z",
+  "generatedAt": "2026-12-16T23:05:35.536Z",
   "resources": [
     {
       "kind": "resource",
@@ -8647,15 +8647,64 @@
   "news": [
     {
       "kind": "news",
-      "id": "9to5mac-de9771917196c42f:en",
-      "sourceId": "9to5mac-de9771917196c42f",
+      "id": "9to5mac-8547a32f874fee5a:en",
+      "sourceId": "9to5mac-8547a32f874fee5a",
       "lang": "en",
-      "title": "iOS 27.3 makes Apple One Premier better than ever",
-      "summary": "iOS 27.3 is here and packed with new features, including some that make the higher-end Apple One Premier plan better than ever. more…",
-      "body": "iOS 27.3 is here and packed with new features, including some that make the higher-end Apple One Premier plan better than ever.\n\nApple One launched in 2019 with Individual, Family, and Premier plans. And in the seven years since, the service bundle has stayed remarkably consistent.\n\nEvery plan has always included Apple Music, Apple TV, Apple Arcade, and iCloud+. And the high-end Premier option adds Apple News+ and Fitness+ alongside more iCloud storage.\n\nI’ve been an Apple One Premier subscriber since the beginning. But there have definitely been times I’ve considered downgrading.\n\nThat’s because the high-end tier’s value hinges a lot on whether you care about News+ and Fitness+. Additional iCloud storage is important, but not reason enough to subscribe to Premier.\n\nApple News+ has gotten a lot better over the years. Following the New York Times playbook, Apple has added daily puzzle games, food-focused content like recipes, and audio stories, all while continuing to improve the basic news experience.\n\nApple Fitness+ keeps improving too, but there’s an upgrade in iOS 27.3 that makes it far more compelling, alongside upgrades to iCloud+, News+, and more.\n\niOS 27.3 adds a new Gym Strength program where Fitness+ subscribers can set up personalized workout plans suited for their needs.\n\nBuilt-in video demonstrations accompany your personalized plan, making strength training accessible even for newcomers. And you can track your progress in the app, with key Apple Watch integration too.\n\nI’ve used Fitness+ plenty and enjoyed it, but a comprehensive strength plan like this was a big gap in the service previously. With iOS 27.3 though, Fitness+ takes a big leap forward and makes Apple One Premier more compelling than ever.\n\nAlongside Gym Strength, iOS 27.3 also brings the following Apple One Premier upgrades:\n\nAdditionally, with the new HomeView product and other Apple Home accessories recently launching, Apple One Premier’s support for Apple Intelligence video summaries and clips with HomeKit Secure Video becomes more valuable.\n\nAnd finally, for all Apple One subscribers, iOS 27.3 introduces new features for Apple Music and Apple TV too.\n\nDo you subscribe to Apple One, and if so, which tier? Let us know in the comments.\n\nApple One starts at $21.95/month and includes services like Apple TV, Apple Music, iCloud+, and more.",
+      "title": "iPadOS 27.3 gives you a new reason to open the Camera app",
+      "summary": "On Monday, Apple released iPadOS 27.3 with multiple new features across Safari, Apple TV, Health, and more. Included in the update is a handy addition to the Camera app that iPhone users have had access to for a while. Here are the details. more…",
+      "body": "On Monday, Apple released iPadOS 27.3 with multiple new features across Safari, Apple TV, Health, and more. Included in the update is a handy addition to the Camera app that iPhone users have had access to for a while. Here are the details.\n\nWhen Apple released iOS 27 a few months ago, one of its many new features was the new Siri mode in the Camera app, which essentially integrated the previously available Visual Intelligence feature into the app itself.\n\nAs Apple describes it, Visual Intelligence lets users “search, ask questions, and take action based on what’s around” them. And while there is certainly a case to be made for how much room for improvement there still is in Apple’s AI offerings, Visual Intelligence has proven to be one of its more useful and dependable features.\n\nUp until the release of iOS 27, iPhone users looking to use Visual Intelligence to learn more about their surroundings had to either press and hold the Camera Control or access the feature through the Action button, Control Center, or a dedicated Lock Screen control.\n\nWith iOS 27, Apple made the feature much more accessible by letting users simply open the Camera app and switch to Siri mode, just as they would switch between Photo and Video modes.\n\nAnd while Visual Intelligence was already available on compatible iPads , the new Siri mode in the Camera app had remained exclusive to the iPhone until this week’s release of iPadOS 27.3 .\n\nHere’s Apple’s official guide to using Siri mode in Camera on iPad:\n\nApple notes that the new Camera mode requires Siri AI to be enabled, and that both the device and Siri languages must be set to one of the 10 languages currently supported by Siri AI (which remains in beta and is subject to daily usage limits).\n\nTo learn more about what’s new on iPadOS 27.3, follow this link .",
       "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/16/ios-27-3-gives-apple-ones-high-end-tier-a-compelling-upgrade/",
-      "publishedAt": "2026-12-16T15:46:14.000Z",
+      "originalUrl": "https://9to5mac.com/2026/12/16/ipados-27-3-gives-you-a-new-reason-to-open-the-camera-app/",
+      "publishedAt": "2026-12-16T22:57:19.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-58b32f3cefecec4c:en",
+      "sourceId": "engadget-58b32f3cefecec4c",
+      "lang": "en",
+      "title": "The risks of giving ChatGPT access to your computer",
+      "summary": "Thinking about letting ChatGPT run your computer? OpenAI's Skydive is fast and impressive but it comes with security and privacy concerns worth knowing first.",
+      "body": "ChatGPT's new Skydive upgrade offers some genuinely valuable features, but not without some alarming risks.\n\nOpenAI has found a new way for ChatGPT to meddle in your affairs. With the company's new interface, Skydive, ChatGPT can now use your computer for you . You can speak or type commands, and Skydive extends the LLM's reach to your entire machine.\n\nOnce you activate Skydive, you can issue voice or text commands that ChatGPT then carries out. In OpenAI's demo video, released alongside the update, Skydive opens an app (a calendar program, for example), then understands and fulfills instructions within it as a human would. The person in the video verbally tells Skydive to check the contents of a calendar item and move it, then open the computer's camera to read a brownie recipe and write it down. While there's a lot to be impressed by in this update, ChatGPT's limitations , as well as the LLM's many controversies, remain a reason for skepticism.\n\nBefore getting into the problems with letting an AI agent into your system, it's worth looking at the upsides. The tech itself is impressive. OpenAI says Skydive responds 17 times faster than ChatGPT's previous computer-use feature, and in the OSWorld 2.1 benchmark, it cut average task time from about 11 minutes to about two. Skydive can even offer instructions for apps you don't understand, as well as feedback on your ideas.\n\nThe biggest potential here, however, may be for people with conditions that affect dexterity, such as Parkinson's or advanced arthritis. OpenAI engineer Ryan Hileman spoke in another promo video for the update about how his own dexterity-related condition shaped his work on Skydive, saying it finally lets him work at the speed he wants. \"With Skydive, I think we're entering a completely new era where we are faster than the keyboard and mouse,\" he said. That should resonate with the many people whose accessibility needs technology hasn't kept pace with.\n\nThis all makes Skydive sound very attractive, especially for closing big gaps in accessibility. But there are real dangers to inviting ChatGPT into your system. Child safety groups have called the chatbot a risk to teens , and it's still prone to glitches and hallucinations. It's reasonable to worry about ChatGPT accidentally deleting files, sending them to the wrong place or otherwise running mistaken commands.\n\nOpenAI says Skydive pauses for review before permanently deleting files or sending messages, but otherwise advises users to protect sensitive info by watching what the program does. However, OpenAI's demo video markets it as a way to use your computer while doing something else, so needing to watch it closely seems like a contradiction.\n\nThe other big concern is privacy. To function, Skydive requires a live feed of your desktop as well as access to your microphone. OpenAI says it doesn't keep any video or audio, and doesn't use that data for training, but it also says it may save a transcript of your Skydive use. If you don't want OpenAI to know about your desktop use, Skydive may not be for you.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2348384/risks-giving-chatgpt-computer-access/",
+      "publishedAt": "2026-12-16T21:00:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "techcrunch-0a3593d74c6a0e02:en",
+      "sourceId": "techcrunch-0a3593d74c6a0e02",
+      "lang": "en",
+      "title": "State AGs say they don’t need new laws to rein in frontier AI",
+      "summary": "Four state attorneys general are invoking longstanding negligence, public nuisance, and other laws to halt potentially dangerous frontier AI development, rather than waiting for lawmakers to pass new safety legislation.",
+      "body": "Last year, when I was interviewing groups lobbying Congress to prevent states from regulating AI , I kept hearing a version of the same argument: We already have laws on the books to address AI harms. We don’t need new ones.\n\nThe AI industry may come to regret that argument.\n\nA bipartisan group of state attorneys general filed a lawsuit on Wednesday against Alphabet, Anthropic, Google, OpenAI, Meta, and SpaceX and Chinese companies, Alibaba, DeepSeek, Moonshot AI, and Z.ai., arguing that the laws needed to rein in frontier AI already exist.\n\nIn the complaint, four state AGs — including Rhode Island, Kentucky, New Mexico, and New Hampshire — asked a federal judge to halt the development and release of new high-risk AI systems until their safety can be independently verified.\n\nRather than waiting for new AI safety legislation to pass, the attorneys general are leaning on decades-old legal doctrines governing public nuisance, negligence, inherently dangerous activities, and the federal Children’s Online Privacy Protection Act.\n\n“We are using established legal principles to address a harm that’s presented by new technology, but we are not creating new law,” New Mexico Attorney General Raúl Torrez told reporters in a press briefing Wednesday afternoon.\n\nHe said state AGs have the ability to enforce a number of actions against tech companies, including privacy protections for children and protecting the public from a “public nuisance or from a negligent company.”\n\n“The most novel argument that’s being made is that [AI companies] are engaged in an abnormally dangerous activity, an ultra hazardous activity,” Torrez said. “It effectively empowers us to go to a court and outline the potential harm, the catastrophic harm that a particular product or activity could lead to with respect to our own citizens or the public at large, and tell the court that we are not required to wait for the manifestation of that harm because the consequences are so severe.”\n\nThe legal doctrine of abnormally dangerous activities dates back centuries. The AGs are calling it forth, arguing that frontier AI development presents such an extraordinary degree of risk that its dangers outweigh the potential benefits under current practices.\n\nThe AGs’ negligence claims, meanwhile, accuse the companies of breaching their duty of care by automating AI research without sufficient human oversight — a process that is working up to recursive self-improvement (RSI) which companies say is essential to their business growth. The AGs also claim the AI companies failed to adequately contain models during training, rushed safety testing, failed to disclose safety breaches, and in some cases, failed to even hire enough team members dedicated to ensuring the development and rollout of such transformative technology was safe.\n\nIn the lawsuit, Meta is accused of employing just five team members focused primarily on safety and alignment, and SpaceXAI only employing two or three throughout 2025.\n\n“What is particularly disturbing to me is that the leadership of these companies know that their product is dangerous, know that they can’t control it, and yet are racing to make it ever more powerful every single day,” Rhode Island Attorney General Peter Noronha said Wednesday.\n\nUnder public nuisance law, the AGs also argue that companies are threatening collective public rights, like access to essential services such as electricity, water, healthcare, and financial infrastructure, due in part to the proliferation of AI-enabled hacks. They say people who’ve never used an AI chatbot are subject to its consequences.\n\nWednesday’s lawsuit isn’t the first to rely on existing law to come after AI firms. In October, Arkansas State AG Tim Griffin sued OpenAI over claims that the AI company misled residents over the safety of ChatGPT. Earlier this year, another bipartisan group of state AGs reached a landmark settlement with Meta , relying on existing law to argue that Facebook and Instagram harmed youth mental health and violated child privacy rules.\n\n“Some of the same people who were at the forefront of the move fast and break things era in social media have simply pivoted into this new digital gold rush,” Torrez said. “We cannot rely on them to police themselves, and we cannot wait for Congress to step up and act.”\n\nIn addition to halting the continued training and release of new high-risk AI until the companies can independently verify their safety, the lawsuit is asking the courts to force AI companies to appoint court-approved, company-funded safety evaluators with employee-like access.\n\nThe AGs are also asking that companies be mandated to disclose safety incidents and near misses to independent auditors and the public, spend at least 10% of their computing power for safety research, and allocate no more than 10% to R&D aimed at advancing model capabilities.\n\n“We agree with the states that AI needs strong government oversight, and independent evaluation of the most advanced models should be required by law,” Liz Fusco, an Anthropic spokesperson, told TechCrunch. “But we disagree with the claims in this lawsuit. Safety is central to how we build AI: we test our models for dangerous capabilities before release, publish what we find, and have brought in independent evaluators to check our own work. We’ll keep working with the states and federal government to pass these protections into law.”\n\nIt wouldn’t be fair to say the AI companies have been completely lax on safety. Anthropic, OpenAI, and Google DeepMind have developed frontier safety frameworks outlining safeguards for models as they get more capable. They have also invested in alignment research, conducted external safety evaluations, and published assessments of model risk. But voluntary commitments are insufficient, the attorneys general argue, in an industry where competition often prioritizes commercial interests over safety.\n\n“We cannot rely on them to police themselves, and we cannot wait for Congress to step up and act,” Torrez said.\n\nWhile courts may be the first entities to bring AI companies to heel, the AI industry might find itself in a position where federal safety regulation is preferable to court-imposed restrictions. Per the AGs’ complaint, judicial restrictions would expire if the federal government were to introduce comparable protections.\n\n“Competitive pressures make it difficult for any one company to establish and maintain those safeguards on its own while competing in a rapidly advancing industry,” per a statement from Attorney General of New Hampshire John Formella. “This lawsuit seeks to give AI companies exactly what they have asked for: responsible safeguards and an equal competitive landscape.”\n\nTechCrunch has reached out to all the AI companies listed in the lawsuit for comment.\n\nThis story has been updated with comment from Anthropic.",
+      "sourceName": "TechCrunch",
+      "originalUrl": "https://techcrunch.com/2026/12/16/state-ags-say-they-dont-need-new-laws-to-rein-in-frontier-ai/",
+      "publishedAt": "2026-12-16T20:48:54.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-747f98f2e2d19c8e:en",
+      "sourceId": "9to5mac-747f98f2e2d19c8e",
+      "lang": "en",
+      "title": "iOS 27.3 has three new features I’ve used almost every day",
+      "summary": "iOS 27.3 launched this week, and it includes three new features I’ve used almost every day since installing the beta. more…",
+      "body": "iOS 27.3 launched this week, and it includes three new features I’ve used almost every day since installing the beta.\n\nSiri AI in iOS 27 brings major upgrades by providing world knowledge, personal context features, and being more conversational than ever. But one previously announced Siri improvement—an expanded set of actions for Apple apps—didn’t make the cut in iOS 27.0.\n\nNow in iOS 27.3, though, Apple has rolled out its first set of new app actions for Siri AI.\n\nSiri AI has new capabilities across apps like Calendar, Files, Journal, Mail, Maps, Messages, Music, Notes, Photos, Preview, Reminders, Safari, Shortcuts, and Weather. It’s a big step toward making voice-driven computing more powerful on Apple platforms, and I’ve had fun experimenting with everything new Siri can do.\n\nRead more : iOS 27.3 gives Siri AI these 30+ new app actions, as revealed by Apple\n\nApple Health gets a big overhaul in iOS 27.3, with a fresh design and new features that utilize Apple Intelligence for more personalized health insights. Per Apple :\n\nThe updated experience includes a new Insights tab that surfaces timely, holistic summaries spanning heart, sleep, readiness, fitness, vitals, and cycle tracking data throughout the day. A dedicated For You section delivers intelligent recommendations tailored to a user’s daily habits — such as practical guidance to adjust a wind-down routine following consecutive nights of interrupted sleep. The app pairs data with dynamic health content, offering educational videos and articles featuring Health app clinical experts.\n\nIn my use so far, I’ve especially enjoyed getting up-to-date guidance every day on my health metrics, browsing the deep collection of new educational videos and articles, and understanding all the factors that contribute to longevity. I think Apple is moving the right direction with this update.\n\nRead more : iOS 27.3 adds all-new Apple Health app, details here\n\nDark mode has been available on the iPhone for many years, but one area it can come up short is when browsing the web. Lots of websites offer their own native dark appearance that integrates with Safari—but many still don’t, thus forcing users to see a bright interface even in dark mode.\n\niOS 27.3 adds a welcome fix: Adaptive Dark Mode in Safari.\n\nNow, when a website doesn’t offer a dark appearance, your iPhone can automatically create one for it. The process is seamless, with Safari showing you dark appearances on every site once you’ve enabled the feature. It’s a big upgrade I’ve benefited from every day.\n\nRead more : iOS 27.3 upgrades dark mode with new feature I’ve been really loving\n\nWhich new iOS 27.3 features have you been enjoying so far? Let us know in the comments.",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/16/ios-27-3-adds-three-new-features-ive-used-almost-every-day/",
+      "publishedAt": "2026-12-16T20:47:30.000Z",
       "categories": [
         "apple",
         "tecnologia-general"
@@ -8663,15 +8712,64 @@
     },
     {
       "kind": "news",
-      "id": "the-verge-b54dc4b0057dbd0f:en",
-      "sourceId": "the-verge-b54dc4b0057dbd0f",
+      "id": "engadget-bd54478334c39c60:en",
+      "sourceId": "engadget-bd54478334c39c60",
       "lang": "en",
-      "title": "Photoshop and Lightroom will let you disable generative AI",
-      "summary": "After increasingly cramming generative AI into its Creative Cloud apps, Adobe is now giving users the ability to block them entirely. The company is introducing a new setting that turns off \"all generative AI features in Creative Cloud\" starting with Photoshop and Lightroom, in response to requests from creatives who want more control and transparency […]",
-      "body": "After increasingly cramming generative AI into its Creative Cloud apps, Adobe is now giving users the ability to block them entirely . The company is introducing a new setting that turns off \"all generative AI features in Creative Cloud\" starting with Photoshop and Lightroom, in response to requests from creatives who want more control and transparency around how the technology is used in their work.\n\nThe setting can be found as an \"Enable generative AI features\" toggle under the Generative AI menu in Settings, which is available now for the latest versions of Photoshop (desktop and web) and Lightroom (desktop, Classic and web).\n\nThis update …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/tech/1057449/adobe-photoshop-lightroom-disable-generative-ai",
-      "publishedAt": "2026-12-16T15:45:27.000Z",
+      "title": "Muse is starting to roll out to Meta's smart glasses but it can't do everything Meta AI can",
+      "summary": "You'll have to choose between Meta's two AI assistants on the company's smartglasses.",
+      "body": "You’ll have to choose between the company’s two assistants.\n\nMeta is beginning to integrate its AI agent into its lineup of smart glasses. Muse is now available on glasses as a beta for people in the United States, though the agent's capabilities will be somewhat limited to start.\n\nWith the change, people with a pair of Meta Glasses, Ray-Ban Meta or Oakley Meta frames can choose to use Muse instead of the default Meta AI assistant. This will allow you to talk with your agent, which will have context from your past interactions in the Muse app. This might be helpful if you want to follow up on tasks you've already asked Muse to handle or if you want it to shop for something you see IRL.\n\nAt the same time, Muse won't be able to do a lot of the basic tasks Meta AI can currently handle, according to Meta. \"We're starting with a focused set of experiences rather than everything Meta AI can do today,\" the company explains in a help center article. \"A few features, including some music, calling and messaging, live AI, autocapture, and navigation experiences, aren't supported yet.\"\n\nAnd, because Meta's glasses can only support one assistant at a time, that means you'll have to manually switch back and forth between Meta AI and Muse in your settings if you want to be able to take advantage of both assistants' capabilities. Muse is also subject to rate limits that don't typically apply to Meta AI on glasses. The company notes that all Muse use, whether it's in the app or on glasses, counts toward the same \"weekly allowance\" of free use before the need for a Meta AI subscription kicks in. (Usage limits reset every week and Meta also allows people to buy extra Muse tokens as a one-off purchase.) I haven't been able to test out Muse on glasses yet, but it's possible some glasses-specific features could require more tokens than a typical chat interaction.\n\nAll this sounds a bit clunky, and it seems like there may still be some kinks during the initial beta rollout. I tried to set up Muse on my Ray-Ban Meta Audio glasses, only for the app to tell me I had to install an update that doesn't seem to actually be available. The app also prompted me to change the name of my Muse, which is currently called \"boo\" because \"long names are unreliable to hear on glasses.\"\n\nThat said, Meta has high hopes for Muse on glasses. Mark Zuckerberg has said the agent is \"central\" to the company's plans to make more money from the product because it could help Meta sell more AI subscriptions. The company also plans to monetize users' purchases that are made through the agent.\n\nMeta also recently started selling Muse Charm , its handheld AI gadget for people who want constant access to Muse. That device has some features its glasses don't have, like a fingerprint sensor and 5G connectivity, but it seems the general premise is the same: never be without access to your agent. I haven't had a chance to try out Muse Charm just yet, but it seems like Meta's glasses are a more accessible vehicle for most people than a $299 single-use product. But it's also so far unclear whether hardware-enabled capabilities make using Muse significantly better. I will keep fighting Meta's early bugs to get it set up on a pair of glasses to find out.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2348587/muse-is-starting-to-roll-out-to-meta-smart-glasses/",
+      "publishedAt": "2026-12-16T20:46:19.000Z",
+      "categories": [
+        "tecnologia-general",
+        "gafas-inteligentes",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "techcrunch-c78543c0e7f25bbe:en",
+      "sourceId": "techcrunch-c78543c0e7f25bbe",
+      "lang": "en",
+      "title": "UC Berkeley professor launches platform to help academics protect and publish their work in the AI age",
+      "summary": "Astronomy professor Josh Bloom has built an AI-friendly platform that allows academics to publish more papers faster -- without worrying that AI labs will snoop on their work.",
+      "body": "AI has been both a blessing and a curse for academics whose careers depend on the velocity of impactful research they publish. That’s why a newly launched startup named Valency , founded by UC Berkeley astronomy professor Joshua Bloom, is worth watching.\n\nOn the one hand, academics are using AI models to help with their research. On the other, the major AI labs have been competing with and elbowing out human researchers in various fields — like math, physics, and cryptography — by throwing massive computing resources at long-standing difficult problems, some of which come with significant prize money if their solutions are verified.\n\nThe labs have even faced allegations that their models were somehow slurping up the human researchers’ work as the academics used them and then using that information in their own results. Some academic organizations, particularly in math, have been getting downright testy with the AI labs over all of this.\n\nValency hopes to be part of the solution as a “home for people-centered AI-accelerated research,” according to its tagline. It’s basically a reimagined arXiv, the free distribution and archive service for scholarly articles, if arXiv had been built after the rise of LLMs instead of in the 1990s. (arXiv was also created by a researcher.)\n\n“What we thought we needed to build was what we call a neutral Switzerland,” said Bloom (pictured above). “It has to be something that isn’t owned by one of these labs.”\n\nValency gives academics a new place to publish and disseminate their work, complete with a registered digital object identifier (DOI), a permanent identifier used for citations. Researchers are judged in their careers both on how many papers they publish and how influential those papers are, which is measured by how often other researchers cite them. The DOI supports the mechanism for tracking that.\n\nIn addition, Valency doesn’t have “page charges,” the thousands of dollars in fees academics pay to have their work published in major peer-reviewed scholarly journals like Nature. Instead, the startup makes its money much like the code-sharing site GitHub, by selling an enterprise version to large R&D organizations. It offers them features like zero data retention (so models can’t store and train off their work) and a private place to search the scientific literature without an AI lab’s prying eyes.\n\nAcademic and corporate researchers are “very worried about people siphoning off our IP by looking at our queries,” Bloom says.\n\nThe site itself, however, is friendly to AI search, with published papers accessible through the Model Context Protocol, a standard that lets AI tools connect to outside data.\n\nIt also offers a free AI review of each paper, to give researchers a “gut check” on the quality of the paper before they publish, Bloom says, such as whether the writing comes off as AI slop. However, academics should know that, while Valency built its own system for this free AI review, behind the scenes it uses a mix of models, including Claude, ChatGPT, and Gemini. Paid plans have additional controls to keep work from being shared with proprietary AI labs.\n\nBloom also hopes that by staying neutral, as an AI-friendly platform not tied to any big-name player, Valency will persuade the AI labs to publish their work there. “Right now, they’re putting all their big results in GitHub,” he said. But GitHub “is a terrible read experience for PDFs,” he continued. “It’s not immutable, so if you don’t like when somebody tells you you made a mistake, you can always just delete the repository.”\n\nValency follows academic publishing standards that create “a permanent record when you publish, and you can’t take that away. You can retract your paper, but then it’s still out in the world,” he said.\n\n“So we’re hoping over time they wind up seeing us as a place where they can go and present their work. But whether they do or not, more important to us is that scientists start seeing this as a viable alternative for them to go, where they don’t have page charges,” Bloom says.\n\nBloom insists that Valency is not so much trying to supplant arXiv as to augment it. In fact, one of the startup’s advisers is Steinn Sigurðsson, arXiv’s scientific director.\n\nBloom wants academics to view his platform as an additional channel, especially because arXiv has been so flooded with AI slop papers recently — all still reviewed by volunteer human moderators — that in October, it instituted a two-paper-per-month submission limit.\n\n“Publish wherever you’d like, but if you want a new dissemination channel, we think we’re a viable alternative, or even a parallel path,” Bloom said. “So we’re saying publish to both.”\n\nValency, which officially launched last week at the American Geophysical Union (AGU) conference, has raised a $6.2 million seed round from the venture firms House Fund and Javelin, Bloom told TechCrunch. Angel investors include fellow professor and Databricks co-founder Ion Stoica, investor and Cloudera co-founder Jeff Hammerbacher, and Okta co-founder Freddy Kerrest.\n\nBloom, who has built and sold startups himself before his academic gig, co-founded the company with former IBM technologist Ryan Anderson.",
+      "sourceName": "TechCrunch",
+      "originalUrl": "https://techcrunch.com/2026/12/16/uc-berkeley-professor-launches-platform-to-help-academics-protect-and-publish-their-work-in-the-ai-age/",
+      "publishedAt": "2026-12-16T20:40:08.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-7f1fff4a4da4538a:en",
+      "sourceId": "9to5mac-7f1fff4a4da4538a",
+      "lang": "en",
+      "title": "Plexamp brings a great Apple Music feature to CarPlay in its biggest update in years",
+      "summary": "Plexamp is out with what it calls its biggest update in years, and there’s a lot that’s new for iPhone and iPad users. That includes a feature Apple Music introduced with iOS 26 that’s especially useful with CarPlay. more…",
+      "body": "Plexamp is out with what it calls its biggest update in years, and there’s a lot that’s new for iPhone and iPad users. That includes a feature Apple Music introduced with iOS 26 that’s especially useful with CarPlay.\n\nIf you prefer maintaining your own music collection over subscribing to a streaming music service, Plexamp is worth checking out.\n\nThe app lets you stream your personal music library from a Plex Media Server running on your Mac or another computer.\n\nOne of the new features in Plexamp 4.75.0 will be familiar to Apple Music users.\n\nWith iOS 26, Apple introduced the ability to pin music to the top of your library . Pinned music also appears at the top of the Library tab in the Music app in CarPlay.\n\nNow Plexamp has its own take on music pins.\n\nYou can pin albums, artists, playlists, and radio stations to the top of the Home tab, arrange them in any order, and have your pins sync across devices. Plexamp even lets you pin entire genres, moods, and record labels.\n\nYour pinned music also appears first when you open the Home tab in Plexamp on CarPlay. That’s especially handy if you tend to listen to the same handful of playlists in the car.\n\nPlex says the update also improves CarPlay performance and reliability, including how quickly the correct album artwork appears.\n\nPlexamp has also completely overhauled how downloads work. The app no longer limits how much music you can download, and you can browse and search your entire offline library.\n\nA new Keep Played Music option can automatically save music that you stream for offline playback. That could be especially useful on road trips through areas with spotty cellular coverage.\n\nHere are a few more highlights from the release notes .\n\nThere’s also a neat new Signal Path feature that lets you see exactly how audio travels from the original music file to your speakers.\n\nPlexamp is free on the App Store for iPhone and iPad. You’ll need a Plex account and access to a Plex Media Server. Some features, including offline downloads, require Plex Pass.\n\nFor more ways to use your iPhone in the car, check out our ongoing collection of 140+ apps that work with Apple CarPlay .\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/16/plexamp-carplay-music-pins-iphone-update/",
+      "publishedAt": "2026-12-16T20:40:00.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "techcrunch-425cf817c48a9c8f:en",
+      "sourceId": "techcrunch-425cf817c48a9c8f",
+      "lang": "en",
+      "title": "Muse arrives on Meta AI glasses in the US",
+      "summary": "The upgrade will let wearers access Muse's connected apps and services, continue conversations across devices, and use a custom wake word.",
+      "body": "As promised earlier this fall , Meta’s AI agent Muse is now rolling out to Meta glasses. The feature, which is initially available in beta for users in the U.S., will allow smart glasses wearers to interact with Muse much as they do on their other devices — through natural voice conversations.\n\nThe agent will be activated by a wake word, which is whatever name users choose to call their Muse. It will also have access to users’ conversation histories on other devices and be aware of which connectors are already available to it.\n\nBefore Muse, Meta’s glasses already offered AI assistance through multimodal and conversational capabilities. But Muse brings greater personalization, cross-device continuity for conversations, and the ability to connect to third-party services.\n\nWhen Meta announced Muse at its annual Connect conference in September, the company suggested that the agent could be used for tasks like guiding users through personalized workouts, helping them log their meals, booking appointments, or buying the products they’re currently viewing. While Muse can accomplish these tasks on other devices, its availability on smart eyewear makes it easier for users to interact with the world around them via AI, as they won’t have to pull out their phones to talk to the agent or snap a photo.\n\nInstead, Muse has access to the glasses’ camera and microphone and will be able to work on tasks in the background, then check in back in when it’s done.\n\nHowever, Meta notes that users will still need to unlock their phones for Muse to access sensitive information.\n\nWhile embedding Muse into an everyday accessory like glasses arguably makes the agent more accessible, Meta’s smart glasses have been called “creepy” by critics who fault the devices for making it too easy to surreptitiously record strangers. Nicknamed “creep glasses” by some, the eyewear has been used to film people without consent for viral clout, pranks, and harassment.\n\nTo address these concerns, Meta updated the glasses so the camera is disabled if the user tries to tamper with or block the LED recording light, which is what alerts others that the camera is in use.\n\nThere are other concerns with AI eyewear as well. The BBC reported that workers at a firm Meta had contracted to help train its AI complained that they had to review sensitive and sometimes explicit footage, including graphic content, like sex, nudity, and people using the toilet. The revelations led to a lawsuit in the U.S., which is still underway .",
+      "sourceName": "TechCrunch",
+      "originalUrl": "https://techcrunch.com/2026/12/16/muse-arrives-on-meta-ai-glasses-in-the-us/",
+      "publishedAt": "2026-12-16T20:38:07.000Z",
       "categories": [
         "tecnologia-general",
         "apps-accesibles",
@@ -8680,49 +8778,64 @@
     },
     {
       "kind": "news",
-      "id": "engadget-20a1411d637f73c0:en",
-      "sourceId": "engadget-20a1411d637f73c0",
+      "id": "the-verge-4029cee7fc576381:en",
+      "sourceId": "the-verge-4029cee7fc576381",
       "lang": "en",
-      "title": "How to turn off Windows 11 Smart App Control",
-      "summary": "Smart App Control on Windows 11 can block safe apps. Here are the steps to turn it off in Windows Security and when you should think twice about doing so.",
-      "body": "Microsoft's app-blocking safeguard can get in the way of programs you trust. Here's how to disable it in Windows Security, and when you shouldn't.\n\nKeeping your computer secure while maintaining usability is always a balancing act, and there's no one-size-fits-all solution to find the perfect midpoint. Windows 11's built-in security features can help check your PC for malware , but they do involve some trade-offs. With Smart App Control, that protection can come at the cost of losing access to certain apps. If you find Smart App Control blocking something it shouldn't or want to make security decisions yourself without its help, it's fortunately easy to turn it off in the App & browser control settings of Windows Security.\n\nBefore turning off Smart App Control, it's important to know why it exists. The feature checks every app you run through Microsoft Defender. It uses a combination of digital signature verification and prediction based on previous checks to determine whether an app is safe. While that process is far from foolproof, it can be helpful for keeping malicious software off your PC, especially if you're running programs from sources you can't verify. Still, Smart App Control can flag legitimate software at times, so being able to turn it on and off at will can help prevent a lot of frustration.\n\nSmart App Control can be enabled and disabled at any time. You can switch it on or off by navigating to Settings > Privacy & security > Windows Security . Click App & browser control , then Smart App Control settings . Typing Smart App Control into the Windows search bar should bring you directly to this menu as well. A third option, Evaluation , may be toggled on if you're using a new Windows installation. In this mode, Smart App Control looks at how you use your PC, then automatically turns the feature on or off after determining if it's helpful. Once the evaluation is complete, this box will be grayed out; you won't be able to select Evaluation again without reinstalling Windows.\n\nIn previous versions of Windows, you couldn't turn Smart App Control back on without performing a clean install. While that's no longer the case, you may not be able to access these controls if your OS version is out of date. There's also no way to configure Smart App Control beyond enabling or disabling it. Unlike with other security features such as your firewall, you can't mark certain apps as exceptions, nor can you adjust how Smart App Control evaluates threats.\n\nStill, you should be careful about removing Smart App Control protections entirely, even if you already use a paid antivirus . As annoying as it can be, it still beats infecting your computer by using unsafe software. Especially if you share your computer with someone else, it's a good idea to keep Smart App Control turned on and only flip the switch to disable the feature when it's getting in the way. You also don't have to drop your guard to make Windows less frustrating, since there are other settings that can also help to improve your Windows 11 experience .",
+      "title": "Apple Vision Pro availability has reportedly dried up at most of Apple’s stores",
+      "summary": "The Vision Pro is no longer available for pickup at nearly all of Apple's US stores, Bloomberg reports, signaling Apple may be \"scaling back\" and turning its attention to smart glasses instead. Apple was rumored to have a less expensive version of its $3,499 headset in the works, but that likely isn't launching any time […]",
+      "body": "The Vision Pro is no longer available for pickup at nearly all of Apple's US stores, Bloomberg reports, signaling Apple may be \"scaling back\" and turning its attention to smart glasses instead. Apple was rumored to have a less expensive version of its $3,499 headset in the works, but that likely isn't launching any time soon , and people interested in cheaper access can snag a used model at a discount .\n\nOnly three out of Apple's 269 total US locations are still offering pickup for online Vision Pro orders with estimated pickup dates that aren't until February, according to Bloomberg, along with little supply for walk-in customers or deliverie …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/tech/1057759/apple-vision-pro-low-supply",
+      "publishedAt": "2026-12-16T20:21:56.000Z",
+      "categories": [
+        "tecnologia-general",
+        "apple",
+        "gafas-inteligentes"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "ars-technica-3cf8db5e4af3cee4:en",
+      "sourceId": "ars-technica-3cf8db5e4af3cee4",
+      "lang": "en",
+      "title": "Russia lured foreigners to fight in Ukraine using Silicon Valley's AI tools",
+      "summary": "US tech firms found Russian recruiters using their AI and social media tools.",
+      "body": "A shadowy operation trying to recruit foreign nationals to fight for the Russian military in Ukraine used AI-generated images, vibe-coded software, and social media apps such as Facebook and Instagram.\n\nThis revelation comes as Russia attempts to replenish its military ranks while experiencing record battlefield casualties during Russian President Vladimir Putin’s invasion of Ukraine . The Russian recruitment campaign was revealed in several posts by Anthropic , OpenAI , and Meta , with each US tech company explaining how it subsequently disrupted the Russian recruiters’ use of their respective AI and social media tools.\n\nThe Russian campaign originated from a supposed software company registered in Moscow that acted as a front for “recruiting economically vulnerable job seekers in low-income countries such as Zimbabwe, the Democratic Republic of Congo, and Ecuador,” according to the Anthropic blog post published on December 15, 2026.\n\nRead full article\n\nComments",
+      "sourceName": "Ars Technica",
+      "originalUrl": "https://arstechnica.com/ai/2026/12/russia-used-anthropic-openai-and-meta-tools-to-recruit-foreigners-for-putins-war/",
+      "publishedAt": "2026-12-16T18:47:34.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-d55f12349f530491:en",
+      "sourceId": "the-verge-d55f12349f530491",
+      "lang": "en",
+      "title": "Google scraps plan to force schools to allow AI summaries to use search",
+      "summary": "Google has reversed its policy requiring AI overviews and other features in school-focused products in a settlement with the Federal Trade Commission (FTC). On Wednesday, Google VP and General Manager of Education Chris Phillips wrote in a blog post that Google would soon let school administrators \"choose a version of Search that does not have […]",
+      "body": "Google has reversed its policy requiring AI overviews and other features in school-focused products in a settlement with the Federal Trade Commission (FTC).\n\nOn Wednesday, Google VP and General Manager of Education Chris Phillips wrote in a blog post that Google would soon let school administrators \"choose a version of Search that does not have AI Overviews, AI Mode, or Lens, but that includes the Web, Images, Videos, News, and Books tabs.\" Parents will also get access to similar options for their kids' accounts.\n\nAs par …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/policy/1057620/google-search-ai-schools-ftc",
+      "publishedAt": "2026-12-16T18:20:59.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-be0452b166860ebc:en",
+      "sourceId": "engadget-be0452b166860ebc",
+      "lang": "en",
+      "title": "Google has agreed to pay $1 billion to settle FTC case involving AI and child privacy",
+      "summary": "It will also let parents and schools use its search engine without Gemini and overviews.",
+      "body": "It will also let parents and schools use its search engine without Gemini and overviews.\n\nGoogle is settling an FTC lawsuit by paying out $1 billion and letting parents and schools have more choice when it comes to its AI tools, as reported by Reuters . As a matter of fact, the company has pledged to create a version of its search tools that don't have any AI at all. This marks a drastic shift from the company's previous policy.\n\nThis settlement, which is expected to be filed next week, is happening after the FTC began investigating the company as to whether or not it had violated federal online children's privacy laws. The investigation stems from Google deciding that it would rather turn search off for schools entirely rather than limit access to its AI tools. This left schools with a choice: use the AI or lose access to search .\n\nGoogle said at the time that the AI tools were too \"deeply integrated\" to unbundle, though that issue looks to no longer persist. \"We've heard clearly from educators, parents and policymakers that schools and families want more control over AI products for students,\" the company wrote in a blog post . \"Today, based on their feedback, and following an agreement with the Federal Trade Commission (FTC), we're giving schools and families more control.\"\n\nThe settlement will require Google to let parents and schools switch to a web search mode without AI overviews. It also mandates giving caretakers and educators the option to fully disable Gemini, according to an official who spoke to The New York Times .\n\nThis is, by far, the largest financial settlement to date under the Children's Online Privacy Protection Act. The Department of Justice settled with TikTok for $400 million earlier this year after accusing the company of allowing children under 13 to make accounts, among other allegations.",
       "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2342190/how-to-disable-windows-11-smart-app-controls/",
-      "publishedAt": "2026-12-16T15:45:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "windows",
-        "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-6b4053994883a56c:en",
-      "sourceId": "9to5mac-6b4053994883a56c",
-      "lang": "en",
-      "title": "tvOS 27.4 reveals that beta for Apple HomeView is coming soon",
-      "summary": "The HomeView is currently Apple’s only major product that doesn’t offer a beta software program. But according to code discovered in the tvOS 27.4 beta, that’s about to change. more…",
-      "body": "The HomeView is currently Apple’s only major product that doesn’t offer a beta software program. But according to code discovered in the tvOS 27.4 beta, that’s about to change.\n\nIf you’re used to running beta software on your Apple devices, you may know that the HomeView is currently limited to wide-release software only.\n\nApple offers betas for home products like HomePod and Apple TV, alongside iPhone, iPad, Mac, and so on. But the HomeView is excluded from beta releases, which caused problems when the iOS 27.3 beta couldn’t interact properly with HomeView software.\n\nBut according to leaker pdfu , the new tvOS 27.4 beta offers evidence of a beta coming soon.\n\nBased on pdfu’s findings, it’s possible we could see the first HomeView 27.4 release arrive as early as this week.\n\nHowever, with Apple’s corporate teams going on holiday break soon, it’s more likely we’ll need to wait until after the holidays for any new software. Perhaps when beta 2 for the 27.4 software wave arrives in early January, Apple will ship the first HomeView 27.4 beta too.\n\nIs the HomeView’s lack of beta software keeping you from installing iOS 27.4? Let us know in the comments.",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/16/tvos-27-4-reveals-that-beta-for-apple-homeview-is-coming-soon/",
-      "publishedAt": "2026-12-16T15:19:02.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "programas-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "techcrunch-9035018aa234d34f:en",
-      "sourceId": "techcrunch-9035018aa234d34f",
-      "lang": "en",
-      "title": "Orange Collective has a new playbook for AI-native venture capital",
-      "summary": "Focused on proactive diligence, continuous AI-powered research, and early investments, the firm has now raised a new $56 million fund.",
-      "body": "For all the focus on digitization and disruptive change, venture capital is still a mostly manual business. Founder meetings still happen in person, deals are forged through relationships, and networking mostly happens the old-fashioned way.\n\nBut with the tidal wave of AI approaching, one firm has a plan to disrupt the old dealmaking process with something more automated.\n\nOrange Collective has a new approach, focused on proactive diligence, continuous AI-powered research, and decisive early investments. On Wednesday, the firm announced a new $56 million fund, anchored by Blue Opal Capital. The firm’s limited partners include 150 Y Combinator alums, including Josh Kushner, Adam D’Angelo and SignalFire’s Chris Farmer.\n\nThe new fund will invest in four companies from each Y combinator batch, writing checks of $1 million to $2 million each — a limited scope compared to many VC firms. But that limited scope has allowed the partners to pioneer a radically different approach, using AI tools to perform deep, continuous research that prioritizes data over in-person contacts.\n\n“The shape of venture is changing, just like every industry that founders are building in,” says general partner Dave Yen. “We think this is where the future is. And we’re builders at heart, so we love doing it.”\n\nAt the heart of the system is a tool called Portal, which does continuous research on every company that comes out of Y Combinator. The system pulls in the accelerator’s own data alongside public-facing info about each company, as well as traction signals like search traffic and GitHub stars. Deep research agents then pull in founder bios, hires, investment memos, and any asks the companies have made to investors. The result, as Dave puts it, “looks more like Cursor than a traditional CRM.”\n\nThat task is apparently made simpler because of the Y Combinator ecosystem, which already comes with significant structured data. Companies are already sorted into batches, and trusted information on founders and products is available from the source. Research agents just take it from there.\n\nOrange Collective’s goal is a kind of continuous, automated, due diligence process powered by AI agents. Because the data and resulting analysis is done proactively, Orange will typically only approach a founder when they’ve already decided to invest, flipping the traditional VC process on its head.\n\nRoughly 40% of Orange Collective’s current portfolio is dev tools, and Portal draws heavily on those products. The system uses Context.dev to ingest data, and most of the coding was done through Paradev ’s agent developer environment, with Mastra handling the broader agent framework.\n\nThere’s a mobile app, but the firm has also built out a headless version that can output data through an MCP system or a command-line interface, making it easy for partners to cultivate their own unique setups. The next item on the roadmap is a more proactive assistant module (“Instinct for diligence”), but they haven’t gotten there quite yet.\n\n“The dream is to just wake up in the morning and get a text that says, ‘hey, here’s a repeat founder you should keep track of, and this company is growing 30% week over week and going viral right now’,” General partner Jason Freedman told TechCrunch. “That’s effectively what every VC wants.”\n\nCrucially, the agents are limited to gathering and analyzing information; the final decision to invest still relies on human judgment. Despite the wealth of data and AI intelligence, Freedman says there’s no indication AI will be ready to take that part of the process over any time soon.\n\n“A lot of people think that there’s a magic prediction button that you can go build,” he says, “But doing this research and becoming more thoughtful is actually where AI excels.”",
-      "sourceName": "TechCrunch",
-      "originalUrl": "https://techcrunch.com/2026/12/16/orange-collective-has-a-new-playbook-for-ai-native-venture-capital/",
-      "publishedAt": "2026-12-16T15:15:05.000Z",
+      "originalUrl": "https://www.engadget.com/2348265/google-has-agreed-to-play-1-billion-to-settle-ftc-case-involving-ai-and-child-privacy/",
+      "publishedAt": "2026-12-16T18:06:54.000Z",
       "categories": [
         "tecnologia-general",
         "ia-accesibilidad"
@@ -8730,32 +8843,15 @@
     },
     {
       "kind": "news",
-      "id": "9to5mac-d9db105bb782cf11:en",
-      "sourceId": "9to5mac-d9db105bb782cf11",
+      "id": "ars-technica-5359e29a39ce1e1f:en",
+      "sourceId": "ars-technica-5359e29a39ce1e1f",
       "lang": "en",
-      "title": "Amazon’s iPhone app adds dark mode, here’s how to enable it",
-      "summary": "Amazon’s iPhone app has long been one of the most popular apps that doesn’t support dark mode. But that’s finally changed, with a new dark appearance available in beta. Here’s how to enable it. more…",
-      "body": "Amazon’s iPhone app has long been one of the most popular apps that doesn’t support dark mode. But that’s finally changed, with a new dark appearance available in beta. Here’s how to enable it.\n\nIt’s been a good week for dark mode users. When iOS 27.3 launched on Monday, it introduced a new Adaptive Dark Mode feature I’ve been loving. The feature makes websites in Safari use a dark appearance even if they don’t support dark mode natively.\n\nNow Amazon has started rolling out dark mode support for its iPhone app too. It’s unclear how widespread the feature is yet, but users have reported seeing it become available starting this week.\n\nBy default dark mode is disabled, as Amazon is labeling it a ‘beta’ for now. But if your account has support for the new feature, you can manually activate it in your Amazon app.\n\nHere’s how to enable Amazon’s dark mode:\n\nAmazon says that dark mode is currently only in beta and “available for most of your shopping experience.” So it’s possible you’ll run into parts of the app that don’t have a dark appearance yet.\n\nPersonally, I haven’t hit any such areas yet. But I’m very thankful to finally get dark mode support from Amazon.\n\nAre there any other major apps you use that still don’t support dark mode? Let us know in the comments.",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/16/amazons-iphone-app-adds-dark-mode-heres-how-to-enable-it/",
-      "publishedAt": "2026-12-16T14:53:00.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "techcrunch-52a8a88b0346abe1:en",
-      "sourceId": "techcrunch-52a8a88b0346abe1",
-      "lang": "en",
-      "title": "Adobe will let Photoshop and Lightroom users turn off generative AI",
-      "summary": "Adobe's new setting will turn off features like Generative Fill. The move follows complaints from photographers over AI editing tools and concerns about the authenticity of their images.",
-      "body": "Adobe said today that it is rolling out a new setting in Creative Cloud apps like Lightroom and Photoshop to turn off all generative AI features. This comes after The New York Times asked freelance photographers to refrain from using the latest Adobe Photoshop version with AI features.\n\nSeveral photographers and creatives started complaining about this on Threads and asked Adobe to provide a toggle to turn AI features off. At that time, the company’s community evangelist, Elise Swopes, said that the request is on the company’s radar.\n\nThe company is now letting users turn off generative AI features by unselecting “Enable generative AI features” in the Generative AI menu in Settings. The setting will be available across Photoshop on the web and desktop as well as Lightroom Classic and Lightroom on the desktop and web. Users will need to update to Photoshop 28.1, Lightroom Classic 16.1, and Lightroom 10.1.\n\nDoing this will disable features like Generative Fill, Generative Remove, and Generative Expand, and options for those features will be grayed out. However, users can still use AI-powered features like Subject Select and Masking that don’t use generative AI.\n\nThe issue with the generative AI-powered feature was that there was no way to tell what parts of an image were altered using them. Adobe’s labeling and metadata only showed that the image was edited using one of those features.\n\nThe company said that in January the setting will expand to Illustrator and InDesign, with plans to roll it out to Premiere and After Effects in the spring.\n\nAdobe said that in the coming months, it will make feature naming more consistent to signal which ones use generative AI. It will also make it easier to identify disabled features through improved indicators across tools. The company said it’s working on allowing users to disable select generative features rather than relying on a blanket setting. In the future, it will also allow enterprise admins to control these features across their organizations.\n\nThe company has received mixed reactions to its AI features. For instance, it says that a third of Lightroom users use generative AI features, and Generative Fill is one of the five most-used features in Photoshop. In a recent earnings call, Adobe CEO Anil Chakravarthy said that in creative professions, AI could be a headwind for the company.\n\n“In terms of individuals, we serve both creative professionals and creators for whom creativity is a part of what they do. And the impact of AI is different across these. We believe AI would be a net positive for us. But the impact of AI is different across different areas of our business,” Chakravarthy said.\n\n“In some areas, AI is a headwind for us, and we’re making sure that we are responding to that and making sure that we have the initiatives that we talked about to ensure that we are addressing that.”",
-      "sourceName": "TechCrunch",
-      "originalUrl": "https://techcrunch.com/2026/12/16/adobe-will-let-photoshop-and-lightroom-users-turn-off-generative-ai/",
-      "publishedAt": "2026-12-16T14:00:00.000Z",
+      "title": "Google’s hard stance on AI search in schools just cost it $1 billion",
+      "summary": "FTC gets Google to cave to parents’ demands on AI search in schools.",
+      "body": "On Wednesday, Google agreed to pay $1 billion to resolve Federal Trade Commission claims that it deceptively rolled out Gemini to users under the age of 13 and improperly collected children's data.\n\nAn FTC official told Reuters that the settlement also represents a big win for parents who objected to Google's initial plan to offer no way to disable AI features when kids use its search tools at school. Amid calls for AI moratoriums in public schools in major cities, Google insisted that the inclusion of the features was “non-negotiable,” but the FTC deal forced a reversal.\n\nGoogle will now “let parents and schools use its online search engine without AI mode,” Reuters reported.\n\nRead full article\n\nComments",
+      "sourceName": "Ars Technica",
+      "originalUrl": "https://arstechnica.com/tech-policy/2026/12/google-will-pay-1b-ftc-settlement-let-kids-opt-out-of-ai-in-schools/",
+      "publishedAt": "2026-12-16T17:49:10.000Z",
       "categories": [
         "tecnologia-general",
         "ia-accesibilidad"
@@ -8763,32 +8859,18 @@
     },
     {
       "kind": "news",
-      "id": "the-verge-669c42a98fe1bf66:en",
-      "sourceId": "the-verge-669c42a98fe1bf66",
+      "id": "the-verge-37688eaac20db47a:en",
+      "sourceId": "the-verge-37688eaac20db47a",
       "lang": "en",
-      "title": "Playdate is getting a $30 price cut",
-      "summary": "Panic is doing something unusual in this era of price hikes: It's making hardware cheaper. On Wednesday, the company announced that it's cutting the price of the Playdate, its quirky yellow handheld with a crank, from $229 to $199. The Playdate, after being out of stock for months, is also available to buy again in […]",
-      "body": "Panic is doing something unusual in this era of price hikes : It's making hardware cheaper. On Wednesday, the company announced that it's cutting the price of the Playdate, its quirky yellow handheld with a crank, from $229 to $199 . The Playdate, after being out of stock for months, is also available to buy again in the US with free shipping.\n\nThe new $199 price - which is actually a return to a previous price - is possible in part because of Teenage Engineering, which helped design the Playdate and is now handling manufacturing and shipping. Teenage Engineering will also be selling the Playdate through its online store and at a physical pop- …\n\nRead the full story at The Verge.",
+      "title": "OpenAI thinks AI agents need to get simpler",
+      "summary": "Since the hype around AI agents picked up speed, the industry has declared a loose annual theme for the tech's development: There was the year of ideation, the year of experimentation, the year of deployment, and - most recently - the year of actually becoming able to handle real-world tasks. Thibault Sottiaux, OpenAI's head of […]",
+      "body": "Since the hype around AI agents picked up speed, the industry has declared a loose annual theme for the tech's development: There was the year of ideation, the year of experimentation, the year of deployment, and - most recently - the year of actually becoming able to handle real-world tasks. Thibault Sottiaux, OpenAI's head of core products and platforms, frames the next year as one of streamlining: making it as simple as possible for people to use agentic AI. It's a strategy that OpenAI and other labs hope will expand their customer bases in 2027, even as public concerns about AI loom.\n\nIn an interview with The Verge , Sottiaux says OpenAI …\n\nRead the full story at The Verge.",
       "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/games/1057147/panic-playdate-price-cut",
-      "publishedAt": "2026-12-16T14:00:00.000Z",
+      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1057321/openai-ai-agents-chatgpt-thibault-sottiaux-interview",
+      "publishedAt": "2026-12-16T16:33:19.000Z",
       "categories": [
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-d1f016ff966aced7:en",
-      "sourceId": "the-verge-d1f016ff966aced7",
-      "lang": "en",
-      "title": "Avride’s delivery robots are taking over Jersey City — your town could be next",
-      "summary": "Austin, Texas-based autonomous vehicle startup Avride, which traces its roots to Russian tech giant Yandex, has expanded its delivery robot fleet to cover the entirety of Jersey City, New Jersey - the first citywide deployment of its kind in the US. For several years, delivery robots have been confined to isolated, geofenced neighborhood zones and […]",
-      "body": "Austin, Texas-based autonomous vehicle startup Avride, which traces its roots to Russian tech giant Yandex, has expanded its delivery robot fleet to cover the entirety of Jersey City, New Jersey - the first citywide deployment of its kind in the US.\n\nFor several years, delivery robots have been confined to isolated, geofenced neighborhood zones and university campuses, where they putter about but rarely range too far from their central depots. But now Avride is ready to tackle a much wider rollout across a municipality of roughly 300,000 people. Following its initial launch in downtown Jersey City in February 2025, Avride has grown its servi …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/transportation/1056424/avride-jersey-city-delivery-robots-citywide-expansion",
-      "publishedAt": "2026-12-16T14:00:00.000Z",
-      "categories": [
-        "tecnologia-general"
+        "tecnologia-general",
+        "ia-accesibilidad"
       ]
     },
     {
@@ -8818,102 +8900,6 @@
       "sourceName": "Ars Technica",
       "originalUrl": "https://arstechnica.com/tech-policy/2026/12/his-lawyer-is-chatgpt-when-can-he-show-it-confidential-evidence/",
       "publishedAt": "2026-12-16T12:15:53.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "cti-once-a8e021eaed14476c:es",
-      "sourceId": "cti-once-a8e021eaed14476c",
-      "lang": "es",
-      "title": "Novedades del Catálogo NOVEDADES EN EL CATÁLOGO DEL CTI",
-      "summary": "Ya están disponibles en nuestro catálogo nuevos productos tiflotécnicos, cuyas características principales se indican a continuación.",
-      "body": "Ya están disponibles en nuestro catálogo nuevos productos tiflotécnicos, cuyas características principales se indican a continuación.\n\nGoma para bastón Asturias 2. Más gruesa y resistente que la del bastón original. Válida para todas las medidas de bastón.\n\nJuego compuesto por tiras de cera de colores vivos que permiten crear dibujos en relieve sobre una superficie plana.\n\nCada paquete incluye 48 tiras.\n\nJuego de Sudoku con tablero de 9 x 9 casillas divididas en 9 bloques de 3 x 3, diseñado para permitir su uso por personas con ceguera, con deficiencia visual grave y sin discapacidad.\n\nEl tablero combina una rejilla negra en relieve con fondo blanco para proporcionar un alto contraste visual. Las columnas están identificadas mediante los números del 1 al 9 y las filas mediante las letras de la A a la I, en tinta y braille, facilitando la localización de las diferentes casillas.\n\nLas fichas numéricas, fabricadas mediante impresión 3D y tinta UV, son de color blanco e incorporan los números del 1 al 9 en tinta negra y braille transparente. El juego dispone además de fichas de color rojo y fácilmente identificables de forma visual y táctil por su forma cilíndrica, que permiten marcar en cada casilla los candidatos e ir descartándolos durante el desarrollo de la partida.\n\nPara otra modalidad de juego se incluyen fichas de mayor/menor, también diferenciables visual y táctilmente, que se sitúan entre las casillas para indicar la relación entre los números que deben ocuparlas.\n\nDimensiones de la caja: 295 x 295 mm\n\nEl juego incluye:\n\nMapa físico de Asia fabricado en plástico semirrígido, con indicaciones en relieve y con distintos colores. Incluye una guía en braille y en tinta.\n\nDimensiones: 62 cm x 47,5 cm\n\nMapa político de Asia fabricado en plástico semirrígido, con indicaciones en relieve y con distintos colores. Incluye una guía en braille y en tinta.\n\nDimensiones: 62 cm x 47,5 cm\n\nPlancha de goma utilizada como superficie base sobre la que se sitúa una lámina de plástico. Presionando ligeramente con un bolígrafo o un lapicero, puede realizarse cualquier dibujo, obteniéndose los trazos en relieve positivo.\n\nDimensiones: 30 x 25 x 0,3 cm\n\nPaquete de 20 plantillas predefinidas con otros tantos juegos de Sudoku, incluye además una plantilla en blanco para que el usuario pueda crear su propio juego.\n\nDisponible en los siguientes niveles:\n\nReloj braille táctil, con correa metálica en color plata y esfera blanca numerada marcando los minutos en color negro. Dispone de puntos en relieve marcando las horas y agujas en color plateado con acabado redondeado. Tapadera de cierre por presión y apertura frontal a 90 grados.\n\nPara conocer más detalles sobre este producto y su comercialización, así como la relación de artículos descatalogados y que, por lo tanto, dejan de comercializarse, puede consultarse el siguiente documento:\n\nNota Circular 93/2026",
-      "sourceName": "CTI de la ONCE",
-      "originalUrl": "https://cti.once.es/noticias/novedades-en-el-catalogo-del-cti-29",
-      "publishedAt": "2026-12-16T12:00:00.000Z",
-      "categories": [
-        "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "techcrunch-337b0d9ecd059000:en",
-      "sourceId": "techcrunch-337b0d9ecd059000",
-      "lang": "en",
-      "title": "Meta brings Muse to India after forcing Instinct off WhatsApp",
-      "summary": "Muse app will be available only on iOS in India at launch",
-      "body": "Meta has launched its AI agent Muse in India, WhatsApp’s largest market with more than 500 million users, more than three months after its U.S. debut and just after cutting off rival AI agents, including Instinct and Twin, from the messaging platform. The agent will be available on iOS at first, and will later expand to Android, which has over 90% of the smartphone market share.\n\nThe agent can help users with shopping, create daily and weekly briefings, manage schedules and emails, and save money. In addition to Meta’s own apps, it can also connect with various tools like Gmail, Drive, GitHub, Canva, Asana, Todoist, Calendly, and Spotify.\n\nIn India, Muse is priced at ₹1,799 per month for its Power tier and ₹8,999 for its Maximum tier, with these plans unlocking higher usage. The pricing is broadly in line with that in the U.S., where the two subscriptions cost $20 and $100 per month, respectively. By comparison, OpenAI’s rival AI agent Dots is included in its ChatGPT Plus subscription, which costs ₹1,999 per month in India and $20 in the U.S.\n\nThe India launch comes days after Meta expanded Muse’s availability to various markets globally, including a recent rollout across the European Union , Brazil, and multiple countries across the Gulf, as the Facebook parent accelerates the international expansion of its AI agent. Despite being one of Meta’s biggest markets, India is only now gaining access to the agent. This delay could be because Meta needed time to figure out the cost of compute and model security.\n\nIn recent months, rival agents like OpenAI’s dots and Anthropic’s Claude duet also launched in India for paid users. Meta will look to leverage its user base of hundreds of millions of users in India to drive adoption of its agent, as the basic tier is free. A few Indian startups are also trying to build personal agents with local context.\n\nMuse’s launch in India comes after Instinct had to wind down its services on WhatsApp , due to the messaging platform’s policies governing third-party AI chatbots. The move has cut off a distribution channel that allowed AI startups, including Instinct and Twin, to reach consumers without requiring them to download a separate app.\n\nIn response, Instinct turned to Signal and Telegram and launched its own standalone app. The startup has also launched RCS support for Android users, but that support is limited to the U.S. The sudden departure of the AI agent from WhatsApp has, however, raised concerns among users , particularly in India, where WhatsApp is a central part of users’ daily lives.\n\nMeta’s agent will be available on WhatsApp, but the company said that it doesn’t rely on the WhatsApp Business API.\n\nThe India launch also comes as Muse’s growth has slowed following a strong debut in North America. The app has recorded about 35 million downloads and generated $3.1 million in net in-app revenue globally since its September launch, per estimates recently published by market intelligence firm Sensor Tower. North America accounted for 24 million of those downloads and $2.6 million in revenue. In its first 40 days on the market in October, Muse hit 10 million U.S. downloads , per Sensor Tower.\n\nMeta has also apparently been spending heavily to promote Muse. About 64% of the app’s downloads globally have come from paid advertising, per Sensor Tower. The firm estimates that Meta has devoted 41% of its advertising spending so far this quarter to promoting the AI agent, up from 27% in September.",
-      "sourceName": "TechCrunch",
-      "originalUrl": "https://techcrunch.com/2026/12/15/meta-brings-muse-to-india-after-forcing-instinct-off-whatsapp/",
-      "publishedAt": "2026-12-16T03:42:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "apple",
-        "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-32f77bdc3b73a350:en",
-      "sourceId": "engadget-32f77bdc3b73a350",
-      "lang": "en",
-      "title": "Google makes Gemini's ability to do 'repetitive tasks' on Mac available to free users",
-      "summary": "Google Gemini's 'Computer Use' feature on Mac doesn't require a paid subscription anymore.",
-      "body": "They can ask Gemini to do multi-step tasks without giving up control of their computer.\n\nGoogle has expanded the availability of Gemini's \"Computer Use\" feature for the Mac app. Back in November, the company brought over the feature , which allows the AI app to do repetitive tasks on its own, to Mac from its PC counterpart. However, access to it was limited to paying Google AI Plus, Pro and Ultra users. Now, even free users will be able to use the feature and ask Gemini to do repetitive tasks, as long they're 18 and above in the US, India, Japan and Korea.\n\nIn its update notes for Gemini, Google said the expansion will allow free users to \"offload tedious, multi-step desktop chores\" without having to give up their screen. With the feature, Gemini will be able to click, type, scroll and navigate programs and websites for them in the background. The AI assistant will not be taking control of their cursor or their computer and will only give them a live preview in the chat, so they can keep on working like usual. They'll be able to choose which apps Gemini can access, and they'll be asked for confirmation for any sensitive action.\n\nThe company listed out some examples of how the feature can be used, such as having Gemini pull information from PDFs and fill out web forms using those details. Users can also ask Gemini to batch-edit multiple photos in their editor. And if they're selling on eBay, they'll be able to ask it to go through the product photos they took, research their pricing and write up their listings in batches.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2347493/google-gemini-computer-use-mac-app-free-users/",
-      "publishedAt": "2026-12-16T03:15:56.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-ddf5e4ada8e44562:en",
-      "sourceId": "engadget-ddf5e4ada8e44562",
-      "lang": "en",
-      "title": "Motorola plans foldable phone launch on January 6 at CES 2027",
-      "summary": "It's clearly aiming to rival the iPhone Duo and Galaxy Fold 8.",
-      "body": "It’s clearly aiming to rival the iPhone Duo and Galaxy Fold 8.\n\nMotorola has been marking its territory in the foldable smartphone market this year. The company introduced multiple new Razr models this year that echo to the brand's history as a flip phone, but a few months ago, it began teasing a passport-style version. Today, Motorola posted its latest hint about the upcoming foldable, tying it officially to a date that falls squarely during CES 2027. According to the post on X, the next Razr is \"Coming on January 6, 2027.\"\n\n'Iconic' has a new shape. Coming on January 6, 2027. #MakeItIconic #CES2027 #LenovoTechworld pic.twitter.com/MBO0r3cPJd\n\n— motorola (@Moto) December 15, 2026\n\nAll of the videos of the phone to date show a silhouette that seems very similar to the iPhone Duo released by Apple earlier this year or to Samsung's Galaxy Fold 8 . This approach to foldable design has a vertical hinge set into a squarish device rather than a horizontal clamshell hinge that unfolds into a long and tall open screen. Thus far, our reviewers have appreciated the additional screen space of the wide, squat design, so it will be interesting to see how Motorola's offering compares. A leak last month suggested that the new Razr will have pretty nice-looking finishes, allegedly a leathered beige and a fabric-like deep green. That post also speculated that the launch price would be about $1,700. With CES right around the corner, we won't be waiting much longer to learn how accurate the leaks were.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2347408/motorola-plans-foldable-phone-launch-on-january-6-at-ces-2027/",
-      "publishedAt": "2026-12-15T22:36:34.000Z",
-      "categories": [
-        "tecnologia-general",
-        "apple"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "ars-technica-0702c801f5258613:en",
-      "sourceId": "ars-technica-0702c801f5258613",
-      "lang": "en",
-      "title": "Wikipedia’s AI woes: Hardware demand triples costs, while scraping strains servers",
-      "summary": "The Wikimedia Foundation must now pay more to operate 2,500 of its own servers.",
-      "body": "Wikipedia’s publisher is grappling with significantly higher hardware costs because of competing demand from data centers. It’s just the latest challenge for the Wikimedia Foundation as the organization has come under pressure on multiple fronts during Silicon Valley’s AI infrastructure buildout and the spread of AI-powered chatbots.\n\nThe nonprofit organization reported its annual hardware purchases soaring from between $4 million and $5 million in recent years to $13 million this fiscal year. “Our hardware costs have tripled since December 2025 with no sign of easing in the near future,” according to a Wikimedia Foundation blog post on December 11, 2026.\n\nThe Wikimedia Foundation has stuck to the principle of hosting all its projects on about 2,500 of its own servers rather than paying cloud providers to host. This strategy has allowed the organization to typically keep costs down and better protect user privacy—and it described the hardware budget as having “remained relatively stable” for many years despite the rapid growth of Wikipedia and other projects.\n\nRead full article\n\nComments",
-      "sourceName": "Ars Technica",
-      "originalUrl": "https://arstechnica.com/gadgets/2026/12/wikipedia-publishers-hardware-costs-tripled-as-ai-data-centers-drive-up-prices/",
-      "publishedAt": "2026-12-15T18:49:20.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "ars-technica-2f04046bf7a12beb:en",
-      "sourceId": "ars-technica-2f04046bf7a12beb",
-      "lang": "en",
-      "title": "Google announces Lyria 4 music AI with more \"creative control\"",
-      "summary": "The DeepMind team believes Lyria 4 can be an element of your creative expression.",
-      "body": "Google's spree of AI model releases continues today with Lyria 4 , a music-generation model that can create up to five minutes of audio that some people would consider music. While the response to AI music has been, to put it kindly, unfavorable, Google is seemingly on a quest to make it respectable with Lyria 4.\n\nThe DeepMind team compares Lyria 4 to the recent Nano Banana 3 image model . Like that AI, Lyria 4 offers better instruction following and iterative editing, plus it can accept file uploads to integrate with its generative outputs. This model purportedly \"understands\" the structure of a song, planning out beats, verses, instrumentation, and styling before it generates a single note.\n\nLyria 4 produces high-quality audio outputs suitable for music production, and the company promises improved lyrics when the AI generates them. You can also provide your own lyrics. While you can name an artist in your prompt, Google stresses that Lyria 4 will only take that as broad inspiration and will not try to imitate anyone. There are also filters in place to prevent duplicating copyrighted content.\n\nRead full article\n\nComments",
-      "sourceName": "Ars Technica",
-      "originalUrl": "https://arstechnica.com/google/2026/12/google-announces-lyria-4-music-ai-with-more-creative-control/",
-      "publishedAt": "2026-12-15T18:00:31.000Z",
       "categories": [
         "tecnologia-general",
         "ia-accesibilidad"

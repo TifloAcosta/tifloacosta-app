@@ -16,3 +16,7 @@ ios-app-native/build/
 ios-app-native/DerivedData/
 ios-app-native/*.xcarchive/
 ios-app-native/*.ipa
+
+# Temporary reviewed internal candidate build products (never commit)
+ios-app-native/NeuralInternalBetaBuild/
+ios-app-native/project-neural-internal-beta.yml

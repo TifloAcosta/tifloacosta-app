@@ -161,6 +161,10 @@ def main():
             save(name, url, data, "sha256:" + digest)
         source_notice = "Eigen — source code availability (Mozilla Public License 2.0)\nThe published MediaPipe source configuration identifies Eigen revision ea13a98decd497a8c5588fb5de71b57bcf10d864. The corresponding upstream source at that revision is available at no charge:\nhttps://gitlab.com/libeigen/eigen/-/archive/ea13a98decd497a8c5588fb5de71b57bcf10d864/eigen-ea13a98decd497a8c5588fb5de71b57bcf10d864.tar.gz\nMirror: https://github.com/eigen-mirror/eigen/tree/ea13a98decd497a8c5588fb5de71b57bcf10d864\nLicense text: mediapipe-eigen-mpl-license.txt and mediapipe-eigen-bsd-license.txt.\nThe upstream SDK binary's full source correspondence still requires review. This is a notice of source availability for the identified source pin, not a claim about unpublished vendor changes.\n".encode("utf-8")
         save("mediapipe-eigen-source.txt", "https://gitlab.com/libeigen/eigen/-/tree/ea13a98decd497a8c5588fb5de71b57bcf10d864", source_notice, "local-source-availability-notice")
+        pffft = pathlib.Path(__file__).with_name("PFFFT-Verified-Source-Notice.txt").read_bytes()
+        if hashlib.sha256(pffft).hexdigest() != "fa1d658f23900c4e402f184574a0cba131b1b6f67a1580857033c3314c3a24d3":
+            raise ValueError("PFFFT exact license header mismatch")
+        save("mediapipe-pffft-license.txt", "https://bitbucket.org/jpommier/pffft/src/7c3b5a7dc510a0f513b9c5b6dc5b56f7aeeda422/", pffft, "sha256:fa1d658f23900c4e402f184574a0cba131b1b6f67a1580857033c3314c3a24d3")
         (stage / "audit.json").write_text(json.dumps({"scope": "source notice evidence only; not license clearance", "files": evidence}, indent=2) + "\n", encoding="utf-8")
         stage.rename(target)
     print(f"{len(evidence)} pinned documents staged for review; existing distribution gates unchanged.")

@@ -25,7 +25,20 @@ test('allows an explicitly external group with absent or null automatic setting,
     assert.equal(summarizeInventory([approved,internal],[]).blockers.length,1);
   }
 });
-test('reads all Apple pages, all trains, without mutations',async()=>{
+test('detects an upload not yet registered as a build and tracks highest submitted number',()=>{
+  const result=summarizeInventory([approved], [{version:'1.7.2',number:'500201',state:'VALID'}],
+    [{version:'1.7.3',number:'500202',platform:'IOS',state:'AWAITING_UPLOAD'},
+    {version:'1.7.3',number:'500203',platform:'IOS',state:'FAILED'},
+    {version:'1.7.3',number:'500999',platform:'MAC_OS',state:'PROCESSING'}]);
+  assert.equal(result.highestBuild,500201);
+  assert.equal(result.highestSubmittedNumber,500203);
+  assert.equal(result.pendingUploads.length,1);
+  assert.equal(result.blockers.length,1);
+});
+test('unknown build upload status fails closed',()=>{
+  assert.equal(summarizeInventory([approved],[],[{platform:'IOS',number:'500202',state:null}]).blockers.length,1);
+});
+test('reads all Apple pages, all trains, and pending uploads without mutations',async()=>{
   const calls=[];
   const api=async route=>{
     calls.push(route);
@@ -35,11 +48,14 @@ test('reads all Apple pages, all trains, without mutations',async()=>{
     if(route.startsWith('preReleaseVersions?')) return {data:[{id:'old',attributes:{version:'1.7.2',platform:'IOS'}},{id:'new',attributes:{version:'1.7.3',platform:'IOS'}}]};
     if(route.includes('=old&'))return {data:[{attributes:{version:'500213',processingState:'VALID'}}]};
     if(route.includes('=new&'))return {data:[{attributes:{version:'500214',processingState:'PROCESSING'}}]};
+    if(route.startsWith('apps/app/buildUploads?'))return {data:[{attributes:{cfBundleShortVersionString:'1.7.3',cfBundleVersion:'500215',platform:'IOS',state:'PROCESSING'}}]};
     throw Error('unexpected '+route);
   };
   const result=await inspectInventory(api);
   assert.equal(result.highestBuild,500214);
   assert.equal(result.pending.length,1);
   assert.equal(result.existing173.length,1);
-  assert.equal(calls.length,6);
+  assert.equal(result.highestSubmittedNumber,500215);
+  assert.equal(result.pendingUploads.length,1);
+  assert.equal(calls.length,7);
 });

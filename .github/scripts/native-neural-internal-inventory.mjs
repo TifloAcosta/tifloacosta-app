@@ -1,0 +1,75 @@
+// Read-only inventory for the authorized 1.7.3 internal beta; never uploads or assigns builds.
+import crypto from 'node:crypto';
+import { appendFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { collectApplePages } from './native-testflight-preflight.mjs';
+
+export function summarizeInventory(groups, builds) {
+  const target=groups.filter(g=>g.attributes?.name==='Probadores TifloAcosta' &&
+    g.attributes?.isInternalGroup===true);
+  const blockers=[];
+  if(target.length!==1) blockers.push('El grupo interno autorizado no es único.');
+  if(target.length===1 && groups.some(g=>g.id!==target[0].id &&
+    g.attributes?.hasAccessToAllBuilds!==false))
+    blockers.push('Otro grupo tiene acceso automático o no verificable.');
+  if(!builds.every(b=>/^[1-9][0-9]*$/.test(String(b.number)) &&
+      Number.isSafeInteger(Number(b.number)))) blockers.push('Numeración no verificable.');
+  const pending=builds.filter(b=>!['VALID','FAILED','INVALID'].includes(b.state));
+  if(pending.length) blockers.push('Existen compilaciones sin procesamiento concluido.');
+  const existing173=builds.filter(b=>b.version==='1.7.3');
+  return {
+    highestBuild:Math.max(0,...builds.map(b=>Number(b.number)).filter(Number.isSafeInteger)),
+    targetGroupConfirmed:target.length===1,
+    otherAutomaticGroups:groups.filter(g=>g.id!==target[0]?.id &&
+      g.attributes?.hasAccessToAllBuilds===true).map(g=>g.attributes?.name),
+    pending,existing173,blockers
+  };
+}
+export async function inspectInventory(api) {
+  const apps=await collectApplePages(api,'apps?filter%5BbundleId%5D=com.tifloacosta.app&limit=200');
+  const matches=apps.filter(a=>a.attributes?.bundleId==='com.tifloacosta.app');
+  if(matches.length!==1 || !matches[0].id) throw Error('Identidad de aplicación no verificable.');
+  const appID=encodeURIComponent(matches[0].id);
+  const groups=await collectApplePages(api,'betaGroups?filter%5Bapp%5D='+appID+'&limit=200');
+  const trains=await collectApplePages(api,'preReleaseVersions?filter%5Bapp%5D='+appID+'&filter%5Bplatform%5D=IOS&limit=200');
+  const seen=new Set(), builds=[];
+  for(const train of trains){
+    if(!train.id || seen.has(train.id) || train.attributes?.platform!=='IOS' ||
+       typeof train.attributes?.version!=='string') throw Error('Versión preliminar no verificable.');
+    seen.add(train.id);
+    for(const build of await collectApplePages(api,'builds?filter%5BpreReleaseVersion%5D='+encodeURIComponent(train.id)+'&limit=200')){
+      const attrs=build.attributes??{};
+      builds.push({version:train.attributes.version,number:attrs.version??null,
+        state:attrs.processingState??null,audience:attrs.buildAudienceType??null});
+    }
+  }
+  return summarizeInventory(groups,builds);
+}
+function getAPI(env){
+  for(const key of ['API_ID','API_ISSUER','API_PRIVATE'])
+    if(!env[key]) throw Error('Falta configuración protegida: '+key);
+  let privateKey=env.API_PRIVATE.trim().replace(/^["']|["']$/g,'').replace(/\\r\\n/g,'\n').replace(/\\n/g,'\n');
+  if(!privateKey.includes('-----BEGIN')) privateKey=Buffer.from(privateKey,'base64').toString('utf8');
+  if(!privateKey.includes('-----BEGIN PRIVATE KEY-----')) throw Error('Clave Apple inválida');
+  const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+  const now=Math.floor(Date.now()/1000);
+  const base=enc({alg:'ES256',kid:env.API_ID,typ:'JWT'})+'.'+enc({iss:env.API_ISSUER,iat:now,exp:now+600,aud:'appstoreconnect-v1'});
+  const token=base+'.'+crypto.sign('sha256',Buffer.from(base),{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
+  return async route=>{
+    const url=new URL(route,'https://api.appstoreconnect.apple.com/v1/');
+    if(url.origin!=='https://api.appstoreconnect.apple.com'||!url.pathname.startsWith('/v1/')||
+       url.username||url.password||url.hash) throw Error('Ruta Apple no permitida.');
+    const res=await fetch(url,{method:'GET',redirect:'error',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});
+    if(!res.ok) throw Error('Apple API HTTP '+res.status);
+    return res.json();
+  };
+}
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+  try{
+    const result=await inspectInventory(getAPI(process.env));
+    const output=JSON.stringify(result,null,2);
+    console.log(output);
+    if(process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Inventario TestFlight (solo lectura)\n'+output+'\n');
+    if(result.blockers.length) process.exitCode=1;
+  }catch(err){console.error(err.message);process.exitCode=1;}
+}

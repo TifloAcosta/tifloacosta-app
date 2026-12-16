@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { summarizeInventory, inspectInventory } from './native-neural-internal-inventory.mjs';
+const approved={id:'a',attributes:{name:'Probadores TifloAcosta',isInternalGroup:true,hasAccessToAllBuilds:true}};
+const other={id:'b',attributes:{name:'Other',isInternalGroup:false,hasAccessToAllBuilds:false}};
+test('inventory reports highest number across trains and existing target version',()=>{
+  const result=summarizeInventory([approved,other],[
+    {version:'1.7.2',number:'500213',state:'VALID'},{version:'1.7.3',number:'500214',state:'VALID'}]);
+  assert.equal(result.highestBuild,500214);
+  assert.equal(result.existing173.length,1);
+  assert.deepEqual(result.blockers,[]);
+});
+test('refuses ambiguous groups and incomplete processing',()=>{
+  const processing=[{version:'1.7.3',number:'500214',state:'PROCESSING'}];
+  assert.equal(summarizeInventory([approved,{...approved,id:'c'}],processing).blockers.length,2);
+  assert.equal(summarizeInventory([approved,{...other,attributes:{...other.attributes,hasAccessToAllBuilds:true}}],processing).blockers.length,2);
+  assert.equal(summarizeInventory([approved,{...other,attributes:{name:'Other'}}],[]).blockers.length,1);
+  assert.equal(summarizeInventory([approved],[{number:null,state:'VALID'}]).blockers.length,1);
+});
+test('reads all Apple pages, all trains, without mutations',async()=>{
+  const calls=[];
+  const api=async route=>{
+    calls.push(route);
+    if(route.startsWith('apps?')) return {data:[{id:'app',attributes:{bundleId:'com.tifloacosta.app'}}]};
+    if(route==='betaGroups?page=2')return {data:[other]};
+    if(route.startsWith('betaGroups?')) return {data:[approved],links:{next:'https://api.appstoreconnect.apple.com/v1/betaGroups?page=2'}};
+    if(route.startsWith('preReleaseVersions?')) return {data:[{id:'old',attributes:{version:'1.7.2',platform:'IOS'}},{id:'new',attributes:{version:'1.7.3',platform:'IOS'}}]};
+    if(route.includes('=old&'))return {data:[{attributes:{version:'500213',processingState:'VALID'}}]};
+    if(route.includes('=new&'))return {data:[{attributes:{version:'500214',processingState:'PROCESSING'}}]};
+    throw Error('unexpected '+route);
+  };
+  const result=await inspectInventory(api);
+  assert.equal(result.highestBuild,500214);
+  assert.equal(result.pending.length,1);
+  assert.equal(result.existing173.length,1);
+  assert.equal(calls.length,6);
+});

@@ -1,0 +1,52 @@
+name: iOS - inventario interno y avisos finales sin compilación
+on:
+  push:
+    branches: [diagnostics/neural-joint-integration-20261215]
+    paths:
+      - '.github/workflows/ios-neural-final-readonly-inventory.yml'
+      - '.github/scripts/native-neural-internal-inventory*.mjs'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test .github/scripts/native-neural-internal-inventory.test.mjs .github/scripts/native-testflight-preflight.test.mjs .github/scripts/native-neural-internal-only.test.mjs ios-app-native/tests/reader-neural-internal-beta-guard-20261216.test.mjs
+      - name: Consultar todas las versiones iOS y grupos de Apple, solo lectura
+        env:
+          API_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          API_PRIVATE: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+        run: node .github/scripts/native-neural-internal-inventory.mjs
+  notices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Consolidar avisos exactos incluyendo PFFFT verificado
+        run: python3 ios-app-native/NeuralDiagnostics/prepare-extra-notices.py "$RUNNER_TEMP/neural-notices"
+      - name: Verificar todos los archivos del inventario y conservar sus huellas
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"neural-notices"
+          doc=json.loads((p/"audit.json").read_text())
+          rows=doc["files"]
+          assert len(rows)==len(set(x["name"] for x in rows))
+          for row in rows:
+              data=(p/row["name"]).read_bytes()
+              assert len(data)==row["bytes"] and hashlib.sha256(data).hexdigest()==row["sha256"]
+          assert "mediapipe-pffft-license.txt" in [x["name"] for x in rows]
+          print(f"{len(rows)} avisos íntegros; evidencia documental, no autorización de distribución")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-additional-notices
+          path: ${{ runner.temp }}/neural-notices
+          retention-days: 30

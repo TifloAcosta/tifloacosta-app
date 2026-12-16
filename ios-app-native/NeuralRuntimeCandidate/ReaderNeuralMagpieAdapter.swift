@@ -33,7 +33,7 @@ enum ReaderNeuralMagpieAdapter {
         (0,"es"),(1,"en"),(2,"de"),(3,"fr"),(4,"it"),(3,"ko"),(4,"hi"),
         (1,"vi"),(4,"es"),(0,"pt-BR"),(0,"ar-MSA"),(0,"ar-AE"),(0,"ar-SA")
     ]
-    #if TIFLO_NEURAL_JOINT_DIAGNOSTIC
+    #if TIFLO_NEURAL_JOINT_DIAGNOSTIC || TIFLO_NEURAL_INTERNAL_BETA
     static func diagnosticPackages() -> [ReaderNeuralJointDiagnosticRegistry.Group] {
         func pins(_ files:[Pin])->[ReaderNeuralJointDiagnosticRegistry.File] {
             files.map { .init(name:$0.name,bytes:$0.bytes,sha:$0.sha,source:$0.source) }

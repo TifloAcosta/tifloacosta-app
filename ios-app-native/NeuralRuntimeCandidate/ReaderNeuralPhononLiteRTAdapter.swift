@@ -2,7 +2,7 @@
 import Foundation
 
 enum ReaderNeuralPhononLiteRTAdapter {
-    #if TIFLO_NEURAL_JOINT_DIAGNOSTIC
+    #if TIFLO_NEURAL_JOINT_DIAGNOSTIC || TIFLO_NEURAL_INTERNAL_BETA
     static func diagnosticPackages() -> [ReaderNeuralJointDiagnosticRegistry.Group] {
         typealias E = ReaderNeuralPhononLiteRTEngine
         return [.init(voices:E.voices.sorted().map { "phonon-en:" + $0 }, packages:[[

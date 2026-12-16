@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/ios-neural-final-readonly-inventory.yml'
       - '.github/scripts/native-neural-internal-inventory*.mjs'
+      - 'ios-app-native/NeuralDiagnostics/prepare-extra-notices.py'
+      - 'ios-app-native/NeuralDiagnostics/PFFFT-Verified-Source-Notice.txt'
 permissions:
   contents: read
 jobs:
@@ -23,6 +25,7 @@ jobs:
           API_PRIVATE: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
         run: node .github/scripts/native-neural-internal-inventory.mjs
   notices:
+    if: ${{ contains(github.event.head_commit.added, '.github/workflows/ios-neural-final-readonly-inventory.yml') || contains(github.event.head_commit.modified, 'ios-app-native/NeuralDiagnostics/prepare-extra-notices.py') || contains(github.event.head_commit.modified, 'ios-app-native/NeuralDiagnostics/PFFFT-Verified-Source-Notice.txt') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

@@ -9,9 +9,15 @@ export function summarizeInventory(groups, builds) {
     g.attributes?.isInternalGroup===true);
   const blockers=[];
   if(target.length!==1) blockers.push('El grupo interno autorizado no es único.');
-  if(target.length===1 && groups.some(g=>g.id!==target[0].id &&
-    g.attributes?.hasAccessToAllBuilds!==false))
-    blockers.push('Otro grupo tiene acceso automático o no verificable.');
+  // Apple automatic build delivery applies to internal groups. The
+  // external group's optional field can be null/absent; Xcode INTERNAL_ONLY
+  // builds are ineligible for external distribution. Unknown group type or
+  // an unknown internal automatic-delivery setting still fails closed.
+  const risky=groups.filter(g=>g.id!==target[0]?.id &&
+    (g.attributes?.isInternalGroup===true ? g.attributes?.hasAccessToAllBuilds!==false :
+     g.attributes?.isInternalGroup!==false || g.attributes?.hasAccessToAllBuilds===true));
+  if(target.length===1 && risky.length)
+    blockers.push('Otro grupo interno tiene acceso automático o no verificable, o su tipo es desconocido.');
   if(!builds.every(b=>/^[1-9][0-9]*$/.test(String(b.number)) &&
       Number.isSafeInteger(Number(b.number)))) blockers.push('Numeración no verificable.');
   const pending=builds.filter(b=>!['VALID','FAILED','INVALID'].includes(b.state));
@@ -22,6 +28,8 @@ export function summarizeInventory(groups, builds) {
     targetGroupConfirmed:target.length===1,
     otherAutomaticGroups:groups.filter(g=>g.id!==target[0]?.id &&
       g.attributes?.hasAccessToAllBuilds===true).map(g=>g.attributes?.name),
+    groupInventory:groups.map(g=>({name:g.attributes?.name??null,internal:g.attributes?.isInternalGroup??null,
+      automatic:g.attributes?.hasAccessToAllBuilds??null})),
     pending,existing173,blockers
   };
 }

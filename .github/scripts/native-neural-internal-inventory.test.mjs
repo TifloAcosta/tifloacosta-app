@@ -17,6 +17,14 @@ test('refuses ambiguous groups and incomplete processing',()=>{
   assert.equal(summarizeInventory([approved,{...other,attributes:{name:'Other'}}],[]).blockers.length,1);
   assert.equal(summarizeInventory([approved],[{number:null,state:'VALID'}]).blockers.length,1);
 });
+test('allows an explicitly external group with absent or null automatic setting, but not an unknown internal setting',()=>{
+  for(const automatic of [undefined,null]) {
+    const external={id:'b',attributes:{name:'External',isInternalGroup:false,hasAccessToAllBuilds:automatic}};
+    assert.deepEqual(summarizeInventory([approved,external],[]).blockers,[]);
+    const internal={id:'c',attributes:{name:'Internal',isInternalGroup:true,hasAccessToAllBuilds:automatic}};
+    assert.equal(summarizeInventory([approved,internal],[]).blockers.length,1);
+  }
+});
 test('reads all Apple pages, all trains, without mutations',async()=>{
   const calls=[];
   const api=async route=>{

@@ -115,7 +115,11 @@ GIT = [
     ["mediapipe-opencv-ios-source-license.txt","opencv/opencv","4.5.3","LICENSE","d645695673349e3947e8e5ae42332d0ac3164cd7"],
     ["mediapipe-opencv-ios-binary-license.txt","opencv/opencv","3.2.0","LICENSE","fce70d71355380fc5125d22286639893f6f67754"],
     ["mediapipe-gflags-license.txt","gflags/gflags","v2.2.2","COPYING.txt","d15b0c24134de8ce0185ac22cb2dd96e23911fab"],
-    ["mediapipe-flatbuffers-license.txt","google/flatbuffers","595bf0007ab1929570c7671f091313c8fc20644e","LICENSE","d645695673349e3947e8e5ae42332d0ac3164cd7"]
+    ["mediapipe-flatbuffers-license.txt","google/flatbuffers","595bf0007ab1929570c7671f091313c8fc20644e","LICENSE","d645695673349e3947e8e5ae42332d0ac3164cd7"],
+    ["mediapipe-opencv-5-1-license.txt","opencv/opencv","5.1.0","LICENSE","d645695673349e3947e8e5ae42332d0ac3164cd7"],
+    ["mediapipe-eigen-mpl-license.txt","eigen-mirror/eigen","ea13a98decd497a8c5588fb5de71b57bcf10d864","COPYING.MPL2","ee6256cdb62a765749a71aae3abea32884301cd1"],
+    ["mediapipe-eigen-bsd-license.txt","eigen-mirror/eigen","ea13a98decd497a8c5588fb5de71b57bcf10d864","COPYING.BSD","8964ddfdd0effc65e8dd90ea1d8c411efb30e5fd"],
+    ["mediapipe-eigen-readme.txt","eigen-mirror/eigen","ea13a98decd497a8c5588fb5de71b57bcf10d864","README.md","ed957c22b045c07e72d32419cf8924d9c11351b0"]
 ]
 HF = [
     ["supertonic-openrail-m.txt", "https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE", 15007, "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f"],
@@ -155,6 +159,8 @@ def main():
             if (name == "supertonic-openrail-m.txt" and len(data) != maximum) or hashlib.sha256(data).hexdigest() != digest:
                 raise ValueError("SHA-256 mismatch: " + name)
             save(name, url, data, "sha256:" + digest)
+        source_notice = "Eigen — source code availability (Mozilla Public License 2.0)\nThe published MediaPipe source configuration identifies Eigen revision ea13a98decd497a8c5588fb5de71b57bcf10d864. The corresponding upstream source at that revision is available at no charge:\nhttps://gitlab.com/libeigen/eigen/-/archive/ea13a98decd497a8c5588fb5de71b57bcf10d864/eigen-ea13a98decd497a8c5588fb5de71b57bcf10d864.tar.gz\nMirror: https://github.com/eigen-mirror/eigen/tree/ea13a98decd497a8c5588fb5de71b57bcf10d864\nLicense text: mediapipe-eigen-mpl-license.txt and mediapipe-eigen-bsd-license.txt.\nThe upstream SDK binary's full source correspondence still requires review. This is a notice of source availability for the identified source pin, not a claim about unpublished vendor changes.\n".encode("utf-8")
+        save("mediapipe-eigen-source.txt", "https://gitlab.com/libeigen/eigen/-/tree/ea13a98decd497a8c5588fb5de71b57bcf10d864", source_notice, "local-source-availability-notice")
         (stage / "audit.json").write_text(json.dumps({"scope": "source notice evidence only; not license clearance", "files": evidence}, indent=2) + "\n", encoding="utf-8")
         stage.rename(target)
     print(f"{len(evidence)} pinned documents staged for review; existing distribution gates unchanged.")

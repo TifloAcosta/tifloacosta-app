@@ -1,0 +1,29 @@
+name: iOS - atribuciones del binario MediaPipe identificado
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - ios-app-native/NeuralDiagnostics/RUN_MEDIAPIPE_IDENTIFIED_NOTICES
+permissions:
+  contents: read
+jobs:
+  only-notices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 ios-app-native/NeuralDiagnostics/prepare-extra-notices.py "$RUNNER_TEMP/extra-notices"
+      - name: Recuperar aviso PFFFT del archivo original exacto
+        if: always()
+        run: python3 ios-app-native/NeuralDiagnostics/capture-pffft-license.py "$RUNNER_TEMP/pffft-notice"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: identified-mediapipe-notices
+          path: |
+            ${{ runner.temp }}/extra-notices/
+            ${{ runner.temp }}/pffft-notice/
+          if-no-files-found: error

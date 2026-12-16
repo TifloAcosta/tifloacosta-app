@@ -78,7 +78,23 @@ export async function inspectInventory(api) {
       createdDate:u.attributes?.createdDate??null}));
   return summarizeInventory(groups,builds,uploads);
 }
-function getAPI(env){
+// The new dedicated workflow's run counter is unrelated to older builds.
+// Derive a fresh number from the complete live Apple inventory instead.
+export function planInternalBuild(inventory,env) {
+  if(env.GITHUB_RUN_ATTEMPT!=='1')throw Error('No reintentar el mismo envío; consultar Apple primero.');
+  if(inventory?.targetGroupConfirmed!==true||inventory.blockers?.length!==0||
+     inventory.pending?.length!==0||inventory.pendingUploads?.length!==0||
+     !Number.isSafeInteger(inventory.highestSubmittedNumber)||inventory.highestSubmittedNumber<0)
+    throw Error('Inventario Apple incompleto o bloqueado.');
+  if(inventory.existing173?.length!==0)
+    throw Error('Ya existe una 1.7.3; comprobarla antes de otra subida.');
+  const planned=String(inventory.highestSubmittedNumber+1);
+  if(!Number.isSafeInteger(Number(planned)))throw Error('Número fuera de rango.');
+  if(env.TIFLO_IOS_BUILD_NUMBER!==undefined&&env.TIFLO_IOS_BUILD_NUMBER!==planned)
+    throw Error('La compilación preparada ya no coincide con el inventario reciente.');
+  return planned;
+}
+export function getAPI(env){
   for(const key of ['API_ID','API_ISSUER','API_PRIVATE'])
     if(!env[key]) throw Error('Falta configuración protegida: '+key);
   let privateKey=env.API_PRIVATE.trim().replace(/^["']|["']$/g,'').replace(/\\r\\n/g,'\n').replace(/\\n/g,'\n');
@@ -104,5 +120,12 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     console.log(output);
     if(process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Inventario TestFlight (solo lectura)\n'+output+'\n');
     if(result.blockers.length) process.exitCode=1;
+    if(process.argv[2]==='--plan'){
+      if(process.env.TIFLO_IOS_MARKETING_VERSION!=='1.7.3'||!process.env.GITHUB_ENV)
+        throw Error('Falta el entorno protegido de la beta 1.7.3.');
+      const number=planInternalBuild(result,process.env);
+      appendFileSync(process.env.GITHUB_ENV,'TIFLO_IOS_BUILD_NUMBER='+number+'\n');
+      console.log('Número interno calculado y verificado: '+number);
+    }else if(process.argv.length!==2)throw Error('Modo de inventario no reconocido.');
   }catch(err){console.error(err.message);process.exitCode=1;}
 }

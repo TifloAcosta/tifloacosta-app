@@ -1,0 +1,177 @@
+name: iOS - candidato 1.7.3 solamente TestFlight interno
+# This reusable workflow has no push, schedule or direct dispatch trigger.
+# It will not start a Mac runner unless the exact reviewed evidence and the
+# existing development/linguistic release gates pass on a Linux runner first.
+on:
+  workflow_call:
+    inputs:
+      reviewed_commit:
+        required: true
+        type: string
+      confirmation:
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Exigir autorización y revisión exactas en la rama única
+        env:
+          REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/development/next-public-1.6-500200-20261121
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$CONFIRMATION" = internal-only-1.7.3
+          [[ "$REVIEWED_COMMIT" =~ ^[a-f0-9]{40}$ ]]
+          test "$REVIEWED_COMMIT" = "$GITHUB_SHA"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bloquear si faltan evidencias auténticas de revisión
+        run: |
+          set -euo pipefail
+          python3 ios-app-native/NeuralDiagnostics/prepare-reviewed-internal-project.py review --review ios-app-native/NeuralInternalBetaReviewedEvidence
+          python3 ios-app-native/NeuralDiagnostics/test-reviewed-internal-project.py -v
+          node --test .github/scripts/native-neural-internal-inventory.test.mjs .github/scripts/native-neural-internal-only.test.mjs .github/scripts/native-testflight-preflight.test.mjs
+      - name: Validar inventario de actualización, integración y auditoría lingüística
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node ios-app-native/scripts/check-release-readiness.mjs --internal-beta
+          AUDIT=ios-app-native/release-readiness-1.7.json
+          SHA="$(jq -er '.internalBeta.linguisticAudit.validatedCommit' "$AUDIT")"
+          for entry in "integrationRun:ios-next-beta-validation.yml" "navigationRun:ios-localization-ui-audit.yml"; do
+            KEY="${entry%%:*}"
+            FILE="${entry#*:}"
+            ID="$(jq -er --arg key "$KEY" '.internalBeta.linguisticAudit[$key]' "$AUDIT")"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" | jq -e --arg sha "$SHA" --arg path ".github/workflows/$FILE" --arg branch "$GITHUB_REF_NAME" '.conclusion == "success" and .status == "completed" and .head_sha == $sha and .path == $path and .head_branch == $branch' >/dev/null
+          done
+          node --test ios-app-native/tests/*.test.mjs
+      - name: Preparar y verificar avisos sin utilizar macOS
+        run: |
+          set -euo pipefail
+          command -v pdftotext >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils; }
+          python3 ios-app-native/NeuralRuntimeCandidate/prepare-notices.py "$RUNNER_TEMP/neural-base"
+          python3 ios-app-native/NeuralDiagnostics/prepare-extra-notices.py "$RUNNER_TEMP/neural-extra"
+          python3 ios-app-native/NeuralDiagnostics/prepare-model-card-notices.py "$RUNNER_TEMP/neural-cards"
+          python3 ios-app-native/NeuralDiagnostics/prepare-nvidia-notices.py "$RUNNER_TEMP/neural-nvidia"
+          mkdir "$RUNNER_TEMP/reviewed-notices"
+          cp "$RUNNER_TEMP/neural-base/notices/"*.txt "$RUNNER_TEMP/reviewed-notices/"
+          cp "$RUNNER_TEMP/neural-extra/"*.txt "$RUNNER_TEMP/reviewed-notices/"
+          cp "$RUNNER_TEMP/neural-cards/"*.txt "$RUNNER_TEMP/reviewed-notices/"
+          cp "$RUNNER_TEMP/neural-nvidia/"*.txt "$RUNNER_TEMP/neural-nvidia/"*.pdf "$RUNNER_TEMP/reviewed-notices/"
+          mkdir -p ios-app-native/NeuralRuntimeCandidate/Notices
+          cp "$RUNNER_TEMP/reviewed-notices/"* ios-app-native/NeuralRuntimeCandidate/Notices/
+          python3 - <<'PY'
+          import importlib.util,pathlib
+          p=pathlib.Path("ios-app-native/NeuralDiagnostics/prepare-reviewed-internal-project.py")
+          spec=importlib.util.spec_from_file_location("gate",p)
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          print("Avisos verificados:",len(m.notice_inventory(pathlib.Path("ios-app-native"))))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-neural-notices
+          path: ${{ runner.temp }}/reviewed-notices/
+          retention-days: 7
+  build-upload:
+    needs: gate
+    runs-on: macos-26
+    timeout-minutes: 130
+    env:
+      API_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+      API_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+      API_PRIVATE: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+      P12_PASSWORD: ${{ secrets.IOS_SIGNING_KEY_PASSPHRASE }}
+      TIFLO_CINEMA_PUBLIC_DRIVE_API_KEY: ${{ secrets.TIFLO_CINEMA_PUBLIC_DRIVE_API_KEY }}
+      TIFLO_ACOUSTID_CLIENT: ${{ vars.TIFLO_ACOUSTID_CLIENT }}
+      GITHUB_TOKEN: ${{ github.token }}
+      TIFLO_IOS_MARKETING_VERSION: '1.7.3'
+      TIFLO_SIGNING_EXISTING_ONLY: '1'
+      TIFLO_REUSE_APP_PROFILE: TifloAcosta-App-TestFlight-47077769464
+      TIFLO_REUSE_SHARE_PROFILE: TifloAcosta-Share-TestFlight-47077769464
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirmar numeración y exclusividad antes de cualquier compilación
+        run: node .github/scripts/native-neural-internal-inventory.mjs --plan
+      - name: Confirmar Xcode Internal Only y herramientas
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          xcodebuild -help >"$RUNNER_TEMP/xcode-help.txt" 2>&1
+          grep -q testFlightInternalTestingOnly "$RUNNER_TEMP/xcode-help.txt"
+          for tool in xcodegen cmake ninja; do command -v "$tool" >/dev/null || brew install "$tool"; done
+          test -n "$TIFLO_ACOUSTID_CLIENT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: reviewed-neural-notices
+          path: ios-app-native/NeuralRuntimeCandidate/Notices
+      - name: Preparar bibliotecas nativas fijadas y enlace conjunto
+        run: |
+          set -euo pipefail
+          python3 ios-app-native/NeuralDiagnostics/verify-kokoro-frontend-pins.py
+          mkdir -p "$RUNNER_TEMP/joint-moss"
+          bash ios-app-native/NeuralDiagnostics/MossIOS/build-sentencepiece.sh "$RUNNER_TEMP/joint-moss" "$RUNNER_TEMP/joint-sp"
+          bash ios-app-native/NeuralDiagnostics/build-magpie-ios.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/joint-magpie"
+          python3 ios-app-native/NeuralDiagnostics/prepare-joint-neural-project.py "$RUNNER_TEMP/joint-magpie" "$RUNNER_TEMP/joint-moss"
+      - name: Recuperar exclusivamente certificado y perfiles existentes
+        run: |
+          set -euo pipefail
+          node ios-app-native/scripts/prepare-apple-key.mjs
+      - run: node ios-app-native/scripts/ensure-signing.mjs
+      - run: test "$NEW_P12" = false
+      - run: bash ios-app-native/scripts/import-distribution-key.sh
+      - run: node ios-app-native/scripts/create-appstore-profiles.mjs
+      - name: Preparar identidad y proyecto firmado 1.7.3
+        run: |
+          set -euo pipefail
+          python3 ios-app-native/scripts/configure-cinema-drive-key.py --require
+          python3 - <<'PY'
+          import pathlib,json
+          p=pathlib.Path("ios-app-native/Sources/Assets.xcassets/AppIcon.appiconset")
+          p.mkdir(parents=True,exist_ok=True)
+          (p/"Contents.json").write_text(json.dumps({"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}))
+          PY
+          swift ios-app-native/scripts/make-app-icon.swift tifloacosta-icon-512.png ios-app-native/Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          python3 ios-app-native/NeuralDiagnostics/prepare-reviewed-internal-project.py prepare --review ios-app-native/NeuralInternalBetaReviewedEvidence --spec ios-app-native/project-neural-joint-diagnostic.yml --number "$TIFLO_IOS_BUILD_NUMBER" --signed
+          (cd ios-app-native && xcodegen generate --spec project-neural-internal-beta.yml)
+          echo "IOS_BUILD_VERSION=$TIFLO_IOS_BUILD_NUMBER" >>"$GITHUB_ENV"
+      - name: Archivar una sola vez
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios-app-native/TifloAcostaNativeNeuralInternalBeta.xcodeproj -scheme TifloAcostaNative -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/TifloAcosta.xcarchive" TIFLO_ACOUSTID_CLIENT="$TIFLO_ACOUSTID_CLIENT" MARKETING_VERSION=1.7.3 CURRENT_PROJECT_VERSION="$TIFLO_IOS_BUILD_NUMBER" archive
+      - name: Exportar y verificar localmente la IPA interna antes de subir
+        run: |
+          set -euo pipefail
+          node .github/scripts/native-neural-internal-export.mjs export | python3 -c 'import json,sys,plistlib; plistlib.dump(json.load(sys.stdin),sys.stdout.buffer)' >"$RUNNER_TEMP/internal-export.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/TifloAcosta.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/internal-export.plist" -exportPath "$RUNNER_TEMP/native-export"
+          python3 ios-app-native/scripts/verify-testflight-ipa.py
+          IPA="$(find "$RUNNER_TEMP/native-export" -maxdepth 1 -name '*.ipa' -print -quit)"
+          python3 ios-app-native/NeuralDiagnostics/prepare-reviewed-internal-project.py verify-ipa --review ios-app-native/NeuralInternalBetaReviewedEvidence --ipa "$IPA" --number "$TIFLO_IOS_BUILD_NUMBER"
+      - name: Reconfirmar el mismo número y grupo antes de la única subida
+        run: node .github/scripts/native-neural-internal-inventory.mjs --plan
+      - name: Subir el mismo archivo Xcode con audiencia TestFlight Internal Only
+        run: |
+          set -euo pipefail
+          node .github/scripts/native-neural-internal-export.mjs upload | python3 -c 'import json,sys,plistlib; plistlib.dump(json.load(sys.stdin),sys.stdout.buffer)' >"$RUNNER_TEMP/internal-upload.plist"
+          echo "UPLOAD_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$GITHUB_ENV"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/TifloAcosta.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/internal-upload.plist" -exportPath "$RUNNER_TEMP/internal-upload-output" -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$API_ID" -authenticationKeyIssuerID "$API_ISSUER"
+      - name: Confirmar audiencia interna y grupo exclusivo en Apple
+        timeout-minutes: 15
+        run: node .github/scripts/native-neural-internal-postupload.mjs
+      - name: Limpiar protección temporal
+        if: always()
+        run: |
+          if [ -n "${ASC_KEY_PATH:-}" ]; then rm -f "$ASC_KEY_PATH"; fi
+          if [ -n "${IOS_TEMP_KEYCHAIN:-}" ]; then security delete-keychain "$IOS_TEMP_KEYCHAIN" || true; fi
+          rm -rf "$RUNNER_TEMP/native-export" "$RUNNER_TEMP/TifloAcosta.xcarchive" "$RUNNER_TEMP/ios-signing" "$RUNNER_TEMP/internal-upload-output"

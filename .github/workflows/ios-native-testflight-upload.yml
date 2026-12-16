@@ -13,12 +13,21 @@ on:
           - none
           - sign-only
           - upload
+          - neural-internal-173
       neural_signing_diagnostic:
         description: "Diagnóstico firmado de voces neuronales, exclusivamente sign-only y sin distribución"
         type: boolean
         default: false
       verify_build:
         description: "Compilación ya subida que se quiere verificar en TestFlight"
+        type: string
+        required: false
+      reviewed_internal_commit:
+        description: "SHA exacto revisado de la beta neuronal 1.7.3"
+        type: string
+        required: false
+      internal_confirmation:
+        description: "Para 1.7.3 neuronal, escribir internal-only-1.7.3"
         type: string
         required: false
 permissions:
@@ -257,3 +266,11 @@ jobs:
         run: |
           [[ "$TARGET_BUILD" =~ ^[0-9]+$ ]]
           node .github/scripts/verify-native-testflight.mjs
+
+  reviewed-neural-internal:
+    if: ${{ inputs.mode == 'neural-internal-173' && inputs.verify_build == '' && !inputs.neural_signing_diagnostic }}
+    uses: ./.github/workflows/ios-neural-reviewed-internal-upload.yml
+    with:
+      reviewed_commit: ${{ inputs.reviewed_internal_commit }}
+      confirmation: ${{ inputs.internal_confirmation }}
+    secrets: inherit

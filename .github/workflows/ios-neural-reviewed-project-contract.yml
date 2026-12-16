@@ -1,0 +1,58 @@
+name: iOS - contratos del candidato interno y avisos completos
+on:
+  push:
+    branches: [diagnostics/neural-joint-integration-20261215]
+    paths:
+      - '.github/workflows/ios-neural-reviewed-project-contract.yml'
+      - '.github/workflows/ios-neural-reviewed-internal-upload.yml'
+      - 'ios-app-native/NeuralDiagnostics/prepare-reviewed-internal-project.py'
+      - 'ios-app-native/NeuralDiagnostics/test-reviewed-internal-project.py'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 ios-app-native/NeuralDiagnostics/test-reviewed-internal-project.py -v
+      - run: node --test .github/scripts/native-neural-internal-inventory.test.mjs .github/scripts/native-neural-internal-only.test.mjs .github/scripts/native-testflight-preflight.test.mjs
+      - run: |
+          set -euo pipefail
+          node --check .github/scripts/native-neural-internal-export.mjs
+          node --check .github/scripts/native-neural-internal-postupload.mjs
+          if test -e ios-app-native/NeuralInternalBetaReviewedEvidence/reader-neural-internal-evidence.json; then
+            echo "Diagnostic branch unexpectedly contains a candidate approval"
+            exit 1
+          fi
+      - name: Verificar conjunto real de avisos y acuerdos sin compilar
+        run: |
+          set -euo pipefail
+          command -v pdftotext >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils; }
+          python3 ios-app-native/NeuralRuntimeCandidate/prepare-notices.py "$RUNNER_TEMP/neural-base"
+          python3 ios-app-native/NeuralDiagnostics/prepare-extra-notices.py "$RUNNER_TEMP/neural-extra"
+          python3 ios-app-native/NeuralDiagnostics/prepare-model-card-notices.py "$RUNNER_TEMP/neural-cards"
+          python3 ios-app-native/NeuralDiagnostics/prepare-nvidia-notices.py "$RUNNER_TEMP/neural-nvidia"
+          mkdir -p ios-app-native/NeuralRuntimeCandidate/Notices
+          cp "$RUNNER_TEMP/neural-base/notices/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          cp "$RUNNER_TEMP/neural-extra/"*.txt "$RUNNER_TEMP/neural-cards/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          cp "$RUNNER_TEMP/neural-nvidia/"*.txt "$RUNNER_TEMP/neural-nvidia/"*.pdf ios-app-native/NeuralRuntimeCandidate/Notices/
+          python3 - <<'PY'
+          import hashlib,importlib.util,json,os,pathlib
+          p=pathlib.Path("ios-app-native/NeuralDiagnostics/prepare-reviewed-internal-project.py")
+          spec=importlib.util.spec_from_file_location("gate",p)
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          docs=m.notice_inventory(pathlib.Path("ios-app-native"))
+          assert len(docs)==82
+          rows=[{"name":name,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()} for name,data in sorted(docs.items())]
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"exact-full-notice-inventory.json"
+          out.write_text(json.dumps({"scope":"82 exact packaged notice resources; not distribution clearance","files":rows},indent=2))
+          print("82 avisos y acuerdos: 79 textos accesibles y tres originales PDF. Sin compilación ni distribución.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-full-notice-inventory
+          path: ${{ runner.temp }}/exact-full-notice-inventory.json
+          retention-days: 30

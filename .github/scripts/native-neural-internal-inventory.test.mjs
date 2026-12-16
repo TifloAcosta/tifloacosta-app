@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeInventory, inspectInventory } from './native-neural-internal-inventory.mjs';
+import { summarizeInventory, inspectInventory, planInternalBuild } from './native-neural-internal-inventory.mjs';
 const approved={id:'a',attributes:{name:'Probadores TifloAcosta',isInternalGroup:true,hasAccessToAllBuilds:true}};
 const other={id:'b',attributes:{name:'Other',isInternalGroup:false,hasAccessToAllBuilds:false}};
 test('inventory reports highest number across trains and existing target version',()=>{
@@ -70,4 +70,17 @@ test('reads all Apple pages, all trains, and pending uploads without mutations',
   assert.equal(result.highestSubmittedNumber,500215);
   assert.equal(result.pendingUploads.length,1);
   assert.equal(calls.length,7);
+});
+
+test('plans a fresh internal-only number from Apple, not a workflow run counter',()=>{
+  const ready={targetGroupConfirmed:true,blockers:[],pending:[],pendingUploads:[],existing173:[],highestSubmittedNumber:500201};
+  assert.equal(planInternalBuild(ready,{GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_NUMBER:'1'}),'500202');
+  assert.equal(planInternalBuild(ready,{GITHUB_RUN_ATTEMPT:'1',TIFLO_IOS_BUILD_NUMBER:'500202'}),'500202');
+  for(const [inventory,env] of [
+    [ready,{GITHUB_RUN_ATTEMPT:'2'}],
+    [ready,{GITHUB_RUN_ATTEMPT:'1',TIFLO_IOS_BUILD_NUMBER:'500201'}],
+    [{...ready,existing173:[{}]},{GITHUB_RUN_ATTEMPT:'1'}],
+    [{...ready,pendingUploads:[{}]},{GITHUB_RUN_ATTEMPT:'1'}],
+    [{...ready,highestSubmittedNumber:null},{GITHUB_RUN_ATTEMPT:'1'}]
+  ])assert.throws(()=>planInternalBuild(inventory,env));
 });

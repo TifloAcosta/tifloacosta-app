@@ -1,0 +1,24 @@
+name: iOS - cotejo de licencia PFFFT en la revisión original
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - ios-app-native/NeuralDiagnostics/RUN_PFFFT_SOURCE_REVISION
+permissions:
+  contents: read
+jobs:
+  verify-source-notice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 ios-app-native/NeuralDiagnostics/capture-pffft-source-revision.py "$RUNNER_TEMP/pffft"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pffft-source-revision
+          path: ${{ runner.temp }}/pffft/
+          if-no-files-found: error

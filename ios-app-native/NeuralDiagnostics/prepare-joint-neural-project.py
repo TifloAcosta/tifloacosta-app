@@ -92,7 +92,7 @@ if simulator_test:
     # Both the host app and share extension use these build settings in their
     # source-controlled Info.plists. A simulator install requires nonempty,
     # matching bundle versions. Diagnostic values only; never used for upload.
-    once('    SWIFT_VERSION: "5.9"\n', '    SWIFT_VERSION: "5.9"\n    MARKETING_VERSION: "1.7.3"\n    CURRENT_PROJECT_VERSION: "1"\n')
+    once('\nsettings:\n  base:\n    SWIFT_VERSION: "5.9"\n', '\nsettings:\n  base:\n    SWIFT_VERSION: "5.9"\n    MARKETING_VERSION: "1.7.3"\n    CURRENT_PROJECT_VERSION: "1"\n')
     # Swift scans the app bridging header when XCTest imports the app module.
     app_build_dir = "$(CONFIGURATION_TEMP_DIR)/TifloAcostaNative.build/DerivedSources"
     app_settings = []

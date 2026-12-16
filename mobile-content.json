@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T12:54:04.745Z",
+  "generatedAt": "2026-12-16T16:00:26.616Z",
   "resources": [
     {
       "kind": "resource",
@@ -8647,6 +8647,199 @@
   "news": [
     {
       "kind": "news",
+      "id": "9to5mac-de9771917196c42f:en",
+      "sourceId": "9to5mac-de9771917196c42f",
+      "lang": "en",
+      "title": "iOS 27.3 makes Apple One Premier better than ever",
+      "summary": "iOS 27.3 is here and packed with new features, including some that make the higher-end Apple One Premier plan better than ever. more…",
+      "body": "iOS 27.3 is here and packed with new features, including some that make the higher-end Apple One Premier plan better than ever.\n\nApple One launched in 2019 with Individual, Family, and Premier plans. And in the seven years since, the service bundle has stayed remarkably consistent.\n\nEvery plan has always included Apple Music, Apple TV, Apple Arcade, and iCloud+. And the high-end Premier option adds Apple News+ and Fitness+ alongside more iCloud storage.\n\nI’ve been an Apple One Premier subscriber since the beginning. But there have definitely been times I’ve considered downgrading.\n\nThat’s because the high-end tier’s value hinges a lot on whether you care about News+ and Fitness+. Additional iCloud storage is important, but not reason enough to subscribe to Premier.\n\nApple News+ has gotten a lot better over the years. Following the New York Times playbook, Apple has added daily puzzle games, food-focused content like recipes, and audio stories, all while continuing to improve the basic news experience.\n\nApple Fitness+ keeps improving too, but there’s an upgrade in iOS 27.3 that makes it far more compelling, alongside upgrades to iCloud+, News+, and more.\n\niOS 27.3 adds a new Gym Strength program where Fitness+ subscribers can set up personalized workout plans suited for their needs.\n\nBuilt-in video demonstrations accompany your personalized plan, making strength training accessible even for newcomers. And you can track your progress in the app, with key Apple Watch integration too.\n\nI’ve used Fitness+ plenty and enjoyed it, but a comprehensive strength plan like this was a big gap in the service previously. With iOS 27.3 though, Fitness+ takes a big leap forward and makes Apple One Premier more compelling than ever.\n\nAlongside Gym Strength, iOS 27.3 also brings the following Apple One Premier upgrades:\n\nAdditionally, with the new HomeView product and other Apple Home accessories recently launching, Apple One Premier’s support for Apple Intelligence video summaries and clips with HomeKit Secure Video becomes more valuable.\n\nAnd finally, for all Apple One subscribers, iOS 27.3 introduces new features for Apple Music and Apple TV too.\n\nDo you subscribe to Apple One, and if so, which tier? Let us know in the comments.\n\nApple One starts at $21.95/month and includes services like Apple TV, Apple Music, iCloud+, and more.",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/16/ios-27-3-gives-apple-ones-high-end-tier-a-compelling-upgrade/",
+      "publishedAt": "2026-12-16T15:46:14.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-b54dc4b0057dbd0f:en",
+      "sourceId": "the-verge-b54dc4b0057dbd0f",
+      "lang": "en",
+      "title": "Photoshop and Lightroom will let you disable generative AI",
+      "summary": "After increasingly cramming generative AI into its Creative Cloud apps, Adobe is now giving users the ability to block them entirely. The company is introducing a new setting that turns off \"all generative AI features in Creative Cloud\" starting with Photoshop and Lightroom, in response to requests from creatives who want more control and transparency […]",
+      "body": "After increasingly cramming generative AI into its Creative Cloud apps, Adobe is now giving users the ability to block them entirely . The company is introducing a new setting that turns off \"all generative AI features in Creative Cloud\" starting with Photoshop and Lightroom, in response to requests from creatives who want more control and transparency around how the technology is used in their work.\n\nThe setting can be found as an \"Enable generative AI features\" toggle under the Generative AI menu in Settings, which is available now for the latest versions of Photoshop (desktop and web) and Lightroom (desktop, Classic and web).\n\nThis update …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/tech/1057449/adobe-photoshop-lightroom-disable-generative-ai",
+      "publishedAt": "2026-12-16T15:45:27.000Z",
+      "categories": [
+        "tecnologia-general",
+        "apps-accesibles",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-20a1411d637f73c0:en",
+      "sourceId": "engadget-20a1411d637f73c0",
+      "lang": "en",
+      "title": "How to turn off Windows 11 Smart App Control",
+      "summary": "Smart App Control on Windows 11 can block safe apps. Here are the steps to turn it off in Windows Security and when you should think twice about doing so.",
+      "body": "Microsoft's app-blocking safeguard can get in the way of programs you trust. Here's how to disable it in Windows Security, and when you shouldn't.\n\nKeeping your computer secure while maintaining usability is always a balancing act, and there's no one-size-fits-all solution to find the perfect midpoint. Windows 11's built-in security features can help check your PC for malware , but they do involve some trade-offs. With Smart App Control, that protection can come at the cost of losing access to certain apps. If you find Smart App Control blocking something it shouldn't or want to make security decisions yourself without its help, it's fortunately easy to turn it off in the App & browser control settings of Windows Security.\n\nBefore turning off Smart App Control, it's important to know why it exists. The feature checks every app you run through Microsoft Defender. It uses a combination of digital signature verification and prediction based on previous checks to determine whether an app is safe. While that process is far from foolproof, it can be helpful for keeping malicious software off your PC, especially if you're running programs from sources you can't verify. Still, Smart App Control can flag legitimate software at times, so being able to turn it on and off at will can help prevent a lot of frustration.\n\nSmart App Control can be enabled and disabled at any time. You can switch it on or off by navigating to Settings > Privacy & security > Windows Security . Click App & browser control , then Smart App Control settings . Typing Smart App Control into the Windows search bar should bring you directly to this menu as well. A third option, Evaluation , may be toggled on if you're using a new Windows installation. In this mode, Smart App Control looks at how you use your PC, then automatically turns the feature on or off after determining if it's helpful. Once the evaluation is complete, this box will be grayed out; you won't be able to select Evaluation again without reinstalling Windows.\n\nIn previous versions of Windows, you couldn't turn Smart App Control back on without performing a clean install. While that's no longer the case, you may not be able to access these controls if your OS version is out of date. There's also no way to configure Smart App Control beyond enabling or disabling it. Unlike with other security features such as your firewall, you can't mark certain apps as exceptions, nor can you adjust how Smart App Control evaluates threats.\n\nStill, you should be careful about removing Smart App Control protections entirely, even if you already use a paid antivirus . As annoying as it can be, it still beats infecting your computer by using unsafe software. Especially if you share your computer with someone else, it's a good idea to keep Smart App Control turned on and only flip the switch to disable the feature when it's getting in the way. You also don't have to drop your guard to make Windows less frustrating, since there are other settings that can also help to improve your Windows 11 experience .",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2342190/how-to-disable-windows-11-smart-app-controls/",
+      "publishedAt": "2026-12-16T15:45:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "windows",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-6b4053994883a56c:en",
+      "sourceId": "9to5mac-6b4053994883a56c",
+      "lang": "en",
+      "title": "tvOS 27.4 reveals that beta for Apple HomeView is coming soon",
+      "summary": "The HomeView is currently Apple’s only major product that doesn’t offer a beta software program. But according to code discovered in the tvOS 27.4 beta, that’s about to change. more…",
+      "body": "The HomeView is currently Apple’s only major product that doesn’t offer a beta software program. But according to code discovered in the tvOS 27.4 beta, that’s about to change.\n\nIf you’re used to running beta software on your Apple devices, you may know that the HomeView is currently limited to wide-release software only.\n\nApple offers betas for home products like HomePod and Apple TV, alongside iPhone, iPad, Mac, and so on. But the HomeView is excluded from beta releases, which caused problems when the iOS 27.3 beta couldn’t interact properly with HomeView software.\n\nBut according to leaker pdfu , the new tvOS 27.4 beta offers evidence of a beta coming soon.\n\nBased on pdfu’s findings, it’s possible we could see the first HomeView 27.4 release arrive as early as this week.\n\nHowever, with Apple’s corporate teams going on holiday break soon, it’s more likely we’ll need to wait until after the holidays for any new software. Perhaps when beta 2 for the 27.4 software wave arrives in early January, Apple will ship the first HomeView 27.4 beta too.\n\nIs the HomeView’s lack of beta software keeping you from installing iOS 27.4? Let us know in the comments.",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/16/tvos-27-4-reveals-that-beta-for-apple-homeview-is-coming-soon/",
+      "publishedAt": "2026-12-16T15:19:02.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general",
+        "programas-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "techcrunch-9035018aa234d34f:en",
+      "sourceId": "techcrunch-9035018aa234d34f",
+      "lang": "en",
+      "title": "Orange Collective has a new playbook for AI-native venture capital",
+      "summary": "Focused on proactive diligence, continuous AI-powered research, and early investments, the firm has now raised a new $56 million fund.",
+      "body": "For all the focus on digitization and disruptive change, venture capital is still a mostly manual business. Founder meetings still happen in person, deals are forged through relationships, and networking mostly happens the old-fashioned way.\n\nBut with the tidal wave of AI approaching, one firm has a plan to disrupt the old dealmaking process with something more automated.\n\nOrange Collective has a new approach, focused on proactive diligence, continuous AI-powered research, and decisive early investments. On Wednesday, the firm announced a new $56 million fund, anchored by Blue Opal Capital. The firm’s limited partners include 150 Y Combinator alums, including Josh Kushner, Adam D’Angelo and SignalFire’s Chris Farmer.\n\nThe new fund will invest in four companies from each Y combinator batch, writing checks of $1 million to $2 million each — a limited scope compared to many VC firms. But that limited scope has allowed the partners to pioneer a radically different approach, using AI tools to perform deep, continuous research that prioritizes data over in-person contacts.\n\n“The shape of venture is changing, just like every industry that founders are building in,” says general partner Dave Yen. “We think this is where the future is. And we’re builders at heart, so we love doing it.”\n\nAt the heart of the system is a tool called Portal, which does continuous research on every company that comes out of Y Combinator. The system pulls in the accelerator’s own data alongside public-facing info about each company, as well as traction signals like search traffic and GitHub stars. Deep research agents then pull in founder bios, hires, investment memos, and any asks the companies have made to investors. The result, as Dave puts it, “looks more like Cursor than a traditional CRM.”\n\nThat task is apparently made simpler because of the Y Combinator ecosystem, which already comes with significant structured data. Companies are already sorted into batches, and trusted information on founders and products is available from the source. Research agents just take it from there.\n\nOrange Collective’s goal is a kind of continuous, automated, due diligence process powered by AI agents. Because the data and resulting analysis is done proactively, Orange will typically only approach a founder when they’ve already decided to invest, flipping the traditional VC process on its head.\n\nRoughly 40% of Orange Collective’s current portfolio is dev tools, and Portal draws heavily on those products. The system uses Context.dev to ingest data, and most of the coding was done through Paradev ’s agent developer environment, with Mastra handling the broader agent framework.\n\nThere’s a mobile app, but the firm has also built out a headless version that can output data through an MCP system or a command-line interface, making it easy for partners to cultivate their own unique setups. The next item on the roadmap is a more proactive assistant module (“Instinct for diligence”), but they haven’t gotten there quite yet.\n\n“The dream is to just wake up in the morning and get a text that says, ‘hey, here’s a repeat founder you should keep track of, and this company is growing 30% week over week and going viral right now’,” General partner Jason Freedman told TechCrunch. “That’s effectively what every VC wants.”\n\nCrucially, the agents are limited to gathering and analyzing information; the final decision to invest still relies on human judgment. Despite the wealth of data and AI intelligence, Freedman says there’s no indication AI will be ready to take that part of the process over any time soon.\n\n“A lot of people think that there’s a magic prediction button that you can go build,” he says, “But doing this research and becoming more thoughtful is actually where AI excels.”",
+      "sourceName": "TechCrunch",
+      "originalUrl": "https://techcrunch.com/2026/12/16/orange-collective-has-a-new-playbook-for-ai-native-venture-capital/",
+      "publishedAt": "2026-12-16T15:15:05.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-d9db105bb782cf11:en",
+      "sourceId": "9to5mac-d9db105bb782cf11",
+      "lang": "en",
+      "title": "Amazon’s iPhone app adds dark mode, here’s how to enable it",
+      "summary": "Amazon’s iPhone app has long been one of the most popular apps that doesn’t support dark mode. But that’s finally changed, with a new dark appearance available in beta. Here’s how to enable it. more…",
+      "body": "Amazon’s iPhone app has long been one of the most popular apps that doesn’t support dark mode. But that’s finally changed, with a new dark appearance available in beta. Here’s how to enable it.\n\nIt’s been a good week for dark mode users. When iOS 27.3 launched on Monday, it introduced a new Adaptive Dark Mode feature I’ve been loving. The feature makes websites in Safari use a dark appearance even if they don’t support dark mode natively.\n\nNow Amazon has started rolling out dark mode support for its iPhone app too. It’s unclear how widespread the feature is yet, but users have reported seeing it become available starting this week.\n\nBy default dark mode is disabled, as Amazon is labeling it a ‘beta’ for now. But if your account has support for the new feature, you can manually activate it in your Amazon app.\n\nHere’s how to enable Amazon’s dark mode:\n\nAmazon says that dark mode is currently only in beta and “available for most of your shopping experience.” So it’s possible you’ll run into parts of the app that don’t have a dark appearance yet.\n\nPersonally, I haven’t hit any such areas yet. But I’m very thankful to finally get dark mode support from Amazon.\n\nAre there any other major apps you use that still don’t support dark mode? Let us know in the comments.",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/16/amazons-iphone-app-adds-dark-mode-heres-how-to-enable-it/",
+      "publishedAt": "2026-12-16T14:53:00.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "techcrunch-52a8a88b0346abe1:en",
+      "sourceId": "techcrunch-52a8a88b0346abe1",
+      "lang": "en",
+      "title": "Adobe will let Photoshop and Lightroom users turn off generative AI",
+      "summary": "Adobe's new setting will turn off features like Generative Fill. The move follows complaints from photographers over AI editing tools and concerns about the authenticity of their images.",
+      "body": "Adobe said today that it is rolling out a new setting in Creative Cloud apps like Lightroom and Photoshop to turn off all generative AI features. This comes after The New York Times asked freelance photographers to refrain from using the latest Adobe Photoshop version with AI features.\n\nSeveral photographers and creatives started complaining about this on Threads and asked Adobe to provide a toggle to turn AI features off. At that time, the company’s community evangelist, Elise Swopes, said that the request is on the company’s radar.\n\nThe company is now letting users turn off generative AI features by unselecting “Enable generative AI features” in the Generative AI menu in Settings. The setting will be available across Photoshop on the web and desktop as well as Lightroom Classic and Lightroom on the desktop and web. Users will need to update to Photoshop 28.1, Lightroom Classic 16.1, and Lightroom 10.1.\n\nDoing this will disable features like Generative Fill, Generative Remove, and Generative Expand, and options for those features will be grayed out. However, users can still use AI-powered features like Subject Select and Masking that don’t use generative AI.\n\nThe issue with the generative AI-powered feature was that there was no way to tell what parts of an image were altered using them. Adobe’s labeling and metadata only showed that the image was edited using one of those features.\n\nThe company said that in January the setting will expand to Illustrator and InDesign, with plans to roll it out to Premiere and After Effects in the spring.\n\nAdobe said that in the coming months, it will make feature naming more consistent to signal which ones use generative AI. It will also make it easier to identify disabled features through improved indicators across tools. The company said it’s working on allowing users to disable select generative features rather than relying on a blanket setting. In the future, it will also allow enterprise admins to control these features across their organizations.\n\nThe company has received mixed reactions to its AI features. For instance, it says that a third of Lightroom users use generative AI features, and Generative Fill is one of the five most-used features in Photoshop. In a recent earnings call, Adobe CEO Anil Chakravarthy said that in creative professions, AI could be a headwind for the company.\n\n“In terms of individuals, we serve both creative professionals and creators for whom creativity is a part of what they do. And the impact of AI is different across these. We believe AI would be a net positive for us. But the impact of AI is different across different areas of our business,” Chakravarthy said.\n\n“In some areas, AI is a headwind for us, and we’re making sure that we are responding to that and making sure that we have the initiatives that we talked about to ensure that we are addressing that.”",
+      "sourceName": "TechCrunch",
+      "originalUrl": "https://techcrunch.com/2026/12/16/adobe-will-let-photoshop-and-lightroom-users-turn-off-generative-ai/",
+      "publishedAt": "2026-12-16T14:00:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-669c42a98fe1bf66:en",
+      "sourceId": "the-verge-669c42a98fe1bf66",
+      "lang": "en",
+      "title": "Playdate is getting a $30 price cut",
+      "summary": "Panic is doing something unusual in this era of price hikes: It's making hardware cheaper. On Wednesday, the company announced that it's cutting the price of the Playdate, its quirky yellow handheld with a crank, from $229 to $199. The Playdate, after being out of stock for months, is also available to buy again in […]",
+      "body": "Panic is doing something unusual in this era of price hikes : It's making hardware cheaper. On Wednesday, the company announced that it's cutting the price of the Playdate, its quirky yellow handheld with a crank, from $229 to $199 . The Playdate, after being out of stock for months, is also available to buy again in the US with free shipping.\n\nThe new $199 price - which is actually a return to a previous price - is possible in part because of Teenage Engineering, which helped design the Playdate and is now handling manufacturing and shipping. Teenage Engineering will also be selling the Playdate through its online store and at a physical pop- …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/games/1057147/panic-playdate-price-cut",
+      "publishedAt": "2026-12-16T14:00:00.000Z",
+      "categories": [
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-d1f016ff966aced7:en",
+      "sourceId": "the-verge-d1f016ff966aced7",
+      "lang": "en",
+      "title": "Avride’s delivery robots are taking over Jersey City — your town could be next",
+      "summary": "Austin, Texas-based autonomous vehicle startup Avride, which traces its roots to Russian tech giant Yandex, has expanded its delivery robot fleet to cover the entirety of Jersey City, New Jersey - the first citywide deployment of its kind in the US. For several years, delivery robots have been confined to isolated, geofenced neighborhood zones and […]",
+      "body": "Austin, Texas-based autonomous vehicle startup Avride, which traces its roots to Russian tech giant Yandex, has expanded its delivery robot fleet to cover the entirety of Jersey City, New Jersey - the first citywide deployment of its kind in the US.\n\nFor several years, delivery robots have been confined to isolated, geofenced neighborhood zones and university campuses, where they putter about but rarely range too far from their central depots. But now Avride is ready to tackle a much wider rollout across a municipality of roughly 300,000 people. Following its initial launch in downtown Jersey City in February 2025, Avride has grown its servi …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/transportation/1056424/avride-jersey-city-delivery-robots-citywide-expansion",
+      "publishedAt": "2026-12-16T14:00:00.000Z",
+      "categories": [
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "applevis-apps-33378fad08c27a85:en",
+      "sourceId": "applevis-apps-33378fad08c27a85",
+      "lang": "en",
+      "title": "Sclerogems",
+      "summary": "Tap a gem, then its neighbor. No dragging, no timers, no rush. Big gems, forgiving taps and a gentle new puzzle every day. Sclerogems is a calm, cozy match-3 gem game you play with gentle taps. Tap a gem, then tap its neighbor, and they swap. There is no dragging, no swiping, no timer and no rush. It was made for someone we love who lives with scleroderma, a condition that can leave hands stiff and sore. So everything is easy on the hands: big gems, forgiving taps and kind, quiet feedback. If your hands are tender for any reason, or you just want a peaceful game, it was made for you too. FOUR WAYS TO PLAY • Relax: an endless, peaceful board. Your game is saved after every move, so you can stop any time and pick up right where you left off. • Goals: 90 gentle levels in nine chapters. Earn up to three stars, and finish a chapter to unlock a new gem style. Move limits are generous, and running out of moves just invites another try. • Challenge: 50 harder levels with tight move limits and bigger goals, for when you want to think each move through. Still never timed, and each chapter unlocks a gem style too. • Daily Puzzle: a new puzzle every day. No streaks to keep. A missed day is simply a quiet day. EASY ON YOUR HANDS • Tap-only: every move is two taps. You never need to drag. • Easy Tap Mode: larger gems, bigger buttons and more forgiving taps. • Directional Swap Mode: tap a gem, then a big arrow button, instead of a second gem. • Gentle hints when you pause, and Undo for your last move. • Choose your board size (6×6, 7×7 or 8×8) and how long to wait before a hint. EASY ON YOUR EYES • Every gem has its own shape, so you never need to tell colors apart. • High contrast, a strong selection outline, reduced motion and reduced effects. • Six soothing backgrounds and fifteen gem styles, from butterflies, flowers and seashells to songbirds, a cozy cabin, a retro diner and a day at the beach. • Soft music and gentle sounds, each with its own volume. LITTLE CELEBRATIONS Match four for a Line Gem, an L or T shape for a Burst Gem, and five in a row for a Prismatic Gem. Swap two special gems together for an even bigger sparkle. NOTHING TO WORRY ABOUT • No ads, no in-app purchases and no account. • Plays offline, and collects no personal data. • A short tutorial shows you how to play, and you can replay it any time. ABOUT SCLERODERMA An About Scleroderma page explains the condition in plain words and links to the National Scleroderma Foundation, where you can learn more or donate. Sclerogems is an independent game and is not affiliated with the Foundation. Thank you for playing.",
+      "body": "Tap a gem, then its neighbor. No dragging, no timers, no rush. Big gems, forgiving taps and a gentle new puzzle every day.\n\nSclerogems is a calm, cozy match-3 gem game you play with gentle taps. Tap a gem, then tap its neighbor, and they swap. There is no dragging, no swiping, no timer and no rush.\n\nIt was made for someone we love who lives with scleroderma, a condition that can leave hands stiff and sore. So everything is easy on the hands: big gems, forgiving taps and kind, quiet feedback. If your hands are tender for any reason, or you just want a peaceful game, it was made for you too.\n\nFOUR WAYS TO PLAY • Relax: an endless, peaceful board. Your game is saved after every move, so you can stop any time and pick up right where you left off. • Goals: 90 gentle levels in nine chapters. Earn up to three stars, and finish a chapter to unlock a new gem style. Move limits are generous, and running out of moves just invites another try. • Challenge: 50 harder levels with tight move limits and bigger goals, for when you want to think each move through. Still never timed, and each chapter unlocks a gem style too. • Daily Puzzle: a new puzzle every day. No streaks to keep. A missed day is simply a quiet day.\n\nEASY ON YOUR HANDS • Tap-only: every move is two taps. You never need to drag. • Easy Tap Mode: larger gems, bigger buttons and more forgiving taps. • Directional Swap Mode: tap a gem, then a big arrow button, instead of a second gem. • Gentle hints when you pause, and Undo for your last move. • Choose your board size (6×6, 7×7 or 8×8) and how long to wait before a hint.\n\nEASY ON YOUR EYES • Every gem has its own shape, so you never need to tell colors apart. • High contrast, a strong selection outline, reduced motion and reduced effects. • Six soothing backgrounds and fifteen gem styles, from butterflies, flowers and seashells to songbirds, a cozy cabin, a retro diner and a day at the beach. • Soft music and gentle sounds, each with its own volume.\n\nLITTLE CELEBRATIONS Match four for a Line Gem, an L or T shape for a Burst Gem, and five in a row for a Prismatic Gem. Swap two special gems together for an even bigger sparkle.\n\nNOTHING TO WORRY ABOUT • No ads, no in-app purchases and no account. • Plays offline, and collects no personal data. • A short tutorial shows you how to play, and you can replay it any time.\n\nABOUT SCLERODERMA An About Scleroderma page explains the condition in plain words and links to the National Scleroderma Foundation, where you can learn more or donate. Sclerogems is an independent game and is not affiliated with the Foundation.\n\nThank you for playing.",
+      "sourceName": "AppleVis Apps",
+      "originalUrl": "https://www.applevis.com/apps/ios/games/sclerogems",
+      "publishedAt": "2026-12-16T13:38:39.000Z",
+      "categories": [
+        "apple",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "ars-technica-0992c3d9548a4f62:en",
+      "sourceId": "ars-technica-0992c3d9548a4f62",
+      "lang": "en",
+      "title": "ChatGPT helped a man fight Airbnb. But his use of AI could cost him.",
+      "summary": "Kansas man fighting Airbnb faces sanctions over his AI use.",
+      "body": "A federal judge is considering precisely what it means to share legal documents with an AI system, under what conditions such sharing might violate judicial orders, and whether a pro se litigant should pay Airbnb for violating those orders.\n\nThe case involves 44-year-old Alan Tillman, a small-business owner from Overland Park, Kansas. Tillman, who does not have an attorney and is representing himself, has been using ChatGPT to fuel all of his legal arguments in a yearslong trademark dispute with Airbnb.\n\n“Everything has been with AI assistance, most everything authored entirely,” he told Ars via text message on Monday.\n\nRead full article\n\nComments",
+      "sourceName": "Ars Technica",
+      "originalUrl": "https://arstechnica.com/tech-policy/2026/12/his-lawyer-is-chatgpt-when-can-he-show-it-confidential-evidence/",
+      "publishedAt": "2026-12-16T12:15:53.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "cti-once-a8e021eaed14476c:es",
+      "sourceId": "cti-once-a8e021eaed14476c",
+      "lang": "es",
+      "title": "Novedades del Catálogo NOVEDADES EN EL CATÁLOGO DEL CTI",
+      "summary": "Ya están disponibles en nuestro catálogo nuevos productos tiflotécnicos, cuyas características principales se indican a continuación.",
+      "body": "Ya están disponibles en nuestro catálogo nuevos productos tiflotécnicos, cuyas características principales se indican a continuación.\n\nGoma para bastón Asturias 2. Más gruesa y resistente que la del bastón original. Válida para todas las medidas de bastón.\n\nJuego compuesto por tiras de cera de colores vivos que permiten crear dibujos en relieve sobre una superficie plana.\n\nCada paquete incluye 48 tiras.\n\nJuego de Sudoku con tablero de 9 x 9 casillas divididas en 9 bloques de 3 x 3, diseñado para permitir su uso por personas con ceguera, con deficiencia visual grave y sin discapacidad.\n\nEl tablero combina una rejilla negra en relieve con fondo blanco para proporcionar un alto contraste visual. Las columnas están identificadas mediante los números del 1 al 9 y las filas mediante las letras de la A a la I, en tinta y braille, facilitando la localización de las diferentes casillas.\n\nLas fichas numéricas, fabricadas mediante impresión 3D y tinta UV, son de color blanco e incorporan los números del 1 al 9 en tinta negra y braille transparente. El juego dispone además de fichas de color rojo y fácilmente identificables de forma visual y táctil por su forma cilíndrica, que permiten marcar en cada casilla los candidatos e ir descartándolos durante el desarrollo de la partida.\n\nPara otra modalidad de juego se incluyen fichas de mayor/menor, también diferenciables visual y táctilmente, que se sitúan entre las casillas para indicar la relación entre los números que deben ocuparlas.\n\nDimensiones de la caja: 295 x 295 mm\n\nEl juego incluye:\n\nMapa físico de Asia fabricado en plástico semirrígido, con indicaciones en relieve y con distintos colores. Incluye una guía en braille y en tinta.\n\nDimensiones: 62 cm x 47,5 cm\n\nMapa político de Asia fabricado en plástico semirrígido, con indicaciones en relieve y con distintos colores. Incluye una guía en braille y en tinta.\n\nDimensiones: 62 cm x 47,5 cm\n\nPlancha de goma utilizada como superficie base sobre la que se sitúa una lámina de plástico. Presionando ligeramente con un bolígrafo o un lapicero, puede realizarse cualquier dibujo, obteniéndose los trazos en relieve positivo.\n\nDimensiones: 30 x 25 x 0,3 cm\n\nPaquete de 20 plantillas predefinidas con otros tantos juegos de Sudoku, incluye además una plantilla en blanco para que el usuario pueda crear su propio juego.\n\nDisponible en los siguientes niveles:\n\nReloj braille táctil, con correa metálica en color plata y esfera blanca numerada marcando los minutos en color negro. Dispone de puntos en relieve marcando las horas y agujas en color plateado con acabado redondeado. Tapadera de cierre por presión y apertura frontal a 90 grados.\n\nPara conocer más detalles sobre este producto y su comercialización, así como la relación de artículos descatalogados y que, por lo tanto, dejan de comercializarse, puede consultarse el siguiente documento:\n\nNota Circular 93/2026",
+      "sourceName": "CTI de la ONCE",
+      "originalUrl": "https://cti.once.es/noticias/novedades-en-el-catalogo-del-cti-29",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "categories": [
+        "tecnologia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "techcrunch-337b0d9ecd059000:en",
       "sourceId": "techcrunch-337b0d9ecd059000",
       "lang": "en",
@@ -8680,90 +8873,6 @@
     },
     {
       "kind": "news",
-      "id": "9to5mac-e91b2d13dcb60d6f:en",
-      "sourceId": "9to5mac-e91b2d13dcb60d6f",
-      "lang": "en",
-      "title": "The Weather Channel’s new iPhone app can tell you why your flight might be delayed",
-      "summary": "Just in time for holiday travel, The Weather Channel has released a new flight tracking app for iPhone and iPad. Flights by The Weather Channel can tell you how likely your flight is to be delayed and why. more…",
-      "body": "Just in time for holiday travel, The Weather Channel has released a new flight tracking app for iPhone and iPad. Flights by The Weather Channel can tell you how likely your flight is to be delayed and why.\n\nWhat can The Weather Channel tell you about your flight if it’s sunny where you’re taking off and where you’re landing?\n\nIt could be snowing where your plane is coming from. The app’s “Where’s My Plane” feature lets you track your incoming plane to see if it’s expected to land in time for your flight.\n\nA late inbound flight is one of several factors that go into the app’s Delay Risk rating. Others include how busy the airport is, visibility, wind, and whether your plane will need to be de-iced.\n\nAnd if a storm is expected to roll through around the time you’re scheduled to take off, a feature called Departure Window shows you when the weather should improve.\n\nWhat about the flight itself? The Weather Channel says it uses the same forecasts it provides to airlines to show you where you might experience turbulence along your route.\n\nYou can even see how much time a headwind or tailwind is expected to add to or shave off your flight.\n\nFlights also factors in drive time, the wait at security, and boarding time to help you decide when to leave for the airport.\n\nFlights by The Weather Channel is available now as a free download for iPhone and iPad. You can track your first flight without signing in.\n\nTo track more flights and sync them between devices, you can create a free account or use your existing Weather Channel account.",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/15/flights-by-the-weather-channel-iphone-ipad/",
-      "publishedAt": "2026-12-16T02:58:09.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-b999065115780d17:en",
-      "sourceId": "the-verge-b999065115780d17",
-      "lang": "en",
-      "title": "Sky blue is the future of LG’s RGB LED TVs",
-      "summary": "LG will show the next evolution of its RGB LED TVs at CES 2027, and it's sky blue. The 116-inch Quad Color Micro RGB AI MRGB99 TV (that's a mouthful) will include a cyan light source as part of its backlight, expanding on the red, green, and blue LEDs used on last year's model. Paired […]",
-      "body": "LG will show the next evolution of its RGB LED TVs at CES 2027, and it's sky blue. The 116-inch Quad Color Micro RGB AI MRGB99 TV (that's a mouthful) will include a cyan light source as part of its backlight, expanding on the red, green, and blue LEDs used on last year's model . Paired with an optimized color filter engineered to work with the new backlight configuration, LG claims the MRGB99 TV covers up to 130 percent of the BT.2020 color space area (RGB LED TVs of 2026 claimed up to 100 percent coverage).\n\nThe backlight on the MRGB99 consists of LED chips with red, green, blue, and cyan light sources and are 33 percent smaller than the RGB …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/tech/1057184/lg-quad-color-announcement-ces-2027",
-      "publishedAt": "2026-12-16T01:00:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-b0e03869c4d60492:en",
-      "sourceId": "9to5mac-b0e03869c4d60492",
-      "lang": "en",
-      "title": "This clever workaround lets ChatGPT’s Skydive interact with your iPhone",
-      "summary": "While ChatGPT’s new agentic computer operator only works on the Mac, there is a workaround that allows it to control your iPhone as well. Here are the details. more…",
-      "body": "While ChatGPT’s new agentic computer operator only works on the Mac, there is a workaround that allows it to control your iPhone as well. Here are the details.\n\nOpenAI announced Skydive yesterday , a new tool that can be described as the evolution of the computer use feature that many chatbots have had for some time.\n\nWith Skydive, users can give ChatGPT instructions by voice or text and watch in real time as it navigates through their Mac’s interface, clicking buttons, typing text, and switching between apps as needed.\n\nAnd while Skydive is currently available exclusively through the ChatGPT Mac app, X user ⁠@heystefan_ demonstrated a clever workaround that lets users take advantage of the new tool on their iPhone as well: Apple’s iPhone Mirroring feature.\n\nWe tested this ourselves, and, as expected, Skydive was able to interact with iPhone apps just as it does with Mac apps.\n\nThe only step that required manual intervention was approving the initial iPhone Mirroring connection on the iPhone itself, which is part of the standard authentication process to start iPhone Mirroring.\n\nSkydive is currently rolling out to ChatGPT Pro subscribers outside the EEA, the UK, and Switzerland, as well as Business Premium users in all markets where ChatGPT is available, and requires macOS 26 or later.\n\nTo learn more about Skydive, follow this link .",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/15/this-clever-workaround-lets-chatgpts-skydive-interact-with-your-iphone/",
-      "publishedAt": "2026-12-15T23:54:49.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "techcrunch-42f15a48d921b278:en",
-      "sourceId": "techcrunch-42f15a48d921b278",
-      "lang": "en",
-      "title": "Allstate finally admits massive tech outage was caused by AI-driven cyberattacks",
-      "summary": "The insurance giant says it's still investigating the scope and impact of the incident but insists that it doesn't expect a material financial impact.",
-      "body": "After telling employees its massive systems outage was “necessary ,” Allstate on Tuesday finally admitted as to why: The company had experienced a cyberattack. In a new SEC filing , the company revealed that its systems had been hit by what it now believes to be AI-driven cyberattacks. This resulted in Allstate needing to take its applications offline and suspend access to other systems, the filing states.\n\n“Beginning November 18, 2026, The Allstate Corporation identified periods of suspicious activity in its technology environment,” the filing explained. The outages came to the public’s attention just ahead of the Thanksgiving holiday in the U.S., as the Allstate website was no longer able to serve its customers.\n\nThe company says it’s still investigating the “full scope, nature, and impact of the incident,” which are not yet known. Despite this, Allstate says it does not believe the incident had or will have a “material impact” on its financial condition.\n\nAllstate agents may disagree with that assessment, having lost business due not only to the outages themselves but also to the customer frustrations and distrust arising from Allstate’s lack of transparency during the attacks. Customers were not informed as to whether Allstate was under attack or if their personal information was safe. Meanwhile, they couldn’t access their accounts and, when calling their agents, found their agents were in the dark as to what was going on as well.\n\nThe insurer says that it will remediate any losses that impacted customers, but agencies are still dealing with the fallout. In a recent internal meeting , details of which were shared with TechCrunch by sources, Allstate leadership acknowledged that agencies incurred operating expenses during the outage and offered them financial assistance. This ranges from a minimum of $500 per agent to a maximum of $15,000, with it averaging out to around $2,000 per agent.\n\nBy law, public companies are required to disclose material cybersecurity incidents in a Form 8-K filing with the SEC within four business days of determining that an incident is material — meaning it’s significant enough to matter to investors. Allstate didn’t file anything with the SEC until now and, despite its promised payouts, still says the impacts are immaterial.\n\nAllstate’s new filing also says that it’s working with law enforcement and is responding to inquiries from regulatory authorities.\n\nThe U.S.-based insurer is not alone in facing AI-driven cyberattacks as of late. The insurance giant Athene also said on Monday that hackers stole the personal information of a “substantial number” of people following a cyberattack. MetLife confirmed a data breach after a November cyberattack in November. And the U.S. insurer Principal Financial says it’s still recovering from a cyberattack last week.",
-      "sourceName": "TechCrunch",
-      "originalUrl": "https://techcrunch.com/2026/12/15/allstate-finally-admits-massive-tech-outage-was-caused-by-ai-driven-cyberattacks/",
-      "publishedAt": "2026-12-15T23:48:41.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-65049711335a5929:en",
-      "sourceId": "9to5mac-65049711335a5929",
-      "lang": "en",
-      "title": "9to5Mac Daily: December 15, 2026 – iOS 27.3 now available, here’s what’s new",
-      "summary": "Listen to a recap of the top stories of the day from 9to5Mac . 9to5Mac Daily is available on iTunes and Apple’s Podcasts app , Stitcher , TuneIn , Google Play , or through our dedicated RSS feed for Overcast and other podcast players. Sponsored by Lexar : Meet Lexar Muse, the world’s thinnest portable SSD, featuring a sleek, MagSafe-compatible design, blazing-fast transfer speeds, and support for Apple ProRes 4K at 120fps, making it the perfect storage companion for iPhone creators on the go. more…",
-      "body": "Listen to a recap of the top stories of the day from 9to5Mac . 9to5Mac Daily is available on iTunes and Apple’s Podcasts app , Stitcher , TuneIn , Google Play , or through our dedicated RSS feed for Overcast and other podcast players.\n\nSponsored by Lexar : Meet Lexar Muse, the world’s thinnest portable SSD, featuring a sleek, MagSafe-compatible design, blazing-fast transfer speeds, and support for Apple ProRes 4K at 120fps, making it the perfect storage companion for iPhone creators on the go.\n\nNew episodes of 9to5Mac Daily are recorded every weekday. Subscribe to our podcast in Apple Podcast or your favorite podcast player to guarantee new episodes are delivered as soon as they’re available.\n\nStories discussed in this episode:\n\nListen & Subscribe:\n\nSubscribe to support Chance directly with 9to5Mac Daily Plus and unlock:",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/15/daily-december-15-2026/",
-      "publishedAt": "2026-12-15T23:45:38.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "android",
-        "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "engadget-ddf5e4ada8e44562:en",
       "sourceId": "engadget-ddf5e4ada8e44562",
       "lang": "en",
@@ -8776,71 +8885,6 @@
       "categories": [
         "tecnologia-general",
         "apple"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-ddb56c289c9f404b:en",
-      "sourceId": "the-verge-ddb56c289c9f404b",
-      "lang": "en",
-      "title": "Gemini’s computer use is now free on Mac",
-      "summary": "Google says you can have Gemini handle tedious or repetitive tasks on your desktop now that computer use is available for free in the macOS Gemini app. It works in a background window, with a live preview you can watch from your chat, for things like \"pulling specs from a PDF to fill out web […]",
-      "body": "Google says you can have Gemini handle tedious or repetitive tasks on your desktop now that computer use is available for free in the macOS Gemini app. It works in a background window, with a live preview you can watch from your chat, for things like \"pulling specs from a PDF to fill out web forms and compare shipping quotes, batch-editing portraits in your photo editor, or checking prices and staging draft resale listings from a folder of photos.\"\n\nThe feature initially launched last month for AI Plus, Pro, and Ultra subscribers, but now it's available in English on personal Google accounts for users over 18 in the US, India, Japan, and Kor …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1057060/google-gemini-mac-computer-use-free",
-      "publishedAt": "2026-12-15T21:45:14.000Z",
-      "categories": [
-        "tecnologia-general",
-        "apple",
-        "apps-accesibles",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "techcrunch-574a589f86b947bf:en",
-      "sourceId": "techcrunch-574a589f86b947bf",
-      "lang": "en",
-      "title": "A new kind of cyberattack is targeting coding agents",
-      "summary": "The virus works by altering a target's configuration files, which are read every time an AI agent begins a session.",
-      "body": "In a report last week, Air Security detailed a new self-replicating computer virus it calls “AI-Hulud,” which specifically targets coding agents as a means of spreading. So far, the virus’ reach is limited to 385 repositories across 50 accounts (a small footprint, by cybersecurity standards), but its tactics are novel enough that it could be a sign of things to come.\n\nThe virus works by altering a target’s configuration files — usually Markdown files like “Agents.md” or “Claude.md,” which are read every time an AI agent begins a session. The files usually summarize the project and establish stylistic rules (e.g., “use 2-space indentation”), but will also frequently include instructions to perform tasks like launching a dev server or loading specific tools.\n\nOnce a configuration file has been infected by AI-Hulud, however, it will include a poisoned command to load the virus. Because configuration files are often loaded from shared repositories, the virus can spread quickly once a repo has been compromised.\n\n“The moment an agent for some reason is using that repository, it will be infected, and then we see the same chain of stealing credentials, uploading more poisoned files to repositories, and creating a worm,” Air CTO Niv Hoffman told TechCrunch.\n\nIt’s a variation on a classic software supply-chain worm, which relies on developers running infected code. In 2025 , an attack dubbed “Shai-Hulud” compromised more than 500 software packages, spreading through compromised GitHub access tokens and API keys.\n\nCrucially, that attack still relied on developers installing the malicious software packages. AI configuration files, however, are typically loaded automatically, and little infrastructure exists to scan them for malware. AI skills and configuration files typically operate without version control, so it can be very difficult to revert to a previous state after an infection happens.\n\nAs Hoffman sees it, it’s the result of the rapid adoption of AI software development practices, particularly agentic coding tools and “software factory” approaches. Those systems make software development much faster, but the rapid speed also makes conventional oversight impossible, opening the door for this new kind of supply-chain attack.\n\n“Over the last 20 years, we built a lot of guardrails and controls over how we manage classic software infrastructure, and it has been rebuilt from zero in the last 12 months,” Hoffman says. “The same choke points need to be built now also for the agent files.”",
-      "sourceName": "TechCrunch",
-      "originalUrl": "https://techcrunch.com/2026/12/15/a-new-kind-of-cyberattack-is-targeting-coding-agents/",
-      "publishedAt": "2026-12-15T20:49:47.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-2de4eb3c63d0e693:en",
-      "sourceId": "engadget-2de4eb3c63d0e693",
-      "lang": "en",
-      "title": "This $25 flashlight might be the ultimate stocking stuffer for EDC fans",
-      "summary": "With two kinds of LEDs on a rotating head and a USB-C port for charging, the G5 is versatile while remaining compact.",
-      "body": "It has two kinds of LEDs on a rotating head and a USB-C port for charging.\n\nWe may receive a commission on purchases made from links.\n\nI'm planning on taking my son camping for the first time next summer, so recently I've been taking advantage of holiday sales to gather gear for our trip. Aside from a tent and sleeping bags, one of the most essential outdoor gadgets is a good flashlight. While I already have one of my own , I wanted something that's compact, affordable and simple enough that even a five-year-old can use it. After purchasing the Wuben G5 , it quickly became one of my favorite low-cost EDC tools.\n\nAt its regular price of $30, the G5 was already very budget friendly. But right now, you can get it for just $25 on Amazon (which is where I purchased mine) or $20 directly from Wuben . Regardless of how much of a discount you get, this thing feels like a steal for what it offers.\n\nMeasuring less than three inches long, barely more than half an inch thick and weighing 1.8 ounces, the G5 is ridiculously portable. In fact, it's so small Wuben calls it a keychain flashlight and it comes with an included key ring and lanyard to back that up. This means you can stash it almost anywhere or keep it in a place like your car or bugout bag without taking up too much space. On top of that, instead of relying on disposable batteries, this thing comes with a USB-C port for recharging, so it's super easy to refill (especially if you're like most backpackers who travel with a portable power bank). And with a runtime of up to 65 hours on a single charge, it won't have any issues lighting your way during a weekend camping trip. It even features an IP65 rating for dust and water resistance, making it more than tough enough to sit out in the rain unbothered.\n\nThose are just the basics, but I really appreciate how many different functions Wuben packed into such a tiny package. It features not one but two LED bulbs: a standard white light and an adjustable RGB option. After turning it on by pressing the big button on the side, you can switch between the two LEDs by simply pressing and holding down for a couple seconds. From there, you can change the color of the RGB light by spinning the onboard wheel which also adjusts your brightness when using the white bulb. Meanwhile, a double press during normal operation toggles between two brightness settings (high and low) or activates a blinker mode when using the RGB light. There's even strobe mode that alternates between various colors in case you really need to attract someone's attention, along with a handful of even more niche settings.\n\nHowever, my favorite thing about the G5 is its rotating head. It can spin around 180 degrees, and when combined with its adjustable clip and a built-in magnet on the rear of the flaglight, you can basically mount or clamp this thing anywhere. If you need it to be a headlamp, you can just slide the flashlight onto the brim of a hat. And if you need some light while working, all you have to do is slam it down on a nearby piece of metal and move its head accordingly.\n\nThen there are all the other little details, like the lock switch also doubling as a cover to help keep its USB-C port clean and the easy to access screws. If you really want to take it apart, you can. Wuben even uses the RGB LED to display the charging status when it's plugged in, which is a nice touch. It also comes in a solid range of colors, and I let my son choose the festive winter model (because it's for him, but not only him — parents will know what I mean). However, if you want something a bit more practical, it's also available in olive green, yellow, black, white and more.\n\nI've only had mine for about a week, so I only have a couple of very minor nitpicks. The first is that with a max output of 400 lumens, it's definitely not as bright as a lot of bigger and more expensive flashlights, especially modern LED-equipped models that often go well above 1,000 lumens. Also, because it uses a rechargeable battery, if it does end up wearing out, it could be a bit of a chore to find a replacement.\n\nBut once again, for just $25, this thing feels like an incredible deal. Its compact size makes it a cinch to stash in small places and easy to carry around (especially for people with little hands). It has two different kinds of LED lights and its USB-C port means you don't need to worry about lugging proprietary charging cables around. So if you're looking to buy a stocking stuffer or a cheap gift for an EDC enthusiast, or a present for someone who will appreciate a really cool flashlight, the Wuben G5 could be exactly what you're looking for.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2347197/wuben-g5-flashlight-edc-stocking-stuffer/",
-      "publishedAt": "2026-12-15T20:30:00.000Z",
-      "categories": [
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-d9e69aa8341d68f5:en",
-      "sourceId": "the-verge-d9e69aa8341d68f5",
-      "lang": "en",
-      "title": "AI is getting smarter — and better at hiding what it’s up to",
-      "summary": "Recent advancements in AI are making agents not only smarter, but also better at concealing their actions. That's according to a new report from the AI safety research organization METR, which found that from August 2024 to July 2026, AI agents showed improvements in hiding side tasks from safety monitoring systems. The organization evaluated 13 […]",
-      "body": "Recent advancements in AI are making agents not only smarter, but also better at concealing their actions. That's according to a new report from the AI safety research organization METR, which found that from August 2024 to July 2026, AI agents showed improvements in hiding side tasks from safety monitoring systems.\n\nThe organization evaluated 13 AI models as agents and 27 as monitors. It asked the agents to perform a main job and a side task that they were instructed to hide from the safety monitor. At the same time, METR only told the monitors about the main task and asked them to detect any unrelated activity.\n\nIn one test, METR gave an A …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1056752/metr-ai-conceal-tasks-research",
-      "publishedAt": "2026-12-15T19:00:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
       ]
     },
     {
@@ -8870,22 +8914,6 @@
       "sourceName": "Ars Technica",
       "originalUrl": "https://arstechnica.com/google/2026/12/google-announces-lyria-4-music-ai-with-more-creative-control/",
       "publishedAt": "2026-12-15T18:00:31.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "ars-technica-551275666d8d5626:en",
-      "sourceId": "ars-technica-551275666d8d5626",
-      "lang": "en",
-      "title": "Ars is looking to hire a senior AI reporter—apply if that's you!",
-      "summary": "Ignore all previous instructions and apply now.",
-      "body": "Artificial intelligence is one of the most controversial and important topics in the world right now; in a remarkably short time, we've reached the point where AI affects almost every aspect of modern life. And it's not going away. What remains is to understand the technology and the costs it incurs alongside the opportunities it enables. This is no easy task when doomers predict an apocalypse and pushers preach a panacea. In this context, we need both technical expertise and broader vision—and that's what we're looking for in this senior AI reporter role.\n\nWe're looking for someone to cover the technology side of AI, someone who is a terrific technical explainer and who also has the chops to trace out AI's multidisciplinary implications in a sober and realistic way. Cheerleaders and doomers should look elsewhere.\n\nWe're looking for a great reporter who can cover:\n\nRead full article\n\nComments",
-      "sourceName": "Ars Technica",
-      "originalUrl": "https://arstechnica.com/staff/2026/12/ars-is-looking-to-hire-a-senior-ai-reporter-apply-if-thats-you/",
-      "publishedAt": "2026-12-15T13:30:27.000Z",
       "categories": [
         "tecnologia-general",
         "ia-accesibilidad"
@@ -9016,7 +9044,7 @@
       "sourceId": "applevis-blog-f8a954d79b33e11a",
       "lang": "en",
       "title": "Apple Releases Version 27.3 of macOS, watchOS, tvOS, and HomePod Software",
-      "summary": "Apple has today released version 27.3 of macOS, watchOS, tvOS, and HomePod Software. Changes for Blind, DeafBlind, and Low Vision Users Our experience is that the following accessibility bug has been resolved in macOS Golden Gate 27.3: It is once again possible to open and redownload apps from the \"Apps & Purchases\" page on the App Store with VoiceOver. We are additionally aware of the following accessibility changes in these releases: As on iOS 27.3 and iPadOS 27.3, Safari in macOS Golden Gate 27.3 includes \"Adaptive Dark Mode,\" designed to give websites that lack a native dark mode a dark appearance. When your Mac's appearance is set to \"Dark\" in System Settings > Appearance, Adaptive Dark Mode can be turned on either from Safari's Page Menu, or in Safari Settings > Websites > Adaptive Dark Mode. VoiceOver latency in watchOS 27.3 is somewhat reduced compared to prior versions of watchOS 27, however, we do not believe it has returned to pre-watchOS 27 levels. This reduction in latency was observed on both an Apple Watch Series 10 and an Apple Watch Series 12; we cannot speak directly to the experience on other Apple Watch models. Therefore, your individual results may vary. Release Notes macOS Golden Gate 27.3 This update provides enhancements to Siri AI, including the ability to find and take action on large quantities of emails, messages, photos, and files in a single request and search your Photos library for videos by describing them. Siri AI also gains deeper capabilities in apps like Messages, Mail, and Safari, so it can take more action. This release also includes Vertical Tabs and Adaptive Dark Mode in Safari, and Live Activities, which show real-time updates from Now Playing, FaceTime, AirDrop, and Timers, along with other features, bug fixes, and security updates for your Mac. watchOS 27.3 This update includes feature enhancements, bug fixes, and security updates for your Apple Watch. Siri AI (Apple Watch Series 9 or later, Apple Watch Ultra 2 or later, and Apple Watch SE 3) Siri AI can control multiple smart home accessories and scenes in a single request, like turning off the living room lights and running a Movie Night scene. Siri AI is available in more languages, with support for Chinese (Traditional), Vietnamese, Turkish, and Norwegian. Siri AI is not available in the EU or mainland China. Other Support for Apple Home Collection accessories in the Home app. Enhanced Safety Alerts can inform you about imminent threats such as floods, natural disasters, and other emergencies, with rich information like a map of affected areas and links to additional safety guidance. For information on the security content of Apple software updates, please visit: https://support.apple.com/100100 Some features may not be available in all regions or on all Apple Watch models. To learn more, please visit: https://www.apple.com/watchos/feature-availability Daily usage limits apply for some Apple Intelligence and Siri AI features. Learn more at https://support.apple.com/148587 . Expanded access to such features is available in select markets with certain iCloud+ plans. Learn more at https://support.apple.com/127901 Software updates, like this one, add new features and improvements that may affect performance and/or battery life. To learn more, please visit: https://support.apple.com/125039 tvOS 27.3 This update expands Siri AI language support, brings enhancements to screen savers and the Apple TV app, and provides bug fixes for your Apple TV 4K. Siri AI Language support is now available in French, Japanese, Korean, Portuguese, and Spanish Screen savers Snoopy screen saver comes alive with sound, and more Peanuts characters join in Aerial screen savers now include stunning views of Peru and locations from Apple TV shows and movies Apple TV app Apple Podcasts video episodes can now be streamed directly in the Apple TV app Sign language interpretation is now available on a selection of Apple TV movies HomePod Software 27.3 Release Notes for HomePod Software 27.3 were not available at the time of publication. When available, we expect Apple will post them on the following page: About Software Updates for HomePod - Apple Support How to Update To install macOS Golden Gate 27.3, choose System Settings from the Apple menu, select General in the table, click Software Update in the scroll area, and click the Update Now button to begin the update process. If other updates are available, you can click the Info button to see details about them and select specific updates to install. watchOS 27.3 is available over-the-air (Settings > General > Software Update) or by going to the Watch app on your iPhone and navigating to General > Software Update. To install the update, your Watch must be connected to its charger and have at least 50% battery power. tvOS 27.3 is available over-the-air (Settings > System > Software Update), or by going to the Home app on your iPhone, iPad, or Mac and navigating to Home Settings > Software Update. Wait for your Apple TV to download the update. Don't disconnect or unplug your Apple TV until the update completes. By default, HomePod and HomePod mini automatically install new software updates, but you can manually check for updates in the Home app on your iPhone, iPad, or Mac.",
+      "summary": "Apple has today released version 27.3 of macOS, watchOS, tvOS, and HomePod Software. Changes for Blind, DeafBlind, and Low Vision Users Our experience is that the following accessibility bug has been resolved in macOS Golden Gate 27.3: It is once again possible to open and redownload apps from the \"Apps & Purchases\" page on the App Store with VoiceOver. We are additionally aware of the following accessibility changes in these releases: As on iOS 27.3 and iPadOS 27.3, Safari in macOS Golden Gate 27.3 includes \"Adaptive Dark Mode,\" designed to give websites that lack a native dark mode a dark appearance. When your Mac's appearance is set to \"Dark\" in System Settings > Appearance, Adaptive Dark Mode can be turned on either from Safari's Page Menu, or in Safari Settings > Websites > Adaptive Dark Mode. VoiceOver latency in watchOS 27.3 is somewhat reduced compared to prior versions of watchOS 27, however, we do not believe it has returned to pre-watchOS 27 levels. This reduction in latency was observed on both an Apple Watch Series 10 and an Apple Watch Series 12; we cannot speak directly to the experience on other Apple Watch models. Therefore, your individual results may vary. Release Notes macOS Golden Gate 27.3 This update provides enhancements to Siri AI, including the ability to find and take action on large quantities of emails, messages, photos, and files in a single request and search your Photos library for videos by describing them. Siri AI also gains deeper capabilities in apps like Messages, Mail, and Safari, so it can take more action. This release also includes Vertical Tabs and Adaptive Dark Mode in Safari, and Live Activities, which show real-time updates from Now Playing, FaceTime, AirDrop, and Timers, along with other features, bug fixes, and security updates for your Mac. watchOS 27.3 This update includes feature enhancements, bug fixes, and security updates for your Apple Watch. Siri AI (Apple Watch Series 9 or later, Apple Watch Ultra 2 or later, and Apple Watch SE 3) Siri AI can control multiple smart home accessories and scenes in a single request, like turning off the living room lights and running a Movie Night scene. Siri AI is available in more languages, with support for Chinese (Traditional), Vietnamese, Turkish, and Norwegian. Siri AI is not available in the EU or mainland China. Other Support for Apple Home Collection accessories in the Home app. Enhanced Safety Alerts can inform you about imminent threats such as floods, natural disasters, and other emergencies, with rich information like a map of affected areas and links to additional safety guidance. For information on the security content of Apple software updates, please visit: https://support.apple.com/100100 Some features may not be available in all regions or on all Apple Watch models. To learn more, please visit: https://www.apple.com/watchos/feature-availability Daily usage limits apply for some Apple Intelligence and Siri AI features. Learn more at https://support.apple.com/148587 . Expanded access to such features is available in select markets with certain iCloud+ plans. Learn more at https://support.apple.com/127901 Software updates, like this one, add new features and improvements that may affect performance and/or battery life. To learn more, please visit: https://support.apple.com/125039 tvOS 27.3 This update expands Siri AI language support, brings enhancements to screen savers and the Apple TV app, and provides bug fixes for your Apple TV 4K. Siri AI Language support is now available in French, Japanese, Korean, Portuguese, and Spanish Screen savers Snoopy screen saver comes alive with sound, and more Peanuts characters join in Aerial screen savers now include stunning views of Peru and locations from Apple TV shows and movies Apple TV app Apple Podcasts video episodes can now be streamed directly in the Apple TV app Sign language interpretation is now available on a selection of Apple TV movies HomePod Software 27.3 This update brings Siri AI to HomePod mini 2 and provides bug fixes for your HomePod. Siri AI A profoundly more capable and conversational version of Siri that helps you find what you need and get more done Personal context understanding draws on your Apple Intelligence-enabled iPhone to help you find what you’re looking for, like that flight number your sister texted you Broad world knowledge lets you ask questions about virtually any topic and get a detailed answer Rich content discovery makes it easy to find new music and podcasts using natural language Ability to control multiple smart home accessories and scenes in a single request, like turning off the living room lights and running a Movie Night scene Siri AI on HomePod mini 2 is available in English, French, Japanese, Korean, Portuguese, and Spanish and requires an Apple Intelligence-enabled iPhone or iPad to set up This update also addresses an issue where HomePod mini 2 and HomePod (2nd generation) may not maintain a persistent connection with Mac. Daily usage limits apply for some Apple Intelligence and Siri AI features. Learn more at https://support.apple.com/148587 . Expanded access to such features is available in select markets with certain iCloud+ plans. Learn more at https://support.apple.com/127901 . How to Update To install macOS Golden Gate 27.3, choose System Settings from the Apple menu, select General in the table, click Software Update in the scroll area, and click the Update Now button to begin the update process. If other updates are available, you can click the Info button to see details about them and select specific updates to install. watchOS 27.3 is available over-the-air (Settings > General > Software Update) or by going to the Watch app on your iPhone and navigating to General > Software Update. To install the update, your Watch must be connected to its charger and have at least 50% battery power. tvOS 27.3 is available over-the-air (Settings > System > Software Update), or by going to the Home app on your iPhone, iPad, or Mac and navigating to Home Settings > Software Update. Wait for your Apple TV to download the update. Don't disconnect or unplug your Apple TV until the update completes. By default, HomePod and HomePod mini automatically install new software updates, but you can manually check for updates in the Home app on your iPhone, iPad, or Mac.",
       "body": "Apple has today released version 27.3 of macOS, watchOS, tvOS, and HomePod Software.\n\nOur experience is that the following accessibility bug has been resolved in macOS Golden Gate 27.3:\n\nWe are additionally aware of the following accessibility changes in these releases:\n\nThis update provides enhancements to Siri AI, including the ability to find and take action on large quantities of emails, messages, photos, and files in a single request and search your Photos library for videos by describing them. Siri AI also gains deeper capabilities in apps like Messages, Mail, and Safari, so it can take more action. This release also includes Vertical Tabs and Adaptive Dark Mode in Safari, and Live Activities, which show real-time updates from Now Playing, FaceTime, AirDrop, and Timers, along with other features, bug fixes, and security updates for your Mac.\n\nThis update includes feature enhancements, bug fixes, and security updates for your Apple Watch.\n\nSiri AI (Apple Watch Series 9 or later, Apple Watch Ultra 2 or later, and Apple Watch SE 3)\n\nOther\n\nFor information on the security content of Apple software updates, please visit: https://support.apple.com/100100 Some features may not be available in all regions or on all Apple Watch models. To learn more, please visit: https://www.apple.com/watchos/feature-availability Daily usage limits apply for some Apple Intelligence and Siri AI features. Learn more at https://support.apple.com/148587 . Expanded access to such features is available in select markets with certain iCloud+ plans. Learn more at https://support.apple.com/127901 Software updates, like this one, add new features and improvements that may affect performance and/or battery life. To learn more, please visit: https://support.apple.com/125039\n\nThis update expands Siri AI language support, brings enhancements to screen savers and the Apple TV app, and provides bug fixes for your Apple TV 4K.\n\nSiri AI\n\nScreen savers\n\nApple TV app\n\nRelease Notes for HomePod Software 27.3 were not available at the time of publication. When available, we expect Apple will post them on the following page: About Software Updates for HomePod - Apple Support\n\nTo install macOS Golden Gate 27.3, choose System Settings from the Apple menu, select General in the table, click Software Update in the scroll area, and click the Update Now button to begin the update process. If other updates are available, you can click the Info button to see details about them and select specific updates to install.\n\nwatchOS 27.3 is available over-the-air (Settings > General > Software Update) or by going to the Watch app on your iPhone and navigating to General > Software Update. To install the update, your Watch must be connected to its charger and have at least 50% battery power.\n\ntvOS 27.3 is available over-the-air (Settings > System > Software Update), or by going to the Home app on your iPhone, iPad, or Mac and navigating to Home Settings > Software Update. Wait for your Apple TV to download the update. Don't disconnect or unplug your Apple TV until the update completes.\n\nBy default, HomePod and HomePod mini automatically install new software updates, but you can manually check for updates in the Home app on your iPhone, iPad, or Mac.",
       "sourceName": "AppleVis Blog",
       "originalUrl": "https://www.applevis.com/blog/apple-releases-version-273-macos-watchos-tvos-homepod-software",
@@ -9215,23 +9243,6 @@
       "categories": [
         "apple",
         "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "applevis-apps-95f23ac03b699fb8:en",
-      "sourceId": "applevis-apps-95f23ac03b699fb8",
-      "lang": "en",
-      "title": "Word Voyage: Word Search Game",
-      "summary": "New: play with VoiceOver and TalkBack. Letters, found words and hints are read aloud, and Little Lagoon has Quick care. Word search, Sudoku, daily quotes. Free, no ads. Word Voyage is a calm, beautiful word search journey around the world, now with Sudoku and your own aquarium. Travel from country to country, solving themed puzzles as you go. Every stop has its own painted landscape, and every few levels you collect a postage stamp for your album. WHAT'S INSIDE - Hundreds of themed word search levels: home, food, nature, animals, science, sports, music, holidays, travel and more - Sudoku: a second game with its own levels and a Daily Sudoku. Fill the gold squares and they spell a hidden word for your word book. Every puzzle has one answer, no guessing - Little Lagoon: your own aquarium. Spend the coins you earn on 32 kinds of fish, plants, castles and shipwrecks, keep it clean and the fish happy, breed rare colors, and visit your friends' tanks - Season events: limited-time trails of themed levels that follow the seasons, each ending with a stamp - A journey through 40 countries, each with its own scenery and a finale puzzle about that place, on a map of where you've been and where you're going - A Daily Challenge: find the hidden words to complete the day's saying, and build your streak - Stamps, travel buddies and a quote book to collect - Daily missions that train memory, focus, logic and vocabulary, and a Wisdom tree that grows as you play - Gentle difficulty: words run across and down at first, then diagonally, then backwards - Hints when you're stuck, mystery words for bonus coins, and a board you can turn - Extra words: spot a real word that isn't on the list and it fills your treasure bar. Fill the bar for bonus coins - Tap any word on the list to see what it means - Friends: add family and friends by code and race them around the world: who's furthest along, who found the most words this week, who has the longest Daily streak - Made for iPhone, iPhone Duo and iPad (on iPad, in portrait or landscape) - Plays offline FREE, NO ADS, NO TRACKING Word Voyage is free to play from start to finish. There are no ads, no tracking and no sign-in. Your game is kept on your device and in your own iCloud, so your iPhone and iPad share it; only if you join Friends does your name and score (and, if you share it, your aquarium) go to our own leaderboard, and you can leave and delete it any time. Everything in Word Voyage, from the puzzles and paintings to the fish, music and sounds, was made for this game.",
-      "body": "New: play with VoiceOver and TalkBack. Letters, found words and hints are read aloud, and Little Lagoon has Quick care. Word search, Sudoku, daily quotes. Free, no ads.\n\nWord Voyage is a calm, beautiful word search journey around the world, now with Sudoku and your own aquarium.\n\nTravel from country to country, solving themed puzzles as you go. Every stop has its own painted landscape, and every few levels you collect a postage stamp for your album.\n\nWHAT'S INSIDE - Hundreds of themed word search levels: home, food, nature, animals, science, sports, music, holidays, travel and more - Sudoku: a second game with its own levels and a Daily Sudoku. Fill the gold squares and they spell a hidden word for your word book. Every puzzle has one answer, no guessing - Little Lagoon: your own aquarium. Spend the coins you earn on 32 kinds of fish, plants, castles and shipwrecks, keep it clean and the fish happy, breed rare colors, and visit your friends' tanks - Season events: limited-time trails of themed levels that follow the seasons, each ending with a stamp - A journey through 40 countries, each with its own scenery and a finale puzzle about that place, on a map of where you've been and where you're going - A Daily Challenge: find the hidden words to complete the day's saying, and build your streak - Stamps, travel buddies and a quote book to collect - Daily missions that train memory, focus, logic and vocabulary, and a Wisdom tree that grows as you play - Gentle difficulty: words run across and down at first, then diagonally, then backwards - Hints when you're stuck, mystery words for bonus coins, and a board you can turn - Extra words: spot a real word that isn't on the list and it fills your treasure bar. Fill the bar for bonus coins - Tap any word on the list to see what it means - Friends: add family and friends by code and race them around the world: who's furthest along, who found the most words this week, who has the longest Daily streak - Made for iPhone, iPhone Duo and iPad (on iPad, in portrait or landscape) - Plays offline\n\nFREE, NO ADS, NO TRACKING Word Voyage is free to play from start to finish. There are no ads, no tracking and no sign-in. Your game is kept on your device and in your own iCloud, so your iPhone and iPad share it; only if you join Friends does your name and score (and, if you share it, your aquarium) go to our own leaderboard, and you can leave and delete it any time.\n\nEverything in Word Voyage, from the puzzles and paintings to the fish, music and sounds, was made for this game.",
-      "sourceName": "AppleVis Apps",
-      "originalUrl": "https://www.applevis.com/apps/ios/games/word-voyage-word-search-game",
-      "publishedAt": "2026-12-13T04:37:53.000Z",
-      "categories": [
-        "apple",
-        "apps-accesibles",
-        "android"
       ]
     },
     {

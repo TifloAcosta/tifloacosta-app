@@ -1,5 +1,137 @@
 [
   {
+    "id": "buscaapps-804e974a933cb775",
+    "title": "Parchís Accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1260",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "El parchís de toda la vida, contra la IA u online con amigos.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-c0653191fdd4ccea",
+    "title": "2048 Accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1259",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Desliza el tablero y junta los números iguales hasta llegar al 2048.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-bdddc9594cf5b989",
+    "title": "Letrapilado",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1258",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Forma palabras con las letras que van cayendo antes de que se llene el tablero.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-9cb5d37fe1f67b5f",
+    "title": "Escoge tu Cara",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1257",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Escoge una de las 25 caras, abre las demás y decide si aceptas la oferta del banco.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-b55cf05b0ae26979",
+    "title": "Beat Rage",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1256",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Un juego de ritmo en el que los sonidos te dicen qué movimiento toca, y cada nivel va más rápido.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-e94482641c5c0833",
+    "title": "TelegramAccess",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1255",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Cliente de Telegram con experiencia inclusiva y control total por teclado",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-5eab07100a447835",
+    "title": "spg_ma",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1254",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Ocho desafíos sonoros para poner a prueba el oído, la memoria y la atención",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-05a73434a44f0671",
+    "title": "Parchis accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1253",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Juega al parchís con la IA o con amigos",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-f84d7c802a02a642",
+    "title": "KEEFORGE",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1252",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Si quieres gestionar tus contraseñas en Iphone o Mac, y quieres que éstas no las tenga nadie en su nube, esta es tu APP.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-55e2d4169e03c286",
+    "title": "SPG BW",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1251",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Sintetizador musical VST para Windows mediante archivo DLL",
+    "publishedAt": null
+  },
+  {
+    "id": "applevis-apps-33378fad08c27a85",
+    "title": "Sclerogems",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/games/sclerogems",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "Tap a gem, then its neighbor. No dragging, no timers, no rush. Big gems, forgiving taps and a gentle new puzzle every day. Sclerogems is a calm, cozy match-3 gem game you play with gentle taps. Tap a gem, then tap its neighbor, and they swap. There is no dragging, no swiping, no timer and no rush. It was made for someone we love who lives with scleroderma, a condition that can leave hands stiff and sore. So everything is easy on the hands: big gems, forgiving taps and kind, quiet feedback. If your hands are tender for any reason, or you just want a peaceful game, it was made for you too. FOUR WAYS TO PLAY • Relax: an endless, peaceful board. Your game is saved after every move, so you can stop any time and pick up right where you left off. • Goals: 90 gentle levels in nine chapters. Earn up to three stars, and finish a chapter to unlock a new gem style. Move limits are generous, and running out of moves just invites another try. • Challenge: 50 harder levels with tight move limits and bigger goals, for when you want to think each move through. Still never timed, and each chapter unlocks a gem style too. • Daily Puzzle: a new puzzle every day. No streaks to keep. A missed day is simply a quiet day. EASY ON YOUR HANDS • Tap-only: every move is two taps. You never need to drag. • Easy Tap Mode: larger gems, bigger buttons and more forgiving taps. • Directional Swap Mode: tap a gem, then a big arrow button, instead of a second gem. • Gentle hints when you pause, and Undo for your last move. • Choose your board size (6×6, 7×7 or 8×8) and how long to wait before a hint. EASY ON YOUR EYES • Every gem has its own shape, so you never need to tell colors apart. • High contrast, a strong selection outline, reduced motion and reduced effects. • Six soothing backgrounds and fifteen gem styles, from butterflies, flowers and seashells to songbirds, a cozy cabin, a retro diner and a day at the beach. • Soft music and gentle sounds, each with its own volume. LITTLE CELEBRATIONS Match four for a Line Gem, an L or T shape for a Burst Gem, and five in a row for a Prismatic Gem. Swap two special gems together for an even bigger sparkle. NOTHING TO WORRY ABOUT • No ads, no in-app purchases and no account. • Plays offline, and collects no personal data. • A short tutorial shows you how to play, and you can replay it any time. ABOUT SCLERODERMA An About Scleroderma page explains the condition in plain words and links to the National Scleroderma Foundation, where you can learn more or donate. Sclerogems is an independent game and is not affiliated with the Foundation. Thank you for playing.",
+    "publishedAt": "2026-12-16T13:38:39.000Z"
+  },
+  {
     "id": "applevis-apps-847660a411380267",
     "title": "Keepsweeper",
     "sourceId": "applevis-apps",
@@ -106,17 +238,5 @@
     "platform": "Apple",
     "summary": "Peryo keeps your subscriptions, bills and regular payments in one place and reminds you before each one is due. It also reminds you of the last day to cancel or renegotiate, so you can decide in time. Decision day For a subscription or contract, add the last day to cancel or negotiate: a set date, or a notice period before each payment. On that day Peryo asks: keep it or cancel? You do the cancelling; Peryo records it. Bills that change • Fixed, estimated or not-yet-known amounts • When the bill arrives, enter the amount; Peryo asks whether the price changed • Price history shows every increase with its percentage • Installments: see how many are paid and how many remain Every kind of schedule • Monthly, last day of the month, weekly, every few weeks, yearly • A set number of installments • Move weekend reminders to Friday Right from the notification Mark a payment as paid, enter the amount or snooze it without opening the app. For autopay, Peryo asks you to check that the charge went through. This month at a glance See what is due, what is late and what is done. History and reports Totals by period and category, compared with last year, with price increases and cancellations. Share a report as PDF, web page, spreadsheet or text. With Siri Ask \"What am I paying this week in Peryo\" or \"Upcoming cancellation days in Peryo\". Privacy No bank connection, no account, no ads, no tracking. Your records stay on your device and, if iCloud is on, sync only with your own devices. Easy for everyone Each step asks one question. Peryo works fully with VoiceOver, large text and Voice Control; every payment is read as one clear sentence, and status is never shown by color alone. Free and Full Package Four active payments, reminders, History and reports are free. For more payments, get the Full Package with a one-time lifetime purchase or a yearly subscription. Peryo does not connect to your bank, make payments or give financial advice; it only keeps the records you enter. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ Privacy Policy: https://forali.app/peryo-privacy/",
     "publishedAt": "2026-12-13T05:06:39.000Z"
-  },
-  {
-    "id": "applevis-apps-95f23ac03b699fb8",
-    "title": "Word Voyage: Word Search Game",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/games/word-voyage-word-search-game",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "New: play with VoiceOver and TalkBack. Letters, found words and hints are read aloud, and Little Lagoon has Quick care. Word search, Sudoku, daily quotes. Free, no ads. Word Voyage is a calm, beautiful word search journey around the world, now with Sudoku and your own aquarium. Travel from country to country, solving themed puzzles as you go. Every stop has its own painted landscape, and every few levels you collect a postage stamp for your album. WHAT'S INSIDE - Hundreds of themed word search levels: home, food, nature, animals, science, sports, music, holidays, travel and more - Sudoku: a second game with its own levels and a Daily Sudoku. Fill the gold squares and they spell a hidden word for your word book. Every puzzle has one answer, no guessing - Little Lagoon: your own aquarium. Spend the coins you earn on 32 kinds of fish, plants, castles and shipwrecks, keep it clean and the fish happy, breed rare colors, and visit your friends' tanks - Season events: limited-time trails of themed levels that follow the seasons, each ending with a stamp - A journey through 40 countries, each with its own scenery and a finale puzzle about that place, on a map of where you've been and where you're going - A Daily Challenge: find the hidden words to complete the day's saying, and build your streak - Stamps, travel buddies and a quote book to collect - Daily missions that train memory, focus, logic and vocabulary, and a Wisdom tree that grows as you play - Gentle difficulty: words run across and down at first, then diagonally, then backwards - Hints when you're stuck, mystery words for bonus coins, and a board you can turn - Extra words: spot a real word that isn't on the list and it fills your treasure bar. Fill the bar for bonus coins - Tap any word on the list to see what it means - Friends: add family and friends by code and race them around the world: who's furthest along, who found the most words this week, who has the longest Daily streak - Made for iPhone, iPhone Duo and iPad (on iPad, in portrait or landscape) - Plays offline FREE, NO ADS, NO TRACKING Word Voyage is free to play from start to finish. There are no ads, no tracking and no sign-in. Your game is kept on your device and in your own iCloud, so your iPhone and iPad share it; only if you join Friends does your name and score (and, if you share it, your aquarium) go to our own leaderboard, and you can leave and delete it any time. Everything in Word Voyage, from the puzzles and paintings to the fish, music and sounds, was made for this game.",
-    "publishedAt": "2026-12-13T04:37:53.000Z"
   }
 ]

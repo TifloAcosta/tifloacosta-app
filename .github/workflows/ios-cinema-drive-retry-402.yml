@@ -1,0 +1,26 @@
+name: iOS - recuperación acotada de transporte Audesc 402
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - 'ios-app-native/Sources/NativeCinemaDriveRetry.swift'
+      - 'ios-app-native/Sources/NativeCinemaDriveResourceLoader.swift'
+      - 'ios-app-native/tests/cinema-drive-retry-smoke.swift'
+      - '.github/workflows/ios-cinema-drive-retry-402.yml'
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Probar recuperacion de transporte con Swift
+        run: |
+          set -euo pipefail
+          swiftc -swift-version 5 ios-app-native/Sources/NativeCinemaDriveRetry.swift ios-app-native/tests/cinema-drive-retry-smoke.swift -o "$RUNNER_TEMP/cinema-drive-retry"
+          "$RUNNER_TEMP/cinema-drive-retry"
+          node --test ios-app-native/tests/cinema-playback-recovery-20261128.test.mjs ios-app-native/tests/cinema-direct-resume-favorites-20261128.test.mjs ios-app-native/tests/cinema-public-drive-catalogue-20261124.test.mjs

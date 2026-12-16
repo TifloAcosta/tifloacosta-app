@@ -78,6 +78,14 @@ final class NativeCinemaDriveResourceLoader: NSObject, AVAssetResourceLoaderDele
     }
 
     private func fetch(offset: Int64, length: Int64) async throws -> (Data, Int64?) {
+        // Retry before responding to AVFoundation, so no successful chunk is
+        // delivered twice and the next byte offset remains unchanged.
+        try await NativeCinemaDriveRetry.run {
+            try await self.fetchOnce(offset: offset, length: length)
+        }
+    }
+
+    private func fetchOnce(offset: Int64, length: Int64) async throws -> (Data, Int64?) {
         guard offset >= 0, length > 0, length <= Self.chunkLimit else {
             throw NativeCinemaPublicDriveError.badResponse
         }

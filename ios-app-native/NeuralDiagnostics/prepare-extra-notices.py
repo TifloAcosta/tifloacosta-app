@@ -89,7 +89,11 @@ GIT = [
         "0e03e3911e0ac02c72ed527b34efe250f0fb9bef"
     ]
     ,["speech-swift-license.txt","soniqo/speech-swift","e2fbb6d3de66ab5cb60440608ce1567e12778e87","LICENSE","8340a9931225e516119c90f53e09abfe8413dd6a"],
-    ["pinyin-to-ipa-license.txt","stefantaubert/pinyin-to-ipa","8dfee4d37d18618ce44fbb6452f630b375beec19","LICENSE","b3f366e8240390e89f311346a2ab676133a322e9"]
+    ["pinyin-to-ipa-license.txt","stefantaubert/pinyin-to-ipa","8dfee4d37d18618ce44fbb6452f630b375beec19","LICENSE","b3f366e8240390e89f311346a2ab676133a322e9"],
+    ["nemo-dictionary-source-license.txt","NVIDIA-NeMo/Speech","a6ad2e07411695f6bf8fb17522b8cf55288c36cd","LICENSE","f7657caa7914c73f23aaf46afc1c6872399b0b2e"],
+    ["cmudict-license.txt","cmusphinx/cmudict","74790861f652b15e4ac49015a90074ad62a27690","LICENSE","81a0ae8ec00962d2ccce9f93c1dcb17d3cb57abb"],
+    ["cmudict-attribution.txt","cmusphinx/cmudict","74790861f652b15e4ac49015a90074ad62a27690","README","ea3110304364dd43905fc3c5fb6d94bbb3544d6c"],
+    ["moss-source-license.txt","OpenMOSS/MOSS-TTS-Nano","dc75ef90620157bc73cd2950614c79b4eba3ee01","LICENSE","f95ac2d6ec3449e33a18b54792e733a1701d6482"]
 ]
 HF = [
     ["supertonic-openrail-m.txt", "https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE", 15007, "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f"],

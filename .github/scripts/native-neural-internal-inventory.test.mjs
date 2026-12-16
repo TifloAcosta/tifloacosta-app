@@ -35,6 +35,18 @@ test('detects an upload not yet registered as a build and tracks highest submitt
   assert.equal(result.pendingUploads.length,1);
   assert.equal(result.blockers.length,1);
 });
+test('old unrelated awaiting reservations retain their numbers, while recent, target or undated reservations block',()=>{
+  const now=Date.parse('2026-12-16T18:00:00Z');
+  const old={version:'1.7.2',platform:'IOS',number:'500205',state:'AWAITING_UPLOAD',createdDate:'2026-12-12T12:00:00Z'};
+  const recent={...old,number:'500206',createdDate:'2026-12-16T17:00:00Z'};
+  const target={...old,number:'500207',version:'1.7.3'};
+  const undated={...old,number:'500208',createdDate:null};
+  const result=summarizeInventory([approved],[],[old,recent,target,undated],now);
+  assert.equal(result.historicalAwaitingCount,1);
+  assert.equal(result.pendingUploads.length,3);
+  assert.equal(result.highestSubmittedNumber,500208);
+  assert.equal(result.blockers.length,1);
+});
 test('unknown build upload status fails closed',()=>{
   assert.equal(summarizeInventory([approved],[],[{platform:'IOS',number:'500202',state:null}]).blockers.length,1);
 });
@@ -48,7 +60,7 @@ test('reads all Apple pages, all trains, and pending uploads without mutations',
     if(route.startsWith('preReleaseVersions?')) return {data:[{id:'old',attributes:{version:'1.7.2',platform:'IOS'}},{id:'new',attributes:{version:'1.7.3',platform:'IOS'}}]};
     if(route.includes('=old&'))return {data:[{attributes:{version:'500213',processingState:'VALID'}}]};
     if(route.includes('=new&'))return {data:[{attributes:{version:'500214',processingState:'PROCESSING'}}]};
-    if(route.startsWith('apps/app/buildUploads?'))return {data:[{attributes:{cfBundleShortVersionString:'1.7.3',cfBundleVersion:'500215',platform:'IOS',state:'PROCESSING'}}]};
+    if(route.startsWith('apps/app/buildUploads?'))return {data:[{attributes:{cfBundleShortVersionString:'1.7.3',cfBundleVersion:'500215',platform:'IOS',state:{state:'PROCESSING',warnings:[]},createdDate:'2026-12-16T17:00:00Z'}}]};
     throw Error('unexpected '+route);
   };
   const result=await inspectInventory(api);

@@ -4,7 +4,7 @@ import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { collectApplePages } from './native-testflight-preflight.mjs';
 
-export function summarizeInventory(groups, builds, uploads=[]) {
+export function summarizeInventory(groups, builds, uploads=[], now=Date.now()) {
   const target=groups.filter(g=>g.attributes?.name==='Probadores TifloAcosta' &&
     g.attributes?.isInternalGroup===true);
   const blockers=[];
@@ -26,7 +26,14 @@ export function summarizeInventory(groups, builds, uploads=[]) {
   // Apple's Build Uploads list can contain a delivery not yet represented by
   // a Build resource. Treat unknown or incomplete upload states as blocking.
   const iosUploads=uploads.filter(u=>u.platform==='IOS'||!u.platform);
-  const pendingUploads=iosUploads.filter(u=>!['COMPLETE','FAILED'].includes(u.state));
+  // An old reservation that never completed the actual upload is not a
+  // currently processing Build; nevertheless its number remains reserved.
+  // Never dismiss a recent, undated, future-dated or target-version reservation.
+  const historicalAwaiting=iosUploads.filter(u=>u.state==='AWAITING_UPLOAD' &&
+      typeof u.version==='string' && u.version!=='1.7.3' &&
+      Number.isFinite(Date.parse(u.createdDate)) && now-Date.parse(u.createdDate)>24*60*60*1000);
+  const oldSet=new Set(historicalAwaiting);
+  const pendingUploads=iosUploads.filter(u=>!['COMPLETE','FAILED'].includes(u.state)&&!oldSet.has(u));
   const unknownNumbers=iosUploads.filter(u=>!/^[1-9][0-9]*$/.test(String(u.number)) ||
       !Number.isSafeInteger(Number(u.number)));
   if(pendingUploads.length) blockers.push('Existen envíos de iOS aún no concluidos.');
@@ -40,7 +47,10 @@ export function summarizeInventory(groups, builds, uploads=[]) {
       g.attributes?.hasAccessToAllBuilds===true).map(g=>g.attributes?.name),
     groupInventory:groups.map(g=>({name:g.attributes?.name??null,internal:g.attributes?.isInternalGroup??null,
       automatic:g.attributes?.hasAccessToAllBuilds??null})),
-    pending,existing173,pendingUploads,blockers
+    pending,existing173,pendingUploads,
+    historicalAwaitingCount:historicalAwaiting.length,
+    latestHistoricalAwaitingDate:historicalAwaiting.map(u=>u.createdDate).sort().at(-1)??null,
+    blockers
   };
 }
 export async function inspectInventory(api) {
@@ -64,7 +74,8 @@ export async function inspectInventory(api) {
   const uploaded=await collectApplePages(api,'apps/'+appID+'/buildUploads?limit=200');
   const uploads=uploaded.map(u=>({version:u.attributes?.cfBundleShortVersionString??null,
       number:u.attributes?.cfBundleVersion??null,platform:u.attributes?.platform??null,
-      state:u.attributes?.state??null}));
+      state:typeof u.attributes?.state==='string'?u.attributes.state:u.attributes?.state?.state??null,
+      createdDate:u.attributes?.createdDate??null}));
   return summarizeInventory(groups,builds,uploads);
 }
 function getAPI(env){

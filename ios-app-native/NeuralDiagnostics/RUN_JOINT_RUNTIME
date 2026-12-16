@@ -1,1 +1,1 @@
-2026-12-15: verify all 98 registered adapters and actual installed six-engine runtime across four uses in unsigned isolated simulator; no signing or distribution.
+2026-12-16: validate the joint simulator runtime after fixing native header paths in the XCTest target. Unsigned diagnostic only.

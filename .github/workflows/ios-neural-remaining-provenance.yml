@@ -1,0 +1,33 @@
+name: iOS - evidencia específica de los tres componentes pendientes
+on:
+  push:
+    branches:
+      - diagnostics/neural-joint-integration-20261215
+    paths:
+      - ios-app-native/NeuralDiagnostics/RUN_REMAINING_PROVENANCE
+permissions:
+  contents: read
+concurrency:
+  group: tifloacosta-neural-remaining-provenance
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirmar las atribuciones adicionales fijadas
+        run: python3 ios-app-native/NeuralDiagnostics/prepare-extra-notices.py "$RUNNER_TEMP/extra-notices"
+      - name: Comprobar el diccionario hindi, la selección MOSS y el binario Common
+        if: always()
+        run: python3 ios-app-native/NeuralDiagnostics/verify-remaining-neural-provenance.py "$RUNNER_TEMP/provenance"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remaining-neural-provenance
+          path: |
+            ${{ runner.temp }}/extra-notices/
+            ${{ runner.temp }}/provenance/
+          if-no-files-found: error

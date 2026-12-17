@@ -17,7 +17,7 @@ public func tifloPhononOptionalProbe(
         do {
             let installed = try PhononModels.install(bundled: source, to: root)
             let engine = try await Phonon.load(models: installed, language: .english, computeUnit: .cpu)
-            let expected = ["freya", "claire", "lukas", "sofia", "lucas"]
+            let expected = ["Freya", "Zoey", "Harper", "Micah", "Miles"]
             guard Set(expected).isSubset(of: Set(engine.voices)), Set(engine.languages) == ["en"] else {
                 print("PHONON_OPTIONAL_BAD_CATALOG", engine.voices, engine.languages)
                 complete(context, 2); return

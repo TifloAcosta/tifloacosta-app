@@ -48,7 +48,9 @@ SOURCE_BLOBS={
  # 17 Dec: narrowly re-reviewed after pre-upload sed invalid-byte failure.
  # Bytewise parser preserves all previous exclusions and fails on missing/empty sections.
  'ios-app-native/NeuralDiagnostics/verify-safe-neural-linkage.py':'0021b233ec5b4cec236ac33155d6925e499b43f0',
- '.github/workflows/ios-neural-safe-reviewed-internal-upload.yml':'9bd00f2d3e931892b65c01032f9eb70cbb99dc4c',
+ # 17 Dec: alternate standard Apple Silicon runner; only runner and Xcode selection changed.
+ # Internal-only check, exact source gates, signature, inventory and archive checks remain intact.
+ '.github/workflows/ios-neural-safe-reviewed-internal-upload.yml':'a58f4efff1fb66b2cefc49299eddbc2913f5c520',
 }
 REVIEW={
  'kokoro':(

@@ -14,6 +14,7 @@ on:
           - sign-only
           - upload
           - neural-internal-173
+          - neural-internal-173-86
       neural_signing_diagnostic:
         description: "Diagnóstico firmado de voces neuronales, exclusivamente sign-only y sin distribución"
         type: boolean
@@ -27,7 +28,15 @@ on:
         type: string
         required: false
       internal_confirmation:
-        description: "Para 1.7.3 neuronal, escribir internal-only-1.7.3"
+        description: "Confirmación exacta de alcance interno: internal-only-1.7.3 o internal-only-1.7.3-86"
+        type: string
+        required: false
+      reviewed_safe_evidence_artifact_id:
+        description: "Artefacto de evidencias revisadas de las 86 voces (no borrador)"
+        type: string
+        required: false
+      reviewed_safe_evidence_artifact_sha256:
+        description: "SHA-256 del archivo de evidencias revisadas"
         type: string
         required: false
 permissions:
@@ -273,4 +282,14 @@ jobs:
     with:
       reviewed_commit: ${{ inputs.reviewed_internal_commit }}
       confirmation: ${{ inputs.internal_confirmation }}
+    secrets: inherit
+
+  reviewed-safe-neural-internal:
+    if: ${{ inputs.mode == 'neural-internal-173-86' && inputs.verify_build == '' && !inputs.neural_signing_diagnostic }}
+    uses: ./.github/workflows/ios-neural-safe-reviewed-internal-upload.yml
+    with:
+      reviewed_commit: ${{ inputs.reviewed_internal_commit }}
+      confirmation: ${{ inputs.internal_confirmation }}
+      review_artifact_id: ${{ inputs.reviewed_safe_evidence_artifact_id }}
+      review_artifact_sha256: ${{ inputs.reviewed_safe_evidence_artifact_sha256 }}
     secrets: inherit

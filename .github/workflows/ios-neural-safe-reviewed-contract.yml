@@ -4,6 +4,10 @@ on:
     branches: [diagnostics/neural-safe-reviewed-20261217]
     paths:
       - '.github/workflows/ios-neural-safe-reviewed-contract.yml'
+      - 'ios-app-native/Sources/ReaderNeuralApprovedManifest.swift'
+      - 'ios-app-native/NeuralRuntimeCandidate/ReaderNeuralSafeInternalRegistry.swift'
+      - 'ios-app-native/NeuralDiagnostics/prepare-reviewed-safe-internal-project.py'
+      - 'ios-app-native/NeuralDiagnostics/test-reviewed-safe-internal-project.py'
 permissions:
   contents: read
 jobs:

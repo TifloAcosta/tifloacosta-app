@@ -1,0 +1,24 @@
+name: iOS - contratos de firma y archivo interno de 86 voces (sin firma ni envio)
+on:
+  push:
+    branches: [diagnostics/neural-safe-reviewed-20261217]
+    paths:
+      - '.github/workflows/ios-neural-safe-signed-contract.yml'
+permissions:
+  contents: read
+jobs:
+  signed-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 ios-app-native/NeuralDiagnostics/test-signed-safe-internal-project.py -v
+      - run: python3 ios-app-native/NeuralDiagnostics/test-reviewed-safe-internal-project.py -v
+      - run: node --test .github/scripts/native-neural-internal-inventory.test.mjs .github/scripts/native-neural-internal-only.test.mjs .github/scripts/native-testflight-preflight.test.mjs
+      - run: |
+          set -euo pipefail
+          test ! -e ios-app-native/NeuralSafeInternalReviewedEvidence
+          test ! -e ios-app-native/NeuralSafeInternalBuild
+          test ! -e ios-app-native/project-neural-safe-internal.yml

@@ -1,4 +1,4 @@
-#if TIFLO_NEURAL_JOINT_DIAGNOSTIC || TIFLO_NEURAL_INTERNAL_BETA
+#if TIFLO_NEURAL_JOINT_DIAGNOSTIC || TIFLO_NEURAL_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
 import Foundation
 import CryptoKit
 
@@ -8,7 +8,7 @@ import CryptoKit
 enum ReaderNeuralJointDiagnosticRegistry {
     struct File { let name:String;let bytes:Int64;let sha:String;let source:String }
     struct Group { let voices:[String];let packages:[[File]] }
-    static func compile(base:ReaderNeuralApprovedManifest.Compiled,groups:[Group],expected:Set<String>)
+    static func compile(base:ReaderNeuralApprovedManifest.Compiled,groups:[Group],expected:Set<String>,expectedCount:Int = 98)
         -> ReaderNeuralApprovedManifest.Compiled? {
         var voices=base.voices, packages=base.packages
         for group in groups {
@@ -35,7 +35,7 @@ enum ReaderNeuralJointDiagnosticRegistry {
                 voices[voice]=ids
             }
         }
-        guard Set(voices.keys)==expected,expected.count==98,
+        guard Set(voices.keys)==expected,expected.count==expectedCount,
               Set(voices.values.flatMap{$0})==Set(packages.keys) else{return nil}
         return .init(voices:voices,packages:packages)
     }
@@ -45,17 +45,31 @@ enum ReaderNeuralJointDiagnosticRegistry {
     }
     static func manifest()->ReaderNeuralApprovedManifest.Compiled {
         let empty=ReaderNeuralApprovedManifest.Compiled(voices:[:],packages:[:])
-        guard Bundle.main.bundleIdentifier=="com.tifloacosta.diagnostic.neuraljoint",
+        #if TIFLO_NEURAL_SAFE_DIAGNOSTIC
+        let bundleID = "com.tifloacosta.diagnostic.neuralsafe"
+        let counts = ["kokoro":50,"supertonic3":19,"kitten-pico-es":4,"magpie":13]
+        #else
+        let bundleID = "com.tifloacosta.diagnostic.neuraljoint"
+        let counts = ["kokoro":50,"phonon-en":5,"supertonic3":19,"kitten-pico-es":4,"moss-nano":7,"magpie":13]
+        #endif
+        let count = counts.values.reduce(0,+)
+        guard Bundle.main.bundleIdentifier==bundleID,
               let url=Bundle.main.url(forResource:"reader-neural-voice-catalog",withExtension:"json"),
               let data=try? Data(contentsOf:url),
               let catalog=try? JSONDecoder().decode(Catalog.self,from:data),
-              catalog.voices.count==98,
+              catalog.voices.count==count,
+              Dictionary(grouping:catalog.voices.map(\.id),by:{$0.split(separator:":").first.map(String.init) ?? ""}).mapValues({$0.count})==counts,
               let base=ReaderNeuralApprovedManifest.compile(ReaderNeuralCandidateRegistry.developmentApprovals())
         else{return empty}
+        #if TIFLO_NEURAL_SAFE_DIAGNOSTIC
+        let groups=ReaderNeuralMagpieAdapter.diagnosticPackages()
+        #else
         let groups=ReaderNeuralMossAdapter.diagnosticPackages() +
             ReaderNeuralMagpieAdapter.diagnosticPackages() +
             ReaderNeuralPhononLiteRTAdapter.diagnosticPackages()
-        return compile(base:base,groups:groups,expected:Set(catalog.voices.map(\.id))) ?? empty
+        #endif
+        return compile(base:base,groups:groups,expected:Set(catalog.voices.map(\.id)),expectedCount:count) ?? empty
     }
 }
 #endif
+

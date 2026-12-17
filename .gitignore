@@ -20,3 +20,7 @@ ios-app-native/*.ipa
 # Temporary reviewed internal candidate build products (never commit)
 ios-app-native/NeuralInternalBetaBuild/
 ios-app-native/project-neural-internal-beta.yml
+
+# Temporary unsigned conservative candidate products
+ios-app-native/NeuralSafeDiagnosticBuild/
+ios-app-native/project-neural-safe-diagnostic.yml

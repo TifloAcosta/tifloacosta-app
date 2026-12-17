@@ -45,8 +45,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TERMS_SHA=a06f29845018fec908b1dc56556eef518cdf16a1
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50080980333" | jq -e --arg sha "$TERMS_SHA" '.status == "completed" and .conclusion == "success" and .head_sha == $sha and .path == ".github/workflows/ios-neural-safe-terms.yml"' >/dev/null
+          TERMS_SHA=2f9b624b2f335f87eeae561119d97a6950e69dd8
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50090734824" | jq -e --arg sha "$TERMS_SHA" '.status == "completed" and .conclusion == "success" and .head_sha == $sha and .path == ".github/workflows/ios-neural-safe-terms.yml"' >/dev/null
           git diff --exit-code "$TERMS_SHA" "$GITHUB_SHA" -- ios-app-native/Sources/ReaderNeuralVoiceInstaller.swift ios-app-native/Sources/ReaderNeuralCatalogScreen.swift ios-app-native/NeuralDiagnostics/SafeNeuralIOS/Tests/SafeNeuralTests.swift
       - name: Recuperar evidencia revisada identificada explícitamente
         env:

@@ -1,0 +1,31 @@
+name: iOS - detener verificaciones antiguas de esta integracion
+on:
+  push:
+    branches: [diagnostics/neural-safe-reviewed-20261217]
+    paths: ['.github/workflows/ios-stop-redundant-20261217.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  stop-exact-redundant-runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Cancelar exclusivamente pruebas redundantes identificadas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = TifloAcosta/tifloacosta-app
+          test "$GITHUB_REF" = refs/heads/diagnostics/neural-safe-reviewed-20261217
+          for pair in 50144903380:453984685 50144903413:453995929 50144903298:453960602 50144903688:453976641 50144903465:453964599; do
+            id="${pair%:*}"; workflow="${pair#*:}"
+            data="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")"
+            printf '%s' "$data" | jq -e --arg sha "348b203f59352b154fd4995df36357d2c899607f" --argjson workflow "$workflow" '.head_sha == $sha and .head_branch == "development/next-public-1.6-500200-20261121" and .workflow_id == $workflow and .event == "push"' >/dev/null
+            if printf '%s' "$data" | jq -e '.status == "completed"' >/dev/null; then
+              echo "$id ya finalizada; sin cambios"
+            else
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/cancel"
+              echo "$id: cancelación solicitada"
+            fi
+          done

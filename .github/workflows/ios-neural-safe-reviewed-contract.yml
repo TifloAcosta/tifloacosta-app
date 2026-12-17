@@ -45,20 +45,12 @@ jobs:
           path = Path('.github/workflows/ios-neural-safe-reviewed-internal-upload.yml')
           text = path.read_text()
           gate, build = text.split('  build-upload:', 1)
-          uploads = re.findall(r'(?m)^      - uses: actions/upload-artifact@v4\n        with:\n          name: ([^\s]+)        run: |
-          git diff --exit-code -- ios-app-native/project.yml ios-app-native/Resources/reader-neural-voice-catalog.json .github/workflows/ios-neural-reviewed-internal-upload.yml
-, gate)
-          downloads = re.findall(r'(?m)^      - uses: actions/download-artifact@v4\n        with:\n          name: ([^\s]+)        run: |
-          git diff --exit-code -- ios-app-native/project.yml ios-app-native/Resources/reader-neural-voice-catalog.json .github/workflows/ios-neural-reviewed-internal-upload.yml
-, build)
+          uploads = re.findall(r'(?m)^      - uses: actions/upload-artifact@v4\n        with:\n          name: ([^\s]+)$', gate)
+          downloads = re.findall(r'(?m)^      - uses: actions/download-artifact@v4\n        with:\n          name: ([^\s]+)$', build)
           expected = {'reviewed-safe-neural-notices', 'validated-safe-review'}
           assert len(uploads) == len(downloads) == 2 and set(uploads) == set(downloads) == expected
-          assert re.search(r'(?m)^on:\n  workflow_call:        run: |
-          git diff --exit-code -- ios-app-native/project.yml ios-app-native/Resources/reader-neural-voice-catalog.json .github/workflows/ios-neural-reviewed-internal-upload.yml
-, text), 'El envio debe seguir siendo un workflow reutilizable sin disparo directo'
-          assert re.search(r'(?m)^    needs: gate        run: |
-          git diff --exit-code -- ios-app-native/project.yml ios-app-native/Resources/reader-neural-voice-catalog.json .github/workflows/ios-neural-reviewed-internal-upload.yml
-, build), 'El archivado debe depender del gate'
+          assert re.search(r'(?m)^on:\n  workflow_call:$', text), 'El envio debe seguir siendo un workflow reutilizable sin disparo directo'
+          assert re.search(r'(?m)^    needs: gate$', build), 'El archivado debe depender del gate'
           print('SAFE_UPLOAD_ARTIFACT_CONTRACT_PASS: avisos y evidencia coinciden; envio no activado')
           PY
       - name: Comprobar que no hay evidencia de distribucion ni proyectos generados versionados

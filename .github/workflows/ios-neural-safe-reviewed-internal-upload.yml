@@ -135,7 +135,7 @@ jobs:
           retention-days: 7
   build-upload:
     needs: gate
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 130
     env:
       API_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
@@ -160,6 +160,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
+          # Select the newest installed Xcode 26 explicitly on the standard alternate runner.
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE" || { echo "::error::Xcode 26 no disponible"; exit 1; }
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
           xcodebuild -help >"$RUNNER_TEMP/xcode-help.txt" 2>&1
           grep -q testFlightInternalTestingOnly "$RUNNER_TEMP/xcode-help.txt"
           for tool in xcodegen cmake ninja; do command -v "$tool" >/dev/null || brew install "$tool"; done

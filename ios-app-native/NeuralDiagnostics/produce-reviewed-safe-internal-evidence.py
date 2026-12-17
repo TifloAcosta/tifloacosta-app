@@ -45,7 +45,10 @@ SOURCE_BLOBS={
  'ios-app-native/NeuralDiagnostics/prepare-safe-neural-project.py':'7e62ff674b228a54d43f88e5253d99960570cbd7',
  'ios-app-native/NeuralDiagnostics/prepare-reviewed-safe-internal-project.py':'68cdfb00fddd6ab795690db36031a4e1cc3fcb65',
  'ios-app-native/NeuralDiagnostics/prepare-signed-safe-internal-project.py':'18fcd481444236834fc599cfbbdd7660005680d2',
- '.github/workflows/ios-neural-safe-reviewed-internal-upload.yml':'c6602d32ba70dcdd6e1ec2680a594a13f6574304',
+ # 17 Dec: narrowly re-reviewed after pre-upload sed invalid-byte failure.
+ # Bytewise parser preserves all previous exclusions and fails on missing/empty sections.
+ 'ios-app-native/NeuralDiagnostics/verify-safe-neural-linkage.py':'0021b233ec5b4cec236ac33155d6925e499b43f0',
+ '.github/workflows/ios-neural-safe-reviewed-internal-upload.yml':'9bd00f2d3e931892b65c01032f9eb70cbb99dc4c',
 }
 REVIEW={
  'kokoro':(

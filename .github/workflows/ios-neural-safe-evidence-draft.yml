@@ -1,0 +1,52 @@
+name: iOS - reunir evidencias reales de 86 voces (sin firma ni envio)
+on:
+  push:
+    branches:
+      - diagnostics/neural-safe-reviewed-20261217
+    paths:
+      - '.github/workflows/ios-neural-safe-evidence-draft.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ios-neural-safe-evidence-draft
+  cancel-in-progress: false
+jobs:
+  collect-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Descargar exclusivamente archivos de evidencias anteriores
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/safe-evidence-archives"
+          for id in 17100569839 17034356961 17032300554 17032033278 16937208923 16937014390; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" >"$RUNNER_TEMP/safe-evidence-archives/$id.zip"
+          done
+      - name: Preparar documentos de licencia exactos
+        run: |
+          set -euo pipefail
+          command -v pdftotext >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils; }
+          python3 ios-app-native/NeuralRuntimeCandidate/prepare-notices.py "$RUNNER_TEMP/neural-base"
+          python3 ios-app-native/NeuralDiagnostics/prepare-extra-notices.py "$RUNNER_TEMP/neural-extra"
+          python3 ios-app-native/NeuralDiagnostics/prepare-model-card-notices.py "$RUNNER_TEMP/neural-cards"
+          python3 ios-app-native/NeuralDiagnostics/prepare-nvidia-notices.py "$RUNNER_TEMP/neural-nvidia"
+          mkdir -p ios-app-native/NeuralRuntimeCandidate/Notices
+          cp "$RUNNER_TEMP/neural-base/notices/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          cp "$RUNNER_TEMP/neural-extra/"*.txt "$RUNNER_TEMP/neural-cards/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          cp "$RUNNER_TEMP/neural-nvidia/"*.txt "$RUNNER_TEMP/neural-nvidia/"*.pdf ios-app-native/NeuralRuntimeCandidate/Notices/
+      - name: Conciliar archivos reales de diagnostico y licencias
+        run: |
+          set -euo pipefail
+          python3 ios-app-native/NeuralDiagnostics/collect-safe-retained-evidence.py --archives "$RUNNER_TEMP/safe-evidence-archives" --output "$RUNNER_TEMP/safe-evidence-draft"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: safe-retained-evidence-draft-not-approval
+          path: ${{ runner.temp }}/safe-evidence-draft
+          if-no-files-found: error
+          retention-days: 14

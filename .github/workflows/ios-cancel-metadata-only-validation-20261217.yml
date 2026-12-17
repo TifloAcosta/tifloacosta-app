@@ -1,0 +1,36 @@
+name: iOS - detener solo compilacion repetida por registro de auditoria
+on:
+  push:
+    branches: [diagnostics/neural-safe-reviewed-20261217]
+    paths: ['.github/workflows/ios-cancel-metadata-only-validation-20261217.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  cancel-duplicate-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Conservar auditoria original y contratos del registro; detener solo copia macOS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = TifloAcosta/tifloacosta-app
+          test "$GITHUB_REF" = refs/heads/diagnostics/neural-safe-reviewed-20261217
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          old=348b203f59352b154fd4995df36357d2c899607f
+          new=195cfbd0e729423558e3c3727925068ba8dbd339
+          branch=development/next-public-1.6-500200-20261121
+          workflow=.github/workflows/ios-next-beta-validation.yml
+          gh api "repos/$GITHUB_REPOSITORY/compare/$old...$new" | jq -e '.ahead_by == 1 and .behind_by == 0 and (.files | length == 1 and .[0].filename == "ios-app-native/release-readiness-1.7.json")' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50144903336" | jq -e --arg sha "$old" --arg branch "$branch" --arg path "$workflow" '.status == "completed" and .conclusion == "success" and .head_sha == $sha and .head_branch == $branch and .path == $path' >/dev/null
+          data="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50158078403")"
+          printf '%s' "$data" | jq -e --arg sha "$new" --arg branch "$branch" --arg path "$workflow" '.head_sha == $sha and .head_branch == $branch and .path == $path and .event == "push"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50158078403/jobs" | jq -e 'any(.jobs[]; .name == "contracts" and .status == "completed" and .conclusion == "success")' >/dev/null
+          if printf '%s' "$data" | jq -e '.status == "completed"' >/dev/null; then
+            echo "Validacion repetida ya finalizada; sin cambios."
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/50158078403/cancel"
+            echo "Cancelacion solicitada exclusivamente para la recompilacion por metadatos."
+          fi

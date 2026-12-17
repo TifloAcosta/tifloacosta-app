@@ -88,6 +88,10 @@ struct ReaderNeuralCatalogScreen: View {
     @AccessibilityFocusState private var titleFocused: Bool
     @State private var catalog: ReaderNeuralCatalog?
     @State private var filter = ""
+    #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+    @State private var showSupertonicTerms = false
+    @State private var supertonicAccepted = ReaderNeuralSupertonicTerms.accepted()
+    #endif
     @StateObject private var preview = ReaderNeuralPreviewPlayer()
     @StateObject private var installer=ReaderNeuralInstallController.shared
     private var language: String { NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) }
@@ -138,6 +142,14 @@ struct ReaderNeuralCatalogScreen: View {
                     if !voices.isEmpty {
                         Section {
                             Text(verbatim: sizeLabel(engine))
+                            #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+                            if engine.id == "supertonic3" && !supertonicAccepted {
+                                Button { showSupertonicTerms = true } label: {
+                                    Text(verbatim: ReaderNeuralSupertonicAgreement.copy(0,language))
+                                }
+                                Text(verbatim: ReaderNeuralSupertonicAgreement.copy(1,language))
+                            }
+                            #endif
                             Text(verbatim: catalog.compatibility(engine, iosMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion) == .evaluation ? tr(10) : tr(9))
                             ForEach(voices) { voice in
                                 let name = voice.providerVoice + ", " + languageLabel(voice.locale)
@@ -145,6 +157,14 @@ struct ReaderNeuralCatalogScreen: View {
                                     Text(verbatim: name)
                                     if installer.approved.contains(voice.id),let state=installer.states[voice.id] {
                                         ReaderNeuralInstallControls(state:state,language:language,actionsEnabled:!installer.maintenanceBusy && (installer.selected==nil || installer.selected==voice.id)) { action in
+                                            #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+                                            if ReaderNeuralSupertonicTerms.applies(voice.id),
+                                               [.download,.resume,.retry].contains(action),
+                                               !ReaderNeuralSupertonicTerms.accepted() {
+                                                showSupertonicTerms = true
+                                                return
+                                            }
+                                            #endif
                                             installer.perform(voice.id,action)
                                         }
                                     }
@@ -163,6 +183,13 @@ struct ReaderNeuralCatalogScreen: View {
         }
         .navigationTitle(Text(verbatim: tr(0)))
         .navigationBarTitleDisplayMode(.inline)
+        #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+        .sheet(isPresented:$showSupertonicTerms) {
+            ReaderNeuralSupertonicAgreement(language:language) {
+                supertonicAccepted = ReaderNeuralSupertonicTerms.accepted()
+            }
+        }
+        #endif
         .onAppear {
             installer.refresh()
             if let url = Bundle.main.url(forResource: "reader-neural-voice-catalog", withExtension: "json"),
@@ -245,3 +272,57 @@ struct ReaderNeuralInstallControls: View {
         .onChange(of:state.phase) { _,_ in if !state.actions.contains(.remove) { confirmRemove=false } }
     }
 }
+
+
+#if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+// Readable local original license and deliberate, model-specific acceptance.
+// Other engines are not gated; declining does not change any existing voice.
+private struct ReaderNeuralSupertonicAgreement: View {
+    let language: String
+    let onAccept: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @AccessibilityFocusState private var headingFocused: Bool
+    private let terms = ReaderNeuralSupertonicTerms.checkedText()
+
+    static func copy(_ i:Int,_ language:String)->String {
+        let v:[String:[String]]=[
+            "es":["Condiciones de uso de Supertonic","Antes de instalar o utilizar estas voces, debes aceptar su licencia, incluidas las restricciones de los apartados 4, 5 y anexo A. El audio es generado por inteligencia artificial; debes indicarlo al difundirlo.","He leído y acepto las condiciones de uso","Cancelar","No se puede verificar la licencia original."],
+            "en":["Supertonic terms of use","Before installing or using these voices, you must accept their license, including the restrictions in sections 4, 5 and Attachment A. The audio is AI-generated; disclose this when sharing it.","I have read and accept the terms of use","Cancel","The original license could not be verified."],
+            "pt":["Condições de utilização do Supertonic","Antes de instalar ou usar estas vozes, deve aceitar a licença, incluindo as restrições dos pontos 4, 5 e anexo A. O áudio é gerado por inteligência artificial; indique-o ao divulgá-lo.","Li e aceito as condições de utilização","Cancelar","Não foi possível verificar a licença original."],
+            "fr":["Conditions d’utilisation de Supertonic","Avant d’installer ou d’utiliser ces voix, vous devez accepter leur licence, notamment les restrictions des sections 4, 5 et de l’annexe A. Le son est généré par intelligence artificielle ; signalez-le lors de sa diffusion.","J’ai lu et j’accepte les conditions d’utilisation","Annuler","Impossible de vérifier la licence originale."],
+            "de":["Nutzungsbedingungen für Supertonic","Vor der Installation oder Nutzung dieser Stimmen müssen Sie deren Lizenz einschließlich der Einschränkungen in den Abschnitten 4, 5 und Anhang A akzeptieren. Das Audio ist KI-generiert; weisen Sie bei der Veröffentlichung darauf hin.","Ich habe die Nutzungsbedingungen gelesen und akzeptiere sie","Abbrechen","Die ursprüngliche Lizenz konnte nicht überprüft werden."],
+            "it":["Condizioni d’uso di Supertonic","Prima di installare o usare queste voci, devi accettare la licenza, incluse le restrizioni delle sezioni 4, 5 e dell’allegato A. L’audio è generato dall’intelligenza artificiale; dichiaralo quando lo diffondi.","Ho letto e accetto le condizioni d’uso","Annulla","Impossibile verificare la licenza originale."]
+        ]
+        return (v[language] ?? v["es"]!)[i]
+    }
+    var body: some View {
+        NavigationStack {
+            VStack(alignment:.leading) {
+                ScrollView {
+                    VStack(alignment:.leading,spacing:12) {
+                        Text(verbatim:Self.copy(0,language)).font(.headline)
+                            .accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
+                        Text(verbatim:Self.copy(1,language))
+                        if let terms {
+                            ForEach(Array(terms.components(separatedBy:"\n\n").enumerated()),id:\.offset) { _,paragraph in
+                                Text(verbatim:paragraph)
+                            }
+                        } else { Text(verbatim:Self.copy(4,language)) }
+                    }.frame(maxWidth:.infinity,alignment:.leading).padding()
+                }
+                if terms != nil {
+                    Button {
+                        guard ReaderNeuralSupertonicTerms.accept() else{return}
+                        onAccept();dismiss()
+                    } label: { Text(verbatim:Self.copy(2,language)) }
+                    .buttonStyle(.borderedProminent).padding(.horizontal)
+                }
+                Button(role:.cancel) { dismiss() } label:{Text(verbatim:Self.copy(3,language))}
+                    .padding()
+            }
+            .navigationTitle(Text(verbatim:Self.copy(0,language)))
+            .task { headingFocused = true }
+        }
+    }
+}
+#endif

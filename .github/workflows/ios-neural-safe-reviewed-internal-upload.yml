@@ -84,6 +84,7 @@ jobs:
           python3 ios-app-native/NeuralDiagnostics/prepare-signed-safe-internal-project.py review --review ios-app-native/NeuralSafeInternalReviewedEvidence
           python3 ios-app-native/NeuralDiagnostics/test-reviewed-safe-internal-project.py -v
           python3 ios-app-native/NeuralDiagnostics/test-signed-safe-internal-project.py -v
+          python3 ios-app-native/NeuralDiagnostics/verify-safe-neural-linkage.py --self-test
           node --test .github/scripts/native-neural-internal-inventory.test.mjs .github/scripts/native-neural-internal-only.test.mjs .github/scripts/native-testflight-preflight.test.mjs
       - name: Validar inventario de actualización, integración y auditoría lingüística
         env:
@@ -216,12 +217,9 @@ jobs:
           app="$RUNNER_TEMP/TifloAcosta.xcarchive/Products/Applications/TifloAcostaNative.app"
           test -d "$app"
           xcrun otool -L "$app/TifloAcostaNative" >"$RUNNER_TEMP/actual-linked-libraries.txt"
-          if grep -Ei 'MediaPipeTasks|MossIOS|PhononTTS' "$RUNNER_TEMP/actual-linked-libraries.txt"; then exit 1; fi
           map="$(find "$RUNNER_TEMP/safe-device" -name 'TifloAcostaNative-LinkMap-normal-arm64.txt' -print -quit)"
           test -n "$map"
-          sed -n '/^# Object files:/,/^# Sections:/p' "$map" > "$RUNNER_TEMP/safe-actual-objects.txt"
-          test -s "$RUNNER_TEMP/safe-actual-objects.txt"
-          if grep -Ei 'libkenlm|libflashlight|libopenjtalk|libcppjieba|MediaPipeTasks|MossIOS|PhononTTS' "$RUNNER_TEMP/safe-actual-objects.txt"; then exit 1; fi
+          python3 ios-app-native/NeuralDiagnostics/verify-safe-neural-linkage.py --linked "$RUNNER_TEMP/actual-linked-libraries.txt" --map "$map"
           test -z "$(find "$app" \( -iname '*mediapipe*.framework' -o -iname '*moss-pins.json' -o -iname '*browser_poc_manifest.json' -o -iname '*phonon*.tflite' \) -print)"
       - name: Reconfirmar el mismo número y grupo antes de la única subida
         run: node .github/scripts/native-neural-internal-inventory.mjs --plan

@@ -8,6 +8,10 @@ on:
       - 'ios-app-native/NeuralRuntimeCandidate/ReaderNeuralSafeInternalRegistry.swift'
       - 'ios-app-native/NeuralDiagnostics/prepare-reviewed-safe-internal-project.py'
       - 'ios-app-native/NeuralDiagnostics/test-reviewed-safe-internal-project.py'
+      - 'ios-app-native/NeuralDiagnostics/prepare-signed-safe-internal-project.py'
+      - 'ios-app-native/NeuralDiagnostics/test-signed-safe-internal-project.py'
+      - 'ios-app-native/tests/reader-neural-internal-beta-guard-20261216.test.mjs'
+      - '.github/workflows/ios-neural-safe-reviewed-internal-upload.yml'
 permissions:
   contents: read
 jobs:
@@ -24,6 +28,7 @@ jobs:
           python3 ios-app-native/NeuralDiagnostics/test-safe-neural-project.py -v
           python3 ios-app-native/NeuralDiagnostics/test-reviewed-safe-internal-project.py -v
           python3 ios-app-native/NeuralDiagnostics/test-reviewed-internal-project.py -v
+          python3 ios-app-native/NeuralDiagnostics/test-signed-safe-internal-project.py -v
           test ! -e ios-app-native/NeuralSafeInternalReviewedEvidence
           test ! -e ios-app-native/NeuralSafeInternalBuild
           test ! -e ios-app-native/project-neural-safe-internal.yml
@@ -31,6 +36,31 @@ jobs:
         run: |
           set -euo pipefail
           node --test ios-app-native/tests/*.test.mjs test/reader-neural-voice-catalog.test.mjs test/reader-neural-install-policy.test.mjs .github/scripts/native-neural-internal-inventory.test.mjs .github/scripts/native-neural-internal-only.test.mjs .github/scripts/native-testflight-preflight.test.mjs
+      - name: Comprobar que los artefactos de avisos y revision coinciden entre el gate y el archivado
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path('.github/workflows/ios-neural-safe-reviewed-internal-upload.yml')
+          text = path.read_text()
+          gate, build = text.split('  build-upload:', 1)
+          uploads = re.findall(r'(?m)^      - uses: actions/upload-artifact@v4\n        with:\n          name: ([^\s]+)        run: |
+          git diff --exit-code -- ios-app-native/project.yml ios-app-native/Resources/reader-neural-voice-catalog.json .github/workflows/ios-neural-reviewed-internal-upload.yml
+, gate)
+          downloads = re.findall(r'(?m)^      - uses: actions/download-artifact@v4\n        with:\n          name: ([^\s]+)        run: |
+          git diff --exit-code -- ios-app-native/project.yml ios-app-native/Resources/reader-neural-voice-catalog.json .github/workflows/ios-neural-reviewed-internal-upload.yml
+, build)
+          expected = {'reviewed-safe-neural-notices', 'validated-safe-review'}
+          assert len(uploads) == len(downloads) == 2 and set(uploads) == set(downloads) == expected
+          assert re.search(r'(?m)^on:\n  workflow_call:        run: |
+          git diff --exit-code -- ios-app-native/project.yml ios-app-native/Resources/reader-neural-voice-catalog.json .github/workflows/ios-neural-reviewed-internal-upload.yml
+, text), 'El envio debe seguir siendo un workflow reutilizable sin disparo directo'
+          assert re.search(r'(?m)^    needs: gate        run: |
+          git diff --exit-code -- ios-app-native/project.yml ios-app-native/Resources/reader-neural-voice-catalog.json .github/workflows/ios-neural-reviewed-internal-upload.yml
+, build), 'El archivado debe depender del gate'
+          print('SAFE_UPLOAD_ARTIFACT_CONTRACT_PASS: avisos y evidencia coinciden; envio no activado')
+          PY
       - name: Comprobar que no hay evidencia de distribucion ni proyectos generados versionados
         run: |
           git diff --exit-code -- ios-app-native/project.yml ios-app-native/Resources/reader-neural-voice-catalog.json .github/workflows/ios-neural-reviewed-internal-upload.yml

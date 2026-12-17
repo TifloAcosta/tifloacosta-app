@@ -1,0 +1,61 @@
+name: iOS - Phonon Core ML opcional (diagnostico aislado, sin firma)
+on:
+  push:
+    branches:
+      - diagnostics/phonon-coreml-optional-20261217
+    paths:
+      - '.github/workflows/ios-phonon-optional-probe.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ios-phonon-optional-probe
+  cancel-in-progress: false
+jobs:
+  optional-phonon:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar paquete de modelo publico y fijado
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          command -v xcodegen >/dev/null || brew install xcodegen
+          python3 ios-app-native/NeuralRuntimeCandidate/verify-phonon-coreml.py "$RUNNER_TEMP/phonon-official"
+          python3 ios-app-native/NeuralDiagnostics/PhononOptionalIOS/stage-model.py "$RUNNER_TEMP/phonon-official/phonon.zip" ios-app-native/NeuralDiagnostics/PhononOptionalIOS/ModelBundle
+      - name: Compilar host iOS 17 y motor aislado iOS 18 y probar cinco voces
+        run: |
+          set -euo pipefail
+          cd ios-app-native/NeuralDiagnostics/PhononOptionalIOS
+          xcodegen generate --spec project.yml
+          SIM="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS-" in k and int(k.rsplit("iOS-",1)[-1].split("-")[0])>=18 for x in v if x["name"].startswith("iPhone") and x["isAvailable"]))')"
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcodebuild -project PhononOptionalProbe.xcodeproj -scheme PhononOptionalProbe -configuration Release -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/phonon-opt" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 -parallel-testing-enabled NO test | tee "$RUNNER_TEMP/phonon-optional.log"
+          grep -q 'PHONON_OPTIONAL_PASS: five actual voices on CPU' "$RUNNER_TEMP/phonon-optional.log"
+          test "$(grep -c 'PHONON_OPTIONAL_AUDIO ' "$RUNNER_TEMP/phonon-optional.log")" = 5
+      - name: Verificar separacion fisica y objetivos minimos reales
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/phonon-opt/Build/Products/Release-iphonesimulator/PhononOptionalHost.app"
+          FRAME="$APP/Frameworks/OptionalPhononRuntime.framework/OptionalPhononRuntime"
+          test -f "$FRAME"
+          xcrun otool -L "$APP/PhononOptionalHost" | tee "$RUNNER_TEMP/phonon-host-link.txt"
+          if grep -Ei 'OptionalPhononRuntime|PhononTTS|PhononCore' "$RUNNER_TEMP/phonon-host-link.txt"; then exit 1; fi
+          xcrun vtool -show-build "$APP/PhononOptionalHost" | tee "$RUNNER_TEMP/phonon-host-build.txt"
+          xcrun vtool -show-build "$FRAME" | tee "$RUNNER_TEMP/phonon-framework-build.txt"
+          grep -Eq 'minos[[:space:]]+17\.0([[:space:]]|$)' "$RUNNER_TEMP/phonon-host-build.txt"
+          grep -Eq 'minos[[:space:]]+18\.0([[:space:]]|$)' "$RUNNER_TEMP/phonon-framework-build.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phonon-optional-evidence
+          path: |
+            ${{ runner.temp }}/phonon-official/report.json
+            ${{ runner.temp }}/phonon-optional.log
+            ${{ runner.temp }}/phonon-host-link.txt
+            ${{ runner.temp }}/phonon-host-build.txt
+            ${{ runner.temp }}/phonon-framework-build.txt
+          if-no-files-found: warn

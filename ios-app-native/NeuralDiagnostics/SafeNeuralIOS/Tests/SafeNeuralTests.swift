@@ -3,7 +3,39 @@ import XCTest
 @testable import TifloAcostaNative
 
 final class SafeNeuralTests: XCTestCase {
+    func testSupertonicTermsRequireAcceptance() async throws {
+        let defaults=UserDefaults.standard
+        let key=ReaderNeuralSupertonicTerms.acceptanceKey
+        let previous=defaults.object(forKey:key)
+        defer { if let previous { defaults.set(previous,forKey:key) } else { defaults.removeObject(forKey:key) } }
+        defaults.removeObject(forKey:key)
+        XCTAssertNotNil(ReaderNeuralSupertonicTerms.checkedText())
+        XCTAssertFalse(ReaderNeuralSupertonicTerms.accepted())
+        XCTAssertFalse(ReaderNeuralSupertonicTerms.permitted("supertonic3:F1:es"))
+        XCTAssertTrue(ReaderNeuralSupertonicTerms.permitted("kokoro:af_alloy"))
+        XCTAssertTrue(ReaderNeuralSupertonicTerms.permitted("kitten-pico-es:elena:es"))
+        XCTAssertTrue(ReaderNeuralSupertonicTerms.permitted("magpie:0:es"))
+        let root=FileManager.default.temporaryDirectory.appendingPathComponent("terms-neural-"+UUID().uuidString,isDirectory:true)
+        try FileManager.default.createDirectory(at:root,withIntermediateDirectories:false)
+        defer {try? FileManager.default.removeItem(at:root)}
+        let installer=ReaderNeuralVoiceInstaller.production(root:root)
+        let denied=await installer.install("supertonic3:F1:es",stop:{.proceed},progress:{_,_ in})
+        XCTAssertEqual(denied,.notApproved)
+        XCTAssertFalse(FileManager.default.fileExists(atPath:root.appendingPathComponent("packages").path))
+        defaults.set(String(repeating:"0",count:64),forKey:key)
+        XCTAssertFalse(ReaderNeuralSupertonicTerms.accepted())
+        XCTAssertTrue(ReaderNeuralSupertonicTerms.accept())
+        XCTAssertTrue(ReaderNeuralSupertonicTerms.accepted())
+        XCTAssertTrue(ReaderNeuralSupertonicTerms.permitted("supertonic3:F1:es"))
+        print("SAFE_TERMS_PASS: exact terms, deliberate acceptance, only Supertonic gated, no preacceptance transfer")
+    }
+
     func testInstalledSafeRuntime() async throws {
+        let defaults=UserDefaults.standard
+        let key=ReaderNeuralSupertonicTerms.acceptanceKey
+        let previous=defaults.object(forKey:key)
+        defer { if let previous { defaults.set(previous,forKey:key) } else { defaults.removeObject(forKey:key) } }
+        XCTAssertTrue(ReaderNeuralSupertonicTerms.accept())
         let manifest=ReaderNeuralApprovedManifest.production()
         let adapters=ReaderNeuralNativeAdapters.production()
         XCTAssertEqual(Bundle.main.bundleIdentifier,"com.tifloacosta.diagnostic.neuralsafe")

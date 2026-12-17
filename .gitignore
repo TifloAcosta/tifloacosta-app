@@ -24,3 +24,9 @@ ios-app-native/project-neural-internal-beta.yml
 # Temporary unsigned conservative candidate products
 ios-app-native/NeuralSafeDiagnosticBuild/
 ios-app-native/project-neural-safe-diagnostic.yml
+
+
+# 86-voice internal reviewed output and protected evidence (never commit)
+ios-app-native/NeuralSafeInternalBuild/
+ios-app-native/project-neural-safe-internal.yml
+ios-app-native/NeuralSafeInternalReviewedEvidence/

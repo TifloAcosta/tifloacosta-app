@@ -120,6 +120,18 @@
     "publishedAt": null
   },
   {
+    "id": "applevis-apps-72ebe1bb0e7c2c1c",
+    "title": "The End: Fiction Podcasts",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/entertainment/end-fiction-podcasts",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "The End is the app for theend.fyi, the directory of binge-ready fiction podcasts. Find your next audio drama and listen to it from the first episode to the last. BROWSE THE WHOLE DIRECTORY • About 2,500 fiction podcasts, searchable by title or genre • 13 genres, from horror and sci-fi to romance and comedy • Dramatized, narrated and improvised shows, plus fan and curated collections • Fan favorites, recently updated and freshly added shows • \"More like this\" picks from the creators themselves BUILT FOR BINGEING • Episodes listed oldest first, with a season picker • Pick up where you left off in every show • Hide played episodes and trailers • Mark episodes, seasons or whole shows as played • See how far you are: \"12 of 61 played · 22h left\" A REAL PODCAST PLAYER • Background playback with lock-screen controls • Skip back 10 seconds and forward 30 • Playback speed and a sleep timer • Download episodes to listen offline TAKE YOUR SHOWS ANYWHERE • Export any collection or your library as an OPML file for other podcast apps No account, no ads, no tracking. Your listening history stays on your phone.",
+    "publishedAt": "2026-12-17T18:10:45.000Z"
+  },
+  {
     "id": "applevis-apps-e894eac7c556e866",
     "title": "Deliveroo: Food & Shopping",
     "sourceId": "applevis-apps",
@@ -226,17 +238,5 @@
     "platform": "Apple",
     "summary": "Ridgeline is a turn-based tactics game played on a commander's map. Move your units across roads, rivers and ridgelines, capture cities to fund your army, and outthink the enemy one turn at a time. CAMPAIGN AND DAILY CHALLENGE - A 40-level campaign across four chapters, with up to three stars per level - A new daily challenge map every day, the same for every player - Three levels of computer opponent SIXTEEN UNIT TYPES AND THREE COMMANDERS - Infantry, armour, artillery, aircraft, ships and transports - Terrain matters: mountains and cities protect, roads speed you up - Fog of war, where you only see what your units can see - Commanders with their own bonus and a power that charges as you fight PLAY TOGETHER - Online matches for two to four players, in teams or free for all - Co-op: team up with a friend against computer players - Pass-and-play on one device - Play at your own pace: take your turn when you have a minute and get a notification when it is yours again - Friends, rematches, in-match chat and a ranked quick-match ladder MAKE YOUR OWN - A map editor for maps up to 80 by 80 tiles - Large built-in maps for long games FREE TO START - Free: the first campaign chapter, the daily challenge, and all online, co-op and pass-and-play games - One purchase unlocks the full campaign, two more commanders, the map editor and the large maps - No ads. No timers. Nothing else to buy.",
     "publishedAt": "2026-12-15T03:29:50.000Z"
-  },
-  {
-    "id": "applevis-apps-0e4d976b29ae4d24",
-    "title": "STEP Navigation",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/navigation/step-navigation",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "STEP Navigation is designed to help blind and low vision users find building entrances, and navigate while inside. Pinpoint your exact location using virtual anchors and follow the precise guidance to within a cane's length of your destination. The App uses computer vision to support outdoors with precision much greater than GPS-only technologies. If you have a place you'd like to navigate to outdoors where high-precision is a must (e.g., a building entrance or a bus stop), you can request that we add it to our mapping database using an in-app form. For indoor navigation, you can create your own private maps or utilize public maps provided by others. Our set of public maps is small, but we are working to bring more maps online. If you manage a venue and would like to map it so visitors can navigate it using our app, please contact us.",
-    "publishedAt": "2026-12-14T18:06:20.000Z"
   }
 ]

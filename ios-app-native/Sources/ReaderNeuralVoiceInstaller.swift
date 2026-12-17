@@ -1,5 +1,35 @@
 import Foundation
 
+#if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+import CryptoKit
+
+// The OpenRAIL-M license requires downstream agreement to the use restrictions.
+// The acceptance is scoped to the exact packaged license; a changed document
+// cannot silently inherit a prior acceptance. No personal data is transmitted.
+enum ReaderNeuralSupertonicTerms {
+    static let digest = "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f"
+    static let acceptanceKey = "reader-neural-supertonic-agreed-license-sha256"
+    static func applies(_ voice: String) -> Bool { voice.hasPrefix("supertonic3:") }
+    static func checkedText(bundle: Bundle = .main) -> String? {
+        guard let url = bundle.url(forResource: "supertonic-openrail-m", withExtension: "txt"),
+              let bytes = try? Data(contentsOf: url), bytes.count == 15007,
+              SHA256.hash(data: bytes).map({String(format:"%02x",$0)}).joined() == digest
+        else { return nil }
+        return String(data: bytes, encoding: .utf8)
+    }
+    static func accepted(defaults: UserDefaults = .standard, bundle: Bundle = .main) -> Bool {
+        defaults.string(forKey: acceptanceKey) == digest && checkedText(bundle: bundle) != nil
+    }
+    @discardableResult
+    static func accept(defaults: UserDefaults = .standard, bundle: Bundle = .main) -> Bool {
+        guard checkedText(bundle: bundle) != nil else { return false }
+        defaults.set(digest, forKey: acceptanceKey)
+        return true
+    }
+    static func permitted(_ voice: String) -> Bool { !applies(voice) || accepted() }
+}
+#endif
+
 // Dedicated serialized model worker owns this instance. Never use on the UI
 // actor. All package work for one private root goes through this owner.
 final class ReaderNeuralVoiceInstaller {
@@ -113,6 +143,9 @@ final class ReaderNeuralVoiceInstaller {
     }
     func install(_ voice:String,stop:()->C.Stop,progress:(Int64,Int64)->Void) async->Outcome {
         guard !running else{return .restartRequired}
+        #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+        guard ReaderNeuralSupertonicTerms.permitted(voice) else{return .notApproved}
+        #endif
         running=true;defer{running=false}
         guard let ids=voices[voice],!ids.isEmpty,Set(ids).count==ids.count,
               voice.range(of:#"\A[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}\z"#,options:.regularExpression) != nil else{return .notApproved}
@@ -241,9 +274,13 @@ final class ReaderNeuralVoiceInstaller {
         return acquireForReading(voice)
     }
     func acquireForReading(_ voice:String)->ReaderNeuralRemovalOwner.Lease? {
+        #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+        guard ReaderNeuralSupertonicTerms.permitted(voice) else{return nil}
+        #endif
         guard !running,let ids=voices[voice],case .ready(let s)=ReaderNeuralPackageRegistry.read(root),
               s.references[voice]==Set(ids) else{return nil}
         return owner.acquire(Set(ids))
     }
     func release(_ lease:ReaderNeuralRemovalOwner.Lease){owner.release(lease)}
 }
+

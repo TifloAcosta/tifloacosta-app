@@ -1,0 +1,26 @@
+name: Phonon - inventario de archivo publico sin distribucion
+on:
+  push:
+    branches:
+      - diagnostics/phonon-coreml-optional-20261217
+    paths:
+      - '.github/workflows/ios-phonon-archive-audit.yml'
+permissions:
+  contents: read
+concurrency:
+  group: phonon-public-archive-audit
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 ios-app-native/NeuralDiagnostics/PhononOptionalIOS/audit-public-archive.py "$RUNNER_TEMP/phonon-audit"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phonon-public-archive-inventory
+          path: ${{ runner.temp }}/phonon-audit/audit.json
+          if-no-files-found: error

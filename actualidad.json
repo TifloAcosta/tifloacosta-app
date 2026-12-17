@@ -1,5 +1,128 @@
 [
   {
+    "id": "engadget-0a548bba36f2f857",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2348824/justice-department-targeted-ai-powered-cyberattack/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-17T01:39:32.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "The Justice Department was targeted in an AI-powered cyberattack",
+        "summary": "The Department of Justice has confirmed that it suffered a breach affecting a 'legacy system that was being decommissioned.'",
+        "body": "It was part of the recent series of cyberattacks on US government agencies that exploit a Microsoft vulnerability.\n\nThe Department of Justice has confirmed to Politico that it had suffered a breach, which impacted a \"legacy system that was being decommissioned.\" It's currently investigating what had happened, but it said that there are no significant service disruptions to report at this point in time. According to the publication, the incident is part of the recent AI-driven spate of cyberattacks on federal, state and local agencies across the US that exploit a vulnerability on Microsoft's software.\n\nThe breach affecting the Justice Department was revealed by Israeli cybersecurity firm Gambit Security. Forbes , which first reported on the firm's findings, said the hackers exploited the Microsoft vulnerability to infiltrate a system used to send emergency communications to federal employees. While the agency hasn't released detailed information about the event, the publication learned that the alert system is operated by the Office of the Chief Information Officer. The attackers reportedly used AI to analyze the system's vulnerabilities and identify other potential targets. And based on the attackers' logs, they also copied files from DOJ's databases. While the extent of the hack is still unclear, the cybersecurity firm found evidence that the attackers stole federal law enforcement personnel's data, including their phone numbers and texts.\n\nThis follows recent reports from several other cybersecurity firms about a series of cyberattacks on US government agencies, made possible by exploiting a vulnerability in Microsoft's Internet Information Services (IIS) web server, which is widely used to run websites. The attackers in those incidents allegedly used tools that run AI models to carry out multi-step cyberattacks. According to the cybersecurity firms that reported the hacks, the bad actors infiltrated more than 80 government servers in over 30 states within 13 hours of Microsoft disclosing the vulnerability. Reuters previously reported that the Department of Energy, NASA and the United States Patent and Trademark Office were among the government agencies hit by the attacks.\n\nThese incidents heighten concerns about AI-powered hacks, since the use AI models has been speeding up the rate of attacks using classic techniques even now. Critics, and even the leaders of the world's biggest AI companies, warn that in the future, there's a risk of losing control of more powerful AI models that could launch cyberattacks we aren't prepared to face."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-4fa1b4a0e485cf50",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/16/metas-muse-can-now-make-images-and-videos-so-brace-for-holiday-ai-slop/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-17T01:09:22.000Z",
+    "categories": [
+      "tecnologia-general",
+      "apps-accesibles",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Meta’s Muse can now make images and videos, so brace for holiday AI slop",
+        "summary": "Users of Meta's Muse agent can now generate images and video and share them across the social media's giants various apps.",
+        "body": "Meta has announced new image and video generation capabilities for its popular consumer agent Muse.\n\nFounder and CEO Mark Zuckerberg revealed the update in a social media post Wednesday, unveiling two new AI models that make the newfound media-generating capabilities possible: Muse Video 2 and Muse Image 2, both of which were developed by Meta’s Superintelligence Labs.\n\nAs you might expect, Meta’s models allow users to create videos and pictures via prompt from inside their Muse app. A promotional video shows a person telling the agent to “create a video of me and my Muse, DJing a packed ’90s warehouse rave.” The app dutifully generates the scene.\n\nThe app also allows users to edit and iterate videos once they’ve been created. In an additional promotional video, a Muse user is seen prompting the app to edit a video of a man getting sprayed in the face with steam. “Party hat on guy with glasses” and then “swap steam for confetti,” the user writes. The app then transmogrifies the scene with the requested changes.\n\nMeta is marketing these new capabilities as a “creative studio” that small businesses can use to create ads, and that “creators” can use to generate anything from “a meme to a longer-form narrative video.”\n\nWhile the video model can only generate videos up to 30 seconds long, Meta says that it can string together a broader set of micro-videos into a longer narrative if given the right prompt. Muse can also generate consistent characters and settings across these videos, the company claims. “When you ask Muse for a new scene, you can give it an image or video as a reference to help keep the same characters and style,” it says.\n\nThe videos and images are built to be easily shared across Meta’s platforms and messaging channels, so a small torrent of new AI slop should probably be expected during the holidays.\n\nMeta launched Muse this summer and, since then, has been working overtime to make the user experience as engaging, useful, and integrated with its ecosystem of apps and consumer hardware as possible. The company launched cute, cuddly avatars for the agent in November, giving them a more approachable persona. It also recently launched Muse Charm , a small wearable that users can use to interact with their agent. Meta has also now announced Muse’s integration with its line of smart glasses.\n\nIn that sense, the new media-generating capabilities seem like a means of advancing Meta’s broader goal here — which is to find new reasons for consumers to use (and continue using) Muse."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-66410c7fbf26edc1",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/16/former-ai-researchers-allege-openai-and-anthropic-bent-safety-standards-to-stay-competitive/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-17T00:21:58.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Former AI researchers allege OpenAI and Anthropic bent safety standards to stay competitive",
+        "summary": "Sworn statements from former OpenAI and Anthropic researchers raise questions about whether commercial pressures, employee financial incentives, and fierce competition undermine the companies’ ability to police their own AI safety practices.",
+        "body": "Eight days before Anthropic launched Claude Opus 4 in May 2025, the AI company allegedly loosened its own security requirements. At rival OpenAI, safety researchers say they were told to put a positive spin on evidence of AI misbehavior, while the teams responsible for launching models signed off on their own safety cases.\n\nThese allegations, detailed in newly public sworn statements from former Anthropic and OpenAI researchers, provide a rare look at how the companies building the world’s most powerful AI systems make safety decisions behind closed doors. They also suggest that commercial pressures, financial incentives, and the desire to win the AI race could have allegedly influenced those decisions.\n\nThe statements were filed Wednesday as part of a lawsuit from four state attorneys general who are suing AI firms to halt the development of frontier AI until the safety of their models can be independently verified by safety experts. OpenAI did not respond to a request for comment prior to publication. Anthropic directed TechCrunch to its previous statement, in which it agrees with states that AI needs strong government oversight but disagrees with this lawsuit. Anthropic didn’t address the sworn statements provided by the former workers.\n\nBoth Anthropic and OpenAI have made considerable investments in safety over the last year, but the researchers’ accounts raise a crucial question: Can AI companies be trusted to determine what constitutes acceptable risk?\n\nAccording to Mrinank Sharma, a former Anthropic researcher who left earlier this year, Anthropic revised its safety policy a little more than a week before the launch of Opus 4, removing sophisticated insiders, including those compromised by nation-states, from the list of threats it needed to defend against. The requirements were intended to protect the model weights from being stolen by those who might use them to develop biological weapons, per Sharma.\n\nSharma said he worried, though he wasn’t certain, that the company had changed its policy because it wanted to launch but couldn’t meet its own security requirements. In his statement, he cited an internal message from Anthropic CEO Dario Amodei saying that security was being held together with “bobby pins and duct tape.”\n\n“If a safety commitment can be rewritten days before it takes effect, without reasons and accountability, it does not function as a commitment,” Sharma alleged in his sworn statement.\n\nAnthropic allegedly decided to launch despite unresolved questions about the model’s safeguards.\n\n“It felt like the decision was made on ‘vibes’ i.e., whether it ‘seemed’ ok,” Sharma alleged in his sworn statement.\n\nThat wouldn’t be the last time Anthropic revised its safety commitments. In February, the company revised its Responsible Scaling Policy, moving away from some safety commitments in favor of an approach that took into account competitors’ actions.\n\nAccording to Jasmine Wang, a safety employee who was fired from OpenAI in October, launch teams were responsible for approving their own safety cases.\n\n“This replaced a previously proposed structure where the head of a safety team, Recursive Self-Improvement Preparedness, would sign-off,” she wrote in her sworn statement, adding that the safety cases at OpenAI “fall far short of what would be considered a safety case in other safety-critical industries, such as aviation or nuclear power.”\n\nWang was a research program manager supporting the alignment team and had co-led OpenAI’s safety cases program.\n\nTomek Korbak, who worked on OpenAI’s RSI preparedness team and focused on chain-of-thought monitorability until he was fired in October , said in his own statement that “safety researchers at OpenAI are often tasked with retroactively justifying launch decisions after they are already made.”\n\nFor example, safety researchers were allegedly asked to frame evidence of misalignment in GPT-5.6 Sol or low chain-of-thought monitorability of GPT-6 Astra in a more positive light for their respective system cards.\n\nWang described a similar culture at OpenAI. She said there was top-down pressure to “shorten the amount of time third parties had with models prior to release,” naming Mia Glaese, VP of research for alignment and safety, as someone who repeatedly asked to shorten those timelines.\n\n“Based on this experience, I am concerned that third parties would not have enough time to critically assess safety cases, even if brought in to assess,” Wang wrote, mirroring concerns of external safety auditors who have complained about having limited time to review OpenAI’s models.\n\nAmong other demands, the attorneys general suing Anthropic and OpenAI want mandatory independent oversight. Both companies have brought in external auditors before, and have vowed to give them employee-like access going forward. But Korbak’s account suggests that even when external safety reviewers are brought in, OpenAI can exert considerable control over what they investigate and disclose.\n\nKorbak said Glaese, who reports directly to Chief Research Officer Mark Chen, stepped in the day before safety auditor METR was supposed to begin a red-teaming exercise out of concern about sharing too much of OpenAI’s intellectual property. Access was eventually granted, and “the red-teaming exercise surfaced a number of previously unknown limitations of OpenAI’s internal-monitoring infrastructure,” Korbak said.\n\nFollowing the Hugging Face breach, OpenAI initially pushed for METR to review an OpenAI-authored blog post and a set of specific claims, rather than produce its own independent report. METR was eventually allowed to write its own report, but the investigation’s scope excluded potentially relevant AI misbehavior, Korbak alleged in his sworn statement.\n\nIn Wang and Korbak’s telling, safety often appeared to be a procedural hurdle to clear rather than a risk to thoroughly assess.\n\n“For example, there was an internal OpenAI Slack channel named ‘agent-swarms-are-safe,’” Wang wrote. “To my understanding, the purpose of that channel was to assemble, as quickly as possible, a safety case for agent swarms in order to unblock that work, rather than to examine the risks of agent swarms in depth, which would take weeks or months.”\n\nEmployees’ own financial incentives may have also contributed to a reluctance to raise safety concerns.\n\n“Many Anthropic employees hold equity whose value depends on Anthropic staying at the frontier, and they operate in a culture where they are led to believe that their work is saving the world,” Sharma wrote in his sworn statement. “The equity that many employees hold is worth many millions – mine included. In my role and in my position, I earned millions of equity (at the current valuation) every single month. I fear this, combined with the stress and sense that Anthropic is the most trustworthy actor, creates an incentive to people inside the company to look the other way.”\n\nThat perceived moral imperative also allegedly led Anthropic to sideline safety in some instances. Underpinning that thinking was the idea that if Anthropic “does not reach artificial general intelligence (‘AGI’) first, a less careful developer will.”\n\nSharma added that colleagues were often “exhausted and working under intense, sustained stress.”\n\n“We were told, by leadership, that when you join Anthropic, you aren’t accepting a job, you’re volunteering to fight in a war,” Sharma said. “This metaphor was taken seriously.”\n\nMeanwhile, OpenAI’s strategy, at least historically, had been to establish a lead in AI capabilities and then “spend down the lead” on things like safety, security, policy, or societal benefits, according to the sworn statement of Jeffrey Wu, who worked on alignment and interpretability at OpenAI from 2018 to 2024 and at Anthropic from 2024 to May this year.\n\n“Throughout my tenures at both OpenAI and Anthropic, the decisions I observed the companies make were, in my opinion, consistent with commercial incentives being the primary driver of development,” said Wu.\n\nThose financial pressures are unlikely to have eased for Anthropic, which became a publicly traded company earlier this year.\n\nSince Korbak, Sharma, Wang, and Wu left, both companies have take additional measures to address safety concerns. OpenAI announced agreements with four independent safety evaluation organizations in November. It has also delayed the launch of GPT-6.1 Astra and paused training its most capable models due to safety concerns.\n\nAnthropic has brought in embedded evaluators from METR and has advocated strongly for mandatory external auditing and other ways to regulate the pace of frontier development across labs. The company’s latest risk disclosures, however, still find shortcomings in its defenses against sophisticated threat actors, lack of complete alignment, and uncertainty around automated AI research and development.\n\nDespite those safety efforts, the researchers’ accounts raise questions about whether OpenAI and Anthropic can make impartial decisions about risk when their commercial success depends on continuing to push the frontier."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "engadget-a402a5b5aed0faae",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2348799/muse-can-now-create-and-edit-longer-videos/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-17T00:09:42.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Muse can now create and edit longer videos",
+        "summary": "The AI agent's image generation tools have also gotten an upgrade.",
+        "body": "The AI agent’s image generation tools have also gotten an upgrade.\n\nMeta is adding more visual capabilities to its AI suite. The company has announced two new models that its Muse AI agent and other Meta apps can use to handle queries about video and images. Its new Muse Video 2 model can create individual video clips up to 30 seconds long with synced audio from a natural language prompt. A user can ask for modifications and edits to the results, and Muse will also be able to stitch multiple clips together into a longer video. The original Muse Video model never made it to general release, but has been in preview since July.\n\nThe newest image model, Muse Image 2, also promises better results for its creation and editing tasks. Meta says it can \"create portraits, products, posters, places and illustrations\" with \"improved realism.\" The Content Seal watermark will be applied to any images or videos made with Muse or Meta AI. The new models are beginning their rollout today, and Mark Zuckerberg shared his own creation with the Muse tools.\n\nIntroducing Muse Video 2 and Muse Image 2. Major advances in longer and multi-turn generation and editing. Starting to roll out in Muse and the Meta API today. pic.twitter.com/RI3qFL21l1\n\n— Mark Zuckerberg (@finkd) December 16, 2026\n\nThe updated Muse models are also powering new features across several of Meta's apps. Photos on Instagram can be transformed into animated videos for a Story with the Restyle option. WhatsApp now supports enhanced image generation and editing from a user's Meta AI chat window. There are also new effects available in the Edits program for customizing videos.\n\nMeta's first model launch for image generation with Muse sparked controversy earlier this year for allowing people to tag a public Instagram accounts and create content using that person as a prompt without their consent or knowledge. The company deactivated that feature a few days later in response to the backlash, including from Hollywood agency CAA, over being able to make unauthorized deepfakes of people."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-19bcd4a664037446",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/16/daily-december-16-2026/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-16T23:33:23.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "android",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "9to5Mac Daily: December 16, 2026 – iOS 27.4 beta 1 changes, more",
+        "summary": "Listen to a recap of the top stories of the day from 9to5Mac . 9to5Mac Daily is available on iTunes and Apple’s Podcasts app , Stitcher , TuneIn , Google Play , or through our dedicated RSS feed for Overcast and other podcast players. Sponsored by Lexar : Meet Lexar Muse, the world’s thinnest portable SSD, featuring a sleek, MagSafe-compatible design, blazing-fast transfer speeds, and support for Apple ProRes 4K at 120fps, making it the perfect storage companion for iPhone creators on the go. more…",
+        "body": "Listen to a recap of the top stories of the day from 9to5Mac . 9to5Mac Daily is available on iTunes and Apple’s Podcasts app , Stitcher , TuneIn , Google Play , or through our dedicated RSS feed for Overcast and other podcast players.\n\nSponsored by Lexar : Meet Lexar Muse, the world’s thinnest portable SSD, featuring a sleek, MagSafe-compatible design, blazing-fast transfer speeds, and support for Apple ProRes 4K at 120fps, making it the perfect storage companion for iPhone creators on the go.\n\nNew episodes of 9to5Mac Daily are recorded every weekday. Subscribe to our podcast in Apple Podcast or your favorite podcast player to guarantee new episodes are delivered as soon as they’re available.\n\nStories discussed in this episode:\n\nListen & Subscribe:\n\nSubscribe to support Chance directly with 9to5Mac Daily Plus and unlock:"
+      }
+    },
+    "media": null
+  },
+  {
     "id": "9to5mac-8547a32f874fee5a",
     "type": "news",
     "sourceId": "9to5mac",
@@ -66,7 +189,7 @@
     "locales": {
       "en": {
         "title": "State AGs say they don’t need new laws to rein in frontier AI",
-        "summary": "Four state attorneys general are invoking longstanding negligence, public nuisance, and other laws to halt potentially dangerous frontier AI development, rather than waiting for lawmakers to pass new safety legislation.",
+        "summary": "Four state attorneys general are invoking long-standing negligence, public nuisance, and other laws to halt potentially dangerous frontier AI development, rather than waiting for lawmakers to pass new safety legislation.",
         "body": "Last year, when I was interviewing groups lobbying Congress to prevent states from regulating AI , I kept hearing a version of the same argument: We already have laws on the books to address AI harms. We don’t need new ones.\n\nThe AI industry may come to regret that argument.\n\nA bipartisan group of state attorneys general filed a lawsuit on Wednesday against Alphabet, Anthropic, Google, OpenAI, Meta, and SpaceX and Chinese companies, Alibaba, DeepSeek, Moonshot AI, and Z.ai., arguing that the laws needed to rein in frontier AI already exist.\n\nIn the complaint, four state AGs — including Rhode Island, Kentucky, New Mexico, and New Hampshire — asked a federal judge to halt the development and release of new high-risk AI systems until their safety can be independently verified.\n\nRather than waiting for new AI safety legislation to pass, the attorneys general are leaning on decades-old legal doctrines governing public nuisance, negligence, inherently dangerous activities, and the federal Children’s Online Privacy Protection Act.\n\n“We are using established legal principles to address a harm that’s presented by new technology, but we are not creating new law,” New Mexico Attorney General Raúl Torrez told reporters in a press briefing Wednesday afternoon.\n\nHe said state AGs have the ability to enforce a number of actions against tech companies, including privacy protections for children and protecting the public from a “public nuisance or from a negligent company.”\n\n“The most novel argument that’s being made is that [AI companies] are engaged in an abnormally dangerous activity, an ultra hazardous activity,” Torrez said. “It effectively empowers us to go to a court and outline the potential harm, the catastrophic harm that a particular product or activity could lead to with respect to our own citizens or the public at large, and tell the court that we are not required to wait for the manifestation of that harm because the consequences are so severe.”\n\nThe legal doctrine of abnormally dangerous activities dates back centuries. The AGs are calling it forth, arguing that frontier AI development presents such an extraordinary degree of risk that its dangers outweigh the potential benefits under current practices.\n\nThe AGs’ negligence claims, meanwhile, accuse the companies of breaching their duty of care by automating AI research without sufficient human oversight — a process that is working up to recursive self-improvement (RSI) which companies say is essential to their business growth. The AGs also claim the AI companies failed to adequately contain models during training, rushed safety testing, failed to disclose safety breaches, and in some cases, failed to even hire enough team members dedicated to ensuring the development and rollout of such transformative technology was safe.\n\nIn the lawsuit, Meta is accused of employing just five team members focused primarily on safety and alignment, and SpaceXAI only employing two or three throughout 2025.\n\n“What is particularly disturbing to me is that the leadership of these companies know that their product is dangerous, know that they can’t control it, and yet are racing to make it ever more powerful every single day,” Rhode Island Attorney General Peter Noronha said Wednesday.\n\nUnder public nuisance law, the AGs also argue that companies are threatening collective public rights, like access to essential services such as electricity, water, healthcare, and financial infrastructure, due in part to the proliferation of AI-enabled hacks. They say people who’ve never used an AI chatbot are subject to its consequences.\n\nWednesday’s lawsuit isn’t the first to rely on existing law to come after AI firms. In October, Arkansas State AG Tim Griffin sued OpenAI over claims that the AI company misled residents over the safety of ChatGPT. Earlier this year, another bipartisan group of state AGs reached a landmark settlement with Meta , relying on existing law to argue that Facebook and Instagram harmed youth mental health and violated child privacy rules.\n\n“Some of the same people who were at the forefront of the move fast and break things era in social media have simply pivoted into this new digital gold rush,” Torrez said. “We cannot rely on them to police themselves, and we cannot wait for Congress to step up and act.”\n\nIn addition to halting the continued training and release of new high-risk AI until the companies can independently verify their safety, the lawsuit is asking the courts to force AI companies to appoint court-approved, company-funded safety evaluators with employee-like access.\n\nThe AGs are also asking that companies be mandated to disclose safety incidents and near misses to independent auditors and the public, spend at least 10% of their computing power for safety research, and allocate no more than 10% to R&D aimed at advancing model capabilities.\n\n“We agree with the states that AI needs strong government oversight, and independent evaluation of the most advanced models should be required by law,” Liz Fusco, an Anthropic spokesperson, told TechCrunch. “But we disagree with the claims in this lawsuit. Safety is central to how we build AI: we test our models for dangerous capabilities before release, publish what we find, and have brought in independent evaluators to check our own work. We’ll keep working with the states and federal government to pass these protections into law.”\n\nIt wouldn’t be fair to say the AI companies have been completely lax on safety. Anthropic, OpenAI, and Google DeepMind have developed frontier safety frameworks outlining safeguards for models as they get more capable. They have also invested in alignment research, conducted external safety evaluations, and published assessments of model risk. But voluntary commitments are insufficient, the attorneys general argue, in an industry where competition often prioritizes commercial interests over safety.\n\n“We cannot rely on them to police themselves, and we cannot wait for Congress to step up and act,” Torrez said.\n\nWhile courts may be the first entities to bring AI companies to heel, the AI industry might find itself in a position where federal safety regulation is preferable to court-imposed restrictions. Per the AGs’ complaint, judicial restrictions would expire if the federal government were to introduce comparable protections.\n\n“Competitive pressures make it difficult for any one company to establish and maintain those safeguards on its own while competing in a rapidly advancing industry,” per a statement from Attorney General of New Hampshire John Formella. “This lawsuit seeks to give AI companies exactly what they have asked for: responsible safeguards and an equal competitive landscape.”\n\nTechCrunch has reached out to all the AI companies listed in the lawsuit for comment.\n\nThis story has been updated with comment from Anthropic."
       }
     },
@@ -92,104 +215,6 @@
         "title": "iOS 27.3 has three new features I’ve used almost every day",
         "summary": "iOS 27.3 launched this week, and it includes three new features I’ve used almost every day since installing the beta. more…",
         "body": "iOS 27.3 launched this week, and it includes three new features I’ve used almost every day since installing the beta.\n\nSiri AI in iOS 27 brings major upgrades by providing world knowledge, personal context features, and being more conversational than ever. But one previously announced Siri improvement—an expanded set of actions for Apple apps—didn’t make the cut in iOS 27.0.\n\nNow in iOS 27.3, though, Apple has rolled out its first set of new app actions for Siri AI.\n\nSiri AI has new capabilities across apps like Calendar, Files, Journal, Mail, Maps, Messages, Music, Notes, Photos, Preview, Reminders, Safari, Shortcuts, and Weather. It’s a big step toward making voice-driven computing more powerful on Apple platforms, and I’ve had fun experimenting with everything new Siri can do.\n\nRead more : iOS 27.3 gives Siri AI these 30+ new app actions, as revealed by Apple\n\nApple Health gets a big overhaul in iOS 27.3, with a fresh design and new features that utilize Apple Intelligence for more personalized health insights. Per Apple :\n\nThe updated experience includes a new Insights tab that surfaces timely, holistic summaries spanning heart, sleep, readiness, fitness, vitals, and cycle tracking data throughout the day. A dedicated For You section delivers intelligent recommendations tailored to a user’s daily habits — such as practical guidance to adjust a wind-down routine following consecutive nights of interrupted sleep. The app pairs data with dynamic health content, offering educational videos and articles featuring Health app clinical experts.\n\nIn my use so far, I’ve especially enjoyed getting up-to-date guidance every day on my health metrics, browsing the deep collection of new educational videos and articles, and understanding all the factors that contribute to longevity. I think Apple is moving the right direction with this update.\n\nRead more : iOS 27.3 adds all-new Apple Health app, details here\n\nDark mode has been available on the iPhone for many years, but one area it can come up short is when browsing the web. Lots of websites offer their own native dark appearance that integrates with Safari—but many still don’t, thus forcing users to see a bright interface even in dark mode.\n\niOS 27.3 adds a welcome fix: Adaptive Dark Mode in Safari.\n\nNow, when a website doesn’t offer a dark appearance, your iPhone can automatically create one for it. The process is seamless, with Safari showing you dark appearances on every site once you’ve enabled the feature. It’s a big upgrade I’ve benefited from every day.\n\nRead more : iOS 27.3 upgrades dark mode with new feature I’ve been really loving\n\nWhich new iOS 27.3 features have you been enjoying so far? Let us know in the comments."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "engadget-bd54478334c39c60",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2348587/muse-is-starting-to-roll-out-to-meta-smart-glasses/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-16T20:46:19.000Z",
-    "categories": [
-      "tecnologia-general",
-      "gafas-inteligentes",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Muse is starting to roll out to Meta's smart glasses but it can't do everything Meta AI can",
-        "summary": "You'll have to choose between Meta's two AI assistants on the company's smartglasses.",
-        "body": "You’ll have to choose between the company’s two assistants.\n\nMeta is beginning to integrate its AI agent into its lineup of smart glasses. Muse is now available on glasses as a beta for people in the United States, though the agent's capabilities will be somewhat limited to start.\n\nWith the change, people with a pair of Meta Glasses, Ray-Ban Meta or Oakley Meta frames can choose to use Muse instead of the default Meta AI assistant. This will allow you to talk with your agent, which will have context from your past interactions in the Muse app. This might be helpful if you want to follow up on tasks you've already asked Muse to handle or if you want it to shop for something you see IRL.\n\nAt the same time, Muse won't be able to do a lot of the basic tasks Meta AI can currently handle, according to Meta. \"We're starting with a focused set of experiences rather than everything Meta AI can do today,\" the company explains in a help center article. \"A few features, including some music, calling and messaging, live AI, autocapture, and navigation experiences, aren't supported yet.\"\n\nAnd, because Meta's glasses can only support one assistant at a time, that means you'll have to manually switch back and forth between Meta AI and Muse in your settings if you want to be able to take advantage of both assistants' capabilities. Muse is also subject to rate limits that don't typically apply to Meta AI on glasses. The company notes that all Muse use, whether it's in the app or on glasses, counts toward the same \"weekly allowance\" of free use before the need for a Meta AI subscription kicks in. (Usage limits reset every week and Meta also allows people to buy extra Muse tokens as a one-off purchase.) I haven't been able to test out Muse on glasses yet, but it's possible some glasses-specific features could require more tokens than a typical chat interaction.\n\nAll this sounds a bit clunky, and it seems like there may still be some kinks during the initial beta rollout. I tried to set up Muse on my Ray-Ban Meta Audio glasses, only for the app to tell me I had to install an update that doesn't seem to actually be available. The app also prompted me to change the name of my Muse, which is currently called \"boo\" because \"long names are unreliable to hear on glasses.\"\n\nThat said, Meta has high hopes for Muse on glasses. Mark Zuckerberg has said the agent is \"central\" to the company's plans to make more money from the product because it could help Meta sell more AI subscriptions. The company also plans to monetize users' purchases that are made through the agent.\n\nMeta also recently started selling Muse Charm , its handheld AI gadget for people who want constant access to Muse. That device has some features its glasses don't have, like a fingerprint sensor and 5G connectivity, but it seems the general premise is the same: never be without access to your agent. I haven't had a chance to try out Muse Charm just yet, but it seems like Meta's glasses are a more accessible vehicle for most people than a $299 single-use product. But it's also so far unclear whether hardware-enabled capabilities make using Muse significantly better. I will keep fighting Meta's early bugs to get it set up on a pair of glasses to find out."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-c78543c0e7f25bbe",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/16/uc-berkeley-professor-launches-platform-to-help-academics-protect-and-publish-their-work-in-the-ai-age/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-16T20:40:08.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "UC Berkeley professor launches platform to help academics protect and publish their work in the AI age",
-        "summary": "Astronomy professor Josh Bloom has built an AI-friendly platform that allows academics to publish more papers faster -- without worrying that AI labs will snoop on their work.",
-        "body": "AI has been both a blessing and a curse for academics whose careers depend on the velocity of impactful research they publish. That’s why a newly launched startup named Valency , founded by UC Berkeley astronomy professor Joshua Bloom, is worth watching.\n\nOn the one hand, academics are using AI models to help with their research. On the other, the major AI labs have been competing with and elbowing out human researchers in various fields — like math, physics, and cryptography — by throwing massive computing resources at long-standing difficult problems, some of which come with significant prize money if their solutions are verified.\n\nThe labs have even faced allegations that their models were somehow slurping up the human researchers’ work as the academics used them and then using that information in their own results. Some academic organizations, particularly in math, have been getting downright testy with the AI labs over all of this.\n\nValency hopes to be part of the solution as a “home for people-centered AI-accelerated research,” according to its tagline. It’s basically a reimagined arXiv, the free distribution and archive service for scholarly articles, if arXiv had been built after the rise of LLMs instead of in the 1990s. (arXiv was also created by a researcher.)\n\n“What we thought we needed to build was what we call a neutral Switzerland,” said Bloom (pictured above). “It has to be something that isn’t owned by one of these labs.”\n\nValency gives academics a new place to publish and disseminate their work, complete with a registered digital object identifier (DOI), a permanent identifier used for citations. Researchers are judged in their careers both on how many papers they publish and how influential those papers are, which is measured by how often other researchers cite them. The DOI supports the mechanism for tracking that.\n\nIn addition, Valency doesn’t have “page charges,” the thousands of dollars in fees academics pay to have their work published in major peer-reviewed scholarly journals like Nature. Instead, the startup makes its money much like the code-sharing site GitHub, by selling an enterprise version to large R&D organizations. It offers them features like zero data retention (so models can’t store and train off their work) and a private place to search the scientific literature without an AI lab’s prying eyes.\n\nAcademic and corporate researchers are “very worried about people siphoning off our IP by looking at our queries,” Bloom says.\n\nThe site itself, however, is friendly to AI search, with published papers accessible through the Model Context Protocol, a standard that lets AI tools connect to outside data.\n\nIt also offers a free AI review of each paper, to give researchers a “gut check” on the quality of the paper before they publish, Bloom says, such as whether the writing comes off as AI slop. However, academics should know that, while Valency built its own system for this free AI review, behind the scenes it uses a mix of models, including Claude, ChatGPT, and Gemini. Paid plans have additional controls to keep work from being shared with proprietary AI labs.\n\nBloom also hopes that by staying neutral, as an AI-friendly platform not tied to any big-name player, Valency will persuade the AI labs to publish their work there. “Right now, they’re putting all their big results in GitHub,” he said. But GitHub “is a terrible read experience for PDFs,” he continued. “It’s not immutable, so if you don’t like when somebody tells you you made a mistake, you can always just delete the repository.”\n\nValency follows academic publishing standards that create “a permanent record when you publish, and you can’t take that away. You can retract your paper, but then it’s still out in the world,” he said.\n\n“So we’re hoping over time they wind up seeing us as a place where they can go and present their work. But whether they do or not, more important to us is that scientists start seeing this as a viable alternative for them to go, where they don’t have page charges,” Bloom says.\n\nBloom insists that Valency is not so much trying to supplant arXiv as to augment it. In fact, one of the startup’s advisers is Steinn Sigurðsson, arXiv’s scientific director.\n\nBloom wants academics to view his platform as an additional channel, especially because arXiv has been so flooded with AI slop papers recently — all still reviewed by volunteer human moderators — that in October, it instituted a two-paper-per-month submission limit.\n\n“Publish wherever you’d like, but if you want a new dissemination channel, we think we’re a viable alternative, or even a parallel path,” Bloom said. “So we’re saying publish to both.”\n\nValency, which officially launched last week at the American Geophysical Union (AGU) conference, has raised a $6.2 million seed round from the venture firms House Fund and Javelin, Bloom told TechCrunch. Angel investors include fellow professor and Databricks co-founder Ion Stoica, investor and Cloudera co-founder Jeff Hammerbacher, and Okta co-founder Freddy Kerrest.\n\nBloom, who has built and sold startups himself before his academic gig, co-founded the company with former IBM technologist Ryan Anderson."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-7f1fff4a4da4538a",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/16/plexamp-carplay-music-pins-iphone-update/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-16T20:40:00.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Plexamp brings a great Apple Music feature to CarPlay in its biggest update in years",
-        "summary": "Plexamp is out with what it calls its biggest update in years, and there’s a lot that’s new for iPhone and iPad users. That includes a feature Apple Music introduced with iOS 26 that’s especially useful with CarPlay. more…",
-        "body": "Plexamp is out with what it calls its biggest update in years, and there’s a lot that’s new for iPhone and iPad users. That includes a feature Apple Music introduced with iOS 26 that’s especially useful with CarPlay.\n\nIf you prefer maintaining your own music collection over subscribing to a streaming music service, Plexamp is worth checking out.\n\nThe app lets you stream your personal music library from a Plex Media Server running on your Mac or another computer.\n\nOne of the new features in Plexamp 4.75.0 will be familiar to Apple Music users.\n\nWith iOS 26, Apple introduced the ability to pin music to the top of your library . Pinned music also appears at the top of the Library tab in the Music app in CarPlay.\n\nNow Plexamp has its own take on music pins.\n\nYou can pin albums, artists, playlists, and radio stations to the top of the Home tab, arrange them in any order, and have your pins sync across devices. Plexamp even lets you pin entire genres, moods, and record labels.\n\nYour pinned music also appears first when you open the Home tab in Plexamp on CarPlay. That’s especially handy if you tend to listen to the same handful of playlists in the car.\n\nPlex says the update also improves CarPlay performance and reliability, including how quickly the correct album artwork appears.\n\nPlexamp has also completely overhauled how downloads work. The app no longer limits how much music you can download, and you can browse and search your entire offline library.\n\nA new Keep Played Music option can automatically save music that you stream for offline playback. That could be especially useful on road trips through areas with spotty cellular coverage.\n\nHere are a few more highlights from the release notes .\n\nThere’s also a neat new Signal Path feature that lets you see exactly how audio travels from the original music file to your speakers.\n\nPlexamp is free on the App Store for iPhone and iPad. You’ll need a Plex account and access to a Plex Media Server. Some features, including offline downloads, require Plex Pass.\n\nFor more ways to use your iPhone in the car, check out our ongoing collection of 140+ apps that work with Apple CarPlay .\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-425cf817c48a9c8f",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/16/muse-arrives-on-meta-ai-glasses-in-the-us/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-16T20:38:07.000Z",
-    "categories": [
-      "tecnologia-general",
-      "apps-accesibles",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Muse arrives on Meta AI glasses in the US",
-        "summary": "The upgrade will let wearers access Muse's connected apps and services, continue conversations across devices, and use a custom wake word.",
-        "body": "As promised earlier this fall , Meta’s AI agent Muse is now rolling out to Meta glasses. The feature, which is initially available in beta for users in the U.S., will allow smart glasses wearers to interact with Muse much as they do on their other devices — through natural voice conversations.\n\nThe agent will be activated by a wake word, which is whatever name users choose to call their Muse. It will also have access to users’ conversation histories on other devices and be aware of which connectors are already available to it.\n\nBefore Muse, Meta’s glasses already offered AI assistance through multimodal and conversational capabilities. But Muse brings greater personalization, cross-device continuity for conversations, and the ability to connect to third-party services.\n\nWhen Meta announced Muse at its annual Connect conference in September, the company suggested that the agent could be used for tasks like guiding users through personalized workouts, helping them log their meals, booking appointments, or buying the products they’re currently viewing. While Muse can accomplish these tasks on other devices, its availability on smart eyewear makes it easier for users to interact with the world around them via AI, as they won’t have to pull out their phones to talk to the agent or snap a photo.\n\nInstead, Muse has access to the glasses’ camera and microphone and will be able to work on tasks in the background, then check in back in when it’s done.\n\nHowever, Meta notes that users will still need to unlock their phones for Muse to access sensitive information.\n\nWhile embedding Muse into an everyday accessory like glasses arguably makes the agent more accessible, Meta’s smart glasses have been called “creepy” by critics who fault the devices for making it too easy to surreptitiously record strangers. Nicknamed “creep glasses” by some, the eyewear has been used to film people without consent for viral clout, pranks, and harassment.\n\nTo address these concerns, Meta updated the glasses so the camera is disabled if the user tries to tamper with or block the LED recording light, which is what alerts others that the camera is in use.\n\nThere are other concerns with AI eyewear as well. The BBC reported that workers at a firm Meta had contracted to help train its AI complained that they had to review sensitive and sometimes explicit footage, including graphic content, like sex, nudity, and people using the toilet. The revelations led to a lawsuit in the U.S., which is still underway ."
       }
     },
     "media": null
@@ -263,30 +288,6 @@
         "title": "Google scraps plan to force schools to allow AI summaries to use search",
         "summary": "Google has reversed its policy requiring AI overviews and other features in school-focused products in a settlement with the Federal Trade Commission (FTC). On Wednesday, Google VP and General Manager of Education Chris Phillips wrote in a blog post that Google would soon let school administrators \"choose a version of Search that does not have […]",
         "body": "Google has reversed its policy requiring AI overviews and other features in school-focused products in a settlement with the Federal Trade Commission (FTC).\n\nOn Wednesday, Google VP and General Manager of Education Chris Phillips wrote in a blog post that Google would soon let school administrators \"choose a version of Search that does not have AI Overviews, AI Mode, or Lens, but that includes the Web, Images, Videos, News, and Books tabs.\" Parents will also get access to similar options for their kids' accounts.\n\nAs par …\n\nRead the full story at The Verge."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "engadget-be0452b166860ebc",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2348265/google-has-agreed-to-play-1-billion-to-settle-ftc-case-involving-ai-and-child-privacy/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-16T18:06:54.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Google has agreed to pay $1 billion to settle FTC case involving AI and child privacy",
-        "summary": "It will also let parents and schools use its search engine without Gemini and overviews.",
-        "body": "It will also let parents and schools use its search engine without Gemini and overviews.\n\nGoogle is settling an FTC lawsuit by paying out $1 billion and letting parents and schools have more choice when it comes to its AI tools, as reported by Reuters . As a matter of fact, the company has pledged to create a version of its search tools that don't have any AI at all. This marks a drastic shift from the company's previous policy.\n\nThis settlement, which is expected to be filed next week, is happening after the FTC began investigating the company as to whether or not it had violated federal online children's privacy laws. The investigation stems from Google deciding that it would rather turn search off for schools entirely rather than limit access to its AI tools. This left schools with a choice: use the AI or lose access to search .\n\nGoogle said at the time that the AI tools were too \"deeply integrated\" to unbundle, though that issue looks to no longer persist. \"We've heard clearly from educators, parents and policymakers that schools and families want more control over AI products for students,\" the company wrote in a blog post . \"Today, based on their feedback, and following an agreement with the Federal Trade Commission (FTC), we're giving schools and families more control.\"\n\nThe settlement will require Google to let parents and schools switch to a web search mode without AI overviews. It also mandates giving caretakers and educators the option to fully disable Gemini, according to an official who spoke to The New York Times .\n\nThis is, by far, the largest financial settlement to date under the Children's Online Privacy Protection Act. The Department of Justice settled with TikTok for $400 million earlier this year after accusing the company of allowing children under 13 to make accounts, among other allegations."
       }
     },
     "media": null
@@ -383,6 +384,29 @@
         "title": "ChatGPT helped a man fight Airbnb. But his use of AI could cost him.",
         "summary": "Kansas man fighting Airbnb faces sanctions over his AI use.",
         "body": "A federal judge is considering precisely what it means to share legal documents with an AI system, under what conditions such sharing might violate judicial orders, and whether a pro se litigant should pay Airbnb for violating those orders.\n\nThe case involves 44-year-old Alan Tillman, a small-business owner from Overland Park, Kansas. Tillman, who does not have an attorney and is representing himself, has been using ChatGPT to fuel all of his legal arguments in a yearslong trademark dispute with Airbnb.\n\n“Everything has been with AI assistance, most everything authored entirely,” he told Ars via text message on Monday.\n\nRead full article\n\nComments"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "cti-once-a8e021eaed14476c",
+    "type": "news",
+    "sourceId": "cti-once",
+    "sourceName": "CTI de la ONCE",
+    "sourceUrl": "https://cti.once.es/",
+    "originalUrl": "https://cti.once.es/noticias/novedades-en-el-catalogo-del-cti-29",
+    "originalLanguage": "es",
+    "publishedAt": "2026-12-16T12:00:00.000Z",
+    "categories": [
+      "tecnologia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "Novedades del Catálogo NOVEDADES EN EL CATÁLOGO DEL CTI",
+        "summary": "Ya están disponibles en nuestro catálogo nuevos productos tiflotécnicos, cuyas características principales se indican a continuación.",
+        "body": "Ya están disponibles en nuestro catálogo nuevos productos tiflotécnicos, cuyas características principales se indican a continuación.\n\nGoma para bastón Asturias 2. Más gruesa y resistente que la del bastón original. Válida para todas las medidas de bastón.\n\nJuego compuesto por tiras de cera de colores vivos que permiten crear dibujos en relieve sobre una superficie plana.\n\nCada paquete incluye 48 tiras.\n\nJuego de Sudoku con tablero de 9 x 9 casillas divididas en 9 bloques de 3 x 3, diseñado para permitir su uso por personas con ceguera, con deficiencia visual grave y sin discapacidad.\n\nEl tablero combina una rejilla negra en relieve con fondo blanco para proporcionar un alto contraste visual. Las columnas están identificadas mediante los números del 1 al 9 y las filas mediante las letras de la A a la I, en tinta y braille, facilitando la localización de las diferentes casillas.\n\nLas fichas numéricas, fabricadas mediante impresión 3D y tinta UV, son de color blanco e incorporan los números del 1 al 9 en tinta negra y braille transparente. El juego dispone además de fichas de color rojo y fácilmente identificables de forma visual y táctil por su forma cilíndrica, que permiten marcar en cada casilla los candidatos e ir descartándolos durante el desarrollo de la partida.\n\nPara otra modalidad de juego se incluyen fichas de mayor/menor, también diferenciables visual y táctilmente, que se sitúan entre las casillas para indicar la relación entre los números que deben ocuparlas.\n\nDimensiones de la caja: 295 x 295 mm\n\nEl juego incluye:\n\nMapa físico de Asia fabricado en plástico semirrígido, con indicaciones en relieve y con distintos colores. Incluye una guía en braille y en tinta.\n\nDimensiones: 62 cm x 47,5 cm\n\nMapa político de Asia fabricado en plástico semirrígido, con indicaciones en relieve y con distintos colores. Incluye una guía en braille y en tinta.\n\nDimensiones: 62 cm x 47,5 cm\n\nPlancha de goma utilizada como superficie base sobre la que se sitúa una lámina de plástico. Presionando ligeramente con un bolígrafo o un lapicero, puede realizarse cualquier dibujo, obteniéndose los trazos en relieve positivo.\n\nDimensiones: 30 x 25 x 0,3 cm\n\nPaquete de 20 plantillas predefinidas con otros tantos juegos de Sudoku, incluye además una plantilla en blanco para que el usuario pueda crear su propio juego.\n\nDisponible en los siguientes niveles:\n\nReloj braille táctil, con correa metálica en color plata y esfera blanca numerada marcando los minutos en color negro. Dispone de puntos en relieve marcando las horas y agujas en color plateado con acabado redondeado. Tapadera de cierre por presión y apertura frontal a 90 grados.\n\nPara conocer más detalles sobre este producto y su comercialización, así como la relación de artículos descatalogados y que, por lo tanto, dejan de comercializarse, puede consultarse el siguiente documento:\n\nNota Circular 93/2026"
       }
     },
     "media": null
@@ -1402,6 +1426,29 @@
     "media": null
   },
   {
+    "id": "cti-once-b92705c21146461c",
+    "type": "news",
+    "sourceId": "cti-once",
+    "sourceName": "CTI de la ONCE",
+    "sourceUrl": "https://cti.once.es/",
+    "originalUrl": "https://cti.once.es/noticias/disponible-para-su-descarga-el-podcast-de-noviembre-de-arroba-sonora-2",
+    "originalLanguage": "es",
+    "publishedAt": "2026-11-30T12:00:00.000Z",
+    "categories": [
+      "tecnologia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "Arroba Sonora Disponible para su descarga el podcast de noviembre de \"Arroba Sonora\"",
+        "summary": "El último episodio de “Arroba Sonora”, el podcast de tecnología del CTI, ya puede descargarse desde el Gestor ONCE de Libros Digitales y el ClubONCE, así como escucharse a través de las principales plataformas de podcast o desde la Web del CTI .",
+        "body": "El último episodio de “Arroba Sonora”, el podcast de tecnología del CTI, ya puede descargarse desde el Gestor ONCE de Libros Digitales y el ClubONCE, así como escucharse a través de las principales plataformas de podcast o desde la Web del CTI .\n\nEn este número se comienza haciendo un repaso por las evaluaciones de juegos y videojuegos realizadas por Modos-ON a lo largo del año. Se comentarán algunos de los títulos analizados y el trabajo llevado a cabo para conocer su grado de accesibilidad y las posibilidades que ofrecen a las personas con ceguera o deficiencia visual grave. Un recorrido que permitirá acercarse a la evolución de la accesibilidad en el ámbito del ocio y los videojuegos. A continuación, se presenta la última actualización de la aplicación TRAMO , explicando sus principales novedades y mejoras . Durante el episodio se repasarán los cambios incorporados y su repercusión en la utilización de la aplicación. También habrá espacio para conocer Braitact , un proyecto desarrollado por el grupo ACCEDO de la ONCE . Se explicará en qué consiste esta iniciativa, cuáles son sus objetivos y las posibilidades que ofrece uniendo tecnología y braille. Además, se informa de la posibilidad de crear atajos mediante lenguaje natura l. Se mostrará cómo esta posibilidad facilita la creación de automatizaciones utilizando instrucciones expresadas de una forma sencilla y cercana al lenguaje cotidiano, reduciendo la necesidad de conocer previamente el funcionamiento y la estructura de la aplicación Atajos. El contenido íntegro de “Arroba Sonora” en formato texto puede descargarse desde el Gestor ONCE de Libros Digitales o consultarse en la sección correspondiente de “Arroba Sonora” dentro de la Web del CTI . Escúchalo en: • Ivoox: https://go.ivoox.com/rf/184581260 • Spotify: https://open.spotify.com/episode/13NStSOf6TwnFDBLTYts4c • Apple Podcasts: https://podcasts.apple.com/es/podcast/arroba-sonora-numero-51-noviembre-2026/id1532726638?i=1000804842602 • Amazon Music: https://music.amazon.es/podcasts/68bb9a0f-c7a2-45b4-860b-0da3ae0c5d75/episodes/a2e1fa27-90af-46a5-bdff-b46d9f05695f/arroba-sonora-arroba-sonora-numero-51-%E2%80%93-noviembre-2026"
+      }
+    },
+    "media": null
+  },
+  {
     "id": "accessible-android-a142b26ccfe6a2d6",
     "type": "news",
     "sourceId": "accessible-android",
@@ -1502,6 +1549,33 @@
         "title": "Speak It Text to Speech Reader",
         "summary": "SpeakIt reads aloud what you give it: text you type or paste, PDFs, EPUB, FB2 and Word files, web pages from their link, and printed…",
         "body": "Published 25 November 2026 by dhr039\n\nSpeakIt reads aloud what you give it: text you type or paste, PDFs, EPUB, FB2 and Word files, web pages from their link, and printed pages photographed with the camera. It uses the voices of the phone’s own speech engine, keeps everything in one Library and picks up where you stopped. No ads and no account.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nSpeakIt is built to be used with TalkBack. All Full Access features are free to use for TalkBack users. Every button has a spoken name. Also a reading goes quiet when TalkBack speaks and carries on afterwards. Note that I am still improving how it works for a TalkBack user. I would value your assessment and will fix what you find.\n\nLast Tested App version and Android version:\n\n8.1.2. Android 17\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "cti-once-b476db0be5046c9b",
+    "type": "news",
+    "sourceId": "cti-once",
+    "sourceName": "CTI de la ONCE",
+    "sourceUrl": "https://cti.once.es/",
+    "originalUrl": "https://cti.once.es/noticias/disponible-gold-6-1-para-ios-y-android-nuevas-funciones-y-mejoras",
+    "originalLanguage": "es",
+    "publishedAt": "2026-11-25T12:00:00.000Z",
+    "categories": [
+      "tecnologia-accesibilidad",
+      "apple",
+      "android",
+      "apps-accesibles",
+      "programas-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "Actualización de software y APP Disponible GOLD 6.1 para iOS y Android: nuevas funciones y mejoras",
+        "summary": "El Centro de Tiflotecnología e Innovación (CTI) presenta la versión 6.1 del Gestor ONCE de Libros Digitales (GOLD) para dispositivos iOS y Android . Esta actualización incorpora nuevas funciones y mejoras para facilitar el uso de la aplicación y la lectura de las obras.",
+        "body": "El Centro de Tiflotecnología e Innovación (CTI) presenta la versión 6.1 del Gestor ONCE de Libros Digitales (GOLD) para dispositivos iOS y Android . Esta actualización incorpora nuevas funciones y mejoras para facilitar el uso de la aplicación y la lectura de las obras.\n\nLa versión de iOS ha renovado su apariencia incluyendo nuevas opciones y organizando de una manera más accesible las funcionalidades existentes.\n\nLas principales novedades son las siguientes:\n\nLa versión para Android renueva su interfaz e incorpora mejoras en el modo oscuro, la organización de la biblioteca, los controles de reproducción y la accesibilidad.\n\nLas principales novedades, en este caso, son las siguientes:\n\nSe puede acceder a la descarga de esta aplicación mediante los siguientes enlaces:\n\nGOLD para iOS\n\nGOLD para Android"
       }
     },
     "media": null
@@ -2426,6 +2500,31 @@
     "media": null
   },
   {
+    "id": "cti-once-f841f3b33b600d5e",
+    "type": "news",
+    "sourceId": "cti-once",
+    "sourceName": "CTI de la ONCE",
+    "sourceUrl": "https://cti.once.es/",
+    "originalUrl": "https://cti.once.es/noticias/ya-disponible-el-informe-de-accesibilidad-del-videojuego-despertar-de-endor-roguelite-tanto-para-ios-como-para-android",
+    "originalLanguage": "es",
+    "publishedAt": "2026-10-22T12:00:00.000Z",
+    "categories": [
+      "tecnologia-accesibilidad",
+      "apple",
+      "android"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "Modos-ON ¡Ya disponible el informe de accesibilidad del videojuego Despertar de Endor: Roguelite tanto para iOS como para Android!",
+        "summary": "Desde el Centro de Tiflotecnología e Innovación de la ONCE (CTI) se ha realizado un análisis detallado evaluando sus distintos apartados y su impacto en la experiencia de juego.",
+        "body": "Desde el Centro de Tiflotecnología e Innovación de la ONCE (CTI) se ha realizado un análisis detallado evaluando sus distintos apartados y su impacto en la experiencia de juego.\n\nEn los siguientes enlaces enlace encontrarás todo lo relacionado con la accesibilidad de este videojuego en los diferentes sistemas operativos:"
+      }
+    },
+    "media": null
+  },
+  {
     "id": "nvda-es-5068146faa86efec",
     "type": "news",
     "sourceId": "nvda-es",
@@ -2475,6 +2574,76 @@
     "media": null
   },
   {
+    "id": "cti-once-c10668e67914dda3",
+    "type": "news",
+    "sourceId": "cti-once",
+    "sourceName": "CTI de la ONCE",
+    "sourceUrl": "https://cti.once.es/",
+    "originalUrl": "https://cti.once.es/noticias/evaluaciones-de-app-actualizadas-o-incorporadas-en-el-clubonce-en-el-mes-de-septiembre-6",
+    "originalLanguage": "es",
+    "publishedAt": "2026-10-14T12:00:00.000Z",
+    "categories": [
+      "tecnologia-accesibilidad",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "Evaluaciones de APP Evaluaciones de APP actualizadas o incorporadas en el ClubONCE en el mes de septiembre.",
+        "summary": "A lo largo del pasado mes de septiembre se han evaluado las siguientes APP:",
+        "body": "A lo largo del pasado mes de septiembre se han evaluado las siguientes APP:\n\nAndroid\n\niOS\n\nEn esta ocasión se han evaluado Apps categorizadas en: ayudas para la discapacidad visual, acceso a la información, utilidades y entretenimiento.\n\nSi tiene problemas para abrir los enlaces, copie las url que se muestran a continuación en su navegador:\n\nAndroid\n\niOS\n\nRecordamos a las personas afiliadas que estén interesados en estos informes, que pueden suscribirse a Valoraciones Accesibilidad de APP, de esta manera recibirán un correo cada vez que se publique una nueva aplicación, permitiéndoles disponer de la información puntualmente.\n\nEsta información y los documentos completos de evaluación de cada una de estas aplicaciones están disponibles en el apartado de Valoraciones de accesibilidad de aplicaciones para móviles o accediendo con el navegador a la ruta ClubONCE / Servicios / Autonomía Personal y Tecnología / Tiflotecnología / Valoraciones de accesibilidad de aplicaciones móviles."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "cti-once-2343c6da4d529d73",
+    "type": "news",
+    "sourceId": "cti-once",
+    "sourceName": "CTI de la ONCE",
+    "sourceUrl": "https://cti.once.es/",
+    "originalUrl": "https://cti.once.es/noticias/llegan-los-11-a-11-del-cti",
+    "originalLanguage": "es",
+    "publishedAt": "2026-10-01T12:00:00.000Z",
+    "categories": [
+      "tecnologia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "ONCE - CTI - ClubONCE ¡Llegan los 11 a 11 del CTI!",
+        "summary": "Llegan los 11 a 11 del CTI: 11 días con envíos por solo 11 céntimos.",
+        "body": "Llegan los 11 a 11 del CTI: 11 días con envíos por solo 11 céntimos.\n\nDurante 11 días, del 5 al 15 de octubre, tendrás una oportunidad especial para realizar tus compras telemáticas con gastos de envío a solo 11 céntimos.\n\nA lo largo de este periodo, todos los pedidos realizados por teléfono o a través de la tienda online disfrutarán de esta tarifa especial, frente al coste habitual de 7,90 euros.\n\nPuedes realizar tus compras telefónicas de lunes a jueves, de 9:00 a 19:00 horas, y los viernes de 9:00 a 14:00 horas, llamando al 910 109 111 (opción 2).\n\nAdemás, también puedes efectuar tus pedidos a través de la tienda online de ClubONCE, disponible las 24 horas del día.\n\n11 días para ahorrar en tus envíos. ¡No dejes pasar esta oportunidad!"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "cti-once-1e68c52375af5b51",
+    "type": "news",
+    "sourceId": "cti-once",
+    "sourceName": "CTI de la ONCE",
+    "sourceUrl": "https://cti.once.es/",
+    "originalUrl": "https://cti.once.es/noticias/disponible-para-su-descarga-el-podcast-de-septiembre-de-arroba-sonora-2",
+    "originalLanguage": "es",
+    "publishedAt": "2026-09-30T12:00:00.000Z",
+    "categories": [
+      "tecnologia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "Arroba Sonora Disponible para su descarga el podcast de septiembre de \"Arroba Sonora\"",
+        "summary": "Disponible el número 50 de “Arroba Sonora”, el podcast de tecnología del CTI, que puede descargarse desde el Gestor ONCE de Libros Digitales, el ClubONCE o escucharse a través de las principales plataformas de podcast o desde la Web del CTI.",
+        "body": "Disponible el número 50 de “Arroba Sonora”, el podcast de tecnología del CTI, que puede descargarse desde el Gestor ONCE de Libros Digitales, el ClubONCE o escucharse a través de las principales plataformas de podcast o desde la Web del CTI.\n\nEn este número, con el que “Arroba Sonora” alcanza su edición número 50, se comienza repasando las principales novedades en materia de accesibilidad que incorpora iOS 27 . Se analizarán algunas de las nuevas funciones y mejoras que pueden resultar de especial interés para las personas con ceguera o deficiencia visual grave, así como otros cambios relacionados con la accesibilidad y el uso de los dispositivos de Apple.\n\nA continuación, se presenta TagFit , una aplicación pensada para etiquetar y organizar productos. Durante el episodio se explicará en qué consiste esta herramienta, cuáles son sus principales funcionalidades y de qué manera puede facilitar la identificación, clasificación y organización de distintos productos en el día a día.\n\nTambién se ofrece una comparativa de las aplicaciones móviles de diferentes cadenas de supermercados e hipermercados para realizar la compra. Se analizarán sus principales características y, especialmente, su grado de accesibilidad y facilidad de uso para las personas con ceguera o deficiencia visual grave, prestando atención a aspectos como la navegación, la identificación de productos, la gestión de la cesta y el proceso de compra.\n\nLa edición se completa con la presentación del chatbot de Aena para WhatsApp , una herramienta que permite consultar información relacionada con vuelos y aeropuertos a través de esta popular aplicación de mensajería. Se explicará su funcionamiento y las posibilidades que ofrece para obtener información útil antes y durante un viaje.\n\nEl contenido íntegro de “Arroba Sonora” en formato texto puede descargarse desde el Gestor ONCE de Libros Digitales, o consultarse en la sección correspondiente de “Arroba Sonora” dentro de la Web del CTI.\n\nEscúchalo en:"
+      }
+    },
+    "media": null
+  },
+  {
     "id": "nvaccess-in-process-7a4b0cb6340623df",
     "type": "news",
     "sourceId": "nvaccess-in-process",
@@ -2494,6 +2663,30 @@
         "title": "In-Process 28th September 2026",
         "summary": "Let’s talk about NVDA 2026.3! NVDA 2026.3 Beta 2 Changes to the Changes Our International Communities Copying last spoken text Talking about NVDA Show Screen Overview NVDA 2026.3 Beta 2 As mentioned last edition, we released NVDA 2026.2 and dived straight into the beta period for NVDA 2026.3. Firstly, do go back and read all… Read More",
         "body": "Let’s talk about NVDA 2026.3!\n\nAs mentioned last edition, we released NVDA 2026.2 and dived straight into the beta period for NVDA 2026.3 . Firstly, do go back and read all about NVDA 2026.2 if needed, but otherwise, let’s dive into what is coming up in NVDA 2026.3:\n\nThis release includes significant performance improvements, improvements to NVDA’s dialogs, and expanded touch screen input.\n\nSeveral performance improvements have been made to reduce lag and improve responsiveness. NVDA now fetches and caches more information about controls in the background, improving performance in controls such as combo boxes and File Explorer. NVDA no longer causes File Explorer or other applications to crash when NVDA is exited or restarted. NVDA now recovers more quickly when an application stops responding, and will no longer freeze or flood the log with errors from unresponsive applications. In live text regions, such as terminals, NVDA no longer freezes when substantial amounts of text are dumped to the screen.\n\nContext menus and keyboard shortcuts have been added to the Configuration Profiles, Input Gestures, and Speech Dictionaries dialogs, making these dialogs easier to use with the keyboard. It is also now possible to change an existing gesture directly in the Input Gestures dialog. The dialog used to present browsable messages has been modernized and now better supports resizing, maximizing, and minimizing.\n\nTouch screen input has been significantly expanded. Sequential two-flick gestures now combine two flicks in quick succession into a single gesture, greatly increasing the number of bindable touch gestures. Edge gestures are also now supported, allowing gestures that begin within 15 mm of any screen edge to be bound independently from the same gesture performed in the centre of the screen.\n\nA new unassigned command has been added to move the mouse cursor to the centre of the magnified view. Windows OCR can now be used while the Screen Curtain or NVDA’s built-in Magnifier is active.\n\nLiblouis has been updated with new Elfdalian, Sami, Maori, New Zealand Unified English Braille, and Haitian Creole braille tables, a Norwegian table for Spanish text, and additional Swedish 6 and 8 dot variants. eSpeak NG has been updated with added support for Ligurian and Abkhaz.\n\nUpdates to translations Fix bug with Magnifier’s “Show screen overview” feature when using relative tracking mode Updated eSpeak In browse mode, alt+upArrow and alt+downArrow now collapse or expand combo boxes in more situations Prevent flashing from shifting magnifier colour filters to reduce seizure risk Update to the Chinese Word Segmentation library cppjieba to fix startup crashes from Chinese paths\n\nIf you’ve looked at the changes document for the NVDA 2026.3 betas , you might have noticed a change to the formatting. Or rather, some new formatting. Instead of having a list of features, and then breaking that up into sub-lists of Braille features and Touch Screen features and Browse mode features, we’ve made them headings:\n\n“What’s new in NVDA” is at the top of the document and is a heading level 1 – press shift+1 to jump back to that from anywhere (or control+home since it’s at the top of the document). The version of NVDA, “2026.3”, “2026.2” etc, is a heading level 2. Press 2 to jump to the next older version of NVDA, or shift+2 to jump back to the start of the current version, or next newest version of NVDA. “New features”, “Changes”, “Bug Fixes”, “Changes for Developers”, “Security fixes”, and “Important notes” are all Heading level 3. sub-headings in the section, new features, changes, etc, are heading level 4. In the “New Features” for NVDA 2026.3 for instance, press 4 to jump to “Braille”, “Touch Screen Input”, “Browse Mode”, which are all sections of new features for this version.\n\nIf you are used to simply arrowing down through the list and reading each feature, that still works as it did. Or if you press i to jump between list items, that will still work, although you will miss the heading. If you navigate like that and hear “List with x items” and you’re not sure what the list is, press shift+h to jump to the previous heading (at any level) and it will move to the heading just before the list. As something new, we’re interested in what you think – good or bad. It’s the first time we’ve changed the formatting in awhile (though not the first at all, though the last change will not have been as noticeable to all our users).\n\nWhile we’ve been sprucing things up, we recently gave the “ Connect with the NVDA Community ” page a once over. Firstly, we made sure all the links worked and followed up those with problems. As a result of that, we’ve removed a couple in consultation with their owners (Finnish and Swedish particularly) and added a couple more we had found along the way (Hi to our friends from the Brazilian Portuguese site!)\n\nWe also took the opportunity to add headings at H3 for each language, so you can jump or link to the Romanian resources directly now.\n\nWe’re always interested in adding new resources to the list. Are you aware of any other groups we’re not aware of? Particularly in languages not yet listed there. Please get in touch if you know of any.\n\nOne of the popular features in NVDA 2026.2 was the addition of NVDA+x to repeat the last spoken information. You could press that twice quickly to have the information displayed in a dialog so you could read it with more granular control. If what you want to do is copy the information, while you can do it from that dialog, we’ve added a new command to NVDA 2026.3 to make it even easier. Press NVDA+control+x to copy the last spoken information directly to the clipboard. Thank you to community contributor Cary for his work on this feature!\n\n(A screenshot of the original NVDA+x double press dialog, showing the new feature bullet point for the NVDA+control+x command. Note the dialog has white text on black, because I had the magnifier running with colours inverted when I took the screenshot.)\n\nWe love talking about NVDA! I often forget to mention interviews here, but we’ve recently done a couple I thought I’d share:\n\nAccess Point Firstly, our “Access Point” collaboration with World Services for the Blind continues with the second in our podcast series, on everything new in NVDA 2026.2.\n\nTek Talk Next, Training & Support Manager Quentin was on Tek Talk , again covering everything new with NVDA.\n\nAnd, on a slightly different topic NOT involving us talking – but if YOU love talking about NVDA, accessibility and navigation, Monash University, in Australia, are offering a paid PhD Scholarship in Communication and Navigation for Blind and Low Vision People .\n\nMonash are looking for a linguist or researcher with a related background to investigate how Blind and Low Vision people navigate the world using technology.\n\nThe project focuses on video ethnography, multimodal communication, and users’ experiences of navigation technology, with opportunities to collaborate with researchers in assistive technology and AI.\n\nThis is open to both Australians and International applicants It’s also part of the Monash Assistive Technology and Society Centre (MATS) and Monash AI Institute so the successful applicant will have lots of opportunity to collaborate with technologists about building better navigational tech going forward.\n\nDo refer to the position description at Monash for all the details.\n\nOne of the features of the magnifier we didn’t mention much last time is the Show Entire Screen Overview. Since one of the fixes in the latest NVDA 2026.3 beta is a fix involving this feature, I thought it was worth a mention. So firstly, the fix is that it WILL now work if using relative tracking mode – so if you prefer that magnifier tracking mode, you might want to upgrade before trying it out.\n\nWith the magnifier running, press NVDA+shift+L to “Show entire screen”. This temporarily zooms out to show the whole screen (as if the magnifier wasn’t running). After a couple of seconds without the mouse moving, the view zooms back in again.\n\nBecause the view smoothly zooms out and then back in again, it makes it easier to tell where the zoomed area is in relation to the whole screen. By waiting for mouse movement to stop, it allows a user to explore the unmagnified view and then smoothly zooms in to where the focus currently is.\n\nIf you wish to instantly enable or disable the magnifier, NVDA+shift+w will do this immediately, without zoom out (and then only magnifies again once you press NVDA+shift+w again).\n\nAnother difference is that pressing NVDA+shift+L zooms out but leaves any colour filtering enabled. If you wish to quickly zoom out and remove colour filtering, then you may find turning off the magnifier ( NVDA+shift+w ) works better.\n\nAnd a related tip – if you don’t want magnification BUT do want colour filtering, you can enable the magnifier, enable colour filtering ( NVDA+shift+i ) and then zoom out to 1x ( NVDA+shift+minus ).\n\nThat’s all for this week. A little longer than it sometimes is, but there we covered quite a few keystrokes – did you learn any new ones? Surely at least NVDA+control+x ? Do try out the latest 2026.3 beta, and some of those commands. Do please keep giving feedback on the changes and improvements. Also please do share any other international communities we aren’t yet aware of."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "cti-once-601a7702b816fea6",
+    "type": "news",
+    "sourceId": "cti-once",
+    "sourceName": "CTI de la ONCE",
+    "sourceUrl": "https://cti.once.es/",
+    "originalUrl": "https://cti.once.es/noticias/novedades-de-accesibilidad-en-ios-27",
+    "originalLanguage": "es",
+    "publishedAt": "2026-09-23T12:00:00.000Z",
+    "categories": [
+      "tecnologia-accesibilidad",
+      "apple"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "Accesibilidad y Tecnología Novedades de accesibilidad en iOS 27",
+        "summary": "El 14 de septiembre, Apple liberó la última versión de su sistema operativo iOS 27.0 para dispositivos móviles, en la que una vez más, entre sus novedades, ha implementado funciones de accesibilidad que facilitan la adaptación e integración de las personas con discapacidad.",
+        "body": "El 14 de septiembre, Apple liberó la última versión de su sistema operativo iOS 27.0 para dispositivos móviles, en la que una vez más, entre sus novedades, ha implementado funciones de accesibilidad que facilitan la adaptación e integración de las personas con discapacidad.\n\nEn el siguiente enlace se puede acceder a todas las novedades de iOS 27:\n\nhttps://www.apple.com/es/os/ios/\n\nEn el CTI se ha elaborado un extenso informe en el que se recopilan novedades y errores detectados en las pruebas realizadas, y también otros que han sido identificados gracias al aporte de algunos usuarios y de contenidos publicados en el portal AppleVis.\n\nCabe señalar que, en el momento de redactar este documento, iOS 27 se encuentra en su lanzamiento inicial por lo que algunos de los aspectos aquí recogidos podrían variar en versiones posteriores.\n\nPara acceder a esta información, puede pulsar en el siguiente enlace, donde podrá descargar una versión en pdf.\n\nDescargar informe en pdf\n\nSi lo desea, también hay disponible una versión en HTML, pulsando en el siguiente enlace.\n\nAccede al informe en html"
       }
     },
     "media": null

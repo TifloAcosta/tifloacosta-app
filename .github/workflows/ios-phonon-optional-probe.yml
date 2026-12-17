@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           test "$(uname -m)" = arm64
           command -v xcodegen >/dev/null || brew install xcodegen
-          python3 ios-app-native/NeuralRuntimeCandidate/verify-phonon-coreml.py "$RUNNER_TEMP/phonon-official"
+          python3 ios-app-native/NeuralDiagnostics/PhononOptionalIOS/audit-public-archive.py "$RUNNER_TEMP/phonon-official"
           python3 ios-app-native/NeuralDiagnostics/PhononOptionalIOS/stage-model.py "$RUNNER_TEMP/phonon-official/phonon.zip" ios-app-native/NeuralDiagnostics/PhononOptionalIOS/ModelBundle
       - name: Compilar host iOS 17 y motor aislado iOS 18 y probar cinco voces
         run: |
@@ -53,7 +53,7 @@ jobs:
         with:
           name: phonon-optional-evidence
           path: |
-            ${{ runner.temp }}/phonon-official/report.json
+            ${{ runner.temp }}/phonon-official/audit.json
             ${{ runner.temp }}/phonon-optional.log
             ${{ runner.temp }}/phonon-host-link.txt
             ${{ runner.temp }}/phonon-host-build.txt

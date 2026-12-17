@@ -1,0 +1,79 @@
+name: iOS - condiciones de uso de Supertonic (sin firma ni envio)
+on:
+  push:
+    branches:
+      - diagnostics/neural-safe-reviewed-20261217
+    paths:
+      - '.github/workflows/ios-neural-safe-terms.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ios-neural-safe-terms
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 ios-app-native/NeuralDiagnostics/test-safe-neural-project.py -v
+  safe-runtime:
+    needs: contracts
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar herramientas y avisos verificados
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          for tool in xcodegen cmake ninja pdftotext; do
+            command -v "$tool" >/dev/null || { if test "$tool" = pdftotext; then brew install poppler; else brew install "$tool"; fi; }
+          done
+          python3 ios-app-native/NeuralRuntimeCandidate/prepare-notices.py "$RUNNER_TEMP/neural-base"
+          python3 ios-app-native/NeuralDiagnostics/prepare-extra-notices.py "$RUNNER_TEMP/neural-extra"
+          python3 ios-app-native/NeuralDiagnostics/prepare-model-card-notices.py "$RUNNER_TEMP/neural-cards"
+          python3 ios-app-native/NeuralDiagnostics/prepare-nvidia-notices.py "$RUNNER_TEMP/neural-nvidia"
+          mkdir -p ios-app-native/NeuralRuntimeCandidate/Notices
+          cp "$RUNNER_TEMP/neural-base/notices/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          cp "$RUNNER_TEMP/neural-extra/"*.txt "$RUNNER_TEMP/neural-cards/"*.txt ios-app-native/NeuralRuntimeCandidate/Notices/
+          cp "$RUNNER_TEMP/neural-nvidia/"*.txt "$RUNNER_TEMP/neural-nvidia/"*.pdf ios-app-native/NeuralRuntimeCandidate/Notices/
+          # Only documentary notices are staged, never the excluded models or SDK.
+          python3 ios-app-native/NeuralDiagnostics/verify-kokoro-frontend-pins.py
+      - name: Construir solamente las bibliotecas de Magpie para simulador
+        run: |
+          set -euo pipefail
+          bash ios-app-native/NeuralDiagnostics/build-magpie-ios.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/safe-magpie" iphonesimulator
+      - name: Compilar y comprobar el runtime conservador
+        run: |
+          set -euo pipefail
+          cd ios-app-native
+          python3 NeuralDiagnostics/prepare-safe-neural-project.py "$RUNNER_TEMP/safe-magpie"
+          xcodegen generate --spec project-neural-safe-diagnostic.yml
+          SIM="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for v in json.load(sys.stdin)["devices"].values() for x in v if x["name"].startswith("iPhone") and x["isAvailable"]))')"
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcodebuild -project TifloAcostaNeuralSafeDiagnostic.xcodeproj -scheme SafeNeuralDiagnostic -configuration Release -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/safe-sim" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ENABLE_TESTABILITY=YES -parallel-testing-enabled NO -only-testing:SafeNeuralTests/testSupertonicTermsRequireAcceptance test | tee "$RUNNER_TEMP/safe-runtime.log"
+      - name: Verificar ausencia fisica de SDK y recursos aplazados
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/safe-sim/Build/Products/Release-iphonesimulator/TifloAcostaNative.app"
+          test -d "$app"
+          test -z "$(find "$app" \( -iname '*mediapipe*.framework' -o -iname '*moss-pins.json' -o -iname '*browser_poc_manifest.json' -o -iname '*phonon*.tflite' \) -print)"
+          xcrun otool -L "$app/TifloAcostaNative" > "$RUNNER_TEMP/safe-linked-libraries.txt"
+          if grep -Ei 'MediaPipeTasks|MossIOS|PhononTTS' "$RUNNER_TEMP/safe-linked-libraries.txt"; then
+            echo "Componente aplazado enlazado"; exit 1
+          fi
+          git diff --exit-code -- ios-app-native/project.yml ios-app-native/Resources/reader-neural-voice-catalog.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safe-terms-evidence
+          path: |
+            ${{ runner.temp }}/safe-runtime.log
+            ${{ runner.temp }}/safe-linked-libraries.txt
+          if-no-files-found: warn

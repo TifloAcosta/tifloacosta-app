@@ -1,0 +1,9 @@
+{
+  "artifactID": 17163279084,
+  "artifactSHA256": "d933be70e47e850ecc2cb7d1709d531c545a447b9bb847d77bba922938ac54c2",
+  "auditedCommit": "348b203f59352b154fd4995df36357d2c899607f",
+  "confirmation": "internal-only-1.7.3-86",
+  "integrationRun": 50144903336,
+  "navigationRun": 50144903243,
+  "reviewedCommit": "195cfbd0e729423558e3c3727925068ba8dbd339"
+}

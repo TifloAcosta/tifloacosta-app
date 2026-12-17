@@ -1,0 +1,32 @@
+name: iOS - contratos de revision interna de 86 voces (sin firma ni envio)
+on:
+  push:
+    branches: [diagnostics/neural-safe-reviewed-20261217]
+    paths:
+      - '.github/workflows/ios-neural-safe-reviewed-contract.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar puertas separadas y ausencia de autorizacion sintetica
+        run: |
+          set -euo pipefail
+          python3 ios-app-native/NeuralDiagnostics/test-safe-neural-project.py -v
+          python3 ios-app-native/NeuralDiagnostics/test-reviewed-safe-internal-project.py -v
+          python3 ios-app-native/NeuralDiagnostics/test-reviewed-internal-project.py -v
+          test ! -e ios-app-native/NeuralSafeInternalReviewedEvidence
+          test ! -e ios-app-native/NeuralSafeInternalBuild
+          test ! -e ios-app-native/project-neural-safe-internal.yml
+      - name: Contratos de integracion y salvaguarda TestFlight
+        run: |
+          set -euo pipefail
+          node --test ios-app-native/tests/*.test.mjs test/reader-neural-voice-catalog.test.mjs test/reader-neural-install-policy.test.mjs .github/scripts/native-neural-internal-inventory.test.mjs .github/scripts/native-neural-internal-only.test.mjs .github/scripts/native-testflight-preflight.test.mjs
+      - name: Comprobar que no hay evidencia de distribucion ni proyectos generados versionados
+        run: |
+          git diff --exit-code -- ios-app-native/project.yml ios-app-native/Resources/reader-neural-voice-catalog.json .github/workflows/ios-neural-reviewed-internal-upload.yml

@@ -1,5 +1,137 @@
 [
   {
+    "id": "buscaapps-593d72a8605f6809",
+    "title": "Beat Rage iOS",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1261",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Beat Rage es un juego de ritmo en el que los sonidos te dicen qué hacer.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-804e974a933cb775",
+    "title": "Parchís Accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1260",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "El parchís de toda la vida, contra la IA u online con amigos.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-c0653191fdd4ccea",
+    "title": "2048 Accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1259",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Desliza el tablero y junta los números iguales hasta llegar al 2048.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-bdddc9594cf5b989",
+    "title": "Letrapilado",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1258",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Forma palabras con las letras que van cayendo antes de que se llene el tablero.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-9cb5d37fe1f67b5f",
+    "title": "Escoge tu Cara",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1257",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Escoge una de las 25 caras, abre las demás y decide si aceptas la oferta del banco.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-b55cf05b0ae26979",
+    "title": "Beat Rage",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1256",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Un juego de ritmo en el que los sonidos te dicen qué movimiento toca, y cada nivel va más rápido.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-e94482641c5c0833",
+    "title": "TelegramAccess",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1255",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Cliente de Telegram con experiencia inclusiva y control total por teclado",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-5eab07100a447835",
+    "title": "spg_ma",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1254",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Ocho desafíos sonoros para poner a prueba el oído, la memoria y la atención",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-05a73434a44f0671",
+    "title": "Parchis accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1253",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Juega al parchís con la IA o con amigos",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-f84d7c802a02a642",
+    "title": "KEEFORGE",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1252",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Si quieres gestionar tus contraseñas en Iphone o Mac, y quieres que éstas no las tenga nadie en su nube, esta es tu APP.",
+    "publishedAt": null
+  },
+  {
+    "id": "applevis-apps-ab0b6d404ccaae5d",
+    "title": "Tunelings",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/games/tunelings",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "Breed little singing creatures by ear. Every Tuneling has a call of its own, made on your phone from its genes: high or low, smooth or growling, rising or falling, with rhythms, tunes, harmonies and echoes. Breed two together and the baby inherits a mix of both, sometimes with a surprise hidden copy from a grandparent. Every Tuneling is drawn from its genes too, so no two sound or look quite alike. • Breed by ear. Listen to each baby, keep it or let it go, and slowly shape your flock. • Visitors ask for calls and looks. \"Something low and growling, sung in harmony.\" Breed toward it, hand one over, and earn notes to spend in the Market. • A call book to fill. Every sound and look you have heard is collected, with rare ones like harmony, echo and glow to chase. • Your choice of challenge. Pick a small nest where every keep is a hard choice, or a big one to relax with. Visitors can ask for sounds, looks, or both. • Fully playable with VoiceOver. Made by a blind developer: every screen works with VoiceOver, and every Tuneling is described in words. Made for sighted players too. • Free to play. Optional packs add new voices, song shapes, tricks, tails, antenna tips and foot colours. The supporter pack includes every pack, now and future. No ads, no account, and nothing is collected.",
+    "publishedAt": "2026-12-17T06:33:21.000Z"
+  },
+  {
     "id": "applevis-apps-33378fad08c27a85",
     "title": "Sclerogems",
     "sourceId": "applevis-apps",
@@ -106,17 +238,5 @@
     "platform": "Apple",
     "summary": "Sezzle makes shopping more flexible and more rewarding. Split your purchases into interest-free³ payments, so you can get what you need now and pay over time with confidence. More than just flexible payments, Sezzle brings together rewards, an opportunity to build credit history⁴, cash advances, and a mobile phone plan - all in one place. BUY NOW PAY LATER Pay in 5¹: Spread it further with five installments Pay in 4³: Four payments over 6 weeks Pay in 2³: Shorter term, faster payoff Pay in Full: No installments and earn up to 2% Sezzle Spend Monthly Payments⁵: For bigger purchases PAY LATER ANYWHERE² Use Sezzle to shop in-store or online. Add the Virtual Card⁶ to your Apple Wallet and pay later anywhere Visa® is accepted. BUILD CREDIT HISTORY⁴ Opt in to Sezzle Up to report your payments to credit bureaus, so every purchase helps build your credit history EARN REWARDS When you fill up on gas, shop top brands, play games, complete tasks and more. SEZZLE CASH⁷ Get the funds you need today sent straight to your bank or debit card and pay later in the app. SEZZLE MOBILE Stay connected with unlimited 5G data, talk, and text, starting at just $29.99/month. Enjoy priority access on AT&amp;T, the nation's fastest and most reliable network. Save up to $840/year compared to traditional plans and cancel anytime—no long-term contract required.⁸ ¹Issued by WebBank or Sezzle. See loan agreement for details. For example, for a $300 loan, $60 down payment + $7.49 service fee today, then 4 payments of $60 every 2 weeks. 33.3% APR. Paid subscription may be required. ²Sezzle Anywhere for US Visa purchases only. Restrictions apply. ³Issued by WebBank or Sezzle. See loan agreement for details. For example, for a $300 loan, $75 down payment + $7.49 service fee today, then 3 payments of $75 every 2 weeks. 45.0% APR. Service fees vary by loan amount. Paid subscription may be required. ⁴Opt-in to voluntary credit reporting by enrolling in Sezzle Up. Increases or specific changes to your credit score are not guaranteed. Impact on your credit score may vary depending on your use. All payments, including late payments, are required to be reported, which may negatively impact your credit score. Credit scores are independently determined by credit bureaus based on a number of factors, including the financial decisions you make with other financial services organizations. The program and related services will not remove negative credit history from your credit report. ⁵Loans are originated by Sezzle and third party lenders, including WebBank. Refer to your loan agreement for lender information. All loans are subject to credit approval.Pay Monthly: For example, a $1,000 loan over 6 months would result in 6 monthly payments of $166.67 at 0.00% APR, $178.90 at 24.99% APR, or $184.29 at 35.99% APR. Minimum purchase amount and down payment may be required. ⁶Sezzle Virtual Cards are issued by WebBank, Member FDIC, pursuant to a license from Visa U.S.A Inc. See User Agreement for details. Sezzle provides access to financing in the form of installment loans. Sezzle is not a bank ⁷SezzleCash loans issued by WebBank. Loan terms, repayment schedules, and applicable fees are disclosed in your SezzleCash agreement prior to acceptance. Pay in 4 $100 loan, 0% down, 1 payment of 25% + $2.50 service fee after 14 days, 3 payments of 25% every 2 weeks after, 26.3% annual percentage rate. Pay in 5 $100 loan, 0% down, 1 payment of 20% + $3.25 service fee after 14 days, 4 payments of 20% every 2 weeks after, 28.7% annual percentage rate. Subscription may be required. ⁸Sezzle Mobile includes unlimited calls and texts to domestic phone numbers in the United States. ⁹New customers may have a credit check when they first sign up to use the platform. This credit check will not impact a customer's credit score",
     "publishedAt": "2026-12-13T06:25:11.000Z"
-  },
-  {
-    "id": "applevis-apps-6642aec528aee675",
-    "title": "Peryo: Subscription Tracker",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/finance/peryo-subscription-tracker",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "Peryo keeps your subscriptions, bills and regular payments in one place and reminds you before each one is due. It also reminds you of the last day to cancel or renegotiate, so you can decide in time. Decision day For a subscription or contract, add the last day to cancel or negotiate: a set date, or a notice period before each payment. On that day Peryo asks: keep it or cancel? You do the cancelling; Peryo records it. Bills that change • Fixed, estimated or not-yet-known amounts • When the bill arrives, enter the amount; Peryo asks whether the price changed • Price history shows every increase with its percentage • Installments: see how many are paid and how many remain Every kind of schedule • Monthly, last day of the month, weekly, every few weeks, yearly • A set number of installments • Move weekend reminders to Friday Right from the notification Mark a payment as paid, enter the amount or snooze it without opening the app. For autopay, Peryo asks you to check that the charge went through. This month at a glance See what is due, what is late and what is done. History and reports Totals by period and category, compared with last year, with price increases and cancellations. Share a report as PDF, web page, spreadsheet or text. With Siri Ask \"What am I paying this week in Peryo\" or \"Upcoming cancellation days in Peryo\". Privacy No bank connection, no account, no ads, no tracking. Your records stay on your device and, if iCloud is on, sync only with your own devices. Easy for everyone Each step asks one question. Peryo works fully with VoiceOver, large text and Voice Control; every payment is read as one clear sentence, and status is never shown by color alone. Free and Full Package Four active payments, reminders, History and reports are free. For more payments, get the Full Package with a one-time lifetime purchase or a yearly subscription. Peryo does not connect to your bank, make payments or give financial advice; it only keeps the records you enter. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ Privacy Policy: https://forali.app/peryo-privacy/",
-    "publishedAt": "2026-12-13T05:06:39.000Z"
   }
 ]

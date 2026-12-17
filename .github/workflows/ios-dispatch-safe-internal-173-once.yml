@@ -1,0 +1,53 @@
+name: iOS - disparo unico protegido del envio interno de 86 voces
+# Dormant: only the explicit request file in the isolated branch triggers this.
+# No Apple credentials; the existing reusable internal workflow enforces all gates.
+on:
+  push:
+    branches: [diagnostics/neural-safe-reviewed-20261217]
+    paths: ['ios-app-native/NeuralDiagnostics/RUN_SAFE_INTERNAL_UPLOAD_173']
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: request-safe-internal-upload-173-once
+  cancel-in-progress: false
+jobs:
+  dispatch-exact-internal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exigir autorizacion y pruebas definitivas exactas antes del disparo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = TifloAcosta/tifloacosta-app
+          test "$GITHUB_REF" = refs/heads/diagnostics/neural-safe-reviewed-20261217
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          request=ios-app-native/NeuralDiagnostics/RUN_SAFE_INTERNAL_UPLOAD_173
+          test -f "$request"
+          jq -e 'keys == ["artifactID","artifactSHA256","auditedCommit","confirmation","integrationRun","navigationRun","reviewedCommit"] and .confirmation == "internal-only-1.7.3-86" and (.reviewedCommit | test("^[a-f0-9]{40}$")) and (.auditedCommit | test("^[a-f0-9]{40}$")) and (.artifactSHA256 | test("^[a-f0-9]{64}$")) and (.artifactID | type == "number") and (.integrationRun | type == "number") and (.navigationRun | type == "number")' "$request" >/dev/null
+          branch=development/next-public-1.6-500200-20261121
+          reviewed="$(jq -er .reviewedCommit "$request")"
+          audited="$(jq -er .auditedCommit "$request")"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha)" = "$reviewed"
+          for entry in "integrationRun:ios-next-beta-validation.yml" "navigationRun:ios-localization-ui-audit.yml"; do
+            key="${entry%:*}"; file="${entry#*:}"
+            id="$(jq -er --arg key "$key" '.[$key]' "$request")"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" | jq -e --arg sha "$audited" --arg branch "$branch" --arg path ".github/workflows/$file" '.status == "completed" and .conclusion == "success" and .head_sha == $sha and .head_branch == $branch and .path == $path' >/dev/null
+          done
+          artifact="$(jq -er .artifactID "$request")"
+          digest="$(jq -er .artifactSHA256 "$request")"
+          meta="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact")"
+          printf '%s' "$meta" | jq -e --arg digest "sha256:$digest" '.name == "reviewed-safe-internal-evidence" and .expired == false and .digest == $digest' >/dev/null
+          evidence_run="$(printf '%s' "$meta" | jq -er .workflow_run.id)"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$evidence_run" | jq -e --arg sha "$reviewed" --arg branch "$branch" '.status == "completed" and .conclusion == "success" and .head_sha == $sha and .head_branch == $branch and .path == ".github/workflows/ios-neural-safe-reviewed-evidence.yml"' >/dev/null
+          workflow=ios-native-testflight-upload.yml
+          # Refuse any active upload or prior dispatch of this exact commit.
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" -f branch="$branch" -f per_page=100 | jq -e --arg sha "$reviewed" 'all(.workflow_runs[]; .status == "completed" and (.head_sha != $sha or .event != "workflow_dispatch"))' >/dev/null
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha)" = "$reviewed"
+          jq -n --arg ref "$branch" --arg reviewed "$reviewed" --arg artifact "$artifact" --arg digest "$digest" '{ref:$ref,inputs:{mode:"neural-internal-173-86",neural_signing_diagnostic:"false",reviewed_internal_commit:$reviewed,internal_confirmation:"internal-only-1.7.3-86",reviewed_safe_evidence_artifact_id:$artifact,reviewed_safe_evidence_artifact_sha256:$digest}}' | gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/dispatches" --input -
+          echo "Solicitud de envio interno unico creada; no implica subida ni procesamiento confirmado."

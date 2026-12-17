@@ -57,7 +57,12 @@ jobs:
           SIM="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for v in json.load(sys.stdin)["devices"].values() for x in v if x["name"].startswith("iPhone") and x["isAvailable"]))')"
           xcrun simctl boot "$SIM" || true
           xcrun simctl bootstatus "$SIM" -b
-          xcodebuild -project TifloAcostaNeuralSafeDiagnostic.xcodeproj -scheme SafeNeuralDiagnostic -configuration Release -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/safe-sim" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ENABLE_TESTABILITY=YES -parallel-testing-enabled NO -only-testing:SafeNeuralTests/testSupertonicTermsRequireAcceptance test | tee "$RUNNER_TEMP/safe-runtime.log"
+          xcodebuild -project TifloAcostaNeuralSafeDiagnostic.xcodeproj -scheme SafeNeuralDiagnostic -configuration Release -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/safe-sim" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ENABLE_TESTABILITY=YES -parallel-testing-enabled NO -only-testing:SafeNeuralTests/SafeNeuralTests/testSupertonicTermsRequireAcceptance test | tee "$RUNNER_TEMP/safe-runtime.log"
+      - name: Exigir ejecucion efectiva de la prueba de aceptacion
+        run: |
+          set -euo pipefail
+          grep -F "SAFE_TERMS_PASS:" "$RUNNER_TEMP/safe-runtime.log"
+          grep -E "Executed [1-9][0-9]* tests?, with 0 failures" "$RUNNER_TEMP/safe-runtime.log"
       - name: Verificar ausencia fisica de SDK y recursos aplazados
         run: |
           set -euo pipefail

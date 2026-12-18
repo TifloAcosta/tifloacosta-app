@@ -1,0 +1,40 @@
+name: iOS - contratos de regresión de las correcciones 500204
+on:
+  push:
+    branches:
+      - development/ios-500204-feedback-20261218
+    paths:
+      - '.github/workflows/ios-feedback-500204-contracts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ejecutar contratos iOS y catálogo neuronal sin macOS
+        run: node --test ios-app-native/tests/*.test.mjs test/reader-neural-voice-catalog.test.mjs test/reader-neural-install-policy.test.mjs
+      - name: Comprobar que sigue intacto el control de autorización de Supertonic
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path("ios-app-native/Sources/ReaderNeuralCatalogScreen.swift").read_text()
+          start=s.index("private struct ReaderNeuralEngineScreen: View")
+          end=s.index("// A confirmed snapshot",start)
+          detail=s[start:end]
+          assert 'engine.id == "supertonic3" && !supertonicAccepted' in detail
+          assert 'ReaderNeuralSupertonicTerms.applies(voice.id)' in detail
+          assert '[.download,.resume,.retry].contains(action)' in detail
+          assert '!ReaderNeuralSupertonicTerms.accepted()' in detail
+          assert detail.index("showSupertonicTerms = true\n") < detail.index("installer.perform(voice.id,action)")
+          assert '.sheet(isPresented:$showSupertonicTerms)' in detail
+          assert 'ReaderNeuralSupertonicTerms.accept()' in s
+          print("Supertonic: los controles de licencia siguen en la pantalla del motor.")
+          PY

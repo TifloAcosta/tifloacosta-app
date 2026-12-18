@@ -34,15 +34,15 @@ class Session {
         } catch (...) { b.failed = true; return false; }
     }
 public:
-    Session(const char *model, const char *codec, const char *tokenizer) {
+    Session(const char *model, const char *codec, const char *tokenizer, int synthesisThreads = 2, int codecThreads = 2) {
         nemo_speech_tts_model_config files{};
         files.size = sizeof(files);
         files.magpie_model = model;
         files.codec_model = codec;
         files.tokenizer_model_dir = tokenizer;
         auto runtime = nemo_speech_tts_runtime_config_default();
-        runtime.threads = 2;
-        runtime.codec_threads = 2;
+        runtime.threads = synthesisThreads;
+        runtime.codec_threads = codecThreads;
         runtime.lt_backend = NEMO_SPEECH_TTS_BACKEND_CPU;
         runtime.sampling_backend = NEMO_SPEECH_TTS_BACKEND_CPU;
         nemo_speech_tts_synthesizer_config config{};

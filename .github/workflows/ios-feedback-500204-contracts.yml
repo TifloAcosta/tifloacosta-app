@@ -1,4 +1,5 @@
 name: iOS - contratos de regresión de las correcciones 500204
+# Comprueba el foco en el botón existente tras el cambio de ciclo de vida.
 on:
   push:
     branches:

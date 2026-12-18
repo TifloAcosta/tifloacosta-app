@@ -24,7 +24,13 @@ test('system speech resumes with the selected voice identifier and gain profile'
 });
 
 test('opening focus follows the lifetime of the reader and skips the conversion sheet', () => {
-  assert.match(reader, /\.task\(id: readerIsVisible\) \{\s*guard readerIsVisible, !didApplyOpeningMode,[\s\S]*?!startWithConversion, UIAccessibility\.isVoiceOverRunning/);
+  const row = reader.split('private var playbackRow: some View')[1].split('private var trackButtons')[0];
+  const focus = row.split('.task(id: readerIsVisible) {')[1].split('Button("Volver al principio")')[0];
+  assert.match(row, /\.accessibilityFocused\(\$playbackButtonFocused\)\s*\.task\(id: readerIsVisible\)/);
+  assert.match(focus, /guard readerIsVisible, !didApplyOpeningMode,[\s\S]*?!startWithConversion, UIAccessibility\.isVoiceOverRunning/);
+  assert.match(focus, /guard !Task\.isCancelled, readerIsVisible, !didApplyOpeningMode,[\s\S]*?presentationMode == 0/);
+  assert.ok(focus.indexOf('playbackButtonFocused = true') < focus.indexOf('didApplyOpeningMode = true'));
+  assert.doesNotMatch(focus, /activatePlaybackButton\(|toggleReaderPlayback\(|speech\.play\(/);
   assert.match(reader, /accessibilityAction\(named: Text\("Volver al principio"\)\) \{ returnToBeginning\(\) \}/);
 });
 

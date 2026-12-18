@@ -10,9 +10,14 @@ const between = (a,b) => src.split(a)[1]?.split(b)[0] ?? '';
 test('reader requests delayed focus only while visible and in voice mode', () => {
   const open = between('    private var readerOpeningLifecycle: some View {\n        readerWithSheets','        .onChange(of: sleepIndex)');
   assert.match(open,/readerIsVisible = true/);
-  assert.match(open,/Task[.]sleep[(]for: [.]milliseconds[(]300[)][)]/);
-  assert.match(open,/guard !Task[.]isCancelled, readerIsVisible/);
-  assert.match(open,/playbackButtonFocused = true/);
+  const row = between('    private var playbackRow: some View','    @ViewBuilder\n    private var trackButtons');
+  const focus = row.split('.task(id: readerIsVisible) {')[1].split('Button("Volver al principio")')[0];
+  assert.match(row,/\.accessibilityIdentifier\("tiflo\.reader\.playback"\)/);
+  assert.match(focus,/Task[.]sleep[(]for: [.]milliseconds[(]450[)][)]/);
+  assert.match(focus,/guard !Task[.]isCancelled, readerIsVisible, !didApplyOpeningMode/);
+  assert.match(focus,/!tracks.isEmpty \|\| presentationMode == 0/);
+  assert.match(focus,/playbackButtonFocused = true\s*didApplyOpeningMode = true/);
+  assert.doesNotMatch(open,/didApplyOpeningMode = true/);
   const disappear = between('        .onDisappear {\n            readerIsVisible = false','        .accessibilityAction(.magicTap)');
   assert.match(disappear,/unregisterRemotePlaybackCommands/);
 });

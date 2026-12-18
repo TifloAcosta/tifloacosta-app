@@ -14,7 +14,11 @@ test('reader lifecycle is split into typed views without duplicating playback ev
         ['readerTimerLifecycle','readerInterruptionLifecycle'],
         ['body','readerTimerLifecycle']
     ]) assert.ok(lifecycle.includes('var '+view+': some View {\n        '+parent));
-    const ordered = ['.onAppear {','.task(id: readerIsVisible)', '.onChange(of: sleepIndex)', '.onReceive(speech.$textPercent)', '.onReceive(speech.$textCharacterOffset)', '.onChange(of: speech.systemSpeechInterruption)', '.onChange(of: scenePhase)', '.onReceive(Timer.publish(every: 1,', '.onDisappear {', '.accessibilityAction(.magicTap)'];
+    const ordered = ['.onAppear {', '.onChange(of: sleepIndex)', '.onReceive(speech.$textPercent)', '.onReceive(speech.$textCharacterOffset)', '.onChange(of: speech.systemSpeechInterruption)', '.onChange(of: scenePhase)', '.onReceive(Timer.publish(every: 1,', '.onDisappear {', '.accessibilityAction(.magicTap)'];
+    const button = source.split('private var playbackRow: some View')[1].split('private var trackButtons')[0];
+    assert.match(button, /\.accessibilityFocused\(\$playbackButtonFocused\)\s*\.task\(id: readerIsVisible\)/);
+    assert.equal(button.split('.task(id: readerIsVisible)').length,2);
+    assert.doesNotMatch(lifecycle, /didApplyOpeningMode = true/);
     let last = -1;
     for (const marker of ordered) {
         const index = lifecycle.indexOf(marker);

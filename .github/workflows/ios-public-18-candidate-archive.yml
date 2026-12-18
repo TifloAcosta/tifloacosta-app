@@ -1,0 +1,145 @@
+name: iOS 1.8 - public evidence and unsigned release archive
+on:
+  push:
+    branches: [development/ios-1.8-public-20261218]
+    paths:
+      - '.github/workflows/ios-public-18-candidate-archive.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ios-public-18-candidate-archive
+  cancel-in-progress: false
+jobs:
+  public-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recover exact original evidence and reconfirm acceptance test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = development/ios-1.8-public-20261218
+          SHA=764aaeba43e309112b16ad29d08c3372dc96bc5506f75f4fd93707a00b2716ed
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17240972638" | jq -e --arg sha "sha256:$SHA" '.name == "reviewed-safe-internal-evidence" and .expired == false and .digest == $sha and .workflow_run.id == 50329131568' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50329131568" | jq -e '.status == "completed" and .conclusion == "success" and .path == ".github/workflows/ios-neural-safe-reviewed-evidence.yml"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17240972638/zip" >"$RUNNER_TEMP/beta.zip"
+          echo "$SHA  $RUNNER_TEMP/beta.zip" | sha256sum --check
+          python3 - <<'PY'
+          import pathlib,re,stat,zipfile,os
+          root=pathlib.Path("beta-review");root.mkdir()
+          with zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"beta.zip") as z:
+              names=z.namelist()
+              assert len(set(names))==len(names) and len(names)<=100
+              for info in z.infolist():
+                  n=info.filename
+                  assert n=="reader-neural-safe-internal-evidence.json" or re.fullmatch(r"evidence/[a-f0-9]{64}",n)
+                  assert not stat.S_ISLNK(info.external_attr>>16) and info.file_size<=8*1024*1024
+                  path=root/n;path.parent.mkdir(exist_ok=True);path.write_bytes(z.read(info))
+          PY
+          TERMS_SHA=47b60a3edc1b018502ee6073195c1c7f06aab3ea
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50313734945" | jq -e --arg sha "$TERMS_SHA" '.status == "completed" and .conclusion == "success" and .head_sha == $sha and .path == ".github/workflows/ios-neural-safe-terms.yml"' >/dev/null
+          git diff --exit-code "$TERMS_SHA" "$GITHUB_SHA" -- ios-app-native/Sources/ReaderNeuralVoiceInstaller.swift ios-app-native/Sources/ReaderNeuralCatalogScreen.swift ios-app-native/NeuralDiagnostics/SafeNeuralIOS/Tests/SafeNeuralTests.swift
+          python3 ios-app-native/NeuralDiagnostics/test-reviewed-safe-public-18-project.py -v
+      - name: Preparar y verificar avisos sin utilizar macOS
+        run: |
+          set -euo pipefail
+          command -v pdftotext >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils; }
+          python3 ios-app-native/NeuralRuntimeCandidate/prepare-notices.py "$RUNNER_TEMP/neural-base"
+          python3 ios-app-native/NeuralDiagnostics/prepare-extra-notices.py "$RUNNER_TEMP/neural-extra"
+          python3 ios-app-native/NeuralDiagnostics/prepare-model-card-notices.py "$RUNNER_TEMP/neural-cards"
+          python3 ios-app-native/NeuralDiagnostics/prepare-nvidia-notices.py "$RUNNER_TEMP/neural-nvidia"
+          mkdir "$RUNNER_TEMP/reviewed-notices"
+          cp "$RUNNER_TEMP/neural-base/notices/"*.txt "$RUNNER_TEMP/reviewed-notices/"
+          cp "$RUNNER_TEMP/neural-extra/"*.txt "$RUNNER_TEMP/reviewed-notices/"
+          cp "$RUNNER_TEMP/neural-cards/"*.txt "$RUNNER_TEMP/reviewed-notices/"
+          cp "$RUNNER_TEMP/neural-nvidia/"*.txt "$RUNNER_TEMP/neural-nvidia/"*.pdf "$RUNNER_TEMP/reviewed-notices/"
+          mkdir -p ios-app-native/NeuralRuntimeCandidate/Notices
+          cp "$RUNNER_TEMP/reviewed-notices/"* ios-app-native/NeuralRuntimeCandidate/Notices/
+          python3 - <<'PY'
+          import importlib.util,pathlib
+          p=pathlib.Path("ios-app-native/NeuralDiagnostics/prepare-reviewed-internal-project.py")
+          spec=importlib.util.spec_from_file_location("gate",p)
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          print("Avisos verificados:",len(m.notice_inventory(pathlib.Path("ios-app-native"))))
+          PY
+      - name: Validate independent public candidate review against actual notice bytes
+        run: python3 ios-app-native/NeuralDiagnostics/review-public-18-distribution.py --beta beta-review --out public-review --check-notices
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-18-candidate-evidence
+          path: |
+            beta-review/
+            public-review/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-18-original-notices
+          path: ios-app-native/NeuralRuntimeCandidate/Notices/
+          retention-days: 7
+  unsigned-release:
+    needs: public-evidence
+    runs-on: macos-15
+    timeout-minutes: 100
+    env:
+      TIFLO_ACOUSTID_CLIENT: ${{ vars.TIFLO_ACOUSTID_CLIENT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set exact validated Xcode and native tools
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26.3*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
+          for tool in xcodegen cmake ninja; do command -v "$tool" >/dev/null || brew install "$tool"; done
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-18-candidate-evidence
+          path: review
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-18-original-notices
+          path: ios-app-native/NeuralRuntimeCandidate/Notices
+      - name: Build pinned Magpie libraries
+        run: |
+          set -euo pipefail
+          python3 ios-app-native/NeuralDiagnostics/verify-kokoro-frontend-pins.py
+          bash ios-app-native/NeuralDiagnostics/build-magpie-ios.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/safe-magpie" iphoneos
+      - name: Prepare unsigned public 1.8 project
+        run: |
+          set -euo pipefail
+          mkdir -p ios-app-native/Sources/Assets.xcassets/AppIcon.appiconset
+          python3 - <<'PY'
+          import pathlib,json
+          p=pathlib.Path("ios-app-native/Sources/Assets.xcassets/AppIcon.appiconset")
+          (p/"Contents.json").write_text(json.dumps({"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}))
+          PY
+          swift ios-app-native/scripts/make-app-icon.swift tifloacosta-icon-512.png ios-app-native/Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          python3 ios-app-native/NeuralDiagnostics/prepare-reviewed-safe-public-18-project.py --review-dir review/public-review --beta-review-dir review/beta-review --magpie "$RUNNER_TEMP/safe-magpie" --number 500206
+          (cd ios-app-native && xcodegen generate --spec project-neural-safe-public-18.yml)
+      - name: Archive unsigned Release (provisional number, never upload)
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios-app-native/TifloAcostaNeuralSafePublic18.xcodeproj -scheme TifloAcostaNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/safe-device" LD_GENERATE_MAP_FILE=YES TIFLO_STATIC_ARTIFACTS_DIR="$RUNNER_TEMP/safe-device/SourcePackages/artifacts" -archivePath "$RUNNER_TEMP/TifloAcosta.xcarchive" TIFLO_ACOUSTID_CLIENT="$TIFLO_ACOUSTID_CLIENT" MARKETING_VERSION=1.8 CURRENT_PROJECT_VERSION=500206 CODE_SIGNING_ALLOWED=NO archive
+      - name: Check actual release linkage and identity
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/TifloAcosta.xcarchive/Products/Applications/TifloAcostaNative.app"
+          test -d "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")" = 1.8
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.tifloacosta.app
+          xcrun otool -L "$app/TifloAcostaNative" >"$RUNNER_TEMP/actual-linked-libraries.txt"
+          map="$(find "$RUNNER_TEMP/safe-device" -name 'TifloAcostaNative-LinkMap-normal-arm64.txt' -print -quit)"
+          test -n "$map"
+          python3 ios-app-native/NeuralDiagnostics/verify-safe-neural-linkage.py --linked "$RUNNER_TEMP/actual-linked-libraries.txt" --map "$map"
+          test -z "$(find "$app" \( -iname '*mediapipe*.framework' -o -iname '*moss-pins.json' -o -iname '*browser_poc_manifest.json' -o -iname '*phonon*.tflite' \) -print)"
+          echo 'Unsigned archive only. No signing, upload, App Store submission or release.'

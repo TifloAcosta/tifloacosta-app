@@ -1,0 +1,43 @@
+name: iOS - diagnostico de lectura Kitten Pico beta 500204
+on:
+  push:
+    branches: [diagnostics/kitten-beta-500204-20261218]
+    paths: [.github/workflows/ios-kitten-beta-500204-diagnostic.yml]
+permissions:
+  contents: read
+jobs:
+  kitten-reader-corpus:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar solo modelos Kitten y G2P fijados
+        working-directory: ios-app-native/NeuralDiagnostics/SupertonicKittenIOS
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26.3*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          python3 -m pip install --break-system-packages numpy
+          python3 prepare-assets.py
+          xcodegen generate
+      - name: Probar las cuatro voces con corpus de lectura y registrar causa exacta
+        working-directory: ios-app-native/NeuralDiagnostics/SupertonicKittenIOS
+        run: |
+          set -euo pipefail
+          SIM="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for v in json.load(sys.stdin)["devices"].values() for x in v if x["name"].startswith("iPhone") and x["isAvailable"]))')"
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcodebuild -project SupertonicKittenIOSDiagnostic.xcodeproj -scheme NeuralProbe -configuration Release -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/kitten-beta" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO ENABLE_TESTABILITY=YES -parallel-testing-enabled NO -only-testing:NeuralProbeTests/NativeVoiceTests/testKittenBeta500204ReaderCorpus test >"$RUNNER_TEMP/kitten-beta-reader.log" 2>&1 || { grep -E 'BETA_KITTEN_|error:|failed|skipped' "$RUNNER_TEMP/kitten-beta-reader.log" | tail -120; exit 1; }
+          grep -E 'BETA_KITTEN_|TEST SUCCEEDED' "$RUNNER_TEMP/kitten-beta-reader.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kitten-beta-reader-evidence
+          path: ${{ runner.temp }}/kitten-beta-reader.log
+          if-no-files-found: warn

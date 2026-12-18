@@ -12,12 +12,6 @@ supertonic = runpy.run_path(str(CANDIDATE / "verify-supertonic-sherpa.py"))
 kitten = runpy.run_path(str(CANDIDATE / "verify-model-assets.py"))
 assets = HERE / "Assets"
 assets.mkdir(exist_ok=False)
-super_root = assets / "Supertonic"
-super_root.mkdir()
-for name, pin in supertonic["PINS"].items():
-    local = name.replace(".int8.onnx", "_int8.onnx")
-    supertonic["fetch"](supertonic["BASE"] + name, super_root / local, pin)
-supertonic["fetch"](supertonic["LICENSE"], super_root / "OpenRAIL-M.txt", supertonic["LICENSE_PIN"])
 kitten_root = assets / "Kitten"
 kitten_root.mkdir()
 base = "https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc/"
@@ -44,4 +38,4 @@ with urllib.request.urlopen("https://huggingface.co/KittenML/kitten-tts-2-pico/r
 if len(card)>250000 or hashlib.sha256(card).hexdigest() != "ebb56326d2bfd9dd89b9cf7e11e966fc39b4714d5c3a716c7512cba29c788a56":
     raise ValueError("Kitten model card mismatch")
 (kitten_root / "KittenML-model-card.md").write_bytes(card)
-print("Pinned Supertonic, Kitten and G2P assets ready for iOS diagnostic only.")
+print("Pinned Kitten and G2P assets ready for iOS diagnostic only.")

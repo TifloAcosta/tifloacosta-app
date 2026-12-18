@@ -25,22 +25,33 @@ def load(name,path):
 
 collector=load('collector','collect-safe-retained-evidence.py')
 gate=load('gate','prepare-reviewed-safe-internal-project.py')
-TERMS=(17153940292,'de049b2e4ae0b0efcb8ac9893ede2f39f6591412be07b6a811ec3a8b56b6c7f2')
+TERMS=(17236233317,'e7ec90a02f4ed59a6bb930ef2831fe1fd3a298d09e2c61b7f14746d103cc44de')
 KOKORO=(16936041939,'2f7cef8fbbf289bb9624bce3c0db083487848db033a1c0a2f7bfa54e47b286cb')
-TERMS_RUN=50090734824
+TERMS_RUN=50313734945
 # Source reviewed against the original evidence; a changed file requires a new
 # substantive review, not merely a fresh hash.
 SOURCE_BLOBS={
- # 18 Dec: preserve 500203 high-water after archive-only failure; 500202 remains rejected.
- # all group, pending-upload, existing-build and duplicate guards remain unchanged.
- '.github/scripts/native-neural-internal-inventory.mjs':'f136e86a5edd1bbb085c2fb96f01e15bbdef9f09',
+ # 18 Dec: successor of exactly VALID INTERNAL_ONLY 500204. Apple read-only run
+ # 50313987696 verified 500205, reconciling one older same-number reservation
+ # only with exact completed upload and valid internal build; unknown/new uploads
+ # and any additional target build still block. 23 inventory/export tests passed.
+ '.github/scripts/native-neural-internal-inventory.mjs':'59c9add25d9c44af2bafd42fc72c86f652742563',
  'ios-app-native/Sources/ReaderNeuralVoiceInstaller.swift':'31c70d8e55a99aac1a8383cd4bb71b0148d0a53f',
- 'ios-app-native/Sources/ReaderNeuralCatalogScreen.swift':'b94c9e353e2fb171e784dbcbaba321d373f79929',
+ # 18 Dec: reviewed engine-specific navigation and voice filtering; the installer,
+ # explicit Supertonic acceptance, terms sheet and per-action gate remain intact.
+ # Fresh real acceptance test 50313734945; integration and six-language UI passed.
+ 'ios-app-native/Sources/ReaderNeuralCatalogScreen.swift':'b7d5f7439c30f8be774576f70945d3c3b76dbd93',
  'ios-app-native/Sources/ReaderNeuralNotices.swift':'77b7a2787e08bddb379647328d178c2d10bd0485',
  'ios-app-native/NeuralDiagnostics/SafeNeuralIOS/Tests/SafeNeuralTests.swift':'4ac502196f4d061f8debdefc8b684b90c8bc9180',
  'ios-app-native/NeuralRuntimeCandidate/ReaderNeuralCandidateRegistry.swift':'6b910d9942912ded88158bfe35dba2700912b75e',
  'ios-app-native/NeuralRuntimeCandidate/ReaderNeuralSupertonicRegistry.swift':'df48691d565e08a8f0204636aa0e4b645d4e0826',
- 'ios-app-native/NeuralRuntimeCandidate/ReaderNeuralMagpieAdapter.swift':'645574ccdb30601624e787eb8ba2e9c22bf3065f',
+ # 18 Dec: synthesis-only whitespace normalization; same model, speakers and
+ # 2-thread default. Actual timing shows inference slower than realtime; physical
+ # performance remains unverified. Kitten normalizes only Spanish typography.
+ 'ios-app-native/NeuralRuntimeCandidate/ReaderNeuralMagpieAdapter.swift':'bab7764ff3caf49785799a3b06e0e697b71654ec',
+ 'ios-app-native/NeuralRuntimeCandidate/ReaderNeuralKittenInput.swift':'96a53fd21523da9b72d47e3d0335eb8af63703b1',
+ 'ios-app-native/Sources/ReaderNeuralTextFragments.swift':'cef885b70b609e6725062792649ff6999da69de4',
+ 'ios-app-native/NeuralDiagnostics/MagpieBridge.cpp':'c15b1e511891fca4da19997e189fe5704fefd731',
  'ios-app-native/NeuralRuntimeCandidate/ReaderNeuralSafeInternalRegistry.swift':'89272df0bb22e176916df79ecb73232cf2c78962',
  'ios-app-native/NeuralRuntimeCandidate/KittenML-Attribution.txt':'fa94ab59a124463eb1775fa329c99886ad4cca3d',
  'ios-app-native/NeuralDiagnostics/magpie-tokenizer-member-ranges.json':'c90c30285697d2c83332dad9badb46b0ddbccb87',
@@ -64,17 +75,17 @@ SOURCE_BLOBS={
  # 17 Dec: alternate standard Apple Silicon runner; only runner and Xcode selection changed.
  # Internal-only check, exact source gates, signature, inventory and archive checks remain intact.
  # 18 Dec: added cleanup regression and real archive/static link verification.
- '.github/workflows/ios-neural-safe-reviewed-internal-upload.yml':'f86e5c90df84850bad7bc7b402f484f4b1910c03',
+ '.github/workflows/ios-neural-safe-reviewed-internal-upload.yml':'684183b47c205dc07c18de672cb563d1d5c03922',
 }
 REVIEW={
  'kokoro':(
    'The quantized model and official voice table are pinned to 57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2; the paired Apache-2.0 license, original model README/voices and separately pinned G2P license/NOTICE/third-party credits are retained. The source and runtime pins, Sherpa/ORT notices and actual 50-voice corpus are consistent with this candidate. This is not a claim that the four omitted Hindi entries or every device are validated.'),
  'supertonic3':(
-   'The exact OpenRAIL-M terms identified by the model registry include distribution, notice and downstream use restrictions. The original verified text is included; the accessible explicit acceptance refers to sections 4, 5 and Attachment A and is bound to the exact license hash. Until acceptance the installer and reading lease reject Supertonic; no acceptance is made on behalf of testers. Test 50090734824 executed this acceptance path. Users are reminded to disclose generated audio; other engines remain available. No claim is made of a legal certification.'),
+   'The exact OpenRAIL-M terms identified by the model registry include distribution, notice and downstream use restrictions. The original verified text is included; the accessible explicit acceptance refers to sections 4, 5 and Attachment A and is bound to the exact license hash. Until acceptance the installer and reading lease reject Supertonic; no acceptance is made on behalf of testers. Test 50313734945 executed this acceptance path. Users are reminded to disclose generated audio; other engines remain available. No claim is made of a legal certification.'),
  'kitten-pico-es':(
-   'The exact publisher model card for a5632deac7d92f6178db814d933eba746a97f2dc declares Apache-2.0. The attribution identifies the four original Spanish voices, locally extracted matrices and output-level adjustment. Model/voice bytes and separate G2P credits are pinned; the representative Elena supports the four tested modes. No all-device or four-voice physical certification is inferred.'),
+   'The exact publisher model card for a5632deac7d92f6178db814d933eba746a97f2dc declares Apache-2.0. The attribution identifies the four original Spanish voices, locally extracted matrices and output-level adjustment. Fresh 50298849688 exercise of the four Spanish voices passed 28 cases after typography normalization; source and voice identity remain unchanged. Model/voice bytes and separate G2P credits are pinned; the representative Elena supports the four tested modes. No all-device or four-voice physical certification is inferred.'),
  'magpie':(
-   'The exact NVIDIA TTS and codec publisher cards identify their separate NVIDIA Open Model License terms. TTS documentation explicitly lists accessibility and narration among intended uses. The 2025 and 2024 original agreements, Trustworthy AI terms and prescribed attribution are preserved, as are NeMo/CMU and dictionary source notices. The 10 tokenizer archive members are exact pinned publisher bytes; the Hindi full-row provenance comparison has zero unmatched rows. The internal reader uses provided fixed speakers, not voice cloning or a new model; no bypass of a documented safeguard is authorized. The final Mach-O/object map and packaged notices still require the independent archive check.')
+   'The exact NVIDIA TTS and codec publisher cards identify their separate NVIDIA Open Model License terms. TTS documentation explicitly lists accessibility and narration among intended uses. The 2025 and 2024 original agreements, Trustworthy AI terms and prescribed attribution are preserved, as are NeMo/CMU and dictionary source notices. The 10 tokenizer archive members are exact pinned publisher bytes; the Hindi full-row provenance comparison has zero unmatched rows. The internal reader uses provided fixed speakers, not voice cloning or a new model; no bypass of a documented safeguard is authorized. Actual Magpie runtime and native-link checks 50302475947 and 50314074409 passed; synthesis speed on the physical iPhone remains to be confirmed. The final Mach-O/object map and packaged notices still require the independent archive check.')
 }
 
 def sha(data): return hashlib.sha256(data).hexdigest()

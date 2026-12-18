@@ -23,6 +23,18 @@ jobs:
           import collections, json, plistlib, struct, zipfile
           def version(n): return '.'.join(map(str, (n>>16, (n>>8)&255, n&255)))
           def inspect(b):
+              if b[:4] in (b'\xca\xfe\xba\xbe',b'\xca\xfe\xba\xbf'):
+                  n=struct.unpack_from('>I',b,4)[0]
+                  assert 1<=n<=8
+                  wide=b[:4]==b'\xca\xfe\xba\xbf'
+                  fmt='>IIQQII' if wide else '>IIIII'
+                  archsize=struct.calcsize(fmt)
+                  result=[]
+                  for i in range(n):
+                      cpu,sub,off,sz,*_=struct.unpack_from(fmt,b,8+i*archsize)
+                      assert 0<off<off+sz<=len(b)
+                      result.append({'cpu':hex(cpu),'slice':inspect(b[off:off+sz])})
+                  return {'type':'fat','slices':result}
               if b.startswith(b'!<arch>\n'):
                   kinds=collections.Counter(); platforms=collections.Counter(); p=8
                   while p+60<=len(b):

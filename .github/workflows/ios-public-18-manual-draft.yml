@@ -1,0 +1,46 @@
+name: iOS 1.8 - create manual release draft only
+on:
+  push:
+    branches: [development/ios-1.8-public-20261218]
+    paths:
+      - '.github/workflows/ios-public-18-manual-draft.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ios-public-18-manual-draft
+  cancel-in-progress: false
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test manual-only draft behavior with mocked Apple responses
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {prepareDraft} from './.github/scripts/native-public-18-draft.mjs';
+          const prior={id:'prior',attributes:{platform:'IOS',versionString:'1.7.1',appStoreState:'READY_FOR_SALE',copyright:'Test fixture',usesIdfa:false}};
+          const manual={id:'new',attributes:{platform:'IOS',versionString:'1.8',appStoreState:'PREPARE_FOR_SUBMISSION',releaseType:'MANUAL',earliestReleaseDate:null}};
+          let rows=[prior],calls=0;
+          const get=async route=>({data:route.startsWith('apps?')?[{id:'app',attributes:{bundleId:'com.tifloacosta.app'}}]:rows,links:{}});
+          const create=async body=>{calls++;assert.equal(body.data.attributes.releaseType,'MANUAL');assert.equal(body.data.attributes.versionString,'1.8');assert.equal(body.data.relationships.app.data.id,'app');rows=[prior,manual];return {data:manual};};
+          assert.equal((await prepareDraft(get,create)).created,true);
+          assert.equal((await prepareDraft(get,create)).created,false);
+          assert.equal(calls,1);
+          rows=[prior,{...manual,attributes:{...manual.attributes,releaseType:'AFTER_APPROVAL'}}];
+          await assert.rejects(prepareDraft(get,create));
+          assert.equal(calls,1);
+          rows=[prior,{...manual,attributes:{...manual.attributes,versionString:'1.7.3'}}];
+          await assert.rejects(prepareDraft(get,create));
+          assert.equal(calls,1);
+          JS
+      - name: Create or confirm editable version 1.8 with manual release
+        env:
+          API_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          API_PRIVATE: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+          TIFLO_SAFE_PUBLIC18_MANUAL_RELEASE_ONLY: '1'
+        run: node .github/scripts/native-public-18-draft.mjs

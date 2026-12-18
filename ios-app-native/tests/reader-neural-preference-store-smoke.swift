@@ -47,6 +47,11 @@ import Foundation
         precondition(store.effectiveProfile(voice: voice, book: book).pauseLimit == 0)
         precondition(store.saveProfile(.init(), voice: voice, book: book))
         precondition(store.effectiveProfile(voice: voice, book: book) == globalProfile)
+        precondition(store.saveProfile(.init(pitchRatio: 0.9), voice: otherVoice, book: nil))
+        precondition(store.effectiveProfile(voice: otherVoice, book: book).pitchRatio == 0.9)
+        precondition(store.saveProfile(.init(pitchRatio: 1), voice: otherVoice, book: book))
+        precondition(store.effectiveProfile(voice: otherVoice, book: book).pitchRatio == 1)
+        precondition(!store.saveProfile(.init(pitchRatio: 0.2), voice: otherVoice, book: book))
         print("Neural preference store smoke passed")
     }
 }

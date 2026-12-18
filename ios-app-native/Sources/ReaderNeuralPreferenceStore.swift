@@ -5,10 +5,12 @@ struct ReaderNeuralPlaybackProfile: Codable, Equatable {
     var gain: Double? = nil
     // nil inherits; zero preserves natural pauses; positive limits quiet runs.
     var pauseLimit: Double? = nil
+    var pitchRatio: Double? = nil
     var isValid: Bool {
         (rate.map { $0.isFinite && (0.6...2.0).contains($0) } ?? true) &&
         (gain.map { $0.isFinite && (0.0...1.0).contains($0) } ?? true) &&
-        (pauseLimit.map { $0 == 0 || ($0.isFinite && (0.25...2.0).contains($0)) } ?? true)
+        (pauseLimit.map { $0 == 0 || ($0.isFinite && (0.25...2.0).contains($0)) } ?? true) &&
+        (pitchRatio.map { $0.isFinite && (0.8...1.2).contains($0) } ?? true)
     }
 }
 
@@ -55,7 +57,8 @@ struct ReaderNeuralPreferenceStore {
         guard let book else { return global }
         let specific = storedProfile(voice: voice, book: book)
         return .init(rate: specific.rate ?? global.rate, gain: specific.gain ?? global.gain,
-                     pauseLimit: specific.pauseLimit ?? global.pauseLimit)
+                     pauseLimit: specific.pauseLimit ?? global.pauseLimit,
+                     pitchRatio: specific.pitchRatio ?? global.pitchRatio)
     }
     @discardableResult func saveProfile(_ profile: ReaderNeuralPlaybackProfile, voice: String, book: UUID?) -> Bool {
         guard !voice.isEmpty, profile.isValid else { return false }

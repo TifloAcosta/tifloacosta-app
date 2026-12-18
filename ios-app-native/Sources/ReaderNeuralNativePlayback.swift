@@ -23,6 +23,7 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
     private var paused = false
     private var rate:Float=1
     private var gain:Float=1
+    private var pitchRatio:Double=1
     private var pauseLimit:Double=0
     private var fastStart = false
     private var onProgress: ((Int) -> Void)?
@@ -49,6 +50,7 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
         } else { profile = .init(); pauseLimit = 0; fastStart = false }
         paused = false; rate=Float(max(0.6,min(2,profile.rate ?? speed)))
         gain=Float(profile.gain ?? 1)
+        pitchRatio=profile.pitchRatio ?? 1
         let token = generation, previousClose = closing
         work = Task { [weak self] in
             guard let self else { return }
@@ -101,9 +103,9 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
                     do {
                         try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
                         try AVAudioSession.sharedInstance().setActive(true)
-                        let player = try AVAudioPlayer(data: wav)
+                        let player = try AVAudioPlayer(data: ReaderNeuralAudioContract.playbackWave(wav, pitchRatio: pitchRatio))
                         player.delegate = delegate
-                        player.enableRate=true;player.rate=rate;player.volume=gain
+                        player.enableRate=true;player.rate=ReaderNeuralAudioContract.playerRate(readingRate: Double(rate), pitchRatio: pitchRatio);player.volume=gain
                         activeTicket = ticket; audio = player
                         player.prepareToPlay()
                         guard player.play() else { fail(); return }
@@ -159,7 +161,7 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
     func updateRate(_ value: Double) {
         guard value.isFinite else { return }
         rate = Float(max(0.6,min(2,value)))
-        audio?.rate = rate
+        audio?.rate = ReaderNeuralAudioContract.playerRate(readingRate: Double(rate), pitchRatio: pitchRatio)
     }
 
     func pause() {

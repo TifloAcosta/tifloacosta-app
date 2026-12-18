@@ -78,4 +78,22 @@ enum ReaderNeuralAudioContract {
         output.replaceSubrange(40..<44, with: sizeBytes(output.count - 44))
         return validate(output) == nil ? wav : output
     }
+    // Playback-only WAV: interpret these same PCM frames at a proportional
+    // sample rate to change pitch. The canonical 24 kHz queue/export data is
+    // never rewritten. AVAudioPlayer rate independently preserves pitch.
+    static func playbackWave(_ input: Data, pitchRatio: Double) -> Data {
+        guard pitchRatio != 1, pitchRatio.isFinite, (0.8...1.2).contains(pitchRatio),
+              validate(input) != nil else { return input }
+        let sampleRate = Int((24_000 * pitchRatio).rounded())
+        func le(_ value: Int) -> [UInt8] { (0..<4).map { UInt8((value >> (8 * $0)) & 255) } }
+        var result = Data(input)
+        result.replaceSubrange(24..<28, with: le(sampleRate))
+        result.replaceSubrange(28..<32, with: le(sampleRate * 2))
+        return result
+    }
+    static func playerRate(readingRate: Double, pitchRatio: Double) -> Float {
+        let pitch = pitchRatio.isFinite && (0.8...1.2).contains(pitchRatio) ? pitchRatio : 1
+        let rate = readingRate.isFinite ? readingRate : 1
+        return Float(max(0.5,min(2,rate / pitch)))
+    }
 }

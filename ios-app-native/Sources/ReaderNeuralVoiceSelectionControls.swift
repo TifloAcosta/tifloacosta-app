@@ -122,6 +122,7 @@ enum ReaderNeuralSelectionCopy {
     let book: UUID?
     let voice: String
     @State private var profile = ReaderNeuralPlaybackProfile()
+    private let pitchChoices: [Double] = [0.8, 0.9, 1, 1.1, 1.2]
     private let pauseChoices: [Double] = [0, 0.25, 0.4, 0.6, 0.8, 1, 1.5, 2]
     private var inheritedLabel: String {
         book == nil ? MusicLocalized.message("Predeterminado") : ReaderNeuralSelectionCopy.text(2)
@@ -142,6 +143,15 @@ enum ReaderNeuralSelectionCopy {
                 set: { index in
                     var next = profile
                     next.rate = NativeReaderSpeedOptions.rates.indices.contains(index - 1) ? NativeReaderSpeedOptions.rates[index - 1] : nil
+                    save(next)
+                }))
+        NativeChoiceMenu(title: "Tono de lectura",
+            choices: [inheritedLabel, "Más grave", "Grave", "Normal", "Agudo", "Más agudo"],
+            selectedIndex: Binding(
+                get: { profile.pitchRatio.flatMap { pitchChoices.firstIndex(of: $0).map { $0 + 1 } } ?? 0 },
+                set: { index in
+                    var next = profile
+                    next.pitchRatio = pitchChoices.indices.contains(index - 1) ? pitchChoices[index - 1] : nil
                     save(next)
                 }))
         NativeChoiceMenu(title: "Volumen de esta voz",

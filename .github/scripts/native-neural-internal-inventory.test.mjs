@@ -73,7 +73,7 @@ test('reads all Apple pages, all trains, and pending uploads without mutations',
 });
 
 const predecessor={version:'1.7.3',number:'500204',state:'VALID',audience:'INTERNAL_ONLY'};
-const validInventory=(extraBuilds=[],uploads=[])=>summarizeInventory([approved,other],[predecessor,...extraBuilds],uploads);
+const validInventory=(extraBuilds=[],uploads=[])=>summarizeInventory([approved,other],[predecessor,...extraBuilds],uploads,Date.parse('2026-12-18T14:00:00Z'));
 const freshAttempt={GITHUB_RUN_ATTEMPT:'1'};
 
 test('plans the authorized successor of the real internal-only 500204 and uses highest Apple number',()=>{
@@ -94,4 +94,21 @@ test('refuses missing, unexpected, pending or non-internal predecessors and dupl
   assert.throws(()=>planInternalBuild({...validInventory(),highestSubmittedNumber:null},freshAttempt));
   assert.throws(()=>planInternalBuild({...validInventory(),highestSubmittedNumber:500203},freshAttempt));
   assert.throws(()=>planInternalBuild(summarizeInventory([approved,{...other,attributes:{...other.attributes,isInternalGroup:true,hasAccessToAllBuilds:true}}],[predecessor]),freshAttempt));
+});
+
+test('reconciles an older duplicate reservation only against the exact completed and installed internal 500204',()=>{
+  const reservation={version:'1.7.3',number:'500204',platform:'IOS',state:'AWAITING_UPLOAD',createdDate:'2026-12-18T02:40:10-08:00'};
+  const complete={...reservation,state:'COMPLETE',createdDate:'2026-12-18T02:40:23-08:00'};
+  const reconciled=validInventory([], [reservation,complete]);
+  assert.equal(reconciled.pendingUploads.length,0);
+  assert.equal(reconciled.reconciledPredecessorReservations,1);
+  assert.equal(planInternalBuild(reconciled,freshAttempt),'500205');
+  for(const uploads of [
+    [reservation], [{...reservation,createdDate:null},complete],
+    [{...reservation,createdDate:'2026-12-18T02:40:30-08:00'},complete],
+    [reservation,{...complete,number:'500205'}],
+    [{...reservation,number:'500205'},complete],
+    [{...reservation,state:'PROCESSING'},complete]
+  ]) assert.throws(()=>planInternalBuild(validInventory([],uploads),freshAttempt));
+  assert.throws(()=>planInternalBuild(summarizeInventory([approved],[{...predecessor,audience:'APP_STORE_ELIGIBLE'}],[reservation,complete]),freshAttempt));
 });

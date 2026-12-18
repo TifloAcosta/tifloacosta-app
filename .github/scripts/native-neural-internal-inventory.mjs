@@ -32,7 +32,20 @@ export function summarizeInventory(groups, builds, uploads=[], now=Date.now()) {
   const historicalAwaiting=iosUploads.filter(u=>u.state==='AWAITING_UPLOAD' &&
       typeof u.version==='string' && u.version!=='1.7.3' &&
       Number.isFinite(Date.parse(u.createdDate)) && now-Date.parse(u.createdDate)>24*60*60*1000);
-  const oldSet=new Set(historicalAwaiting);
+  // Apple retained a duplicate 500204 reservation 13 seconds before its
+  // completed upload. Reconcile only that exact predecessor and an independently
+  // confirmed valid INTERNAL_ONLY build. Never ignore a newer/processing upload.
+  const prior=existing173.length===1 && existing173[0].number==='500204' &&
+    existing173[0].state==='VALID' && existing173[0].audience==='INTERNAL_ONLY';
+  const matching=iosUploads.filter(u=>u.platform==='IOS' && u.version==='1.7.3' && u.number==='500204');
+  const reservations=matching.filter(u=>u.state==='AWAITING_UPLOAD');
+  const completions=matching.filter(u=>u.state==='COMPLETE');
+  const reservedAt=Date.parse(reservations[0]?.createdDate);
+  const completedAt=Date.parse(completions[0]?.createdDate);
+  const reconciled=prior && matching.length===2 && reservations.length===1 && completions.length===1 &&
+    Number.isFinite(reservedAt) && Number.isFinite(completedAt) && completedAt<=now &&
+    completedAt>reservedAt && completedAt-reservedAt<=60_000 ? reservations : [];
+  const oldSet=new Set([...historicalAwaiting,...reconciled]);
   const pendingUploads=iosUploads.filter(u=>!['COMPLETE','FAILED'].includes(u.state)&&!oldSet.has(u));
   const unknownNumbers=iosUploads.filter(u=>!/^[1-9][0-9]*$/.test(String(u.number)) ||
       !Number.isSafeInteger(Number(u.number)));
@@ -50,6 +63,7 @@ export function summarizeInventory(groups, builds, uploads=[], now=Date.now()) {
     pending,existing173,pendingUploads,
     existing173Uploads:iosUploads.filter(u=>u.version==='1.7.3'),
     historicalAwaitingCount:historicalAwaiting.length,
+    reconciledPredecessorReservations:reconciled.length,
     latestHistoricalAwaitingDate:historicalAwaiting.map(u=>u.createdDate).sort().at(-1)??null,
     blockers
   };

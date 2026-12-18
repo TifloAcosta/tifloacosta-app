@@ -31,6 +31,9 @@ TERMS_RUN=50090734824
 # Source reviewed against the original evidence; a changed file requires a new
 # substantive review, not merely a fresh hash.
 SOURCE_BLOBS={
+ # 18 Dec: preserve rejected 500202 high-water mark after exact abandoned upload cleanup;
+ # all group, pending-upload, existing-build and duplicate guards remain unchanged.
+ '.github/scripts/native-neural-internal-inventory.mjs':'263f747ad0e4dc0b4c970f8318fd0cd64d3ce437',
  'ios-app-native/Sources/ReaderNeuralVoiceInstaller.swift':'31c70d8e55a99aac1a8383cd4bb71b0148d0a53f',
  'ios-app-native/Sources/ReaderNeuralCatalogScreen.swift':'b94c9e353e2fb171e784dbcbaba321d373f79929',
  'ios-app-native/Sources/ReaderNeuralNotices.swift':'77b7a2787e08bddb379647328d178c2d10bd0485',

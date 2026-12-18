@@ -88,7 +88,10 @@ export function planInternalBuild(inventory,env) {
     throw Error('Inventario Apple incompleto o bloqueado.');
   if(inventory.existing173?.length!==0)
     throw Error('Ya existe una 1.7.3; comprobarla antes de otra subida.');
-  const planned=String(inventory.highestSubmittedNumber+1);
+  // Apple reserved 500202 for the rejected upload (run 50170179334).
+  // Retain its high-water mark even after removing that abandoned upload record.
+  const rejectedUploadHighWaterMark=500202;
+  const planned=String(Math.max(inventory.highestSubmittedNumber,rejectedUploadHighWaterMark)+1);
   if(!Number.isSafeInteger(Number(planned)))throw Error('Número fuera de rango.');
   if(env.TIFLO_IOS_BUILD_NUMBER!==undefined&&env.TIFLO_IOS_BUILD_NUMBER!==planned)
     throw Error('La compilación preparada ya no coincide con el inventario reciente.');

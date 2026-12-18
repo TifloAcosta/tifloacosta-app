@@ -46,7 +46,10 @@ def signed_spec(source, number, env):
         '        script: |\n'
         '          set -euo pipefail\n'
         '          test "$PLATFORM_NAME" = iphoneos\n'
-        '          python3 "$SRCROOT/NeuralDiagnostics/remove-embedded-static-neural-frameworks.py" --app "$TARGET_BUILD_DIR/$WRAPPER_NAME"\n',1)
+        '          map="$TARGET_TEMP_DIR/TifloAcostaNative-LinkMap-normal-arm64.txt"\n'
+        '          test -f "$map"\n'
+        '          test -d "$TIFLO_STATIC_ARTIFACTS_DIR"\n'
+        '          python3 "$SRCROOT/NeuralDiagnostics/remove-embedded-static-neural-frameworks.py" --app "$TARGET_BUILD_DIR/$WRAPPER_NAME" --link-map "$map" --source-artifacts "$TIFLO_STATIC_ARTIFACTS_DIR"\n',1)
     return source.replace('CODE_SIGNING_ALLOWED: NO','CODE_SIGNING_ALLOWED: YES')
 
 

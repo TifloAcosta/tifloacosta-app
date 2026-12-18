@@ -74,10 +74,10 @@ test('reads all Apple pages, all trains, and pending uploads without mutations',
 
 test('plans a fresh internal-only number from Apple, not a workflow run counter',()=>{
   const ready={targetGroupConfirmed:true,blockers:[],pending:[],pendingUploads:[],existing173:[],highestSubmittedNumber:500201};
-  assert.equal(planInternalBuild(ready,{GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_NUMBER:'1'}),'500203');
-  assert.equal(planInternalBuild(ready,{GITHUB_RUN_ATTEMPT:'1',TIFLO_IOS_BUILD_NUMBER:'500203'}),'500203');
+  assert.equal(planInternalBuild(ready,{GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_NUMBER:'1'}),'500204');
+  assert.equal(planInternalBuild(ready,{GITHUB_RUN_ATTEMPT:'1',TIFLO_IOS_BUILD_NUMBER:'500204'}),'500204');
   assert.equal(planInternalBuild({...ready,highestSubmittedNumber:500250},{GITHUB_RUN_ATTEMPT:'1'}),'500251');
-  assert.throws(()=>planInternalBuild(ready,{GITHUB_RUN_ATTEMPT:'1',TIFLO_IOS_BUILD_NUMBER:'500202'}));
+  assert.throws(()=>planInternalBuild(ready,{GITHUB_RUN_ATTEMPT:'1',TIFLO_IOS_BUILD_NUMBER:'500203'}));
   for(const [inventory,env] of [
     [ready,{GITHUB_RUN_ATTEMPT:'2'}],
     [ready,{GITHUB_RUN_ATTEMPT:'1',TIFLO_IOS_BUILD_NUMBER:'500201'}],

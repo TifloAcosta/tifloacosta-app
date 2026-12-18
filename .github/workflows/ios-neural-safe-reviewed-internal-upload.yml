@@ -161,8 +161,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
-          # Select the newest installed Xcode 26 explicitly on the standard alternate runner.
-          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -n 1)"
+          # Use the same Xcode 26.3 version that passed the exact static-wrapper diagnostic.
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26.3*.app' -print | sort | tail -n 1)"
           test -n "$XCODE" || { echo "::error::Xcode 26 no disponible"; exit 1; }
           sudo xcode-select --switch "$XCODE/Contents/Developer"
           xcodebuild -version
@@ -208,7 +208,7 @@ jobs:
       - name: Archivar una sola vez
         run: |
           set -euo pipefail
-          xcodebuild -project ios-app-native/TifloAcostaNeuralSafeInternal.xcodeproj -scheme TifloAcostaNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/safe-device" LD_GENERATE_MAP_FILE=YES -archivePath "$RUNNER_TEMP/TifloAcosta.xcarchive" TIFLO_ACOUSTID_CLIENT="$TIFLO_ACOUSTID_CLIENT" MARKETING_VERSION=1.7.3 CURRENT_PROJECT_VERSION="$TIFLO_IOS_BUILD_NUMBER" archive
+          xcodebuild -project ios-app-native/TifloAcostaNeuralSafeInternal.xcodeproj -scheme TifloAcostaNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/safe-device" LD_GENERATE_MAP_FILE=YES TIFLO_STATIC_ARTIFACTS_DIR="$RUNNER_TEMP/safe-device/SourcePackages/artifacts" -archivePath "$RUNNER_TEMP/TifloAcosta.xcarchive" TIFLO_ACOUSTID_CLIENT="$TIFLO_ACOUSTID_CLIENT" MARKETING_VERSION=1.7.3 CURRENT_PROJECT_VERSION="$TIFLO_IOS_BUILD_NUMBER" archive
       - name: Exportar y verificar localmente la IPA interna antes de subir
         run: |
           set -euo pipefail

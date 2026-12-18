@@ -12,7 +12,10 @@ import shutil
 import struct
 import subprocess
 
-PINNED = {"onnxruntime": "15.1", "SherpaOnnxC": "13.0"}
+# Exact identities required in the actual Xcode-resolved publisher artifacts.
+# MinimumOSVersion on Xcode's resource wrapper is not a binary ABI check.
+PINNED = {"onnxruntime": ("com.microsoft.onnxruntime", "1.28.2"),
+          "SherpaOnnxC": ("com.k2-fsa.sherpa-onnx", "2.0.4")}
 
 
 def static_archive(data):
@@ -35,7 +38,63 @@ def executable(bundle):
     return bundle / name
 
 
-def clean(app, inspect=None):
+def verify_source_archive(root, name, identity):
+    # The ORT package includes a separate OnnxruntimeIOSShared product. Match
+    # the exact static product path Xcode reported in builtin-copy, not a glob.
+    products = {
+        "onnxruntime": "onnxruntime-libs/OnnxruntimeIOS/onnxruntime.xcframework/ios-arm64/onnxruntime.framework",
+        "SherpaOnnxC": "sherpa-onnx/SherpaOnnxIOS/sherpa-onnx.xcframework/ios-arm64/SherpaOnnxC.framework",
+    }
+    original = root / products[name]
+    if not original.is_dir():
+        raise ValueError(f"Missing original device artifact: {original}")
+    info = plistlib.loads((original / "Info.plist").read_bytes())
+    if (info.get("CFBundleIdentifier"), info.get("CFBundleShortVersionString")) != identity:
+        raise ValueError(f"Unexpected original package identity: {name}")
+    library = original / name
+    if not library.is_file() or not static_archive(library.read_bytes()):
+        raise ValueError(f"Resolved device package is not a static library: {name}")
+    for item in original.iterdir():
+        if item.name not in {"Info.plist", name, "Headers", "PrivateHeaders", "Modules", "_CodeSignature"}:
+            raise ValueError(f"Unexpected original runtime resource: {item}")
+    print(f"ORIGINAL STATIC ARCHIVE: {name}, version={info.get('CFBundleShortVersionString')}, minimum={info.get('MinimumOSVersion')}, bytes={library.stat().st_size}", flush=True)
+
+
+def verify_generated_stub(library):
+    # Xcode's builtin-copy -remove-static-executable can generate an empty
+    # dylib rather than copying the original static archive. Never discard a
+    # binary with code or exported functionality.
+    data = library.read_bytes()
+    if static_archive(data):
+        return
+    if len(data) > 1024 * 1024:
+        raise ValueError(f"Embedded wrapper is unexpectedly large: {library}")
+    headers = subprocess.check_output(["xcrun", "otool", "-arch", "arm64", "-hv", str(library)], text=True)
+    sections = subprocess.check_output(["xcrun", "otool", "-arch", "arm64", "-l", str(library)], text=True)
+    symbols = subprocess.run(["xcrun", "nm", "-arch", "arm64", "-gU", str(library)], capture_output=True, text=True)
+    print(f"GENERATED WRAPPER: {library.name}, bytes={len(data)}\n{headers}\nEXPORTED SYMBOLS:\n{symbols.stdout}\n{symbols.stderr}", flush=True)
+    if not re.search(r"\bDYLIB\b", headers):
+        raise ValueError(f"Unexpected wrapper binary type: {library}")
+    if symbols.returncode != 0:
+        raise ValueError(f"Unable to verify wrapper exports: {library}")
+    for line in symbols.stdout.splitlines():
+        if line.strip() and not line.endswith(":") and not re.search(r"\b(?:__mh_dylib_header|no symbols)$", line):
+            raise ValueError(f"Unexpected wrapper export: {line}")
+    for section in re.split(r"(?m)^Section\s*$", sections)[1:]:
+        sec = re.search(r"(?m)^\s*sectname\s+(\S+)", section)
+        size = re.search(r"(?m)^\s*size\s+(0x[0-9a-fA-F]+)", section)
+        flags = re.search(r"(?m)^\s*flags\s+(0x[0-9a-fA-F]+)", section)
+        if not (sec and size and flags):
+            raise ValueError(f"Malformed wrapper section in {library}")
+        n = int(size[1], 16)
+        f = int(flags[1], 16)
+        print(f"WRAPPER SECTION: {sec[1]} size={n} flags={f:#x}", flush=True)
+        if n and (sec[1] == "__text" or f & 0x80000400):
+            raise ValueError(f"Embedded wrapper contains executable instructions: {library}")
+    print(f"Confirmed code-free generated wrapper: {library.name}", flush=True)
+
+
+def clean(app, source_root, inspect=None):
     if inspect is None:
         inspect = lambda path: subprocess.check_output(["xcrun", "otool", "-L", str(path)])
     app = Path(app)
@@ -55,18 +114,22 @@ def clean(app, inspect=None):
         for name in PINNED:
             if re.search(rb"(?im)^\s+\S*\b" + name.encode() + rb"\.framework/", dependencies):
                 raise ValueError(f"Dynamic dependency must not be removed: {name}")
-    for name, minimum in PINNED.items():
+    for name, (identifier, version) in PINNED.items():
         framework = app / "Frameworks" / (name + ".framework")
         if not framework.exists() and not framework.is_symlink():
             continue
         if framework.is_symlink() or not framework.is_dir():
             raise ValueError(f"Unexpected framework path: {framework}")
+        verify_source_archive(source_root, name, (identifier, version))
         info = plistlib.loads((framework / "Info.plist").read_bytes())
-        # Xcode may remove CFBundleExecutable when stripping a static archive.
+        # Xcode generates the resource-only wrapper during builtin-copy.
+        # Its deployment metadata can differ from the original static archive.
+        # Verify the exact publisher identity, not a mutable wrapper OS string.
+        if (info.get("CFBundleIdentifier"), info.get("CFBundleShortVersionString")) != (identifier, version):
+            raise ValueError(f"Unexpected framework identity: {name}")
         declared = info.get("CFBundleExecutable")
-        if info.get("MinimumOSVersion") != minimum or declared not in (name, None):
-            raise ValueError(f"Unexpected framework metadata: {name}")
-        if declared is None and (framework / name).exists():
+        print(f"Static wrapper {name}: MinimumOSVersion={info.get('MinimumOSVersion')!r}, CFBundleExecutable={declared!r}")
+        if (framework / name).exists() and declared != name:
             raise ValueError(f"Unexpected undeclared binary: {name}")
         # The verified original ZIP contains only Info.plist besides the static
         # library and build headers/modules; there are no runtime resources.
@@ -75,8 +138,8 @@ def clean(app, inspect=None):
             if item.is_symlink() or rel.parts[0] not in {"Info.plist", name, "_CodeSignature", "Headers", "Modules"}:
                 raise ValueError(f"Unexpected framework resource: {rel}")
         library = framework / name
-        if library.exists() and not static_archive(library.read_bytes()):
-            raise ValueError(f"Embedded executable is not a static library: {name}")
+        if library.exists():
+            verify_generated_stub(library)
         shutil.rmtree(framework)
         print(f"Removed resource-free static framework copy: {name}")
 
@@ -103,11 +166,14 @@ def verify_ipa_names(names, base):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--app", type=Path)
-    group.add_argument("--link-map", type=Path)
+    parser.add_argument("--app", type=Path)
+    parser.add_argument("--source-artifacts", type=Path)
+    parser.add_argument("--link-map", type=Path, required=True)
     args = parser.parse_args()
+    # Removal is allowed only after the actual build's static link map has
+    # proven both SDKs are linked, before signing, not merely after export.
+    verify_link_map(args.link_map.read_bytes())
     if args.app:
-        clean(args.app)
-    else:
-        verify_link_map(args.link_map.read_bytes())
+        if args.source_artifacts is None:
+            parser.error("--source-artifacts is required for removal")
+        clean(args.app, args.source_artifacts)

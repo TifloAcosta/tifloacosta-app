@@ -1,4 +1,4 @@
-#if TIFLO_NEURAL_JOINT_DIAGNOSTIC || TIFLO_NEURAL_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC || TIFLO_NEURAL_SAFE_INTERNAL_BETA
+#if TIFLO_NEURAL_JOINT_DIAGNOSTIC || TIFLO_NEURAL_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC || TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_PUBLIC_18
 import Foundation
 import CryptoKit
 
@@ -8,7 +8,7 @@ import CryptoKit
 enum ReaderNeuralJointDiagnosticRegistry {
     struct File { let name:String;let bytes:Int64;let sha:String;let source:String }
     struct Group { let voices:[String];let packages:[[File]] }
-    #if !TIFLO_NEURAL_SAFE_INTERNAL_BETA
+    #if !TIFLO_NEURAL_SAFE_INTERNAL_BETA && !TIFLO_NEURAL_SAFE_PUBLIC_18
     static func compile(base:ReaderNeuralApprovedManifest.Compiled,groups:[Group],expected:Set<String>,expectedCount:Int = 98)
         -> ReaderNeuralApprovedManifest.Compiled? {
         var voices=base.voices, packages=base.packages

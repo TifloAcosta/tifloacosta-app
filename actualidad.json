@@ -1,5 +1,79 @@
 [
   {
+    "id": "9to5mac-5d09452645d3f6dd",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/17/chatgpt-apple-watch-dots-mac-menu-bar/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-18T02:58:07.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "apps-accesibles",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "OpenAI rolls out its first ChatGPT app for Apple Watch with Dots support",
+        "summary": "OpenAI is rolling out its first ChatGPT app for Apple Watch. You can now reach your Dot from your watch face or your Mac’s menu bar. more…",
+        "body": "OpenAI is rolling out its first ChatGPT app for Apple Watch. You can now reach your Dot from your watch face or your Mac’s menu bar.\n\nOpenAI brought Dots to ChatGPT Plus earlier this month. Your Dot is a personal AI agent that can keep working between chats. It can email a few restaurants to see who can seat eight on Friday, for example.\n\nOpenAI’s demo shows three watch face complications for a Dot named Croissant. Tap Croissant’s name to read your messages, tap Message to dictate a reply, or tap Call to talk to your Dot.\n\nChatGPT for Apple Watch requires watchOS 26 or later. It joins Meta’s Muse , Anthropic’s Claude , and Grok Bot on Apple Watch.\n\nTo add your Dot to the menu bar , open your Dot’s profile in ChatGPT for Mac. Click Customize , then select Menu bar .\n\nOn iPhone, both ChatGPT and your Dot can now add items to Reminders, control lights in the Home app, update a contact, and set alarms.\n\nOpenAI introduced Santa’s voice during 12 Days of OpenAI in 2024. This year, Santa can join a conversation you’re already having.\n\nIn the latest ChatGPT app for iOS or Android, tap the snowflake in ChatGPT Voice to hear Santa and watch it snow. Tap again to switch back.\n\nYou can also pick Santa from the voice menu on the web. OpenAI says Santa’s voice is available to Free, Go, Plus, and Pro users until January 1.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-9c5ad8ca7ef34fd4",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1058774/meta-ai-data-center-baaja-permitting-law",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-18T02:01:55.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Meta’s massive AI data center is putting Congress’ new permitting law to the test",
+        "summary": "To power Meta's planned data center in rural Louisiana, local utility Entergy wants to build seven new gas-fired power plants. It's an egregious example of how energy-hungry AI could saddle nearby residents with higher electricity bills when utilities try to recoup the costs of building new infrastructure. The Louisiana Public Service Commission (LPSC) approved Entergy's […]",
+        "body": "To power Meta's planned data center in rural Louisiana, local utility Entergy wants to build seven new gas-fired power plants. It's an egregious example of how energy-hungry AI could saddle nearby residents with higher electricity bills when utilities try to recoup the costs of building new infrastructure.\n\nThe Louisiana Public Service Commission (LPSC) approved Entergy's proposal on Wednesday after heated debate over whether the companies are in compliance with rules Congress just passed to prevent data centers from raising residents' utility bills.\n\nDonald Trump signed a sweeping permitting bill into law earlier this month, called the Bipa …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-95fbe4ff38c9b5ba",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/17/thinking-machines-launches-its-real-time-ai-model-in-limited-preview-about-seven-months-after-first-showing-it/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-18T01:32:25.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Thinking Machines launches its real-time AI model in limited preview, about seven months after first showing it",
+        "summary": "After a bumpy year, Murati's Thinking Machines delivered a small but real win -- the real-time AI model it said was coming.",
+        "body": "Mira Murati wants to be known for doing what she says she’ll do. On that front, her company, Thinking Machines Lab (TML), just fulfilled a small promise made in spring by releasing a limited public preview of its real-time AI model. People in the U.S. can now play around with its free web demo .\n\nCalled Inkling Interaction, the voice, video, and screen-sharing model listens and talks at the same time. It stays on continuously, decides based on the context whether to jump in or keep quiet, and can hand harder tasks to background agents while the conversation continues, according to the company.\n\nIn video examples embedded in the company’s blog post , a tutor built by the online learning platform Brilliant politely interrupts and redirects a “student” (a Brilliant employee) as he walks through a math equation so that he’ll get to the right answer himself. Separately, a spoken idea is turned into a chart, a 3D model, and a web page at once.\n\nMurati is trying to move her company forward, but she keeps getting pulled back to the OpenAI turmoil of late 2023, when she briefly served as interim CEO. Next week, that moment reaches the big screen in “Artificial,” a film in which she is played by Bay Area native Monica Barbaro.\n\nIt’s a portrayal she didn’t ask for, hasn’t seen, and generally finds “odd,” as she told Wired’s Steven Levy in an interview published this week. When Levy, who has seen the film, described her character to her as helping to build the case against Sam Altman, then switching sides as Altman’s return gathers force, she said she did not betray anyone during the episode. In fact, asked by Levy how Thinking Machines will itself earn trust, she answered, “By consistently doing what I say that I will do.”\n\nIt’s difficult to tell how things are going at TML. Wired reports that the company is raising money at a valuation of about $40 billion, less than the $50 billion it was reportedly targeting earlier, though still a hefty figure for a company that’s not quite two years old. Numerous co-founders have left the startup this year, departures Murati described to Wired as “very painful.” Meanwhile, the new model isn’t widely available yet. People in the U.S. can try it in the web demo, but developers who want to build products on it have to join a waitlist. The company says it plans to open that access to everyone in the coming months.\n\nHow well the model works is harder to judge. By the company’s own benchmarks, it narrowly beats Google’s Gemini 4 Live on a speech-to-speech index, 86.9 to 86.6, though it’s slower to start speaking, at about 0.55 seconds versus 0.41.\n\nThe company acknowledges other limits, too. It says the model often waits until the user stops talking before it starts a task (like, say, looking something up), and in the web demo it can miss fast movement because it checks video only once per second. The demo lets each person try it for up to six minutes at a time, up to 15 times a day.\n\nIn May, the company said to expect a limited preview within months and larger models by the end of the year. Thursday’s release is both, and the new model is bigger, at about 410 billion parameters, up from 276 billion in May."
+      }
+    },
+    "media": null
+  },
+  {
     "id": "engadget-c90c9095511f9e22",
     "type": "news",
     "sourceId": "engadget",
@@ -93,31 +167,6 @@
         "title": "WhatsApp is bringing official Harry Potter chat themes to the iPhone app",
         "summary": "As WhatsApp works to expand its chat customization options, the platform is also experimenting with themes developed in collaboration with third parties. Here are the details. more…",
         "body": "As WhatsApp works to expand its chat customization options, the platform is also experimenting with themes developed in collaboration with third parties. Here are the details.\n\nIn a report published today, WABetaInfo noted that WhatsApp is gearing up to celebrate the new year with a pair of festive chat themes.\n\nCurrently available to select beta testers on both iOS and Android, the new themes come just days after WhatsApp officially introduced the ability to share chat themes with other participants in a conversation.\n\nAccording to today’s report, the new festive themes are compatible with this feature, which means that users can choose to apply either of the two New Year’s themes to everyone in an individual or group chat.\n\nFrom WABetaInfo :\n\nTo switch to a different theme, users can open the appearance section within the app settings. Here, they can choose a different theme for their conversations. Today, WhatsApp is bringing two new chat themes to the category that features themes selected by WhatsApp. Both are about the new year, but their design is different. Specifically, the first theme shows the words Happy New Year in large letters on a purple background. The second theme shows 2027 in neon letters on a dark blue background. WhatsApp also changes the bubble color for both themes.\n\nInterestingly, WhatsApp isn’t limiting its new selection of chat themes to seasonal celebrations, as the platform has also started rolling out a dedicated section for themes developed in collaboration with third parties.\n\nWABetaInfo says one such collaboration is with HBO’s Harry Potter, likely as part of a promotional effort for the upcoming TV series, which premieres on Christmas Day.\n\nAccording to the site, the partnership has resulted in four official chat themes inspired by the colors of each of the Hogwarts houses: Gryffindor, Hufflepuff, Ravenclaw, and Slytherin.\n\nMuch like the new festive themes, each Harry Potter theme comes with its own chat bubble color. The bad news for Harry Potter fans is that WABetaInfo didn’t include any screenshots of the four themes in today’s report, so for now, there’s no telling what they actually look like.\n\nTo check out WABetaInfo’s full report, follow this link ."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-f1fc03a4a20af34d",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/17/happy-hour-621/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-17T22:01:11.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general",
-      "apps-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "iOS 27.4 changes, Vision Pro stock dwindles, Apple Home Collection hands-on",
-        "summary": "Benjamin and Chance talk about what’s new in iOS 27.3, and the start of the 27.4 beta train. Bloomberg reports Vision Pro stock is dwindling, suggesting the end is near for Apple’s first headset. Also, Chance gets his hands on the first smart home items in the Apple Home Collection. And in Happy Hour Plus, Benjamin discusses the state of Apple’s voice dictation quality. Subscribe at 9to5mac.com/join , and save 20% on an annual Happy Hour Plus plan with code HOLIDAY at checkout through January 1. Sponsored by Helix : Helix custom builds your mattress based on your sleep needs. Go to helixsleep.com/MACHAPPYHOUR for 20% off sitewide. Sponsored by Shopify : This is the year you start your business. Get a free trial at shopify.com/happyhour . Sponsored by Quince : Give the gift of quality this holiday season. Visit quince.com/happyhour for free shipping on your order and 365-day returns. Sponsored by Cash App : Download Cash App today. Click here to get started: https://click.cash.app/ui6m/i4d1b1x2 #CashAppPartner more…",
-        "body": "Benjamin and Chance talk about what’s new in iOS 27.3, and the start of the 27.4 beta train. Bloomberg reports Vision Pro stock is dwindling, suggesting the end is near for Apple’s first headset. Also, Chance gets his hands on the first smart home items in the Apple Home Collection.\n\nAnd in Happy Hour Plus, Benjamin discusses the state of Apple’s voice dictation quality. Subscribe at 9to5mac.com/join , and save 20% on an annual Happy Hour Plus plan with code HOLIDAY at checkout through January 1.\n\nCash App is a financial services platform, not a bank. Banking services provided by Cash App’s bank partner(s). Round Ups feature provided by Cash App, a Block Inc. brand. Bitcoin services by Block, Inc. See the Bitcoin disclosures at cash.app/legal/podcast .\n\nChance Miller\n\nBenjamin Mayo\n\nSubscribe to 9to5Mac Happy Hour Plus! Support Benjamin and Chance directly with Happy Hour Plus! 9to5Mac Happy Hour Plus includes:\n\nJoin for $5 per month or $50 a year at 9to5mac.com/join . Save 20% on an annual Happy Hour Plus plan with code HOLIDAY at checkout through January 1."
       }
     },
     "media": null
@@ -267,30 +316,6 @@
     "media": null
   },
   {
-    "id": "techcrunch-ca13922f95cf8423",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/17/lutnick-says-he-will-require-tech-to-brick-chips-and-gpus-smuggled-into-china/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-17T19:55:41.000Z",
-    "categories": [
-      "tecnologia-general",
-      "programas-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Lutnick says he will require tech to ‘brick’ chips and GPUs smuggled into China",
-        "summary": "Lutnick wants to require chip makers to add software to export-controlled chips that would make the chips unusable if they wound up in banned locations.",
-        "body": "During a contentious Senate hearing on Thursday in which members of the Committee on Banking, Housing, and Urban Affairs grilled Commerce Secretary Howard Lutnick over how Nvidia’s most powerful export-restricted AI chips wound in China, Lutnick dropped an interesting bombshell.\n\nHe said his department would soon require all chip makers to track the physical locations of export-restricted chips. And, should those chips enter China, that system would cause the chips to stop functioning.\n\n“We are working on a rule to require the chip companies to put in their software — like the equivalent of a GPS in their software — that says when it goes to China, it bricks and shuts down. That’s a rule we’re working on. I think you’ll see that over the next month,” Lutnick testified.\n\nA couple of hours later, Lutnick returned to the idea, specifically naming Nvidia as one of the chip companies he thinks should deliver the GPU-bricking tech.\n\n“Smuggling is happening,” Lutnick testified, adding that the Commerce department had limited resources to find and prevent all of it. “We need to put more power on the companies to protect it. We need better rules … and the rule needs to be, I think, is that Nvidia or companies like it have to put in their software a restriction that it [a restricted chip] can’t go to China or it just turns it off.”\n\nThis rule sounds like an extreme version of the system Nvidia has already started to deploy. Last month, Nvidia said it would require non-US neocloud providers to include its Fleet Intelligence software, released in 2025 as an optional tool for cloud providers. That same software could be used by cloud providers to track the location of all of their Nvidia hardware in the case of a government audit. But that would rely on a government body, probably the Commerce Department, taking on the work of actually running those audits.\n\nWhat Lutnick proposes would be a good deal stronger, using automatic technology to substitute for government enforcement. Verifying a product’s make, model and location is a long way from bricking the chip should it wind up in China (or, presumably any other export-restricted nation). And given the cost of GPUs, any false positives from the automatic “bricking” process would be very expensive.\n\nIn addition, Lutnick said that this rule was for chip companies at large, not just Nvidia. Companies such as Intel and AMD also sell export restricted chips, but neither of them have publicly discussed location-tracking software like Fleet Intelligence.\n\nWhile this seems like the type of solution that regulators love — just ‘brick’ products that don’t comply; issue solved — we’d venture a guess that U.S. chip companies wouldn’t be thrilled about it. And if forced to do it, they wouldn’t want to advertise to overseas customers that their chips could stop functioning at the behest of the U.S. government.\n\nRemember when the U.S. banned Anthropic from allowing international companies to use its latest greatest, cyber focused models, Mythos and Fable? The world freaked out about becoming reliant on tech that could be yanked out its hands by the whim of a US administration. Asian AI startups went into overdrive to build comparable models , too.\n\nIt should be noted that China also wasn’t interested in the legally exported Nvidia chips. The country wouldn’t let its companies buy all the Nvidia H200s that the GPU maker was allowed to sell. The U.S. has since revoked export approval to China for those chips. And Nvidia took a loss on the excess inventory."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "ars-technica-5f2a3ead3e7f1f0e",
     "type": "news",
     "sourceId": "ars-technica",
@@ -311,29 +336,6 @@
         "title": "LG announces \"AI sidekick\" software for its 2027 monitors",
         "summary": "With AIbyME, the new monitors can have an area dedicated to a chatbot.",
         "body": "New LG software aims to make it easier for people to view a chatbot alongside other content, like a spreadsheet or game.\n\nToday, LG announced AIbyMe for Windows 11. The app’s primary purpose is making it easy for people to connect with OpenAI's ChatGPT or Google's Gemini and view the selected chatbot’s responses on a supported LG monitor. Chatbot responses display in a dedicated section of the monitor that LG calls SideStage.\n\nAIbyMe will be available next year on three gaming monitors: the LG UltraGear evo GX9 (45GX950C), LG UltraFine evo (40U990C), and the 44G900C (full product name not disclosed).\n\nRead full article\n\nComments"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-00056ba133d4200e",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1058449/openai-gpt-astra-surveillance-machine",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-17T18:53:08.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "People are going viral turning GPT-6.3 Astra into a surveillance machine",
-        "summary": "From guessing PINs and reading lips to reconstructing shredded documents and deciphering handwriting from the movement of a pen, OpenAI's latest flagship model appears to have an uncanny ability to uncover information many people would probably rather stay private. Or so an explosion of viral clips would have you believe. Just days after the release […]",
-        "body": "From guessing PINs and reading lips to reconstructing shredded documents and deciphering handwriting from the movement of a pen, OpenAI's latest flagship model appears to have an uncanny ability to uncover information many people would probably rather stay private. Or so an explosion of viral clips would have you believe.\n\nJust days after the release of GPT-6.3 Astra, people have claimed to ask the model to decipher viral mid-game arguments between couples at Indiana Pacers and Georgia Tech games, eavesdrop on a conversation between Donald Trump and Jeffrey Epstein, guess passwords from obscured video footage, and work out what people are ty …\n\nRead the full story at The Verge."
       }
     },
     "media": null

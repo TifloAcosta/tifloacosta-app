@@ -84,6 +84,7 @@ jobs:
           python3 ios-app-native/NeuralDiagnostics/prepare-signed-safe-internal-project.py review --review ios-app-native/NeuralSafeInternalReviewedEvidence
           python3 ios-app-native/NeuralDiagnostics/test-reviewed-safe-internal-project.py -v
           python3 ios-app-native/NeuralDiagnostics/test-signed-safe-internal-project.py -v
+          python3 ios-app-native/NeuralDiagnostics/test-remove-embedded-static-neural-frameworks.py -v
           python3 ios-app-native/NeuralDiagnostics/verify-safe-neural-linkage.py --self-test
           node --test .github/scripts/native-neural-internal-inventory.test.mjs .github/scripts/native-neural-internal-only.test.mjs .github/scripts/native-testflight-preflight.test.mjs
       - name: Validar inventario de actualización, integración y auditoría lingüística
@@ -225,6 +226,10 @@ jobs:
           map="$(find "$RUNNER_TEMP/safe-device" -name 'TifloAcostaNative-LinkMap-normal-arm64.txt' -print -quit)"
           test -n "$map"
           python3 ios-app-native/NeuralDiagnostics/verify-safe-neural-linkage.py --linked "$RUNNER_TEMP/actual-linked-libraries.txt" --map "$map"
+          python3 ios-app-native/NeuralDiagnostics/remove-embedded-static-neural-frameworks.py --link-map "$map"
+          test ! -e "$app/Frameworks/onnxruntime.framework"
+          test ! -e "$app/Frameworks/SherpaOnnxC.framework"
+          codesign --verify --deep --strict "$app"
           test -z "$(find "$app" \( -iname '*mediapipe*.framework' -o -iname '*moss-pins.json' -o -iname '*browser_poc_manifest.json' -o -iname '*phonon*.tflite' \) -print)"
       - name: Reconfirmar el mismo número y grupo antes de la única subida
         run: node .github/scripts/native-neural-internal-inventory.mjs --plan

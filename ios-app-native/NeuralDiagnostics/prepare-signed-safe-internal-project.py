@@ -12,6 +12,8 @@ ROOT=Path(__file__).resolve().parents[1]
 ref=Path(__file__).with_name('prepare-reviewed-safe-internal-project.py')
 spec=importlib.util.spec_from_file_location('safe_review',ref)
 gate=importlib.util.module_from_spec(spec);spec.loader.exec_module(gate)
+static_spec=importlib.util.spec_from_file_location('static_neural',ROOT/'NeuralDiagnostics/remove-embedded-static-neural-frameworks.py')
+static_neural=importlib.util.module_from_spec(static_spec);static_spec.loader.exec_module(static_neural)
 
 
 def require_signing_environment(env, number):
@@ -35,6 +37,16 @@ def signed_spec(source, number, env):
         marker=f'        PRODUCT_BUNDLE_IDENTIFIER: {bundle}\n'
         if source.count(marker)!=1: raise ValueError('Unexpected bundle identifier')
         source=source.replace(marker,marker+'        DEVELOPMENT_TEAM: "3A8G8A62YZ"\n        CODE_SIGN_STYLE: Manual\n        CODE_SIGN_IDENTITY: "Apple Distribution"\n'+f'        PROVISIONING_PROFILE_SPECIFIER: "{profile}"\n')
+    # Xcode's embed phase creates resource-free copies of the two static SDKs.
+    # Run after embed and before app signing, without touching the actual linked code.
+    anchor = '    postBuildScripts:\n'
+    if source.count(anchor) != 1: raise ValueError('Missing unique post-build phase')
+    source = source.replace(anchor, anchor +
+        '      - name: Excluir copias de bibliotecas neuronales estaticas\n'
+        '        script: |\n'
+        '          set -euo pipefail\n'
+        '          test "$PLATFORM_NAME" = iphoneos\n'
+        '          python3 "$SRCROOT/NeuralDiagnostics/remove-embedded-static-neural-frameworks.py" --app "$TARGET_BUILD_DIR/$WRAPPER_NAME"\n',1)
     return source.replace('CODE_SIGNING_ALLOWED: NO','CODE_SIGNING_ALLOWED: YES')
 
 
@@ -66,6 +78,7 @@ def verify_ipa(root,review_dir,ipa,number):
         apps=[n for n in names if re.fullmatch(r'Payload/[^/]+\.app/Info\.plist',n)]
         if len(apps)!=1: raise ValueError('Expected exactly one app')
         base=apps[0].removesuffix('Info.plist')
+        static_neural.verify_ipa_names(names,base)
         exts=[n for n in names if re.fullmatch(re.escape(base)+r'PlugIns/[^/]+\.appex/Info\.plist',n)]
         if len(exts)!=1: raise ValueError('Expected exactly one share extension')
         for path,bundle in ((apps[0],'com.tifloacosta.app'),(exts[0],'com.tifloacosta.app.ShareExtension')):

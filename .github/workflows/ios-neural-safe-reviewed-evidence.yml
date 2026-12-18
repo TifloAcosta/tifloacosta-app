@@ -8,6 +8,8 @@ on:
       - '.github/workflows/ios-neural-safe-reviewed-evidence.yml'
       - 'ios-app-native/NeuralDiagnostics/produce-reviewed-safe-internal-evidence.py'
       - 'ios-app-native/release-readiness-1.7.json'
+      - 'ios-app-native/NeuralDiagnostics/remove-embedded-static-neural-frameworks.py'
+      - 'ios-app-native/NeuralDiagnostics/prepare-signed-safe-internal-project.py'
 permissions:
   contents: read
   actions: read

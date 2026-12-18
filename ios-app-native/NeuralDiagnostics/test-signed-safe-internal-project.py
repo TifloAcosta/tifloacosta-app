@@ -26,6 +26,8 @@ class SafeSigning(unittest.TestCase):
         self.assertEqual(result.count('CODE_SIGN_STYLE: Manual'),2)
         self.assertEqual(result.count('deploymentTarget: "17.0"'),2)
         self.assertIn('TIFLO_NEURAL_SAFE_INTERNAL_BETA',result)
+        self.assertEqual(result.count('remove-embedded-static-neural-frameworks.py'),1)
+        self.assertIn('postBuildScripts:\n      - name: Excluir copias de bibliotecas neuronales estaticas',result)
         for bad in ('MediaPipe','TIFLO_NEURAL_SAFE_DIAGNOSTIC','TIFLO_MOSS_DIAGNOSTIC'):
             with self.assertRaises(ValueError):signed.signed_spec(self.unsigned+'\n'+bad,'500202',self.env)
     def test_runtime_exclusion_distinguishes_notice(self):

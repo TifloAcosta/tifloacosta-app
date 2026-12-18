@@ -141,7 +141,7 @@ private struct ReaderNeuralEngineScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @AccessibilityFocusState private var titleFocused: Bool
     @State private var filter = ""
-    #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+    #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC || TIFLO_NEURAL_SAFE_PUBLIC_18
     @State private var showSupertonicTerms = false
     @State private var supertonicAccepted = ReaderNeuralSupertonicTerms.accepted()
     #endif
@@ -185,7 +185,7 @@ private struct ReaderNeuralEngineScreen: View {
             // The same voice-row button changes from Listen to Stop.
             Section {
                 Text(verbatim: sizeLabel(engine))
-                #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+                #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC || TIFLO_NEURAL_SAFE_PUBLIC_18
                 if engine.id == "supertonic3" && !supertonicAccepted {
                     Button { showSupertonicTerms = true } label: {
                         Text(verbatim: ReaderNeuralSupertonicAgreement.copy(0,language))
@@ -204,7 +204,7 @@ private struct ReaderNeuralEngineScreen: View {
                         Text(verbatim: name)
                         if installer.approved.contains(voice.id),let state=installer.states[voice.id] {
                             ReaderNeuralInstallControls(state:state,language:language,actionsEnabled:!installer.maintenanceBusy && (installer.selected==nil || installer.selected==voice.id)) { action in
-                                #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+                                #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC || TIFLO_NEURAL_SAFE_PUBLIC_18
                                 if ReaderNeuralSupertonicTerms.applies(voice.id),
                                    [.download,.resume,.retry].contains(action),
                                    !ReaderNeuralSupertonicTerms.accepted() {
@@ -229,7 +229,7 @@ private struct ReaderNeuralEngineScreen: View {
         }
         .navigationTitle(Text(verbatim: engine.name))
         .navigationBarTitleDisplayMode(.inline)
-        #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+        #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC || TIFLO_NEURAL_SAFE_PUBLIC_18
         .sheet(isPresented:$showSupertonicTerms) {
             ReaderNeuralSupertonicAgreement(language:language) {
                 supertonicAccepted = ReaderNeuralSupertonicTerms.accepted()
@@ -316,7 +316,7 @@ struct ReaderNeuralInstallControls: View {
 }
 
 
-#if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+#if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC || TIFLO_NEURAL_SAFE_PUBLIC_18
 // Readable local original license and deliberate, model-specific acceptance.
 // Other engines are not gated; declining does not change any existing voice.
 private struct ReaderNeuralSupertonicAgreement: View {

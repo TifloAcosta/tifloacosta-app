@@ -44,6 +44,11 @@ enum ReaderNeuralTextFragments {
             return fragment
         }
     }
+    // Magpie receives prose without hard line-wrapping whitespace. This is
+    // synthesis-only text; cursor offsets and persisted text stay untouched.
+    static func magpieSpokenText(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
     // The limit is supplied by the approved runtime, not by document size.
     static func exportParts(_ text: String, limit: Int) -> [String]? {
         guard (2...1200).contains(limit), var cursor = Cursor(text) else { return nil }

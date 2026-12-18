@@ -26,6 +26,18 @@ import Foundation
         precondition(Array(joined.utf16)==Array(source.utf16) && p.position==source.utf16.count && count>2000)
         let e=ReaderNeuralPlaybackPipeline(text:"😀a",limit:2)!
         precondition(!e.seek(1) && e.position==0)
+        let long = String(repeating: "Continuamos leyendo el libro. ", count: 20)
+        let fast = ReaderNeuralPlaybackPipeline(text: long, limit: 120, firstLimit: 48)!
+        let first = fast.reserve()!
+        let second = fast.reserve()!
+        precondition(first.text.utf16.count <= 48 && first.ticket.start == 0)
+        precondition(second.text.utf16.count > 48 && second.ticket.start == first.ticket.end)
+        precondition(fast.generated(first.ticket,wav:wav) && fast.generated(second.ticket,wav:wav))
+        guard case .speech(let initial,_) = fast.beginPlayback() else { fatalError() }
+        precondition(fast.completed(initial))
+        guard case .speech(let following,_) = fast.beginPlayback() else { fatalError() }
+        precondition(fast.completed(following) && fast.position == second.ticket.end)
+        precondition(fast.seek(0) && fast.reserve()!.text.utf16.count <= 48)
         print("Neural playback pipeline smoke passed")
     }
 }

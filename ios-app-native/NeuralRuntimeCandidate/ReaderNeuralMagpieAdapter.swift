@@ -146,7 +146,7 @@ enum ReaderNeuralMagpieAdapter {
                 } catch { return .failedClean(error) }
             },render: { raw,text,cancelled in
                 guard let handle = raw as? Handle else { throw Failure.unavailable }
-                return try handle.wav(text,language: language,speaker: speaker,cancelled: cancelled)
+                return try handle.wav(ReaderNeuralTextFragments.magpieSpokenText(text),language: language,speaker: speaker,cancelled: cancelled)
             },close: { raw in
                 guard let handle = raw as? Handle else { throw Failure.unavailable }
                 handle.close()

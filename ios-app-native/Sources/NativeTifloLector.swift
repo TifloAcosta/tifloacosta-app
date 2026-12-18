@@ -1938,6 +1938,11 @@ final class NativeReadingSpeech: ObservableObject {
         }
     }
 
+    func updateLiveNeuralRate(_ speed: Double) {
+        guard isNeural else { return }
+        neuralPlayback.updateRate(speed)
+    }
+
     func updateLiveGeneratedVolume() {
         guard isGeneratedSpeech, let player else { return }
         player.volume = NativeReaderGeneratedVoiceVolume.gain(
@@ -4251,6 +4256,7 @@ struct NativeReadingScreen: View {
     @AppStorage("native-reader-gemini-validated-3.8-flash-tts") private var geminiValidated = false
     @AppStorage("native-reader-phonon-voice") private var phononVoice = ""
     @State private var didApplyOpeningMode = false
+    @State private var neuralProfileRevision = 0
     @State private var sleepIndex = 0 // Each open document starts with timer disabled.
     @State private var sleepDeadline: Date?
     @State private var currentPercent = 0
@@ -4371,7 +4377,14 @@ struct NativeReadingScreen: View {
     private var latest: NativeReadingDocument { library.latest(document) }
     private var tracks: [String] { latest.trackPaths ?? [] }
     private var effectiveSpeedIndex: Int {
-        latest.readerPreferences?.speedIndex
+        _ = neuralProfileRevision
+        let store = ReaderNeuralPreferenceStore()
+        if tracks.isEmpty, case .neural(let choice) = store.effective(book: document.id),
+           let rate = store.effectiveProfile(voice: choice.voice, book: document.id).rate,
+           let index = NativeReaderSpeedOptions.rates.firstIndex(where: { abs($0 - rate) < 0.001 }) {
+            return NativeReaderSpeedOptions.storedIndex(for: index)
+        }
+        return latest.readerPreferences?.speedIndex
             ?? NativeReaderVoiceProfileStore.load(for: effectiveVoiceID)?.speedIndex
             ?? NativeReaderVoiceProfile.natural.speedIndex
     }
@@ -4728,6 +4741,7 @@ struct NativeReadingScreen: View {
             speed: speed, pitch: pitch, voiceIdentifier: effectiveVoiceID,
             language: AVSpeechSynthesisVoice(identifier: effectiveVoiceID)?.language ?? "es-ES")
         speech.updateLiveGeneratedVolume()
+        speech.updateLiveNeuralRate(speed)
     }
 
     private func applySleepTimer(reset: Bool = false) {
@@ -5962,8 +5976,18 @@ struct NativeReadingScreen: View {
                 selectedIndex: Binding(
                     get: { NativeReaderSpeedOptions.choiceIndex(for: effectiveSpeedIndex) },
                     set: { choice in
-                        library.updatePreferences(document) {
-                            $0.speedIndex = NativeReaderSpeedOptions.storedIndex(for: choice)
+                        let store = ReaderNeuralPreferenceStore()
+                        if tracks.isEmpty, case .neural(let voice) = store.effective(book: document.id),
+                           NativeReaderSpeedOptions.rates.indices.contains(choice) {
+                            var profile = store.storedProfile(voice: voice.voice, book: document.id)
+                            profile.rate = NativeReaderSpeedOptions.rates[choice]
+                            if store.saveProfile(profile, voice: voice.voice, book: document.id) {
+                                neuralProfileRevision += 1
+                            }
+                        } else {
+                            library.updatePreferences(document) {
+                                $0.speedIndex = NativeReaderSpeedOptions.storedIndex(for: choice)
+                            }
                         }
                         refreshLiveReadingSettings()
                     }
@@ -6690,7 +6714,7 @@ struct NativeReadingScreen: View {
         .sheet(isPresented: $showWordTools) {
             NativeReaderWordToolsScreen(voiceIdentifier: effectiveVoiceID, pitch: pitch)
         }
-        .sheet(isPresented: $showAudioSettings) {
+        .sheet(isPresented: $showAudioSettings, onDismiss: { neuralProfileRevision += 1 }) {
             NativeReaderDocumentAudioSettingsScreen(document: document)
         }
         .sheet(isPresented: $showVisualSettings) {

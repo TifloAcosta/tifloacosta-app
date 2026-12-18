@@ -1,0 +1,66 @@
+name: iOS - comprobar correcciones de la beta 500204 sin publicar
+on:
+  push:
+    branches:
+      - development/ios-500204-feedback-20261218
+    paths:
+      - '.github/workflows/ios-feedback-500204-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-feedback-500204
+  cancel-in-progress: false
+jobs:
+  localization-navigation:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Elegir Xcode 26
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
+      - name: Comprobar preferencias, pausas, fragmentos y navegación
+        run: |
+          set -euo pipefail
+          cd ios-app-native
+          node --test tests/reader-beta-500204-navigation-contract.test.mjs
+          swiftc Sources/ReaderNeuralReadingGate.swift Sources/ReaderNeuralSelection.swift Sources/ReaderNeuralPreferenceStore.swift tests/reader-neural-preference-store-smoke.swift -o "$RUNNER_TEMP/neural-profile"
+          "$RUNNER_TEMP/neural-profile"
+          swiftc Sources/ReaderLocalPCM.swift Sources/ReaderNeuralAudioContract.swift tests/reader-neural-audio-contract-smoke.swift -o "$RUNNER_TEMP/neural-pauses"
+          "$RUNNER_TEMP/neural-pauses"
+          swiftc Sources/ReaderNeuralTextFragments.swift tests/reader-neural-text-fragments-smoke.swift -o "$RUNNER_TEMP/neural-fragments"
+          "$RUNNER_TEMP/neural-fragments"
+          swiftc Sources/ReaderLocalPCM.swift Sources/ReaderNeuralAudioContract.swift Sources/ReaderNeuralTextFragments.swift Sources/ReaderNeuralBuffer.swift Sources/ReaderNeuralPlaybackPipeline.swift tests/reader-neural-playback-pipeline-smoke.swift -o "$RUNNER_TEMP/neural-pipeline"
+          "$RUNNER_TEMP/neural-pipeline"
+      - name: Preparar proyecto de auditoría independiente
+        run: |
+          brew install xcodegen
+          (cd ios-app-native && xcodegen generate --spec localization-audit-project.yml)
+      - name: Iniciar simulador iPhone
+        run: |
+          set -euo pipefail
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(v["udid"] for k in sorted(d,reverse=True) if "iOS" in k for v in d[k] if v.get("isAvailable") and v["name"].startswith("iPhone")))')"
+          echo "AUDIT_DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+      - name: Comprobar las pantallas de motores y búsqueda en el simulador
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios-app-native/TifloAcostaNative.xcodeproj \
+            -scheme TifloAcostaLocalizationAudit -configuration Debug \
+            -destination "platform=iOS Simulator,id=$AUDIT_DEVICE" \
+            -derivedDataPath "$RUNNER_TEMP/TifloAcosta-localization-ui" \
+            -resultBundlePath "$RUNNER_TEMP/localization-navigation.xcresult" \
+            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
+            -only-testing:TifloAcostaLocalizationUITests/LocalizationNavigationTests/testBeta500204EngineAndLibraryNavigation test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: localization-navigation-xcresult
+          path: ${{ runner.temp }}/localization-navigation.xcresult
+          if-no-files-found: warn

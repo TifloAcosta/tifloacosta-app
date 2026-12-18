@@ -31,4 +31,51 @@ enum ReaderNeuralAudioContract {
             return Clip(frames:bytes/2)
         }
     }
+    // Reduce only runs of very quiet 10 ms blocks. Never cut audible blocks
+    // or change the ticket/source offset. Preserve both ends of a quiet run.
+    // The existing RIFF contract is checked before and after the edit.
+    static func limitQuietPauses(_ input: Data, seconds: Double) -> Data {
+        let wav = Data(input)
+        guard seconds.isFinite, (0.25...2.0).contains(seconds), let clip = validate(wav) else { return wav }
+        let block = 240 // 10 ms at the canonical 24 kHz
+        let cap = Int((seconds * 100).rounded())
+        let count = clip.frames / block
+        guard count > cap else { return wav }
+        var removals = [Range<Int>]()
+        wav.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
+            var start: Int?
+            func close(at end: Int) {
+                guard let first = start else { return }
+                if end - first > cap {
+                    let before = cap / 2
+                    let after = cap - before
+                    removals.append((44 + (first + before) * block * 2)..<(44 + (end - after) * block * 2))
+                }
+                start = nil
+            }
+            for index in 0..<count {
+                let first = 44 + index * block * 2
+                var quiet = true
+                for offset in stride(from: first, to: first + block * 2, by: 2) {
+                    let sample = Int(Int16(bitPattern: UInt16(bytes[offset]) | UInt16(bytes[offset + 1]) << 8))
+                    if abs(sample) > 64 { quiet = false; break }
+                }
+                if quiet { if start == nil { start = index } }
+                else { close(at: index) }
+            }
+            close(at: count)
+        }
+        guard !removals.isEmpty else { return wav }
+        var output = Data(capacity: wav.count)
+        var offset = 0
+        for removal in removals {
+            output.append(wav[offset..<removal.lowerBound])
+            offset = removal.upperBound
+        }
+        output.append(wav[offset..<wav.count])
+        func sizeBytes(_ value: Int) -> [UInt8] { (0..<4).map { UInt8((value >> (8 * $0)) & 255) } }
+        output.replaceSubrange(4..<8, with: sizeBytes(output.count - 8))
+        output.replaceSubrange(40..<44, with: sizeBytes(output.count - 44))
+        return validate(output) == nil ? wav : output
+    }
 }

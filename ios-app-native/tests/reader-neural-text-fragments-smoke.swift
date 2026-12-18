@@ -37,6 +37,8 @@ import Foundation
         precondition(F.exportParts("    ",limit:2)==["  ","  "])
         precondition(F.exportParts("",limit:2)==[])
         precondition(F.exportParts(export,limit:1)==nil && F.exportParts(export,limit:1201)==nil)
+        precondition(F.magpieSpokenText("  Hola,\ncontinuamos\r\n\nleyendo.\t¡Sí!  ") == "Hola, continuamos leyendo. ¡Sí!")
+        precondition(F.magpieSpokenText("Árbol 😀 中文.") == "Árbol 😀 中文.")
         print("Neural text fragments smoke passed")
     }
 }

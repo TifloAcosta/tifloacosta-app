@@ -9,6 +9,8 @@ final class ReaderNeuralPlaybackPipeline {
     enum Clip { case speech(Ticket, Data), whitespace(Ticket) }
     private let source: String
     private let limit: Int
+    private let firstLimit: Int
+    private var firstSpeechReserved = false
     private let total: Int
     private var cursor: ReaderNeuralTextFragments.Cursor
     private var buffer: ReaderNeuralBuffer
@@ -17,21 +19,21 @@ final class ReaderNeuralPlaybackPipeline {
     private(set) var paused = false
     var position: Int { buffer.position }
     var finished: Bool { position == total }
-    init?(text: String, from: Int = 0, limit: Int) {
+    init?(text: String, from: Int = 0, limit: Int, firstLimit: Int? = nil) {
         guard (2...1200).contains(limit), let cursor = ReaderNeuralTextFragments.Cursor(text, from: from) else { return nil }
-        source = text; self.limit = limit; total = text.utf16.count
+        source = text; self.limit = limit; self.firstLimit = max(2,min(limit,firstLimit ?? limit)); total = text.utf16.count
         self.cursor = cursor; buffer = ReaderNeuralBuffer(total: total, position: from)
     }
     // Whitespace is an ordered, explicit no-audio clip, never a request to TTS.
     func reserve() -> Request? {
         guard !paused, buffer.canReserve, cursor.position == buffer.nextOffset,
-              let fragment = cursor.next(limit: limit),
+              let fragment = cursor.next(limit: firstSpeechReserved ? limit : firstLimit),
               let ticket = buffer.reserve(start: fragment.start, end: fragment.end) else { return nil }
         let request = Request(ticket: ticket, text: fragment.text)
         if fragment.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             guard buffer.generated(ticket) else { return nil }
             ready[ticket.id] = .whitespace(ticket)
-        } else { pending[ticket.id] = request }
+        } else { firstSpeechReserved = true; pending[ticket.id] = request }
         return request
     }
     func needsAudio(_ request: Request) -> Bool { pending[request.ticket.id]?.ticket == request.ticket }
@@ -55,14 +57,14 @@ final class ReaderNeuralPlaybackPipeline {
         reset(); return true
     }
     private func reset() {
-        pending.removeAll(); ready.removeAll()
+        pending.removeAll(); ready.removeAll(); firstSpeechReserved = false
         cursor = ReaderNeuralTextFragments.Cursor(source, from: position)!
     }
     func pause() { paused = true }
     func resume() { paused = false }
     @discardableResult func seek(_ target: Int) -> Bool {
         guard let next = ReaderNeuralTextFragments.Cursor(source, from: target) else { return false }
-        buffer.seek(target); pending.removeAll(); ready.removeAll(); cursor = next
+        buffer.seek(target); pending.removeAll(); ready.removeAll(); firstSpeechReserved = false; cursor = next
         return true
     }
     func stop() { buffer.cancel(); reset(); paused = true }

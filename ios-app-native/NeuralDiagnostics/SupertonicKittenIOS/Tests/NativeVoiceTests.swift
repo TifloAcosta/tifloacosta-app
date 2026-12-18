@@ -81,4 +81,46 @@ final class NativeVoiceTests: XCTestCase {
             verify(try render(), name + ":recovery")
         }
     }
+    // Synthetic reader corpus, no user text and no network during rendering.
+    func testKittenBeta500204ReaderCorpus() throws {
+        let assets = try root()
+        let model = assets.appendingPathComponent("Kitten")
+        let frontend = try ReaderNeuralLocalG2P(root: assets.appendingPathComponent("G2P"))
+        let vocabulary = try JSONDecoder().decode([String:Int64].self, from: Data(contentsOf: model.appendingPathComponent("vocab.json")))
+        let names = try voices("kitten-pico-es").map(\.providerVoice)
+        XCTAssertEqual(Set(names), Set(["elena","mateo","pablo","sofia"]))
+        let cases: [(String,String)] = [
+            ("baseline", "Hoy continuamos leyendo el libro."),
+            ("multiline", "Capítulo primero.\nLa mañana era clara y los vecinos se saludaban al pasar por la plaza.\nElla abrió su cuaderno."),
+            ("quotes", "«Buenos días», dijo Ana. “Hoy es 18 de diciembre”, respondió él."),
+            ("numbers", "El precio es 12,45 euros. Las reservas alcanzaron el 30 % y el barco llegó a las 9."),
+            ("dialogue", "—¿Quieres venir conmigo? —preguntó. ¡Claro que sí! [Capítulo 2]"),
+            ("apostrophe", "La palabra d’Artagnan y la edición de 2026 aparecen en el índice."),
+            ("long", "La lectura empezó despacio y después siguió sin interrupciones. Era un día tranquilo y las ventanas estaban abiertas.")
+        ]
+        for name in names {
+            let data = try ReaderNeuralKittenArchive.matrix(name, in: model.appendingPathComponent("voices.npz"))
+            var matrix = [Float](repeating: 0, count: 510 * 256)
+            XCTAssertEqual(data.count, matrix.count * MemoryLayout<Float>.stride)
+            _ = matrix.withUnsafeMutableBytes { data.copyBytes(to: $0) }
+            let start = Date()
+            let engine = try ReaderNeuralKittenSession(model: model.appendingPathComponent("model.onnx"), vocabulary: vocabulary, voiceEmbedding: matrix)
+            print("BETA_KITTEN_OPEN \(name) ms=\(Int(Date().timeIntervalSince(start)*1000))")
+            for (id, phrase) in cases {
+                XCTAssertLessThanOrEqual(phrase.utf16.count, 120)
+                do {
+                    let started = Date()
+                    let samples = try engine.render(spanish: phrase, frontend: frontend, cancelled: { false })
+                    var pcm = ReaderLocalPCM(limit: 1_440_044)
+                    try pcm.append(samples, cancelled: { false })
+                    let data = try pcm.finish(cancelled: { false })
+                    verify(data, name + ":" + id)
+                    print("BETA_KITTEN_PASS \(name) \(id) ms=\(Int(Date().timeIntervalSince(started)*1000)) duration=\(Double(samples.count)/24000)")
+                } catch {
+                    print("BETA_KITTEN_FAIL \(name) \(id) \(String(reflecting: error))")
+                    XCTFail("Kitten \(name), corpus \(id): \(String(reflecting: error))")
+                }
+            }
+        }
+    }
 }

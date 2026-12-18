@@ -22,6 +22,9 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
     private var completedWhilePaused = false
     private var paused = false
     private var rate:Float=1
+    private var gain:Float=1
+    private var pauseLimit:Double=0
+    private var fastStart = false
     private var onProgress: ((Int) -> Void)?
     private var onFinish: (() -> Void)?
     private var onError: ((String) -> Void)?
@@ -37,7 +40,15 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
                onFinish: @escaping () -> Void, onError: @escaping (String) -> Void) {
         stop()
         self.onProgress = onProgress; self.onFinish = onFinish; self.onError = onError
-        paused = false; rate=Float(max(0.6,min(2,speed)))
+        let store = ReaderNeuralPreferenceStore()
+        let profile: ReaderNeuralPlaybackProfile
+        if case .neural(let choice) = store.effective(book: book) {
+            profile = store.effectiveProfile(voice: choice.voice, book: book)
+            fastStart = choice.voice.hasPrefix("magpie:")
+            pauseLimit = profile.pauseLimit ?? (fastStart ? 0.6 : 0)
+        } else { profile = .init(); pauseLimit = 0; fastStart = false }
+        paused = false; rate=Float(max(0.6,min(2,profile.rate ?? speed)))
+        gain=Float(profile.gain ?? 1)
         let token = generation, previousClose = closing
         work = Task { [weak self] in
             guard let self else { return }
@@ -58,7 +69,7 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
             switch opened {
             case .started(let id, let limit):
                 self.session = id
-                guard let queue = ReaderNeuralPlaybackPipeline(text: text, limit: limit) else { self.fail(); return }
+                guard let queue = ReaderNeuralPlaybackPipeline(text: text, limit: limit, firstLimit: self.fastStart ? 48 : nil) else { self.fail(); return }
                 self.queue = queue
                 if self.paused { queue.pause() }
                 self.pump()
@@ -92,7 +103,7 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
                         try AVAudioSession.sharedInstance().setActive(true)
                         let player = try AVAudioPlayer(data: wav)
                         player.delegate = delegate
-                        player.enableRate=true;player.rate=rate
+                        player.enableRate=true;player.rate=rate;player.volume=gain
                         activeTicket = ticket; audio = player
                         player.prepareToPlay()
                         guard player.play() else { fail(); return }
@@ -106,7 +117,16 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
                 work = Task { [weak self] in
                     guard let self else { return }
                     do {
-                        let data = try await self.owner.renderLocal(session, text: request.text)
+                        let original = try await self.owner.renderLocal(session, text: request.text)
+                        guard self.generation == token, !Task.isCancelled else { return }
+                        let cap = self.pauseLimit
+                        // The bounded PCM pass runs off the UI actor; source positions stay unchanged.
+                        let data: Data
+                        if cap > 0 {
+                            data = await Task.detached(priority: .userInitiated) {
+                                ReaderNeuralAudioContract.limitQuietPauses(original, seconds: cap)
+                            }.value
+                        } else { data = original }
                         guard self.generation == token, !Task.isCancelled else { return }
                         self.work = nil
                         guard queue.generated(request.ticket, wav: data) else { self.fail(); return }
@@ -134,6 +154,12 @@ private final class ReaderNeuralAudioDelegate: NSObject, AVAudioPlayerDelegate {
         audio = nil; activeTicket = nil
         guard queue.completed(ticket) else { fail(); return }
         onProgress?(queue.position); pump()
+    }
+
+    func updateRate(_ value: Double) {
+        guard value.isFinite else { return }
+        rate = Float(max(0.6,min(2,value)))
+        audio?.rate = rate
     }
 
     func pause() {

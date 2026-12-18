@@ -30,6 +30,23 @@ import Foundation
         precondition(store.save(.inherit, book: book))
         precondition(store.resolve(book: book, use: .reading, approved: [:], installed: [], runtimes: []) == .denied)
         precondition(store.save(.inherit, book: nil) && resolve(book) == .existingEngine)
+        let voice = choice.voice, otherVoice = "fixture:other"
+        let globalProfile = ReaderNeuralPlaybackProfile(rate: 1.15, gain: 0.65, pauseLimit: 0.6)
+        precondition(store.effectiveProfile(voice: voice, book: book) == .init())
+        precondition(store.saveProfile(globalProfile, voice: voice, book: nil))
+        precondition(store.effectiveProfile(voice: voice, book: book) == globalProfile)
+        precondition(store.saveProfile(.init(gain: 0.25), voice: voice, book: book))
+        precondition(store.effectiveProfile(voice: voice, book: book) == .init(rate: 1.15, gain: 0.25, pauseLimit: 0.6))
+        precondition(store.effectiveProfile(voice: voice, book: other) == globalProfile)
+        precondition(store.effectiveProfile(voice: otherVoice, book: book) == .init())
+        precondition(!store.saveProfile(.init(rate: .infinity), voice: voice, book: book))
+        precondition(!store.saveProfile(.init(gain: -0.5), voice: voice, book: book))
+        precondition(reopened.effectiveProfile(voice: voice, book: book) == .init(rate: 1.15, gain: 0.25, pauseLimit: 0.6))
+        precondition(!store.saveProfile(.init(pauseLimit: -1), voice: voice, book: book))
+        precondition(store.saveProfile(.init(pauseLimit: 0), voice: voice, book: book))
+        precondition(store.effectiveProfile(voice: voice, book: book).pauseLimit == 0)
+        precondition(store.saveProfile(.init(), voice: voice, book: book))
+        precondition(store.effectiveProfile(voice: voice, book: book) == globalProfile)
         print("Neural preference store smoke passed")
     }
 }

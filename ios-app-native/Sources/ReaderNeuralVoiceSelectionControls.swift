@@ -94,8 +94,11 @@ enum ReaderNeuralSelectionCopy {
                         }
                     )
                 )
-                if neuralActive,case .neural(let choice)=store.effective(book:book),!choices.contains(choice){
-                    Text(verbatim:tr(3))
+                if neuralActive,case .neural(let choice)=store.effective(book:book) {
+                    if choices.contains(choice) {
+                        ReaderNeuralPlaybackProfileControls(book:book, voice:choice.voice)
+                            .id(choice.voice)
+                    } else { Text(verbatim:tr(3)) }
                 }
                 if !message.isEmpty{Text(verbatim:message)}
             }
@@ -108,6 +111,61 @@ enum ReaderNeuralSelectionCopy {
         }
         .onReceive(installer.$states){_ in
             Task{@MainActor in choices=await installer.localChoices(use:.reading);syncSelection()}
+        }
+    }
+}
+
+
+// These controls describe actual native playback settings, not system speech
+// synthesizer properties. Each voice has its own global and optional book override.
+@MainActor private struct ReaderNeuralPlaybackProfileControls: View {
+    let book: UUID?
+    let voice: String
+    @State private var profile = ReaderNeuralPlaybackProfile()
+    private let pauseChoices: [Double] = [0, 0.25, 0.4, 0.6, 0.8, 1, 1.5, 2]
+    private var inheritedLabel: String {
+        book == nil ? MusicLocalized.message("Predeterminado") : ReaderNeuralSelectionCopy.text(2)
+    }
+    private func save(_ value: ReaderNeuralPlaybackProfile) {
+        let store = ReaderNeuralPreferenceStore()
+        guard value != profile, store.saveProfile(value, voice: voice, book: book) else { return }
+        profile = value
+        ReaderNeuralSelectionChange.stopActiveReader?()
+    }
+    var body: some View {
+        NativeChoiceMenu(title: "Velocidad de voz",
+            choices: [inheritedLabel] + NativeReaderSpeedOptions.choices,
+            selectedIndex: Binding(
+                get: { profile.rate.flatMap { rate in
+                    NativeReaderSpeedOptions.rates.firstIndex(where: { abs($0 - rate) < 0.001 }).map { $0 + 1 }
+                } ?? 0 },
+                set: { index in
+                    var next = profile
+                    next.rate = NativeReaderSpeedOptions.rates.indices.contains(index - 1) ? NativeReaderSpeedOptions.rates[index - 1] : nil
+                    save(next)
+                }))
+        NativeChoiceMenu(title: "Volumen de esta voz",
+            choices: [inheritedLabel] + (0...20).map { MusicLocalized.format("%d por ciento", $0 * 5) },
+            selectedIndex: Binding(
+                get: { profile.gain.map { Int(($0 * 20).rounded()) + 1 } ?? 0 },
+                set: { index in
+                    var next = profile
+                    next.gain = (1...21).contains(index) ? Double(index - 1) / 20 : nil
+                    save(next)
+                }))
+        NativeChoiceMenu(title: "Duración máxima de las pausas de voz",
+            choices: [inheritedLabel] + pauseChoices.map {
+                $0 == 0 ? MusicLocalized.message("Normal") : MusicLocalized.format("%.2f segundos", $0)
+            },
+            selectedIndex: Binding(
+                get: { profile.pauseLimit.flatMap { pauseChoices.firstIndex(of: $0).map { $0 + 1 } } ?? 0 },
+                set: { index in
+                    var next = profile
+                    next.pauseLimit = pauseChoices.indices.contains(index - 1) ? pauseChoices[index - 1] : nil
+                    save(next)
+                }))
+        .task {
+            profile = ReaderNeuralPreferenceStore().storedProfile(voice: voice, book: book)
         }
     }
 }

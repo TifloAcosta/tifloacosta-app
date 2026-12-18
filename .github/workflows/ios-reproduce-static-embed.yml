@@ -5,36 +5,8 @@ on:
     paths: [.github/workflows/ios-reproduce-static-embed.yml]
 permissions:
   contents: read
-  actions: write
 jobs:
-  only-if-original-queued:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Evitar una segunda prueba simultanea
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REPOSITORY" = TifloAcosta/tifloacosta-app
-          data="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50263367419")"
-          printf '%s' "$data" | jq -e '.head_branch=="diagnostics/onnx-ios-minimum-20261218" and .head_sha=="3f1043855873469743491e86d36b4df3b7dfe4f4" and .path==".github/workflows/ios-reproduce-static-embed.yml"' >/dev/null
-          status="$(printf '%s' "$data" | jq -r .status)"
-          case "$status" in
-            queued|waiting|requested)
-              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/50263367419/cancel"
-              for i in $(seq 1 30); do
-                status="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50263367419" --jq .status)"
-                if test "$status" = completed; then exit 0; fi
-                sleep 2
-              done
-              exit 1 ;;
-            completed)
-              test "$(printf '%s' "$data" | jq -r .conclusion)" != success ;;
-            *) echo "Original diagnostic started; do not duplicate."; exit 1 ;;
-          esac
   reproduce:
-    needs: only-if-original-queued
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -137,7 +109,7 @@ jobs:
           app="$RUNNER_TEMP/probe.xcarchive/Products/Applications/StaticEmbedProbe.app"
           map="$(find "$RUNNER_TEMP/probe" -name 'StaticEmbedProbe-LinkMap-normal-arm64.txt' -print -quit)"
           test -f "$map"
-          python3 repo/ios-app-native/NeuralDiagnostics/remove-embedded-static-neural-frameworks.py --app "$app" --link-map "$map"
+          python3 repo/ios-app-native/NeuralDiagnostics/remove-embedded-static-neural-frameworks.py --app "$app" --link-map "$map" --source-artifacts "$RUNNER_TEMP/probe/SourcePackages/artifacts"
           test ! -e "$app/Frameworks/onnxruntime.framework"
           test ! -e "$app/Frameworks/SherpaOnnxC.framework"
           xcrun otool -L "$app/StaticEmbedProbe"

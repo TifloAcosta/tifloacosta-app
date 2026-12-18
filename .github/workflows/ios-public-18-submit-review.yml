@@ -1,0 +1,36 @@
+name: iOS 1.8 - submit verified 500206 to App Review, manual release
+on:
+  push:
+    branches: [development/ios-1.8-public-20261218]
+    paths:
+      - '.github/workflows/ios-public-18-submit-review.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ios-public-18-review-submission
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require completed upload and Apple readiness check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for run in 50354372553 50358940820; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e '.status == "completed" and .conclusion == "success" and .head_branch == "development/ios-1.8-public-20261218"' >/dev/null
+          done
+          node --check .github/scripts/native-public-18-submit-review.mjs
+      - name: Link eligible exact build, update review notes and submit, never release
+        env:
+          API_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          API_PRIVATE: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+          TIFLO_REVIEW_ONLY_MANUAL: '1'
+        run: node .github/scripts/native-public-18-submit-review.mjs

@@ -9,7 +9,7 @@ const LOCAL='64f6e198-0162-44c5-8a70-a99095b73a14';
 const NEWS='TifloLector incorpora voces neuronales locales descargables, organizadas por motor e idioma, con controles de instalación y opciones de lectura. Se incluyen mejoras de navegación y accesibilidad, ajustes en la reproducción y búsqueda de Multicines, y correcciones de funcionamiento en distintas secciones. La disponibilidad y el rendimiento de las voces dependen de la compatibilidad del dispositivo.';
 const NOTE='Version 1.8, build 500206. The local neural voices can be browsed in TifloLector by engine, with optional model downloads, attribution and license notices. Supertonic requires explicit acceptance of its model terms before installation and use. NVIDIA Magpie is available in the catalog; some device-dependent performance and previously installed voice-selection limitations remain. Existing system voices remain available. No account is needed for these local reading features. Release is manual, after review.';
 const state=v=>v.attributes?.appVersionState??v.attributes?.appStoreState;
-const eligible=new Set(['WAITING_FOR_REVIEW','IN_REVIEW','PENDING_DEVELOPER_RELEASE','ACCEPTED','READY_FOR_REVIEW','WAITING_FOR_EXPORT_COMPLIANCE']);
+const eligible=new Set(['WAITING_FOR_REVIEW','IN_REVIEW','PENDING_DEVELOPER_RELEASE','ACCEPTED','WAITING_FOR_EXPORT_COMPLIANCE']);
 function confirmManual(v){
  if(v?.id!==VERSION||v.attributes?.versionString!=='1.8'||v.attributes?.platform!=='IOS'||v.attributes?.releaseType!=='MANUAL'||v.attributes?.earliestReleaseDate!=null)throw Error('Manual release not confirmed');
  return v;

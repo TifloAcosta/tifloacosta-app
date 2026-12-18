@@ -44,13 +44,20 @@ SOURCE_BLOBS={
  'ios-app-native/NeuralDiagnostics/collect-safe-retained-evidence.py':'34293c5af02c7e005637345403ba79b88782bf2c',
  'ios-app-native/NeuralDiagnostics/prepare-safe-neural-project.py':'7e62ff674b228a54d43f88e5253d99960570cbd7',
  'ios-app-native/NeuralDiagnostics/prepare-reviewed-safe-internal-project.py':'68cdfb00fddd6ab795690db36031a4e1cc3fcb65',
- 'ios-app-native/NeuralDiagnostics/prepare-signed-safe-internal-project.py':'18fcd481444236834fc599cfbbdd7660005680d2',
+ # 18 Dec: verified both exact publisher ZIPs in run 50255963804 (SHA256 and
+ # Mach-O iPhoneOS objects: ORT min 15.1, Sherpa min 13.0; only Info.plist
+ # beyond code/headers/modules). No binary or OS target changed. Review
+ # confirms the new post-build removal refuses dynamic links or resources,
+ # and actual static link-map, IPA absence and signature checks are retained.
+ 'ios-app-native/NeuralDiagnostics/prepare-signed-safe-internal-project.py':'d560b3d91899c85f76165018a78ec6dfae3e81b5',
+ 'ios-app-native/NeuralDiagnostics/remove-embedded-static-neural-frameworks.py':'40fbc074baff348aea2faa960f85b28b655feca7',
  # 17 Dec: narrowly re-reviewed after pre-upload sed invalid-byte failure.
  # Bytewise parser preserves all previous exclusions and fails on missing/empty sections.
  'ios-app-native/NeuralDiagnostics/verify-safe-neural-linkage.py':'0021b233ec5b4cec236ac33155d6925e499b43f0',
  # 17 Dec: alternate standard Apple Silicon runner; only runner and Xcode selection changed.
  # Internal-only check, exact source gates, signature, inventory and archive checks remain intact.
- '.github/workflows/ios-neural-safe-reviewed-internal-upload.yml':'a58f4efff1fb66b2cefc49299eddbc2913f5c520',
+ # 18 Dec: added cleanup regression and real archive/static link verification.
+ '.github/workflows/ios-neural-safe-reviewed-internal-upload.yml':'89522a1cb76f4f562ca003a8f9891d7c17e6d0f8',
 }
 REVIEW={
  'kokoro':(

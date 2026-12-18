@@ -39,10 +39,15 @@ def executable(bundle):
 
 
 def verify_source_archive(root, name, identity):
-    matches = list(root.glob("**/ios-arm64/" + name + ".framework"))
-    if len(matches) != 1:
-        raise ValueError(f"Expected precisely one original device artifact for {name}: {matches}")
-    original = matches[0]
+    # The ORT package includes a separate OnnxruntimeIOSShared product. Match
+    # the exact static product path Xcode reported in builtin-copy, not a glob.
+    products = {
+        "onnxruntime": "onnxruntime-libs/OnnxruntimeIOS/onnxruntime.xcframework/ios-arm64/onnxruntime.framework",
+        "SherpaOnnxC": "sherpa-onnx/SherpaOnnxIOS/sherpa-onnx.xcframework/ios-arm64/SherpaOnnxC.framework",
+    }
+    original = root / products[name]
+    if not original.is_dir():
+        raise ValueError(f"Missing original device artifact: {original}")
     info = plistlib.loads((original / "Info.plist").read_bytes())
     if (info.get("CFBundleIdentifier"), info.get("CFBundleShortVersionString")) != identity:
         raise ValueError(f"Unexpected original package identity: {name}")

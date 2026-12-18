@@ -113,4 +113,4 @@ jobs:
           test ! -e "$app/Frameworks/onnxruntime.framework"
           test ! -e "$app/Frameworks/SherpaOnnxC.framework"
           xcrun otool -L "$app/StaticEmbedProbe"
-          echo "STATIC_COPY_FIX_REAL_XCODE_PASS"
+          echo "STATIC_COPY_FIX_REAL_XCODE_PASS_EXACT_PRODUCT"

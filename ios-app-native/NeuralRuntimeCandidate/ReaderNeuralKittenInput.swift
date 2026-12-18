@@ -60,9 +60,35 @@ final class ReaderNeuralKittenSession {
         self.voiceEmbedding = voiceEmbedding
     }
 
+    // Spanish book typography may contain quotes and brackets not present in
+    // the model's IPA vocabulary. Normalize only for synthesis; source text
+    // and saved UTF-16 offsets remain unchanged. Preserve unknown characters
+    // so the caller still detects genuinely unsupported scripts/symbols.
+    private static func readingTypography(_ prepared: String) -> String {
+        let symbols: [Character: String] = [
+            "«": " comillas ", "»": " comillas ", "‹": " comillas ", "›": " comillas ",
+            "[": " abre corchete ", "]": " cierra corchete "
+        ]
+        let chars = Array(prepared)
+        var result = ""
+        for (index, char) in chars.enumerated() {
+            if char == "'" || char == "’" || char == "‘" {
+                // In names and contractions do not announce a typographic mark.
+                // Keep both adjacent words for phonemization.
+                let internalApostrophe = index > 0 && index + 1 < chars.count &&
+                    chars[index - 1].isLetter && chars[index + 1].isLetter
+                result += internalApostrophe ? " " : " comillas "
+            } else {
+                result += symbols[char] ?? String(char)
+            }
+        }
+        return result.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     func render(spanish text: String, frontend: ReaderNeuralLocalG2P,
                 cancelled: () -> Bool) throws -> [Float] {
-        let prepared = try ReaderNeuralSpanishText.prepare(text)
+        let prepared = Self.readingTypography(try ReaderNeuralSpanishText.prepare(text))
         let source = prepared as NSString
         var position = 0
         var ipa = ""

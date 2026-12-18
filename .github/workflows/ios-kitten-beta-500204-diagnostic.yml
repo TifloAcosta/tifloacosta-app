@@ -1,4 +1,4 @@
-name: iOS - diagnostico de lectura Kitten Pico beta 500204
+name: iOS - confirmar correccion de puntuacion Kitten Pico beta 500204
 on:
   push:
     branches: [diagnostics/kitten-beta-500204-20261218]

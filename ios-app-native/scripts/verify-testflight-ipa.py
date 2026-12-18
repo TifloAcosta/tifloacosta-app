@@ -46,7 +46,7 @@ with zipfile.ZipFile(files[0]) as z:
         if len(catalog['voices']) != 102 or sum(bool(x.get('preview')) for x in catalog['voices']) != 40:
             raise SystemExit('Catálogo neuronal incompleto')
         print('Diagnóstico neuronal: 102 entradas, 40 muestras y 21 avisos verificados. No distribución.')
-    if os.environ.get('TIFLO_IOS_MARKETING_VERSION') in {'1.7', '1.7.1', '1.7.2', '1.7.3'}:
+    if os.environ.get('TIFLO_IOS_MARKETING_VERSION') in {'1.7', '1.7.1', '1.7.2', '1.7.3', '1.8'}:
         # ShazamKit is an App ID service, not a signed entitlement.
         # The owner verified activation in Apple Developer (issue 352).
         # Verify the actual packaged Drive configuration without logging its value.
@@ -56,7 +56,7 @@ with zipfile.ZipFile(files[0]) as z:
             raise SystemExit('Falta o no coincide la configuración del catálogo público de Google Drive en la IPA')
         print('Configuración del catálogo público de Google Drive verificada sin revelar valores')
     ext_info = plistlib.loads(z.read(extension_info_path))
-    if os.environ.get('TIFLO_IOS_MARKETING_VERSION') in {'1.7', '1.7.1', '1.7.2', '1.7.3'}:
+    if os.environ.get('TIFLO_IOS_MARKETING_VERSION') in {'1.7', '1.7.1', '1.7.2', '1.7.3', '1.8'}:
         if set(ext_info.get('CFBundleLocalizations', [])) != expected_languages:
             raise SystemExit('Idiomas declarados incorrectos en extensión Compartir')
         extension_root = extension_info_path.rsplit('/Info.plist', 1)[0]

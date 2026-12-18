@@ -1,0 +1,56 @@
+name: iOS 1.8 - check Apple review readiness
+on:
+  push:
+    branches: [development/ios-1.8-public-20261218]
+    paths:
+      - '.github/workflows/ios-public-18-review-readiness.yml'
+permissions:
+  contents: read
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read exact 1.8 build and review requirements without personal data
+        env:
+          API_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          API_PRIVATE: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {getAPI} from './.github/scripts/native-neural-internal-inventory.mjs';
+          import {collectApplePages} from './.github/scripts/native-testflight-preflight.mjs';
+          const api=getAPI(process.env), pages=route=>collectApplePages(api,route);
+          const apps=await pages('apps?filter%5BbundleId%5D=com.tifloacosta.app&limit=200');
+          const app=apps.filter(x=>x.attributes?.bundleId==='com.tifloacosta.app');
+          if(app.length!==1)throw Error('App identity ambiguous');
+          const id=app[0].id;
+          const versions=await pages('apps/'+id+'/appStoreVersions?filter%5Bplatform%5D=IOS&limit=200');
+          const draft=versions.find(v=>v.id==='b0a07c9d-3978-4195-ba9a-dfa55c8c3677');
+          const prior=versions.find(v=>v.attributes?.versionString==='1.7.1');
+          if(!draft||!prior||draft.attributes.releaseType!=='MANUAL')throw Error('Draft/prior not confirmed');
+          console.log('Draft',JSON.stringify({id:draft.id,version:draft.attributes.versionString,state:draft.attributes.appVersionState??draft.attributes.appStoreState,release:draft.attributes.releaseType,usesIdfa:draft.attributes.usesIdfa}));
+          const trains=await pages('preReleaseVersions?filter%5Bapp%5D='+id+'&filter%5Bplatform%5D=IOS&limit=200');
+          for(const t of trains.filter(x=>x.attributes?.version==='1.8')){
+            for(const b of await pages('builds?filter%5BpreReleaseVersion%5D='+t.id+'&limit=200')){
+              console.log('Build',JSON.stringify({id:b.id,number:b.attributes.version,state:b.attributes.processingState,audience:b.attributes.buildAudienceType,expired:b.attributes.expired,usesNonExemptEncryption:b.attributes.usesNonExemptEncryption}));
+            }
+          }
+          for(const v of [draft,prior]){
+            const rows=await pages('appStoreVersions/'+v.id+'/appStoreVersionLocalizations?limit=200');
+            for(const l of rows){
+              const a=l.attributes||{};
+              console.log('Localization',JSON.stringify({version:v.attributes.versionString,id:l.id,locale:a.locale,hasDescription:!!a.description,hasSupportURL:!!a.supportUrl,hasKeywords:!!a.keywords,hasWhatsNew:!!a.whatsNew}));
+              const sets=await pages('appStoreVersionLocalizations/'+l.id+'/appScreenshotSets?limit=200');
+              console.log('Screenshots',JSON.stringify({locale:a.locale,version:v.attributes.versionString,sets:sets.map(x=>x.attributes?.screenshotDisplayType)}));
+            }
+            const review=await api('appStoreVersions/'+v.id+'/appStoreReviewDetail').catch(()=>null);
+            const a=review?.data?.attributes||{};
+            console.log('Review detail',JSON.stringify({version:v.attributes.versionString,exists:!!review?.data?.id,contactComplete:['contactFirstName','contactLastName','contactPhone','contactEmail'].every(k=>!!a[k]),demoAccountRequired:a.demoAccountRequired,hasNotes:!!a.notes}));
+          }
+          const subs=await pages('apps/'+id+'/reviewSubmissions?limit=200');
+          console.log('Review submissions',JSON.stringify(subs.map(s=>({id:s.id,state:s.attributes?.state,platform:s.attributes?.platform})).filter(s=>!['COMPLETE','CANCELED'].includes(s.state))));
+          JS

@@ -48,6 +48,7 @@ export function summarizeInventory(groups, builds, uploads=[], now=Date.now()) {
     groupInventory:groups.map(g=>({name:g.attributes?.name??null,internal:g.attributes?.isInternalGroup??null,
       automatic:g.attributes?.hasAccessToAllBuilds??null})),
     pending,existing173,pendingUploads,
+    existing173Uploads:iosUploads.filter(u=>u.version==='1.7.3'),
     historicalAwaitingCount:historicalAwaiting.length,
     latestHistoricalAwaitingDate:historicalAwaiting.map(u=>u.createdDate).sort().at(-1)??null,
     blockers
@@ -86,12 +87,18 @@ export function planInternalBuild(inventory,env) {
      inventory.pending?.length!==0||inventory.pendingUploads?.length!==0||
      !Number.isSafeInteger(inventory.highestSubmittedNumber)||inventory.highestSubmittedNumber<0)
     throw Error('Inventario Apple incompleto o bloqueado.');
-  if(inventory.existing173?.length!==0)
-    throw Error('Ya existe una 1.7.3; comprobarla antes de otra subida.');
-  // Never reuse 500202 (Apple rejection) or 500203 (archive attempt 50258597528).
-  // Retain its high-water mark even after removing that abandoned upload record.
-  const rejectedUploadHighWaterMark=500203;
-  const planned=String(Math.max(inventory.highestSubmittedNumber,rejectedUploadHighWaterMark)+1);
+  // This authorization covers precisely the successor to the already delivered
+  // internal-only 500204, not a first release or a retry of an unexpected upload.
+  const previousNumber=500204;
+  const previous=inventory.existing173?.[0];
+  if(inventory.existing173?.length!==1 || previous.version!=='1.7.3' ||
+     previous.number!==String(previousNumber) || previous.state!=='VALID' ||
+     previous.audience!=='INTERNAL_ONLY' ||
+     inventory.highestSubmittedNumber<previousNumber ||
+     !Array.isArray(inventory.existing173Uploads) ||
+     inventory.existing173Uploads.some(u=>Number(u.number)>previousNumber))
+    throw Error('La beta interna previa 500204 no es única, válida o verificable, o existe otro envío de 1.7.3.');
+  const planned=String(Math.max(inventory.highestSubmittedNumber,previousNumber)+1);
   if(!Number.isSafeInteger(Number(planned)))throw Error('Número fuera de rango.');
   if(env.TIFLO_IOS_BUILD_NUMBER!==undefined&&env.TIFLO_IOS_BUILD_NUMBER!==planned)
     throw Error('La compilación preparada ya no coincide con el inventario reciente.');

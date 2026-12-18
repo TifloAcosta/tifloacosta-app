@@ -72,17 +72,26 @@ test('reads all Apple pages, all trains, and pending uploads without mutations',
   assert.equal(calls.length,7);
 });
 
-test('plans a fresh internal-only number from Apple, not a workflow run counter',()=>{
-  const ready={targetGroupConfirmed:true,blockers:[],pending:[],pendingUploads:[],existing173:[],highestSubmittedNumber:500201};
-  assert.equal(planInternalBuild(ready,{GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_NUMBER:'1'}),'500204');
-  assert.equal(planInternalBuild(ready,{GITHUB_RUN_ATTEMPT:'1',TIFLO_IOS_BUILD_NUMBER:'500204'}),'500204');
-  assert.equal(planInternalBuild({...ready,highestSubmittedNumber:500250},{GITHUB_RUN_ATTEMPT:'1'}),'500251');
-  assert.throws(()=>planInternalBuild(ready,{GITHUB_RUN_ATTEMPT:'1',TIFLO_IOS_BUILD_NUMBER:'500203'}));
-  for(const [inventory,env] of [
-    [ready,{GITHUB_RUN_ATTEMPT:'2'}],
-    [ready,{GITHUB_RUN_ATTEMPT:'1',TIFLO_IOS_BUILD_NUMBER:'500201'}],
-    [{...ready,existing173:[{}]},{GITHUB_RUN_ATTEMPT:'1'}],
-    [{...ready,pendingUploads:[{}]},{GITHUB_RUN_ATTEMPT:'1'}],
-    [{...ready,highestSubmittedNumber:null},{GITHUB_RUN_ATTEMPT:'1'}]
-  ])assert.throws(()=>planInternalBuild(inventory,env));
+const predecessor={version:'1.7.3',number:'500204',state:'VALID',audience:'INTERNAL_ONLY'};
+const validInventory=(extraBuilds=[],uploads=[])=>summarizeInventory([approved,other],[predecessor,...extraBuilds],uploads);
+const freshAttempt={GITHUB_RUN_ATTEMPT:'1'};
+
+test('plans the authorized successor of the real internal-only 500204 and uses highest Apple number',()=>{
+  assert.equal(planInternalBuild(validInventory(),freshAttempt),'500205');
+  assert.equal(planInternalBuild(validInventory(),{...freshAttempt,TIFLO_IOS_BUILD_NUMBER:'500205'}),'500205');
+  assert.equal(planInternalBuild(validInventory([{version:'1.7.2',number:'500250',state:'VALID'}]),freshAttempt),'500251');
+  assert.throws(()=>planInternalBuild(validInventory(),{...freshAttempt,TIFLO_IOS_BUILD_NUMBER:'500204'}));
+});
+test('refuses missing, unexpected, pending or non-internal predecessors and duplicate submission',()=>{
+  for(const builds of [
+    [], [{...predecessor,audience:'APP_STORE_ELIGIBLE'}], [{...predecessor,audience:null}],
+    [{...predecessor,state:'PROCESSING'}], [{...predecessor,state:'FAILED'}],
+    [{...predecessor,number:'500205'}], [predecessor,{...predecessor,number:'500205'}]
+  ]) assert.throws(()=>planInternalBuild(summarizeInventory([approved],builds),freshAttempt));
+  for(const state of ['COMPLETE','FAILED','PROCESSING','AWAITING_UPLOAD'])
+    assert.throws(()=>planInternalBuild(validInventory([], [{version:'1.7.3',number:'500205',platform:'IOS',state}]),freshAttempt));
+  assert.throws(()=>planInternalBuild(validInventory(),{GITHUB_RUN_ATTEMPT:'2'}));
+  assert.throws(()=>planInternalBuild({...validInventory(),highestSubmittedNumber:null},freshAttempt));
+  assert.throws(()=>planInternalBuild({...validInventory(),highestSubmittedNumber:500203},freshAttempt));
+  assert.throws(()=>planInternalBuild(summarizeInventory([approved,{...other,attributes:{...other.attributes,isInternalGroup:true,hasAccessToAllBuilds:true}}],[predecessor]),freshAttempt));
 });

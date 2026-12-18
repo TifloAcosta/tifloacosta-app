@@ -1,0 +1,25 @@
+name: iOS - comprobar numeración y grupo de la sucesora 500204 sin subir
+on:
+  push:
+    branches: [development/ios-500204-feedback-20261218]
+    paths:
+      - '.github/workflows/ios-feedback-500204-inventory.yml'
+      - '.github/scripts/native-neural-internal-inventory*.mjs'
+permissions:
+  contents: read
+jobs:
+  read-only-apple-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test .github/scripts/native-neural-internal-inventory.test.mjs .github/scripts/native-neural-internal-only.test.mjs .github/scripts/native-testflight-preflight.test.mjs
+      - name: Comprobar inventario de Apple y plan de numeración, solo lectura
+        env:
+          TIFLO_IOS_MARKETING_VERSION: '1.7.3'
+          API_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          API_PRIVATE: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+        run: node .github/scripts/native-neural-internal-inventory.mjs --plan

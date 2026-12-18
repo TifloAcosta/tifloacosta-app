@@ -1,0 +1,27 @@
+name: iOS 1.8 - public preparation contracts (no signing or upload)
+on:
+  push:
+    branches: [development/ios-1.8-public-20261218]
+    paths:
+      - '.github/workflows/ios-public-18-preparation-contracts.yml'
+      - 'ios-app-native/NeuralDiagnostics/prepare-reviewed-safe-public-18-project.py'
+      - 'ios-app-native/NeuralDiagnostics/test-reviewed-safe-public-18-project.py'
+      - 'ios-app-native/NeuralRuntimeCandidate/ReaderNeuralSafePublic18Registry.swift'
+      - 'ios-app-native/Sources/ReaderNeuralApprovedManifest.swift'
+permissions:
+  contents: read
+concurrency:
+  group: ios-public-18-preparation-contracts
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify unchanged internal and new public preparation contracts
+        run: |
+          set -euo pipefail
+          python3 ios-app-native/NeuralDiagnostics/test-reviewed-safe-internal-project.py -v
+          python3 ios-app-native/NeuralDiagnostics/test-reviewed-safe-public-18-project.py -v
+          echo 'Contract tests only; neither approval nor signed build nor upload.'

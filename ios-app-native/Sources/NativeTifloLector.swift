@@ -5844,7 +5844,20 @@ struct NativeReadingScreen: View {
             .accessibilityAction(named: Text("Abrir enlace actual")) {
                 activateCurrentLink()
             }
+            .accessibilityIdentifier("tiflo.reader.playback")
             .accessibilityFocused($playbackButtonFocused)
+            .task(id: readerIsVisible) {
+                // Wait for this actual button to enter the accessibility tree.
+                // A cancelled transition must not consume the one-time focus.
+                guard readerIsVisible, !didApplyOpeningMode,
+                      !startWithConversion, UIAccessibility.isVoiceOverRunning,
+                      !tracks.isEmpty || presentationMode == 0 else { return }
+                do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
+                guard !Task.isCancelled, readerIsVisible, !didApplyOpeningMode,
+                      !tracks.isEmpty || presentationMode == 0 else { return }
+                playbackButtonFocused = true
+                didApplyOpeningMode = true
+            }
             Button("Volver al principio") { returnToBeginning() }
                 .accessibilityHint("Sitúa la lectura al principio sin reproducir.")
         }
@@ -6730,17 +6743,7 @@ struct NativeReadingScreen: View {
             NativeReaderPlaybackBridge.pauseActiveReader = { if speech.isPlaying { pausePlayback() } }
             ReaderNeuralSelectionChange.stopActiveReader = { if speech.isPlaying || speech.isPaused { stopPlayback() } }
         }
-        .task(id: readerIsVisible) {
-            guard readerIsVisible, !didApplyOpeningMode,
-                  !startWithConversion, UIAccessibility.isVoiceOverRunning,
-                  !tracks.isEmpty || presentationMode == 0 else { return }
-            didApplyOpeningMode = true
-            do { try await Task.sleep(for: .milliseconds(300)) }
-            catch { return }
-            guard !Task.isCancelled, readerIsVisible,
-                  !tracks.isEmpty || presentationMode == 0 else { return }
-            playbackButtonFocused = true
-        }
+
     }
 
     private var readerSettingsLifecycle: some View {

@@ -885,6 +885,57 @@ final class LocalizationNavigationTests: XCTestCase {
         }
     }
 
+    func testBeta500204EngineAndLibraryNavigation() {
+        let app = XCUIApplication()
+        launch(app, index: 0)
+        openRoot(app, key: "TifloLector", language: "es")
+        let settings = app.descendants(matching: .any).matching(identifier: "tiflo.reader.settings").firstMatch
+        guard reveal(app, settings) else { XCTFail("Reader settings missing"); return }
+        settings.tap()
+        let catalog = app.descendants(matching: .any).matching(identifier: "tiflo.reader.neural.catalog").firstMatch
+        guard reveal(app, catalog) else { XCTFail("Neural catalog missing"); return }
+        catalog.tap()
+        let motorIDs = ["kokoro", "phonon-en", "supertonic3", "kitten-pico-es", "moss-nano", "magpie"]
+        for id in motorIDs {
+            XCTAssertTrue(reveal(app, app.buttons["tiflo.reader.neural.engine." + id]), "Engine button missing: " + id)
+        }
+        let kitten = app.buttons["tiflo.reader.neural.engine.kitten-pico-es"]
+        guard reveal(app, kitten) else { return }
+        kitten.tap()
+        XCTAssertTrue(app.navigationBars["Kitten Pico ES"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["tiflo.reader.neural.engine.magpie"].exists)
+        XCTAssertFalse(app.staticTexts["NVIDIA MagpieTTS"].exists)
+        find(app, key: "Idioma y variante", language: "es")
+        app.navigationBars.buttons.firstMatch.tap()
+        let magpie = app.buttons["tiflo.reader.neural.engine.magpie"]
+        guard reveal(app, magpie) else { XCTFail("Could not return to engines"); return }
+        magpie.tap()
+        XCTAssertTrue(app.navigationBars["NVIDIA MagpieTTS"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Kitten Pico ES"].exists)
+        XCTAssertFalse(app.buttons["tiflo.reader.neural.engine.kitten-pico-es"].exists)
+
+        launch(app, index: 0)
+        openRoot(app, key: "Mi Música", language: "es")
+        let search = app.buttons["tiflo.music.library.search"]
+        guard reveal(app, search) else { XCTFail("Library search missing"); return }
+        XCTAssertEqual(search.label, "Buscar en mi biblioteca")
+        XCTAssertFalse(app.searchFields.firstMatch.exists)
+        search.tap()
+        let dialog = app.alerts["Buscar en mi biblioteca"]
+        XCTAssertTrue(dialog.waitForExistence(timeout: 10))
+        let query = dialog.textFields.firstMatch
+        XCTAssertTrue(query.exists)
+        query.tap()
+        query.typeText("fixture-500204")
+        dialog.buttons["Buscar"].tap()
+        let clear = app.buttons["Limpiar búsqueda"]
+        XCTAssertTrue(reveal(app, clear))
+        clear.tap()
+        XCTAssertFalse(clear.exists)
+        find(app, key: "Organizar mi música", language: "es").tap()
+        XCTAssertFalse(search.exists)
+    }
+
     func testSpanish() { audit("es", index: 0) }
     func testEnglish() { audit("en", index: 1) }
     func testPortuguese() { audit("pt", index: 2) }

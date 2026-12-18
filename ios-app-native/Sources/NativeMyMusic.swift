@@ -1107,6 +1107,8 @@ struct NativeMyMusicScreen: View {
     @State private var isImporting = false
     @State private var isImportingFolder = false
     @State private var searchText = ""
+    @State private var librarySearchDraft = ""
+    @State private var showLibrarySearch = false
     @AppStorage("mi-musica-library-order-v1") private var musicOrder = "title"
     @State private var newFolderName = ""
     @State private var showingFolderEditor = false
@@ -1576,6 +1578,14 @@ struct NativeMyMusicScreen: View {
     private var musicLibrarySection: some View {
         Section("Mi biblioteca") {
             let duplicates = possibleDuplicateSongs
+            Button("Buscar en mi biblioteca") {
+                librarySearchDraft = searchText
+                showLibrarySearch = true
+            }
+            .accessibilityIdentifier("tiflo.music.library.search")
+            if !searchText.isEmpty {
+                Button("Limpiar búsqueda") { searchText = ""; librarySearchDraft = "" }
+            }
             musicOrderControl
             musicResumeButton("library", files: visibleFiles)
             if library.files.isEmpty {
@@ -1585,6 +1595,7 @@ struct NativeMyMusicScreen: View {
                     Button { bulkRequest = MusicBulkSelectionRequest(files: visibleFiles, folderID: nil) }
                     label: { Text(nativeMusicBulkLabel(0)) }
                 }
+                if visibleFiles.isEmpty && !searchText.isEmpty { Text("No hay canciones que coincidan.") }
                 ForEach(visibleFiles) { file in
                     musicTrackRow(file, duplicates: duplicates)
                 }
@@ -1867,17 +1878,13 @@ struct NativeMyMusicScreen: View {
                 get: { connectionWarning != nil }, set: { if !$0 { connectionWarning = nil } }
             )) { Button("Aceptar") { connectionWarning = nil } } message: { Text(connectionWarning ?? "") }
 
-        // The organization menu contains actions, not searchable songs. Avoid
-        // the system search overlay obscuring those actions at large text sizes.
-        let searchableList = Group {
-            if musicPage == .organize {
-                baseList
-            } else {
-                baseList.searchable(text: $searchText, prompt: "Buscar canciones")
+        let folderAlerts = baseList
+            .alert("Buscar en mi biblioteca", isPresented: $showLibrarySearch) {
+                TextField("Buscar canciones", text: $librarySearchDraft)
+                    .accessibilityIdentifier("tiflo.music.library.search.query")
+                Button("Buscar") { searchText = librarySearchDraft.trimmingCharacters(in: .whitespacesAndNewlines) }
+                Button("Cancelar", role: .cancel) {}
             }
-        }
-
-        let folderAlerts = searchableList
             .alert("Crear carpeta", isPresented: $showingFolderEditor) {
                 TextField("Nombre de la carpeta", text: $newFolderName)
                 Button("Crear") { library.addFolder(newFolderName); newFolderName = "" }

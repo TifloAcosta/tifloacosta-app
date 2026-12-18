@@ -83,10 +83,63 @@ private final class ReaderNeuralNoRedirect: NSObject, URLSessionTaskDelegate {
     }
 }
 struct ReaderNeuralCatalogScreen: View {
-    @Environment(\.dismiss) private var dismiss
+    @AccessibilityFocusState private var titleFocused: Bool
+    @AccessibilityFocusState private var focusedEngineID: String?
+    @State private var catalog: ReaderNeuralCatalog?
+    @State private var selectedEngineID: String?
+    @State private var lastEngineID: String?
+    @StateObject private var installer=ReaderNeuralInstallController.shared
+    private var language: String { NativeAppLanguage.code(for: UserDefaults.standard.integer(forKey: NativeAppLanguage.storageKey)) }
+    private func tr(_ index: Int) -> String { ReaderNeuralCopy.text(index, language: language) }
+
+    var body: some View {
+        List {
+            Text(verbatim: tr(0)).font(.headline).accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+            ReaderNeuralNotices(language:language)
+            if installer.approved.isEmpty { Text(verbatim: tr(1)) }
+            else if let summary=installer.maintenance {
+                ReaderNeuralStorageControls(summary:summary,language:language,
+                    enabled:installer.selected==nil && !installer.maintenanceBusy,
+                    message:installer.maintenanceMessage,onCleanup:installer.cleanupUnused)
+            }
+            if let catalog {
+                ForEach(catalog.engines) { engine in
+                    Button {
+                        lastEngineID = engine.id
+                        selectedEngineID = engine.id
+                    } label: { Text(verbatim: engine.name) }
+                    .accessibilityIdentifier("tiflo.reader.neural.engine." + engine.id)
+                    .accessibilityFocused($focusedEngineID, equals: engine.id)
+                }
+            } else { Text(verbatim: tr(8)) }
+        }
+        .navigationTitle(Text(verbatim: tr(0)))
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $selectedEngineID) { id in
+            if let catalog, let engine = catalog.engines.first(where: { $0.id == id }) {
+                ReaderNeuralEngineScreen(catalog: catalog, engine: engine)
+            }
+        }
+        .onAppear {
+            installer.refresh()
+            if let url = Bundle.main.url(forResource: "reader-neural-voice-catalog", withExtension: "json"),
+               let data = try? Data(contentsOf: url) { catalog = try? ReaderNeuralCatalog.decode(data) }
+        }
+        .task(id: selectedEngineID) {
+            guard selectedEngineID == nil else { return }
+            do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
+            guard !Task.isCancelled, selectedEngineID == nil else { return }
+            if let lastEngineID { focusedEngineID = lastEngineID }
+            else { titleFocused = true }
+        }
+    }
+}
+
+private struct ReaderNeuralEngineScreen: View {
+    let catalog: ReaderNeuralCatalog
+    let engine: ReaderNeuralCatalog.Engine
     @Environment(\.scenePhase) private var scenePhase
     @AccessibilityFocusState private var titleFocused: Bool
-    @State private var catalog: ReaderNeuralCatalog?
     @State private var filter = ""
     #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
     @State private var showSupertonicTerms = false
@@ -99,7 +152,7 @@ struct ReaderNeuralCatalogScreen: View {
     private var locale: Locale { Locale(identifier: language) }
     private func languageLabel(_ code: String) -> String { locale.localizedString(forIdentifier: code) ?? code }
     private var filters: [String] {
-        let values = catalog?.voices.map(\.locale) ?? []
+        let values = catalog.voices.filter { $0.engine == engine.id }.map(\.locale)
         return Set(values + values.compactMap { $0.split(separator: "-").first.map(String.init) }).sorted {
             languageLabel($0).localizedCompare(languageLabel($1)) == .orderedAscending
         }
@@ -112,76 +165,69 @@ struct ReaderNeuralCatalogScreen: View {
     }
     var body: some View {
         List {
-            Text(verbatim: tr(0)).font(.headline).accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
-            ReaderNeuralNotices(language:language)
-            if installer.approved.isEmpty { Text(verbatim: tr(1)) }
-            if installer.approved.isEmpty {ReaderNeuralInstallControls(state: .init(phase: .blocked), language: language) { _ in }}
-            else if let summary=installer.maintenance {
-                ReaderNeuralStorageControls(summary:summary,language:language,
-                    enabled:installer.selected==nil && !installer.maintenanceBusy,
-                    message:installer.maintenanceMessage,onCleanup:installer.cleanupUnused)
-            }
-            if let catalog {
-                let tags = [""] + filters
-                NativeChoiceMenu(
-                    title: tr(2),
-                    choices: tags.map { $0.isEmpty ? tr(3) : languageLabel($0) },
-                    selectedIndex: Binding(
-                        get: { tags.firstIndex(of: filter) ?? 0 },
-                        set: { index in
-                            guard tags.indices.contains(index) else { return }
-                            filter = tags[index]
-                        }
-                    )
+            Text(verbatim: engine.name).font(.headline).accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+            let engineVoices = catalog.voices.filter { $0.engine == engine.id }
+            let voices = catalog.filtered(filter).filter { $0.engine == engine.id }
+            let tags = [""] + filters
+            NativeChoiceMenu(
+                title: tr(2),
+                choices: tags.map { $0.isEmpty ? tr(3) : languageLabel($0) },
+                selectedIndex: Binding(
+                    get: { tags.firstIndex(of: filter) ?? 0 },
+                    set: { index in
+                        guard tags.indices.contains(index) else { return }
+                        filter = tags[index]
+                    }
                 )
-                Text(verbatim: tr(20) + ": " + String(catalog.filtered(filter).count))
-                if let status = preview.status { Text(verbatim: tr(status)).accessibilityAddTraits(.updatesFrequently) }
-                // The same voice-row button changes from Listen to Stop.
-                ForEach(catalog.engines) { engine in
-                    let voices = catalog.filtered(filter).filter { $0.engine == engine.id }
-                    if !voices.isEmpty {
-                        Section {
-                            Text(verbatim: sizeLabel(engine))
-                            #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
-                            if engine.id == "supertonic3" && !supertonicAccepted {
-                                Button { showSupertonicTerms = true } label: {
-                                    Text(verbatim: ReaderNeuralSupertonicAgreement.copy(0,language))
+            )
+            Text(verbatim: tr(20) + ": " + String(voices.count))
+            if let status = preview.status { Text(verbatim: tr(status)).accessibilityAddTraits(.updatesFrequently) }
+            // The same voice-row button changes from Listen to Stop.
+            Section {
+                Text(verbatim: sizeLabel(engine))
+                #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+                if engine.id == "supertonic3" && !supertonicAccepted {
+                    Button { showSupertonicTerms = true } label: {
+                        Text(verbatim: ReaderNeuralSupertonicAgreement.copy(0,language))
+                    }
+                    Text(verbatim: ReaderNeuralSupertonicAgreement.copy(1,language))
+                }
+                #endif
+                if case .incompatibleRoute = catalog.compatibility(engine, iosMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion) {
+                    Text(verbatim: tr(9))
+                } else if !engineVoices.contains(where: { installer.approved.contains($0.id) }) {
+                    Text(verbatim: tr(10))
+                }
+                ForEach(voices) { voice in
+                    let name = voice.providerVoice + ", " + languageLabel(voice.locale)
+                    VStack(alignment: .leading) {
+                        Text(verbatim: name)
+                        if installer.approved.contains(voice.id),let state=installer.states[voice.id] {
+                            ReaderNeuralInstallControls(state:state,language:language,actionsEnabled:!installer.maintenanceBusy && (installer.selected==nil || installer.selected==voice.id)) { action in
+                                #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+                                if ReaderNeuralSupertonicTerms.applies(voice.id),
+                                   [.download,.resume,.retry].contains(action),
+                                   !ReaderNeuralSupertonicTerms.accepted() {
+                                    showSupertonicTerms = true
+                                    return
                                 }
-                                Text(verbatim: ReaderNeuralSupertonicAgreement.copy(1,language))
+                                #endif
+                                installer.perform(voice.id,action)
                             }
-                            #endif
-                            Text(verbatim: catalog.compatibility(engine, iosMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion) == .evaluation ? tr(10) : tr(9))
-                            ForEach(voices) { voice in
-                                let name = voice.providerVoice + ", " + languageLabel(voice.locale)
-                                VStack(alignment: .leading) {
-                                    Text(verbatim: name)
-                                    if installer.approved.contains(voice.id),let state=installer.states[voice.id] {
-                                        ReaderNeuralInstallControls(state:state,language:language,actionsEnabled:!installer.maintenanceBusy && (installer.selected==nil || installer.selected==voice.id)) { action in
-                                            #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
-                                            if ReaderNeuralSupertonicTerms.applies(voice.id),
-                                               [.download,.resume,.retry].contains(action),
-                                               !ReaderNeuralSupertonicTerms.accepted() {
-                                                showSupertonicTerms = true
-                                                return
-                                            }
-                                            #endif
-                                            installer.perform(voice.id,action)
-                                        }
-                                    }
-                                    if catalog.approvedPreview(voice) != nil {
-                                        Button {
-                                            if preview.activeVoice == voice.id { preview.stop() }
-                                            else { preview.play(catalog: catalog, voice: voice) { NativeReaderPlaybackBridge.pauseActiveReader?() } }
-                                        } label: { Text(verbatim: tr(preview.activeVoice == voice.id ? 6 : 5) + ": " + name) }
-                                    } else { Text(verbatim: tr(4)).font(.caption) }
-                                }
-                            }
-                        } header: { Text(verbatim: engine.name).accessibilityAddTraits(.isHeader) }
+                        } else if !installer.approved.contains(voice.id) {
+                            Text(verbatim: ReaderNeuralInstallPresentation.status(.init(phase: .blocked),language: language))
+                        }
+                        if catalog.approvedPreview(voice) != nil {
+                            Button {
+                                if preview.activeVoice == voice.id { preview.stop() }
+                                else { preview.play(catalog: catalog, voice: voice) { NativeReaderPlaybackBridge.pauseActiveReader?() } }
+                            } label: { Text(verbatim: tr(preview.activeVoice == voice.id ? 6 : 5) + ": " + name) }
+                        } else { Text(verbatim: tr(4)).font(.caption) }
                     }
                 }
-            } else { Text(verbatim: tr(8)) }
+            }
         }
-        .navigationTitle(Text(verbatim: tr(0)))
+        .navigationTitle(Text(verbatim: engine.name))
         .navigationBarTitleDisplayMode(.inline)
         #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
         .sheet(isPresented:$showSupertonicTerms) {
@@ -190,11 +236,7 @@ struct ReaderNeuralCatalogScreen: View {
             }
         }
         #endif
-        .onAppear {
-            installer.refresh()
-            if let url = Bundle.main.url(forResource: "reader-neural-voice-catalog", withExtension: "json"),
-               let data = try? Data(contentsOf: url) { catalog = try? ReaderNeuralCatalog.decode(data) }
-        }
+        .onAppear { installer.refresh() }
         .task {
             try? await Task.sleep(for: .milliseconds(200))
             if !Task.isCancelled { titleFocused = true }

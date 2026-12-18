@@ -30,11 +30,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -125,17 +126,18 @@ class NativePrototypeActivity : ComponentActivity() {
         requestedSection = intent?.getStringExtra("tifloacosta-open-section")
         setContent {
             LaunchedEffect(Unit) { NativeTemporaryCache.automaticIfDue(applicationContext) }
-            val dark = when (selectedTheme) {
-                "dark" -> true
-                "light" -> false
-                else -> isSystemInDarkTheme()
+            val systemDark = isSystemInDarkTheme()
+            val dark = nativeBrandIsDark(selectedTheme, systemDark)
+            val brandColors = remember(selectedTheme, systemDark) {
+                nativeBrandColorScheme(selectedTheme, systemDark)
             }
+            SideEffect { applyBrandSystemBars(brandColors.background.toArgb(), dark) }
             val density = LocalDensity.current
             CompositionLocalProvider(LocalNativeUiLanguage provides NativeUiText.normalize(selectedLanguage), LocalNativeAdjustableMenus provides adjustableMenus, LocalDensity provides Density(
                 density.density,
                 (density.fontScale * if (selectedEnlarged) 1.25f else 1f).coerceAtMost(3.5f)
             )) {
-                MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                MaterialTheme(colorScheme = brandColors) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         // Apply and consume the top inset before any section draws its own toolbar.
                         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -164,6 +166,19 @@ class NativePrototypeActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    // Android 15+ may draw the system bars edge-to-edge; keep icon appearance
+    // synchronized with the Compose canvas. Older devices need explicit colors.
+    @Suppress("DEPRECATION")
+    private fun applyBrandSystemBars(background: Int, dark: Boolean) {
+        window.statusBarColor = background
+        window.navigationBarColor =
+            if (android.os.Build.VERSION.SDK_INT >= 26) background else android.graphics.Color.BLACK
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            if (android.os.Build.VERSION.SDK_INT >= 26) isAppearanceLightNavigationBars = !dark
         }
     }
 
@@ -618,14 +633,14 @@ private fun PrototypeHome(
                     Button(onClick = { section = NativeDestinations.SEARCH }, modifier = Modifier.fillMaxWidth()) {
                         Text(NativeUiText.get(language, "search"))
                     }
-                    Button(onClick = { section = NativeDestinations.NEW_CONTENT }, modifier = Modifier.fillMaxWidth()) {
-                        Text(NativeUiText.get(language, "newContent"))
-                    }
                     Button(onClick = { section = PrototypeNavigation.NEWS; visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(first) }
                     Button(onClick = { section = PrototypeNavigation.RESOURCES; resourcePath = arrayListOf(); resourceQuery = ""; visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(second) }
                     Button(onClick = { section = PrototypeNavigation.READER }, modifier = Modifier.fillMaxWidth()) { Text(readerLabel) }
                     Button(onClick = { section = PrototypeNavigation.MUSIC }, modifier = Modifier.fillMaxWidth()) { Text(NativeMusicText.get(language, "title")) }
                     Button(onClick = { section = PrototypeNavigation.CINEMA }, modifier = Modifier.fillMaxWidth()) { Text(NativeCinemaText.get(language, "title")) }
+                    Button(onClick = { section = NativeDestinations.NEW_CONTENT }, modifier = Modifier.fillMaxWidth()) {
+                        Text(NativeUiText.get(language, "newContent"))
+                    }
                     Button(onClick = { section = NativeDestinations.DOWNLOADS }, modifier = Modifier.fillMaxWidth()) {
                         Text(NativeUiText.get(language, "downloads"))
                     }

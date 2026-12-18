@@ -368,7 +368,9 @@ private fun NativeSettingsScreen(english: Boolean) {
         }
         val themes = listOf("system" to NativeUiText.get(uiLanguage, "system"),
             "light" to NativeUiText.get(uiLanguage, "light"),
-            "dark" to NativeUiText.get(uiLanguage, "dark"))
+            "dark" to NativeUiText.get(uiLanguage, "dark"),
+            "contrast-light" to NativeUiText.get(uiLanguage, "contrastLight"),
+            "contrast-dark" to NativeUiText.get(uiLanguage, "contrastDark"))
         ReaderCompactChoice(
             NativeUiText.get(uiLanguage, "appearance"), themes.map { it.second },
             themes.indexOfFirst { it.first == theme }.coerceAtLeast(0)

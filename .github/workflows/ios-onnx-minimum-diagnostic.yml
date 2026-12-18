@@ -69,6 +69,8 @@ jobs:
                   paths=[n for n in z.namelist() if '/ios-arm64/' in n and n.endswith('.framework/Info.plist')]
                   assert len(paths)==1,paths
                   info=plistlib.loads(z.read(paths[0]))
-                  executable=paths[0].removesuffix('Info.plist')+info['CFBundleExecutable']
+                  prefix=paths[0].removesuffix('Info.plist')
+                  executable=prefix+info['CFBundleExecutable']
+                  print('Framework resources:',json.dumps([n.removeprefix(prefix) for n in z.namelist() if n.startswith(prefix) and not n.endswith('/') and n!=executable and not n.removeprefix(prefix).startswith(('Headers/','Modules/'))]))
                   print(json.dumps({'archive':archive,'plist':{k:info.get(k) for k in ('CFBundleExecutable','CFBundlePackageType','MinimumOSVersion','CFBundleSupportedPlatforms','DTPlatformName','DTSDKName')},'binary':inspect(z.read(executable))},indent=2))
           PY

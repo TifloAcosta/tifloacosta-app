@@ -1,0 +1,178 @@
+name: TifloLector Android - Kitten four-voice diagnostic (no distribution)
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-android-kitten-4-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tiflo-kitten-android-4-diagnostic
+  cancel-in-progress: false
+jobs:
+  android-simulator:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.13
+      - name: Verify pinned Kitten assets, model card and G2P license
+        run: python3 android-native-prototype/neural-runtime-candidate/kitten/prepare-assets.py "$RUNNER_TEMP/KittenAssets"
+      - name: Build isolated Android test app with verified Sherpa AAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p KittenAndroid/app/libs KittenAndroid/app/src/main KittenAndroid/app/src/androidTest/java/org/tifloacosta/kittenprobe
+          cd KittenAndroid
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 100000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar -o app/libs/sherpa.aar
+          echo '1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc  app/libs/sherpa.aar' | sha256sum -c
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'KittenAndroid'
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins {
+            id 'com.android.application' version '8.13.2'
+            id 'org.jetbrains.kotlin.android' version '2.3.21'
+          }
+          android {
+            namespace 'org.tifloacosta.kittenprobe'
+            compileSdk 36
+            ndkVersion '28.2.13676358'
+            externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } }
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+            defaultConfig {
+              applicationId 'org.tifloacosta.kittenprobe'
+              minSdk 26
+              ndk { abiFilters 'x86_64' }
+              targetSdk 35
+              testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+            }
+          }
+          kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+          dependencies {
+            implementation files('libs/sherpa.aar')
+            implementation 'androidx.annotation:annotation:1.9.1'
+            androidTestImplementation 'androidx.test:runner:1.6.2'
+            androidTestImplementation 'junit:junit:4.13.2'
+          }
+          EOF
+          echo android.useAndroidX=true > gradle.properties
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="Kitten diagnostic"/></manifest>' > app/src/main/AndroidManifest.xml
+          # Reuse the exact native ORT version shipped inside the verified Sherpa AAR.
+          # Only headers are extracted from the upstream SDK, no second .so.
+          mkdir -p app/src/main/cpp/ort
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 300000000 https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.28.2/onnxruntime-android-1.28.2.zip -o ort.zip
+          echo '01518867f78241138b6aa25925802e843a4fa9085af8d303d49e35bbb52aff4d  ort.zip' | sha256sum -c
+          python3 - <<'PY'
+          import pathlib,zipfile
+          root=pathlib.Path("app/src/main/cpp/ort")
+          with zipfile.ZipFile("ort.zip") as z:
+              for item in z.infolist():
+                  parts=pathlib.PurePosixPath(item.filename).parts
+                  if len(parts)<2 or parts[-2]!="headers" or not parts[-1].endswith(".h"):continue
+                  assert item.file_size<5000000 and not (root/parts[-1]).exists()
+                  (root/parts[-1]).write_bytes(z.read(item))
+          assert (root/"onnxruntime_c_api.h").is_file()
+          PY
+          cat > app/src/main/cpp/CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.22.1)
+          project(tiflo_neural_g2p LANGUAGES CXX)
+          add_library(tiflo_neural_g2p SHARED probe.cpp)
+          target_compile_features(tiflo_neural_g2p PRIVATE cxx_std_17)
+          target_include_directories(tiflo_neural_g2p PRIVATE ort)
+          target_link_libraries(tiflo_neural_g2p PRIVATE dl)
+          target_link_options(tiflo_neural_g2p PRIVATE -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384)
+          CMAKE
+          cp "$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/src/main/cpp/g2p.cpp" app/src/main/cpp/probe.cpp
+          cat "$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/kitten/kitten.cpp" >> app/src/main/cpp/probe.cpp
+          sdkroot="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK unavailable}}"
+          if [[ ! -f "$sdkroot/ndk/28.2.13676358/source.properties" || ! -x "$sdkroot/cmake/3.22.1/bin/cmake" ]]; then
+            manager="$(find "$sdkroot/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort -V | tail -n 1)"
+            test -x "$manager"
+            "$manager" --sdk_root="$sdkroot" 'ndk;28.2.13676358' 'cmake;3.22.1'
+          fi
+          test -f "$sdkroot/ndk/28.2.13676358/source.properties"
+          test -x "$sdkroot/cmake/3.22.1/bin/cmake"
+          src="$GITHUB_WORKSPACE/android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype"
+          candidate="$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/kitten"
+          testdir=app/src/androidTest/java/com/tifloacosta/nativeprototype
+          mkdir -p "$testdir"
+          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralSpanishText; do
+            cp "$src/$name.kt" "$testdir/"
+          done
+          cp "$candidate/ReaderNeuralKittenEngine.kt" "$candidate/KittenProbe.kt" "$testdir/"
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("app/build/outputs/apk/debug/app-debug.apk") as z:
+              names=z.namelist()
+              assert [n for n in names if n.endswith("/libonnxruntime.so")]==["lib/x86_64/libonnxruntime.so"]
+              assert "lib/x86_64/libtiflo_neural_g2p.so" in names
+          PY
+          cat > "$RUNNER_TEMP/run-kitten-synthesis.sh" <<'PROBE'
+          set -euo pipefail
+          cd "$RUNNER_TEMP/KittenAndroid"
+          adb install "$PWD/app/build/outputs/apk/debug/app-debug.apk"
+          adb install "$PWD/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          adb shell run-as org.tifloacosta.kittenprobe mkdir -p files/kitten
+          for f in "$RUNNER_TEMP/KittenAssets/models/"*; do
+            name="$(basename "$f")"
+            adb shell -T "run-as org.tifloacosta.kittenprobe sh -c 'cat > files/kitten/$name'" < "$f"
+          done
+          instrument_status=0
+          adb shell am instrument -w org.tifloacosta.kittenprobe.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/kitten-instrumentation.txt" || instrument_status=$?
+          adb shell -T run-as org.tifloacosta.kittenprobe cat files/kitten-results.txt > "$RUNNER_TEMP/kitten-results.txt" || true
+          test "$instrument_status" -eq 0
+          grep -q 'OK (1 test)' "$RUNNER_TEMP/kitten-instrumentation.txt"
+          python3 - "$RUNNER_TEMP/kitten-results.txt" <<'PY'
+          import pathlib,re,sys
+          result=pathlib.Path(sys.argv[1]).read_text()
+          expected={"elena","mateo","pablo","sofia"}
+          passed=re.findall(r"^KIT_PASS name=(\w+) cases=3$",result,re.M)
+          audio=re.findall(r"^KIT_AUDIO voice=(\w+) frames=(\d+) sha256=([0-9a-f]{64})$",result,re.M)
+          assert len(passed)==4 and set(passed)==expected
+          assert len(audio)==12 and all(sum(v==n for v,_,_ in audio)==3 for n in expected)
+          assert "KIT_RECOVERY_PASS" in result
+          print(result)
+          PY
+          PROBE
+          bash -n "$RUNNER_TEMP/run-kitten-synthesis.sh"
+      - name: Enable KVM for research emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Execute actual Android synthesis of all four Kitten voices
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 26
+          arch: x86_64
+          target: default
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash "$RUNNER_TEMP/run-kitten-synthesis.sh"
+      - name: Retain diagnostic text evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-kitten-4-diagnostic
+          path: |
+            ${{ runner.temp }}/kitten-instrumentation.txt
+            ${{ runner.temp }}/kitten-results.txt
+          if-no-files-found: ignore
+          retention-days: 7

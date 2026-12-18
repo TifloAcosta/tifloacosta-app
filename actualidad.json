@@ -1,15 +1,38 @@
 [
   {
-    "id": "9to5mac-1149e08e1c05f83b",
+    "id": "9to5mac-c1453e588a9a5b9d",
     "type": "news",
     "sourceId": "9to5mac",
     "sourceName": "9to5Mac",
     "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/18/ios-27-4-reveals-new-features-coming-to-iphone-duo-siri-ai-more/",
+    "originalUrl": "https://9to5mac.com/2026/12/18/apple-news-puzzles-are-now-available-in-more-countries/",
     "originalLanguage": "en",
-    "publishedAt": "2026-12-18T18:23:30.000Z",
+    "publishedAt": "2026-12-18T22:42:00.000Z",
     "categories": [
       "apple",
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Apple News+ puzzles are now available in more countries",
+        "summary": "Among the many new features Apple introduced with this Monday’s release of iOS 27.3 and its counterparts is an expansion of its Apple News+ puzzle collection, which had previously been limited to the US and English-speaking Canada. Here are the details. more…",
+        "body": "Among the many new features Apple introduced with this Monday’s release of iOS 27.3 and its counterparts is an expansion of its Apple News+ puzzle collection, which had previously been limited to the US and English-speaking Canada. Here are the details.\n\nApple released iOS 27.3 this week alongside iPadOS 27.3, macOS 27.3, and updates to its other operating systems, introducing a redesigned Health app, support for four additional Siri AI languages, new Safari customization options, and more.\n\nOne addition that went largely unnoticed was the expansion of Apple News+ puzzles to Australia, the UK, and French-speaking Canada.\n\nIf you’re unfamiliar with Apple News+ puzzles, Apple first introduced them with iOS 17 in 2023 , giving subscribers access to daily Crossword and Crossword Mini puzzles directly in the News app.\n\nThe crossword puzzles are created by different crossword constructors and edited by a team at The Puzzle Society, with veteran crossword constructor Ross Trudeau serving as Apple News’ puzzles editor.\n\nSince its initial rollout, Apple has also expanded its collection of puzzles to include Quartiles , a word-building game introduced in 2024, as well as Sudoku , which debuted later that year, and Emoji Game , which Apple introduced last year.\n\nUp until this week, however, these puzzles had remained exclusive to Apple News+ subscribers in the US and English-speaking Canada, despite the service also being available in Australia and the UK.\n\nNow, with the release of iOS 27.3 and its counterparts, Apple News+ puzzles are available in all four countries where Apple News+ is offered, though the puzzle selection varies by country and language.\n\nHere’s what’s available in each of the newly supported markets:\n\nTo access the puzzles on your iPhone, open the News app, tap the Following tab, and select Puzzles."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-862c174b7c7c3665",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/18/eff-calls-on-google-to-let-everyone-turn-off-ai-in-search-launches-an-ai-removing-extension/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-18T22:19:44.000Z",
+    "categories": [
       "tecnologia-general",
       "ia-accesibilidad"
     ],
@@ -17,22 +40,95 @@
     "featuredRank": null,
     "locales": {
       "en": {
-        "title": "iOS 27.4 reveals new features coming to iPhone Duo, Siri AI, more",
-        "summary": "iOS 27.4 debuted this week in beta with a handful of new features , but leaker pdfu has uncovered several other changes in the works as revealed by the code. Here’s what’s coming. more…",
-        "body": "iOS 27.4 debuted this week in beta with a handful of new features , but leaker pdfu has uncovered several other changes in the works as revealed by the code. Here’s what’s coming.\n\niOS 27.4 beta 1 includes new features for Safari , Siri AI , and a Dynamic wallpaper option for iPhone Duo users. For some users, it also adds a new AI search experience for Apple Music and the App Store.\n\nBut X user pdfu has posted several other changes in the works for iOS 27.4 based on discoveries in Apple code. So far they involve updates to iPhone Duo, Siri AI, and Apple Intelligence.\n\nAs shared by pdfu today , iPhone Duo users could get a faster password AutoFill experience with iOS 27.4. With the new change, you can authenticate with Touch ID immediately without tapping any additional buttons—similar to how Face ID works for passwords.\n\npdfu also discovered two changes that relate to Siri AI.\n\nMost notably, iOS 27.4 beta 1 signals that Siri AI is coming to the HomePod (2nd generation). Though users can’t currently access it, iOS 27.4 includes a key code change that shows Apple is working to bring Siri AI to the larger HomePod.\n\nThere’s also evidence of a new Siri AI on-device router in iOS 27.4 that helps the assistant better decide which Private Cloud Compute model to send requests to. In theory this could speed up performance and be easier on daily usage limits.\n\nFinally, iOS 27.4 code also reveals that Apple is working on expanding Apple Intelligence to eight new languages: Arabic, Finnish, Hebrew, Hindi, Indonesian, Malay, Polish, and Thai. The work started in iOS 27.3 but 27.4 adds new assets that get it closer to launching.\n\nAs always, features discovered in pre-release Apple code may or may not end up shipping in the public build. But the changes above offer a preview of some additional updates iOS 27.4 may bring.\n\nAre you running the iOS 27.4 beta? If so, how’s it going so far? Let us know in the comments."
+        "title": "EFF calls on Google to let everyone turn off AI in Search, launches an AI-removing extension",
+        "summary": "The digital rights group also introduced a free browser extension that removes AI-generated summaries from Google and Bing.",
+        "body": "In a $1 billion settlement with the U.S. Federal Trade Commission, Google this week said it will allow schools to disable AI features without losing their access to Google Search. Now, the Electronic Frontier Foundation (EFF), the digital rights nonprofit, is pushing the tech giant to let everyone else make that same decision for themselves. In the meantime, it’s offering a new extension that removes AI Overviews from Search.\n\nOn Thursday , the EFF called Google’s push to integrate AI into Search an example of “self-preferencing from a monopolist,” meaning that it believes Google is leveraging its massive search engine to lock customers into its own ecosystem.\n\nWith AI, people can get answers directly from Google itself, without having to visit the websites its search engine links to, the EFF notes. (Google was doing this before AI, too, with Knowledge Panels that scraped snippets of information from the web to answer users’ questions directly on its own site.)\n\nWhile there are alternatives to Google Search on the market—DuckDuckGo and Brave Search let users disable AI features—Google doesn’t offer a similar option. So the EFF built one.\n\nThe organization has introduced Just the Links , a browser extension that lets users turn off AI summaries on both Google and Bing. It works across browsers, including Chrome, Safari, Firefox, Edge, and other Chrome-based browsers like Brave and Vivaldi. On mobile devices, it works on both Firefox and Safari.\n\nAccording to the EFF, the extension blocks the AI Overviews entirely and does not collect or share user data. The group acknowledges, however, that this is only a stopgap. Only users frustrated enough with AI will seek out solutions, while built-in browser tools and settings would have much broader reach.\n\nGoogle previously said that AI and Search were so “deeply integrated” that it couldn’t disable AI while leaving Search accessible. But the EFF points out that the tech giant’s agreement with the FTC undermines that argument, since Google will now offer schools a setting that does exactly that.\n\n“…As a trillion-dollar monopolist, Google must go further to ensure all users have control over AI tools,” the EFF’s blog post reads. The post suggests an implementation that offers granular control, requires no additional installs, and works without requiring users to be logged in. (Google recently updated Search to now require logins for accessing anything beyond page 3 of its search results , which is another matter.)"
       }
     },
     "media": null
   },
   {
-    "id": "9to5mac-ce494099f300d9ca",
+    "id": "9to5mac-38cd3dfa4b1a04b8",
     "type": "news",
     "sourceId": "9to5mac",
     "sourceName": "9to5Mac",
     "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/18/ai-chatbot-apps-for-carplay/",
+    "originalUrl": "https://9to5mac.com/2026/12/18/whatsapp-is-testing-a-welcome-redesign-of-its-chat-bar-on-ios/",
     "originalLanguage": "en",
-    "publishedAt": "2026-12-18T18:07:32.000Z",
+    "publishedAt": "2026-12-18T21:34:12.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "WhatsApp is testing a welcome redesign of its chat bar on iOS",
+        "summary": "Following WhatsApp’s gradual adoption of Liquid Glass across several elements of its interface, the app is now working on a revamped message composer. Here are the details. more…",
+        "body": "Following WhatsApp’s gradual adoption of Liquid Glass across several elements of its interface, the app is now working on a revamped message composer. Here are the details.\n\nAs spotted by WABetaInfo , WhatsApp is working on a redesigned chat bar that further adopts the Liquid Glass redesign.\n\nCurrently, the message composition field features a sticker picker on the right, with a separate button for attachments on the left, and dedicated camera and voice message buttons on the right.\n\nWith the new design, WhatsApp is bringing all of these elements together into a single Liquid Glass container, with the buttons moving below the text field as soon as the user starts typing a message.\n\nHere’s WABetaInfo :\n\nWith the redesigned chat bar, WhatsApp is finally unifying the message composer by introducing a new design. WhatsApp now places the button to open the chat attachment sheet, the shortcut to open the camera, and the action to send messages and record voice notes within the chat bar. This means that WhatsApp no longer separates these buttons from the text input. As a result, WhatsApp displays the message composer as one unified layout at the bottom of the chat interface. Note that WhatsApp plans to evolve this chat bar by introducing more actions in the future.\n\nThe report notes that as the user types their message, the text field expands to take up the entire width of the chat bar, moving the attachment, sticker, and send buttons to a separate row below it.\n\nThis makes it easier to compose and review longer messages without having to scroll as much within the text field.\n\nIn its current form, the text field expands vertically to accommodate up to five lines of text, after which users must scroll within the field to review the rest of their message.\n\nThe redesigned chat bar is currently rolling out to select beta testers running the latest version of WhatsApp for iOS (26.49.10.70), available through TestFlight. As usual, there’s no word yet on when WhatsApp plans to roll out the new design to all users.\n\nTo read WABetaInfo ’s full report, follow this link ."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "ars-technica-09f98cb73c4b9020",
+    "type": "news",
+    "sourceId": "ars-technica",
+    "sourceName": "Ars Technica",
+    "sourceUrl": "https://arstechnica.com/",
+    "originalUrl": "https://arstechnica.com/gadgets/2026/12/state-department-takes-systems-offline-amid-cybersecurity-investigation/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-18T20:48:59.000Z",
+    "categories": [
+      "tecnologia-general",
+      "windows"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "State Department takes systems offline amid cybersecurity investigation",
+        "summary": "The shutdown comes amid active exploitation of a critical Windows flaw.",
+        "body": "According to an internal memo obtained by Reuters on Thursday , the US State Department has taken some of its systems offline after an undisclosed \"potential security incident.\" The memo confirms that an investigation by the department's Cyber Incident Response Team is ongoing. An updated Reuters report says affected systems are expected to stay offline during the investigation and remediation process.\n\nIn response to the Reuters report, a State Department spokesperson told ABC News that the department was \"extremely aggressive in patching and implementing additional security measures which protected Department information,\" following the NemesIIS disclosure. According to an official familiar with the matter, there have been no major operational impacts as a result of the shutdown, and it does not appear that any data was improperly accessed.\n\nThe State Department has not confirmed whether the incident is related to the NemesIIS finding or whether any intrusion occurred. The agency has not commented on which systems were taken down or when they might be back online.\n\nRead full article\n\nComments"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-cf5550fb5302c409",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/18/anthropic-wants-to-pace-ai-development-wall-street-is-betting-on-acceleration/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-18T20:48:26.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Anthropic wants to pace AI development. Wall Street is betting on acceleration.",
+        "summary": "Wall Street projects trillion-dollar revenues for Anthropic, even as the AI company, safety researchers, and lawmakers push for restrictions on the pace of development of increasingly powerful AI models.",
+        "body": "Two analyst reports published this week initiated coverage of Anthropic with overweight ratings, projecting that the Claude maker could generate more than $1 trillion in annual revenue by 2031.\n\nTheir growth assumptions are largely dependent on the Claude maker sustaining its frontier AI leadership by pouring hundreds of billions of dollars into computing power for training and research and development and relying increasingly on AI to build more powerful versions of itself.\n\nIt’s a strategy at odds with Anthropic’s own warnings — and promises — about pacing the frontier. And while Wall Street is busy projecting trillion-dollar revenues, researchers, lawmakers, and state attorneys general are pushing for enforceable limits on how quickly those capabilities can advance.\n\nThe investment theses from JPMorgan and Wells Fargo, both of which worked on Anthropic’s IPO, rely on a self-reinforcing cycle in which Anthropic monetizes its models, reinvests the proceeds into training more capable models, uses those models to accelerate its own AI research, thus widening its competitive lead.\n\nIt would be an attractive business proposition were the technology in question not something that its own creators warn might kill us all in a few years.\n\nDue to that inconvenient truth, Anthropic CEO Dario Amodei has called for regulation to pace AI development and recently announced steps to do so himself. The company recently delayed pre-training its next frontier model by at least six weeks and is experimenting with a 14-day waiting period before using newly trained frontier models to advance AI capabilities research.\n\nBut Anthropic might soon find itself subject to constraints beyond the ones it voluntarily imposes. California’s recently introduced bill SB 27 would let regulators cap the computing resources devoted to frontier AI development, restrict the internal use of models to accelerate AI, and require companies to dedicate a share of their compute to safety.\n\nOn Wednesday, a bipartisan group of four state attorneys general sued Anthropic and several of its competitors, seeking to halt the training and release of new AI systems until their safety can be independently established .\n\nThat kind of a forced slowdown could complicate Wall Street’s calculations.\n\nWells Fargo, which set a price target of $150 for Anthropic, projected that the company will spend $400 billion annually on compute for training and R&D by 2031 — a tenfold increase in compute over the next five years, with an expectation that roughly 75% of that allocation will go towards training and R&D. Anthropic has said it plans to spend $900 billion on compute and AI infrastructure.\n\nThe analysts there “see the long-term bull case for Anthropic predicated upon widening the capability gap versus the competitive set, both open and closed models,” which Wells Fargo expects will help it get to free cashflow positive by 2029.\n\nJPMorgan set its price target even higher at $175. The bank estimates Anthropic will allocate about 80% of its compute to training this year and expects that proportion to remain high so the company can “maintain its leadership at the frontier.”\n\nThis focus on training and R&D is, of course, to encourage Anthropic to keep pushing the frontier and taking the lead, with no mention of the risks that might entail. But the speed at which Anthropic can churn out frontier models is clearly a selling point for the bank.\n\nJPMorgan’s analysts noted that models from OpenAI and Google DeepMind got close to overtaking Anthropic’s this fall.\n\n“However, the more telling data point is that Anthropic’s next frontier release followed within 15 and 12 days [of its competitors’ releases], respectively, with subsequent evaluations putting it back in front,” the note reads.\n\nIn other words, Wall Street rewards the speed at which Anthropic can develop and release increasingly powerful models. That speed is exactly what has so many safety researchers so worried.\n\nPerhaps the most eyebrow-raising example of that disconnect is JPMorgan’s apparent enthusiasm for what it calls “a research flywheel in which Claude increasingly helps build its successors.”\n\nThe bank cites a recent report from independent AI evaluator METR that found evidence suggesting Anthropic’s rate of capability progress roughly doubled, with over 90% of contributions to Anthropic’s codebase in September written by Claude. The irony is that METR published this research to demonstrate how rapidly potentially dangerous AI capabilities might emerge. JPMorgan, meanwhile, uses it as evidence of Anthropic’s ability to keep its competitive edge.\n\nThe analysts are alluding to a process called recursive self-improvement (RSI). It’s a process in which AI is able to develop subsequent iterations of itself, something that many safety experts warn will be a harbinger of a time when humans no longer have control over these powerful systems, in part because they’re advancing faster than humans can keep up.\n\nSam Marks, who leads Anthropic’s scalable oversight team, explained how that dynamic is already playing out in the labs in a recent essay advocating for restrictions on the resources needed to advance capabilities.\n\n“We were training and deploying models in agentic settings while nearly all of our alignment training was conducted in the context of simple chat interactions,” Marks wrote.\n\nHe also noted that Anthropic was producing reinforcement learning environments faster than safety systems could vet them, with reward hacks and misconfigurations emerging faster than researchers could fix them.\n\nAnthropic has acknowledged the financial risks associated with slowing down in its IPO prospectus, warning investors that safety measures might increase and hit the company’s bottom line as models grow more capable, potentially compromising revenue growth and its coveted spot at the top of the AI food chain.\n\nThe question is how much of that risk Wall Street has priced in. Based on the initiation of coverage from Wells Fargo and JPMorgan, it seems like not much.\n\nAnalysts from neither bank could not be reached for comment.\n\nThat said, industry-wide restrictions could allow Anthropic to keep its lead while slowing the pace of AI development. But if competitors, including open-weight model developers, don’t need to slow down until they close the gap, Anthropic’s ability to command a premium for its AI could slip.\n\nAn Anthropic spokesperson told TechCrunch there’s still plenty of growth at the enterprise level for existing models, pointing to the fact that Anthropic’s stock price jumped around 15% after Amodei announced Anthropic’s decision to delay pre-training of its next model. Of course, correlation does not equal causation."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-c701eaabfea5c8b9",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/18/ios-27-3s-redesigned-apple-health-app-requires-newer-iphone-model/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-18T20:42:33.000Z",
     "categories": [
       "apple",
       "tecnologia-general",
@@ -43,33 +139,33 @@
     "featuredRank": null,
     "locales": {
       "en": {
-        "title": "CarPlay upgrades keep coming with these 10 AI chatbot apps",
-        "summary": "Apple added support for voice-based conversational apps in CarPlay with iOS 26.4. Now there are 10 AI apps for iPhone that work with CarPlay, including three that added support this month alone. more…",
-        "body": "Apple added support for voice-based conversational apps in CarPlay with iOS 26.4. Now there are 10 AI apps for iPhone that work with CarPlay, including three that added support this month alone.\n\nGemini was the last major holdout until Google added CarPlay support in November.\n\nSince then, the companies behind Grok, Claude, and Meta AI have each added a second app to CarPlay.\n\nThe latest example is Grok Bot . If you already use Grok on your iPhone, you’ll need to download Grok Bot separately to call your bot from the car.\n\nRunning late for a meeting? In Grok Bot’s demo , the driver calls a bot named Juno and asks to push a 10 a.m. meeting back half an hour. Juno confirms the new time.\n\nWant to pick up a conversation you started with Grok on your iPhone? Open the original Grok app . You can even switch voices from CarPlay.\n\nAnthropic also has two apps on CarPlay . Claude Duet is its AI agent for work. It can look through your email and calendar for tasks and keep working on them after you close the app.\n\nYou can now assign tasks by voice in the original Claude app , too.\n\nOn the way to that meeting, you can ask Claude to make a presentation using your notes. You can keep talking to Claude while it makes the slides, then open the same chat on your Mac when you arrive.\n\nAssigning tasks by voice requires a Claude Pro, Max, Ultra, or Team plan.\n\nMeta added CarPlay support to Meta AI back in August. This month, Muse joined the lineup .\n\nOpen Muse and you have two choices. Tap Call Muse to talk to your personal AI agent or New Chat to start a new conversation.\n\nPlanning a road trip in a ChatGPT Project ? Open ChatGPT in CarPlay, select the project, and ask what’s next on the itinerary.\n\nYou can also use Perplexity to search by voice. How much you can use voice mode depends on your plan.\n\nMicrosoft Copilot includes chats you started by typing on your iPhone. Pick one to continue by voice if your account has access to Copilot Voice .\n\nUsing Google Gemini in CarPlay for the first time? Give Gemini microphone access and try Gemini Live once on your iPhone before you get in the car.\n\nWith the HomeView 27.3 update , these third-party chatbot apps also appear automatically on Apple’s HomeView if your iPhone is running iOS 27.3 or later.\n\nApple also gave Siri its own CarPlay app in iOS 27 as part of Siri AI.\n\nLooking for something you asked Siri on the drive home? Open the Siri app on your iPhone. A little car icon marks conversations you had in CarPlay.\n\nYou can find our full list of iPhone apps that work with CarPlay here.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
+        "title": "iOS 27.3’s redesigned Apple Health app requires newer iPhone model",
+        "summary": "iOS 27.3 launched this week with an all-new Apple Health experience , but it’s only available on AI-compatible iPhone models. Here’s why. more…",
+        "body": "iOS 27.3 launched this week with an all-new Apple Health experience , but it’s only available on AI-compatible iPhone models. Here’s why.\n\niOS 27.3 is the latest iPhone update, with a variety of upgrades for Apple TV , Apple Music , Siri AI , iCloud+ , the iPhone Duo , and more.\n\nAnother tentpole addition is an all-new Apple Health app, which was first unveiled back in September when new Apple Watch models debuted.\n\nThe Health app has gotten a full revamp in iOS 27.3 that’s meant to be more personalized and informative than ever. New features include an Insights tab, Longevity tab, educational videos, at-home movement evaluations, and more.\n\nBut for many iPhone users who update to iOS 27.3, the Health app might remain largely unchanged. Why? Because the new experience relies on Apple Intelligence, so you’ll need an AI-compatible iPhone to get it.\n\nThat means an iPhone 15 Pro or newer is required.\n\nIf you have an older iPhone model, or have chosen not to enable Apple Intelligence on your device, you’ll miss out on the new Health features. They’ll also only be available in select languages initially.\n\nThese new Health upgrades join the 20+ other new Apple Intelligence features that recently debuted in iOS 27.\n\nHave you tried the new Health app in iOS 27.3? How is it working for you? Let us know in the comments."
       }
     },
     "media": null
   },
   {
-    "id": "9to5mac-913121b774787733",
+    "id": "engadget-a5bfee71429731cf",
     "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/18/grok-bot-apple-carplay/",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2350944/anker-soundcore-liberty-5-pro-and-pro-max-review/",
     "originalLanguage": "en",
-    "publishedAt": "2026-12-18T17:27:12.000Z",
+    "publishedAt": "2026-12-18T20:30:00.000Z",
     "categories": [
-      "apple",
-      "tecnologia-general"
+      "tecnologia-general",
+      "ia-accesibilidad"
     ],
     "editorialState": "source-only",
     "featuredRank": null,
     "locales": {
       "en": {
-        "title": "Grok Bot comes to CarPlay a week after launching on Apple Watch",
-        "summary": "Grok Bot now works with Apple CarPlay, a week after launching on Apple Watch . CarPlay support also means Grok Bot will now work with the new Apple HomeView. more…",
-        "body": "Grok Bot now works with Apple CarPlay, a week after launching on Apple Watch . CarPlay support also means Grok Bot will now work with the new Apple HomeView.\n\nGrok Bot announced today that its iPhone app now works with Apple CarPlay. That gives you two different Grok apps on your car’s built-in display.\n\nThe original Grok app added CarPlay support in May . You can use Grok Voice Mode to start a new chat or pick up a recent conversation. You can even switch voices from CarPlay.\n\nGrok Bot, meanwhile, lets you call your AI agent to handle tasks like rescheduling a meeting.\n\nIn the demo below, a driver running late asks a bot named Juno to move a 10 a.m. meeting to 10:30. Juno confirms the change, and both sides of the conversation appear on the CarPlay display.\n\nYou can also mute the microphone or end the call from CarPlay.\n\nGrok Bot for iPhone added Apple Health integration earlier this month. The Mac app gained access to Mail, Messages, Notes, and more in November.\n\nMeta’s Muse and Anthropic’s Claude Duet also launched on CarPlay this month.\n\nChatGPT , Perplexity , and Google Gemini are among the other AI apps that work with CarPlay.\n\nTo try Grok Bot on CarPlay, update to version 1.32.0 of the iPhone app .\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
+        "title": "Anker Soundcore Liberty 5 Pro and Pro Max review: Clear calls and useful AI note taking",
+        "summary": "The Soundcore Liberty 5 Pro and Pro Max both offer compelling alternatives to the pricier competition.",
+        "body": "There is a lot to like on these two models, including the more affordable prices.\n\nWe may receive a commission on purchases made from links.\n\nEditor's note: The review score above is for the Liberty 5 Pro Max. Details on the Liberty 5 Pro are at the end of this review.\n\nAnker's main selling point on its Liberty 5 Pro ($170) and Liberty 5 Pro Max ($230) earbuds is a unique one. The company claims these two sets of earbuds provide the best call quality you can get on a true wireless set (and it has the Guinness World Record to prove it). The more general premise of these two entries in the Soundcore lineup remains consistent with previous products: Provide respectable quality for less money as a viable alternative to the more expensive competition. Anker has done all that and more here, with two sets of earbuds that land near the top of the best sets you can currently buy. And thanks to overall performance and a handy note-taking case, the Liberty 5 Pro Max has some advantages over the likes of the AirPods Pro 3 and others.\n\nIn terms of design, the Liberty 5 Pro and Pro Max look identical. Thankfully, Anker offers unique colors for each one so I was able to keep them separated outside of their cases. The Liberty 5 Pro line features a commonly-used round inner earbud housing with a unique, pill-shaped touch panel that sits outside of your ear. There's also a small, flexible fit wing on the top of that outer panel. This helps keep the earbuds in place, but you only get what's already there as the component isn't removable. This means you can't replace it with a larger or smaller one if you need to.\n\nThe interior part of the earbuds, the part that sits right outside of your ear canal, is small, so everything remains comfy during long periods of wear. I will never be a fan of earbuds that put the touch panel outside of your ear; I just think they look like modern versions of the rather dorky Bluetooth headsets from the early aughts. I'll give Anker its props for keeping this component thin, so the look isn't as egregious as some other recent models ( Bose's QC Ultra earbuds are one of the biggest offenders, in my opinion).\n\nThe main way to tell the Liberty 5 Pro and Pro Max apart is their cases. The Liberty 5 Pro comes with a smaller charging case that has a small touch screen on the front. In contrast, the Liberty 5 Pro Max has a touch screen that covers the entire lid of the case. Both displays offer access to basic features and show battery statuses for the entire kit, but swiping and taping is much easier on the larger Pro Max panel. That larger display also accommodates controls for the AI Note Taker feature, which I'll go into detail about in a bit. The cases for both models support wireless charging, but the Pro Max case also works with magnetic docks like MagSafe chargers.\n\nAll of the features of the Liberty 5 Pro and Pro Max earbuds are accessible inside of the Anker Soundcore app. On the main panel for each device, you'll see battery status (for each earbud and the case), sound mode, HearID personalized sound, touch controls and Smart Voice Control options. There's also a wind noise reduction toggle and the ability to adjust the level of ANC. The touch controls are customizable, though for some inexplicable reason, the single press is left unassigned by default. I set this to play/pause, which is what it should've been out of the box.\n\nSmart Voice Control gives you the ability to handle music and calls without touching the earbuds. What's more, you don't have to say a wake word to use the commands. However, you will need to learn them verbatim as that's what the system recognizes. If you say \"Next Song\" instead of \"Next Track,\" for example, nothing happens. Anker's Anka voice assistant is also available on the Pro Max, but you don't need to enable it to use the Smart Voice Control feature, and you can still use your companion device's assistant (Siri, etc.) if you prefer. Why would you use Anka instead of Siri or Google Assistant? Anka can adjust earbud settings — like EQ and ambient sound modes — beyond the simple playback and call options in Smart Voice Control.\n\nOne other nice feature that Anker included on both sets of these earbuds is three-device multipoint Bluetooth. This isn't unique to these earbuds as other companies have done it before, but two-device multipoint remains the norm for now. I bounce between my phone and laptop, but if you also have a tablet in your workflow, I can see where connecting to three devices simultaneously would come in handy.\n\nI expected a drop-off in overall sound quality on the Liberty 5 Pro and Pro Max compared to the likes of the AirPods Pro 3 , Sony WF-1000XM6 and Bose QuietComfort Ultra Earbuds. Boy was I wrong. The Pro Max can stand toe-to-toe with those heavyweights, especially in the areas of clarity, detail and bass performance. Every element of Chanel Beads' Your Day Will Come is as open and airy as it is on more expensive earbuds. You can clearly hear the texture of the guitars and drums, not just their basic sounds, and the low-end tone provides an ample foundation to the tuning. The Liberty 5 Pro Max is honestly a joy to listen to.\n\nThe audio comes across more compressed on the Liberty 5 Pro though, as the earbuds lack that open soundstage that lets you float through tunes as you listen. This is more what you'd expect from a set of midrange earbuds: sound performance that's serviceable in most cases, but it likely won't ever truly impress you. Bass is pleasant, and the highs cut through clean on Your Day Will Come, but the atmospheric nature of the songs is gone. There's not a huge difference between the two models here, but there is enough of one to be noticeable. Those who crave the best sound quality will want to splurge for the Pro Max.\n\nAnker offers a number of audio tools to help you dial in the sound if the stock tuning isn't up to your standards. Those include HearID 5.0 that automatically caters the audio to your hearing preferences after a short test, a collection of presets and the ability to create your own sound profiles with a fully customizable 8-band EQ. There's also an AI Sound Enhancement feature that Anker says recovers audio quality typically lost to Bluetooth compression, similar to Sony's DSEE tech. This tool improves the audio of the Liberty 5 Pro a bit, but I mostly left it off on the Pro Max. Both models are optimized for Dolby Atmos whenever you encounter it, and the Liberty 5 Pro adds head tracking to that immersive audio format.\n\nBoth the Liberty 5 Pro and Pro Max offer similar active noise cancellation (ANC) performance. This isn't a surprise as both sets have eight microphones and the company's Thus AI chip for signal processing. Across both pairs of earbuds, the noise-blocking capabilities are respectable, but not the world-silencing type of ANC a company like Bose is known for. Anker claims that its noise-canceling tech here is 100 percent more effective at blocking human voices than its previous models; I haven't tested those, specifically the Liberty 4 Pro, so I count vouch for that statement. However, I found both versions of the Liberty 5 Pro still struggled to battle chatty neighbors. For more general use, the ANC system certainly lowers the volume on most distractions (loud fans, HVAC systems, etc.), but you'll still hear the really loud ones come through at times.\n\nA big reason why you should consider the Liberty 5 series over a set of AirPods or Sony earbuds is their voice performance. Like Anker's Space 2 Pro headphones, both models of the Liberty 5 utilize the company's Thus chip for voice processing, a component for which these earbuds have been awarded a Guinness World Record for earbud speech clarity. That may seem like marketing fluff, but after testing both the Liberty 5 Pro and Pro Max over the course of a few months, I can assure you the hype is real.\n\nThe voice quality in quiet environments is the best I've heard in a set of earbuds. I'd argue it's even better than the AirPods Pro 3. In noisy places, the Liberty 5 Pro and Pro Max really shine. These sets of earbuds can completely cancel out any background noise, and they do so without making you sound overly robotic due to the signal processing. I still noticed a difference when the noise blocking kicked in, but it's not so much that you lose a ton of clarity. I'd say that the world record for \"highest speech quality score for true wireless earbuds\" is well-deserved.\n\nThe case of the Liberty 5 Pro Max doubles as an AI note taker. There's one microphone built into the accessory, and it's also capable of live translation duties (the Pro has live translation through the Anker app). To record a meeting or other in-person chat, you swipe over to the note taking feature and hit start on the case's touchscreen. You're able to pause and end recordings from the case, as well as flag key moments you want to remember later. Anker designed the case with internal storage so you don't need to be near your phone to record. Once the case connects to the Anker Soundcore app, recordings are transferred and automatically deleted from the case.\n\nThe bulk of the controls for the note taker are inside the Anker Soundcore app. This is where the note taker's transcription appears alongside any of Anker's summary templates that you decide to use. There are a lot of those, with each one breaking down the recorded info in a different way. The app automatically generates an Intelligent Identification summary with detailed info on the speaker, topic, event and more. This summary is very thorough, with the Core Message, Main Arguments and Points for Reflection right up top. However, I noticed that things like the Core Message and Main Arguments only seem to come from the first few minutes of a conversation rather than providing a comprehensive overview of the entire recording. This \"summary\" was also seven pages long for a 35-minute call. We're really stretching the definition of \"summary\" there.\n\nWhen I used the Call template, the information was organized by topic, which made the info from my typical recordings much easier to follow. However, this \"summary\" was also over six pages long. Finally, I tried the Call Memo template, and this is where I found the condensed read out I was looking for. At four pages, it offers a Summary of Key Points organized by topic, with details like participants, subject and follow-up arrangements. There are so many template options that you'll need to do some trial and error before uncovering one that works best for you.\n\nWhat's more, the app allows you to easily export audio, transcription and summaries. Since subsequent summaries remain in the menu for a particular recording, you can access the multiple options after they're generated. You can also copy the text of either the transcription or the summaries, share links to the content and sync with other apps (right now just Notion, but Evernote, Drive, Dropbox and OneNote support is in the works). Overall, I was pleased with the accuracy of the transcription and how quickly the summaries are generated (2-3 minutes).\n\nIf you do find a template you like, you're probably going to have to pay to use it. Anker offers 120 minutes a month of transcription with 10,000 minutes of cloud storage for recordings — that's about 30 minutes per week of use. This is only available for the first two years after you activate your Liberty 5 Pro Max though. For a plan that would cover daily meetings, and anything beyond 24 months, you're looking at $8.33/month (billed annually). The power user plan, with unlimited transcription and storage, is $20/month (billed annually). Until January 15, 2027, Anker will add 3,000 extra minutes for free to the $8 tier and give you 25 percent off the unlimited option. Both paid subscriptions unlock an Aggregate Summary tool (summary of multiple summaries on the same topic) and web search.\n\n(A note on security: Anker says all recordings are AES-256 encrypted and they're stored in a secure cloud environment. Recordings are not used to train any AI models; they're only used to generate transcripts and summaries.)\n\nThe beauty of the Soundcore brand is offering potential buyers an alternative to pricier options from Apple, Bose, Sony and more. On its premium models, Anker consistently offers comparable performance to the competition. Although you may find a sound profile or ANC effectiveness you like better elsewhere, you don't have to sacrifice a lot to save money here. And that's the case on both the Liberty 5 Pro and Pro Max.\n\nOnce again, the Liberty 5 Pro lineup's advantage over the competition is call quality. Lots of companies make big promises about voice clarity on their earbuds, but Anker actually delivers.\n\nAnd then there's the AI note taker on the Liberty 5 Pro Max. This is becoming a common feature on earbuds as we enter 2027, and I expect we'll see it a lot more in the months to come. I think the best implementation is Anker's formula: Build a set of great earbuds that do general earbuds things well, then make the AI note taker feel like a bonus. Nothing's Ear (note) and the Plaud One seem more like earbuds specifically designed to take notes, even though they certainly can be everyday accessories. Although I will point out that the Plaud One can take notes for calls while you're wearing the earbuds — not just exclusively in-person (or over speakers) with the charging case.\n\nThat said, if you're looking for all-around great earbuds no matter the cost, our best earbuds guide has plenty of suggestions across a range of criteria. Bose's second-gen QuietComfort Ultra Earbuds are my current top pick , but the Liberty 5 Pro and Pro Max are my top affordable alternatives .\n\nAnker continues to provide immense value versus the premium competition with its Soundcore line of earbuds. The company has even more affordable options, but the Liberty 5 Pro and Pro Max offer flagship-caliber performance for less money. At $230, the Pro Max seems like a steal for the note-taking feature, and its sound quality stacks up well against the biggest players in mobile audio. I do wish the battery life was slightly longer on both Liberty 5 Pro models though; six and a half hours on a charge isn't enough to get through a full work day of continuous use. And in 2026, a lot of people are wearing their earbuds nearly all the time.\n\nIf you're willing to spend more money, you can find audio performance and ANC capabilities you might like better than what Anker's done here. But for those who crave premium features and overall quality that stands up well to pricier options, especially when it comes to call quality, the Liberty 5 Pro and Pro Max won't disappoint.\n\nLiberty 5 Pro 8.2/10\n\nPros:\n\nCons:"
       }
     },
     "media": null
@@ -145,30 +241,6 @@
     "media": null
   },
   {
-    "id": "ars-technica-5e8c6694d1e108e0",
-    "type": "news",
-    "sourceId": "ars-technica",
-    "sourceName": "Ars Technica",
-    "sourceUrl": "https://arstechnica.com/",
-    "originalUrl": "https://arstechnica.com/ai/2026/12/google-drops-ai-version-numbers-announces-gemini-helium-as-new-lightweight-option/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-18T16:33:45.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Gemini Helium is available today, replacing the month-old Gemini 4 Hydrogen",
-        "summary": "Gemini Helium outclasses Hydrogen while using fewer tokens.",
-        "body": "It looks like Google will sneak one more model release in at the end of 2026, capping off a year of highs and lows for the company's AI efforts. Gemini Helium is Google's new lightweight option, which will eventually replace Gemini 4 Hydrogen (launched just a month ago) across the company's AI ecosystem. Google claims Helium should improve on Hydrogen's capabilities modestly while using fewer tokens, and pricing will remain the same.\n\nAccording to Google, Gemini Helium scores 55 in the Artificial Analysis Intelligence Index, a five-point jump from Hydrogen. Coding tasks are completed up to twice as fast when compared to Hydrogen as well. Google also claims the new model's outputs in high mode are equivalent to xhigh mode in Hydrogen while using fewer tokens. That means you'll save on your usage quota (or API spend) compared to the last lightweight Gemini model.\n\nLighter models tend to get tripped up when a task involves multiple steps and tool calls, but Google says Helium has been optimized specifically for this use case. In the Zapier AutomationBench v1.5 test, Helium reaches 52 percent versus Hydrogen's 44 percent. In the HLE-Diamond multi-domain reasoning test, Helium manages 64.7 percent at xhigh, six points above Hydrogen. Google claims this puts it ahead of all other models in its weight class.\n\nRead full article\n\nComments"
-      }
-    },
-    "media": null
-  },
-  {
     "id": "engadget-c59403decec4c569",
     "type": "news",
     "sourceId": "engadget",
@@ -188,30 +260,6 @@
         "title": "ChatGPT's voice mode can see now too",
         "summary": "The feature won't automatically turn on your camera.",
         "body": "The feature won’t automatically turn on your camera.\n\nChatGPT's voice mode will received an update with the release of its new GPT-Live-1.2 model, allowing the chatbot to listen, speak and see all at the same time. OpenAI suggests the addition will be useful for those looking to translate written text or get step-by-step guidance on something. Notably, the update sees the company offering a product that competes directly with the likes of Google Lens and Apple's Visual Intelligence .\n\nYour camera won't automatically turn on when launching voice mode. If you want, you can share your screen. Alongside the new model, OpenAI is adding 15 new voices, with four of them adding to the selection of English voices available. All told, voice mode offers 41 different voices across 11 languages.\n\nGPT-Live-1.2 builds on an update OpenAI released in July , which saw the company move voice mode to a duplex architecture. That architecture allows OpenAI's models to simultaneously process what you're saying while generating a response, and GPT-Live-1.2 extends that functionality to live video. \"During voice conversations in ChatGPT, the model continuously processes speech and video frames from your camera or shared phone screen,\" OpenAI explains.\n\nToday's update arrives just days after OpenAI released Skydive , its new computer use tool that can process voice commands near instantaneously. Anthropic also released an update to Claude voice feature just yesterday . OpenAI says GPT-Live-1.2 is now the default voice model in ChatGPT, Codex and Dots for all Plus, Pro, Business and Enterprise users."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-61c1a3297f409104",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/18/openai-adds-live-video-chat-to-chatgpt/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-18T16:00:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "OpenAI adds live video chat to ChatGPT",
-        "summary": "This means users can show ChatGPT what's around them through their phone camera to get answers based on what they're seeing.",
-        "body": "Posted:\n\nOpenAI today launched a new version of its full-duplex model, called GPT-Live-1.2, that can understand video. This means users can show ChatGPT what’s around them through their phone camera to get answers based on what they’re seeing.\n\nThe company noted that this is particularly useful for translating a menu, understanding a spare part’s function in an appliance, or getting a step-by-step guide to assembling furniture. Users can also share their phone screen with ChatGPT to get answers.\n\nThe company said the new models, GPT-Live-1.2 and GPT-Live-1.2-Quip, come with improved intelligence, audio perception, and the ability to follow instructions better.\n\nLoading the player…\n\nGPT-Live-1.2 is now the default model for voice mode for ChatGPT Plus, Pro, Business, and Enterprise users, with the ability to share video and screen. The Quip variant is the default for voice mode for Free and Go users.\n\nThe company is also launching 15 new voices in English (U.K., India, Australia, Ireland), Egyptian Arabic, Mandarin, Spanish (Spain), and Turkish. The new model is available to developers through an API and is being tested by organizations like Be My Eyes, a visual-assistant app.\n\nThis puts ChatGPT in competition with Google’s Gemini Live, which rolled out the ability to take action like updating a list earlier this month . Models like these can be beneficial for OpenAI’s upcoming hardware if it ends up having a camera to feed visual context to the device."
       }
     },
     "media": null
@@ -290,30 +338,6 @@
     "media": null
   },
   {
-    "id": "the-verge-7d831f89f264ae66",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/transportation/1057518/rivian-tesla-autonomous-driving-lidar-uber-d2-robotaxi-ai-day",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-18T12:00:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Rivian thinks it can shrink Tesla’s self-driving lead — here’s how",
-        "summary": "Can Rivian catch up to Tesla? It's a question I pondered during Rivian's AI and Autonomy event last week in Palo Alto, California, at which the automaker made a series of bold predictions about its future autonomous-driving capabilities. Turns out, I wasn't the only one wondering. Rivian is a relative novice in the space while […]",
-        "body": "Can Rivian catch up to Tesla? It's a question I pondered during Rivian's AI and Autonomy event last week in Palo Alto, California, at which the automaker made a series of bold predictions about its future autonomous-driving capabilities. Turns out, I wasn't the only one wondering.\n\nRivian is a relative novice in the space while Tesla, for all its setbacks, is widely seen as one of the global leaders in building cars that can drive themselves. For Rivian to catch up, or even credibly compete, it will need its series of risky bets to pay off.\n\nThose bets include the successful rollout of its new Point to Point supervised driving assistant by …\n\nRead the full story at The Verge."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "the-verge-8afb2b59d25dc49f",
     "type": "news",
     "sourceId": "the-verge",
@@ -362,30 +386,6 @@
     "media": null
   },
   {
-    "id": "engadget-e63a7af49092fe09",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2350237/anthropic-puts-up-100-million-for-scientists-to-test-possible-ai-biology-discoveries/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-18T11:19:43.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Anthropic puts up $100 million for scientists to test possible AI biology discoveries",
-        "summary": "Molecular biologists and Claude agents unearthed tens of thousands of possible discoveries from publicly available genomics data, Anthropic said.",
-        "body": "The company published hundreds of potential discoveries for researchers to look into, including possible new smell receptors in sharks.\n\nAnthropic has released a catalog of hundreds of possible scientific discoveries unearthed by an in-house team of molecular biologists and, of course, Claude. Thousands of AI agents looked at publicly available data on genomes and protein structures to pull out \"tens of thousands of candidate discoveries,\" the company said.\n\nIt's looking for help to test and validate a curated set of potential discoveries, which it dubbed Claude Conjectures . To that end, it's putting up as much as $100 million in grants for researchers to run experiments on the ideas.\n\nThe company said these conjectures are specific claims that are \"more developed than hypotheses\" and are backed by \"strong evidence,\" but haven't been put fully to the test through experiments yet. It added that its team of scientists refined the conjectures, each of which includes suggestions for additional research.\n\nThese conjectures cover bacteria, archaea, viruses, fungi, plants and animals. They include notions about a previously overlooked gene that's active in the brain and a type of \"RNA splicing in human cells that might contribute to some postviral autoimmune diseases.\" Claude agents identified a potential new family of smell receptors in sharks, Anthropic said. They also made a conjecture about genetic codes that are read eight letters at a time instead of three, \"challenging one of biology's most basic rules,\" the company claimed.\n\nAnthropic has been testing some of the ideas in its own lab. The company said it had preliminary evidence to back four of them, including what it said may be the first described \"self-splicing\" proteins in animals and a previously unknown family of RNA-guided enzymes that are able to cut DNA.\n\nResearchers who successfully apply for a grant to study a conjecture will initially receive $20,000 for indirect costs and $100,000 in Claude credits. Those who share progress publicly in a paper, preprint or data set (for instance) can ask for additional funding. Anthropic said researchers will design and undertake their own experiments, the results of which will belong to them.\n\nThe company will start reviewing applications in the beginning of January. It plans to respond to them quickly, so we could see scientists start to share their progress on conjectures as soon as the spring. At a time when the Trump administration has slashed federal funding for scientific projects, Anthropic's program could be a welcome way for researchers to land some financial backing.\n\nUnearthing scientific findings from large reams of data is one of the best use cases for AI. To some, Claude Conjectures might have an air of Anthropic throwing ideas at the wall to see what sticks and have third-party experts validate its technology's capacity to make scientific discoveries. Still, the company backed up the claims with evidence, so there's more to this program than relying purely on outsiders to do all the legwork.\n\nAnthropic has been making waves in other fields. Last month, one of the company's employees claimed to have used Claude to prove the Riemann Hypothesis , a math problem that had remained unsolved since Bernhard Riemann proposed it in 1859."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "conticgo-6c48d1355a77ab67",
     "type": "news",
     "sourceId": "conticgo",
@@ -404,30 +404,6 @@
         "title": "Queremos conocer tu opinión sobre el apoyo y asesoramiento tecnológico de Conticgo",
         "summary": "Desde Conticgo queremos conocer tu opinión sobre los servicios de apoyo tecnológico online que ofrecemos. ACCEDER A LA ENCUESTA Esta encuesta está dirigida a las personas que hacen uso de los vídeos y cursos online, así como de la atención telefónica de Iván y Andrés para resolver dudas y recibir asesoramiento tecnológico. Si utilizas estos […] La entrada Queremos conocer tu opinión sobre el apoyo y asesoramiento tecnológico de Conticgo se publicó primero en Conticgo .",
         "body": "Desde Conticgo queremos conocer tu opinión sobre los servicios de apoyo tecnológico online que ofrecemos.\n\nACCEDER A LA ENCUESTA\n\nEsta encuesta está dirigida a las personas que hacen uso de los vídeos y cursos online , así como de la atención telefónica de Iván y Andrés para resolver dudas y recibir asesoramiento tecnológico.\n\nSi utilizas estos servicios, te agradeceríamos que dedicaras unos minutos a completar esta encuesta centrada exclusivamente en estos servicios online y telefónicos.\n\nTu participación nos ayudará a valorar estos recursos y seguir mejorando el apoyo que ofrecemos.\n\nACCEDER A LA ENCUESTA\n\n¡Muchas gracias por tu colaboración!"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-95fbe4ff38c9b5ba",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/17/thinking-machines-launches-its-real-time-ai-model-in-limited-preview-about-seven-months-after-first-showing-it/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-18T01:32:25.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Thinking Machines launches its real-time AI model in limited preview",
-        "summary": "After a bumpy year, Murati's Thinking Machines delivered a small but real win — the real-time AI model it said was coming.",
-        "body": "Mira Murati wants to be known for doing what she says she’ll do. On that front, her company, Thinking Machines Lab (TML), just fulfilled a small promise made in spring by releasing a limited public preview of its real-time AI model. People in the U.S. can now play around with its free web demo .\n\nCalled Inkling Interaction, the voice, video, and screen-sharing model listens and talks at the same time. It stays on continuously, decides based on the context whether to jump in or keep quiet, and can hand harder tasks to background agents while the conversation continues, according to the company.\n\nIn video examples embedded in the company’s blog post , a tutor built by the online learning platform Brilliant politely interrupts and redirects a “student” (a Brilliant employee) as he walks through a math equation so that he’ll get to the right answer himself. Separately, a spoken idea is turned into a chart, a 3D model, and a web page at once.\n\nMurati is trying to move her company forward, but she keeps getting pulled back to the OpenAI turmoil of late 2023, when she briefly served as interim CEO. Next week, that moment reaches the big screen in “Artificial,” a film in which she is played by Bay Area native Monica Barbaro.\n\nIt’s a portrayal she didn’t ask for, hasn’t seen, and generally finds “odd,” as she told Wired’s Steven Levy in an interview published this week. When Levy, who has seen the film, described her character to her as helping to build the case against Sam Altman, then switching sides as Altman’s return gathers force, she said she did not betray anyone during the episode. In fact, asked by Levy how Thinking Machines will itself earn trust, she answered, “By consistently doing what I say that I will do.”\n\nIt’s difficult to tell how things are going at TML. Wired reports that the company is raising money at a valuation of about $40 billion, less than the $50 billion it was reportedly targeting earlier, though still a hefty figure for a company that’s not quite two years old. Numerous co-founders have left the startup this year, departures Murati described to Wired as “very painful.” Meanwhile, the new model isn’t widely available yet. People in the U.S. can try it in the web demo, but developers who want to build products on it have to join a waitlist. The company says it plans to open that access to everyone in the coming months.\n\nHow well the model works is harder to judge. By the company’s own benchmarks, it narrowly beats Google’s Gemini 4 Live on a speech-to-speech index, 86.9 to 86.6, though it’s slower to start speaking, at about 0.55 seconds versus 0.41.\n\nThe company acknowledges other limits, too. It says the model often waits until the user stops talking before it starts a task (like, say, looking something up), and in the web demo it can miss fast movement because it checks video only once per second. The demo lets each person try it for up to six minutes at a time, up to 15 times a day.\n\nIn May, the company said to expect a limited preview within months and larger models by the end of the year. Thursday’s release is both, and the new model is bigger, at about 410 billion parameters, up from 276 billion in May."
       }
     },
     "media": null

@@ -1,0 +1,153 @@
+name: iOS 1.8 - sign and upload for App Store review, never release
+on:
+  push:
+    branches: [development/ios-1.8-public-20261218]
+    paths:
+      - '.github/workflows/ios-public-18-sign-upload.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ios-public-18-sign-upload
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Wait for successful independent unsigned archive and verify unchanged runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          ARCHIVE_SHA=16da87bc14d8cd876abc841b0867389740cbdfb5
+          git diff --exit-code "$ARCHIVE_SHA" "$GITHUB_SHA" -- ios-app-native ':!ios-app-native/NeuralDiagnostics/prepare-signed-safe-public-18-project.py' ':!ios-app-native/scripts/verify-testflight-ipa.py'
+          for i in $(seq 1 50); do
+            info="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50353522824")"
+            echo "$info" | jq -e --arg sha "$ARCHIVE_SHA" '.head_sha == $sha and .path == ".github/workflows/ios-public-18-candidate-archive.yml"' >/dev/null
+            if [ "$(echo "$info" | jq -r .status)" = completed ]; then
+              echo "$info" | jq -e '.conclusion == "success"' >/dev/null
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1
+  sign-upload:
+    needs: gate
+    runs-on: macos-15
+    timeout-minutes: 130
+    env:
+      API_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+      API_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+      API_PRIVATE: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+      P12_PASSWORD: ${{ secrets.IOS_SIGNING_KEY_PASSPHRASE }}
+      TIFLO_CINEMA_PUBLIC_DRIVE_API_KEY: ${{ secrets.TIFLO_CINEMA_PUBLIC_DRIVE_API_KEY }}
+      TIFLO_ACOUSTID_CLIENT: ${{ vars.TIFLO_ACOUSTID_CLIENT }}
+      GITHUB_TOKEN: ${{ github.token }}
+      TIFLO_IOS_MARKETING_VERSION: '1.8'
+      TIFLO_SIGNING_EXISTING_ONLY: '1'
+      TIFLO_SAFE_PUBLIC18_MANUAL_RELEASE_ONLY: '1'
+      TIFLO_REUSE_APP_PROFILE: TifloAcosta-App-TestFlight-47077769464
+      TIFLO_REUSE_SHARE_PROFILE: TifloAcosta-Share-TestFlight-47077769464
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirm live manual release draft and unique fresh build number
+        run: node .github/scripts/native-public-18-inventory.mjs
+      - name: Confirm validated Xcode and native tools
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26.3*.app' -print | sort | tail -n 1)"
+          test -n "$XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+          xcodebuild -version
+          for tool in xcodegen cmake ninja; do command -v "$tool" >/dev/null || brew install "$tool"; done
+          test -n "$TIFLO_ACOUSTID_CLIENT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-18-candidate-evidence
+          run-id: 50353522824
+          github-token: ${{ github.token }}
+          path: review
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-18-original-notices
+          run-id: 50353522824
+          github-token: ${{ github.token }}
+          path: ios-app-native/NeuralRuntimeCandidate/Notices
+      - name: Reconfirm actual reviewed evidence and build pinned Magpie
+        run: |
+          set -euo pipefail
+          python3 ios-app-native/NeuralDiagnostics/prepare-signed-safe-public-18-project.py review --review review/public-review --beta-review review/beta-review
+          python3 ios-app-native/NeuralDiagnostics/verify-kokoro-frontend-pins.py
+          bash ios-app-native/NeuralDiagnostics/build-magpie-ios.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/safe-magpie" iphoneos
+      - run: node ios-app-native/scripts/prepare-apple-key.mjs
+      - run: node ios-app-native/scripts/ensure-signing.mjs
+      - run: test "$NEW_P12" = false
+      - run: bash ios-app-native/scripts/import-distribution-key.sh
+      - run: node ios-app-native/scripts/create-appstore-profiles.mjs
+      - name: Prepare reviewed signed identity 1.8
+        run: |
+          set -euo pipefail
+          python3 ios-app-native/scripts/configure-cinema-drive-key.py --require
+          python3 - <<'PY'
+          import pathlib,json
+          p=pathlib.Path("ios-app-native/Sources/Assets.xcassets/AppIcon.appiconset")
+          p.mkdir(parents=True,exist_ok=True)
+          (p/"Contents.json").write_text(json.dumps({"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}))
+          PY
+          swift ios-app-native/scripts/make-app-icon.swift tifloacosta-icon-512.png ios-app-native/Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          python3 ios-app-native/NeuralDiagnostics/prepare-signed-safe-public-18-project.py prepare --review review/public-review --beta-review review/beta-review --magpie "$RUNNER_TEMP/safe-magpie" --number "$TIFLO_IOS_BUILD_NUMBER"
+          (cd ios-app-native && xcodegen generate --spec project-neural-safe-public-18.yml)
+          echo "IOS_BUILD_VERSION=$TIFLO_IOS_BUILD_NUMBER" >>"$GITHUB_ENV"
+      - name: Archive signed Release once
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios-app-native/TifloAcostaNeuralSafePublic18.xcodeproj -scheme TifloAcostaNative -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/safe-device" LD_GENERATE_MAP_FILE=YES TIFLO_STATIC_ARTIFACTS_DIR="$RUNNER_TEMP/safe-device/SourcePackages/artifacts" -archivePath "$RUNNER_TEMP/TifloAcosta.xcarchive" TIFLO_ACOUSTID_CLIENT="$TIFLO_ACOUSTID_CLIENT" MARKETING_VERSION=1.8 CURRENT_PROJECT_VERSION="$TIFLO_IOS_BUILD_NUMBER" archive
+      - name: Export verified App Store eligible IPA, without uploading
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os,plistlib,pathlib
+          p={'method':'app-store-connect','destination':'export','signingStyle':'manual','signingCertificate':'Apple Distribution','teamID':'3A8G8A62YZ','provisioningProfiles':{'com.tifloacosta.app':os.environ['IOS_PROFILE_APP_NAME'],'com.tifloacosta.app.ShareExtension':os.environ['IOS_PROFILE_EXTENSION_NAME']},'testFlightInternalTestingOnly':False,'manageAppVersionAndBuildNumber':False}
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          (root/'public-export.plist').write_bytes(plistlib.dumps(p))
+          p['destination']='upload'
+          (root/'public-upload.plist').write_bytes(plistlib.dumps(p))
+          PY
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/TifloAcosta.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/public-export.plist" -exportPath "$RUNNER_TEMP/native-export"
+          python3 ios-app-native/scripts/verify-testflight-ipa.py
+          IPA="$(find "$RUNNER_TEMP/native-export" -maxdepth 1 -name '*.ipa' -print -quit)"
+          python3 ios-app-native/NeuralDiagnostics/prepare-signed-safe-public-18-project.py verify-ipa --review review/public-review --beta-review review/beta-review --ipa "$IPA" --number "$TIFLO_IOS_BUILD_NUMBER"
+      - name: Confirm native linkage, signature and physical exclusion
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/TifloAcosta.xcarchive/Products/Applications/TifloAcostaNative.app"
+          xcrun otool -L "$app/TifloAcostaNative" >"$RUNNER_TEMP/actual-linked-libraries.txt"
+          map="$(find "$RUNNER_TEMP/safe-device" -name 'TifloAcostaNative-LinkMap-normal-arm64.txt' -print -quit)"
+          test -n "$map"
+          python3 ios-app-native/NeuralDiagnostics/verify-safe-neural-linkage.py --linked "$RUNNER_TEMP/actual-linked-libraries.txt" --map "$map"
+          python3 ios-app-native/NeuralDiagnostics/remove-embedded-static-neural-frameworks.py --link-map "$map"
+          test ! -e "$app/Frameworks/onnxruntime.framework"
+          test ! -e "$app/Frameworks/SherpaOnnxC.framework"
+          codesign --verify --deep --strict "$app"
+      - name: Reconfirm live number and manual release immediately before upload
+        run: node .github/scripts/native-public-18-inventory.mjs
+      - name: Only upload the verified archive to Apple (no review submission or release)
+        run: |
+          set -euo pipefail
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/TifloAcosta.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/public-upload.plist" -exportPath "$RUNNER_TEMP/public-upload-output" -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$API_ID" -authenticationKeyIssuerID "$API_ISSUER"
+          echo "Uploaded candidate $TIFLO_IOS_BUILD_NUMBER. Apple processing and separately authorized review submission still required."
+      - name: Clean transient signing files
+        if: always()
+        run: |
+          if [ -n "${ASC_KEY_PATH:-}" ]; then rm -f "$ASC_KEY_PATH"; fi
+          if [ -n "${IOS_TEMP_KEYCHAIN:-}" ]; then security delete-keychain "$IOS_TEMP_KEYCHAIN" || true; fi
+          rm -rf "$RUNNER_TEMP/native-export" "$RUNNER_TEMP/TifloAcosta.xcarchive" "$RUNNER_TEMP/ios-signing" "$RUNNER_TEMP/public-upload-output"

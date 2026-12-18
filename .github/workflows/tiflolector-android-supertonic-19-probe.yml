@@ -1,0 +1,138 @@
+name: TifloLector Android - Supertonic 19-voice diagnostic (no distribution)
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-android-supertonic-19-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tiflo-supertonic-android-19-diagnostic
+  cancel-in-progress: false
+jobs:
+  android-emulator:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.13
+      - name: Verify the seven exact model assets and original license
+        run: python3 android-native-prototype/neural-runtime-candidate/prepare-supertonic.py "$RUNNER_TEMP/SupertonicAssets"
+      - name: Build isolated Android test app with verified Sherpa AAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/SupertonicAndroid/app/libs" "$RUNNER_TEMP/SupertonicAndroid/app/src/main"
+          cd "$RUNNER_TEMP/SupertonicAndroid"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 100000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar -o app/libs/sherpa.aar
+          echo '1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc  app/libs/sherpa.aar' | sha256sum -c
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'SupertonicAndroid'
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins {
+            id 'com.android.application' version '8.13.2'
+            id 'org.jetbrains.kotlin.android' version '2.3.21'
+          }
+          android {
+            namespace 'org.tifloacosta.supertonicprobe'
+            compileSdk 36
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+            defaultConfig {
+              applicationId 'org.tifloacosta.supertonicprobe'
+              minSdk 26
+              ndk { abiFilters 'x86_64' }
+              targetSdk 35
+              testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+            }
+          }
+          kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+          dependencies {
+            implementation files('libs/sherpa.aar')
+            implementation 'androidx.annotation:annotation:1.9.1'
+            androidTestImplementation 'androidx.test:runner:1.6.2'
+            androidTestImplementation 'junit:junit:4.13.2'
+          }
+          EOF
+          echo android.useAndroidX=true > gradle.properties
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="Supertonic diagnostic"/></manifest>' > app/src/main/AndroidManifest.xml
+          src="$GITHUB_WORKSPACE/android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype"
+          candidate="$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/supertonic"
+          testdir=app/src/androidTest/java/com/tifloacosta/nativeprototype
+          mkdir -p "$testdir"
+          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralResampler ReaderNeuralModelVerifier ReaderNeuralSupertonicSpec; do
+            cp "$src/$name.kt" "$testdir/"
+          done
+          cp "$candidate/ReaderNeuralSupertonicEngine.kt" "$candidate/SupertonicProbe.kt" "$testdir/"
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          test -f app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("app/build/outputs/apk/debug/app-debug.apk") as z:
+              names=z.namelist()
+              assert [n for n in names if n.endswith("/libonnxruntime.so")]==["lib/x86_64/libonnxruntime.so"]
+          PY
+          cat > "$RUNNER_TEMP/run-supertonic-synthesis.sh" <<'PROBE'
+          set -euo pipefail
+          cd "$RUNNER_TEMP/SupertonicAndroid"
+          adb install "$PWD/app/build/outputs/apk/debug/app-debug.apk"
+          adb install "$PWD/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          adb shell run-as org.tifloacosta.supertonicprobe mkdir -p files/supertonic
+          for f in "$RUNNER_TEMP/SupertonicAssets/models/"*; do
+            name="$(basename "$f")"
+            adb shell -T "run-as org.tifloacosta.supertonicprobe sh -c 'cat > files/supertonic/$name'" < "$f"
+          done
+          adb logcat -c
+          adb shell am instrument -w org.tifloacosta.supertonicprobe.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/supertonic-instrumentation.txt"
+          grep -q 'OK (1 test)' "$RUNNER_TEMP/supertonic-instrumentation.txt"
+          adb logcat -d -s TIFLO_SUPER:I '*:S' | tee "$RUNNER_TEMP/supertonic-results.txt"
+          python3 - "$GITHUB_WORKSPACE/android-native-prototype/app/src/main/assets/reader-neural-voice-catalog.json" "$RUNNER_TEMP/supertonic-results.txt" <<'PY'
+          import json, pathlib, re, sys
+          catalog=json.loads(pathlib.Path(sys.argv[1]).read_text())
+          expected={v["id"] for v in catalog["voices"] if v["engine"]=="supertonic3"}
+          output=pathlib.Path(sys.argv[2]).read_text()
+          actual=re.findall(r"SUPER_PASS id=(\S+)", output)
+          assert len(expected)==19 and len(actual)==19 and set(actual)==expected
+          assert "SUPER_RECOVERY_PASS" in output
+          PY
+          PROBE
+          bash -n "$RUNNER_TEMP/run-supertonic-synthesis.sh"
+      - name: Enable KVM for research emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Execute actual Android synthesis of all nineteen variants
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 26
+          arch: x86_64
+          target: default
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash "$RUNNER_TEMP/run-supertonic-synthesis.sh"
+      - name: Retain diagnostic text evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-supertonic-19-diagnostic
+          path: |
+            ${{ runner.temp }}/supertonic-instrumentation.txt
+            ${{ runner.temp }}/supertonic-results.txt
+          if-no-files-found: ignore
+          retention-days: 7

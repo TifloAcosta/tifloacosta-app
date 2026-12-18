@@ -1,0 +1,33 @@
+name: iOS - detener solo validacion redundante sin distribucion
+on:
+  push:
+    branches: [diagnostics/onnx-ios-minimum-20261218]
+    paths: [.github/workflows/ios-cancel-redundant-onnx-validation.yml]
+permissions:
+  contents: read
+  actions: write
+jobs:
+  cancel-duplicate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirmar contrato y limitar cancelacion a la ejecucion exacta redundante
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = TifloAcosta/tifloacosta-app
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          branch=development/next-public-1.6-500200-20261121
+          workflow=.github/workflows/ios-next-beta-validation.yml
+          gh api "repos/$GITHUB_REPOSITORY/compare/75cdf2b09b25eb56809c4416e86bc2cfbc07ef9e...a5eba7c1dc531b6615bc60250213ec13e5d78e35" | jq -e '.behind_by == 0 and (.files | map(.filename) | sort) == [".github/workflows/ios-neural-safe-reviewed-evidence.yml",".github/workflows/ios-neural-safe-reviewed-internal-upload.yml","ios-app-native/NeuralDiagnostics/prepare-signed-safe-internal-project.py","ios-app-native/NeuralDiagnostics/remove-embedded-static-neural-frameworks.py","ios-app-native/NeuralDiagnostics/test-remove-embedded-static-neural-frameworks.py","ios-app-native/NeuralDiagnostics/test-signed-safe-internal-project.py"]' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50144903336" | jq -e --arg branch "$branch" --arg path "$workflow" '.status == "completed" and .conclusion == "success" and .head_sha == "348b203f59352b154fd4995df36357d2c899607f" and .head_branch == $branch and .path == $path' >/dev/null
+          data="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50256471864")"
+          printf '%s' "$data" | jq -e --arg branch "$branch" --arg path "$workflow" '.head_sha == "a5eba7c1dc531b6615bc60250213ec13e5d78e35" and .head_branch == $branch and .path == $path and .event == "push"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50256471864/jobs" | jq -e 'any(.jobs[]; .name == "contracts" and .status == "completed" and .conclusion == "success")' >/dev/null
+          if printf '%s' "$data" | jq -e '.status == "completed"' >/dev/null; then
+            echo "Validacion redundante ya finalizada."
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/50256471864/cancel"
+            echo "Detenida solo la compilacion redundante; el envio interno no se cancela."
+          fi

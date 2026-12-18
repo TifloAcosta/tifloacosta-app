@@ -98,10 +98,13 @@ jobs:
             name="$(basename "$f")"
             adb shell -T "run-as org.tifloacosta.supertonicprobe sh -c 'cat > files/supertonic/$name'" < "$f"
           done
-          adb logcat -c
-          adb shell am instrument -w org.tifloacosta.supertonicprobe.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/supertonic-instrumentation.txt"
-          grep -q 'OK (1 test)' "$RUNNER_TEMP/supertonic-instrumentation.txt"
+          # A fresh emulator has no prior TIFLO_SUPER result. Clearing the
+          # protected main log can fail on API26; it is unrelated to synthesis.
+          instrument_status=0
+          adb shell am instrument -w org.tifloacosta.supertonicprobe.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/supertonic-instrumentation.txt" || instrument_status=$?
           adb logcat -d -s TIFLO_SUPER:I '*:S' | tee "$RUNNER_TEMP/supertonic-results.txt"
+          test "$instrument_status" -eq 0
+          grep -q 'OK (1 test)' "$RUNNER_TEMP/supertonic-instrumentation.txt"
           python3 - "$GITHUB_WORKSPACE/android-native-prototype/app/src/main/assets/reader-neural-voice-catalog.json" "$RUNNER_TEMP/supertonic-results.txt" <<'PY'
           import json, pathlib, re, sys
           catalog=json.loads(pathlib.Path(sys.argv[1]).read_text())

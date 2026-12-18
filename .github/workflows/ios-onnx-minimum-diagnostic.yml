@@ -1,0 +1,62 @@
+name: iOS - diagnostico exacto del minimo de ONNX y Sherpa
+on:
+  push:
+    branches: [diagnostics/onnx-ios-minimum-20261218]
+    paths: [.github/workflows/ios-onnx-minimum-diagnostic.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar exclusivamente los binarios fijados y comprobar SHA-256
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 2 -o ort.zip 'https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.28.1/onnxruntime-ios-static-xcframework-1.28.1.xcframework.zip'
+          echo '992d8a0cc6014cccc3a7815c36bbff5e5a06833ea2c4d47dd43ef071f639cf9d  ort.zip' | sha256sum --check
+          curl --fail --location --retry 2 -o sherpa.zip 'https://github.com/k2-fsa/sherpa-onnx/releases/download/xcframework/sherpa-onnx-v2.0.4-ios-static.xcframework.zip'
+          echo '4a4e58ea56acfb240003cb2fcf15c88117b3afbc75e779ab7fa12c7a005c8979  sherpa.zip' | sha256sum --check
+      - name: Leer Info.plist y comandos Mach-O de cada framework arm64 iPhoneOS
+        run: |
+          python3 - <<'PY'
+          import collections, json, plistlib, struct, zipfile
+          def version(n): return '.'.join(map(str, (n>>16, (n>>8)&255, n&255)))
+          def inspect(b):
+              if b.startswith(b'!<arch>\n'):
+                  kinds=collections.Counter(); platforms=collections.Counter(); p=8
+                  while p+60<=len(b):
+                      h=b[p:p+60]
+                      assert h[58:60]==b'`\n'
+                      n=int(h[48:58]); item=b[p+60:p+60+n]
+                      name=h[:16].decode('ascii','replace').strip()
+                      if name.startswith('#1/'): item=item[int(name[3:]):]
+                      if item[:4] in (b'\xcf\xfa\xed\xfe',b'\xce\xfa\xed\xfe'):
+                          r=inspect(item); kinds[r['filetype']]+=1
+                          platforms.update(tuple(x) for x in r['versions'])
+                      p+=60+n+(n%2)
+                  return {'type':'static archive','filetypes':dict(kinds),'platform_minimums':[[*k,count] for k,count in platforms.items()]}
+              if b[:4] not in (b'\xcf\xfa\xed\xfe',b'\xce\xfa\xed\xfe'):
+                  raise ValueError('Unexpected device Mach-O magic '+b[:8].hex())
+              _,cpu,sub,ft,ncmds,size,flags=struct.unpack_from('<7I',b)
+              p=32 if b[:4]==b'\xcf\xfa\xed\xfe' else 28
+              versions=[]
+              for i in range(ncmds):
+                  cmd,sz=struct.unpack_from('<II',b,p)
+                  assert sz>=8 and p+sz<=len(b)
+                  if cmd==0x32:
+                      platform,minimum,sdk=struct.unpack_from('<III',b,p+8)
+                      versions.append([platform,version(minimum),version(sdk)])
+                  elif cmd==0x25:
+                      minimum,sdk=struct.unpack_from('<II',b,p+8)
+                      versions.append([2,version(minimum),version(sdk)])
+                  p+=sz
+              return {'type':'Mach-O','cpu':hex(cpu),'filetype':ft,'versions':versions}
+          for archive in ('ort.zip','sherpa.zip'):
+              with zipfile.ZipFile(archive) as z:
+                  paths=[n for n in z.namelist() if '/ios-arm64/' in n and n.endswith('.framework/Info.plist')]
+                  assert len(paths)==1,paths
+                  info=plistlib.loads(z.read(paths[0]))
+                  executable=paths[0].removesuffix('Info.plist')+info['CFBundleExecutable']
+                  print(json.dumps({'archive':archive,'plist':{k:info.get(k) for k in ('CFBundleExecutable','CFBundlePackageType','MinimumOSVersion','CFBundleSupportedPlatforms','DTPlatformName','DTSDKName')},'binary':inspect(z.read(executable))},indent=2))
+          PY

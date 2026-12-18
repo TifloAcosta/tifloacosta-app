@@ -120,6 +120,18 @@
     "publishedAt": null
   },
   {
+    "id": "applevis-apps-00bec0f7e760e5a0",
+    "title": "Six-Shooter Poker",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/games/six-shooter-poker",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "Six-Shooter Poker is a turn-based poker roguelike set in a pixel-art Wild West. Nobody deals the cards here: everyone at the table fires them from a six-chamber revolver onto one shared table, and poker hands form from everybody's cards. LOAD. SPIN. SHOOT. CLAIM THE HAND. • Draw twelve cards, load six into your cylinder, spin and fire • Pairs, two pair and three of a kind stay on the table until somebody spends a turn to claim them • A straight or better fires the moment it's completed, for whoever completes it • Finish a rival's half-built hand with your own card. Last gun standing wins the duel RIDE THE TRAIL • One ride north through four regions: Dirty Joe's Saloon, the 3:10 Express, Widow's Mine and the ghost town of Perdition • Pick your road at every fork: duels, wanted tables for more gold, strangers on the trail, camps and a boss at the end of each region • Every trail bends the rules: a rattling train with a six-card table, a mine where cards land face down, ghost cards every round • A boss location at the end of every region: three waves, then the boss • Every duel is you against the table: rivals team up to bring you down • Every won duel pays gold you keep, even if the next duel goes wrong • Beat a region's boss to open a checkpoint: start further north next time, with a starting kit of your choice BUILD YOUR GUN • 16 special bullets, from Dynamite and Lasso to Ricochet and the Silver Bullet • 17 perks that bend the rules: Deuces Wild, Short Straight, Chain Reaction and more • Card brands: Steel, Chameleon and Golden • NERVE moves and a vest that soaks your hits • Trail events with hidden outcomes: the same free beer can heal you or poison you RIVALS WITH CHARACTER Drunk Pete, Bandit Rosa, Foreman Grimm, La Llorona, El Muerto and more. Every rival plays their own way, the tough ones have passives, and bosses make an entrance. BIG HANDS FEEL BIG A flush slows time down, four of a kind shakes the whole saloon, and a straight flush hits everybody at the table. • Single player, plays offline • Playable with VoiceOver • Game Center achievements and a Best Ride leaderboard, iCloud sync for your progress • No ads. Optional purchases are cosmetic looks, riders and tips only: gold is earned only in the game and can't be bought • No data collected • Every sprite, font and sound is made in code",
+    "publishedAt": "2026-12-18T11:23:26.000Z"
+  },
+  {
     "id": "applevis-apps-72ebe1bb0e7c2c1c",
     "title": "The End: Fiction Podcasts",
     "sourceId": "applevis-apps",
@@ -226,17 +238,5 @@
     "platform": "Apple",
     "summary": "Stitch two cards into a chimera in a roguelike deckbuilder set in a gothic lab. The same three cards can score 345 or 555. All you changed was their order. Lay your hand across five slots on the operating table. Stop at one card or set up a chain that fires the neighboring cards again. Blood times Pulse gives you your score. Between experiments, buy gear and pick two cards to suture. The donor disappears, but its organs live on in the recipient. Precise, Standard, and Forbidden sutures each carry different odds of leaving a scar or triggering rejection. With the right gear, even a scar can help your next operation. Build your deck with 100+ cards and 80+ pieces of gear. Choose from 5+ surgeons with different starting decks and discover 40+ hidden chimeras. Clear Sector 8 to unlock Endless. Play offline. No ads or in-app purchases. Available in Korean, English, Japanese, Simplified Chinese, Traditional Chinese, Spanish, and German.",
     "publishedAt": "2026-12-15T03:58:22.000Z"
-  },
-  {
-    "id": "applevis-apps-f9914167a3743b74",
-    "title": "Ridgeline: Turn-Based Tactics",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/games/ridgeline-turn-based-tactics",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "Ridgeline is a turn-based tactics game played on a commander's map. Move your units across roads, rivers and ridgelines, capture cities to fund your army, and outthink the enemy one turn at a time. CAMPAIGN AND DAILY CHALLENGE - A 40-level campaign across four chapters, with up to three stars per level - A new daily challenge map every day, the same for every player - Three levels of computer opponent SIXTEEN UNIT TYPES AND THREE COMMANDERS - Infantry, armour, artillery, aircraft, ships and transports - Terrain matters: mountains and cities protect, roads speed you up - Fog of war, where you only see what your units can see - Commanders with their own bonus and a power that charges as you fight PLAY TOGETHER - Online matches for two to four players, in teams or free for all - Co-op: team up with a friend against computer players - Pass-and-play on one device - Play at your own pace: take your turn when you have a minute and get a notification when it is yours again - Friends, rematches, in-match chat and a ranked quick-match ladder MAKE YOUR OWN - A map editor for maps up to 80 by 80 tiles - Large built-in maps for long games FREE TO START - Free: the first campaign chapter, the daily challenge, and all online, co-op and pass-and-play games - One purchase unlocks the full campaign, two more commanders, the map editor and the large maps - No ads. No timers. Nothing else to buy.",
-    "publishedAt": "2026-12-15T03:29:50.000Z"
   }
 ]

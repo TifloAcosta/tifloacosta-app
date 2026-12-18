@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T08:53:38.384Z",
+  "generatedAt": "2026-12-18T13:56:46.280Z",
   "resources": [
     {
       "kind": "resource",
@@ -8647,6 +8647,169 @@
   "news": [
     {
       "kind": "news",
+      "id": "engadget-72129de0f9549353:en",
+      "sourceId": "engadget-72129de0f9549353",
+      "lang": "en",
+      "title": "How to adjust the onscreen keyboard on your iPad",
+      "summary": "The iPad's on-screen keyboard should work fine out of the box for most users, but Apple offers a few ways to tweak it to suit different users' needs.",
+      "body": "You can float and split the keyboard, among other tweaks.\n\nApple's Magic Keyboard is one of the best ways to turn your iPad into a mini laptop, but not everyone wants to use the iPad that way. Unfortunately, the iPad's on-screen keyboard has some drawbacks that make the experience somewhat underwhelming by default. On a 13-inch iPad Pro, it takes up almost half the screen in landscape mode. Conversely, on an iPad mini , reaching the middle keys with your thumbs can be awkward and require some hand-juggling.\n\nThe good news is that iPadOS offers alternative layouts for the on-screen keyboard that can address some of these issues. More specifically, it lets you have the keyboard float on screen or split it in two. While using a physical keyboard is still much more convenient, these adjustments can make the iPadOS keyboard a little bit easier to use.\n\nChanging the layout of your iPad's on-screen keyboard is easy and doesn't require going through complicated settings. Start by tapping any text field on your iPad to bring up the keyboard. Now tap and hold the Hide Keyboard button in the lower-right corner of the screen to open a menu with keyboard layout options.\n\nSelect Floating to make your keyboard shrink into something that looks a lot like the iPhone keyboard. You can move this floating keyboard by simply tapping and holding the three dots at the bottom, then dragging it across the screen. The floating keyboard is especially useful when you're multitasking, since it no longer covers half the screen.\n\nAnother way to type on your iPad is splitting the keyboard in two. In the Hide Keyboard submenu, swipe your finger to Split instead. This splits the keyboard and places the two halves at the left and right of the screen, making it easier to type with your thumbs while holding the iPad in landscape. If you don't see this option, open Settings on your iPad and tap General , then Keyboard, and make sure the Split Keyboard toggle is on. Unfortunately, some larger iPads, such as the 13-inch iPad Pro , lack the option to split the on-screen keyboard.\n\nThere are a few other settings that also change how the iPad's on-screen keyboard looks and behaves, one of which is Show Lowercase Keys . By default, the keyboard switches between lowercase and uppercase depending on whether Shift or Caps Lock is on, which some can find distracting or hard to read. If that's the case for you, open Settings, tap Accessibility and then Keyboards & Typing . Look for the Show Lowercase Keys toggle and turn it off. This ensures you'll always see uppercase letters on the virtual keyboard.\n\nIt's also worth taking a look at Settings > General > Keyboard , where you'll find more options to change the on-screen keyboard's behavior. For instance, Flicks lets you swipe down on a key to type the number or symbol shown above the letter without switching layouts. The \".\" shortcut automatically types a period and a space when you double-tap the space bar, and Text Replacement lets you create your own keyboard shortcuts, such as typing \"omw\" to get \"On my way!\"",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2344628/how-to-adjust-onscreen-keyboard-ipad/",
+      "publishedAt": "2026-12-18T13:15:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "apple"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-59bea856b80387fd:en",
+      "sourceId": "the-verge-59bea856b80387fd",
+      "lang": "en",
+      "title": "Anthropic wants scientists to test Claude’s thousands of biology ‘discoveries’",
+      "summary": "Anthropic says its Claude AI agents have generated \"tens of thousands\" of potential discoveries in biology. Now, the company needs human scientists to help test Claude's \"conjectures\" out in the real world, and is offering up to $100 million in grants to encourage them to do so. In a blog post published Thursday, the AI […]",
+      "body": "Anthropic says its Claude AI agents have generated \"tens of thousands\" of potential discoveries in biology. Now, the company needs human scientists to help test Claude's \"conjectures\" out in the real world, and is offering up to $100 million in grants to encourage them to do so.\n\nIn a blog post published Thursday, the AI company said its in-house scientists used teams of \"thousands of Claude agents\" to analyze publicly available genomics data and suggest new hypotheses. The agents were usually only given \"high-level guidance\" to search for \"anything that looks novel, unusual, or unprecedented that would, if true, change our understanding of …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1059029/anthropic-claude-conjectures-biology-hypotheses",
+      "publishedAt": "2026-12-18T13:00:03.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-7073e2def61f7825:en",
+      "sourceId": "9to5mac-7073e2def61f7825",
+      "lang": "en",
+      "title": "Apple Watch keeps getting better with these four new AI apps",
+      "summary": "Apple Watch ( from $179, reg. $249 ) has picked up four new AI apps in less than six weeks. Here’s what each one can do, plus a tip for the AI app built into watchOS 27. more…",
+      "body": "Apple Watch ( from $179, reg. $249 ) has picked up four new AI apps in less than six weeks. Here’s what each one can do, plus a tip for the AI app built into watchOS 27.\n\nOpenAI’s first ChatGPT app for Apple Watch is exclusively for ChatGPT Dots . These are personal AI agents that can keep working on a task for you between chats. Your regular ChatGPT conversations won’t show up on the watch.\n\nThere are three ways to reach your Dot right from your watch face. One complication opens your messages, another lets you dictate a message, and the third calls your Dot.\n\nOnce you sign in with your iPhone, you can call or message your Dot over Wi-Fi or cellular without your phone nearby.\n\nOpenAI says you’ll need to be 18 or older with an active Dot on an eligible Plus, Pro, or Business account. The watch app comes with ChatGPT for iPhone and requires watchOS 26 or later.\n\nAnthropic’s Claude app for Apple Watch opens to a list of recent chats and a button for starting a new one.\n\nSee the half marathon training plan under Recents? Even if you put that plan together with Claude on your Mac, you can tap the conversation on your watch and ask, “How many miles am I running today?”\n\nLike ChatGPT Dots, Claude works over Wi-Fi or cellular after you sign in with your iPhone. You can also start a new voice chat from a watch face complication.\n\nClaude for Apple Watch requires watchOS 26 or later and works on the free plan.\n\nAlready have Grok on your iPhone? You’ll need to download Grok Bot separately to call your bot on Apple Watch .\n\nOn watchOS 26 or later, open Grok Bot and tap the phone icon in the bottom left corner. You can read along as your bot answers.\n\nGrok Bot also recently added Apple Health support on iPhone . If you share your step count, for example, you can ask your bot, “How many days this month have I hit 10,000 steps?”\n\nThe app sends that data to Grok to answer your question.\n\nStill using an Apple Watch Series 4, Series 5, or the original Apple Watch SE? All three top out at watchOS 10 , which happens to be the minimum requirement for Muse from Meta . You’ll need iOS 18 or later on your iPhone.\n\nMeta brought its personal AI agent to Apple Watch in November. Tap the phone icon to call your Muse, the speech bubble to open a chat, or the microphone to dictate a message.\n\nIn Meta’s example above, Muse lets you know when tickets go on sale for a movie you’re following. You can pick a showtime and ask Muse to book two seats right on Apple Watch.\n\nAsk Siri on your iPhone for a few stretches to do after a run. When you get back, you can pull up the answer in the Siri app on Apple Watch.\n\nHere’s the part that’s easy to miss . With that conversation open on Apple Watch, press and hold the Digital Crown and ask, “Which of those can I do standing up?”\n\nWant to save those stretches for your next run? Swipe left on the conversation in the Siri app and tap the pin.\n\nSiri AI is still in beta and works on Apple Watch Series 9 and newer, Ultra 2 and newer, and SE 3 running watchOS 27 or later. You’ll need to keep your paired iPhone nearby with Siri AI enabled in a supported region.\n\nWhich AI app do you use most on Apple Watch? Let us know in the comments.\n\nMore on Apple Watch\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/18/apple-watch-ai-apps-chatgpt-claude-grok-bot-muse-siri/",
+      "publishedAt": "2026-12-18T13:00:00.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general",
+        "apps-accesibles",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "cti-once-3920c64ecbfea175:es",
+      "sourceId": "cti-once-3920c64ecbfea175",
+      "lang": "es",
+      "title": "Actualización de software y APP GOLD para PC se actualiza a la versión 2.5 con mejoras de funcionamiento y usabilidad",
+      "summary": "La aplicación GOLD para PC estrena su versión 2.5 , una actualización centrada en resolver incidencias detectadas y ofrecer una experiencia de uso más cómoda y fiable, tanto en la gestión de la biblioteca como en la consulta y descarga de obras.",
+      "body": "La aplicación GOLD para PC estrena su versión 2.5 , una actualización centrada en resolver incidencias detectadas y ofrecer una experiencia de uso más cómoda y fiable, tanto en la gestión de la biblioteca como en la consulta y descarga de obras.\n\nEntre los cambios destaca la eliminación de la comprobación de licencia durante el arranque de la aplicación . También se han corregido incidencias relacionadas con la exportación de obras a dispositivos Vine y se ha mejorado su gestión en los reproductores Victor Stream . Asimismo, se ha solucionado un problema en el tratamiento de las claves del ClubONCE.\n\nLa actualización corrige , además, un error que afectaba a la lectura de la información de obras DAISY en equipos con una configuración regional distinta de la española. A partir de ahora, la obtención de estos datos es independiente de la configuración regional del sistema.\n\nLa biblioteca incorpora la posibilidad de organizar los contenidos por tipo de obra. Para evitar eliminaciones accidentales, se ha añadido un mensaje de confirmación antes de borrar una obra de la biblioteca local, junto con un aviso que informa de que la operación se ha completado correctamente.\n\nEn el apartado de interfaz , se ha corregido el comportamiento visual de la pestaña «Reproducir» , que podía aparecer siempre como activa. Además, en la ventana de información de cada obra, los enlaces de descarga se presentan ahora como botones identificados con el texto «Descargar:» . También se han introducido mejoras de uso en las funciones de la biblioteca digital y se ha aumentado el tamaño de letra del aviso legal que aparece al descargar una obra DAISY.\n\nCon esta versión, GOLD para PC continúa avanzando hacia un funcionamiento más estable y una interacción más clara y sencilla con sus contenidos.\n\nSi GOLD para PC ya se encuentra instalado en el ordenador, la actualización aparecerá automáticamente al abrir la aplicación. En caso contrario, el instalador puede descargarse desde el siguiente enlace:\n\nhttps://cti.once.es/repos/goldpc/GoldPcSetup.exe",
+      "sourceName": "CTI de la ONCE",
+      "originalUrl": "https://cti.once.es/noticias/gold-para-pc-se-actualiza-a-la-version-2-5-con-mejoras-de-funcionamiento-y-usabilidad",
+      "publishedAt": "2026-12-18T12:00:00.000Z",
+      "categories": [
+        "tecnologia-accesibilidad",
+        "apps-accesibles",
+        "programas-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-7d831f89f264ae66:en",
+      "sourceId": "the-verge-7d831f89f264ae66",
+      "lang": "en",
+      "title": "Rivian thinks it can shrink Tesla’s self-driving lead — here’s how",
+      "summary": "Can Rivian catch up to Tesla? It's a question I pondered during Rivian's AI and Autonomy event last week in Palo Alto, California, at which the automaker made a series of bold predictions about its future autonomous-driving capabilities. Turns out, I wasn't the only one wondering. Rivian is a relative novice in the space while […]",
+      "body": "Can Rivian catch up to Tesla? It's a question I pondered during Rivian's AI and Autonomy event last week in Palo Alto, California, at which the automaker made a series of bold predictions about its future autonomous-driving capabilities. Turns out, I wasn't the only one wondering.\n\nRivian is a relative novice in the space while Tesla, for all its setbacks, is widely seen as one of the global leaders in building cars that can drive themselves. For Rivian to catch up, or even credibly compete, it will need its series of risky bets to pay off.\n\nThose bets include the successful rollout of its new Point to Point supervised driving assistant by …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/transportation/1057518/rivian-tesla-autonomous-driving-lidar-uber-d2-robotaxi-ai-day",
+      "publishedAt": "2026-12-18T12:00:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-8afb2b59d25dc49f:en",
+      "sourceId": "the-verge-8afb2b59d25dc49f",
+      "lang": "en",
+      "title": "In 2026, we asked what TVs were really doing with our data",
+      "summary": "The past few months have seen the biggest conversation around TV privacy in a decade - at least since Vizio settled claims it was spying on TV viewing in 2017. That settlement was a warning to the industry and appeared to set clear boundaries around the collection of our data. But since then, it seems […]",
+      "body": "The past few months have seen the biggest conversation around TV privacy in a decade - at least since Vizio settled claims it was spying on TV viewing in 2017. That settlement was a warning to the industry and appeared to set clear boundaries around the collection of our data. But since then, it seems like data collection has only become more careful and more rampant. Now after a season of heightened attention on TV data practices, the question once again becomes: Is anything actually going to change?\n\nThe impetus for the discourse was a 135-minute video by Gamers Nexus that revealed LG smart TVs were recording and storing information. Some …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/tech/1057095/tv-privacy-2026-acr-spying",
+      "publishedAt": "2026-12-18T12:00:00.000Z",
+      "categories": [
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "applevis-apps-00bec0f7e760e5a0:en",
+      "sourceId": "applevis-apps-00bec0f7e760e5a0",
+      "lang": "en",
+      "title": "Six-Shooter Poker",
+      "summary": "Six-Shooter Poker is a turn-based poker roguelike set in a pixel-art Wild West. Nobody deals the cards here: everyone at the table fires them from a six-chamber revolver onto one shared table, and poker hands form from everybody's cards. LOAD. SPIN. SHOOT. CLAIM THE HAND. • Draw twelve cards, load six into your cylinder, spin and fire • Pairs, two pair and three of a kind stay on the table until somebody spends a turn to claim them • A straight or better fires the moment it's completed, for whoever completes it • Finish a rival's half-built hand with your own card. Last gun standing wins the duel RIDE THE TRAIL • One ride north through four regions: Dirty Joe's Saloon, the 3:10 Express, Widow's Mine and the ghost town of Perdition • Pick your road at every fork: duels, wanted tables for more gold, strangers on the trail, camps and a boss at the end of each region • Every trail bends the rules: a rattling train with a six-card table, a mine where cards land face down, ghost cards every round • A boss location at the end of every region: three waves, then the boss • Every duel is you against the table: rivals team up to bring you down • Every won duel pays gold you keep, even if the next duel goes wrong • Beat a region's boss to open a checkpoint: start further north next time, with a starting kit of your choice BUILD YOUR GUN • 16 special bullets, from Dynamite and Lasso to Ricochet and the Silver Bullet • 17 perks that bend the rules: Deuces Wild, Short Straight, Chain Reaction and more • Card brands: Steel, Chameleon and Golden • NERVE moves and a vest that soaks your hits • Trail events with hidden outcomes: the same free beer can heal you or poison you RIVALS WITH CHARACTER Drunk Pete, Bandit Rosa, Foreman Grimm, La Llorona, El Muerto and more. Every rival plays their own way, the tough ones have passives, and bosses make an entrance. BIG HANDS FEEL BIG A flush slows time down, four of a kind shakes the whole saloon, and a straight flush hits everybody at the table. • Single player, plays offline • Playable with VoiceOver • Game Center achievements and a Best Ride leaderboard, iCloud sync for your progress • No ads. Optional purchases are cosmetic looks, riders and tips only: gold is earned only in the game and can't be bought • No data collected • Every sprite, font and sound is made in code",
+      "body": "Six-Shooter Poker is a turn-based poker roguelike set in a pixel-art Wild West. Nobody deals the cards here: everyone at the table fires them from a six-chamber revolver onto one shared table, and poker hands form from everybody's cards.\n\nLOAD. SPIN. SHOOT. CLAIM THE HAND. • Draw twelve cards, load six into your cylinder, spin and fire • Pairs, two pair and three of a kind stay on the table until somebody spends a turn to claim them • A straight or better fires the moment it's completed, for whoever completes it • Finish a rival's half-built hand with your own card. Last gun standing wins the duel\n\nRIDE THE TRAIL • One ride north through four regions: Dirty Joe's Saloon, the 3:10 Express, Widow's Mine and the ghost town of Perdition • Pick your road at every fork: duels, wanted tables for more gold, strangers on the trail, camps and a boss at the end of each region • Every trail bends the rules: a rattling train with a six-card table, a mine where cards land face down, ghost cards every round • A boss location at the end of every region: three waves, then the boss • Every duel is you against the table: rivals team up to bring you down • Every won duel pays gold you keep, even if the next duel goes wrong • Beat a region's boss to open a checkpoint: start further north next time, with a starting kit of your choice\n\nBUILD YOUR GUN • 16 special bullets, from Dynamite and Lasso to Ricochet and the Silver Bullet • 17 perks that bend the rules: Deuces Wild, Short Straight, Chain Reaction and more • Card brands: Steel, Chameleon and Golden • NERVE moves and a vest that soaks your hits • Trail events with hidden outcomes: the same free beer can heal you or poison you\n\nRIVALS WITH CHARACTER Drunk Pete, Bandit Rosa, Foreman Grimm, La Llorona, El Muerto and more. Every rival plays their own way, the tough ones have passives, and bosses make an entrance.\n\nBIG HANDS FEEL BIG A flush slows time down, four of a kind shakes the whole saloon, and a straight flush hits everybody at the table.\n\n• Single player, plays offline • Playable with VoiceOver • Game Center achievements and a Best Ride leaderboard, iCloud sync for your progress • No ads. Optional purchases are cosmetic looks, riders and tips only: gold is earned only in the game and can't be bought • No data collected • Every sprite, font and sound is made in code",
+      "sourceName": "AppleVis Apps",
+      "originalUrl": "https://www.applevis.com/apps/ios/games/six-shooter-poker",
+      "publishedAt": "2026-12-18T11:23:26.000Z",
+      "categories": [
+        "apple",
+        "apps-accesibles",
+        "android"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-e63a7af49092fe09:en",
+      "sourceId": "engadget-e63a7af49092fe09",
+      "lang": "en",
+      "title": "Anthropic puts up $100 million for scientists to test possible AI biology discoveries",
+      "summary": "Molecular biologists and Claude agents unearthed tens of thousands of possible discoveries from publicly available genomics data, Anthropic said.",
+      "body": "The company published hundreds of potential discoveries for researchers to look into, including possible new smell receptors in sharks.\n\nAnthropic has released a catalog of hundreds of possible scientific discoveries unearthed by an in-house team of molecular biologists and, of course, Claude. Thousands of AI agents looked at publicly available data on genomes and protein structures to pull out \"tens of thousands of candidate discoveries,\" the company said.\n\nIt's looking for help to test and validate a curated set of potential discoveries, which it dubbed Claude Conjectures . To that end, it's putting up as much as $100 million in grants for researchers to run experiments on the ideas.\n\nThe company said these conjectures are specific claims that are \"more developed than hypotheses\" and are backed by \"strong evidence,\" but haven't been put fully to the test through experiments yet. It added that its team of scientists refined the conjectures, each of which includes suggestions for additional research.\n\nThese conjectures cover bacteria, archaea, viruses, fungi, plants and animals. They include notions about a previously overlooked gene that's active in the brain and a type of \"RNA splicing in human cells that might contribute to some postviral autoimmune diseases.\" Claude agents identified a potential new family of smell receptors in sharks, Anthropic said. They also made a conjecture about genetic codes that are read eight letters at a time instead of three, \"challenging one of biology's most basic rules,\" the company claimed.\n\nAnthropic has been testing some of the ideas in its own lab. The company said it had preliminary evidence to back four of them, including what it said may be the first described \"self-splicing\" proteins in animals and a previously unknown family of RNA-guided enzymes that are able to cut DNA.\n\nResearchers who successfully apply for a grant to study a conjecture will initially receive $20,000 for indirect costs and $100,000 in Claude credits. Those who share progress publicly in a paper, preprint or data set (for instance) can ask for additional funding. Anthropic said researchers will design and undertake their own experiments, the results of which will belong to them.\n\nThe company will start reviewing applications in the beginning of January. It plans to respond to them quickly, so we could see scientists start to share their progress on conjectures as soon as the spring. At a time when the Trump administration has slashed federal funding for scientific projects, Anthropic's program could be a welcome way for researchers to land some financial backing.\n\nUnearthing scientific findings from large reams of data is one of the best use cases for AI. To some, Claude Conjectures might have an air of Anthropic throwing ideas at the wall to see what sticks and have third-party experts validate its technology's capacity to make scientific discoveries. Still, the company backed up the claims with evidence, so there's more to this program than relying purely on outsiders to do all the legwork.\n\nAnthropic has been making waves in other fields. Last month, one of the company's employees claimed to have used Claude to prove the Riemann Hypothesis , a math problem that had remained unsolved since Bernhard Riemann proposed it in 1859.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2350237/anthropic-puts-up-100-million-for-scientists-to-test-possible-ai-biology-discoveries/",
+      "publishedAt": "2026-12-18T11:19:43.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "conticgo-6c48d1355a77ab67:es",
+      "sourceId": "conticgo-6c48d1355a77ab67",
+      "lang": "es",
+      "title": "Queremos conocer tu opinión sobre el apoyo y asesoramiento tecnológico de Conticgo",
+      "summary": "Desde Conticgo queremos conocer tu opinión sobre los servicios de apoyo tecnológico online que ofrecemos. ACCEDER A LA ENCUESTA Esta encuesta está dirigida a las personas que hacen uso de los vídeos y cursos online, así como de la atención telefónica de Iván y Andrés para resolver dudas y recibir asesoramiento tecnológico. Si utilizas estos […] La entrada Queremos conocer tu opinión sobre el apoyo y asesoramiento tecnológico de Conticgo se publicó primero en Conticgo .",
+      "body": "Desde Conticgo queremos conocer tu opinión sobre los servicios de apoyo tecnológico online que ofrecemos.\n\nACCEDER A LA ENCUESTA\n\nEsta encuesta está dirigida a las personas que hacen uso de los vídeos y cursos online , así como de la atención telefónica de Iván y Andrés para resolver dudas y recibir asesoramiento tecnológico.\n\nSi utilizas estos servicios, te agradeceríamos que dedicaras unos minutos a completar esta encuesta centrada exclusivamente en estos servicios online y telefónicos.\n\nTu participación nos ayudará a valorar estos recursos y seguir mejorando el apoyo que ofrecemos.\n\nACCEDER A LA ENCUESTA\n\n¡Muchas gracias por tu colaboración!",
+      "sourceName": "Conticgo",
+      "originalUrl": "https://conticgo.net/queremos-conocer-tu-opinion-sobre-el-apoyo-y-asesoramiento-tecnologico-de-conticgo/",
+      "publishedAt": "2026-12-18T11:12:02.000Z",
+      "categories": [
+        "tecnologia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-109444ffb375ccbc:en",
+      "sourceId": "engadget-109444ffb375ccbc",
+      "lang": "en",
+      "title": "ChatGPT on the Apple Watch gives you access to OpenAI's Dots personal agents",
+      "summary": "OpenAI has rolled out ChatGPT for the Apple Watch, which brings Dots to your wrist.",
+      "body": "But you'll need to have a paid account.\n\nOpenAI's personal agents, Dots, are now on the Apple Watch . The company has rolled out its first app for the Watch , which requires WatchOS 26 or later. In the video OpenAI posted on X, it showed a Dot named Croissant on a Watch and how it's integrated into several faces you can choose from. A Dot can connect to Apple's Home, Contacts, Reminders and Alarms apps to give you access to your personal information, like your schedule.\n\nYou can send messages to your Dot through the Watch, call it and access your previous chats with it. You can ask it to look through your apps, like Slack, for information that you need. A Dot can also add items to your grocery list, update a contact, set alarms and, through its connection with Home, switch your house's lights on or off, right from your wrist.\n\nFirst up: your dot now works with Apple Watch!\n\nSee your dot's messages, send one, or give your dot a call from the new ChatGPT Apple Watch app. Rolling out now. pic.twitter.com/unjKdXkUJn\n\n— ChatGPT (@ChatGPT) December 18, 2026\n\nOpenAI launched its personal agents in September at its DevDay event, pitching it as a proactive, always-on AI system that can automate routine tasks and assist with lengthier difficult projects. Dots are now available globally, but not to free users. They come with ChatGPT Plus, Pro and all Business plans and are on by default on ChatGPT Enterprise. Yes, that also means you can only access the AI agents on your Watch if you have a paid ChatGPT account.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2350205/chatgpt-apple-watch-openai-dots-personal-agents/",
+      "publishedAt": "2026-12-18T09:02:13.000Z",
+      "categories": [
+        "tecnologia-general",
+        "apple",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "9to5mac-5d09452645d3f6dd:en",
       "sourceId": "9to5mac-5d09452645d3f6dd",
       "lang": "en",
@@ -8665,47 +8828,15 @@
     },
     {
       "kind": "news",
-      "id": "the-verge-9c5ad8ca7ef34fd4:en",
-      "sourceId": "the-verge-9c5ad8ca7ef34fd4",
-      "lang": "en",
-      "title": "Meta’s massive AI data center is putting Congress’ new permitting law to the test",
-      "summary": "To power Meta's planned data center in rural Louisiana, local utility Entergy wants to build seven new gas-fired power plants. It's an egregious example of how energy-hungry AI could saddle nearby residents with higher electricity bills when utilities try to recoup the costs of building new infrastructure. The Louisiana Public Service Commission (LPSC) approved Entergy's […]",
-      "body": "To power Meta's planned data center in rural Louisiana, local utility Entergy wants to build seven new gas-fired power plants. It's an egregious example of how energy-hungry AI could saddle nearby residents with higher electricity bills when utilities try to recoup the costs of building new infrastructure.\n\nThe Louisiana Public Service Commission (LPSC) approved Entergy's proposal on Wednesday after heated debate over whether the companies are in compliance with rules Congress just passed to prevent data centers from raising residents' utility bills.\n\nDonald Trump signed a sweeping permitting bill into law earlier this month, called the Bipa …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1058774/meta-ai-data-center-baaja-permitting-law",
-      "publishedAt": "2026-12-18T02:01:55.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "techcrunch-95fbe4ff38c9b5ba:en",
       "sourceId": "techcrunch-95fbe4ff38c9b5ba",
       "lang": "en",
-      "title": "Thinking Machines launches its real-time AI model in limited preview, about seven months after first showing it",
+      "title": "Thinking Machines launches its real-time AI model in limited preview",
       "summary": "After a bumpy year, Murati's Thinking Machines delivered a small but real win -- the real-time AI model it said was coming.",
       "body": "Mira Murati wants to be known for doing what she says she’ll do. On that front, her company, Thinking Machines Lab (TML), just fulfilled a small promise made in spring by releasing a limited public preview of its real-time AI model. People in the U.S. can now play around with its free web demo .\n\nCalled Inkling Interaction, the voice, video, and screen-sharing model listens and talks at the same time. It stays on continuously, decides based on the context whether to jump in or keep quiet, and can hand harder tasks to background agents while the conversation continues, according to the company.\n\nIn video examples embedded in the company’s blog post , a tutor built by the online learning platform Brilliant politely interrupts and redirects a “student” (a Brilliant employee) as he walks through a math equation so that he’ll get to the right answer himself. Separately, a spoken idea is turned into a chart, a 3D model, and a web page at once.\n\nMurati is trying to move her company forward, but she keeps getting pulled back to the OpenAI turmoil of late 2023, when she briefly served as interim CEO. Next week, that moment reaches the big screen in “Artificial,” a film in which she is played by Bay Area native Monica Barbaro.\n\nIt’s a portrayal she didn’t ask for, hasn’t seen, and generally finds “odd,” as she told Wired’s Steven Levy in an interview published this week. When Levy, who has seen the film, described her character to her as helping to build the case against Sam Altman, then switching sides as Altman’s return gathers force, she said she did not betray anyone during the episode. In fact, asked by Levy how Thinking Machines will itself earn trust, she answered, “By consistently doing what I say that I will do.”\n\nIt’s difficult to tell how things are going at TML. Wired reports that the company is raising money at a valuation of about $40 billion, less than the $50 billion it was reportedly targeting earlier, though still a hefty figure for a company that’s not quite two years old. Numerous co-founders have left the startup this year, departures Murati described to Wired as “very painful.” Meanwhile, the new model isn’t widely available yet. People in the U.S. can try it in the web demo, but developers who want to build products on it have to join a waitlist. The company says it plans to open that access to everyone in the coming months.\n\nHow well the model works is harder to judge. By the company’s own benchmarks, it narrowly beats Google’s Gemini 4 Live on a speech-to-speech index, 86.9 to 86.6, though it’s slower to start speaking, at about 0.55 seconds versus 0.41.\n\nThe company acknowledges other limits, too. It says the model often waits until the user stops talking before it starts a task (like, say, looking something up), and in the web demo it can miss fast movement because it checks video only once per second. The demo lets each person try it for up to six minutes at a time, up to 15 times a day.\n\nIn May, the company said to expect a limited preview within months and larger models by the end of the year. Thursday’s release is both, and the new model is bigger, at about 410 billion parameters, up from 276 billion in May.",
       "sourceName": "TechCrunch",
       "originalUrl": "https://techcrunch.com/2026/12/17/thinking-machines-launches-its-real-time-ai-model-in-limited-preview-about-seven-months-after-first-showing-it/",
       "publishedAt": "2026-12-18T01:32:25.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-c90c9095511f9e22:en",
-      "sourceId": "engadget-c90c9095511f9e22",
-      "lang": "en",
-      "title": "Google knew schools and parents wouldn't like Gemini being forced on kids, report says",
-      "summary": "Parents told the company in 2023 they were worried about the effect AI could have on their kids.",
-      "body": "The backlash to the company’s AI rollout was previewed in internal research.\n\nGoogle knew that parents and schools wouldn't like Gemini being deployed to kids, according to a report from The New York Times looking at documents cited in the recently settled FTC complaint against the company. You didn't have to be a corporate strategist to predict strong-arming schools might blow up in Google's face, but the report suggests the company knew the risks and was focused on growth.\n\nParents first raised concerns about the effects of generative AI in interviews conducted by Google in 2023 as it worked on plans to introduce its AI to younger users, The New York Times writes. Parents worried AI could hurt children's critical thinking and that replacing search results with AI summaries might discourage them from looking at multiple sources or perspectives. A Google VP of education also reportedly warned that pushing Gemini on so much of K-12 carried \"a lot of risk potential.\"\n\nGoogle eventually enabled Gemini by default in May 2025 for children under 13 with parent-supervised accounts, and began rolling out Gemini to users of all ages with education accounts in August 2025. According to the report, the company knew internally that delivering these decisions by email would mean that few parents would notice. Only around a quarter of school administrators opened the email at all, based on Google tracking metrics cited in the FTC complaint, according to The New York Times .\n\nThe reported source of the company's hard-charging attitude was a sense inside of Google that it had been \"too boy scout/girl scout\" in the past and should instead be \"hardcore\" as it expanded Gemini. The ultimatum the company gave schools in November 2026, letting them control AI features but cutting off Search if they turned them off completely, seems to fit that strategy.\n\nWhen asked to comment on The New York Times ' report, a Google spokesperson told Engadget that the FTC complaint took quotes out of context, and that the company disagrees with how it was characterized in the complaint. The spokesperson also said that the Gemini app is now off by default for supervised under-13 accounts, and that Google announced the same change for education accounts.\n\nGoogle's proposal to schools prompted the Los Angeles Unified School District to disable AI Overviews and parents to file a class action suit against the company. Google has now agreed to pay $1 billion to settle with the FTC, and has promised a version of Search without AI. Based on its own research, though, the company had plenty of reasons to see this backlash coming in advance.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2350084/google-knew-schools-and-parents-wouldnt-like-gemini-being-forced-on-kids-report-says/",
-      "publishedAt": "2026-12-18T00:09:49.000Z",
       "categories": [
         "tecnologia-general",
         "ia-accesibilidad"
@@ -8731,56 +8862,6 @@
     },
     {
       "kind": "news",
-      "id": "the-verge-b0c32c3b070ace34:en",
-      "sourceId": "the-verge-b0c32c3b070ace34",
-      "lang": "en",
-      "title": "Dreame drops out of CES 2027 amid signs of financial trouble",
-      "summary": "At CES this year, a Dreame PR representative told me the company had just signed the agreement for CES 2027 and would have the biggest booth in CES history. Fast forward 11 months, and the robot vacuum company, which has much grander aspirations, confirmed it has pulled out of the show, despite publicizing its attendance […]",
-      "body": "At CES this year, a Dreame PR representative told me the company had just signed the agreement for CES 2027 and would have the biggest booth in CES history. Fast forward 11 months, and the robot vacuum company, which has much grander aspirations , confirmed it has pulled out of the show, despite publicizing its attendance as recently as last week.\n\nThe Chinese company's absence has apparently triggered a scramble to reorganize the show floor at the Las Vegas Convention Center's Central Hall, where Dreame had planned to occupy a massive booth.\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/tech/1058720/dreame-cancels-ces-2027-booth-reported-financial-trouble",
-      "publishedAt": "2026-12-17T23:05:35.000Z",
-      "categories": [
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-3b1462cef3be1764:en",
-      "sourceId": "9to5mac-3b1462cef3be1764",
-      "lang": "en",
-      "title": "WhatsApp is bringing official Harry Potter chat themes to the iPhone app",
-      "summary": "As WhatsApp works to expand its chat customization options, the platform is also experimenting with themes developed in collaboration with third parties. Here are the details. more…",
-      "body": "As WhatsApp works to expand its chat customization options, the platform is also experimenting with themes developed in collaboration with third parties. Here are the details.\n\nIn a report published today, WABetaInfo noted that WhatsApp is gearing up to celebrate the new year with a pair of festive chat themes.\n\nCurrently available to select beta testers on both iOS and Android, the new themes come just days after WhatsApp officially introduced the ability to share chat themes with other participants in a conversation.\n\nAccording to today’s report, the new festive themes are compatible with this feature, which means that users can choose to apply either of the two New Year’s themes to everyone in an individual or group chat.\n\nFrom WABetaInfo :\n\nTo switch to a different theme, users can open the appearance section within the app settings. Here, they can choose a different theme for their conversations. Today, WhatsApp is bringing two new chat themes to the category that features themes selected by WhatsApp. Both are about the new year, but their design is different. Specifically, the first theme shows the words Happy New Year in large letters on a purple background. The second theme shows 2027 in neon letters on a dark blue background. WhatsApp also changes the bubble color for both themes.\n\nInterestingly, WhatsApp isn’t limiting its new selection of chat themes to seasonal celebrations, as the platform has also started rolling out a dedicated section for themes developed in collaboration with third parties.\n\nWABetaInfo says one such collaboration is with HBO’s Harry Potter, likely as part of a promotional effort for the upcoming TV series, which premieres on Christmas Day.\n\nAccording to the site, the partnership has resulted in four official chat themes inspired by the colors of each of the Hogwarts houses: Gryffindor, Hufflepuff, Ravenclaw, and Slytherin.\n\nMuch like the new festive themes, each Harry Potter theme comes with its own chat bubble color. The bad news for Harry Potter fans is that WABetaInfo didn’t include any screenshots of the four themes in today’s report, so for now, there’s no telling what they actually look like.\n\nTo check out WABetaInfo’s full report, follow this link .",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/17/whatsapp-is-bringing-official-harry-potter-chat-themes-to-the-iphone-app/",
-      "publishedAt": "2026-12-17T22:14:07.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-801b5a177f757f58:en",
-      "sourceId": "the-verge-801b5a177f757f58",
-      "lang": "en",
-      "title": "Googlebooks are getting a new Apps Lab for running Linux apps",
-      "summary": "Googlebooks just got an early preview of a new Apps Lab feature that lets you run Linux apps in their own windows alongside native Android apps, rather than going through the Terminal app. When we tested several Googlebooks earlier this year, I found running Linux apps in the Terminal app awkward and laggy. Apps Lab […]",
-      "body": "Googlebooks just got an early preview of a new Apps Lab feature that lets you run Linux apps in their own windows alongside native Android apps, rather than going through the Terminal app. When we tested several Googlebooks earlier this year, I found running Linux apps in the Terminal app awkward and laggy. Apps Lab offers an alternative to that, with several much-needed features, including support for hardware GPU acceleration, Files app integration, clipboard integration for text and images, drag-and-drop between Android and Linux apps, webcam support up to 1080p, audio and microphone support, screen sharing, printing, and browser link han …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/tech/1058677/googlebooks-linux-apps-lab",
-      "publishedAt": "2026-12-17T22:00:03.000Z",
-      "categories": [
-        "tecnologia-general",
-        "android",
-        "windows",
-        "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "ars-technica-5a762f8b7f276a11:en",
       "sourceId": "ars-technica-5a762f8b7f276a11",
       "lang": "en",
@@ -8792,23 +8873,6 @@
       "publishedAt": "2026-12-17T21:45:45.000Z",
       "categories": [
         "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-d5a77e4764744c65:en",
-      "sourceId": "engadget-d5a77e4764744c65",
-      "lang": "en",
-      "title": "Here are Apple's 2026 top free iPhone apps in the US",
-      "summary": "Another year, another list from Apple covering the US' top free iPhone apps. This year, it's a mix of familiar names and some surprising new entries.",
-      "body": "2026 was a good year for AI apps.\n\nApple has officially revealed the most popular free iPhone apps in the United States in 2026. These 20 apps span a wide array of categories, from communication platforms to retailers and AI tools. Though much of the list is similar to 2025's top 20, there have been some significant shake-ups, too, with a few entries that might just surprise you.\n\nAlongside the free apps leaderboard, Apple also released data about the top paid apps and the top free and paid games. The paid app category is dominated by specialized apps, like proxy utility client Shadowrocket and professional weather radar app RadarScope. When it comes to free games, puzzle titles like Block Blast! and Magic Sort! take up much of the top 20 alongside expected entries like Roblox and Fortnite . In paid games, beloved classics like Balatro , Stardew Valley , Plague Inc. and Minecraft still feature on Apple's list years after their release.\n\nThough public perception of AI has become increasingly negative this year, you wouldn't know it from the App Store rankings. AI apps had a banner year in 2026, with three — ChatGPT, Google Gemini and Claude — taking a spot in the top 20. ChatGPT and Gemini even came in first and second, respectively.\n\nThe list also reflects an uptick in gambling this year, with Kalshi, the prediction market app currently in hot water in California , sitting in 20th on the list. It's just a few entries behind Whatnot, which is technically a live shopping marketplace, but its proliferation of card pack opening and repacking has also led to gambling accusations.\n\nOther entries on the list, however, aren't that surprising. Staples like WhatsApp, Instagram and YouTube have consistently been in the top ten apps for years, and it's much the same in 2026. Shopping app Temu is another constant, as is the video and photo editor CapCut. The full list given by Apple is as follows:\n\nChatGPT\n\nGoogle Gemini\n\nTikTok\n\nWhatsApp\n\nGoogle\n\nThreads\n\nYouTube\n\nInstagram\n\nGmail\n\nCapCut\n\nFacebook\n\nGoogle Maps\n\nClaude\n\nTemu\n\nSpotify\n\nGoogle Chrome\n\nWhatnot\n\nTelegram\n\nSnapchat\n\nKalshi\n\nSome apps performed similarly to 2025. ChatGPT retained its top spot, while ubiquitous apps like Google, WhatsApp, Instagram, Gmail and YouTube are all still in the top 10, with some minor position shifts. Other apps weren't so lucky. 2025's looming TikTok ban (which lasted only a handful of hours) had people panic-downloading RedNote and learning Mandarin , landing it in 20th place on 2025's list; this year, it's vanished from the list.\n\nLemon8 at 16th on the 2025 list is another blast from the past. The lifestyle app reminiscent of classic Instagram was another app users turned to as a potential TikTok alternative, but shared ownership meant it was also affected by the brief ByteDance ban . Either way, it's nowhere to be seen in this year's top 20. Wireless carrier T-Mobile's app T-Life was inexplicably 14th in 2025, which is hard to explain, especially since it's not on 2026's list. T-Mobile was voted the top mobile carrier in a PC Magazine poll for the fifth year in a row, though, so maybe it had something to do with the company's overall popularity.\n\nOne of the biggest shake-ups between 2025 and 2026 is Google Gemini, which went from tenth to second place. The gap between Gemini and ChatGPT has narrowed significantly this year, with the former garnering over a billion monthly users in August, a milestone the latter hit just a few months prior. Google's major push to make Gemini the AI of choice for start-ups this year, paired with how embedded it is throughout the Google ecosystem, has made the AI race much tighter, and it's evident from Apple's chart.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2348907/apple-top-free-iphone-apps-2026/",
-      "publishedAt": "2026-12-17T21:00:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "apple",
-        "apps-accesibles"
       ]
     },
     {
@@ -8839,22 +8903,6 @@
       "publishedAt": "2026-12-17T20:52:29.000Z",
       "categories": [
         "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-0dc40803e4b9fc86:en",
-      "sourceId": "engadget-0dc40803e4b9fc86",
-      "lang": "en",
-      "title": "Faraday Future is selling its EV business to focus on 'Physical AI'",
-      "summary": "The company chased EV hype for 12 years with few results.",
-      "body": "The company chased EV hype for 12 years with few results.\n\nFaraday Future, an electric car company that feels like it's been fighting for survival since its conception, is giving up on EVs entirely. The company announced it was seeking buyers for its \"automotive business and related assets\" on December 13, capping off 12 years of work and nearly $4 billion in investment that only translated to \"15 or 16\" actual car sales by January 2025.\n\nThe company says that it has entered into an agreement with a US investment bank and has already received \"expressions of interest\" from \"several companies\" who want its brand assets, vehicle technology platforms or other parts of its business. Faraday Future says it will also \"coordinate ongoing service for previously delivered vehicles,\" though to be clear, there aren't that many vehicles to service in the first place.\n\nSelling the business could \"significantly improve\" Faraday Future's liquidity — a long-term issue for the company — and allow it to focus on its \"Physical AI robotics-related business,\" like the robots it introduced earlier this year, according to the announcement. Like Tesla , Faraday Future is focusing on robotics and automation. Unlike Tesla , the company is technically already selling a humanoid robot to the tune of $89,900.\n\nAfter debuting its first Tesla automotive competitor in 2017 , Faraday Future has spent much of the last decade fighting for funding , dealing with lawsuits and furloughing its employees . The introduction of an EV minivan was supposed to be the company's chance at a fresh start, but, according to its most recent quarterly report to the Securities and Exchange Commission, the production lines for Faraday Future's original FF 91 \"slowed and stopped\" during the third quarter and preparations to sell the FX Super One minivan have been paused.\n\nBetting on \"Physical AI\" could be the right move for Faraday Future, but as Electrek notes , it is in a pretty different position than Elon Musk's EV-turned-robotics company. Namely, even in a diminished state, Tesla still sells thousands of EVs a quarter to help fund its robotics and AI work.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2349820/faraday-future-is-selling-its-ev-business-to-focus-on-physical-ai/",
-      "publishedAt": "2026-12-17T20:17:58.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
       ]
     },
     {
@@ -9038,6 +9086,23 @@
     },
     {
       "kind": "news",
+      "id": "conticgo-cb3c8c287fb798da:es",
+      "sourceId": "conticgo-cb3c8c287fb798da",
+      "lang": "es",
+      "title": "AVA: gafas inteligentes para personas ciegas y con baja visión",
+      "summary": "La tecnología de asistencia está avanzando hacia soluciones cada vez más personalizadas. Un ejemplo es Adaptive Vision Assistant (AVA), un proyecto de investigación impulsado por la Universidad de Michigan (Estados Unidos) que busca desarrollar un sistema portátil capaz de ayudar a las personas ciegas y con baja visión a desplazarse de forma más autónoma y […] La entrada AVA: gafas inteligentes para personas ciegas y con baja visión se publicó primero en Conticgo .",
+      "body": "La tecnología de asistencia está avanzando hacia soluciones cada vez más personalizadas. Un ejemplo es Adaptive Vision Assistant (AVA) , un proyecto de investigación impulsado por la Universidad de Michigan (Estados Unidos) que busca desarrollar un sistema portátil capaz de ayudar a las personas ciegas y con baja visión a desplazarse de forma más autónoma y segura.\n\nLa iniciativa cuenta con financiación de los Institutos Nacionales de Salud de Estados Unidos (NIH, por sus siglas en inglés) y reúne a especialistas en ingeniería biomédica, informática, tecnología y rehabilitación visual de diferentes instituciones universitarias.\n\nSu principal particularidad es que no pretende ofrecer las mismas indicaciones a todos los usuarios. El sistema está diseñado para adaptarse a las preferencias de cada persona, combinando diferentes formas de transmitir información, como las señales sonoras y las vibraciones.\n\nAVA es un sistema de asistencia visual portátil que combina unas gafas inteligentes con una aplicación para teléfonos móviles.\n\nLas gafas, denominadas AVA.glass, incorporan una cámara que recoge información del entorno en tiempo real. Estos datos se utilizan para alimentar diferentes herramientas de asistencia, mientras que el teléfono móvil proporciona buena parte de la capacidad de procesamiento, los sensores y la conectividad necesarios.\n\nLa aplicación AVA.app funciona como centro de control y asistente inteligente. Su objetivo es integrar información procedente de distintas aplicaciones y activar automáticamente las herramientas necesarias según la tarea que esté realizando el usuario.\n\nDe esta manera, se busca evitar que una persona tenga que manipular constantemente el teléfono, abrir diferentes aplicaciones o interrumpir su desplazamiento para consultar información.\n\nAdemás, trasladar únicamente los componentes necesarios a las gafas permite simplificar el dispositivo, reducir sus costes potenciales y evitar algunos de los inconvenientes asociados a las gafas inteligentes más complejas.\n\nUno de los aspectos más interesantes de AVA es su sistema de comunicación multimodal.\n\nEl dispositivo contempla dos canales principales de información:\n\nLa combinación de ambos sistemas pretende que cada usuario pueda elegir la modalidad que le resulte más cómoda y eficaz.\n\nPor ejemplo, una persona podría preferir recibir indicaciones direccionales mediante vibraciones para no tener que escuchar constantemente mensajes de voz, mientras que otra podría necesitar explicaciones auditivas más detalladas.\n\nEsta personalización responde a un problema habitual en las tecnologías de asistencia: algunos dispositivos terminan abandonándose porque no se adaptan suficientemente a las necesidades, preferencias o hábitos de quienes los utilizan.\n\nEl proyecto también contempla incorporar herramientas de inteligencia artificial y visión artificial para mejorar la información que recibe el usuario.\n\nSegún explica el grupo de investigación de James Weiland, entre las funciones que están desarrollando se encuentran:\n\nEntre los modelos de inteligencia artificial que el equipo está explorando se encuentran Depth Anything y SegFormer, utilizados en tareas de interpretación visual y segmentación de imágenes.\n\nOtro aspecto destacable es que el equipo busca ejecutar las funciones de procesamiento directamente en el dispositivo, reduciendo la dependencia de servicios externos para determinadas operaciones.\n\nEs importante señalar que estas capacidades forman parte del desarrollo del sistema y no deben interpretarse como funciones comerciales plenamente disponibles ni como una garantía de detección de todos los obstáculos.\n\nAVA no se está diseñando exclusivamente desde un laboratorio. La participación de personas con discapacidad visual constituye una parte importante del proyecto.\n\nUno de los colaboradores es John Kusku, profesor y deportista paralímpico estadounidense que tiene una enfermedad degenerativa de la retina.\n\nSu experiencia personal ha permitido al equipo investigador conocer mejor las dificultades que pueden aparecer al utilizar dispositivos de asistencia y la importancia de que las indicaciones sean intuitivas, personalizables y poco intrusivas.\n\nLa Universidad de Michigan también ha trabajado con especialistas de Western Michigan University, entre ellos profesionales del ámbito de la ceguera y la baja visión.\n\nEn la fase descrita por el equipo en abril de 2026, el proyecto contemplaba realizar pruebas en entornos domésticos. Los participantes podrían llevarse el dispositivo a casa durante varias semanas después de recibir formación y configurar sus preferencias en una visita inicial.\n\nEl objetivo es estudiar cómo se comporta la tecnología en situaciones cotidianas y utilizar las opiniones de los participantes para seguir mejorando su diseño.\n\nAunque AVA representa una línea de investigación interesante, todavía es necesario distinguir entre un prototipo tecnológico y un producto disponible para el público.\n\nLa Universidad de Michigan explica que el desarrollo de las primeras gafas experimentales comenzó en el verano de 2024 y que las pruebas con personas se iniciaron aproximadamente un año después.\n\nPosteriormente, el sistema también apareció entre las demostraciones de investigación presentadas por la universidad en UIST 2026, una conferencia internacional dedicada a las interfaces de usuario y la tecnología interactiva.\n\nPor el momento, no se ha anunciado una fecha de comercialización ni un precio de venta.\n\nPor tanto, todavía habrá que esperar para conocer sus resultados en condiciones reales de uso, su eficacia en diferentes entornos y las posibilidades de que llegue a convertirse en una herramienta accesible para las personas con discapacidad visual.\n\nEl desarrollo de AVA refleja una tendencia importante dentro de la tiflotecnología: avanzar hacia dispositivos que no se limiten a proporcionar información sobre el entorno, sino que también tengan en cuenta cómo prefiere recibirla cada persona.\n\nLa combinación de inteligencia artificial, cámaras, aplicaciones móviles y retroalimentación háptica puede abrir nuevas posibilidades para mejorar la orientación y la movilidad.\n\nSin embargo, la utilidad de estas soluciones no dependerá únicamente de su capacidad tecnológica. También será fundamental comprobar su fiabilidad, facilidad de uso, comodidad, autonomía y adaptación a las necesidades reales de las personas ciegas y con baja visión.\n\nEn definitiva, AVA es un proyecto que merece la pena seguir de cerca, especialmente por su apuesta por una tecnología de asistencia más personalizada y centrada en el usuario.\n\nSi te ha gustado esta noticia no te pierdas las últimas novedades en tiflotectnología en nuestro apartado de noticias y redes sociales .\n\nFuentes consultadas: Universidad de Michigan , James Weiland Research Group , Michigan Engineering , Michigan Robotics",
+      "sourceName": "Conticgo",
+      "originalUrl": "https://conticgo.net/ava-gafas-inteligentes-para-personas-ciegas-y-con-baja-vision/",
+      "publishedAt": "2026-12-15T07:00:29.000Z",
+      "categories": [
+        "tecnologia-accesibilidad",
+        "gafas-inteligentes",
+        "proyectos-prototipos"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "applevis-apps-847660a411380267:en",
       "sourceId": "applevis-apps-847660a411380267",
       "lang": "en",
@@ -9082,22 +9147,6 @@
       "sourceName": "AppleVis Apps",
       "originalUrl": "https://www.applevis.com/apps/ios/games/card-surgery",
       "publishedAt": "2026-12-15T03:58:22.000Z",
-      "categories": [
-        "apple",
-        "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "applevis-apps-f9914167a3743b74:en",
-      "sourceId": "applevis-apps-f9914167a3743b74",
-      "lang": "en",
-      "title": "Ridgeline: Turn-Based Tactics",
-      "summary": "Ridgeline is a turn-based tactics game played on a commander's map. Move your units across roads, rivers and ridgelines, capture cities to fund your army, and outthink the enemy one turn at a time. CAMPAIGN AND DAILY CHALLENGE - A 40-level campaign across four chapters, with up to three stars per level - A new daily challenge map every day, the same for every player - Three levels of computer opponent SIXTEEN UNIT TYPES AND THREE COMMANDERS - Infantry, armour, artillery, aircraft, ships and transports - Terrain matters: mountains and cities protect, roads speed you up - Fog of war, where you only see what your units can see - Commanders with their own bonus and a power that charges as you fight PLAY TOGETHER - Online matches for two to four players, in teams or free for all - Co-op: team up with a friend against computer players - Pass-and-play on one device - Play at your own pace: take your turn when you have a minute and get a notification when it is yours again - Friends, rematches, in-match chat and a ranked quick-match ladder MAKE YOUR OWN - A map editor for maps up to 80 by 80 tiles - Large built-in maps for long games FREE TO START - Free: the first campaign chapter, the daily challenge, and all online, co-op and pass-and-play games - One purchase unlocks the full campaign, two more commanders, the map editor and the large maps - No ads. No timers. Nothing else to buy.",
-      "body": "Ridgeline is a turn-based tactics game played on a commander's map. Move your units across roads, rivers and ridgelines, capture cities to fund your army, and outthink the enemy one turn at a time. CAMPAIGN AND DAILY CHALLENGE - A 40-level campaign across four chapters, with up to three stars per level - A new daily challenge map every day, the same for every player - Three levels of computer opponent SIXTEEN UNIT TYPES AND THREE COMMANDERS - Infantry, armour, artillery, aircraft, ships and transports - Terrain matters: mountains and cities protect, roads speed you up - Fog of war, where you only see what your units can see - Commanders with their own bonus and a power that charges as you fight PLAY TOGETHER - Online matches for two to four players, in teams or free for all - Co-op: team up with a friend against computer players - Pass-and-play on one device - Play at your own pace: take your turn when you have a minute and get a notification when it is yours again - Friends, rematches, in-match chat and a ranked quick-match ladder MAKE YOUR OWN - A map editor for maps up to 80 by 80 tiles - Large built-in maps for long games FREE TO START - Free: the first campaign chapter, the daily challenge, and all online, co-op and pass-and-play games - One purchase unlocks the full campaign, two more commanders, the map editor and the large maps - No ads. No timers. Nothing else to buy.",
-      "sourceName": "AppleVis Apps",
-      "originalUrl": "https://www.applevis.com/apps/ios/games/ridgeline-turn-based-tactics",
-      "publishedAt": "2026-12-15T03:29:50.000Z",
       "categories": [
         "apple",
         "apps-accesibles"
@@ -9180,6 +9229,22 @@
     },
     {
       "kind": "news",
+      "id": "conticgo-000c4c5607a9ddda:es",
+      "sourceId": "conticgo-000c4c5607a9ddda",
+      "lang": "es",
+      "title": "Glide de Glidance: el robot autónomo que plantea una tercera vía tras el bastón y el perro guía",
+      "summary": "A primera vista, Glide recuerda a una pequeña maleta de cabina ligera con dos grandes ruedas todoterreno de 8 pulgadas y un mango telescópico ajustable. Pesa alrededor de 4 kilos (menos de 9 libras) y está diseñado para compactarse fácilmente. De hecho, cabe sin problemas en el compartimento superior de un avión, bajo la mesa […] La entrada Glide de Glidance: el robot autónomo que plantea una tercera vía tras el bastón y el perro guía se publicó primero en Conticgo .",
+      "body": "A primera vista, Glide recuerda a una pequeña maleta de cabina ligera con dos grandes ruedas todoterreno de 8 pulgadas y un mango telescópico ajustable. Pesa alrededor de 4 kilos (menos de 9 libras) y está diseñado para compactarse fácilmente. De hecho, cabe sin problemas en el compartimento superior de un avión, bajo la mesa de un restaurante o en el maletero de un coche.\n\nNo obstante, bajo esa apariencia sencilla esconde un sistema avanzado de visión artificial. Su objetivo no es sustituir al bastón ni al perro guía, sino ofrecer una alternativa tecnológica distinta para quienes buscan asistencia física activa sin asumir el cuidado diario que requiere un animal.\n\nA diferencia de las aplicaciones móviles que solo dan instrucciones por voz, Glide guía físicamente al usuario. Basta con sujetar su empuñadura ergonómica y empezar a caminar al ritmo deseado.\n\nA partir de ese momento, sus cámaras estéreo de profundidad con infrarrojos escanean el entorno hasta 15 metros por delante y toman el control de la dirección de las ruedas. Gracias a su sistema Agentic Wayfinding , el robot realiza varias tareas clave en tiempo real:\n\nEsquiva obstáculos de forma fluida: Rodea farolas, papeleras, mobiliario urbano, peatones en movimiento y desniveles en la acera.\n\nDetecta riesgos a distintas alturas: Identifica tanto baches o bordillos como obstáculos elevados (ramas bajas, toldos o carteles) que un bastón convencional no siempre percibe a tiempo.\n\nAsegura los cruces de calle: Mantiene una trayectoria recta al cruzar pasos de peatones para evitar desviaciones hacia el tráfico y avisa mediante voz y vibración al llegar a la acera contraria.\n\nBusca objetivos cercanos por voz: Mediante el asistente integrado ( Glide Agent ), el usuario puede pedirle que localice puertas, escaleras, ascensores, mostradores o sillas libres dentro de su campo de visión. Una vez elegido el destino, el robot dirige el paso hasta el punto exacto.\n\nGlide Product Walk-Through - The AI Guide For Blind and Low Vision Anterior 1 de 1 Siguiente Glide Product Walk-Through - The AI Guide For Blind and Low Vision Anterior 1 de 1 Siguiente\n\nUno de los puntos fuertes de Glide de Glidance es su fiabilidad en exteriores e interiores complejos. Sus funciones esenciales de esquiva de obstáculos y frenado automático se procesan directamente en el dispositivo, por lo que no depende de tener buena cobertura móvil para garantizar la seguridad básica al caminar.\n\nAdemás, incorpora detalles prácticos para la rutina diaria:\n\nAutonomía: Su batería recargable de 95 Wh (homologada para viajar en avión) ofrece más de 6 horas de uso activo continuo.\n\nComunicación discreta: Combina indicaciones por audio (a través de su altavoz o auriculares Bluetooth) con señales hápticas claras en la empuñadura para entornos ruidosos.\n\nAdaptabilidad: Cuenta con botones de giro a ambos lados del mango para personas diestras o zurdas, y cuenta con certificación IP54 frente a polvo y salpicaduras de agua.\n\nUno de los puntos fuertes de Glide de Glidance es su fiabilidad en exteriores e interiores complejos. Sus funciones esenciales de esquiva de obstáculos y frenado automático se procesan directamente en el dispositivo, por lo que no depende de tener buena cobertura móvil para garantizar la seguridad básica al caminar.\n\nAdemás, incorpora detalles prácticos para la rutina diaria:\n\nAutonomía: Su batería recargable de 95 Wh (homologada para viajar en avión) ofrece más de 6 horas de uso activo continuo.\n\nComunicación discreta: Combina indicaciones por audio (a través de su altavoz o auriculares Bluetooth) con señales hápticas claras en la empuñadura para entornos ruidosos.\n\nAdaptabilidad: Cuenta con botones de giro a ambos lados del mango para personas diestras o zurdas, y cuenta con certificación IP54 frente a polvo y salpicaduras de agua.\n\nActualmente, Glidance se encuentra en plena expansión de su programa piloto en Estados Unidos, Canadá y Reino Unido, entregando unidades por lotes graduales para pulir la experiencia antes del salto comercial masivo en 2027.\n\nEn cuanto a su coste, el precio oficial de venta al público se sitúa en 3.500 dólares (con descuentos de lanzamiento para los primeros compradores), asociado a un servicio de conectividad LTE y actualizaciones de software por suscripción tras el primer año incluido. Por el momento, el lanzamiento en la Unión Europea está previsto para una fase posterior, aunque la lista de espera internacional ya permanece abierta.\n\nFuentes: Web oficial de producto , Preguntas frecuentes oficiales de Glidance , Comunicado oficial sobre el despliegue piloto de Glide , Cobertura sobre la actualización de plazos y extensión del piloto , Análisis ecológico y evolución hacia CES 2027 .",
+      "sourceName": "Conticgo",
+      "originalUrl": "https://conticgo.net/glide-de-glidance-el-robot-autonomo-que-plantea-una-tercera-via-tras-el-baston-y-el-perro-guia/",
+      "publishedAt": "2026-12-14T06:55:50.000Z",
+      "categories": [
+        "tecnologia-accesibilidad",
+        "movilidad"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "accessible-android-4c8a3c7a5bc9fe1d:en",
       "sourceId": "accessible-android-4c8a3c7a5bc9fe1d",
       "lang": "en",
@@ -9248,6 +9313,24 @@
     },
     {
       "kind": "news",
+      "id": "conticgo-4a3433ff18f14836:es",
+      "sourceId": "conticgo-4a3433ff18f14836",
+      "lang": "es",
+      "title": "Inteligencia artificial y discapacidad visual: 110 investigaciones analizan el futuro de las ayudas tecnológicas para personas ciegas y con baja visión",
+      "summary": "La inteligencia artificial está transformando el desarrollo de las tecnologías de asistencia para personas con discapacidad visual. Desde sistemas capaces de reconocer objetos hasta dispositivos que ayudan a detectar obstáculos o proporcionan indicaciones mediante vibraciones, las nuevas soluciones buscan facilitar la autonomía y mejorar la orientación en diferentes entornos. Una revisión científica publicada el 19 […] La entrada Inteligencia artificial y discapacidad visual: 110 investigaciones analizan el futuro de las ayudas tecnológicas para personas ciegas y con baja visión se publicó primero en Conticgo .",
+      "body": "La inteligencia artificial está transformando el desarrollo de las tecnologías de asistencia para personas con discapacidad visual. Desde sistemas capaces de reconocer objetos hasta dispositivos que ayudan a detectar obstáculos o proporcionan indicaciones mediante vibraciones, las nuevas soluciones buscan facilitar la autonomía y mejorar la orientación en diferentes entornos.\n\nUna revisión científica publicada el 19 de agosto de 2026 en la revista Disability and Rehabilitation: Assistive Technology ha analizado los avances en este campo a través de 110 investigaciones publicadas entre 2017 y 2025. El trabajo, titulado Understanding AI-powered assistive technologies for visual impairment: a review of functional features , estudia las principales tecnologías desarrolladas, sus posibilidades de aplicación y las dificultades que todavía limitan su utilización cotidiana.\n\nLa investigación ofrece una visión general de cómo están evolucionando las ayudas técnicas y pone el foco en una cuestión fundamental: no basta con desarrollar dispositivos tecnológicamente avanzados, también deben responder a las necesidades reales de las personas que los utilizan.\n\nUno de los ámbitos que más atención recibe en la investigación es el reconocimiento de objetos y la interpretación del entorno.\n\nLos sistemas basados en visión artificial utilizan cámaras y algoritmos de inteligencia artificial para identificar elementos presentes en una escena. Mediante técnicas de aprendizaje profundo, pueden reconocer objetos, interpretar imágenes y proporcionar información sobre el entorno.\n\nEstas tecnologías se están incorporando a diferentes dispositivos, como gafas inteligentes, bastones electrónicos y aplicaciones para teléfonos móviles.\n\nLa revisión también analiza los sistemas de detección y evitación de obstáculos. Para ello, algunas soluciones combinan cámaras con sensores ultrasónicos, cámaras de profundidad o tecnología LiDAR, que permite obtener información sobre las distancias y la distribución espacial de los objetos.\n\nLa combinación de diferentes sensores puede resultar especialmente interesante en situaciones en las que una cámara convencional tiene dificultades para interpretar el entorno, por ejemplo, cuando existen condiciones de iluminación desfavorables o elementos con poco contraste.\n\nSin embargo, reconocer un objeto no significa necesariamente que el dispositivo pueda determinar correctamente cómo debe reaccionar el usuario ante él. La interpretación de situaciones complejas y cambiantes continúa siendo uno de los retos de estas tecnologías.\n\nEl estudio identifica distintas familias de dispositivos que están incorporando inteligencia artificial y tecnologías de detección.\n\nEntre ellas destacan:\n\nEstas soluciones no sustituyen necesariamente a las ayudas tradicionales, como el bastón blanco o el perro guía. En muchos casos, su función es complementarlas y proporcionar información adicional que pueda resultar útil durante los desplazamientos o las actividades cotidianas.\n\nOtro de los aspectos destacados de la revisión es la retroalimentación háptica, es decir, la transmisión de información mediante estímulos táctiles, normalmente a través de vibraciones.\n\nEste sistema permite comunicar indicaciones sin depender exclusivamente del sonido. Por ejemplo, un dispositivo portátil puede utilizar diferentes patrones de vibración para transmitir información relacionada con la dirección o la presencia de determinados obstáculos.\n\nLa ventaja de este tipo de interacción es que permite aprovechar el sentido del tacto como un canal adicional de información.\n\nLa revisión señala que los sistemas hápticos pueden complementar las indicaciones auditivas y las tecnologías de navegación, aunque también existen dificultades relacionadas con la interpretación de las señales, la necesidad de aprendizaje y la posible sobrecarga de información.\n\nPor tanto, el diseño de estos dispositivos debe tener en cuenta que las indicaciones sean comprensibles, intuitivas y fáciles de utilizar.\n\nA pesar de los avances tecnológicos, los investigadores identifican diferentes limitaciones que todavía dificultan la implantación generalizada de estas soluciones.\n\n1. Dificultades para interpretar entornos cambiantes\n\nLos espacios concurridos, los obstáculos en movimiento y las condiciones ambientales variables pueden afectar al funcionamiento de los sistemas de reconocimiento y detección. También pueden producirse falsas detecciones o situaciones en las que el dispositivo no identifica correctamente un elemento.\n\n2. Necesidad de capacidad de procesamiento y energía\n\nLos modelos de inteligencia artificial y los sensores avanzados requieren recursos de procesamiento. Esto puede incrementar el consumo energético, reducir la autonomía de los dispositivos y dificultar su integración en equipos pequeños y portátiles.\n\n3. Coste y accesibilidad económica\n\nAlgunas tecnologías, especialmente las que incorporan sensores avanzados o sistemas especializados, pueden tener un coste elevado. Esto limita las posibilidades de acceso para parte de la población.\n\n4. Sobrecarga cognitiva y facilidad de aprendizaje\n\nRecibir demasiadas indicaciones, especialmente cuando se combinan mensajes de voz, sonidos y vibraciones, puede resultar confuso. Los dispositivos deben proporcionar información relevante sin dificultar la atención que requiere el desplazamiento.\n\n5. Falta de validación en situaciones reales\n\nUna tecnología puede obtener buenos resultados en un laboratorio o durante una prueba controlada y, sin embargo, presentar dificultades cuando se utiliza en calles, transportes públicos o espacios desconocidos.\n\nPor eso, los investigadores destacan la importancia de realizar evaluaciones prolongadas y en condiciones reales de uso.\n\nUna de las conclusiones más relevantes del trabajo es la necesidad de adoptar un enfoque centrado en las personas.\n\nLa eficacia de una ayuda técnica no depende únicamente de su capacidad para reconocer objetos o calcular distancias. También influyen aspectos como la comodidad, el peso, la facilidad de aprendizaje, la duración de la batería, el precio y la compatibilidad con otras ayudas que ya utiliza la persona.\n\nPor ejemplo, un sistema que proporciona información exclusivamente mediante mensajes de voz puede no ser la opción más adecuada para alguien que necesita mantener la atención en otros sonidos del entorno.\n\nDel mismo modo, un dispositivo que requiere manipular constantemente el teléfono puede resultar poco práctico durante un desplazamiento.\n\nLos investigadores consideran necesario avanzar hacia sistemas multimodales y adaptables, capaces de combinar diferentes sensores y formas de transmitir información según las circunstancias y las preferencias de cada usuario.\n\nTambién destacan el papel de los profesionales de la rehabilitación, especialistas en orientación y movilidad y técnicos en tecnologías de asistencia, tanto en la selección de dispositivos como en la formación necesaria para utilizarlos.\n\nLa revisión apunta a varias líneas de desarrollo que pueden tener especial relevancia durante los próximos años.\n\nUna de ellas es la integración de diferentes sensores y sistemas de inteligencia artificial para obtener una interpretación más completa del entorno. Combinar cámaras, sensores de profundidad y otros sistemas de detección puede ayudar a reducir algunas de las limitaciones de las tecnologías que dependen de una única fuente de información.\n\nOtra línea es el procesamiento en el propio dispositivo, conocido como edge computing . Esta tecnología permite ejecutar determinados modelos de inteligencia artificial directamente en el equipo, reduciendo la dependencia de servidores externos y los tiempos de respuesta.\n\nTambién se plantea la necesidad de desarrollar sistemas de retroalimentación adaptativa, capaces de ajustar las indicaciones auditivas y táctiles a las necesidades de cada persona.\n\nSin embargo, los investigadores insisten en que estos avances deben ir acompañados de pruebas en condiciones reales, mejoras en la eficiencia energética y una reducción de los costes.\n\nEl análisis de estas 110 investigaciones permite comprobar que la inteligencia artificial está ampliando las posibilidades de la tiflotecnología. Las gafas inteligentes, los bastones electrónicos, las aplicaciones móviles y los sistemas de orientación mediante vibraciones representan diferentes caminos para facilitar el acceso a la información y mejorar la autonomía.\n\nNo obstante, todavía no existe una solución tecnológica capaz de responder por sí sola a todas las necesidades de las personas ciegas y con baja visión.\n\nEl verdadero avance no consistirá únicamente en desarrollar dispositivos cada vez más sofisticados, sino en conseguir que sean fiables, asequibles, cómodos y útiles en situaciones cotidianas.\n\nLa participación de las personas con discapacidad visual en el diseño y la evaluación de estas herramientas será fundamental para que la innovación tecnológica se traduzca en mejoras reales de autonomía y calidad de vida.\n\nSi te ha gustado esta noticia no te pierdas las últimas novedades en tiflotectnología en nuestro apartado de noticias y redes sociales .\n\nFuentes: Articulo cientifico completo , PubMed: ficha bibliográfica y resumen científico .",
+      "sourceName": "Conticgo",
+      "originalUrl": "https://conticgo.net/inteligencia-artificial-y-discapacidad-visual-110-investigaciones-analizan-el-futuro-de-las-ayudas-tecnologicas-para-personas-ciegas-y-con-baja-vision/",
+      "publishedAt": "2026-12-11T07:00:26.000Z",
+      "categories": [
+        "tecnologia-accesibilidad",
+        "proyectos-prototipos",
+        "ia-accesibilidad",
+        "movilidad"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "accessible-android-bb729d4753c55a6e:en",
       "sourceId": "accessible-android-bb729d4753c55a6e",
       "lang": "en",
@@ -9262,6 +9345,23 @@
         "apps-accesibles",
         "tecnologia-accesibilidad",
         "windows"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "conticgo-753bafbe6ce5eb52:es",
+      "sourceId": "conticgo-753bafbe6ce5eb52",
+      "lang": "es",
+      "title": "Visión guiada en Samsung: Talkback activado",
+      "summary": "Desde Es Retina seguimos trabajando para acercar la tecnología de forma accesible a todas las personas. En esta ocasión, compartimos un nuevo videotutorial accesible donde explicamos paso a paso cómo activar el talkback en dispositivos android (Samsung). Este contenido forma parte del proyecto Conticgo y ha sido creado con un enfoque claro: fomentar la autonomía […] La entrada Visión guiada en Samsung: Talkback activado se publicó primero en Conticgo .",
+      "body": "Desde Es Retina seguimos trabajando para acercar la tecnología de forma accesible a todas las personas. En esta ocasión, compartimos un nuevo videotutorial accesible donde explicamos paso a paso cómo activar el talkback en dispositivos android (Samsung) .\n\nEste contenido forma parte del proyecto Conticgo y ha sido creado con un enfoque claro: fomentar la autonomía digital, el conocimiento y la accesibilidad tecnológica.\n\nEn esta píldora formativa te explicamos cómo funciona Visión Guiada de Gemini Live. Además, verás cómo crear un acceso directo rápido en móviles Samsung con TalkBack activado. Así tendrás asistencia visual en tiempo real a través de la cámara.\n\nVisión Guiada en Samsung ( Asistente visual en tiempo real ). Talkback activado. Anterior 1 de 1 Siguiente Visión Guiada en Samsung ( Asistente visual en tiempo real ). Talkback activado. Anterior 1 de 1 Siguiente\n\nQué es Visión Guiada: Una herramienta de asistencia visual mediante cámara pensada para personas ciegas y con baja visión que ofrece audiodescripciones del entorno y permite mantener conversaciones naturales en tiempo real (como complemento al bastón blanco o al perro guía) .\n\nQué puede hacer en el día a día: Describir habitaciones u objetos sobre una mesa, ayudar a encontrar cosas caídas, dar indicaciones habladas para centrar el encuadre de la cámara, leer textos impresos o escritos a mano e identificar colores, precios, billetes, luces encendidas o elementos en la calle .\n\nConfiguración del acceso directo en Samsung (con TalkBack):\n\nIr a Ajustes > Accesibilidad > Accesos directos de accesibilidad .\n\nEntrar en Botón de accesibilidad > Seleccionar acciones y marcar Visión guiada .\n\nVolver atrás y, en Ubicación , seleccionar Barra de navegación para tener el botón siempre accesible en la parte inferior de la pantalla .\n\nDemostración práctica: Ejemplos reales de uso leyendo un texto manuscrito, describiendo los objetos de una habitación, identificando el color de un rotulador y comprobando el nivel de líquido de una taza de café .\n\nEsta píldora formativa está pensada como un recurso práctico y accesible. En ella encontrarás una explicación paso a paso para aprender a crear el atajo y utilizarlo mediante la voz. Te invitamos a ver el vídeo y descubrir cómo el talkback puede ayudarte en tu día a día.\n\nOs dejamos nuestro canal de YouTube en donde podéis encontrar todos nuestros tutoriales, píldoras y formaciones.",
+      "sourceName": "Conticgo",
+      "originalUrl": "https://conticgo.net/vision-guiada-en-samsung-talkback-activado/",
+      "publishedAt": "2026-12-10T07:31:27.000Z",
+      "categories": [
+        "tecnologia-accesibilidad",
+        "android",
+        "proyectos-prototipos"
       ]
     },
     {

@@ -36,7 +36,7 @@ internal data class NativePersonalFeed(val title: String, val articles: List<Nat
 private data class NewsResponse(val url: URI, val body: String)
 private const val NEWS_RESPONSE_LIMIT = 2_000_000
 
-private fun newsWebUri(value: String, base: URI? = null): URI? = runCatching {
+internal fun newsWebUri(value: String, base: URI? = null): URI? = runCatching {
     val parsed = URI(value.trim())
     val url = base?.resolve(parsed) ?: parsed
     require(url.scheme?.lowercase() in setOf("https", "http") && !url.host.isNullOrBlank() &&
@@ -44,16 +44,23 @@ private fun newsWebUri(value: String, base: URI? = null): URI? = runCatching {
     url
 }.getOrNull()
 
-private suspend fun fetchNewsDocument(requested: URI): NewsResponse = withContext(Dispatchers.IO) {
+private suspend fun fetchNewsDocument(
+    requested: URI, discovery: NativeNewsDiscoveryBudget? = null
+): NewsResponse = withContext(Dispatchers.IO) {
     var url = requested
     var secured = url.scheme.equals("https", true)
     repeat(6) {
         coroutineContext.ensureActive()
+        if (discovery != null) {
+            discovery.beginRequest()
+            checkPublicNewsDestination(url)
+        }
         val connection = url.toURL().openConnection() as HttpURLConnection
         try {
             connection.instanceFollowRedirects = false
-            connection.connectTimeout = 12_000
-            connection.readTimeout = 12_000
+            val timeout = discovery?.remainingMillis()?.coerceAtMost(5_000) ?: 12_000
+            connection.connectTimeout = timeout
+            connection.readTimeout = timeout
             connection.setRequestProperty("Accept", "application/rss+xml, application/atom+xml, application/feed+json, application/xml, text/html")
             when (connection.responseCode) {
                 301, 302, 303, 307, 308 -> {
@@ -70,7 +77,12 @@ private suspend fun fetchNewsDocument(requested: URI): NewsResponse = withContex
                         coroutineContext.ensureActive()
                         val size = input.read(buffer)
                         if (size < 0) break
-                        require(bytes.size() + size <= NEWS_RESPONSE_LIMIT)
+                        val responseLimit = if (discovery == null) NEWS_RESPONSE_LIMIT else 8 * 1024 * 1024
+                        if (bytes.size() + size > responseLimit) {
+                            if (discovery != null) throw NativeNewsDiscoveryLimit()
+                            error("News response exceeds limit")
+                        }
+                        discovery?.received(size)
                         bytes.write(buffer, 0, size)
                     }
                     val charset = connection.contentType?.substringAfter("charset=", "")?.substringBefore(';')
@@ -79,7 +91,7 @@ private suspend fun fetchNewsDocument(requested: URI): NewsResponse = withContex
                         .getOrNull() ?: Charsets.UTF_8
                     NewsResponse(url, bytes.toByteArray().toString(encoding).trimStart('\uFEFF'))
                 }
-                else -> error("Feed request failed")
+                else -> throw NativeNewsHttpFailure(connection.responseCode)
             }
         } finally {
             connection.disconnect()
@@ -288,59 +300,110 @@ private fun parseNews(response: NewsResponse, source: String): NativePersonalFee
     if (response.body.trimStart().startsWith("{")) parseJsonNews(response, source)
     else parseXmlNews(response, source)
 
-private fun discoverNewsLinks(response: NewsResponse): Sequence<URI> {
-    val tag = Regex("""<link\b[^>]*>""", RegexOption.IGNORE_CASE)
-    val attribute = Regex("""([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""")
-    return tag.findAll(response.body).mapNotNull { match ->
-        val fields = attribute.findAll(match.value).associate {
-            it.groupValues[1].lowercase() to it.groupValues.drop(2).firstOrNull(String::isNotEmpty).orEmpty()
-        }
-        val rel = fields["rel"].orEmpty().lowercase().split(Regex("\\s+"))
-        val type = fields["type"].orEmpty().substringBefore(';').lowercase()
-        if ("alternate" in rel && type in setOf("application/rss+xml", "application/atom+xml", "application/feed+json")) {
-            fields["href"]?.let { newsWebUri(newsPlainText(it), response.url) }
-        } else null
-    }.distinct()
-}
-
 internal fun newsSourceAddress(address:String):URI? {
     val value=address.trim()
     return newsWebUri(value) ?: if(value.matches(Regex("""^[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?::[0-9]+)?(?:/.*)?$""")))
         newsWebUri("https://"+value) else null
 }
 
-internal suspend fun resolveNewsCandidates(address: String): List<Pair<NativeNewsSource, NativePersonalFeed>> =
+internal data class NativeNewsDiscoveryResult(
+    val candidates: List<Pair<NativeNewsSource, NativePersonalFeed>>,
+    val incomplete: Boolean
+)
+
+internal suspend fun discoverNewsSources(address: String): NativeNewsDiscoveryResult =
     withContext(Dispatchers.IO) {
-        val requested = checkNotNull(newsSourceAddress(address))
-        val response = fetchNewsDocument(requested)
-        fun validate(document:NewsResponse):Pair<NativeNewsSource,NativePersonalFeed> {
-            val canonical=document.url.toASCIIString()
-            val feed=parseNews(document,canonical)
-            return NativeNewsSource(canonical,feed.title.ifBlank{document.url.host?:canonical}) to feed
+        val requested = newsSourceAddress(address)
+            ?: throw NativeNewsDiscoveryException(NativeNewsDiscoveryFailure.INVALID_ADDRESS)
+        val budget = NativeNewsDiscoveryBudget()
+        val response = try { fetchNewsDocument(requested, budget) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: NativeNewsHttpFailure) {
+            throw NativeNewsDiscoveryException(if (e.status in setOf(401,403,429))
+                NativeNewsDiscoveryFailure.RESTRICTED else NativeNewsDiscoveryFailure.UNREACHABLE)
         }
-        try { return@withContext listOf(validate(response)) }
-        catch(e:kotlinx.coroutines.CancellationException){throw e}
-        catch(_:Exception){coroutineContext.ensureActive()}
-        val found=linkedMapOf<String,Pair<NativeNewsSource,NativePersonalFeed>>()
-        suspend fun inspect(candidates:Sequence<URI>) {
-            for(candidate in candidates.filter { it!=response.url }.distinct().take(6)){
-                coroutineContext.ensureActive()
-                try {
-                    require(response.url.scheme!="https" || candidate.scheme=="https")
-                    val value=validate(fetchNewsDocument(candidate))
-                    found.putIfAbsent(value.first.url,value)
-                }catch(e:kotlinx.coroutines.CancellationException){throw e}
-                catch(_:Exception){coroutineContext.ensureActive()}
+        catch (e: NativeNewsUnsafeDestination) {
+            throw NativeNewsDiscoveryException(NativeNewsDiscoveryFailure.RESTRICTED)
+        }
+        catch (e: NativeNewsDiscoveryLimit) {
+            throw NativeNewsDiscoveryException(NativeNewsDiscoveryFailure.INCOMPLETE)
+        }
+        catch (_: Exception) {
+            coroutineContext.ensureActive()
+            throw NativeNewsDiscoveryException(NativeNewsDiscoveryFailure.UNREACHABLE)
+        }
+
+        fun validate(document: NewsResponse): Pair<NativeNewsSource, NativePersonalFeed>? = try {
+            val canonical = document.url.toASCIIString().substringBefore('#')
+            val feed = parseNews(document, canonical)
+            NativeNewsSource(canonical, feed.title.ifBlank { document.url.host ?: canonical }) to feed
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { coroutineContext.ensureActive(); null }
+
+        validate(response)?.let { return@withContext NativeNewsDiscoveryResult(listOf(it), false) }
+
+        val found = linkedMapOf<String, Pair<NativeNewsSource, NativePersonalFeed>>()
+        val checked = mutableSetOf(requested, response.url)
+        val scheduled = mutableSetOf<URI>()
+        val pending = ArrayDeque<Pair<NativeNewsDiscoveredLink, Int>>()
+        var incomplete = false
+        var limitReached = false
+
+        fun enqueue(links: List<NativeNewsDiscoveredLink>, depth: Int) {
+            for (link in links) {
+                if (link.uri in checked || link.uri in scheduled) continue
+                if (response.url.scheme.equals("https", true) && !link.uri.scheme.equals("https", true)) continue
+                // Keep queue memory bounded as well as requests. A very large
+                // publisher directory can still be searched via a direct URL.
+                if (scheduled.size >= 64) { incomplete = true; break }
+                scheduled.add(link.uri)
+                pending.addLast(link to depth)
             }
         }
-        inspect(discoverNewsLinks(response))
-        if(found.isEmpty()){
-            val base=URI(response.url.scheme,null,response.url.host,response.url.port,"/",null,null)
-            inspect(sequenceOf("/feed/","/rss","/rss.xml","/atom.xml","/feed.xml","/index.xml").map{base.resolve(it)})
+
+        suspend fun inspectPending() {
+            while (pending.isNotEmpty() && !limitReached) {
+                coroutineContext.ensureActive()
+                val (link, depth) = pending.removeFirst()
+                if (!checked.add(link.uri)) continue
+                try {
+                    val document = fetchNewsDocument(link.uri, budget)
+                    checked.add(document.url)
+                    val value = validate(document)
+                    if (value != null) {
+                        found.putIfAbsent(value.first.url, value)
+                    } else if (depth > 0 && link.directory && sameNewsSite(document.url, response.url)) {
+                        enqueue(nativeNewsDiscoveredLinks(document.body, document.url), depth - 1)
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: NativeNewsDiscoveryLimit) {
+                    incomplete = true
+                    limitReached = true
+                }
+                catch (e: NativeNewsHttpFailure) {
+                    if (e.status !in setOf(404,410)) incomplete = true
+                }
+                catch (_: Exception) {
+                    coroutineContext.ensureActive()
+                    incomplete = true
+                }
+            }
         }
-        require(found.isNotEmpty()) { "No supported feed found" }
-        found.values.toList()
+
+        enqueue(nativeNewsDiscoveredLinks(response.body, response.url), 1)
+        inspectPending()
+        if (found.isEmpty() && !limitReached) {
+            enqueue(nativeNewsFallbackLinks(response.url), 1)
+            inspectPending()
+        }
+        if (found.isEmpty()) throw NativeNewsDiscoveryException(
+            if (incomplete) NativeNewsDiscoveryFailure.INCOMPLETE else NativeNewsDiscoveryFailure.NO_COMPATIBLE
+        )
+        NativeNewsDiscoveryResult(found.values.toList(), incomplete)
     }
+
+internal suspend fun resolveNewsCandidates(address: String): List<Pair<NativeNewsSource, NativePersonalFeed>> =
+    discoverNewsSources(address).candidates
 
 internal suspend fun resolveNewsSource(address: String): Pair<NativeNewsSource, NativePersonalFeed> =
     resolveNewsCandidates(address).single()

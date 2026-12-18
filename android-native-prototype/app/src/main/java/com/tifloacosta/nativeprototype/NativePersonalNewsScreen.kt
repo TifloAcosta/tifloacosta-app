@@ -45,6 +45,7 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
     var notice by remember { mutableStateOf("") }
     var pendingFeeds by remember { mutableStateOf<List<Pair<NativeNewsSource,NativePersonalFeed>>>(emptyList()) }
     var pendingGroup by remember { mutableStateOf("") }
+    var pendingDiscoveryPartial by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
     var read by remember { mutableStateOf(store.readIds()) }
     var favorites by remember { mutableStateOf(store.favoriteIds()) }
@@ -101,13 +102,25 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
         if(pendingFeeds.isNotEmpty())return
         runTask(progress=false) {
             notice=nativeNewsDiscoveryCopy(language,0)
-            val candidates=try {resolveNewsCandidates(entered)}
-                catch(e:CancellationException){throw e}
-                catch(_:Exception){notice=nativeNewsDiscoveryCopy(language,2);return@runTask}
-            if(candidates.size>1){
+            val result = try { discoverNewsSources(entered) }
+                catch (e: CancellationException) { throw e }
+                catch (e: NativeNewsDiscoveryException) {
+                    notice = nativeNewsDiscoveryCopy(language, when (e.reason) {
+                        NativeNewsDiscoveryFailure.INVALID_ADDRESS -> 5
+                        NativeNewsDiscoveryFailure.NO_COMPATIBLE -> 6
+                        NativeNewsDiscoveryFailure.RESTRICTED -> 7
+                        NativeNewsDiscoveryFailure.UNREACHABLE -> 8
+                        NativeNewsDiscoveryFailure.INCOMPLETE -> 9
+                    })
+                    return@runTask
+                }
+                catch (_: Exception) { notice = nativeNewsDiscoveryCopy(language, 2); return@runTask }
+            val candidates = result.candidates
+            if(candidates.size>1 || result.incomplete){
                 pendingGroup=group
                 pendingFeeds=candidates
-                notice=nativeNewsDiscoveryCopy(language,1)
+                pendingDiscoveryPartial=result.incomplete
+                notice=nativeNewsDiscoveryCopy(language,if (result.incomplete) 10 else 1)
             }else saveFeed(candidates.single(),group)
         }
     }
@@ -130,7 +143,7 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
 
     fun back() {
         when {
-            pendingFeeds.isNotEmpty() -> { pendingFeeds=emptyList();notice="" }
+            pendingFeeds.isNotEmpty() -> { pendingFeeds=emptyList();pendingDiscoveryPartial=false;notice="" }
             selectedArticle != null -> { selectedArticle = null; notice = ""; job?.cancel() }
             manage -> { manage = false; editing = null }
             else -> onBack()
@@ -138,14 +151,15 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
     }
     BackHandler { back() }
     if(pendingFeeds.isNotEmpty()) {
-        AlertDialog(onDismissRequest={pendingFeeds=emptyList();notice=""},title={Text(nativeNewsDiscoveryCopy(language,1))},
+        AlertDialog(onDismissRequest={pendingFeeds=emptyList();pendingDiscoveryPartial=false;notice=""},
+            title={Text(nativeNewsDiscoveryCopy(language,if (pendingDiscoveryPartial) 10 else 1))},
             text={Column(Modifier.heightIn(max=320.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())){
                 pendingFeeds.forEach { candidate ->
-                    TextButton(onClick={val group=pendingGroup;pendingFeeds=emptyList();runTask(progress=false){saveFeed(candidate,group)}},modifier=Modifier.fillMaxWidth()){
+                    TextButton(onClick={val group=pendingGroup;pendingFeeds=emptyList();pendingDiscoveryPartial=false;runTask(progress=false){saveFeed(candidate,group)}},modifier=Modifier.fillMaxWidth()){
                         Column {Text(candidate.first.title);Text(candidate.first.url)}
                     }
                 }
-            }},confirmButton={TextButton(onClick={pendingFeeds=emptyList();notice=""}){Text(label("cancel"))}})
+            }},confirmButton={TextButton(onClick={pendingFeeds=emptyList();pendingDiscoveryPartial=false;notice=""}){Text(label("cancel"))}})
     }
 
     reader?.let { (article, content) ->
@@ -435,6 +449,12 @@ private fun nativeNewsDiscoveryCopy(language:String,key:Int):String {
         listOf("Se han encontrado varias fuentes. Elige una.","Several feeds found. Choose one.","Plusieurs flux trouvés. Choisissez-en un.","Mehrere Quellen gefunden. Wähle eine.","Trovate più fonti. Scegline una.","Foram encontradas várias fontes. Escolhe uma."),
         listOf("No se pudo encontrar o consultar una fuente válida.","No valid feed could be found or loaded.","Aucun flux valide trouvé ou accessible.","Keine gültige Quelle gefunden oder erreichbar.","Nessuna fonte valida trovata o accessibile.","Não foi possível encontrar ou consultar uma fonte válida."),
         listOf("Fuente añadida","Feed added","Flux ajouté","Quelle hinzugefügt","Fonte aggiunta","Fonte adicionada"),
-        listOf("Dirección de la web o de la fuente","Website or feed address","Adresse du site ou du flux","Web- oder Feed-Adresse","Indirizzo del sito o della fonte","Endereço do site ou da fonte")
+        listOf("Dirección de la web o de la fuente","Website or feed address","Adresse du site ou du flux","Web- oder Feed-Adresse","Indirizzo del sito o della fonte","Endereço do site ou da fonte"),
+        listOf("Introduce una dirección web o un dominio válido.","Enter a valid website address or domain.","Saisissez une adresse web ou un domaine valide.","Gib eine gültige Webadresse oder Domain ein.","Inserisci un indirizzo web o un dominio valido.","Introduz um endereço web ou domínio válido."),
+        listOf("No se ha encontrado ninguna fuente de noticias compatible en esta web. Puedes introducir la dirección directa de un canal.","No compatible news feed was found on this website. You can enter a direct feed address.","Aucun flux d’actualité compatible n’a été trouvé sur ce site. Vous pouvez saisir l’adresse directe d’un flux.","Auf dieser Website wurde keine kompatible Nachrichtenquelle gefunden. Du kannst eine direkte Feed-Adresse eingeben.","Non è stata trovata alcuna fonte di notizie compatibile su questo sito. Puoi inserire l’indirizzo diretto del feed.","Não foi encontrada nenhuma fonte de notícias compatível neste site. Podes introduzir o endereço direto do canal."),
+        listOf("El acceso a esta dirección está restringido. Comprueba la dirección o prueba otra fuente.","Access to this address is restricted. Check the address or try another feed.","L’accès à cette adresse est restreint. Vérifiez l’adresse ou essayez un autre flux.","Der Zugriff auf diese Adresse ist eingeschränkt. Prüfe die Adresse oder versuche eine andere Quelle.","L’accesso a questo indirizzo è limitato. Controlla l’indirizzo o prova un’altra fonte.","O acesso a este endereço está restrito. Verifica o endereço ou tenta outra fonte."),
+        listOf("No se pudo acceder a la web. Comprueba la conexión o vuelve a intentarlo.","The website could not be reached. Check the connection or try again.","Le site n’est pas accessible. Vérifiez la connexion ou réessayez.","Die Website war nicht erreichbar. Prüfe die Verbindung oder versuche es erneut.","Impossibile raggiungere il sito. Controlla la connessione o riprova.","Não foi possível aceder ao site. Verifica a ligação ou tenta novamente."),
+        listOf("No se pudo completar la búsqueda de fuentes. Vuelve a intentarlo o introduce la dirección directa del canal.","Feed discovery could not be completed. Try again or enter a direct feed address.","La recherche de flux n’a pas pu être terminée. Réessayez ou saisissez l’adresse directe du flux.","Die Suche nach Quellen konnte nicht abgeschlossen werden. Versuche es erneut oder gib die direkte Feed-Adresse ein.","La ricerca delle fonti non è stata completata. Riprova o inserisci l’indirizzo diretto del feed.","Não foi possível concluir a pesquisa de fontes. Tenta novamente ou introduz o endereço direto do canal."),
+        listOf("Se han encontrado fuentes, pero la búsqueda no ha podido completarse. Elige una de las disponibles.","Feeds were found, but discovery could not be completed. Choose one of the available feeds.","Des flux ont été trouvés, mais la recherche n’a pas pu être terminée. Choisissez un flux disponible.","Quellen wurden gefunden, aber die Suche konnte nicht abgeschlossen werden. Wähle eine verfügbare Quelle.","Sono state trovate fonti, ma la ricerca non è stata completata. Scegline una disponibile.","Foram encontradas fontes, mas não foi possível concluir a pesquisa. Escolhe uma das disponíveis.")
     )[key][index]
 }

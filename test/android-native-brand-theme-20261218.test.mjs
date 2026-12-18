@@ -78,3 +78,17 @@ test('home keeps the eleven existing destinations in iOS order', () => {
   }
   assert.ok(home.includes('section = NativeDestinations.SEARCH'));
 });
+
+test('native section navigation uses eleven stable clickable rows and one separate search action', () => {
+  const component = read('NativeHomeDestinationRow.kt');
+  const start = activity.indexOf('if (section == PrototypeNavigation.HOME) {\n                Text(');
+  const home = activity.slice(start, activity.indexOf('            } else {\n                Row(', start));
+  assert.equal((home.match(/NativeHomeDestinationRow\(/g)||[]).length,11);
+  assert.equal((home.match(/NativeHomeMenuDivider\(/g)||[]).length,10);
+  assert.equal((home.match(/\bButton\(onClick/g)||[]).length,1);
+  assert.match(home,/\.verticalScroll\(rememberScrollState\(\)\)/);
+  assert.match(component,/\.clickable\(role = Role.Button, onClick = onClick\)/);
+  assert.match(component,/\.heightIn\(min = 48\.dp\)/);
+  assert.match(component,/Text\(label, modifier = Modifier.weight\(1f\)/);
+  assert.match(component,/Canvas\(Modifier.size\(12.dp\)\)/);
+});

@@ -633,23 +633,37 @@ private fun PrototypeHome(
                     Button(onClick = { section = NativeDestinations.SEARCH }, modifier = Modifier.fillMaxWidth()) {
                         Text(NativeUiText.get(language, "search"))
                     }
-                    Button(onClick = { section = PrototypeNavigation.NEWS; visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(first) }
-                    Button(onClick = { section = PrototypeNavigation.RESOURCES; resourcePath = arrayListOf(); resourceQuery = ""; visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(second) }
-                    Button(onClick = { section = PrototypeNavigation.READER }, modifier = Modifier.fillMaxWidth()) { Text(readerLabel) }
-                    Button(onClick = { section = PrototypeNavigation.MUSIC }, modifier = Modifier.fillMaxWidth()) { Text(NativeMusicText.get(language, "title")) }
-                    Button(onClick = { section = PrototypeNavigation.CINEMA }, modifier = Modifier.fillMaxWidth()) { Text(NativeCinemaText.get(language, "title")) }
-                    Button(onClick = { section = NativeDestinations.NEW_CONTENT }, modifier = Modifier.fillMaxWidth()) {
-                        Text(NativeUiText.get(language, "newContent"))
+                    // The section menu is navigation, not a series of primary actions.
+                    // Keep all eleven rows composed (also beyond the viewport) for TalkBack.
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+                    ) {
+                        Column {
+                            NativeHomeDestinationRow(first) { section = PrototypeNavigation.NEWS; visibleCount = 10 }
+                            NativeHomeMenuDivider()
+                            NativeHomeDestinationRow(second) { section = PrototypeNavigation.RESOURCES; resourcePath = arrayListOf(); resourceQuery = ""; visibleCount = 10 }
+                            NativeHomeMenuDivider()
+                            NativeHomeDestinationRow(readerLabel) { section = PrototypeNavigation.READER }
+                            NativeHomeMenuDivider()
+                            NativeHomeDestinationRow(NativeMusicText.get(language, "title")) { section = PrototypeNavigation.MUSIC }
+                            NativeHomeMenuDivider()
+                            NativeHomeDestinationRow(NativeCinemaText.get(language, "title")) { section = PrototypeNavigation.CINEMA }
+                            NativeHomeMenuDivider()
+                            NativeHomeDestinationRow(NativeUiText.get(language, "newContent")) { section = NativeDestinations.NEW_CONTENT }
+                            NativeHomeMenuDivider()
+                            NativeHomeDestinationRow(NativeUiText.get(language, "downloads")) { section = NativeDestinations.DOWNLOADS }
+                            NativeHomeMenuDivider()
+                            NativeHomeDestinationRow(NativeUiText.get(language, "favorites")) { section = NativeDestinations.FAVORITES }
+                            NativeHomeMenuDivider()
+                            NativeHomeDestinationRow(third) { section = PrototypeNavigation.VIDEOS; visibleCount = 10 }
+                            NativeHomeMenuDivider()
+                            NativeHomeDestinationRow(NativePodcastStrings.get(language, "title")) { section = NativeDestinations.PODCAST }
+                            NativeHomeMenuDivider()
+                            NativeHomeDestinationRow(NativeUiText.get(language, "settings")) { section = NativeDestinations.SETTINGS }
+                        }
                     }
-                    Button(onClick = { section = NativeDestinations.DOWNLOADS }, modifier = Modifier.fillMaxWidth()) {
-                        Text(NativeUiText.get(language, "downloads"))
-                    }
-                    Button(onClick = { section = NativeDestinations.FAVORITES }, modifier = Modifier.fillMaxWidth()) {
-                        Text(NativeUiText.get(language, "favorites"))
-                    }
-                    Button(onClick = { section = PrototypeNavigation.VIDEOS; visibleCount = 10 }, modifier = Modifier.fillMaxWidth()) { Text(third) }
-                    Button(onClick = { section = NativeDestinations.PODCAST }, modifier = Modifier.fillMaxWidth()) { Text(NativePodcastStrings.get(language, "title")) }
-                    Button(onClick = { section = NativeDestinations.SETTINGS }, modifier = Modifier.fillMaxWidth()) { Text(NativeUiText.get(language, "settings")) }
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

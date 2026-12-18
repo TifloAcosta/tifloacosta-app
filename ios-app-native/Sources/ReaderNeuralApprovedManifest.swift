@@ -65,7 +65,11 @@ enum ReaderNeuralApprovedManifest {
     }
     // No production approval until all evidence has been reviewed.
     static func production()->Compiled {
-        #if TIFLO_NEURAL_INTERNAL_BETA && TIFLO_NEURAL_JOINT_DIAGNOSTIC
+        #if TIFLO_NEURAL_SAFE_PUBLIC_18 && (TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC || TIFLO_NEURAL_INTERNAL_BETA || TIFLO_NEURAL_JOINT_DIAGNOSTIC || TIFLO_MOSS_DIAGNOSTIC || TIFLO_PHONON_LITERT_DIAGNOSTIC)
+        #error("Public 1.8 must not mix incompatible review scopes or excluded engines")
+        #elseif TIFLO_NEURAL_SAFE_PUBLIC_18
+        return ReaderNeuralSafePublic18Registry.manifest()
+        #elseif TIFLO_NEURAL_INTERNAL_BETA && TIFLO_NEURAL_JOINT_DIAGNOSTIC
         #error("Internal beta must not resolve the isolated diagnostic registry")
         #elseif TIFLO_NEURAL_SAFE_INTERNAL_BETA && (TIFLO_NEURAL_SAFE_DIAGNOSTIC || TIFLO_NEURAL_INTERNAL_BETA || TIFLO_NEURAL_JOINT_DIAGNOSTIC || TIFLO_MOSS_DIAGNOSTIC || TIFLO_PHONON_LITERT_DIAGNOSTIC)
         #error("Reviewed 86-voice internal beta must exclude diagnostics and postponed engines")

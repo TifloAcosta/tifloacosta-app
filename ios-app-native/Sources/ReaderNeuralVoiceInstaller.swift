@@ -1,6 +1,6 @@
 import Foundation
 
-#if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+#if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC || TIFLO_NEURAL_SAFE_PUBLIC_18
 import CryptoKit
 
 // The OpenRAIL-M license requires downstream agreement to the use restrictions.
@@ -143,7 +143,7 @@ final class ReaderNeuralVoiceInstaller {
     }
     func install(_ voice:String,stop:()->C.Stop,progress:(Int64,Int64)->Void) async->Outcome {
         guard !running else{return .restartRequired}
-        #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+        #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC || TIFLO_NEURAL_SAFE_PUBLIC_18
         guard ReaderNeuralSupertonicTerms.permitted(voice) else{return .notApproved}
         #endif
         running=true;defer{running=false}
@@ -274,7 +274,7 @@ final class ReaderNeuralVoiceInstaller {
         return acquireForReading(voice)
     }
     func acquireForReading(_ voice:String)->ReaderNeuralRemovalOwner.Lease? {
-        #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC
+        #if TIFLO_NEURAL_SAFE_INTERNAL_BETA || TIFLO_NEURAL_SAFE_DIAGNOSTIC || TIFLO_NEURAL_SAFE_PUBLIC_18
         guard ReaderNeuralSupertonicTerms.permitted(voice) else{return nil}
         #endif
         guard !running,let ids=voices[voice],case .ready(let s)=ReaderNeuralPackageRegistry.read(root),

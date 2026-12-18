@@ -1,4 +1,5 @@
 name: iOS - comprobar correcciones de la beta 500204 sin publicar
+# Incluye la expectativa española del selector de idioma en el motor.
 on:
   push:
     branches:

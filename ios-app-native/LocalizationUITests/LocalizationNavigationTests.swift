@@ -6,6 +6,7 @@ final class LocalizationNavigationTests: XCTestCase {
     private let roots = ["Actualidad","Recursos","TifloLector","Mi Música","Multicines Accesibles","Novedades","Descargar desde un enlace","Favoritos","Vídeos","Podcast","Configuración"]
     private let translations: [String: [String: String]] = [
         "es": [
+            "Idioma y variante": "Idioma y variante",
             "Historial de Multicines": "Historial de Multicines",
             "No hay obras en el historial.": "No hay obras en el historial.",
             "No hay obras en favoritos.": "No hay obras en favoritos.",

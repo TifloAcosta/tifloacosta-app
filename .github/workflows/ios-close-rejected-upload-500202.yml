@@ -1,0 +1,106 @@
+name: iOS - cerrar exclusivamente reserva rechazada 500202
+on:
+  push:
+    branches: [diagnostics/onnx-ios-minimum-20261218]
+    paths: [.github/workflows/ios-close-rejected-upload-500202.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ios-close-rejected-500202-once
+  cancel-in-progress: false
+jobs:
+  close-abandoned:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Confirmar rechazos exactos y ausencia de envio activo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = TifloAcosta/tifloacosta-app
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          branch=development/next-public-1.6-500200-20261121
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha)" = "f27c7916479b836605e8cb2cdb4987b3dd136ba7"
+          for run in 50170179334 50256909987; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg b "$branch" '.status=="completed" and .conclusion=="failure" and .head_branch==$b and .path==".github/workflows/ios-native-testflight-upload.yml"' >/dev/null
+          done
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50170179334/jobs" | jq -e 'any(.jobs[]; .name=="reviewed-safe-neural-internal / build-upload" and any(.steps[]; .number==18 and .conclusion=="failure"))' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50256909987/jobs" | jq -e 'any(.jobs[]; .name=="reviewed-safe-neural-internal / build-upload" and any(.steps[]; .number==3 and .conclusion=="failure") and any(.steps[]; .number==14 and .conclusion=="skipped"))' >/dev/null
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ios-native-testflight-upload.yml/runs" -f per_page=100 | jq -e 'all(.workflow_runs[]; .status=="completed")' >/dev/null
+      - uses: actions/checkout@v4
+        with:
+          ref: f27c7916479b836605e8cb2cdb4987b3dd136ba7
+          persist-credentials: false
+      - name: Cerrar solamente la reserva abandonada sin compilacion registrada
+        env:
+          API_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          API_PRIVATE: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import crypto from 'node:crypto';
+          import {getAPI,inspectInventory,planInternalBuild} from './.github/scripts/native-neural-internal-inventory.mjs';
+          import {collectApplePages} from './.github/scripts/native-testflight-preflight.mjs';
+          const api=getAPI(process.env);
+          const before=await inspectInventory(api);
+          const exact=u=>u.version==='1.7.3'&&u.number==='500202'&&u.platform==='IOS'&&u.state==='AWAITING_UPLOAD'&&
+            Date.parse(u.createdDate)===Date.parse('2026-12-17T22:37:51Z');
+          assert.equal(before.targetGroupConfirmed,true);
+          assert.deepEqual(before.otherAutomaticGroups,[]);
+          assert.deepEqual(before.pending,[]);
+          assert.deepEqual(before.existing173,[]);
+          if(before.pendingUploads.length===0){
+            console.log('Reserva ya no pendiente; no se elimina nada. Siguiente numero: '+planInternalBuild(before,{GITHUB_RUN_ATTEMPT:'1'}));
+            process.exit(0);
+          }
+          assert.equal(before.pendingUploads.length,1);
+          assert(exact(before.pendingUploads[0]));
+          assert.deepEqual(before.blockers,['Existen envíos de iOS aún no concluidos.']);
+          const apps=await collectApplePages(api,'apps?filter%5BbundleId%5D=com.tifloacosta.app&limit=200');
+          const matches=apps.filter(x=>x.attributes?.bundleId==='com.tifloacosta.app');
+          assert.equal(matches.length,1);
+          const uploads=await collectApplePages(api,'apps/'+encodeURIComponent(matches[0].id)+'/buildUploads?limit=200');
+          const rows=uploads.filter(u=>exact({version:u.attributes?.cfBundleShortVersionString,number:u.attributes?.cfBundleVersion,
+            platform:u.attributes?.platform,state:typeof u.attributes?.state==='string'?u.attributes.state:u.attributes?.state?.state,createdDate:u.attributes?.createdDate}));
+          assert.equal(rows.length,1);
+          const id=rows[0].id;
+          assert.equal(typeof id,'string');
+          assert(/^[a-zA-Z0-9-]+$/.test(id));
+          const current=(await api('buildUploads/'+encodeURIComponent(id))).data;
+          const att=current.attributes;
+          assert.equal(current.id,id);
+          assert(exact({version:att.cfBundleShortVersionString,number:att.cfBundleVersion,platform:att.platform,
+            state:typeof att.state==='string'?att.state:att.state?.state,createdDate:att.createdDate}));
+          assert(!att.uploadedDate);
+          assert(current.relationships?.build?.data==null);
+          const files=await collectApplePages(api,'buildUploads/'+encodeURIComponent(id)+'/buildUploadFiles?limit=200');
+          console.log('Abandoned reservation file states:',JSON.stringify(files.map(f=>({type:f.attributes?.assetType,state:f.attributes?.assetDeliveryState?.state??f.attributes?.assetDeliveryState??null}))));
+          for(const f of files){
+            const state=f.attributes?.assetDeliveryState?.state??f.attributes?.assetDeliveryState;
+            // Do not remove any successfully delivered or currently uploading asset.
+            assert(['AWAITING_UPLOAD','FAILED'].includes(state));
+          }
+          const recent=await inspectInventory(api);
+          assert.deepEqual(recent.existing173,[]);
+          assert.deepEqual(recent.pending,[]);
+          assert.equal(recent.pendingUploads.length,1);
+          assert(exact(recent.pendingUploads[0]));
+          assert.deepEqual(recent.blockers,['Existen envíos de iOS aún no concluidos.']);
+          let key=process.env.API_PRIVATE.trim().replace(/^["']|["']$/g,'').replace(/\\r\\n/g,'\n').replace(/\\n/g,'\n');
+          if(!key.includes('-----BEGIN')) key=Buffer.from(key,'base64').toString('utf8');
+          assert(key.includes('-----BEGIN PRIVATE KEY-----'));
+          const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+          const now=Math.floor(Date.now()/1000);
+          const base=enc({alg:'ES256',kid:process.env.API_ID,typ:'JWT'})+'.'+enc({iss:process.env.API_ISSUER,iat:now,exp:now+300,aud:'appstoreconnect-v1'});
+          const token=base+'.'+crypto.sign('sha256',Buffer.from(base),{key,dsaEncoding:'ieee-p1363'}).toString('base64url');
+          const result=await fetch('https://api.appstoreconnect.apple.com/v1/buildUploads/'+encodeURIComponent(id),{method:'DELETE',redirect:'error',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});
+          if(result.status!==204) throw Error('Apple DELETE HTTP '+result.status+'; not retried');
+          console.log('Removed exactly rejected upload reservation: iOS 1.7.3 (500202), not a Build.');
+          const after=await inspectInventory(api);
+          const next=planInternalBuild(after,{GITHUB_RUN_ATTEMPT:'1'});
+          assert(Number(next)>500202);
+          console.log('Apple inventory clear; next internal build:',next);
+          JS

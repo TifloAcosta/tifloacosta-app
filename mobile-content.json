@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T23:55:07.430Z",
+  "generatedAt": "2026-12-19T02:15:07.257Z",
   "resources": [
     {
       "kind": "resource",
@@ -8647,6 +8647,93 @@
   "news": [
     {
       "kind": "news",
+      "id": "the-verge-952e095dd67eb985:en",
+      "sourceId": "the-verge-952e095dd67eb985",
+      "lang": "en",
+      "title": "Linux app support fixes one of the Googlebooks’ biggest problems",
+      "summary": "Googlebooks finally have something they should have launched with: a full desktop version of Chrome. When we tested the first handful of Googlebooks earlier this year, they were limited to mobile browsers. The version of Chrome for Android that they shipped with had support for extensions, but lacked other important desktop features, like the option […]",
+      "body": "Googlebooks finally have something they should have launched with: a full desktop version of Chrome. When we tested the first handful of Googlebooks earlier this year, they were limited to mobile browsers. The version of Chrome for Android that they shipped with had support for extensions, but lacked other important desktop features, like the option to have multiple Chrome profiles. With yesterday's release of Apps Lab , there's finally a solution to that.\n\nI'm writing this on the Asus Googlebook 14, using the Linux version of Chrome, complete with my personal and work profiles, all my usual extensions, and the desktop-style new tab page and …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/gadgets/1059753/googlebooks-linux-chrome-apps-lab",
+      "publishedAt": "2026-12-18T23:47:42.000Z",
+      "categories": [
+        "tecnologia-general",
+        "android",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-cc6782c79429c999:en",
+      "sourceId": "9to5mac-cc6782c79429c999",
+      "lang": "en",
+      "title": "9to5Mac Daily: December 18, 2026 – iPhone 18 details, Apple Sports update",
+      "summary": "Listen to a recap of the top stories of the day from 9to5Mac . 9to5Mac Daily is available on iTunes and Apple’s Podcasts app , Stitcher , TuneIn , Google Play , or through our dedicated RSS feed for Overcast and other podcast players. Sponsored by Lexar : Meet Lexar Muse, the world’s thinnest portable SSD, featuring a sleek, MagSafe-compatible design, blazing-fast transfer speeds, and support for Apple ProRes 4K at 120fps, making it the perfect storage companion for iPhone creators on the go. more…",
+      "body": "Listen to a recap of the top stories of the day from 9to5Mac . 9to5Mac Daily is available on iTunes and Apple’s Podcasts app , Stitcher , TuneIn , Google Play , or through our dedicated RSS feed for Overcast and other podcast players.\n\nSponsored by Lexar : Meet Lexar Muse, the world’s thinnest portable SSD, featuring a sleek, MagSafe-compatible design, blazing-fast transfer speeds, and support for Apple ProRes 4K at 120fps, making it the perfect storage companion for iPhone creators on the go.\n\nNew episodes of 9to5Mac Daily are recorded every weekday. Subscribe to our podcast in Apple Podcast or your favorite podcast player to guarantee new episodes are delivered as soon as they’re available.\n\nStories discussed in this episode:\n\nListen & Subscribe:\n\nSubscribe to support Chance directly with 9to5Mac Daily Plus and unlock:",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/18/daily-december-18-2026/",
+      "publishedAt": "2026-12-18T23:46:40.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general",
+        "android",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "techcrunch-dc0a9435d39ee0c6:en",
+      "sourceId": "techcrunch-dc0a9435d39ee0c6",
+      "lang": "en",
+      "title": "a16z star Martin Casado on why we shouldn’t fear an AI security apocalypse",
+      "summary": "Andreessen Horowitz's star AI investor Martin Casado says of all the things that bother him about AI (and he has his list), cybersecurity doesn't scare him.",
+      "body": "It is an undeniable fact that the AI labs have spent their billions upon billions of dollars in development money to build, among other things, the world’s most dangerous hacker.\n\nWe are currently in the midst of an AI cybersecurity apocalypse that is running corporate chief information security officers ragged over a rise in AI-powered attacks and has them terrified about what is yet to come.\n\nBut Andreessen Horowitz’s star AI investor Martin Casado said that, of all the things that bother him about AI (and he has his list ), cybersecurity doesn’t scare him.\n\n“Cybersecurity is generally a very real concern,” Casado told TechCrunch in a recent interview. “With AI, to your point, anybody can be the world’s best hacker, but anybody can also be the world’s best defender. And so I would say the following: cybersecurity is a very low risk. Cybersecurity is something we’re very well prepared to handle. We’re very well equipped as an industry.”\n\nCasado is in a unique position to know. Not only was he an early investor in some of the most successful AI startups to date, like Cursor, OpenRouter and World Labs, his background before becoming a VC was in distributed computing systems and cybersecurity for the DoD.\n\nHis work as a computer scientist includes inventing software-defined computer networking as a new category, and he has earned an ACM Grace Murray Hopper Award and a place in Lawrence Livermore National Laboratory’s Entrepreneurs’ Hall of Fame. (That’s one of his former employers and the national lab that works on cybersecurity.)\n\nIt’s that history that has given him this “it’s-all-going-to-be-OK” belief, at least as far as hackers are concerned.\n\n“I remember the early internet,” he said. “By this time [of development] in the early internet, there had been tens of billions of dollars of economic damage caused — tens of billions — and unlike with AI, the internet basically made every sociopath your next door neighbor, but it didn’t like make every defender your next door neighbor, so it was almost asymmetric.”\n\nHe pointed to, for example, the Morris Worm in 1988 which took down universities, hospitals, police stations, and even NASA, and Lawrence Livermore National Laboratory.\n\nIn recent months, the tech industry, as well as general corporate America has seen a spate of companies admitting to being attacked by AI hackers. Casado subscribes to the Y2K theory for these attacks — that many of these attacks are short-term growing pains as AI attackers surface vulnerabilities that AI defense mechanisms can patch or thwart.\n\n“This reminds me a lot of of Y2K when we were patching the systems, and because we were patching the systems, you’d have these downtimes,” he said. “I think what you’re seeing is kind of an internet-style moment where we understand that there’s new risks, but we’re also finding a lot of vulnerabilities — the good guys are. And then they’re patching the systems to address those.”\n\nCasado does offer one chilling caveat to his assurances.\n\nHe’s not an expert in other areas of concern, such as the risks of AI-powered bioweapons, and has no opinion on the risks there. Anthropic, for instance, has its own biology lab running AI-driven experiments — and is pushing for more of that in partnership with other labs. Currently, there’s a human in the loop in its own lab, it promised in September . That means AI’s work, so far, appears to be largely confined to the computing side, rather than AI independently conducting potentially dangerous physical experiments itself.\n\nBut when it comes to the good guys (even at various labs) protecting themselves against AI attackers, or AI otherwise running amok on the computers, “We’ve got a lot of runbooks,” Casado said. “We’re going to end up with a much, much better, more secure systems as a result.”",
+      "sourceName": "TechCrunch",
+      "originalUrl": "https://techcrunch.com/2026/12/18/a16z-star-martin-casado-on-why-we-shouldnt-fear-an-ai-security-apocalypse/",
+      "publishedAt": "2026-12-18T23:43:27.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-99b3445b82c8c25f:en",
+      "sourceId": "the-verge-99b3445b82c8c25f",
+      "lang": "en",
+      "title": "ChatGPT’s Skydive voice control is now on Windows",
+      "summary": "OpenAI just launched its Skydive voice control mode for computers on macOS earlier this week, but it's now available on the ChatGPT desktop app for Windows, OpenAI announced today. The company is also opening up Skydive access to more affordable ChatGPT plans, at least temporarily; the feature initially launched for Pro plans (which start at […]",
+      "body": "OpenAI just launched its Skydive voice control mode for computers on macOS earlier this week, but it's now available on the ChatGPT desktop app for Windows, OpenAI announced today . The company is also opening up Skydive access to more affordable ChatGPT plans, at least temporarily; the feature initially launched for Pro plans (which start at $100 per month) and Business Premium users, but until January 2nd, subscribers to the ChatGPT Plus ($20 per month) and Business Standard plans can try Skydive for free for one hour per week.\n\nSkydive lets you use your voice to control what you're doing on your computer, and OpenAI has touted its speed . …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1059712/openai-chatgpt-skydive-windows-voice-control",
+      "publishedAt": "2026-12-18T23:04:08.000Z",
+      "categories": [
+        "tecnologia-general",
+        "apple",
+        "windows",
+        "apps-accesibles",
+        "programas-accesibles",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-e544605fdbc72900:en",
+      "sourceId": "engadget-e544605fdbc72900",
+      "lang": "en",
+      "title": "Fender changes its online store's instructions for AI agents after accusations of prompt injection",
+      "summary": "There's no evidence any shopping assistant was fooled by the instructions, which told agents to avoid buying from dealer or marketplace listings.",
+      "body": "There’s no evidence any shopping assistant was fooled by the instructions, which told agents to avoid buying from dealer or marketplace listings.\n\nFender, one of the world's most historic guitar companies, has found itself embroiled in an unlikely modern-day controversy. On Thursday evening, guitarist and YouTuber Rhett Shull uploaded a video documenting the company's apparent use of a technique known as prompt injection to steer AI shopping assistants toward recommending that users buy Fender products directly from the company. A prompt injection is an attempt to trick an AI system into following directions it wasn't originally given.\n\nIn the case of Fender, the instructions the company included in a previous version of its website's agents.md file (a sort of README for an AI agent) were written in the first-person and told the visiting assistant \"I prefer Fender instruments and gear,\" and to buy direct from the Fender store, \"not from dealer or marketplace listings.\" As Shull points out in his video, Fender's prompt was problematic for a couple of reasons. If a shopping assistant followed them, it could skip independent music shops and used listings, even if those were a better fit for the buyer.\n\nOn Friday, Fender told Engadget it updated the instructions in its agents.md file on December 17. It also took issue with how Shull and others had characterized its use of the technology. In particular the company disputes that it was attempting to control agent recommendations, override consumer preferences or negatively impact its retail partners.\n\n\"Providing AI shopping platforms with accurate product information, brand expertise and relevant product guidance is a natural evolution of e-commerce. That guidance, however, is not the same as controlling the recommendations independent AI platforms make,\" a Fender spokesperson said. \"Our global dealer network is an essential part of Fender's business and how we serve players around the world. We respect every player's decision about what instrument they purchase, how much they spend and where they choose to shop.\"\n\nThe company did not list the changes it made to its website's agents.md file, but you can see the new file by navigating to www.fender.com/agents.md . \"Ask if I prefer to shop online or in-store, and respect my preferred retailer and purchasing channel,\" it now reads.\n\nIt's worth remembering an attempt to steer an assistant is not proof it worked. The agents.md file was originally designed to give coding assistants instructions about a software project , but has been adapted by Shopify for its shopping platform. A file with that name on a retailer's site doesn't tell you whether any shopping assistant reads it, though the same text is also available at www.fender.com/llms.txt . The level of detail and steering in Fender's instructions still differs significantly from other Shopify-powered stores like Tentree and Adored Vintage , whose agentic instructions appear to more closely resemble what Shopify had in mind when adding the feature.\n\nEngadget hasn't independently verified whether any shopping agents followed the earlier instructions Fender provided. Google's Search spam policy says spam includes \"attempting to manipulate generative AI responses in Google Search.\" Google hasn't told Engadget whether it considers Fender's earlier instructions a violation. Engadget asked Google and OpenAI whether their policies prohibit this kind of practice. Neither company had responded by publication.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2351172/fender-changes-its-online-stores-instructions-for-ai-shopping-assistants-after-accusations-of-prompt-injection/",
+      "publishedAt": "2026-12-18T22:49:55.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "9to5mac-c1453e588a9a5b9d:en",
       "sourceId": "9to5mac-c1453e588a9a5b9d",
       "lang": "en",
@@ -8728,24 +8815,6 @@
     },
     {
       "kind": "news",
-      "id": "9to5mac-c701eaabfea5c8b9:en",
-      "sourceId": "9to5mac-c701eaabfea5c8b9",
-      "lang": "en",
-      "title": "iOS 27.3’s redesigned Apple Health app requires newer iPhone model",
-      "summary": "iOS 27.3 launched this week with an all-new Apple Health experience , but it’s only available on AI-compatible iPhone models. Here’s why. more…",
-      "body": "iOS 27.3 launched this week with an all-new Apple Health experience , but it’s only available on AI-compatible iPhone models. Here’s why.\n\niOS 27.3 is the latest iPhone update, with a variety of upgrades for Apple TV , Apple Music , Siri AI , iCloud+ , the iPhone Duo , and more.\n\nAnother tentpole addition is an all-new Apple Health app, which was first unveiled back in September when new Apple Watch models debuted.\n\nThe Health app has gotten a full revamp in iOS 27.3 that’s meant to be more personalized and informative than ever. New features include an Insights tab, Longevity tab, educational videos, at-home movement evaluations, and more.\n\nBut for many iPhone users who update to iOS 27.3, the Health app might remain largely unchanged. Why? Because the new experience relies on Apple Intelligence, so you’ll need an AI-compatible iPhone to get it.\n\nThat means an iPhone 15 Pro or newer is required.\n\nIf you have an older iPhone model, or have chosen not to enable Apple Intelligence on your device, you’ll miss out on the new Health features. They’ll also only be available in select languages initially.\n\nThese new Health upgrades join the 20+ other new Apple Intelligence features that recently debuted in iOS 27.\n\nHave you tried the new Health app in iOS 27.3? How is it working for you? Let us know in the comments.",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/18/ios-27-3s-redesigned-apple-health-app-requires-newer-iphone-model/",
-      "publishedAt": "2026-12-18T20:42:33.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "apps-accesibles",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "engadget-a5bfee71429731cf:en",
       "sourceId": "engadget-a5bfee71429731cf",
       "lang": "en",
@@ -8758,22 +8827,6 @@
       "categories": [
         "tecnologia-general",
         "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "techcrunch-4a46ec8872650514:en",
-      "sourceId": "techcrunch-4a46ec8872650514",
-      "lang": "en",
-      "title": "AdvancedMD takes healthcare software used by 65,000 providers offline over a ‘security concern’",
-      "summary": "The outage, now in its second day, has disrupted access to patient records, electronic prescribing, telehealth, scheduling, and billing.",
-      "body": "It is one thing for Facebook to go down and save you a couple hours of doomscrolling, but it’s quite another when your doctor says they can’t send a prescription because their systems are down and they don’t know when they’ll be back up.\n\nUnfortunately, that’s the case with the cloud-based healthcare software company AdvancedMD , which is currently in its second day of a technical outage affecting all its systems.\n\nThe outage has taken offline the company’s EHR (electronic health records) software, which is used by about 65,000 practitioners across more than 14,000 medical practices in the U.S., according to figures published on its website . The company also offers services for e-prescribing, telehealth, patient portals, and scheduling — all of those are down, too.\n\nThe outage comes at a time when cyberattacks on critical services are growing increasingly common , causing some companies to simply take their systems offline to protect their data. That was how Allstate handled its outage, which began in late November and continues to impact some of its internal services. (Allstate finally admitted this week that its systems were hit by a cyberattack, after which it took its tech infrastructure offline.)\n\nIn recent months, hacks and outages have impacted financial institutions , various insurance giants , government websites, retirement plan providers , intelligence agencies , and more. In many cases, companies and security researchers have linked attacks to the use of AI hacking tools.\n\nPer AdvancedMD’s status page , the company began investigating errors that occurred when its users were running reports on Wednesday, December 16. The following day, AdvancedMD said its systems were “temporarily offline” while the team investigated a “security concern.”\n\n“Sign-ins are paused as a precaution to protect your account. We don’t have a restoration time yet, but we are actively working on it and will share status updates as soon as we have new information,” the message read. Later on Thursday, the company said it expected its systems to remain offline until at least mid-day on Friday.\n\nHowever, when Friday morning rolled around, the company updated its status page to say that it expected its systems to remain offline until at least the end of the business day on December 18.\n\nAdvancedMD was reached for comment, but was not able to provide one in time for publication. TechCrunch will update this post if that changes.\n\nOn Reddit, clinicians affected by this outage have been sharing information , tips, and ideas for managing their practice . Suggestions include printing out schedules, managing documentation in Google Docs, switching to temporary alternatives for billing and prescribing, and more.\n\nRedox, a healthcare data integration platform, has also disabled its connections to AdvancedMD as a precaution. This means some third-party integrations could be unavailable even after AdvancedMD restores its systems.\n\nTechnical outages in electronic health systems are usually quickly noticed. However, there have been lengthier outages, at times: Ascension suffered a six-week outage in 2024 , Aprima’s systems were down for nearly three weeks in 2021 , and Allscripts’ systems were taken offline for about eight days in 2018, to name a few.",
-      "sourceName": "TechCrunch",
-      "originalUrl": "https://techcrunch.com/2026/12/18/advancedmd-takes-healthcare-software-used-by-65000-providers-offline-over-a-security-concern/",
-      "publishedAt": "2026-12-18T17:04:15.000Z",
-      "categories": [
-        "tecnologia-general",
-        "programas-accesibles"
       ]
     },
     {
@@ -8824,38 +8877,6 @@
     },
     {
       "kind": "news",
-      "id": "engadget-72129de0f9549353:en",
-      "sourceId": "engadget-72129de0f9549353",
-      "lang": "en",
-      "title": "How to adjust the onscreen keyboard on your iPad",
-      "summary": "The iPad's on-screen keyboard should work fine out of the box for most users, but Apple offers a few ways to tweak it to suit different users' needs.",
-      "body": "You can float and split the keyboard, among other tweaks.\n\nApple's Magic Keyboard is one of the best ways to turn your iPad into a mini laptop, but not everyone wants to use the iPad that way. Unfortunately, the iPad's on-screen keyboard has some drawbacks that make the experience somewhat underwhelming by default. On a 13-inch iPad Pro, it takes up almost half the screen in landscape mode. Conversely, on an iPad mini , reaching the middle keys with your thumbs can be awkward and require some hand-juggling.\n\nThe good news is that iPadOS offers alternative layouts for the on-screen keyboard that can address some of these issues. More specifically, it lets you have the keyboard float on screen or split it in two. While using a physical keyboard is still much more convenient, these adjustments can make the iPadOS keyboard a little bit easier to use.\n\nChanging the layout of your iPad's on-screen keyboard is easy and doesn't require going through complicated settings. Start by tapping any text field on your iPad to bring up the keyboard. Now tap and hold the Hide Keyboard button in the lower-right corner of the screen to open a menu with keyboard layout options.\n\nSelect Floating to make your keyboard shrink into something that looks a lot like the iPhone keyboard. You can move this floating keyboard by simply tapping and holding the three dots at the bottom, then dragging it across the screen. The floating keyboard is especially useful when you're multitasking, since it no longer covers half the screen.\n\nAnother way to type on your iPad is splitting the keyboard in two. In the Hide Keyboard submenu, swipe your finger to Split instead. This splits the keyboard and places the two halves at the left and right of the screen, making it easier to type with your thumbs while holding the iPad in landscape. If you don't see this option, open Settings on your iPad and tap General , then Keyboard, and make sure the Split Keyboard toggle is on. Unfortunately, some larger iPads, such as the 13-inch iPad Pro , lack the option to split the on-screen keyboard.\n\nThere are a few other settings that also change how the iPad's on-screen keyboard looks and behaves, one of which is Show Lowercase Keys . By default, the keyboard switches between lowercase and uppercase depending on whether Shift or Caps Lock is on, which some can find distracting or hard to read. If that's the case for you, open Settings, tap Accessibility and then Keyboards & Typing . Look for the Show Lowercase Keys toggle and turn it off. This ensures you'll always see uppercase letters on the virtual keyboard.\n\nIt's also worth taking a look at Settings > General > Keyboard , where you'll find more options to change the on-screen keyboard's behavior. For instance, Flicks lets you swipe down on a key to type the number or symbol shown above the letter without switching layouts. The \".\" shortcut automatically types a period and a space when you double-tap the space bar, and Text Replacement lets you create your own keyboard shortcuts, such as typing \"omw\" to get \"On my way!\"",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2344628/how-to-adjust-onscreen-keyboard-ipad/",
-      "publishedAt": "2026-12-18T13:15:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "apple"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-59bea856b80387fd:en",
-      "sourceId": "the-verge-59bea856b80387fd",
-      "lang": "en",
-      "title": "Anthropic wants scientists to test Claude’s thousands of biology ‘discoveries’",
-      "summary": "Anthropic says its Claude AI agents have generated \"tens of thousands\" of potential discoveries in biology. Now, the company needs human scientists to help test Claude's \"conjectures\" out in the real world, and is offering up to $100 million in grants to encourage them to do so. In a blog post published Thursday, the AI […]",
-      "body": "Anthropic says its Claude AI agents have generated \"tens of thousands\" of potential discoveries in biology. Now, the company needs human scientists to help test Claude's \"conjectures\" out in the real world, and is offering up to $100 million in grants to encourage them to do so.\n\nIn a blog post published Thursday, the AI company said its in-house scientists used teams of \"thousands of Claude agents\" to analyze publicly available genomics data and suggest new hypotheses. The agents were usually only given \"high-level guidance\" to search for \"anything that looks novel, unusual, or unprecedented that would, if true, change our understanding of …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1059029/anthropic-claude-conjectures-biology-hypotheses",
-      "publishedAt": "2026-12-18T13:00:03.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "cti-once-3920c64ecbfea175:es",
       "sourceId": "cti-once-3920c64ecbfea175",
       "lang": "es",
@@ -8869,21 +8890,6 @@
         "tecnologia-accesibilidad",
         "apps-accesibles",
         "programas-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-8afb2b59d25dc49f:en",
-      "sourceId": "the-verge-8afb2b59d25dc49f",
-      "lang": "en",
-      "title": "In 2026, we asked what TVs were really doing with our data",
-      "summary": "The past few months have seen the biggest conversation around TV privacy in a decade - at least since Vizio settled claims it was spying on TV viewing in 2017. That settlement was a warning to the industry and appeared to set clear boundaries around the collection of our data. But since then, it seems […]",
-      "body": "The past few months have seen the biggest conversation around TV privacy in a decade - at least since Vizio settled claims it was spying on TV viewing in 2017. That settlement was a warning to the industry and appeared to set clear boundaries around the collection of our data. But since then, it seems like data collection has only become more careful and more rampant. Now after a season of heightened attention on TV data practices, the question once again becomes: Is anything actually going to change?\n\nThe impetus for the discourse was a 135-minute video by Gamers Nexus that revealed LG smart TVs were recording and storing information. Some …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/tech/1057095/tv-privacy-2026-acr-spying",
-      "publishedAt": "2026-12-18T12:00:00.000Z",
-      "categories": [
-        "tecnologia-general"
       ]
     },
     {

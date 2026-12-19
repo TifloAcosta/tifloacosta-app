@@ -1,5 +1,132 @@
 [
   {
+    "id": "the-verge-952e095dd67eb985",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/gadgets/1059753/googlebooks-linux-chrome-apps-lab",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-18T23:47:42.000Z",
+    "categories": [
+      "tecnologia-general",
+      "android",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Linux app support fixes one of the Googlebooks’ biggest problems",
+        "summary": "Googlebooks finally have something they should have launched with: a full desktop version of Chrome. When we tested the first handful of Googlebooks earlier this year, they were limited to mobile browsers. The version of Chrome for Android that they shipped with had support for extensions, but lacked other important desktop features, like the option […]",
+        "body": "Googlebooks finally have something they should have launched with: a full desktop version of Chrome. When we tested the first handful of Googlebooks earlier this year, they were limited to mobile browsers. The version of Chrome for Android that they shipped with had support for extensions, but lacked other important desktop features, like the option to have multiple Chrome profiles. With yesterday's release of Apps Lab , there's finally a solution to that.\n\nI'm writing this on the Asus Googlebook 14, using the Linux version of Chrome, complete with my personal and work profiles, all my usual extensions, and the desktop-style new tab page and …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-cc6782c79429c999",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/18/daily-december-18-2026/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-18T23:46:40.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "android",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "9to5Mac Daily: December 18, 2026 – iPhone 18 details, Apple Sports update",
+        "summary": "Listen to a recap of the top stories of the day from 9to5Mac . 9to5Mac Daily is available on iTunes and Apple’s Podcasts app , Stitcher , TuneIn , Google Play , or through our dedicated RSS feed for Overcast and other podcast players. Sponsored by Lexar : Meet Lexar Muse, the world’s thinnest portable SSD, featuring a sleek, MagSafe-compatible design, blazing-fast transfer speeds, and support for Apple ProRes 4K at 120fps, making it the perfect storage companion for iPhone creators on the go. more…",
+        "body": "Listen to a recap of the top stories of the day from 9to5Mac . 9to5Mac Daily is available on iTunes and Apple’s Podcasts app , Stitcher , TuneIn , Google Play , or through our dedicated RSS feed for Overcast and other podcast players.\n\nSponsored by Lexar : Meet Lexar Muse, the world’s thinnest portable SSD, featuring a sleek, MagSafe-compatible design, blazing-fast transfer speeds, and support for Apple ProRes 4K at 120fps, making it the perfect storage companion for iPhone creators on the go.\n\nNew episodes of 9to5Mac Daily are recorded every weekday. Subscribe to our podcast in Apple Podcast or your favorite podcast player to guarantee new episodes are delivered as soon as they’re available.\n\nStories discussed in this episode:\n\nListen & Subscribe:\n\nSubscribe to support Chance directly with 9to5Mac Daily Plus and unlock:"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-dc0a9435d39ee0c6",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/18/a16z-star-martin-casado-on-why-we-shouldnt-fear-an-ai-security-apocalypse/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-18T23:43:27.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "a16z star Martin Casado on why we shouldn’t fear an AI security apocalypse",
+        "summary": "Andreessen Horowitz's star AI investor Martin Casado says of all the things that bother him about AI (and he has his list), cybersecurity doesn't scare him.",
+        "body": "It is an undeniable fact that the AI labs have spent their billions upon billions of dollars in development money to build, among other things, the world’s most dangerous hacker.\n\nWe are currently in the midst of an AI cybersecurity apocalypse that is running corporate chief information security officers ragged over a rise in AI-powered attacks and has them terrified about what is yet to come.\n\nBut Andreessen Horowitz’s star AI investor Martin Casado said that, of all the things that bother him about AI (and he has his list ), cybersecurity doesn’t scare him.\n\n“Cybersecurity is generally a very real concern,” Casado told TechCrunch in a recent interview. “With AI, to your point, anybody can be the world’s best hacker, but anybody can also be the world’s best defender. And so I would say the following: cybersecurity is a very low risk. Cybersecurity is something we’re very well prepared to handle. We’re very well equipped as an industry.”\n\nCasado is in a unique position to know. Not only was he an early investor in some of the most successful AI startups to date, like Cursor, OpenRouter and World Labs, his background before becoming a VC was in distributed computing systems and cybersecurity for the DoD.\n\nHis work as a computer scientist includes inventing software-defined computer networking as a new category, and he has earned an ACM Grace Murray Hopper Award and a place in Lawrence Livermore National Laboratory’s Entrepreneurs’ Hall of Fame. (That’s one of his former employers and the national lab that works on cybersecurity.)\n\nIt’s that history that has given him this “it’s-all-going-to-be-OK” belief, at least as far as hackers are concerned.\n\n“I remember the early internet,” he said. “By this time [of development] in the early internet, there had been tens of billions of dollars of economic damage caused — tens of billions — and unlike with AI, the internet basically made every sociopath your next door neighbor, but it didn’t like make every defender your next door neighbor, so it was almost asymmetric.”\n\nHe pointed to, for example, the Morris Worm in 1988 which took down universities, hospitals, police stations, and even NASA, and Lawrence Livermore National Laboratory.\n\nIn recent months, the tech industry, as well as general corporate America has seen a spate of companies admitting to being attacked by AI hackers. Casado subscribes to the Y2K theory for these attacks — that many of these attacks are short-term growing pains as AI attackers surface vulnerabilities that AI defense mechanisms can patch or thwart.\n\n“This reminds me a lot of of Y2K when we were patching the systems, and because we were patching the systems, you’d have these downtimes,” he said. “I think what you’re seeing is kind of an internet-style moment where we understand that there’s new risks, but we’re also finding a lot of vulnerabilities — the good guys are. And then they’re patching the systems to address those.”\n\nCasado does offer one chilling caveat to his assurances.\n\nHe’s not an expert in other areas of concern, such as the risks of AI-powered bioweapons, and has no opinion on the risks there. Anthropic, for instance, has its own biology lab running AI-driven experiments — and is pushing for more of that in partnership with other labs. Currently, there’s a human in the loop in its own lab, it promised in September . That means AI’s work, so far, appears to be largely confined to the computing side, rather than AI independently conducting potentially dangerous physical experiments itself.\n\nBut when it comes to the good guys (even at various labs) protecting themselves against AI attackers, or AI otherwise running amok on the computers, “We’ve got a lot of runbooks,” Casado said. “We’re going to end up with a much, much better, more secure systems as a result.”"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-99b3445b82c8c25f",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1059712/openai-chatgpt-skydive-windows-voice-control",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-18T23:04:08.000Z",
+    "categories": [
+      "tecnologia-general",
+      "apple",
+      "windows",
+      "apps-accesibles",
+      "programas-accesibles",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "ChatGPT’s Skydive voice control is now on Windows",
+        "summary": "OpenAI just launched its Skydive voice control mode for computers on macOS earlier this week, but it's now available on the ChatGPT desktop app for Windows, OpenAI announced today. The company is also opening up Skydive access to more affordable ChatGPT plans, at least temporarily; the feature initially launched for Pro plans (which start at […]",
+        "body": "OpenAI just launched its Skydive voice control mode for computers on macOS earlier this week, but it's now available on the ChatGPT desktop app for Windows, OpenAI announced today . The company is also opening up Skydive access to more affordable ChatGPT plans, at least temporarily; the feature initially launched for Pro plans (which start at $100 per month) and Business Premium users, but until January 2nd, subscribers to the ChatGPT Plus ($20 per month) and Business Standard plans can try Skydive for free for one hour per week.\n\nSkydive lets you use your voice to control what you're doing on your computer, and OpenAI has touted its speed . …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "engadget-e544605fdbc72900",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2351172/fender-changes-its-online-stores-instructions-for-ai-shopping-assistants-after-accusations-of-prompt-injection/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-18T22:49:55.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Fender changes its online store's instructions for AI agents after accusations of prompt injection",
+        "summary": "There's no evidence any shopping assistant was fooled by the instructions, which told agents to avoid buying from dealer or marketplace listings.",
+        "body": "There’s no evidence any shopping assistant was fooled by the instructions, which told agents to avoid buying from dealer or marketplace listings.\n\nFender, one of the world's most historic guitar companies, has found itself embroiled in an unlikely modern-day controversy. On Thursday evening, guitarist and YouTuber Rhett Shull uploaded a video documenting the company's apparent use of a technique known as prompt injection to steer AI shopping assistants toward recommending that users buy Fender products directly from the company. A prompt injection is an attempt to trick an AI system into following directions it wasn't originally given.\n\nIn the case of Fender, the instructions the company included in a previous version of its website's agents.md file (a sort of README for an AI agent) were written in the first-person and told the visiting assistant \"I prefer Fender instruments and gear,\" and to buy direct from the Fender store, \"not from dealer or marketplace listings.\" As Shull points out in his video, Fender's prompt was problematic for a couple of reasons. If a shopping assistant followed them, it could skip independent music shops and used listings, even if those were a better fit for the buyer.\n\nOn Friday, Fender told Engadget it updated the instructions in its agents.md file on December 17. It also took issue with how Shull and others had characterized its use of the technology. In particular the company disputes that it was attempting to control agent recommendations, override consumer preferences or negatively impact its retail partners.\n\n\"Providing AI shopping platforms with accurate product information, brand expertise and relevant product guidance is a natural evolution of e-commerce. That guidance, however, is not the same as controlling the recommendations independent AI platforms make,\" a Fender spokesperson said. \"Our global dealer network is an essential part of Fender's business and how we serve players around the world. We respect every player's decision about what instrument they purchase, how much they spend and where they choose to shop.\"\n\nThe company did not list the changes it made to its website's agents.md file, but you can see the new file by navigating to www.fender.com/agents.md . \"Ask if I prefer to shop online or in-store, and respect my preferred retailer and purchasing channel,\" it now reads.\n\nIt's worth remembering an attempt to steer an assistant is not proof it worked. The agents.md file was originally designed to give coding assistants instructions about a software project , but has been adapted by Shopify for its shopping platform. A file with that name on a retailer's site doesn't tell you whether any shopping assistant reads it, though the same text is also available at www.fender.com/llms.txt . The level of detail and steering in Fender's instructions still differs significantly from other Shopify-powered stores like Tentree and Adored Vintage , whose agentic instructions appear to more closely resemble what Shopify had in mind when adding the feature.\n\nEngadget hasn't independently verified whether any shopping agents followed the earlier instructions Fender provided. Google's Search spam policy says spam includes \"attempting to manipulate generative AI responses in Google Search.\" Google hasn't told Engadget whether it considers Fender's earlier instructions a violation. Engadget asked Google and OpenAI whether their policies prohibit this kind of practice. Neither company had responded by publication."
+      }
+    },
+    "media": null
+  },
+  {
     "id": "9to5mac-c1453e588a9a5b9d",
     "type": "news",
     "sourceId": "9to5mac",
@@ -121,32 +248,6 @@
     "media": null
   },
   {
-    "id": "9to5mac-c701eaabfea5c8b9",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/18/ios-27-3s-redesigned-apple-health-app-requires-newer-iphone-model/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-18T20:42:33.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general",
-      "apps-accesibles",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "iOS 27.3’s redesigned Apple Health app requires newer iPhone model",
-        "summary": "iOS 27.3 launched this week with an all-new Apple Health experience , but it’s only available on AI-compatible iPhone models. Here’s why. more…",
-        "body": "iOS 27.3 launched this week with an all-new Apple Health experience , but it’s only available on AI-compatible iPhone models. Here’s why.\n\niOS 27.3 is the latest iPhone update, with a variety of upgrades for Apple TV , Apple Music , Siri AI , iCloud+ , the iPhone Duo , and more.\n\nAnother tentpole addition is an all-new Apple Health app, which was first unveiled back in September when new Apple Watch models debuted.\n\nThe Health app has gotten a full revamp in iOS 27.3 that’s meant to be more personalized and informative than ever. New features include an Insights tab, Longevity tab, educational videos, at-home movement evaluations, and more.\n\nBut for many iPhone users who update to iOS 27.3, the Health app might remain largely unchanged. Why? Because the new experience relies on Apple Intelligence, so you’ll need an AI-compatible iPhone to get it.\n\nThat means an iPhone 15 Pro or newer is required.\n\nIf you have an older iPhone model, or have chosen not to enable Apple Intelligence on your device, you’ll miss out on the new Health features. They’ll also only be available in select languages initially.\n\nThese new Health upgrades join the 20+ other new Apple Intelligence features that recently debuted in iOS 27.\n\nHave you tried the new Health app in iOS 27.3? How is it working for you? Let us know in the comments."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "engadget-a5bfee71429731cf",
     "type": "news",
     "sourceId": "engadget",
@@ -166,30 +267,6 @@
         "title": "Anker Soundcore Liberty 5 Pro and Pro Max review: Clear calls and useful AI note taking",
         "summary": "The Soundcore Liberty 5 Pro and Pro Max both offer compelling alternatives to the pricier competition.",
         "body": "There is a lot to like on these two models, including the more affordable prices.\n\nWe may receive a commission on purchases made from links.\n\nEditor's note: The review score above is for the Liberty 5 Pro Max. Details on the Liberty 5 Pro are at the end of this review.\n\nAnker's main selling point on its Liberty 5 Pro ($170) and Liberty 5 Pro Max ($230) earbuds is a unique one. The company claims these two sets of earbuds provide the best call quality you can get on a true wireless set (and it has the Guinness World Record to prove it). The more general premise of these two entries in the Soundcore lineup remains consistent with previous products: Provide respectable quality for less money as a viable alternative to the more expensive competition. Anker has done all that and more here, with two sets of earbuds that land near the top of the best sets you can currently buy. And thanks to overall performance and a handy note-taking case, the Liberty 5 Pro Max has some advantages over the likes of the AirPods Pro 3 and others.\n\nIn terms of design, the Liberty 5 Pro and Pro Max look identical. Thankfully, Anker offers unique colors for each one so I was able to keep them separated outside of their cases. The Liberty 5 Pro line features a commonly-used round inner earbud housing with a unique, pill-shaped touch panel that sits outside of your ear. There's also a small, flexible fit wing on the top of that outer panel. This helps keep the earbuds in place, but you only get what's already there as the component isn't removable. This means you can't replace it with a larger or smaller one if you need to.\n\nThe interior part of the earbuds, the part that sits right outside of your ear canal, is small, so everything remains comfy during long periods of wear. I will never be a fan of earbuds that put the touch panel outside of your ear; I just think they look like modern versions of the rather dorky Bluetooth headsets from the early aughts. I'll give Anker its props for keeping this component thin, so the look isn't as egregious as some other recent models ( Bose's QC Ultra earbuds are one of the biggest offenders, in my opinion).\n\nThe main way to tell the Liberty 5 Pro and Pro Max apart is their cases. The Liberty 5 Pro comes with a smaller charging case that has a small touch screen on the front. In contrast, the Liberty 5 Pro Max has a touch screen that covers the entire lid of the case. Both displays offer access to basic features and show battery statuses for the entire kit, but swiping and taping is much easier on the larger Pro Max panel. That larger display also accommodates controls for the AI Note Taker feature, which I'll go into detail about in a bit. The cases for both models support wireless charging, but the Pro Max case also works with magnetic docks like MagSafe chargers.\n\nAll of the features of the Liberty 5 Pro and Pro Max earbuds are accessible inside of the Anker Soundcore app. On the main panel for each device, you'll see battery status (for each earbud and the case), sound mode, HearID personalized sound, touch controls and Smart Voice Control options. There's also a wind noise reduction toggle and the ability to adjust the level of ANC. The touch controls are customizable, though for some inexplicable reason, the single press is left unassigned by default. I set this to play/pause, which is what it should've been out of the box.\n\nSmart Voice Control gives you the ability to handle music and calls without touching the earbuds. What's more, you don't have to say a wake word to use the commands. However, you will need to learn them verbatim as that's what the system recognizes. If you say \"Next Song\" instead of \"Next Track,\" for example, nothing happens. Anker's Anka voice assistant is also available on the Pro Max, but you don't need to enable it to use the Smart Voice Control feature, and you can still use your companion device's assistant (Siri, etc.) if you prefer. Why would you use Anka instead of Siri or Google Assistant? Anka can adjust earbud settings — like EQ and ambient sound modes — beyond the simple playback and call options in Smart Voice Control.\n\nOne other nice feature that Anker included on both sets of these earbuds is three-device multipoint Bluetooth. This isn't unique to these earbuds as other companies have done it before, but two-device multipoint remains the norm for now. I bounce between my phone and laptop, but if you also have a tablet in your workflow, I can see where connecting to three devices simultaneously would come in handy.\n\nI expected a drop-off in overall sound quality on the Liberty 5 Pro and Pro Max compared to the likes of the AirPods Pro 3 , Sony WF-1000XM6 and Bose QuietComfort Ultra Earbuds. Boy was I wrong. The Pro Max can stand toe-to-toe with those heavyweights, especially in the areas of clarity, detail and bass performance. Every element of Chanel Beads' Your Day Will Come is as open and airy as it is on more expensive earbuds. You can clearly hear the texture of the guitars and drums, not just their basic sounds, and the low-end tone provides an ample foundation to the tuning. The Liberty 5 Pro Max is honestly a joy to listen to.\n\nThe audio comes across more compressed on the Liberty 5 Pro though, as the earbuds lack that open soundstage that lets you float through tunes as you listen. This is more what you'd expect from a set of midrange earbuds: sound performance that's serviceable in most cases, but it likely won't ever truly impress you. Bass is pleasant, and the highs cut through clean on Your Day Will Come, but the atmospheric nature of the songs is gone. There's not a huge difference between the two models here, but there is enough of one to be noticeable. Those who crave the best sound quality will want to splurge for the Pro Max.\n\nAnker offers a number of audio tools to help you dial in the sound if the stock tuning isn't up to your standards. Those include HearID 5.0 that automatically caters the audio to your hearing preferences after a short test, a collection of presets and the ability to create your own sound profiles with a fully customizable 8-band EQ. There's also an AI Sound Enhancement feature that Anker says recovers audio quality typically lost to Bluetooth compression, similar to Sony's DSEE tech. This tool improves the audio of the Liberty 5 Pro a bit, but I mostly left it off on the Pro Max. Both models are optimized for Dolby Atmos whenever you encounter it, and the Liberty 5 Pro adds head tracking to that immersive audio format.\n\nBoth the Liberty 5 Pro and Pro Max offer similar active noise cancellation (ANC) performance. This isn't a surprise as both sets have eight microphones and the company's Thus AI chip for signal processing. Across both pairs of earbuds, the noise-blocking capabilities are respectable, but not the world-silencing type of ANC a company like Bose is known for. Anker claims that its noise-canceling tech here is 100 percent more effective at blocking human voices than its previous models; I haven't tested those, specifically the Liberty 4 Pro, so I count vouch for that statement. However, I found both versions of the Liberty 5 Pro still struggled to battle chatty neighbors. For more general use, the ANC system certainly lowers the volume on most distractions (loud fans, HVAC systems, etc.), but you'll still hear the really loud ones come through at times.\n\nA big reason why you should consider the Liberty 5 series over a set of AirPods or Sony earbuds is their voice performance. Like Anker's Space 2 Pro headphones, both models of the Liberty 5 utilize the company's Thus chip for voice processing, a component for which these earbuds have been awarded a Guinness World Record for earbud speech clarity. That may seem like marketing fluff, but after testing both the Liberty 5 Pro and Pro Max over the course of a few months, I can assure you the hype is real.\n\nThe voice quality in quiet environments is the best I've heard in a set of earbuds. I'd argue it's even better than the AirPods Pro 3. In noisy places, the Liberty 5 Pro and Pro Max really shine. These sets of earbuds can completely cancel out any background noise, and they do so without making you sound overly robotic due to the signal processing. I still noticed a difference when the noise blocking kicked in, but it's not so much that you lose a ton of clarity. I'd say that the world record for \"highest speech quality score for true wireless earbuds\" is well-deserved.\n\nThe case of the Liberty 5 Pro Max doubles as an AI note taker. There's one microphone built into the accessory, and it's also capable of live translation duties (the Pro has live translation through the Anker app). To record a meeting or other in-person chat, you swipe over to the note taking feature and hit start on the case's touchscreen. You're able to pause and end recordings from the case, as well as flag key moments you want to remember later. Anker designed the case with internal storage so you don't need to be near your phone to record. Once the case connects to the Anker Soundcore app, recordings are transferred and automatically deleted from the case.\n\nThe bulk of the controls for the note taker are inside the Anker Soundcore app. This is where the note taker's transcription appears alongside any of Anker's summary templates that you decide to use. There are a lot of those, with each one breaking down the recorded info in a different way. The app automatically generates an Intelligent Identification summary with detailed info on the speaker, topic, event and more. This summary is very thorough, with the Core Message, Main Arguments and Points for Reflection right up top. However, I noticed that things like the Core Message and Main Arguments only seem to come from the first few minutes of a conversation rather than providing a comprehensive overview of the entire recording. This \"summary\" was also seven pages long for a 35-minute call. We're really stretching the definition of \"summary\" there.\n\nWhen I used the Call template, the information was organized by topic, which made the info from my typical recordings much easier to follow. However, this \"summary\" was also over six pages long. Finally, I tried the Call Memo template, and this is where I found the condensed read out I was looking for. At four pages, it offers a Summary of Key Points organized by topic, with details like participants, subject and follow-up arrangements. There are so many template options that you'll need to do some trial and error before uncovering one that works best for you.\n\nWhat's more, the app allows you to easily export audio, transcription and summaries. Since subsequent summaries remain in the menu for a particular recording, you can access the multiple options after they're generated. You can also copy the text of either the transcription or the summaries, share links to the content and sync with other apps (right now just Notion, but Evernote, Drive, Dropbox and OneNote support is in the works). Overall, I was pleased with the accuracy of the transcription and how quickly the summaries are generated (2-3 minutes).\n\nIf you do find a template you like, you're probably going to have to pay to use it. Anker offers 120 minutes a month of transcription with 10,000 minutes of cloud storage for recordings — that's about 30 minutes per week of use. This is only available for the first two years after you activate your Liberty 5 Pro Max though. For a plan that would cover daily meetings, and anything beyond 24 months, you're looking at $8.33/month (billed annually). The power user plan, with unlimited transcription and storage, is $20/month (billed annually). Until January 15, 2027, Anker will add 3,000 extra minutes for free to the $8 tier and give you 25 percent off the unlimited option. Both paid subscriptions unlock an Aggregate Summary tool (summary of multiple summaries on the same topic) and web search.\n\n(A note on security: Anker says all recordings are AES-256 encrypted and they're stored in a secure cloud environment. Recordings are not used to train any AI models; they're only used to generate transcripts and summaries.)\n\nThe beauty of the Soundcore brand is offering potential buyers an alternative to pricier options from Apple, Bose, Sony and more. On its premium models, Anker consistently offers comparable performance to the competition. Although you may find a sound profile or ANC effectiveness you like better elsewhere, you don't have to sacrifice a lot to save money here. And that's the case on both the Liberty 5 Pro and Pro Max.\n\nOnce again, the Liberty 5 Pro lineup's advantage over the competition is call quality. Lots of companies make big promises about voice clarity on their earbuds, but Anker actually delivers.\n\nAnd then there's the AI note taker on the Liberty 5 Pro Max. This is becoming a common feature on earbuds as we enter 2027, and I expect we'll see it a lot more in the months to come. I think the best implementation is Anker's formula: Build a set of great earbuds that do general earbuds things well, then make the AI note taker feel like a bonus. Nothing's Ear (note) and the Plaud One seem more like earbuds specifically designed to take notes, even though they certainly can be everyday accessories. Although I will point out that the Plaud One can take notes for calls while you're wearing the earbuds — not just exclusively in-person (or over speakers) with the charging case.\n\nThat said, if you're looking for all-around great earbuds no matter the cost, our best earbuds guide has plenty of suggestions across a range of criteria. Bose's second-gen QuietComfort Ultra Earbuds are my current top pick , but the Liberty 5 Pro and Pro Max are my top affordable alternatives .\n\nAnker continues to provide immense value versus the premium competition with its Soundcore line of earbuds. The company has even more affordable options, but the Liberty 5 Pro and Pro Max offer flagship-caliber performance for less money. At $230, the Pro Max seems like a steal for the note-taking feature, and its sound quality stacks up well against the biggest players in mobile audio. I do wish the battery life was slightly longer on both Liberty 5 Pro models though; six and a half hours on a charge isn't enough to get through a full work day of continuous use. And in 2026, a lot of people are wearing their earbuds nearly all the time.\n\nIf you're willing to spend more money, you can find audio performance and ANC capabilities you might like better than what Anker's done here. But for those who crave premium features and overall quality that stands up well to pricier options, especially when it comes to call quality, the Liberty 5 Pro and Pro Max won't disappoint.\n\nLiberty 5 Pro 8.2/10\n\nPros:\n\nCons:"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-4a46ec8872650514",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/18/advancedmd-takes-healthcare-software-used-by-65000-providers-offline-over-a-security-concern/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-18T17:04:15.000Z",
-    "categories": [
-      "tecnologia-general",
-      "programas-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "AdvancedMD takes healthcare software used by 65,000 providers offline over a ‘security concern’",
-        "summary": "The outage, now in its second day, has disrupted access to patient records, electronic prescribing, telehealth, scheduling, and billing.",
-        "body": "It is one thing for Facebook to go down and save you a couple hours of doomscrolling, but it’s quite another when your doctor says they can’t send a prescription because their systems are down and they don’t know when they’ll be back up.\n\nUnfortunately, that’s the case with the cloud-based healthcare software company AdvancedMD , which is currently in its second day of a technical outage affecting all its systems.\n\nThe outage has taken offline the company’s EHR (electronic health records) software, which is used by about 65,000 practitioners across more than 14,000 medical practices in the U.S., according to figures published on its website . The company also offers services for e-prescribing, telehealth, patient portals, and scheduling — all of those are down, too.\n\nThe outage comes at a time when cyberattacks on critical services are growing increasingly common , causing some companies to simply take their systems offline to protect their data. That was how Allstate handled its outage, which began in late November and continues to impact some of its internal services. (Allstate finally admitted this week that its systems were hit by a cyberattack, after which it took its tech infrastructure offline.)\n\nIn recent months, hacks and outages have impacted financial institutions , various insurance giants , government websites, retirement plan providers , intelligence agencies , and more. In many cases, companies and security researchers have linked attacks to the use of AI hacking tools.\n\nPer AdvancedMD’s status page , the company began investigating errors that occurred when its users were running reports on Wednesday, December 16. The following day, AdvancedMD said its systems were “temporarily offline” while the team investigated a “security concern.”\n\n“Sign-ins are paused as a precaution to protect your account. We don’t have a restoration time yet, but we are actively working on it and will share status updates as soon as we have new information,” the message read. Later on Thursday, the company said it expected its systems to remain offline until at least mid-day on Friday.\n\nHowever, when Friday morning rolled around, the company updated its status page to say that it expected its systems to remain offline until at least the end of the business day on December 18.\n\nAdvancedMD was reached for comment, but was not able to provide one in time for publication. TechCrunch will update this post if that changes.\n\nOn Reddit, clinicians affected by this outage have been sharing information , tips, and ideas for managing their practice . Suggestions include printing out schedules, managing documentation in Google Docs, switching to temporary alternatives for billing and prescribing, and more.\n\nRedox, a healthcare data integration platform, has also disabled its connections to AdvancedMD as a precaution. This means some third-party integrations could be unavailable even after AdvancedMD restores its systems.\n\nTechnical outages in electronic health systems are usually quickly noticed. However, there have been lengthier outages, at times: Ascension suffered a six-week outage in 2024 , Aprima’s systems were down for nearly three weeks in 2021 , and Allscripts’ systems were taken offline for about eight days in 2018, to name a few."
       }
     },
     "media": null
@@ -265,54 +342,6 @@
     "media": null
   },
   {
-    "id": "engadget-72129de0f9549353",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2344628/how-to-adjust-onscreen-keyboard-ipad/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-18T13:15:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "apple"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "How to adjust the onscreen keyboard on your iPad",
-        "summary": "The iPad's on-screen keyboard should work fine out of the box for most users, but Apple offers a few ways to tweak it to suit different users' needs.",
-        "body": "You can float and split the keyboard, among other tweaks.\n\nApple's Magic Keyboard is one of the best ways to turn your iPad into a mini laptop, but not everyone wants to use the iPad that way. Unfortunately, the iPad's on-screen keyboard has some drawbacks that make the experience somewhat underwhelming by default. On a 13-inch iPad Pro, it takes up almost half the screen in landscape mode. Conversely, on an iPad mini , reaching the middle keys with your thumbs can be awkward and require some hand-juggling.\n\nThe good news is that iPadOS offers alternative layouts for the on-screen keyboard that can address some of these issues. More specifically, it lets you have the keyboard float on screen or split it in two. While using a physical keyboard is still much more convenient, these adjustments can make the iPadOS keyboard a little bit easier to use.\n\nChanging the layout of your iPad's on-screen keyboard is easy and doesn't require going through complicated settings. Start by tapping any text field on your iPad to bring up the keyboard. Now tap and hold the Hide Keyboard button in the lower-right corner of the screen to open a menu with keyboard layout options.\n\nSelect Floating to make your keyboard shrink into something that looks a lot like the iPhone keyboard. You can move this floating keyboard by simply tapping and holding the three dots at the bottom, then dragging it across the screen. The floating keyboard is especially useful when you're multitasking, since it no longer covers half the screen.\n\nAnother way to type on your iPad is splitting the keyboard in two. In the Hide Keyboard submenu, swipe your finger to Split instead. This splits the keyboard and places the two halves at the left and right of the screen, making it easier to type with your thumbs while holding the iPad in landscape. If you don't see this option, open Settings on your iPad and tap General , then Keyboard, and make sure the Split Keyboard toggle is on. Unfortunately, some larger iPads, such as the 13-inch iPad Pro , lack the option to split the on-screen keyboard.\n\nThere are a few other settings that also change how the iPad's on-screen keyboard looks and behaves, one of which is Show Lowercase Keys . By default, the keyboard switches between lowercase and uppercase depending on whether Shift or Caps Lock is on, which some can find distracting or hard to read. If that's the case for you, open Settings, tap Accessibility and then Keyboards & Typing . Look for the Show Lowercase Keys toggle and turn it off. This ensures you'll always see uppercase letters on the virtual keyboard.\n\nIt's also worth taking a look at Settings > General > Keyboard , where you'll find more options to change the on-screen keyboard's behavior. For instance, Flicks lets you swipe down on a key to type the number or symbol shown above the letter without switching layouts. The \".\" shortcut automatically types a period and a space when you double-tap the space bar, and Text Replacement lets you create your own keyboard shortcuts, such as typing \"omw\" to get \"On my way!\""
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-59bea856b80387fd",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1059029/anthropic-claude-conjectures-biology-hypotheses",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-18T13:00:03.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Anthropic wants scientists to test Claude’s thousands of biology ‘discoveries’",
-        "summary": "Anthropic says its Claude AI agents have generated \"tens of thousands\" of potential discoveries in biology. Now, the company needs human scientists to help test Claude's \"conjectures\" out in the real world, and is offering up to $100 million in grants to encourage them to do so. In a blog post published Thursday, the AI […]",
-        "body": "Anthropic says its Claude AI agents have generated \"tens of thousands\" of potential discoveries in biology. Now, the company needs human scientists to help test Claude's \"conjectures\" out in the real world, and is offering up to $100 million in grants to encourage them to do so.\n\nIn a blog post published Thursday, the AI company said its in-house scientists used teams of \"thousands of Claude agents\" to analyze publicly available genomics data and suggest new hypotheses. The agents were usually only given \"high-level guidance\" to search for \"anything that looks novel, unusual, or unprecedented that would, if true, change our understanding of …\n\nRead the full story at The Verge."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "cti-once-3920c64ecbfea175",
     "type": "news",
     "sourceId": "cti-once",
@@ -333,29 +362,6 @@
         "title": "Actualización de software y APP GOLD para PC se actualiza a la versión 2.5 con mejoras de funcionamiento y usabilidad",
         "summary": "La aplicación GOLD para PC estrena su versión 2.5 , una actualización centrada en resolver incidencias detectadas y ofrecer una experiencia de uso más cómoda y fiable, tanto en la gestión de la biblioteca como en la consulta y descarga de obras.",
         "body": "La aplicación GOLD para PC estrena su versión 2.5 , una actualización centrada en resolver incidencias detectadas y ofrecer una experiencia de uso más cómoda y fiable, tanto en la gestión de la biblioteca como en la consulta y descarga de obras.\n\nEntre los cambios destaca la eliminación de la comprobación de licencia durante el arranque de la aplicación . También se han corregido incidencias relacionadas con la exportación de obras a dispositivos Vine y se ha mejorado su gestión en los reproductores Victor Stream . Asimismo, se ha solucionado un problema en el tratamiento de las claves del ClubONCE.\n\nLa actualización corrige , además, un error que afectaba a la lectura de la información de obras DAISY en equipos con una configuración regional distinta de la española. A partir de ahora, la obtención de estos datos es independiente de la configuración regional del sistema.\n\nLa biblioteca incorpora la posibilidad de organizar los contenidos por tipo de obra. Para evitar eliminaciones accidentales, se ha añadido un mensaje de confirmación antes de borrar una obra de la biblioteca local, junto con un aviso que informa de que la operación se ha completado correctamente.\n\nEn el apartado de interfaz , se ha corregido el comportamiento visual de la pestaña «Reproducir» , que podía aparecer siempre como activa. Además, en la ventana de información de cada obra, los enlaces de descarga se presentan ahora como botones identificados con el texto «Descargar:» . También se han introducido mejoras de uso en las funciones de la biblioteca digital y se ha aumentado el tamaño de letra del aviso legal que aparece al descargar una obra DAISY.\n\nCon esta versión, GOLD para PC continúa avanzando hacia un funcionamiento más estable y una interacción más clara y sencilla con sus contenidos.\n\nSi GOLD para PC ya se encuentra instalado en el ordenador, la actualización aparecerá automáticamente al abrir la aplicación. En caso contrario, el instalador puede descargarse desde el siguiente enlace:\n\nhttps://cti.once.es/repos/goldpc/GoldPcSetup.exe"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-8afb2b59d25dc49f",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/tech/1057095/tv-privacy-2026-acr-spying",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-18T12:00:00.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "In 2026, we asked what TVs were really doing with our data",
-        "summary": "The past few months have seen the biggest conversation around TV privacy in a decade - at least since Vizio settled claims it was spying on TV viewing in 2017. That settlement was a warning to the industry and appeared to set clear boundaries around the collection of our data. But since then, it seems […]",
-        "body": "The past few months have seen the biggest conversation around TV privacy in a decade - at least since Vizio settled claims it was spying on TV viewing in 2017. That settlement was a warning to the industry and appeared to set clear boundaries around the collection of our data. But since then, it seems like data collection has only become more careful and more rampant. Now after a season of heightened attention on TV data practices, the question once again becomes: Is anything actually going to change?\n\nThe impetus for the discourse was a 135-minute video by Gamers Nexus that revealed LG smart TVs were recording and storing information. Some …\n\nRead the full story at The Verge."
       }
     },
     "media": null

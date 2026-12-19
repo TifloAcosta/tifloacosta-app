@@ -1,5 +1,137 @@
 [
   {
+    "id": "buscaapps-593d72a8605f6809",
+    "title": "Beat Rage iOS",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1261",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Beat Rage es un juego de ritmo en el que los sonidos te dicen qué hacer.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-804e974a933cb775",
+    "title": "Parchís Accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1260",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "El parchís de toda la vida, contra la IA u online con amigos.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-c0653191fdd4ccea",
+    "title": "2048 Accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1259",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Desliza el tablero y junta los números iguales hasta llegar al 2048.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-bdddc9594cf5b989",
+    "title": "Letrapilado",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1258",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Forma palabras con las letras que van cayendo antes de que se llene el tablero.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-9cb5d37fe1f67b5f",
+    "title": "Escoge tu Cara",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1257",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Escoge una de las 25 caras, abre las demás y decide si aceptas la oferta del banco.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-b55cf05b0ae26979",
+    "title": "Beat Rage",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1256",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Un juego de ritmo en el que los sonidos te dicen qué movimiento toca, y cada nivel va más rápido.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-e94482641c5c0833",
+    "title": "TelegramAccess",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1255",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Cliente de Telegram con experiencia inclusiva y control total por teclado",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-5eab07100a447835",
+    "title": "spg_ma",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1254",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Ocho desafíos sonoros para poner a prueba el oído, la memoria y la atención",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-05a73434a44f0671",
+    "title": "Parchis accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1253",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Juega al parchís con la IA o con amigos",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-f84d7c802a02a642",
+    "title": "KEEFORGE",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1252",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Si quieres gestionar tus contraseñas en Iphone o Mac, y quieres que éstas no las tenga nadie en su nube, esta es tu APP.",
+    "publishedAt": null
+  },
+  {
+    "id": "applevis-apps-bffa928f2b1c0d9e",
+    "title": "Stitch - The Community for 50+",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/social-networking/stitch-community-50",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "Stitch is the world's leading social companionship community for adults aged 50 and above. If you're a Stitch member, the Stitch app for iPhone is the best way to experience Stitch on your phone, giving you the best way to stay in touch with the Stitch community while you're on the go. The Stitch app lets Stitch members: * Find and attend Stitch activities &amp; events near you * Join interest Groups * Communicate with other Stitch members * Suggest activities you would like to do * Participate in Stitch member forums * Browse Stitch member profiles Please note: you must be over 50 to join the Stitch community. Stitch is not a \"dating\" site, but a community built to enrich the lives of its members. Some of our members are looking for romance, but many are just looking for friendship and companionship. Questions or Concerns? Please contact us at support@stitch.net . We respond to every enquiry. Privacy Policy and Terms of Service: https://www.stitch.net/legal/",
+    "publishedAt": "2026-12-19T20:29:55.000Z"
+  },
+  {
     "id": "applevis-apps-3639c5dd2a65bdf1",
     "title": "Cook With Ease",
     "sourceId": "applevis-apps",
@@ -106,17 +238,5 @@
     "platform": "Apple",
     "summary": "It starts with a grid. Then you build a kingdom. Keepsweeper mixes Minesweeper-style deduction with a living, real-time fantasy kingdom. Read the number clues. Send workers to uncover tiles. Turn a small clearing into farms, homes and defenses. Then decide whether you're ready to wake the dragon. A LITTLE KINGDOM. BIG POSSIBILITIES. Build an economy that works together. Windmills support farms. Blacksmiths equip your soldiers. Chapels keep the army fighting. Discover combinations that turn a modest settlement into something wonderfully overpowered. EVERY SQUARE HAS A STORY Hidden gold, treasure chests, goblin lairs, crypts and sleeping dragons wait beneath the grid. Explore forests, cross lakes and settle mountain country. Dig carefully. The numbers are trying to tell you something. CHOOSE YOUR ADVENTURE Follow four quest paths: Dragon Hunt, Royal Treasury, Reclaim the Realm and Rival Kingdoms. The full game adds two twenty-level campaigns: Into the Badlands, with ruined roads, buried archives and Ancient Gates, and Beyond the Pines, where outlaw strongholds and dragon-summoning wizards hide in the northern forests. Head into the Wilds for a larger expedition, or see how long you can survive endless Siege. A NEW REALM EVERY DAY Explore a shared Daily Realm with special objectives. Record your victories in the Realm Journal and earn Royal Seals for first completions. MAKE THE NEXT RUN YOURS Earn Royal Seals and spend them in Research. Unlock new buildings, upgrades and permanent Passives for future runs. Discover treasures that change the rules: sunbeam-firing towers, floating settlements, unlikely allies and creatures you probably shouldn't have disturbed. FRIENDS, RIVALS AND YOUR OWN WORLDS Play online with two to four players. Fight for the last Keep standing, form teams, face AI kingdoms together or hold the line in Co-op Siege. Share an invitation link and friends join your game for free. Build and play your own scenarios in the Map Editor. OLD-SCHOOL WINDOWS. LIVING PIXELS. A familiar beveled interface opens onto busy little worlds. Workers harvest. Soldiers march. Dragons breathe fire. An adaptive fantasy soundtrack follows the action. Pause solo play whenever you need a moment to think. TRY IT. KEEP IT. Play the first two levels of four campaigns for free. Buy the Full Game once to unlock the remaining campaign levels, Wilds, Siege, multiplayer hosting and the Map Editor. Full Game owners can add Adventure Pass, an optional monthly subscription for Letters and Daily Realm. If you bought the Full Game before 1.6 launched on this store, both are yours permanently. Solo quests, Wilds, Siege and local custom maps can be played offline. Daily calendar updates, optional reminders, online multiplayer, community maps, purchases and restoring purchases need an internet connection. Progress is saved on your device. https://keepsweeper.com/game/terms.html https://keepsweeper.com/game/privacy.html",
     "publishedAt": "2026-12-15T04:17:31.000Z"
-  },
-  {
-    "id": "applevis-apps-9860f5687813d023",
-    "title": "Prism Duel: Monster Card Game",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/games/prism-duel-monster-card-game",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "Prism Duel is a fast, tactical card duel in a glowing isometric arena. Build a deck from 101 original cards — dragons, golems, witches, knights, sea monsters, spells and traps — then summon them as living holograms and battle for the last Life Point. NEW IN 0.2.2 — THE TIDAL UPDATE • Sunken Garden: a new water arena. A field spell floods the board under the moon, with koi and lilies drifting around your monsters • A wave of new cards: Deep Hunter (a shark that circles the arena and bites), Arms of the Deep, Fishing Master, Minnow, Mirror Mimic (copies a monster), Thornburr, Fortune Bones, Wisp Swarm, Purging Wave and more — 101 cards in all • MY DUELIST: collect 10 duelists and dress them up with hair colors, outfits and accessories. They stand on your balcony and show up in your battle HUD • Daily Duel: a new rival every day, with a streak to keep going • Earn coins by playing and spend them in the SHOP on duelists, card backs and accessories. Coins are earned in play, never bought • Card backs to collect and show off • Game Center achievements and leaderboards, including a daily leaderboard • A new home screen and logo, plus a What's New panel • New animations and sounds for Hidden Reinforcements, Piercing Lance, Battle Cry, Volt Lizard and Shade Assassin • Fix: sound now returns after the app was in the background FEATURES • Every monster has its own summon, attack and defeat animation, and its own sound • Duel 12 CPU rivals, take on a new rival in the Daily Duel, learn the rules in a short tutorial, or play a friend online on two devices • Collect and dress up 10 duelists, and collect card backs, with coins you earn by playing • Deck builder with presets, auto-fill and a level curve — drag cards in, drag them out • Spells, traps, sacrifices, direct attacks and comebacks in short, readable turns • Field spells that change the whole arena, from neon night to a flooded moonlit garden • Cards framed by kind, so monsters, spells and traps read at a glance • Hand-drawn pixel art with soft real-time lighting that fills the whole screen on modern iPhones ONE PURCHASE, THE WHOLE GAME • All 101 cards and every mode are included — nothing to buy later. Duelists, card backs and accessories are earned with coins from playing, not bought • No ads, no in-app purchases, no accounts (signing in to Game Center is optional) • Versus CPU plays offline; Play with a Friend needs an internet connection • Your decks stay on your iPhone. Optional anonymous usage data helps us improve the game; you choose at first launch and can turn it off any time in Settings",
-    "publishedAt": "2026-12-15T04:08:04.000Z"
   }
 ]

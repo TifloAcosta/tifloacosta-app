@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T08:03:16.286Z",
+  "generatedAt": "2026-12-19T10:52:51.904Z",
   "resources": [
     {
       "kind": "resource",
@@ -9347,23 +9347,6 @@
         "tecnologia-accesibilidad",
         "android",
         "proyectos-prototipos"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "accessible-android-8030e21b1c3441ad:en",
-      "sourceId": "accessible-android-8030e21b1c3441ad",
-      "lang": "en",
-      "title": "Viboard: Accurate Voice Typing",
-      "summary": "Viboard is a dictation app for Android. It adds a small mic button at the bottom of the screen, below your keyboard, whenever a text…",
-      "body": "Published 9 December 2026 by pilou\n\nViboard is a dictation app for Android. It adds a small mic button at the bottom of the screen, below your keyboard, whenever a text field is focused, so you can dictate in any app (WhatsApp, Gmail, notes, browser…) while keeping your usual keyboard (Gboard, Samsung Keyboard, SwiftKey…).\n\nYou talk, stop, and the text is inserted at the cursor with punctuation and capitals added and filler words like “um” removed. It keeps your words: it does not rewrite your sentences and never touches text already in the field. It picks the language by itself (20+ languages), and you can add names and jargon so they are spelled your way. Text usually appears a fraction of a second after you stop.\n\nViboard uses an Accessibility Service only to show the mic and insert the text into the focused field. Audio is sent to our server for transcription and is not stored. An internet connection is needed (no offline mode). No account needed.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nTalkBack support (since version 2.5.1):\n\nKnown limitations:\n\nFeedback from screen reader users is very welcome: pierrelouis.favreau@gmail.com\n\nLast Tested App version and Android version:\n\n2.5.3, Android 15.\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
-      "sourceName": "Accessible Android",
-      "originalUrl": "https://accessibleandroid.com/app/viboard-accurate-voice-typing/",
-      "publishedAt": "2026-12-09T08:47:34.000Z",
-      "categories": [
-        "android",
-        "apps-accesibles",
-        "tecnologia-accesibilidad"
       ]
     }
   ]

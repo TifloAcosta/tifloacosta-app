@@ -1,123 +1,15 @@
 [
   {
-    "id": "buscaapps-593d72a8605f6809",
-    "title": "Beat Rage iOS",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1261",
-    "lang": "es",
-    "platform": "iOS",
-    "summary": "Beat Rage es un juego de ritmo en el que los sonidos te dicen qué hacer.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-804e974a933cb775",
-    "title": "Parchís Accesible",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1260",
-    "lang": "es",
-    "platform": "Android",
-    "summary": "El parchís de toda la vida, contra la IA u online con amigos.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-c0653191fdd4ccea",
-    "title": "2048 Accesible",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1259",
-    "lang": "es",
-    "platform": "Android",
-    "summary": "Desliza el tablero y junta los números iguales hasta llegar al 2048.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-bdddc9594cf5b989",
-    "title": "Letrapilado",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1258",
-    "lang": "es",
-    "platform": "Android",
-    "summary": "Forma palabras con las letras que van cayendo antes de que se llene el tablero.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-9cb5d37fe1f67b5f",
-    "title": "Escoge tu Cara",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1257",
-    "lang": "es",
-    "platform": "Android",
-    "summary": "Escoge una de las 25 caras, abre las demás y decide si aceptas la oferta del banco.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-b55cf05b0ae26979",
-    "title": "Beat Rage",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1256",
-    "lang": "es",
-    "platform": "Android",
-    "summary": "Un juego de ritmo en el que los sonidos te dicen qué movimiento toca, y cada nivel va más rápido.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-e94482641c5c0833",
-    "title": "TelegramAccess",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1255",
-    "lang": "es",
-    "platform": "Windows",
-    "summary": "Cliente de Telegram con experiencia inclusiva y control total por teclado",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-5eab07100a447835",
-    "title": "spg_ma",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1254",
-    "lang": "es",
-    "platform": "Windows",
-    "summary": "Ocho desafíos sonoros para poner a prueba el oído, la memoria y la atención",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-05a73434a44f0671",
-    "title": "Parchis accesible",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1253",
-    "lang": "es",
-    "platform": "iOS",
-    "summary": "Juega al parchís con la IA o con amigos",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-f84d7c802a02a642",
-    "title": "KEEFORGE",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1252",
-    "lang": "es",
-    "platform": "iOS",
-    "summary": "Si quieres gestionar tus contraseñas en Iphone o Mac, y quieres que éstas no las tenga nadie en su nube, esta es tu APP.",
-    "publishedAt": null
+    "id": "applevis-apps-70151098f0469156",
+    "title": "Wagtail Lane: Shelter & Vet",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/games/wagtail-lane-shelter-vet",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "Wagtail Lane is a calm animal shelter and vet clinic game for all ages, set on a small street. There are no timers and you cannot lose. The whole game can be played with VoiceOver, and an optional narrator voice reads the story and the instructions aloud. THE CLINIC Each day patients arrive with their owners. Ask the owner questions, listen to the animal and examine it: paws, fur, ears, eyes, mouth, X-ray, weight, walking, play and food. Each exam is a short mini game. Collect clues, make a diagnosis and help the patient feel better. There are 68 patients of 20 species and 194 made-up troubles: more than 1,000 cases, from easy to expert. Expert cases come from the third week and need more clues. TWO DIFFICULTIES Easy (Little Vet): short cases, and the clues show the way. Normal (Clinic): no clues. Choose the questions and the exams, compare your findings with the Vet handbook, find the right cause among five and make a care plan. Normal has 47 problems across all 20 species. Changing the mode deletes nothing. THE SHELTER Feed, clean, brush, bathe and play with the shelter animals. Families come to adopt, and later a Home Letter tells you how the animal is doing. When a kennel is empty, a new animal arrives. A ferret and a bearded dragon are among the animals waiting for a home. THE FARM Repair the farm lane and a barn opens. Lambs, baby goats, piglets, calves, ponies, donkeys, chickens and ducks come there as patients. A visit to the barn after the clinic is optional. MY BUDDY Choose a little one (Teddy, Nala or Poppy) and meet three times a day: morning, noon and evening. Give your buddy a name, look after food, energy, fun and cleaning, and play five mini games: Fetch, Hide and seek, Sing along, Bubbles and Bedtime. Teach tricks, choose accessories and decorate the room. Pip, Kiwi and Biscuit can join with Coins. A missed visit changes nothing. THE LANE Use the Donations you collect to repair the street. Repairs add kennels and bring new animals to the shelter: guinea pigs, hamsters, chinchillas, hedgehogs, tortoises, budgies and cockatiels. Decorate the clinic room: move furniture, change colours and play music on the radio. ACCESSIBILITY - Every button, mini game and room item has a VoiceOver label. - \"Hear again\" repeats the last message. - The narrator reads everything, only the instructions, or nothing. Customer voices can be turned on or off on their own. - Light and dark appearance, larger text sizes and reduced motion are supported. - 11 languages. The narrator voice is built in for English and Turkish; for the other languages it is a free download in Settings. COINS AND LANE CLUB (OPTIONAL) You earn Coins by playing. Coins unlock music, decorations, colours and Buddy items: toys, beds, accessories, rooms and three more buddies. An optional ad in the Shop also gives a few Coins once a day. Shelter animals, patients and progress are never sold. Coin packs and the Lane Club subscription are sold in the Shop. ADS: A short ad may appear between days, after the end-of-day summary. It does not appear after the Welcome pack or for Lane Club members. On iPhone and iPad ads are personalised only if you allow tracking when the game asks; otherwise they are not personalised. Lane Club is a monthly auto-renewing subscription. Members take 10 Coins once a day and get two room gifts that stay after the subscription ends. Payment is charged to your Apple Account. The subscription renews automatically unless it is turned off at least 24 hours before the end of the current period. You can manage or cancel it in your Apple Account settings. The troubles in this game are made up. For a real animal's health, ask a vet. Privacy Policy: https://wagtaillane.birkinapps.com/privacy/ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
+    "publishedAt": "2026-12-20T20:14:31.000Z"
   },
   {
     "id": "applevis-apps-1341bf4cd72e1339",
@@ -226,17 +118,5 @@
     "platform": "Apple",
     "summary": "Beat Rage is a rhythm game where sounds call the moves. You get a new one on every other beat: swipe up, down, left or right, tap with two or three fingers, or shake the phone. You can turn off every gesture except the swipes, and reduce motion if you need to. Make the move before the next call. If you land it right on the beat, it counts as a perfect. You start with two moves, three lives and an easy tempo. Each level is a little faster, and new moves join as you go. If at least half your moves in a level are perfect, you earn another life. The game has no last level, so it only ends when you run out of lives. The music is put together live while you play. It starts with drums and bass and builds up to a full lead melody, and between levels it can change key or switch to another style without stopping. Miss a move and the band drops a layer. The more you play, the more music you unlock. Every game earns you coins, and you spend them on new styles. You start with two, and there are 72 in all, including synthwave, flamenco rumba, gospel choir, cumbia, lo-fi and spaghetti western. The game is accessible to blind and low vision players, and you can play it with a keyboard. What's in it: - A tutorial that teaches the four swipes one at a time and tells you if you were early or late. - A page where you can hear the sound for every move and practice it. - Pass-the-phone games for 2 to 8 players. Type in everyone's names and the screen shows whose turn it is. - Online games for 2 to 8 players, each on their own phone. You hear everyone's turn as it happens. - Portrait and landscape play, on iPhone and iPad. - A timing offset for Bluetooth headphones, and separate volumes for music and cues. - 14 languages. No ads, no in-app purchases and no account.",
     "publishedAt": "2026-12-17T13:19:36.000Z"
-  },
-  {
-    "id": "applevis-apps-ab0b6d404ccaae5d",
-    "title": "Tunelings",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/games/tunelings",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "Breed little singing creatures by ear. Every Tuneling has a call of its own, made on your phone from its genes: high or low, smooth or growling, rising or falling, with rhythms, tunes, harmonies and echoes. Breed two together and the baby inherits a mix of both, sometimes with a surprise hidden copy from a grandparent. Every Tuneling is drawn from its genes too, so no two sound or look quite alike. • Breed by ear. Listen to each baby, keep it or let it go, and slowly shape your flock. • Visitors ask for calls and looks. \"Something low and growling, sung in harmony.\" Breed toward it, hand one over, and earn notes to spend in the Market. • A call book to fill. Every sound and look you have heard is collected, with rare ones like harmony, echo and glow to chase. • Your choice of challenge. Pick a small nest where every keep is a hard choice, or a big one to relax with. Visitors can ask for sounds, looks, or both. • Fully playable with VoiceOver. Made by a blind developer: every screen works with VoiceOver, and every Tuneling is described in words. Made for sighted players too. • Free to play. Optional packs add new voices, song shapes, tricks, tails, antenna tips and foot colours. The supporter pack includes every pack, now and future. No ads, no account, and nothing is collected.",
-    "publishedAt": "2026-12-17T06:33:21.000Z"
   }
 ]

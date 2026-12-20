@@ -120,6 +120,18 @@
     "publishedAt": null
   },
   {
+    "id": "applevis-apps-1341bf4cd72e1339",
+    "title": "OpenCode",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/developer-tools/opencode",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "OpenCode for iPhone and iPad is a native mobile client for OpenCode, the coding agent running on your Mac, Linux machine, or server. Start sessions, send follow-ups, and answer questions from your phone so your agent keeps moving wherever you are. Call your agent and talk hands-free with live captions, or dictate a message. Catch Up puts every unread and waiting session into one queue. Read diffs and shell output when you need the detail, and switch models or thinking effort mid-session across your server’s providers, including local models. Pair with a QR code over your local network or Tailscale. The app connects directly to your machine, with no app account, no analytics, and no tracking. Requirements: OpenCode V2 running on a computer or server your device can reach. This client does not run standalone; models and API keys are configured on your server, and provider charges depend on the services you connect.",
+    "publishedAt": "2026-12-20T13:27:29.000Z"
+  },
+  {
     "id": "applevis-apps-1cc7a6c6cfb4235b",
     "title": "Let Me In: Cat at the Door",
     "sourceId": "applevis-apps",
@@ -226,17 +238,5 @@
     "platform": "Apple",
     "summary": "Breed little singing creatures by ear. Every Tuneling has a call of its own, made on your phone from its genes: high or low, smooth or growling, rising or falling, with rhythms, tunes, harmonies and echoes. Breed two together and the baby inherits a mix of both, sometimes with a surprise hidden copy from a grandparent. Every Tuneling is drawn from its genes too, so no two sound or look quite alike. • Breed by ear. Listen to each baby, keep it or let it go, and slowly shape your flock. • Visitors ask for calls and looks. \"Something low and growling, sung in harmony.\" Breed toward it, hand one over, and earn notes to spend in the Market. • A call book to fill. Every sound and look you have heard is collected, with rare ones like harmony, echo and glow to chase. • Your choice of challenge. Pick a small nest where every keep is a hard choice, or a big one to relax with. Visitors can ask for sounds, looks, or both. • Fully playable with VoiceOver. Made by a blind developer: every screen works with VoiceOver, and every Tuneling is described in words. Made for sighted players too. • Free to play. Optional packs add new voices, song shapes, tricks, tails, antenna tips and foot colours. The supporter pack includes every pack, now and future. No ads, no account, and nothing is collected.",
     "publishedAt": "2026-12-17T06:33:21.000Z"
-  },
-  {
-    "id": "applevis-apps-33378fad08c27a85",
-    "title": "Sclerogems",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/games/sclerogems",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "Tap a gem, then its neighbor. No dragging, no timers, no rush. Big gems, forgiving taps and a gentle new puzzle every day. Sclerogems is a calm, cozy match-3 gem game you play with gentle taps. Tap a gem, then tap its neighbor, and they swap. There is no dragging, no swiping, no timer and no rush. It was made for someone we love who lives with scleroderma, a condition that can leave hands stiff and sore. So everything is easy on the hands: big gems, forgiving taps and kind, quiet feedback. If your hands are tender for any reason, or you just want a peaceful game, it was made for you too. FOUR WAYS TO PLAY • Relax: an endless, peaceful board. Your game is saved after every move, so you can stop any time and pick up right where you left off. • Goals: 90 gentle levels in nine chapters. Earn up to three stars, and finish a chapter to unlock a new gem style. Move limits are generous, and running out of moves just invites another try. • Challenge: 50 harder levels with tight move limits and bigger goals, for when you want to think each move through. Still never timed, and each chapter unlocks a gem style too. • Daily Puzzle: a new puzzle every day. No streaks to keep. A missed day is simply a quiet day. EASY ON YOUR HANDS • Tap-only: every move is two taps. You never need to drag. • Easy Tap Mode: larger gems, bigger buttons and more forgiving taps. • Directional Swap Mode: tap a gem, then a big arrow button, instead of a second gem. • Gentle hints when you pause, and Undo for your last move. • Choose your board size (6×6, 7×7 or 8×8) and how long to wait before a hint. EASY ON YOUR EYES • Every gem has its own shape, so you never need to tell colors apart. • High contrast, a strong selection outline, reduced motion and reduced effects. • Six soothing backgrounds and fifteen gem styles, from butterflies, flowers and seashells to songbirds, a cozy cabin, a retro diner and a day at the beach. • Soft music and gentle sounds, each with its own volume. LITTLE CELEBRATIONS Match four for a Line Gem, an L or T shape for a Burst Gem, and five in a row for a Prismatic Gem. Swap two special gems together for an even bigger sparkle. NOTHING TO WORRY ABOUT • No ads, no in-app purchases and no account. • Plays offline, and collects no personal data. • A short tutorial shows you how to play, and you can replay it any time. ABOUT SCLERODERMA An About Scleroderma page explains the condition in plain words and links to the National Scleroderma Foundation, where you can learn more or donate. Sclerogems is an independent game and is not affiliated with the Foundation. Thank you for playing.",
-    "publishedAt": "2026-12-16T13:38:39.000Z"
   }
 ]

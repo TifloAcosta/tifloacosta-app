@@ -1,5 +1,22 @@
 [
   {
+    "id": "cnet:https://www.youtube.com/watch?v=II2kmeTeijM",
+    "type": "video",
+    "section": "technology",
+    "sourceId": "cnet",
+    "sourceName": "CNET",
+    "sourceUrl": "https://www.youtube.com/@CNET",
+    "originalUrl": "https://www.youtube.com/watch?v=II2kmeTeijM",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-20T13:00:35.000Z",
+    "title": "Can $30/hr Humanoid Robots Clean My Mess?",
+    "summary": "TAU Robotics charges $30/hr and uses a mix of human teleoperation and AI to clean up messes like the one I just made at work.\n\nRead more about the Tau Cleaning Robots on CNET.com\nA Glossary of Robotics: 41 Terms to Help You Understand How Robots Work https://zdcs.link/aRj5vy\n\nTimecode Chapters:\n0:00 Hiring Cleaning Robots for an Office Mess\n0:23 Setting Up the Mess Challenge\n0:46 Putting the Robots to Work: Vacuuming & Text Commands\n1:23 Humans vs. AI: Inside TAU Robotics Teleoperation\n1:49 AI Training Data, Google Cloud & Privacy Concerns\n2:58 The Fridge Yogurt Test & Reaching Their Limits\n4:09 The Human Labor Behind AI & Final Verdict\n\nVideo Credits:\nHost: Jesse Orrall \nScripted by: Jesse Orrall \nProducer: Jesse Orrall \nCamera: Celso Bulgatti \nVideo Editor: Jon Gomez \nThumbnail Designer: Zooey Liao\n\nAdd CNET as a trusted news source https://www.google.com/preferences/source?q=cnet.com\nNever miss a deal again! See CNET’s browser extension 👉 https://bit.ly/3lO7sOU\nCheck out CNET’s Amazon Storefront: https://www.amazon.com/shop/cnet\nSubscribe to CNET on YouTube: https://www.youtube.com/cnet\nFollow us on TikTok: https://www.tiktok.com/@cnetdotcom\nFollow us on Instagram: https://www.instagram.com/cnet\nFollow us on Bluesky: https://bsky.app/profile/cnet.com\nLike us on Facebook: https://www.facebook.com/cnet\nCNET's AI Atlas: https://www.cnet.com/ai-atlas\nFollow us on X: https://www.x.com/cnet\nVisit CNET.com:  https://www.cnet.com\n\n#robot #robots #humanoidrobot #humanoidrobots #cleaning #cleaningrobot #robotics",
+    "mediaUrl": null,
+    "embedUrl": "https://www.youtube.com/embed/II2kmeTeijM",
+    "platform": "youtube",
+    "categories": []
+  },
+  {
     "id": "imanu-mx:https://www.youtube.com/watch?v=X6bT2SrVXko",
     "type": "video",
     "section": "technology",
@@ -302,23 +319,6 @@
     "summary": "Excited to talk to Google’s Rick Osterloh about the future of Android and Chrome and everything else live on stage in Vegas on Jan 7 - come see us! There is an open bar and bowling. \n\nSubscribe: http://goo.gl/G5RXGs\nLike The Verge on Facebook: https://goo.gl/2P1aGc\nFollow on Twitter: https://goo.gl/XTWX61\nFollow on Instagram: https://goo.gl/7ZeLv\n\nWatch The Vergecast on YouTube: https://bit.ly/40RFRkg\nThe Vergecast Podcast: https://bit.ly/3WQDexZ\nDecoder with Nilay Patel: http://apple.co/3v29nDc \nMore about our podcasts: https://www.theverge.com/podcasts\n\nRead More: http://www.theverge.com\nCommunity guidelines: http://bit.ly/2D0hlAv\nWallpapers from The Verge: https://bit.ly/2xQXYJr\nShop our Verge merch store here: https://bit.ly/4kPCmEc\n\nSubscribe to The Verge: https://bit.ly/3FT6n5S \n\nSubscribe to The Vergecast on YouTube, new episodes on Tuesday and Friday: https://bit.ly/3I6nJtz\n\nIf you buy something from a Verge link, Vox Media may receive a commission without exerting any influence on editorial content. For more information about our ethics policy, visit: https://bit.ly/3ZWTlLs",
     "mediaUrl": null,
     "embedUrl": "https://www.youtube.com/embed/WaxNDBwpx3M",
-    "platform": "youtube",
-    "categories": []
-  },
-  {
-    "id": "cnet:https://www.youtube.com/watch?v=Rk4DDCFCtMo",
-    "type": "video",
-    "section": "technology",
-    "sourceId": "cnet",
-    "sourceName": "CNET",
-    "sourceUrl": "https://www.youtube.com/@CNET",
-    "originalUrl": "https://www.youtube.com/watch?v=Rk4DDCFCtMo",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-18T18:05:31.000Z",
-    "title": "Emotobot: A Robot Toy That Doesn’t Use AI",
-    "summary": "The emotoBOT COR-A robot has over 100 ways to interact based on touch and music, without any AI-enabled content or the need connect to the internet. Let’s take it for a spin and see why we picked it as one of our top trending toys. See more fun kids gift ideas on CNET.com. #emotobot #toys #robot #unboxing #giftideasforkids \n\n🎥: Tara Brown\n🎞️: Faith Chihil",
-    "mediaUrl": null,
-    "embedUrl": "https://www.youtube.com/embed/Rk4DDCFCtMo",
     "platform": "youtube",
     "categories": []
   },

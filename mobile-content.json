@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T06:24:57.695Z",
+  "generatedAt": "2026-12-20T08:14:47.061Z",
   "resources": [
     {
       "kind": "resource",
@@ -9359,23 +9359,6 @@
         "apps-accesibles",
         "tecnologia-accesibilidad",
         "windows"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "conticgo-753bafbe6ce5eb52:es",
-      "sourceId": "conticgo-753bafbe6ce5eb52",
-      "lang": "es",
-      "title": "Visión guiada en Samsung: Talkback activado",
-      "summary": "Desde Es Retina seguimos trabajando para acercar la tecnología de forma accesible a todas las personas. En esta ocasión, compartimos un nuevo videotutorial accesible donde explicamos paso a paso cómo activar el talkback en dispositivos android (Samsung). Este contenido forma parte del proyecto Conticgo y ha sido creado con un enfoque claro: fomentar la autonomía […] La entrada Visión guiada en Samsung: Talkback activado se publicó primero en Conticgo .",
-      "body": "Desde Es Retina seguimos trabajando para acercar la tecnología de forma accesible a todas las personas. En esta ocasión, compartimos un nuevo videotutorial accesible donde explicamos paso a paso cómo activar el talkback en dispositivos android (Samsung) .\n\nEste contenido forma parte del proyecto Conticgo y ha sido creado con un enfoque claro: fomentar la autonomía digital, el conocimiento y la accesibilidad tecnológica.\n\nEn esta píldora formativa te explicamos cómo funciona Visión Guiada de Gemini Live. Además, verás cómo crear un acceso directo rápido en móviles Samsung con TalkBack activado. Así tendrás asistencia visual en tiempo real a través de la cámara.\n\nVisión Guiada en Samsung ( Asistente visual en tiempo real ). Talkback activado. Anterior 1 de 1 Siguiente Visión Guiada en Samsung ( Asistente visual en tiempo real ). Talkback activado. Anterior 1 de 1 Siguiente\n\nQué es Visión Guiada: Una herramienta de asistencia visual mediante cámara pensada para personas ciegas y con baja visión que ofrece audiodescripciones del entorno y permite mantener conversaciones naturales en tiempo real (como complemento al bastón blanco o al perro guía) .\n\nQué puede hacer en el día a día: Describir habitaciones u objetos sobre una mesa, ayudar a encontrar cosas caídas, dar indicaciones habladas para centrar el encuadre de la cámara, leer textos impresos o escritos a mano e identificar colores, precios, billetes, luces encendidas o elementos en la calle .\n\nConfiguración del acceso directo en Samsung (con TalkBack):\n\nIr a Ajustes > Accesibilidad > Accesos directos de accesibilidad .\n\nEntrar en Botón de accesibilidad > Seleccionar acciones y marcar Visión guiada .\n\nVolver atrás y, en Ubicación , seleccionar Barra de navegación para tener el botón siempre accesible en la parte inferior de la pantalla .\n\nDemostración práctica: Ejemplos reales de uso leyendo un texto manuscrito, describiendo los objetos de una habitación, identificando el color de un rotulador y comprobando el nivel de líquido de una taza de café .\n\nEsta píldora formativa está pensada como un recurso práctico y accesible. En ella encontrarás una explicación paso a paso para aprender a crear el atajo y utilizarlo mediante la voz. Te invitamos a ver el vídeo y descubrir cómo el talkback puede ayudarte en tu día a día.\n\nOs dejamos nuestro canal de YouTube en donde podéis encontrar todos nuestros tutoriales, píldoras y formaciones.",
-      "sourceName": "Conticgo",
-      "originalUrl": "https://conticgo.net/vision-guiada-en-samsung-talkback-activado/",
-      "publishedAt": "2026-12-10T07:31:27.000Z",
-      "categories": [
-        "tecnologia-accesibilidad",
-        "android",
-        "proyectos-prototipos"
       ]
     }
   ]

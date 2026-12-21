@@ -1,5 +1,137 @@
 [
   {
+    "id": "buscaapps-593d72a8605f6809",
+    "title": "Beat Rage iOS",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1261",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Beat Rage es un juego de ritmo en el que los sonidos te dicen qué hacer.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-804e974a933cb775",
+    "title": "Parchís Accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1260",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "El parchís de toda la vida, contra la IA u online con amigos.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-c0653191fdd4ccea",
+    "title": "2048 Accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1259",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Desliza el tablero y junta los números iguales hasta llegar al 2048.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-bdddc9594cf5b989",
+    "title": "Letrapilado",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1258",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Forma palabras con las letras que van cayendo antes de que se llene el tablero.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-9cb5d37fe1f67b5f",
+    "title": "Escoge tu Cara",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1257",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Escoge una de las 25 caras, abre las demás y decide si aceptas la oferta del banco.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-b55cf05b0ae26979",
+    "title": "Beat Rage",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1256",
+    "lang": "es",
+    "platform": "Android",
+    "summary": "Un juego de ritmo en el que los sonidos te dicen qué movimiento toca, y cada nivel va más rápido.",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-e94482641c5c0833",
+    "title": "TelegramAccess",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1255",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Cliente de Telegram con experiencia inclusiva y control total por teclado",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-5eab07100a447835",
+    "title": "spg_ma",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1254",
+    "lang": "es",
+    "platform": "Windows",
+    "summary": "Ocho desafíos sonoros para poner a prueba el oído, la memoria y la atención",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-05a73434a44f0671",
+    "title": "Parchis accesible",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1253",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Juega al parchís con la IA o con amigos",
+    "publishedAt": null
+  },
+  {
+    "id": "buscaapps-f84d7c802a02a642",
+    "title": "KEEFORGE",
+    "sourceId": "buscaapps",
+    "sourceName": "BuscaApps",
+    "sourceUrl": "https://www.buscaapps.com/",
+    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1252",
+    "lang": "es",
+    "platform": "iOS",
+    "summary": "Si quieres gestionar tus contraseñas en Iphone o Mac, y quieres que éstas no las tenga nadie en su nube, esta es tu APP.",
+    "publishedAt": null
+  },
+  {
+    "id": "applevis-apps-e78a13265ac79b45",
+    "title": "Sainsbury's",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/shopping/sainsburys",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "Save time. Save money. Shop your way. The Sainsbury’s app brings together everything you need to shop with Sainsbury’s, whether you’re planning your weekly shop, shopping in-store, collecting Nectar rewards or getting groceries delivered fast. With the Sainsbury’s app you can: • Shop groceries online and book delivery or Click &amp; Collect slots • Unlock personalised offers, Nectar Prices and rewards • Use SmartShop to scan as you shop and stay in control of your spend • Create shopping lists and save favourites for quicker repeat shops • Get groceries delivered in as little as 60 minutes with Chop Chop • Find products and locate them in selected stores with Search Your Store One app. Multiple ways to shop.",
+    "publishedAt": "2026-12-21T15:17:53.000Z"
+  },
+  {
     "id": "applevis-apps-70151098f0469156",
     "title": "Wagtail Lane: Shelter & Vet",
     "sourceId": "applevis-apps",
@@ -106,17 +238,5 @@
     "platform": "Apple",
     "summary": "Userscripts is an open source Safari extension that lets you save and run arbitrary bits of JavaScript (and CSS) code for the websites you visit. Features: - Open source - No user tracking Use cases: - Automatic page redirection - Website page manipulation (styling, element creation) - Custom ad-blocking - Custom code injection - Custom style injection If you're looking for a way to easily create quality of life Javacript code snippets for your web browsing experience, give Userscripts a try. Visit the GitHub repository for help or to report bugs: https://github.com/quoid/userscripts/",
     "publishedAt": "2026-12-17T15:50:27.000Z"
-  },
-  {
-    "id": "applevis-apps-4e451e6789712255",
-    "title": "Beat Rage",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/games/beat-rage",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "Beat Rage is a rhythm game where sounds call the moves. You get a new one on every other beat: swipe up, down, left or right, tap with two or three fingers, or shake the phone. You can turn off every gesture except the swipes, and reduce motion if you need to. Make the move before the next call. If you land it right on the beat, it counts as a perfect. You start with two moves, three lives and an easy tempo. Each level is a little faster, and new moves join as you go. If at least half your moves in a level are perfect, you earn another life. The game has no last level, so it only ends when you run out of lives. The music is put together live while you play. It starts with drums and bass and builds up to a full lead melody, and between levels it can change key or switch to another style without stopping. Miss a move and the band drops a layer. The more you play, the more music you unlock. Every game earns you coins, and you spend them on new styles. You start with two, and there are 72 in all, including synthwave, flamenco rumba, gospel choir, cumbia, lo-fi and spaghetti western. The game is accessible to blind and low vision players, and you can play it with a keyboard. What's in it: - A tutorial that teaches the four swipes one at a time and tells you if you were early or late. - A page where you can hear the sound for every move and practice it. - Pass-the-phone games for 2 to 8 players. Type in everyone's names and the screen shows whose turn it is. - Online games for 2 to 8 players, each on their own phone. You hear everyone's turn as it happens. - Portrait and landscape play, on iPhone and iPad. - A timing offset for Bluetooth headphones, and separate volumes for music and cues. - 14 languages. No ads, no in-app purchases and no account.",
-    "publishedAt": "2026-12-17T13:19:36.000Z"
   }
 ]

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T08:59:35.569Z",
+  "generatedAt": "2026-12-21T17:56:30.900Z",
   "resources": [
     {
       "kind": "resource",
@@ -8647,6 +8647,22 @@
   "news": [
     {
       "kind": "news",
+      "id": "cti-once-932dc3ba2b8d04d5:es",
+      "sourceId": "cti-once-932dc3ba2b8d04d5",
+      "lang": "es",
+      "title": "Evaluaciones de APP Evaluaciones de APP actualizadas o incorporadas en el ClubONCE en el mes de noviembre",
+      "summary": "A lo largo del pasado mes de noviembre se han evaluado las siguientes APP:",
+      "body": "A lo largo del pasado mes de noviembre se han evaluado las siguientes APP:\n\nAndroid\n\niOS\n\nEn esta ocasión se han evaluado Apps categorizadas en: utilidades, ayudas a la discapacidad, redes sociales, finanzas, consumo y transporte.\n\nSi tiene problemas para abrir los enlaces, copie las url que se muestran a continuación en su navegador:\n\nAndroid\n\niOS\n\nRecordamos a las personas afiliadas que estén interesados en estos informes, que pueden suscribirse a Valoraciones Accesibilidad de APP, de esta manera recibirán un correo cada vez que se publique una nueva aplicación, permitiéndoles disponer de la información puntualmente.\n\nEsta información y los documentos completos de evaluación de cada una de estas aplicaciones están disponibles en el apartado de Valoraciones de accesibilidad de aplicaciones para móviles o accediendo con el navegador a la ruta ClubONCE / Servicios / Autonomía Personal y Tecnología / Tiflotecnología / Valoraciones de accesibilidad de aplicaciones móviles.",
+      "sourceName": "CTI de la ONCE",
+      "originalUrl": "https://cti.once.es/noticias/evaluaciones-de-app-actualizadas-o-incorporadas-en-el-clubonce-en-el-mes-de-noviembre-6",
+      "publishedAt": "2026-12-21T12:00:00.000Z",
+      "categories": [
+        "tecnologia-accesibilidad",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "nvda-es-1fae0913c7dd62d2:es",
       "sourceId": "nvda-es-1fae0913c7dd62d2",
       "lang": "es",
@@ -9347,23 +9363,6 @@
       "sourceName": "Accessible Android",
       "originalUrl": "https://accessibleandroid.com/app/sudoku-escale/",
       "publishedAt": "2026-12-12T11:50:31.000Z",
-      "categories": [
-        "android",
-        "apps-accesibles",
-        "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "accessible-android-e1fb6421b3bc552e:en",
-      "sourceId": "accessible-android-e1fb6421b3bc552e",
-      "lang": "en",
-      "title": "Sonic Carrom",
-      "summary": "Sonic Carrom is a carrom game played by sound and by sight together, so blind, low-vision and sighted players share the same board. Every shot,…",
-      "body": "Published 11 December 2026 by AtheeTech\n\nSonic Carrom is a carrom game played by sound and by sight together, so blind, low-vision and sighted players share the same board. Every shot, pocket, foul and score is spoken. 3D audio places each coin around you on headphones, audio aiming tells you when a shot lines up with a pocket, and you can explore the board by touch. Controls are one and two finger gestures, with a built-in Gesture Practice. Play offline against six AI characters, or online in private and public lobbies. Website and guide: https://soniccarrom.athiban.tech\n\nFree or paid:\n\nAccessibility and User Comments:\n\nI am a blind user and the developer of Sonic Carrom. I use it with TalkBack in the menus and play the game by sound, including Gesture Practice. In my testing I have not found unlabeled controls, but this is my own testing, not an independent accessibility audit. If you find an unlabeled control or a confusing gesture, tell me and I will fix it.\n\nLast Tested App version and Android version:\n\nRequires Android 8.0 or newer\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
-      "sourceName": "Accessible Android",
-      "originalUrl": "https://accessibleandroid.com/app/sonic-carrom/",
-      "publishedAt": "2026-12-11T15:37:31.000Z",
       "categories": [
         "android",
         "apps-accesibles",

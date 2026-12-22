@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T08:58:39.976Z",
+  "generatedAt": "2026-12-22T15:01:23.437Z",
   "resources": [
     {
       "kind": "resource",
@@ -9425,23 +9425,6 @@
       "sourceName": "Accessible Android",
       "originalUrl": "https://accessibleandroid.com/tcl-google-tv-app-auto-start/",
       "publishedAt": "2026-12-13T17:27:03.000Z",
-      "categories": [
-        "android",
-        "apps-accesibles",
-        "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "accessible-android-7fb39cb94bdc18b6:en",
-      "sourceId": "accessible-android-7fb39cb94bdc18b6",
-      "lang": "en",
-      "title": "Sudoku Escale",
-      "summary": "Sudoku Escale is a classic 9×9 sudoku made by a one-person studio in France. It was designed from the start for players who do not…",
-      "body": "Published 12 December 2026 by LaLoutreDigitale\n\nSudoku Escale is a classic 9×9 sudoku made by a one-person studio in France. It was designed from the start for players who do not see well: large numbers, strong contrast, and a layout that keeps only the essentials on screen. Four difficulty levels, a daily challenge with the same grid for everyone, and the whole game in 8 languages, including English.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nWhat I built for screen reader users: each cell is a button announced with its position and content, for example \"Row 1, column 3, empty\"; placing a number, a mistake, a hint, a finished digit, a win or a loss is announced aloud; the number pad is made of real buttons with spoken labels; mistakes are shown by an underline as well as by colour, so colour is never the only signal; the game can be zoomed with two fingers, and it stays in portrait mode.\n\nHonest limits: I tested the game with TalkBack on a real phone, but I am a sighted developer, so I know it is usable, not yet whether it is comfortable for someone who uses a screen reader every day. The ads come from Google and I do not control their content. I would be very grateful for feedback from your community, and I will fix what I can.\n\nLast Tested App version and Android version:\n\n1.0 (165) Android 16\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
-      "sourceName": "Accessible Android",
-      "originalUrl": "https://accessibleandroid.com/app/sudoku-escale/",
-      "publishedAt": "2026-12-12T11:50:31.000Z",
       "categories": [
         "android",
         "apps-accesibles",

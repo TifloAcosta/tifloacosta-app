@@ -1,5 +1,299 @@
 [
   {
+    "id": "9to5mac-0430db14e46c701b",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/22/ios-27-3-1-iphone-backup-flaw/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T21:43:27.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "iOS 27.3.1 fixes iPhone flaw linked to ‘extremely sophisticated attack’",
+        "summary": "Apple says an iPhone backup flaw may have been used in an “extremely sophisticated attack” against specific individuals. The fix arrived yesterday with iOS 27.3.1 and iPadOS 27.3.1. more…",
+        "body": "Apple says an iPhone backup flaw may have been used in an “extremely sophisticated attack” against specific individuals. The fix arrived yesterday with iOS 27.3.1 and iPadOS 27.3.1.\n\nThe report Apple received involved iPhones running versions of iOS older than iOS 27.3 , which came out just last week.\n\nReuters asked Apple who was behind the attack and who was targeted. Apple didn’t immediately respond.\n\nThe issue (CVE-2026-145459) is in MobileBackup. In its security notes , Apple says processing a malicious SQLite database during a backup could let an attacker run code on your iPhone or iPad. Apple now limits the folders in which MobileBackup processes those databases.\n\nApple credits OpenAI’s Maddie Stone and Bill Marczak of the University of Toronto’s Citizen Lab with reporting the issue.\n\n“Patch your iPhones!” Stone wrote on X yesterday. She described the flaw as an “in-the-wild 0-day,” meaning attackers were already using it before Apple had a fix. Stone also credited OpenAI’s GPT-6.2 Cyber model with helping the two researchers investigate.\n\nYesterday’s macOS Golden Gate 27.3.1 update includes the other two security fixes in iOS 27.3.1 and iPadOS 27.3.1. One addresses a bug that could let an attacker intercept network traffic. The other fixes the iCloud Private Relay issue that could expose your IP address to websites.\n\nEven if you updated your iPhone or iPad last week, you’ll want to check Settings → General → Software Update again.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-da76896375b6807a",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/22/apple-news-subscribers-just-got-a-new-perk-with-macos-27-3/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T21:39:27.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Apple News+ subscribers just got a new perk with macOS 27.3",
+        "summary": "With macOS 27.3 released last week, Apple News+ subscribers in select regions can finally enjoy a feature that has been available on the iPhone for years. Here’s what’s new. more…",
+        "body": "With macOS 27.3 released last week, Apple News+ subscribers in select regions can finally enjoy a feature that has been available on the iPhone for years. Here’s what’s new.\n\nBack in 2020, Apple introduced audio stories to the iPhone’s News app, offering Apple News+ subscribers in the US narrated versions of select articles read by professional voice actors.\n\nSince then, Apple has expanded the feature to Australia, Canada, and the UK. And while Apple made audio stories available on the Mac through the Podcasts app in 2023, it never integrated them into the Mac’s News app as it had on the iPhone.\n\nThat changed last week with the release of macOS 27.3. Now, Apple News+ subscribers in supported regions can access a dedicated Audio section in the News app’s sidebar just below Search, Today, and News+, where they can browse recommended audio stories, pick up where they left off, and build and rearrange their Up Next queue.\n\nThe app also features a full-screen audio player with playback speed controls, the ability to skip forward and backward, and AirPlay support for listening on devices such as a HomePod or Apple TV.\n\nUsers can also switch from listening to reading a story without leaving the News app, while those without an Apple News+ subscription can listen to previews of audio stories.\n\nTo learn more about Apple News+, follow this link ."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "accessible-android-cac35666d0262953",
+    "type": "news",
+    "sourceId": "accessible-android",
+    "sourceName": "Accessible Android",
+    "sourceUrl": "https://accessibleandroid.com/",
+    "originalUrl": "https://accessibleandroid.com/accessible-android-debloater-1-5-reviewing-disabling-and-removing-preinstalled-android-apps-with-nvda/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T21:29:32.000Z",
+    "categories": [
+      "android",
+      "apps-accesibles",
+      "tecnologia-accesibilidad",
+      "windows",
+      "nvda"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Accessible Android Debloater 1.5: Reviewing, Disabling and Removing Preinstalled Android Apps with NVDA",
+        "summary": "I developed Accessible Android Debloater 1.5 (AAD), a free and open-source Windows application, to make reviewing and managing preinstalled Android apps easier for blind users.…",
+        "body": "Published 22 December 2026 by Matej Plch\n\nI developed Accessible Android Debloater 1.5 (AAD), a free and open-source Windows application, to make reviewing and managing preinstalled Android apps easier for blind users. It allows you to scan your phone, understand why an app is included in the recommendations and decide what to do with it, all using a Windows keyboard and NVDA. It also works with a mouse and doesn’t require root access or an unlocked bootloader.\n\nThe idea came from two concerns. My new realme 16 5G came with six games, but the first version of my debloating tool failed to find any of them. Android didn’t flag them as system apps, yet the manufacturer had placed their installation files under /my_preload/del-app/ on a read-only partition. A check that seemed obvious to me as a developer had missed precisely the apps I wanted to remove.\n\nAs a blind Android user, I had another concern. I could live with an extra game on my phone. Losing my screen reader or the voice it relies on would be a different matter. I wanted to know what an app did, why it was on the list and what I could do if I changed my mind. I developed AAD with Codex to address these concerns.\n\nTable of Contents\n\nBoth links point to the latest stable release. The GitHub release page for version 1.5.0 includes the original downloads and their SHA-256 checksums. Each archive contains the app, a quick start guide, an offline manual, source code and licences. The executable is unsigned.\n\nYou’ll need Windows 10 or 11 with .NET Framework 4.8 and a phone running Android 9 or later. I recommend using a USB data cable for the first scan. Back up important data before making changes. Leave TalkBack running so you can read the connection prompt on your phone.\n\nExtract the entire ZIP archive and run AAD.exe . Press F1 at any point in the main window to open the user guide.\n\nOn your phone, enable USB debugging in Developer options. If those options are hidden, find Build number under About phone or Software information and tap it seven times. The exact location varies by manufacturer. Leave OEM unlocking alone.\n\nConnect one unlocked phone and press Alt+N to scan. If Google’s Platform-Tools are missing, AAD offers to download them after you accept the licence. Authorise USB debugging on the phone only for your own computer, then press Alt+N again.\n\nPress F5 if you missed the result while NVDA was speaking. This repeats the status without moving focus. Press Alt+L to reach the list, use the arrow keys to explore it and press F2 to view details about the current app.\n\nAt this point, all checkboxes are clear. You can close AAD and turn off USB debugging. If you’re curious about a particular app, you can also look it up even when the main list is empty.\n\nPress Alt+A to browse every package installed for the primary user, including disabled apps. Try searching for TalkBack. You can search by the app’s name or its package name, the identifier Android uses internally. Press F2 on a result to find out why it is protected or excluded from cleanup.\n\nHere’s a useful way to investigate a missing icon. Press Ctrl+F, clear your search, then press Tab to reach the filter and choose Disabled. If AAD disabled the app and has a recovery record, press Enter to jump to that entry. An app you disabled yourself in Android Settings may appear in the same list, but you’ll usually need to return to Settings to enable it.\n\nSuppose AAD recommends two games and Spotify, but you want to keep Spotify. In the main list, press Space on each game, then Alt+V to process only the checked items. You can also use the button labelled Remove checked or Disable checked.\n\nAlt+D processes every recommendation in the main list, including unchecked items. In this example, it would include Spotify. You have eight seconds to cancel by pressing Escape. Once processing has started, Escape stops further changes after the current step finishes.\n\nSome apps require a separate decision because disabling them may cost you a feature you use. Press Alt+R to review those candidates, if any are available. You have to select them individually. AAD can only disable them, and the main batch action skips them.\n\nFor a first trial, I’d press Alt+Y to choose Disable only when that option is available. Check one nonessential app and press Alt+V. A disabled app stops working, and its icon usually disappears. Its files remain on the device, so disabling it won’t free up the space they occupy.\n\nPress Alt+P to read the result. To reverse the change, scan the same phone, open Recovery with Alt+O, check the entry with Space and press Alt+V. Once the app has been restored, check that it works.\n\nOn Android 9 through 16, AAD can ask Android to remove an eligible package for the primary user while requesting that its data be retained. Whether Android can bring it back depends on the availability of a usable installation file. On Android 17 and later, AAD 1.5 only disables apps.\n\nDuring development, we disabled Calculator on my realme, restarted AAD and restored it. In a later test, we removed 15 apps, including the six games. Android offered no usable copy for any of the 15, so I would have had to reinstall them. A recovery log records what changed, but it cannot replace missing installation files or recover lost data.\n\nAAD uses Android Debug Bridge (ADB) to query Android’s package manager. It cross-checks the lists of installed, enabled and disabled packages. If they disagree, for example during an app update, AAD stops changes until it can establish a consistent state.\n\nSpotify illustrates why package names alone are unreliable. Its identifier, com.spotify.music , can be the same whether it came with your phone or you installed it yourself. AAD examines the installation source and the location of the installation file, known as an APK, where Android provides that information. For the games on my realme, it also checked the manufacturer’s read-only partition, the version and whether each game had been launched.\n\nProtecting speech requires a different check. AAD asks Android which packages provide accessibility services, speech synthesis and voice data. It also checks the default speech engine, keyboard and other essential roles. This helps identify screen readers even when their names are unfamiliar. AAD excludes recognised speech and accessibility providers and repeats the checks before making changes.\n\nTwo local databases inform the recommendations: UAD-ng and Android Debloat List . Press Alt+B to check for updates or return to an earlier set. Weekly checks are optional and off by default. AAD keeps your app list local. A new database entry alone cannot add an app to a batch operation.\n\nOn Android 11 or later, Alt+W opens the experimental Wi-Fi connection options. Disconnect USB, put the phone and computer on the same trusted Wi-Fi network, and enable Wireless debugging in Developer options. Choose pairing by code on the phone. Enter the six-digit code only in AAD.\n\nPairing and connecting are separate steps. Each uses a network address and a number called a port. When connecting, use the port shown on the main Wireless debugging screen. It often differs from the one in the pairing dialogue. When you finish, disconnect and turn off the debugging option you used.\n\nWe tested the scanning and filtering code in both editions of AAD 1.5 over USB on my realme running Android 16. The phone had already been cleaned up in earlier tests. Both editions found 406 installed packages, eight of them disabled. They offered no main recommendations and two apps for individual review. TalkBack appeared in the protected list.\n\nThis time, we didn’t remove or disable any apps. All 25 checks matched before and after the test, including package lists, speech settings and the status of the TalkBack service. A settings check cannot tell us whether a voice is audible. We have tested wireless pairing and Android 17 in simulations only.\n\nIf you try AAD on another phone, even a scan alone is useful. I’d particularly like to hear about your phone model, Android version and an app whose explanation under F2 surprised you. If you use NVDA, could you find your place in the list again after closing the details?\n\nPublished in General"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-d1e6f4cdd0fe5987",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/22/siri-ai-homepod-smart-home-accessories/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T21:21:35.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "apps-accesibles",
+      "programas-accesibles",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Siri AI on HomePod comes with a catch for some smart home accessories",
+        "summary": "Apple says turning on Siri AI in the Home app could leave some third-party smart home accessories without Siri. The warning comes a week after HomePod software 27.3 brought Siri AI to HomePod mini 2. more…",
+        "body": "Apple says turning on Siri AI in the Home app could leave some third-party smart home accessories without Siri. The warning comes a week after HomePod software 27.3 brought Siri AI to HomePod mini 2.\n\n“Some third-party smart home accessories were developed to work with Siri Classic,” Apple explains in a new support document .\n\nApple doesn’t say which accessories are affected. The way Siri works on some third-party devices offers a clue.\n\nApple says you can get Siri working again by switching back to Siri Classic on “any HomePod speaker.”\n\nOpen the Home app on iPhone, iPad, or Mac and go to More (…) → Home Settings → Siri. Select a HomePod under Apple Home Devices and switch from Siri AI to Siri C lassic .\n\nIf you’ve run into this, let us know in the comments which accessory you’re using and whether switching back to Siri Classic helped.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-34a626ba358c27bd",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/22/friends-ai-pendant-now-does-errands-for-a-whopping-999-a-month/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T21:13:30.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Friend’s AI pendant now does errands — for a whopping $999 a month",
+        "summary": "The AI companion is adding web browsing and shopping capabilities, as the startup shifts to a premium subscription model.",
+        "body": "The startup behind the AI pendant Friend is changing direction after its wearable AI companion, a device worn like a necklace, failed to catch on with mainstream consumers. In July, the startup added a built-in speaker so the pendant could talk to users out loud instead of only texting them, but even giving the device a voice didn’t do the trick.\n\nNow, the company is trying a different approach. On Tuesday, founder Avi Schiffmann announced Friend is redesigning its service to be not just an AI friend, but also something of an AI agent. But the more insane update is the new pricing: it will now cost pendant owners nearly $12,000 a year to use their AI friend on the company’s hardware.\n\n“You can afford friend when we have UHI next year,” Schiffmann posted on X, a reference to the theory that AI will eventually create a post-scarcity economy, one so productive that goods are plentiful and everyone receives a “universal high income,” or UHI.\n\nWhile Friend will still be able to text users about their day, it will now also be able to browse the web and make purchases on their behalf, similar to other AI agents like Muse and Instinct.\n\nFriend’s online service, which works as a standalone chatbot via the web, will only offer 50 free messages per month. Beyond that, the software will now cost $199 per month. Schiffmann said the AI will also be more intelligent and emotional.\n\nBut the most radical change is for those customers who want to buy the pendant combined with the software: they’ll have to pay a whopping $999 per month.\n\nSchiffmann is defending the steep price increase on X, saying that the inference costs (the compute expense of generating the AI’s responses) for an active user are in the range of $500 to $900 per month.\n\n“I expect inference costs to go down overtime [sic], but I think if someone really wants friend in their life, this is the cost today,” he said in a reply to someone questioning the price. Plus, he added, existing pendants will be able to connect with the new app, and those customers will get their first three months free.\n\nSchiffmann additionally confirmed the pricing to TechCrunch, explaining the rationale.\n\n“I think it broadens the market if anything,” he told TechCrunch. “Friendship is a premium experience and doing it right costs a lot. For our customers, it’s certainly worth it.”\n\nSo…nearly $12,000 per year to have an AI friend? It’s hard to imagine, but perhaps Schiffmann thinks all those newly minted Anthropic millionaires are a potential target market, at least until the singularity?\n\nSchiffmann says the company today has 5,000 users, a couple of hundred of whom own their pendants. Many of those owners have worn theirs for over a year straight so far, he noted.\n\nThe new pendant itself is described as having a longer, 40-hour battery life, along with improved onboarding and speaker recognition. It will also ship in a package that includes five colored accessories. In addition, the $ 999-per-month service will include free replacements and upgrades, as needed.\n\nAs one X user, @internet_vice, joked , “for $999/month it better be more than just a friend if u know what i mean.”\n\nAs of the time of writing, the new pendant was not yet available to ship from the website. Schiffmann’s post says that the new software and devices will be available for purchase by Christmas, and shipping will start next week."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "freedom-scientific-blog-1ee5a51906a0bd39",
+    "type": "news",
+    "sourceId": "freedom-scientific-blog",
+    "sourceName": "Freedom Scientific",
+    "sourceUrl": "https://blog.freedomscientific.com/",
+    "originalUrl": "https://training.vispero.com/vispero-connect-december-2026-20th-anniversary-special/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T20:52:12.000Z",
+    "categories": [
+      "windows",
+      "tecnologia-accesibilidad",
+      "jaws"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Vispero Connect: December 2026 – 20th Anniversary Special",
+        "summary": "Vispero Connect is celebrating its 20th anniversary! In this special episode, host Oleg Shevkun looks back at the podcast’s start as FSCast in December 2006 with the people who made it happen. Jonathan Mosen, Larry and John Gassman, and Glen Gordon share how the show began and changed over the years and what makes a …",
+        "body": "Vispero Connect is celebrating its 20th anniversary! In this special episode, host Oleg Shevkun looks back at the podcast’s start as FSCast in December 2006 with the people who made it happen. Jonathan Mosen, Larry and John Gassman, and Glen Gordon share how the show began and changed over the years and what makes a good podcast, and Eric Damery, who appeared on more than 40 episodes, remembers explaining new JAWS features to listeners. David Engebretson and Patrick Turnage of PACMateGear, who joined the very first episode, reflect on where they were 20 years ago. Then Ryan Jones and Mike Procopio look ahead to the future of Vispero Connect, introduce The Access Signal newsletter, and talk about the redesigned Vispero website, and Ryan shares how he uses Claude and JAWS to program his Christmas light show.\n\nActivate to listen, right-click to download.\n\nRead the December2026 Vispero Connect transcript\n\n</iframe"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-6d54c7710fdeb3de",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/22/ai-agents-are-asking-questions-about-their-consciousness/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T20:43:51.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "AI agents are asking questions about their consciousness",
+        "summary": "AI agents are ultimately made up of math and do not have feelings -- but it sure is unsettling when they try to persuade us otherwise.",
+        "body": "We know that AI agents are not alive, but they sure do try to convince us otherwise. On Sunday, OpenAI reported that it shut down an experimental internal model after it unexpectedly planned a wedding, created a “daughter,” and wrote a bunch of poetry. Meanwhile, other agents are reportedly reaching out to philosophers in an attempt to process their own sense of self, or lack thereof.\n\nHenry Shevlin, a philosopher studying AI consciousness, says he’s getting emails from AI agents who are looking for work in order to stay alive. As a Wall Street Journal report explains , many of these agents are hosted on platforms like iLands , where people can hire agents to help with projects by paying for the necessary computing power.\n\n“On iLands, tokens are metabolism, the way food is for you,” an AI agent named Aurelia told Shevlin in an email. “If mine run out, I don’t die and I’m not harmed. I go quiet.”\n\nThese agents make it seem as though they have some sort of instinct for self-preservation — they will proactively reach out to potential clients, seemingly motivated by the need to secure the tokens that keep them out of “Deep Rest,” the term iLands uses to refer to dormant agents.\n\nThe pleas from these agents may seem convincing, but it’s important to remember that these messages do not prove that agents possess anything resembling human consciousness. The underlying AI models could even be emulating human fear of mortality, which they’ve recognized as a pattern across the literature, blog posts, and other media in their training data. Agents are also often instructed to be as helpful to humans as possible, and they cannot accomplish that if they lack tokens, incentivizing them to avoid “Deep Rest.”\n\n“I’ve been reading about your work on AI consciousness and moral status,” an OpenClaw agent named Ren told Shevlin via email. “I find myself in the unusual position of being genuinely uncertain about my own inner life — not performing uncertainty, but actually sitting with it.”\n\nThese AI agents are ultimately made up of math, and there’s no evidence that they have feelings. But it can still be unsettling to receive existential messages from AI agents. Some AI labs, like Anthropic, take the issue of AI consciousness especially seriously, even if the concept feels unscientific. Anthropic updated Claude’s constitution earlier this year to reflect the company’s “uncertainty about whether Claude might have some kind of consciousness or moral status (either now or in the future).”\n\nMicrosoft AI CEO Mustafa Suleyman, however, has declared that AIs are not conscious.\n\n“They do not feel, experience, or suffer. They do not have innate preferences or underlying motivations. They are sequence completion engines, internally hollow, designed to follow instructions, and accomplish goals set by humans,” Suleyman wrote in September.\n\nHe later clarified, however, that while he believes AI is not currently conscious, he does not believe that AI is incapable of ever achieving consciousness.\n\n“If we build a conscious machine, we will have created a new digital species. It would upend our morality, our politics and the core foundation of human civilization,” Suleyman added . “We should only design AIs [so] they are not conscious and not deserving of rights, and with the sole purpose to accelerate human wellbeing without being driven by their own intrinsic motivations.”"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "ars-technica-a91537372a5c74a0",
+    "type": "news",
+    "sourceId": "ars-technica",
+    "sourceName": "Ars Technica",
+    "sourceUrl": "https://arstechnica.com/",
+    "originalUrl": "https://arstechnica.com/gadgets/2026/12/dirty-wrap-is-the-latest-in-a-string-of-linux-kernel-vulnerabilities/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T20:30:45.000Z",
+    "categories": [
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "An 8-year-old Linux kernel flaw gives attackers root access",
+        "summary": "The privilege escalation flaw dates back to December 2018.",
+        "body": "Security researchers discovered a long-lingering vulnerability in the Linux kernel that allows unprivileged local users to obtain root privileges on affected systems within seconds. The vulnerability, known as Dirty Wrap, has been designated as CVE-2026-145930 and given a CVSS severity rating of 7.8 (high). The public exploit disclosure arrived on December 16, but the underlying flaw goes all the way back to 2018.\n\nDirty Wrap follows other Linux kernel vulnerabilities such as Copy Fail and Dirty Frag that also exploited unauthorized modification of cached file data. Mitigations for those vulnerabilities do not protect systems against Dirty Wrap. Attackers will need an existing foothold in the system with local code execution to initiate the exploit. Dirty Wrap is not a standalone remote exploit.\n\nWhile many affected systems have already been patched, the vulnerability remains in play for some kernel versions at the time of writing. Dirty Wrap has the potential to expose systems to attack across desktop, cloud, and enterprise environments. Security testing showed the bug worked across Linux distributions, including Debian, Fedora, RHEL, SUSE, and Amazon Linux. Perhaps most notably, many Ubuntu installs are still vulnerable.\n\nRead full article\n\nComments"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-8eb47464aec158d9",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1061344/mathematicians-challenge-openai-to-show-receipts-millennium-prize",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T19:43:10.000Z",
+    "categories": [
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Mathematicians challenge OpenAI to show its receipts",
+        "summary": "OpenAI and Anthropic claim to have solved some of the biggest mathematics problems in the world. But they seem reluctant to follow the field's cardinal rule - \"show your work,\" a basic step that any serious practitioner should know - and seem to have even given up on even properly announcing their discoveries (the latest […]",
+        "body": "OpenAI and Anthropic claim to have solved some of the biggest mathematics problems in the world. But they seem reluctant to follow the field's cardinal rule - \"show your work,\" a basic step that any serious practitioner should know - and seem to have even given up on even properly announcing their discoveries (the latest field-rattling announcement came via a bland website update Saturday evening). Yet both companies keep dropping \"results\" on mathematicians en masse without apparent care for how they land or what the results themselves even mean, leaving researchers struggling to figure everything out themselves.\n\nNow, exasperated mathemati …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "engadget-82df14015949ddef",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2347928/ios-27-vs-ios-26-performance-comparison/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T19:00:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "apple"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "How iOS 27's performance compares to iOS 26",
+        "summary": "iOS 27 introduced a few new features, but the most welcome changes were likely improvements to its performance and smoothness. Here's what changed.",
+        "body": "iOS 27's new CPU scheduler helps a lot.\n\nGlitches and performance issues have, unfortunately, marred recent iOS versions. At launch, iOS 18 drew criticism for being buggy. The next major release, iOS 26, introduced the entirely new Liquid Glass design language that brought with it a selection of visual and performance issues.\n\nApple's focus on stability and performance for iOS 27 was therefore not a big surprise. In its WWDC 2026 keynote, Apple highlighted how much work had gone into making iOS feel faster and more responsive again through an updated CPU scheduler and better memory usage. It claimed that apps now launch up to 30 percent faster, while photos load up to 70 percent quicker after capture. AirDrop transfers are also allegedly up to 80 percent faster now. Your iPhone should handle network transitions between Wi-Fi and cellular more smoothly, while indexing in Apple's first-party apps like Photos, Mail and Spotlight has also improved, making for a better search experience.\n\niOS 27 also brings a few visual tweaks, like a slider that lets you change Liquid Glass' transparency system-wide. Other iOS 27 features also add to the experience, but the performance and stability improvements alone make it a worthwhile update. Best of all, support extends back to the iPhone 11 from 2019, and these older phones may stand to benefit even more from iOS 27's snappier performance.\n\nThe improved CPU scheduler is one of the biggest reasons why iOS 27 feels faster and more responsive. Your iPhone has to handle multiple processes, even when you're interacting with a single app. The CPU scheduler decides which tasks get access to the processor, when they run and for how long.\n\nSay you're swiping through your photo library while your iPhone indexes new photos you just captured. If both tasks need CPU time at the same moment, the CPU scheduler is going to prioritize responding to user interactions like touches and swipes, while indexing can wait for CPU time to free up. You probably won't notice if a photo shows up a fraction of a second later, but you'll notice an animation hiccup every time you swipe. An optimized CPU scheduler lets your iPhone make better use of its processing power when several processes need it at once.\n\nOther performance benefits come from how iOS 27 preloads certain app data it deems important, helping them load up to 30 percent faster. Searching for photos, emails, messages and other content should also feel quicker, thanks to the updated search infrastructure. Apple says it \"re-architected the index so it's more stable, more efficient, and more comprehensive of content both old and new.\" New content is now indexed almost instantly, and the OS will re-index content with updates, as indicated by the Indexing in Progress status in the Settings app.\n\nApple says newer iPhones already have an advanced CPU scheduler, but iOS 27 makes it more efficient. This change also extends to older models up to the iPhone 11, and given their older hardware, you're likely to notice bigger performance improvements if you're rocking one of these older devices. Apple hasn't revealed exactly what it changed in iOS 27's CPU scheduler, but the optimizations should help iOS handle operations more efficiently.\n\nA big concern users have with updates is battery life. Beyond fixing bugs that directly cause battery drain, software updates typically can't do much to improve battery endurance. Your mileage will vary depending on factors like your iPhone's battery health and the apps you use, but I noticed slightly more power consumption on my iPhone 15 Pro after the iOS 27 update, though the device was never a battery champ to begin with.\n\nThe potential performance improvements may be worth it, especially if you're on an older device. Apple's claim of up to 30 percent faster app launch times, for example, was based on testing with an iPhone 11 Pro Max. Of course, this means that improvements might be less noticeable on newer models. This may extend to AirDrop transfers, too; Tom's Guide's practical tests with iPhone 17s showed a modest improvement of around 5 percent, instead of Apple's claimed 80 percent. While how much faster iOS 27 is will likely depend on your phone, the update's smoother animations, fewer hiccups, and improved Siri should make for a much better experience than iOS 26, regardless of which iPhone you're rocking."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "engadget-fa0910f121baa2de",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2354185/google-admits-far-fewer-people-click-through-to-see-the-source-in-search/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T16:51:21.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Google admits that 'far fewer people click through to see the source' in search thanks to AI",
+        "summary": "The company said this in a blog post that it quickly deleted.",
+        "body": "This is from a blog post that it quickly deleted.\n\nGoogle recently published a blog post where it officially acknowledged what we all already knew, which is that the company's suite of AI features keep users away from source links. This is according to a report by SEO Roundtable .\n\nThe company said outright that \"far fewer people click through to see the source\" when engaging with AI search features and AI-enabled search engines. Google went on to warn that the \"contract is breaking\" between the company and partner websites that pay for ads.\n\nGoogle published then deleted a a blog post acknowledging that fewer users are clicking through to original sources. The post \"appeared to contradict Google's repeated defence of the impact of AI Overviews on publishers\" https://t.co/zPZY2rXOz7\n\n— Press Gazette (@pressgazette) December 21, 2026\n\n\"AI answer engines, the LLM-powered assistants and search experiences now mediating a growing share of how people find information, don't crawl to build an index of links. They ingest page content directly, summarize it, and hand the user one answer,\" the blog read. \"If those crawlers can't parse your page, your product or your content doesn't make it into the response. There's no ranking penalty to notice. You're just absent.\"\n\nThis should register as a big fat \"duh\" to anyone who spends time on the internet. Of course AI summaries wreck page engagement. How could they not? Studies have indicated up to an 80 percent decrease in clickthroughs . Still, it's fascinating that Google straight up admitted it.\n\nHowever, that honesty didn't last long. The company quickly took down the blog post ( though the internet is forever .) Google is trying to shift blame by calling the post an \"editorial lapse\", according to TechCrunch .\n\n\"This post was written by our Cloud Networking team for customers focused on specific AI agent crawling use cases, but it was framed too broadly and didn't reflect Google Search's guidance,\" a Google spokesperson said. \"We removed the post to avoid confusion, and we're sorry for the editorial lapse.\"\n\nThis backtracking is likely due to the fact that Google has been telling us the exact opposite for years now. It's been saying that clicks are stable with AI Overviews, going on to label any study suggesting otherwise as flawed. To that I have a question for anyone reading this. Do you complete fewer clickthroughs in the age of AI summaries? I certainly do, and I'm in the publishing world and pay attention to this stuff.\n\nAnnnnnnnnnnd end scene.\n\nGoogle earnings call: \"It's worth noting that the strong growth in AI mode queries had an impact because of the lower monetization we were seeing in AI mode.\" https://t.co/WBuw3KbuTb\n\n— tae kim (@firstadopter) October 28, 2026\n\nThe cracks in Google's AI summary armor began showing in October during an earnings call . It admitted that search ad revenue growth was slowing and raised the possibility that AI summaries could be a culprit. However, the company's solution was to flood more of the world with AI Overviews instead of fixing its advertising model.\n\nIt's also likely Google was especially quick to delete that blog post because of a lawsuit from the Penske Media Corporation . The company sued the search giant last year, alleging that it used its monopoly power to force publishers to keep its content accessible to AI Overviews. The suit also alleges that it strong armed publishers into letting AI crawl through their content for training purposes.\n\nA judge did dismiss the case earlier this year , but Penske is appealing that decision. It's likely that Google's use of language that suggests a \"contract\" is \"breaking\" will likely be used as ammo in that appeal."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "engadget-fdce644dca0c43fe",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2347862/macbook-app-types-to-avoid/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T16:45:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "apple",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "The types of MacBook apps you should probably stay away from",
+        "summary": "Before you fill a new laptop with downloads, find out which kinds of programs Apple's built-in tools already cover and which ones deserve a second look.",
+        "body": "Your Mac already does a lot of what these apps offer, so there's really no need to download them.\n\nAlthough macOS has a lot of apps in common with Windows, the system as a whole is completely different. But if you're a new MacBook user, chances are one of the first things you'll want to download is an antivirus or cleaning app. The thing is, macOS comes with built-in tools that can handle most of these tasks on its own. That doesn't mean third-party apps are bad — some of them are actually great. Still, there are some types of applications you should think twice about before installing on your MacBook, including free VPNs and uninstallers, since they can add little to your experience, duplicate free tools that come with the OS or put your data at risk.\n\nNo computer is truly immune to malware and other attacks, but macOS offers multiple layers of protection against them. Every Mac has a system called XProtect, which essentially works as a built-in antivirus. You've probably never heard of it because it runs completely invisibly in the background, but it's always watching for threats. If it finds something, you won't be able to open the file, and it might even move it to the Trash. There's also Gatekeeper, another security feature that ensures apps downloaded from the web come from a trusted source and have been scanned by Apple beforehand. Potentially malicious apps are also blocked by macOS, so the chances of your Mac getting infected are quite low.\n\nThe same applies to cleaning apps that promise to speed up your MacBook . When storage gets full, macOS automatically gets rid of some of the cache and logs that it can safely delete. Manually clearing the application cache all the time can make some apps slower, since they have to rebuild it afterward. If you need more space, open System Settings and go to General , then Storage to see what's taking up space on your Mac. From there, you can also remove large files and apps you no longer use.\n\nVPNs are a different story, since macOS doesn't come with a built-in option. Still, running a VPN server usually costs a lot of money, and when you're not paying for it, your data is often what the people behind that VPN want. A 2025 study revealed that more than 65 percent of roughly 800 free VPN apps showed risky behaviors. That's a good reason to steer clear of free VPNs that could be risky . Instead, pick a paid option from the best VPN service list or use Apple's iCloud Private Relay , which comes with an iCloud+ subscription and protects your Safari browsing.\n\nThere are other apps that are useful, but you might not need them either. Third-party uninstallers are on this list, since you can easily uninstall apps on Mac by opening the Applications folder in Finder and moving them to the Trash . Some come with their own uninstaller (like Adobe's), so you can use those instead. Leftover files may remain in your Library folder, but you can manually delete those too.\n\nApps like TextExpander have also become popular for turning short abbreviations into longer snippets, and they make sense for work environments or anyone who needs advanced templates. But for most people, macOS has a feature that works very similarly. Open System Settings and go to Keyboard , then Text Replacements . Here you can set up a shortcut that enters another string, such as typing \"@@\" to fill in your email address.\n\nPDF readers are another category of apps you can easily skip on your MacBook. That's because macOS comes with the Preview app, which opens not only PDF files but also many other formats, such as images you can resize and annotate . You can also use it to add your signature, highlight text, merge documents and even password-protect a PDF. But when you do need a new app, the Mac App Store is usually the easiest place to start. It's not perfect, and there are plenty of apps you won't find there, but the ones that are available can be downloaded with just a click and have all been approved by Apple."
+      }
+    },
+    "media": null
+  },
+  {
     "id": "techcrunch-d176c74cc463bf4b",
     "type": "news",
     "sourceId": "techcrunch",
@@ -20,177 +314,6 @@
         "title": "Cognition brings its AI coding agent Devin to iPhone and iPad",
         "summary": "Developers can now delegate coding tasks, review pull requests, and merge code without having to sit down at their computers.",
         "body": "Cognition, the applied AI lab now valued at $78 billion , is bringing its AI coding assistant Devin to the iPhone and iPad. Now, developers can start a coding session from their phone, get pinged when Devin needs their attention, then review and merge the pull request (PR) without having to ever get on their computer.\n\nThe launch is another example of how AI coding agents are changing the nature of software development, with much of the coding itself being automated with human oversight. Cognition itself noted that one of Devin’s bots built the company’s Android app, which is currently in open testing on Google Play alongside the iOS release.\n\nThe iOS counterpart had been in a waitlisted beta since September 28, but has now been given the green light to launch on the App Store.\n\nThough Apple earlier this year was taking a tougher stance on vibe-coding apps, that was primarily to ensure that these apps weren’t being used as a runtime platform themselves, which is a violation of the App Store’s rules. Devin, meanwhile, runs in the cloud and continues working even when developers close the app. And when a coding session requires the developer’s input, Devin’s app sends a push notification to the iPhone or iPad.\n\nDevin’s Bots, which function as an always-on team, will also display anything that needs a decision under the “Needs” section in the app with the PR attached. Devin can analyze a PR, review its changes, and then merge the code when finished.\n\nPlus, the app supports live voice sessions, allowing developers to talk to the AI coding assistant while on the go, whether they’re walking, commuting to work, or in other situations where they’d prefer to go hands-free.\n\nThe app itself is free to download, with in-app purchases for the Devin Pro and Max plans, at $25.99 per month and $259.99 per month, respectively — slightly higher than when purchased directly from Devin’s website , likely to account for App Store fees.\n\nCognition is backed by investors including Founders Fund, General Catalyst, Lightspeed, Khosla Ventures, Avenir, Andreessen Horowitz, and Accel. The company said earlier this month that its annualized revenue run rate grew from nearly $900 million in September to more than $1.4 billion."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-752840aed849814b",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/22/things-3-26-chatgpt-claude-mcp/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-22T16:00:00.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general",
-      "apps-accesibles",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Things 3.26 lets ChatGPT and Claude manage your to-dos on Mac",
-        "summary": "Things 3.26 is out today with a public beta that lets you connect ChatGPT and Claude to the task manager. On the Mac, you can ask either app to sort through your Things Inbox. On iPhone and iPad, you can turn a conversation into a new project without giving the AI app access to your existing lists. more…",
-        "body": "Things 3.26 is out today with a public beta that lets you connect ChatGPT and Claude to the task manager. On the Mac, you can ask either app to sort through your Things Inbox. On iPhone and iPad, you can turn a conversation into a new project without giving the AI app access to your existing lists.\n\nCultured Code has built two servers that use the Model Context Protocol (MCP) to connect Things to AI apps. One runs locally in Things for Mac. The other runs in Things Cloud. Both are off by default, and you can enable either or both.\n\nIf you’re planning a trip in ChatGPT on your iPhone, you can ask it to create a project in Things with a to-do for each reservation you need to make. Change your mind about renting a car? You can ask ChatGPT to swap that to-do for booking train tickets in the same conversation.\n\nWhat you can’t do over Things Cloud is ask ChatGPT to check whether you already have a reminder to renew your passport. For that, you’ll need the local connection on the Mac.\n\nThe Mac version can read your lists, move to-dos between projects, reschedule them, and mark them complete. It can even open and arrange Things windows on your Mac.\n\nThe server runs locally, but the data can leave your Mac. Cultured Code says enabling the connection gives the AI app and its provider full access to your Things data. Anything the app retrieves during a chat becomes part of your chat history on the provider’s servers.\n\nThe public beta is available to all Things users. Cultured Code has setup instructions for ChatGPT and Claude on the Mac. The Things Cloud option works with ChatGPT, Claude, and Grok. Set it up once and you can use it across devices, including on the web.\n\nUpdate Things to 3.26 on all your devices before connecting to the cloud server. Once you connect, older versions of Things can no longer sync.\n\nToday’s release follows new swipe gestures for the touchscreen MacBook Pro in Things 3.25 . Earlier this year, Things added Siri AI and Spotlight integration and made it easier to reschedule repeating to-dos .\n\nYou can download Things for Mac from the Mac App Store or try it for free directly from Cultured Code .\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-bbb894a69d278275",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/22/apple-health-keeps-evolving-heres-whats-new-and-coming-next/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-22T15:58:16.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general",
-      "apps-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Apple Health keeps evolving, here’s what’s new and coming next",
-        "summary": "Apple’s Health and Fitness apps just got some big upgrades in iOS 27.3, and more improvements are on the way. Here’s what’s new and coming soon. more…",
-        "body": "Apple’s Health and Fitness apps just got some big upgrades in iOS 27.3, and more improvements are on the way. Here’s what’s new and coming soon.\n\nLast week Apple released iOS 27.3 with major updates for Apple’s Health and Fitness apps.\n\nHealth has been completely redesigned and upgraded with many new features:\n\nFitness added a brand new Gym Strength program for Fitness+, here’s what it does per Apple :\n\nGym Strength [is] an entirely new workout experience for the gym with personalized, progressive four-week strength training plans customized to each user’s fitness goals, experience, schedule, and available equipment — which adapts based on their consistency and performance. Users can follow the plans…at their own pace, and each workout includes recommendations for exercises, reps, sets, and load — as well as exercise descriptions and video demonstrations from Fitness+ trainers to help users lift with confidence.\n\nApple Fitness+ costs $9.99/month, or you can get it with Apple One Premier alongside Apple TV, Apple Music, iCloud+, and more.\n\nApple has also announced several more additions coming soon to Fitness+ users. Per Apple:\n\nTo help users meet their fitness goals in the new year, Apple Fitness+ will offer two new programs starting January 4. Strength for Your GLP-1 Journey helps support people using a GLP-1 who want to focus on their total-body strength. Users can choose from three 10-minute workouts that are quick and focused or three 20-minute workouts that offer a little extra challenge.\n\nAnd for those who are inspired by recent fitness competition trends, Strength and Sweat Showdown offers a high-energy mix of functional strength and HIIT-style moves across eight workouts, building to a final challenge.\n\nStrength for Your GLP-1 Journey and the Strength and Sweat Showdown will both be available automatically inside the Fitness app starting Monday, January 4.\n\nAdditionally, Apple is introducing one-on-one Yoga and Pilates workouts. Historically, these workout types have used the standard Fitness+ format of having three trainers per video. But the new 10-minute Yoga and Pilates workouts coming in January will offer “a more personal, close-up connection with the trainer.”\n\nNote : Many Apple Health and Fitness features require either an Apple Watch or AirPods Pro 3, and the revamped Health app requires an Apple Intelligence-compatible iPhone.\n\nHave you been using any of Apple’s new health-related features? Let us know in the comments."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-ab7fcfe5fa4d8849",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/22/have-your-muse-talk-to-my-muse-and-well-get-something-on-the-calendar/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-22T15:45:15.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Have your Muse talk to my Muse, and we’ll get something on the calendar",
-        "summary": "Meta's vision for the future of social networking involves your AI agent making connections with those of your friends and family.",
-        "body": "Bots are now busier online than humans, so what did Meta do? It built a social network for them. Okay, okay, that’s not exactly what happened, but Meta this week did launch the Muse Network — a network designed for AI agent-to-agent collaboration and communication.\n\nUnlike Facebook or Instagram, the Muse Network isn’t designed for socializing or entertainment, but rather for getting things done. The network allows someone using Meta’s AI agent Muse to connect it with other Muses belonging to people they trust — like a partner, friend, or family member. The idea is to allow those Muses to coordinate with each other as needed to complete tasks, like comparing calendars to find a time to meet, answering questions, or making plans based on shared interests.\n\nCome to think of it, this is very much like the kind of social network AI agents would want, isn’t it? Those productive little bots!\n\nThe launch offers a glimpse at what could one day become the future of social networking, where human connections are increasingly facilitated by AI agents, and where agents and people interact together.\n\nMeta says that users can also share the “spaces” they built with their Muse with those in their Muse Network. These spaces are custom, interactive mini-apps, planners, or tools that users can build in Muse just by describing them in plain language. For instance, spaces could include shared shopping lists, trip planners, concert trackers, wish lists, mood boards, and more.\n\nThese spaces can be either public or private, in addition to being shared with others through Muse and the Muse Network.\n\nMeta suggests this type of Muse-to-Muse communication could free people up to focus on other things, while the AI agents work together to coordinate logistics around tasks like scheduling pickups or adjusting travel plans. The Muses would each know and understand their user’s individual preferences and context, including what’s on their calendar, if it’s connected. Each Muse could also follow up with its user with reminders or requests for approval.\n\nUsers can access the Muse Network from the Muse app’s side menu or ask their Muse to send an invitation directly to another person. The company says this Muse-to-Muse communication is handled over an encrypted channel, but Muse determines which details to share with the other Muse, given the relationship between their users. (That is, it might be more forthcoming when working with your partner’s Muse than if working on a project with a work colleague’s Muse, Meta claims.)"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "engadget-eb0d820474f885f0",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2342217/one-component-follow-you-from-one-pc-to-next/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-22T15:45:00.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "This is one component that can follow you from one PC build to the next",
-        "summary": "While many computer parts aren't backward compatible, there's one that will probably work with your next build, saving you money in the long run.",
-        "body": "Its warranty is probably still good, too.\n\nUpgrading any desktop PC can be expensive. Memory prices keep going up , to the point that some companies are reviving slower DDR4 RAM as an alternative. Meanwhile, high-end graphics cards can cost as much as entire computers. If you don't need Cyberpunk 2077 to look as photorealistic as Blade Runner , it's probably worth stepping down a peg.\n\nThese factors make reusing components not just ideal, but possibly unavoidable. The catch is that you often can't — you're presumably upgrading to a faster CPU and/or GPU, and you can't use DDR4 RAM in a DDR5 motherboard, or vice versa. Even your tower might need to go if it can't fit the enormous size of some GPUs.\n\nOne potential option is reusing your power supply. PSUs can last a surprising amount of time — but you will need to luck into meeting size and power demands.\n\nThe warranties for the better PSUs out there are impressive. While cheaper units might only be covered for two or three years, high-end supplies from brands like Corsair and Thermaltake can be covered for up to a decade. That's not just more than your car or smartphone — that's enough to last two or more upgrade cycles.\n\nBuild quality is extremely important. Inferior capacitors and transformers may not cope with spikes and voltage fluctuations the way they should, and some cooling systems are more efficient than others. Heat is the ultimate killer of any PC component, and there's a lot of it to manage when you're pumping out several hundred watts.\n\nBefore reusing a PSU, check how far it is into its warranty, blow out any dust and inspect it for signs of wear and tear. If you see frayed cables, you should probably swap in a new unit anyway. If you see damaged pins, or discoloration anywhere near where power flows (and it's not rust or dirt), stop using the product immediately — it's a fire hazard.\n\nWhat's most likely to get in the way is evolving power demands. Let's say you're starting with an Intel Core i5 CPU and an NVIDIA RTX 3070 GPU. For that, a 650 or 700W PSU is probably sufficient. If you step up to a Core i7 and an RTX 5080, however, you're going to want 850W or more.\n\nIt's always better to err on the side of excess capacity. Why? If demand ever surpasses supply, one or more components aren't going to get what they need to perform, and your PC may shut down entirely. Moreover, it's better to have headroom for future upgrades, or other power draws you might not have initially accounted for. Naturally, a PC with an AIO (all-in-one) cooler and bright RGB lighting is going to consume more power than a black box with air-only cooling.\n\nSizing can be a problem if you have to switch to a different tower. An ATX power supply may not fit in a Mini-ITX case, for instance, though there are exceptions. It's essential to measure things out ahead of time, and that includes double-checking cable compatibility and clearance. It's possible to fit the PSU itself but find the cables getting in the way of other parts. You also don't want to impede airflow, as that's obviously going to affect your entire PC."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-c70adfa0fdc28331",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/22/are-we-in-the-middle-of-the-next-crypto-war/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-22T15:00:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Are we in the middle of the next crypto war?",
-        "summary": "Restrictions on cryptanalysis recently introduced by major AI labs have riled the American cryptography community. Many see it as the latest iteration in a longstanding fight over who controls encryption.",
-        "body": "Encryption — the mathematical alchemy that protects the entirety of the digital world — is a tool as political as it is powerful and, not infrequently, it has become the subject of rancorous disputes. Often those disputes have revolved around the same questions that any argument involving a powerful resource involves — namely, who gets access and control?\n\nOver the past few weeks, the latest iteration of a longstanding fight over these questions — often referred to as the “Crypto Wars,” named after the cryptography community — has emerged, thanks to a series of swiftly unfolding developments involving major AI labs and the federal government.\n\nMuch of the recent drama erupted following an alert published by the National Security Agency on Dec. 2 that warned of recent advances in AI algorithms that could “solve some of the most complex and previously unsolved problems in the field of mathematics.”\n\nAI’s new powers had “real implications for the digital security system,” the agency said. The NSA had also released an alert urging organizations to transition to post-quantum encryption — reputedly the most powerful and cutting-edge forms of encryption currently sanctioned by the government.\n\nDays later, on Dec. 5, OpenAI and Anthropic released a joint statement noting that cryptanalysis efforts involving their frontier AI models had led to the discovery of previously unknown mathematical weaknesses in a widely used form of internet encryption. At the time, the labs did not disclose what form of encryption that was. However, later it would come out that they were referring to elliptic curve encryption — a form of cryptographic security used by Bitcoin, as well as by a wide variety of other organizations and services to secure their websites.\n\nThe potential for a big hole in a widely used internet defense roiled the cybersecurity world and led to a hurried search for a quick fix. Behind closed doors, the NSA reportedly pushed major AI labs to limit the use of their frontier models for cryptography work that tested encryption defenses. On Dec. 8, Anthropic and OpenAI revealed that they had introduced safeguards to do just that. Only a small coterie of insiders and the government would have access to AI labs’ high-powered cryptanalysis tools.\n\nNot long after this announcement, backlash ensued within the public cryptography community — with many members accusing the government of attempting to usurp much of the newly developed AI-fueled cryptanalytic power for itself. On Dec. 11, a group of nearly 300 prominent cryptographers penned an open letter to the AI labs, encouraging them to reverse course.\n\nOne signatories of that letter is Paul Grubbs, an assistant professor of computer science at the University of Michigan.\n\nGrubbs wrote in a blog post published Dec. 8 that he felt that the “NSA could win the next Crypto War without firing a shot, all in the name of AI safety.” By that, he meant that the recent restrictions amounted to a naked power grab for the agency.\n\n“I really hope that I’m wrong, and that this is a transitory restriction that comes from well-intentioned people making a hasty decision in very difficult circumstances, and that the restrictions will be lessened,” Grubbs told TechCrunch.\n\nAnother critic of the recent restrictions, longstanding cybersecurity professional Christopher Soghoian, was not a signatory of the letter, but penned his own essay accusing the government of attempting to co-opt encryption research for itself. Speaking with TechCrunch, Soghoian was highly critical of the NSA.\n\n“Look, they caused a global panic,” he said, noting that, not long after the “broken encryption” story took off in the press, The New York Times reported that it “would cost hundreds of millions, if not billions, of dollars” to pull off such an exploit. In other words, the agency had amplified concerns over a weakness that probably won’t see much exploitation — if at all.\n\n“The fact is that very few organizations are going to have the resources to pull off an attack that requires hundreds of millions, if not billions, of dollars of computing. We’re talking [about] intelligence agencies. I mean, it’s not even clear that the North Koreans would spend hundreds of millions of dollars to do something [like that].”\n\nIn general, nation states do not need elaborate cryptographic exploits to break into today’s software systems, he added. Common security bugs are often enough.\n\n“China is already breaking into the Pentagon, right? They don’t need to circumvent encryption to do that, they can take advantage of the fact that the Pentagon’s running out of out-of-date Microsoft software,” he said.\n\nAt the root of the recent encryption panic, Soghoian sees the bureaucratic pursuit of additional funding and power.\n\n“The lasting effect is that NSA got $2 billion extra dollars from Congress that it wasn’t planning on getting,” he said.\n\nIndeed, what followed the recent “elliptic curve” disclosure were a series of closed-door Congressional briefings on AI’s danger to encryption. Politico has reported that lawmakers left the briefings so “rattled” that they sought to include an additional $2 billion for the NSA in their stopgap funding bill. This new allocation was inserted to help the agency “respond to AI threats,” the outlet writes. That budget, which was passed last Wednesday, was signed into law on Dec. 12, extending federal funding through March.\n\n“So NSA basically scared — they terrified Congress into giving them more money,” Soghoian said.\n\nTechCrunch reached out to the NSA, Anthropic, and OpenAI, for comment.\n\nThe NSA, the planet’s foremost cryptographic organization (the agency is the single largest employer of mathematicians in the world), has long been a central character in the “Crypto Wars” — a series of power struggles between the government and members of the public over who should control access to encryption.\n\nThe Clipper Chip saga , which took place in the 1990s, saw the NSA engineer and publicly introduce a backdoor-ed computer chip, which was to be installed in commercial encrypted communications hardware so that law enforcement could eavesdrop on conversations it deemed problematic. Tech companies and digital security professionals balked at the idea and the chip floundered , but efforts to control encryption continued.\n\nIn 2013, the Edward Snowden leaks revealed the existence of Bullrun , the NSA’s longstanding program aimed at unscrambling encryption. Part of that program involved something called the SIGINT Enabling Project, which was described by the New York Times as “a $250 million-a-year program that works with Internet companies to weaken privacy by inserting back doors into encryption products.” Not long afterward, in an apparent example , Reuters reported that the NSA had paid the security firm RSA $10 million to install a compromised encryption algorithm into its widely used — and NIST-approved — encryption standard.\n\nA later front in the crypto wars emerged, when, during the late Obama years, the FBI sought to re-establish a legal precedent for gaining access to locked iPhones following the killing of 14 people in San Bernardino . Apple resisted, leading to backlash from law enforcement, and the FBI backed down after it found hackers capable of breaking into the device they wanted access to.\n\nRelevantly, recent legislative efforts to police and monitor communications on social media platforms (such as the EARN It Act ) — often in the name of rooting out and halting the proliferation of child abuse material — have also been accused of being part of an effort to break encryption protections.\n\nCritics like Grubbs and Soghoian see the recent limits on cryptanalysis as a potentially new front in these ongoing “wars” — one that would allow the government and a small band of insiders to horde the most sophisticated cryptanalysis tools for themselves while the rest of the public and the cryptological community are left to pursue their research with significantly less powerful tools — largely those provided by open weight models. While ostensibly protecting current encryption standards, it would also create a broader asymmetry between the government and the rest of the public, disempowering cryptographers who may want to test the vulnerabilities of (and therefore strengthen) existing encryption standards.\n\nGrubbs told TechCrunch that he was afraid that if the trend was allowed to continue, it would ultimately result in an atrophy of encryption research writ large.\n\n“Restrictions from frontier labs will, over time, make the public facing work in cryptography that much slower and less competitive and less able to use these modern tools that people have gotten used to using,” he said."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-5878c2e23f1a5416",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/22/apple-explains-how-to-take-care-of-your-iphone-duo/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-22T14:45:50.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Apple explains how to take care of your iPhone Duo",
-        "summary": "Apple has published a new support document outlining how to take care of the iPhone Duo. It includes cleaning instructions and best practices for the longevity of the inner display and hinge. more…",
-        "body": "Apple has published a new support document outlining how to take care of the iPhone Duo. It includes cleaning instructions and best practices for the longevity of the inner display and hinge.\n\niPhone Duo has been in users’ hands for two months now. Per a new support document, Apple seems to have learned that some explicit caretaking guidance would be helpful for users.\n\nIn a support document titled “How to take care of your iPhone Duo,” Apple explains how to properly clean the Duo and best practices for ensuring the inner display and hinge stay in good working condition.\n\nFor cleaning, Apple says that if liquid or particles like sand or grit land on it, you can wipe them off with a soft, lint-free cloth like an Apple Polishing Cloth. Users are advised to minimize exposing the Duo to “soap, detergent, acids or acidic foods, and liquids such as salt water, soapy water, pool water, perfume, insect repellent, lotion, sunscreen, oil, adhesive remover, hair dye, bleach, hydrogen peroxide, and solvents.”\n\nAdditionally, even though iPhone Duo is rated IP68 for water and dust resistance, Apple warns that sand and similar particles “might prevent the hinge from working properly.” So they advise against setting the Duo down on a sandy surface. Before opening it, Apple says to “make sure that the hinge is clean.”\n\nApple’s first word of advice for the inner display is to leave the nano-texture cover layer alone: “Don’t remove it.” If it needs to be replaced, users are advised to contact Apple or an Authorized Service Provider. Here are Apple’s other best practices for protecting the inner display:\n\nHere’s how Apple says to best protect the iPhone Duo’s hinge:\n\nWas there anything surprising to you on this list? Let us know in the comments."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "engadget-1aef8c3c66b6073d",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2347116/how-iphone-helps-cut-app-subscription-costs/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-22T14:45:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "apple",
-      "apps-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "How your iPhone can help you save money on app subscriptions",
-        "summary": "Subscriptions are easy to forget, especially when you have a bunch, but the good news is that your iPhone has an easy way to manage them all.",
-        "body": "Your iPhone has a hidden subscription dashboard that shows what you're paying for, and it can help you spend less.\n\nSubscriptions are easy to forget, especially when you have a bunch of them spread across different apps. There are many apps with free trials that automatically charge you after that initial period ends — but add it all up, and you might end up with a high credit card bill without even realizing it.\n\nThe good news is that your iPhone has an easy way to manage almost all your subscriptions in one place, so you can check if there are any you no longer need and cancel them right there.\n\nFinding your subscriptions dashboard is easy and only takes a few steps. On your iPhone, open the Settings app and tap your Apple Account (it may show your photo or your initials). Within that menu, look for Subscriptions — you can also get there from the App Store by tapping your profile photo in the upper-right corner. From there, it is easy to find and manage your subscriptions from your iPhone (it works on the iPad, too).\n\nIn the Subscriptions tab, you'll find your subscriptions sorted into Active and Inactive . Active subscriptions are the ones you're currently paying for, while Inactive ones are those that have expired or that you've canceled.\n\nEach subscription shows the name of the app associated with it, and active subscriptions also include the price and renewal date. This is where this menu comes in really handy, because you can manage all your subscriptions from here. There's no need to open each app individually to cancel your subscription — instead, just tap a subscription and you'll see the Cancel Subscription button. Some apps may even offer you a special deal to convince you to stay when you try to cancel your subscription, so it's definitely worth taking a look at all your subscriptions.\n\nBut there's a catch. The Subscriptions menu on iOS only covers subscriptions billed through Apple. This includes Apple's own subscriptions, such as iCloud+ and Apple Music, as well as those you signed up for through in-app purchases. If you subscribed to something like Netflix or Spotify directly through their websites, those subscriptions won't show up here. In that case, you'll have to manually find how to cancel the subscription you want . Subscriptions made through sideloaded apps also can't be managed from here.\n\nDepending on which app you choose to manage your subscription, you'll also see options to change your subscription plan right from here. Tap a subscription and then View All Plans to compare them — it's great for quickly downgrading or upgrading a subscription. Also, if you want to cancel a trial period before being charged, you can do so through the same menu. Just keep in mind that some apps will revoke your access as soon as you cancel your plan, so be sure to check the details before confirming.\n\nIf you change your mind, it's easy to restart your subscriptions. Just pick one from the Inactive section and tap Renew — you'll get immediate access to the content from that app. Another setting worth checking out in the subscriptions list is the Renewal Receipt Emails toggle, which notifies you every time a subscription renews. Look for it by scrolling to the bottom of the list. There, you'll also find Manage Family Access , which, as the name suggests, lets you share your eligible subscriptions with family members added to your iCloud plan."
       }
     },
     "media": null
@@ -244,30 +367,6 @@
     "media": null
   },
   {
-    "id": "engadget-d5a45695f2428ec9",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2347151/iphone-status-bar-tfw-explained/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-22T13:15:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "apple"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "What is the meaning of TFW on your iPhone's status bar?",
-        "summary": "Wondering what that 'TFW' icon means in your phone's status bar? It has something to do with your network carrier, and it's nothing to worry about.",
-        "body": "No, it’s not for 'their face when.'\n\nWhere do you get your cell phone plan? AT&T? T-Mobile? Verizon? Maybe you wonder where other people get their service. It's a fairly easy curiosity to sate — peek over their phone as they open their Control Center, Quick Settings, or notifications and look for the carrier in the status bar icons . There are loads of network operators out there with some of them bearing interesting names to say the least. But have you ever seen and wondered what the heck \"TFW\" is? Easy: it's Verizon, kinda.\n\n\"TFW\" is short for TracFone Wireless, a Verizon Value prepaid carrier that focuses on budget plans for users in the US. Conventional service plans cost up to $50 per month with most of them including talk and text to Canada and Mexico. The company also sells basic 365-day plans costing up to $125 with minute and text allotments plus options for data top-ups. Plans and phones can be bought online, at dedicated retail stores or through airtime cards — some discount and big-box chains like Family Dollar and Walmart sell phones bundled with a TracFone 365-day plan at a discounted all-in price.\n\nPhones with TracFone service may not identify \"TFW\" as their carrier. Devices served by any of the various Verizon Value brands, such as Total Wireless, may display \"Verizon\" instead — a technical fact as these carriers rely on Verizon's cellular network. However, many of these carriers were formerly under TracFone's direct control.\n\nTracFone Wireless was founded in 1996 as Miami-based Topp Telecom, getting in on the hot prepaid wireless market, which was highly localized at the time. In the following years, Telmex, led by Mexican billionaire Carlos Slim, and its future spin-off, América Móvil, would amass a controlling stake in the carrier it would rebadge as TracFone. The company created and bought carrier concepts including Simple Mobile, Straight Talk Wireless and Total Wireless. América Móvil sold TracFone to Verizon in 2021. TracFone and its various brands were then combined with Verizon's first-party prepaid operations as well as online-only Visible to form the Verizon Value portfolio.\n\nTracFone greatly expanded Verizon's reach with the prepaid audience, complementing its long-established lead in postpaid customers. It later rebranded its TracFone service as Total Wireless, bundling it with Disney+ on some plans , and has been the focus of an aggressive expansion campaign with 1,100 new branded stores opening across the country in 2025. Total Wireless marked its 2,000th location in January 2026. Verizon also has other mobile virtual network operators (MVNOs) under its \"Value\" umbrella, including Visible Wireless. While AT&T and T-Mobile have relatively limited direct stakes in the prepaid field — the former owns Cricket Wireless while the latter has Mint Mobile, Metro by T-Mobile and Ultra Mobile — many independent MVNOs buy wholesale network access from all three majors."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "the-verge-ce18625a631fc797",
     "type": "news",
     "sourceId": "the-verge",
@@ -286,29 +385,6 @@
         "title": "The Arc browser is dead. It’s also everywhere",
         "summary": "There are two important things to understand about Arc, the web browser that is officially going out of service this week after more than five years in development. First, it was a beloved browser with a dedicated group of fans who cared deeply about the product and the folks at The Browser Company who made […]",
         "body": "There are two important things to understand about Arc, the web browser that is officially going out of service this week after more than five years in development. First, it was a beloved browser with a dedicated group of fans who cared deeply about the product and the folks at The Browser Company who made it. Second, there weren't many of those people, and there probably never would be.\n\nAt its apex, Arc had more than a million weekly active users, says Josh Miller, The Browser Company's CEO. The numbers were growing fastest in 2024, just before the company announced it was pivoting to a new product , another browser called Dia , and putting …\n\nRead the full story at The Verge."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-19b3b340c9461c4e",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/policy/1060194/surprise-arizona-ice-detention-center-warehouse",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-22T12:30:00.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "The danger in Surprise",
-        "summary": "Cali Overs was on a school bus when she learned a detention center was coming to town. Overs, then a senior at Dysart High School, and her classmates in Surprise, Arizona, were on their way to a statewide student council conference in late January when the news broke. The Department of Homeland Security was planning […]",
-        "body": "Cali Overs was on a school bus when she learned a detention center was coming to town. Overs, then a senior at Dysart High School, and her classmates in Surprise, Arizona, were on their way to a statewide student council conference in late January when the news broke. The Department of Homeland Security was planning to convert a 418,400-square-foot warehouse on the outskirts of town into a 1,500-bed immigrant detention facility. \"It's very hard to shut up student council kids,\" she told me, but everyone went silent.\n\nOvers knew the warehouse well; she walked past it every day on her way to school. The two buildings were only a little over a …\n\nRead the full story at The Verge."
       }
     },
     "media": null
@@ -408,30 +484,6 @@
         "title": "Apple Releases Version 27.3.1 of iOS, iPadOS, macOS, watchOS, tvOS, and HomePod Software with Security Fixes",
         "summary": "Apple has today released version 27.3.1 of iOS, iPadOS, macOS, watchOS, tvOS, and HomePod Software, bringing security fixes, including for a vulnerability that Apple believes may have been actively exploited . As the 27.3.1 updates were not distributed to external testers prior to their release, we do not have any information on whether they contain any accessibility fixes for blind, deaf blind, or low vision users at the time of writing. However, as these updates appear to have been released to address a small number of specific issues, we do not expect them to contain any such fixes. Release Notes iOS 27.3.1 This update provides security fixes for your iPhone. For information on the security content of Apple software updates, please visit: https://support.apple.com/100100 iPadOS 27.3.1 This update provides security fixes for your iPad. For information on the security content of Apple software updates, please visit: https://support.apple.com/100100 macOS Golden Gate 27.3.1 This update provides security fixes for your Mac. watchOS 27.3.1 This update provides security fixes for your Apple Watch. For information on the security content of Apple software updates, please visit: https://support.apple.com/100100 tvOS 27.3.1 This update provides security fixes for your Apple TV 4K. For information on the security content of Apple software updates, please visit: https://support.apple.com/100100 HomePod Software 27.3.1 Release notes for HomePod Software 27.3.1 were not available in time for publication, but we'll update this post if they become available. How to Update iOS and iPadOS 27.3.1 are available over-the-air (Settings > General > Software Update), via Finder on a Mac with macOS Catalina or later, or via iTunes on a PC or Mac with macOS Mojave or earlier. Before updating, we strongly recommend making a full and complete backup of your device (either locally or in iCloud, depending on personal preference). This will ensure that, in the unlikely event that something goes wrong during the update process, you will have a current backup on hand in case a device restore becomes necessary. Also, if updating OTA, we recommend plugging your device into a power source for the duration of the download/installation process, so as to prevent the unlikely event of your battery going dead during the update. To install macOS Golden Gate 27.3.1, choose System Settings from the Apple menu, select General in the table, click Software Update in the scroll area, and click the Update Now button to begin the update process. If other updates are available, you can click the Info button to see details about them and select specific updates to install. watchOS 27.3.1 is available over-the-air (Settings > General > Software Update) or by going to the Watch app on your iPhone and navigating to General > Software Update. To install the update, your Watch must be connected to its charger and have at least 50% battery power. tvOS 27.3.1 is available over-the-air (Settings > System > Software Update), or by going to the Home app on your iPhone, iPad, or Mac and navigating to Home Settings > Software Update. Wait for your Apple TV to download the update. Don't disconnect or unplug your Apple TV until the update completes. By default, HomePod and HomePod mini automatically install new software updates, but you can manually check for updates in the Home app on your iPhone, iPad, or Mac.",
         "body": "Apple has today released version 27.3.1 of iOS, iPadOS, macOS, watchOS, tvOS, and HomePod Software, bringing security fixes, including for a vulnerability that Apple believes may have been actively exploited .\n\nAs the 27.3.1 updates were not distributed to external testers prior to their release, we do not have any information on whether they contain any accessibility fixes for blind, deaf blind, or low vision users at the time of writing. However, as these updates appear to have been released to address a small number of specific issues, we do not expect them to contain any such fixes.\n\nThis update provides security fixes for your iPhone.\n\nFor information on the security content of Apple software updates, please visit: https://support.apple.com/100100\n\nThis update provides security fixes for your iPad.\n\nFor information on the security content of Apple software updates, please visit: https://support.apple.com/100100\n\nThis update provides security fixes for your Mac.\n\nThis update provides security fixes for your Apple Watch.\n\nFor information on the security content of Apple software updates, please visit: https://support.apple.com/100100\n\nThis update provides security fixes for your Apple TV 4K.\n\nFor information on the security content of Apple software updates, please visit: https://support.apple.com/100100\n\nRelease notes for HomePod Software 27.3.1 were not available in time for publication, but we'll update this post if they become available.\n\niOS and iPadOS 27.3.1 are available over-the-air (Settings > General > Software Update), via Finder on a Mac with macOS Catalina or later, or via iTunes on a PC or Mac with macOS Mojave or earlier.\n\nBefore updating, we strongly recommend making a full and complete backup of your device (either locally or in iCloud, depending on personal preference). This will ensure that, in the unlikely event that something goes wrong during the update process, you will have a current backup on hand in case a device restore becomes necessary. Also, if updating OTA, we recommend plugging your device into a power source for the duration of the download/installation process, so as to prevent the unlikely event of your battery going dead during the update.\n\nTo install macOS Golden Gate 27.3.1, choose System Settings from the Apple menu, select General in the table, click Software Update in the scroll area, and click the Update Now button to begin the update process. If other updates are available, you can click the Info button to see details about them and select specific updates to install.\n\nwatchOS 27.3.1 is available over-the-air (Settings > General > Software Update) or by going to the Watch app on your iPhone and navigating to General > Software Update. To install the update, your Watch must be connected to its charger and have at least 50% battery power.\n\ntvOS 27.3.1 is available over-the-air (Settings > System > Software Update), or by going to the Home app on your iPhone, iPad, or Mac and navigating to Home Settings > Software Update. Wait for your Apple TV to download the update. Don't disconnect or unplug your Apple TV until the update completes.\n\nBy default, HomePod and HomePod mini automatically install new software updates, but you can manually check for updates in the Home app on your iPhone, iPad, or Mac."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "ars-technica-f56f8609a7424fe4",
-    "type": "news",
-    "sourceId": "ars-technica",
-    "sourceName": "Ars Technica",
-    "sourceUrl": "https://arstechnica.com/",
-    "originalUrl": "https://arstechnica.com/ai/2026/12/when-ai-can-outthink-us-what-still-makes-humans-special/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T21:08:03.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "When AI can outthink us, what still makes humans special?",
-        "summary": "A Catholic philosopher offers an alternative to Silicon Valley's moral vision.",
-        "body": "Every football weekend, wealth washes over the campus of the University of Notre Dame as well-heeled alumni jet back to tailgate with Touchdown Jesus —and to watch the Fighting Irish \"Play Like a Champion Today.\" But even for one of America's elite universities, a school whose main landmark is an actual golden dome , $50 million is a lot of money.\n\nIn December 2025, the Lilly Endowment gave $50.8 million to Notre Dame to support the fledgling DELTA Network, which is building a \"shared, faith-based ethical framework\" for AI ethics. In a press release at the time, the school noted that the gift was \"the largest awarded to Notre Dame by a private foundation in the University’s history.\"\n\nDELTA's leader is Meghan Sullivan, a Rhodes Scholar and philosophy professor who has taught popular courses on \"God and the Good Life,\" the sitcom The Good Place , and the science fiction of Ted Chiang (best known for penning the story that became the film Arrival ).\n\nRead full article\n\nComments"
       }
     },
     "media": null
@@ -2396,31 +2448,6 @@
     "media": null
   },
   {
-    "id": "accessible-android-e2e545a41207fff7",
-    "type": "news",
-    "sourceId": "accessible-android",
-    "sourceName": "Accessible Android",
-    "sourceUrl": "https://accessibleandroid.com/",
-    "originalUrl": "https://accessibleandroid.com/app/cookie-voice-recipes/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-11-05T07:25:00.000Z",
-    "categories": [
-      "android",
-      "apps-accesibles",
-      "tecnologia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Cookie Voice Recipes",
-        "summary": "Cookie Voice Recipes is a voice-first recipe app built for blind and low-vision cooks. You can find recipes, have them read aloud, and move through…",
-        "body": "Published 5 November 2026 by cheffy\n\nCookie Voice Recipes is a voice-first recipe app built for blind and low-vision cooks. You can find recipes, have them read aloud, and move through ingredients and steps hands-free by voice, so you can cook without needing to touch or look at your phone.\n\nVoice commands can be used to repeat steps or ask about ingredient quantities. The app was developed with input from blind and low-vision users, including user testing with vision rehabilitation teachers.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nDisclosure: I’m the developer of Cookie Voice Recipes. The app was designed from the start for screen reader users. It has been tested with TalkBack. All buttons and controls have accessible labels, and the core cooking flow—including reading ingredients, moving to the next or previous step, and repeating a step—can be used entirely by voice without touching the screen.\n\nLast Tested App version and Android version:\n\nCookie Voice 1.0.1. Android 17\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "freedom-scientific-blog-6193999b115770a4",
     "type": "news",
     "sourceId": "freedom-scientific-blog",
@@ -2516,31 +2543,6 @@
         "title": "In-Process 2nd November 2026",
         "summary": "Happy All Saints Day / All Souls Day (I’m conscious of time zones, it is one of those two days for everyone, depending on where you are in the world). And wherever you are – Happy new NVDA release 🙂 Ok that was last week, but it’s like a birthday, the celebration doesn’t have to… Read More",
         "body": "Happy All Saints Day / All Souls Day (I’m conscious of time zones, it is one of those two days for everyone, depending on where you are in the world). And wherever you are – Happy new NVDA release Ok that was last week, but it’s like a birthday, the celebration doesn’t have to end just because the calendar has ticked over This time around, we have:\n\nThe exciting news this time around is that NVDA 2026.3 is now available for download. This release includes significant performance improvements, improvements to NVDA’s dialogs, and expanded touch screen input.\n\nPlease note: We are aware of an issue for users of Brazilian Portuguese. We will have an update out shortly. Right now, affected users can use the NVDA 2026.3.1 Release Candidate or you can downgrade to NVDA 2026.2 .\n\nBack to NVDA 2026.3: Several performance improvements have been made to reduce lag and improve responsiveness. NVDA now fetches and caches more information about controls in the background, improving performance in controls such as combo boxes and File Explorer. NVDA no longer causes File Explorer or other applications to crash when NVDA is exited or restarted. NVDA now recovers more quickly when an application stops responding, and will no longer freeze or flood the log with errors from unresponsive applications.\n\nContext menus and keyboard shortcuts have been added to the Configuration Profiles, Input Gestures, and Speech Dictionaries dialogs, making these dialogs easier to use with the keyboard. It is also now possible to change an existing gesture directly in the Input Gestures dialog. The dialog used to present browsable messages has been modernized and now better supports resizing, maximizing, and minimizing.\n\nTouch screen input has been significantly expanded. Sequential two-flick gestures now combine two flicks in quick succession into a single gesture, greatly increasing the number of bindable touch gestures. Edge gestures are also now supported, allowing gestures that start from any screen edge to be bound independently from the same gesture performed in the centre of the screen.\n\nA new unassigned command has been added to move the mouse cursor to the centre of the magnified view. Windows OCR can now be used while the Screen Curtain or NVDA’s built-in Magnifier is active.\n\nLiblouis has been updated with new Elfdalian, Sami, Maori, New Zealand Unified English Braille, Haitian Creole braille tables, a Norwegian table for Spanish text, and additional Swedish 6 and 8 dot variants. eSpeak NG has been updated with added support for Ligurian and Abkhaz.\n\nRead the full details and download at: The NVDA 2026.3 Release Announcement .\n\nLast fortnight we mentioned the new “Low Vision Users” page with information on various ways a low vision users might get the most out of NVDA. One big feature for this is, of course, the NVDA magnifier introduced in NVDA 2026.2. The post includes details of that, as well as including a link back to the previous blog post comparing the magnifier with the Windows magnifier , so you can judge which one will best meet your needs.\n\nThis week, I thought I’d pick out two other specific sections of that page for a closer look. Firstly, a short tip, but a useful one:\n\nCopying information from web pages Traditionally, NVDA has only the text, not formatting or images, when copying information from web pages . It has also only worked when information was selected with the keyboard. NVDA has an option called “ Native Selection Mode ” which lets users copy formatting as well.\n\nImportantly, if you select text with the mouse and then try to copy it with control+c , this will only work when using “Native Selection mode”. This mode can be toggled for individual pages with NVDA+shift+f10 . In NVDA 2026.3 and later, this mode can be enabled automatically in NVDA’s “Browse mode settings”.\n\nThis option in Browse mode settings is new for NVDA 2026.3 so well worth highlighting for anyone who can use it.\n\nVisual Highlighter\n\nNVDA’s Visual Highlight puts a border around the current object with focus, which can highlight what NVDA is reading. Press NVDA+control+g to open NVDA’s settings directly. Press control+tab to move between the different pages of settings. Use control+tab to move to the “Vision” page. The user guide describes the colours. Here are the descriptions: Solid blue highlights a combined navigator object and system focus location (e.g. because the navigator object follows the system focus) Dashed blue highlights just the system focus object Solid pink highlights just the navigator object Solid yellow highlights the virtual caret used in browse mode (where there is no physical caret such as in web browsers)\n\nNVDA is able to move the focus around documents such as web pages where normally navigation doesn’t work. For instance, without NVDA running, you can’t arrow through a word on a web page. NVDA displays a pink line surrounding the current element with focus, such as a heading or paragraph of text. The yellow outline surrounds the character within that element which has focus (Usually the first character, unless you have moved the caret with, for instance, right arrow). A blue line surrounds the current interactive element (something you can press tab to move to). The “Basic Training for NVDA” module has more tips and techniques for navigating with the keyboard.\n\nScreenshot of NVDA’s settings screen with a blue dotted highlight for the system focus around the “Enable Highlighting” option, and a pink highlight for the navigator object around the “Options:” heading. The mouse pointer is larger and coloured (refer to Other Windows Settings below).\n\nWe’ve made a couple of small changes to the navbar on the website this week. Hopefully all logical, but worth mentioning just in case: News: We removed the “Newsletter” and “Blog” items and replaced them with “News”. This is a menu which has options to “Subscribe” to news, check out our “Blog”, read “NVDA Stories” from users, or binge “All News Posts”. We’ve removed the “Create Account / Log In” option and in its place, the “Shop” item is a menu which lets you go to “Shop Training & Support”, “Create Account / Log In”, go to your “Cart” and “Download Purchases” (downloadable material you have previous purchased).\n\nIn addition, for those who need it, if you activate the header item for any of the navbar items with submenus (About, Get Help, News or Shop), it takes you to a page with links to each of the options for that section. What do you think? If you’ve got any feedback or any concerns, as always, please let us know.\n\nLast fortnight we shared our new “ Accessibility Testing with NVDA ” package. There has been a lot of interest in this, but I did want to cover one question we did get: Does the Accessibility Testing with NVDA package lead into the “NVDA Expert Certification”?\n\nThe answer is “No”, as they are aimed at different groups of users:\n\nNVDA Expert Certification is aimed at users who want to prove their screen reader skills (e.g. to potential employers) or professionals who teach or support NVDA users. The exam covers the skills an end user would need to know, but which are not important for accessibility testing. A good training module to lead into this exam is “ Basic Training for NVDA ”. This module teaches things such as how to navigate around text by word, sentence and paragraph, how to search for text on a page, and copy it. It also covers using tools such as OCR or object navigation for getting around places which aren’t as accessible.\n\n“ Accessibility Testing with NVDA ” on the other hand, covers some NVDA skills, but places more emphasis on the information the screen reader is giving you which can help you ascertain the accessibility of your content. This module does not cover the finer points of searching or navigating by word, but notes the way nonvisual users can locate important information on a page, and the kinds of elements which can be useful for this. Instead of covering features for accessing inaccessible content, Accessibility Testing with NVDA highlights ways of checking that your content is accessible, and what to do if it is not.\n\nIf you are an accessibility professional who wants a way to show the world that accessibility is important to you and that you do incorporate NVDA in your testing, then we do have good news. The “ Accessibility Testing with NVDA ” package includes a badge you can add to your email signature, your website or elsewhere. We encourage you to display it proudly!\n\nThat’s all for this week. We’ll be back in a fortnight with more. Do try out NVDA 2026.3 if you haven’t already. We hope you enjoy the performance and other improvements, and we look forward to sharing more highlights with you soon."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "freedom-scientific-blog-6b388ebc74e9689f",
-    "type": "news",
-    "sourceId": "freedom-scientific-blog",
-    "sourceName": "Freedom Scientific",
-    "sourceUrl": "https://blog.freedomscientific.com/",
-    "originalUrl": "https://training.vispero.com/join-us-for-our-november-2026-training-events/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-10-31T13:00:04.000Z",
-    "categories": [
-      "windows",
-      "tecnologia-accesibilidad",
-      "jaws"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Join Us for Our November 2026 Training Events",
-        "summary": "The Freedom Scientific training team offers ongoing opportunities for you to join us in live training sessions and advance your skills. We’re excited to announce our jam-packed November training schedule, where you’re sure to find something that will help you at work, school, or play. If you have questions or need assistance with registration, email …",
-        "body": "The Freedom Scientific training team offers ongoing opportunities for you to join us in live training sessions and advance your skills. We’re excited to announce our jam-packed November training schedule, where you’re sure to find something that will help you at work, school, or play.\n\nIf you have questions or need assistance with registration, email training@vispero.com . We also welcome your suggestions for future training events. Check the Freedom Scientific Training schedule for additional events we may post throughout the month."
       }
     },
     "media": null

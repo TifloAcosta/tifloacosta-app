@@ -120,6 +120,18 @@
     "publishedAt": null
   },
   {
+    "id": "applevis-apps-0d0e4c2bbeaaadb4",
+    "title": "Folio: Tracking Notebooks",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/productivity/folio-tracking-notebooks",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "Track everything in one simple app: medication, bills, groceries, habits, books to read and more. Start from 30+ ready-made notebooks with their own fields and reminders, add items hands-free with Siri, and sync through iCloud with no account. Every screen works fully with VoiceOver, and your first 2 notebooks are free forever. READY-MADE TEMPLATES • Finance: Payments, Expenses, Subscriptions, Debt/Credit • Content: To Read, To Watch, To Listen • Special Days &amp; Travel: Birthdays, Places to Go, Packing • Routines: Habits, Chores, Maintenance, Plant Care, Pet Care, Exercise • Processes: Applications, Project Tracking, Awaiting, Orders, Loans • Personal Tracking: Inventory, Meal Plan, Courses, Goals, Attendance, Vaccinations • Shopping, To-Do, and a completely blank notebook to start from scratch HANDS-FREE WITH SIRI • \"Add to Folio\": Siri asks which notebook and what to add, then keeps going with \"Anything else?\". • \"What's on tomorrow in Folio\", \"What's next in Folio\", \"What did I do yesterday in Folio\". • \"When did I last do it in Folio\" — perfect for medication, watering plants or feeding pets. • \"Read what's left in Folio\": long lists are read five at a time. • Every command is listed in Settings > Siri &amp; Shortcuts > All Siri commands. DESIGN IT YOUR WAY • Customize each notebook's fields, statuses, and order with the Field Designer. • Build your own templates, then use or remove them from the template picker. • Organize notebooks into folders, pin the ones that matter most. DATES, REMINDERS &amp; RECURRENCE • Add a date, time, and reminder to any item. • Set daily, weekly, monthly, yearly, or completion-based recurrence rules. • Overdue items automatically surface to the top. FULL VOICEOVER SUPPORT • Folio was designed from day one for VoiceOver users — every screen and action is announced clearly. • Status changes, delete/undo, and list updates are announced instantly. • Haptic and sound feedback are fully customizable in Settings. HISTORY &amp; ARCHIVE • Save a snapshot of completed lists to history and review them anytime. • Deleted notebooks and items wait in Trash for a while before you decide. ICLOUD SYNC, NO ACCOUNT NEEDED • Folio doesn't ask you to create an account — it just uses the iCloud account already on your device. • Your notebooks sync automatically across your devices; nothing is stored on Folio's own servers. Your first 2 notebooks are free forever, fully editable — no payment info, no time limit. Need more? Unlock unlimited notebooks, custom templates, folders, and full JSON backup with monthly, yearly, or one-time Lifetime Folio Pro; plain text and CSV export are always free. Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
+    "publishedAt": "2026-12-22T02:37:19.000Z"
+  },
+  {
     "id": "applevis-apps-f81648a6d86f8fca",
     "title": "I am - Daily Affirmations",
     "sourceId": "applevis-apps",
@@ -226,17 +238,5 @@
     "platform": "Apple",
     "summary": "Stitch is the world's leading social companionship community for adults aged 50 and above. If you're a Stitch member, the Stitch app for iPhone is the best way to experience Stitch on your phone, giving you the best way to stay in touch with the Stitch community while you're on the go. The Stitch app lets Stitch members: * Find and attend Stitch activities &amp; events near you * Join interest Groups * Communicate with other Stitch members * Suggest activities you would like to do * Participate in Stitch member forums * Browse Stitch member profiles Please note: you must be over 50 to join the Stitch community. Stitch is not a \"dating\" site, but a community built to enrich the lives of its members. Some of our members are looking for romance, but many are just looking for friendship and companionship. Questions or Concerns? Please contact us at support@stitch.net . We respond to every enquiry. Privacy Policy and Terms of Service: https://www.stitch.net/legal/",
     "publishedAt": "2026-12-19T20:29:55.000Z"
-  },
-  {
-    "id": "applevis-apps-3639c5dd2a65bdf1",
-    "title": "Cook With Ease",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/food-drink/cook-ease",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "Cook it yourself, one picture at a time. Cook With Ease turns recipes into simple picture steps, with short instructions you can read or listen to. It's made for anyone who learns best with pictures: people with disabilities, younger cooks with a helper, older cooks who like a prompt, and anyone who finds long recipes hard to follow. I'm Annabelle, and I started Cook With Ease for my daughter. Every recipe is broken into small steps, each with a photo, so you always know what to do next. ONE STEP AT A TIME Tick off your ingredients and equipment, then follow each picture step. The app remembers where you're up to. HEAR EVERY STEP Tap the speaker to have each step read out loud. MADE TO FIT YOU Change the number of serves, switch between Metric and US measurements, and turn on Bigger text or High contrast. Built-in timers ring when it's time, and Helper time! shows the steps where a helper should step in, like hot pans and sharp knives. FIND SOMETHING TO MAKE Breakfast, lunch, dinner, and snacks and desserts. Search by name or ingredient, or tap a picture: no cooking, microwave, air fryer and more. TRY 5 RECIPES FREE Five recipes are free. One purchase unlocks every recipe, now and in the future. No subscription. Restore purchases is in Settings. Works offline once recipes are saved. No account or login needed. Younger cooks should always cook with a parent, carer or helper. Support: https://cookwitheaseapp.com/support Privacy: https://cookwitheaseapp.com/privacy",
-    "publishedAt": "2026-12-19T09:06:41.000Z"
   }
 ]

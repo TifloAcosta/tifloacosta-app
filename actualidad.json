@@ -1,5 +1,319 @@
 [
   {
+    "id": "techcrunch-d176c74cc463bf4b",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/22/cognition-brings-its-ai-coding-agent-devin-to-iphone-and-ipad/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T16:41:50.000Z",
+    "categories": [
+      "tecnologia-general",
+      "apple",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Cognition brings its AI coding agent Devin to iPhone and iPad",
+        "summary": "Developers can now delegate coding tasks, review pull requests, and merge code without having to sit down at their computers.",
+        "body": "Cognition, the applied AI lab now valued at $78 billion , is bringing its AI coding assistant Devin to the iPhone and iPad. Now, developers can start a coding session from their phone, get pinged when Devin needs their attention, then review and merge the pull request (PR) without having to ever get on their computer.\n\nThe launch is another example of how AI coding agents are changing the nature of software development, with much of the coding itself being automated with human oversight. Cognition itself noted that one of Devin’s bots built the company’s Android app, which is currently in open testing on Google Play alongside the iOS release.\n\nThe iOS counterpart had been in a waitlisted beta since September 28, but has now been given the green light to launch on the App Store.\n\nThough Apple earlier this year was taking a tougher stance on vibe-coding apps, that was primarily to ensure that these apps weren’t being used as a runtime platform themselves, which is a violation of the App Store’s rules. Devin, meanwhile, runs in the cloud and continues working even when developers close the app. And when a coding session requires the developer’s input, Devin’s app sends a push notification to the iPhone or iPad.\n\nDevin’s Bots, which function as an always-on team, will also display anything that needs a decision under the “Needs” section in the app with the PR attached. Devin can analyze a PR, review its changes, and then merge the code when finished.\n\nPlus, the app supports live voice sessions, allowing developers to talk to the AI coding assistant while on the go, whether they’re walking, commuting to work, or in other situations where they’d prefer to go hands-free.\n\nThe app itself is free to download, with in-app purchases for the Devin Pro and Max plans, at $25.99 per month and $259.99 per month, respectively — slightly higher than when purchased directly from Devin’s website , likely to account for App Store fees.\n\nCognition is backed by investors including Founders Fund, General Catalyst, Lightspeed, Khosla Ventures, Avenir, Andreessen Horowitz, and Accel. The company said earlier this month that its annualized revenue run rate grew from nearly $900 million in September to more than $1.4 billion."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-752840aed849814b",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/22/things-3-26-chatgpt-claude-mcp/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T16:00:00.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "apps-accesibles",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Things 3.26 lets ChatGPT and Claude manage your to-dos on Mac",
+        "summary": "Things 3.26 is out today with a public beta that lets you connect ChatGPT and Claude to the task manager. On the Mac, you can ask either app to sort through your Things Inbox. On iPhone and iPad, you can turn a conversation into a new project without giving the AI app access to your existing lists. more…",
+        "body": "Things 3.26 is out today with a public beta that lets you connect ChatGPT and Claude to the task manager. On the Mac, you can ask either app to sort through your Things Inbox. On iPhone and iPad, you can turn a conversation into a new project without giving the AI app access to your existing lists.\n\nCultured Code has built two servers that use the Model Context Protocol (MCP) to connect Things to AI apps. One runs locally in Things for Mac. The other runs in Things Cloud. Both are off by default, and you can enable either or both.\n\nIf you’re planning a trip in ChatGPT on your iPhone, you can ask it to create a project in Things with a to-do for each reservation you need to make. Change your mind about renting a car? You can ask ChatGPT to swap that to-do for booking train tickets in the same conversation.\n\nWhat you can’t do over Things Cloud is ask ChatGPT to check whether you already have a reminder to renew your passport. For that, you’ll need the local connection on the Mac.\n\nThe Mac version can read your lists, move to-dos between projects, reschedule them, and mark them complete. It can even open and arrange Things windows on your Mac.\n\nThe server runs locally, but the data can leave your Mac. Cultured Code says enabling the connection gives the AI app and its provider full access to your Things data. Anything the app retrieves during a chat becomes part of your chat history on the provider’s servers.\n\nThe public beta is available to all Things users. Cultured Code has setup instructions for ChatGPT and Claude on the Mac. The Things Cloud option works with ChatGPT, Claude, and Grok. Set it up once and you can use it across devices, including on the web.\n\nUpdate Things to 3.26 on all your devices before connecting to the cloud server. Once you connect, older versions of Things can no longer sync.\n\nToday’s release follows new swipe gestures for the touchscreen MacBook Pro in Things 3.25 . Earlier this year, Things added Siri AI and Spotlight integration and made it easier to reschedule repeating to-dos .\n\nYou can download Things for Mac from the Mac App Store or try it for free directly from Cultured Code .\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-bbb894a69d278275",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/22/apple-health-keeps-evolving-heres-whats-new-and-coming-next/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T15:58:16.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Apple Health keeps evolving, here’s what’s new and coming next",
+        "summary": "Apple’s Health and Fitness apps just got some big upgrades in iOS 27.3, and more improvements are on the way. Here’s what’s new and coming soon. more…",
+        "body": "Apple’s Health and Fitness apps just got some big upgrades in iOS 27.3, and more improvements are on the way. Here’s what’s new and coming soon.\n\nLast week Apple released iOS 27.3 with major updates for Apple’s Health and Fitness apps.\n\nHealth has been completely redesigned and upgraded with many new features:\n\nFitness added a brand new Gym Strength program for Fitness+, here’s what it does per Apple :\n\nGym Strength [is] an entirely new workout experience for the gym with personalized, progressive four-week strength training plans customized to each user’s fitness goals, experience, schedule, and available equipment — which adapts based on their consistency and performance. Users can follow the plans…at their own pace, and each workout includes recommendations for exercises, reps, sets, and load — as well as exercise descriptions and video demonstrations from Fitness+ trainers to help users lift with confidence.\n\nApple Fitness+ costs $9.99/month, or you can get it with Apple One Premier alongside Apple TV, Apple Music, iCloud+, and more.\n\nApple has also announced several more additions coming soon to Fitness+ users. Per Apple:\n\nTo help users meet their fitness goals in the new year, Apple Fitness+ will offer two new programs starting January 4. Strength for Your GLP-1 Journey helps support people using a GLP-1 who want to focus on their total-body strength. Users can choose from three 10-minute workouts that are quick and focused or three 20-minute workouts that offer a little extra challenge.\n\nAnd for those who are inspired by recent fitness competition trends, Strength and Sweat Showdown offers a high-energy mix of functional strength and HIIT-style moves across eight workouts, building to a final challenge.\n\nStrength for Your GLP-1 Journey and the Strength and Sweat Showdown will both be available automatically inside the Fitness app starting Monday, January 4.\n\nAdditionally, Apple is introducing one-on-one Yoga and Pilates workouts. Historically, these workout types have used the standard Fitness+ format of having three trainers per video. But the new 10-minute Yoga and Pilates workouts coming in January will offer “a more personal, close-up connection with the trainer.”\n\nNote : Many Apple Health and Fitness features require either an Apple Watch or AirPods Pro 3, and the revamped Health app requires an Apple Intelligence-compatible iPhone.\n\nHave you been using any of Apple’s new health-related features? Let us know in the comments."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-ab7fcfe5fa4d8849",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/22/have-your-muse-talk-to-my-muse-and-well-get-something-on-the-calendar/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T15:45:15.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Have your Muse talk to my Muse, and we’ll get something on the calendar",
+        "summary": "Meta's vision for the future of social networking involves your AI agent making connections with those of your friends and family.",
+        "body": "Bots are now busier online than humans, so what did Meta do? It built a social network for them. Okay, okay, that’s not exactly what happened, but Meta this week did launch the Muse Network — a network designed for AI agent-to-agent collaboration and communication.\n\nUnlike Facebook or Instagram, the Muse Network isn’t designed for socializing or entertainment, but rather for getting things done. The network allows someone using Meta’s AI agent Muse to connect it with other Muses belonging to people they trust — like a partner, friend, or family member. The idea is to allow those Muses to coordinate with each other as needed to complete tasks, like comparing calendars to find a time to meet, answering questions, or making plans based on shared interests.\n\nCome to think of it, this is very much like the kind of social network AI agents would want, isn’t it? Those productive little bots!\n\nThe launch offers a glimpse at what could one day become the future of social networking, where human connections are increasingly facilitated by AI agents, and where agents and people interact together.\n\nMeta says that users can also share the “spaces” they built with their Muse with those in their Muse Network. These spaces are custom, interactive mini-apps, planners, or tools that users can build in Muse just by describing them in plain language. For instance, spaces could include shared shopping lists, trip planners, concert trackers, wish lists, mood boards, and more.\n\nThese spaces can be either public or private, in addition to being shared with others through Muse and the Muse Network.\n\nMeta suggests this type of Muse-to-Muse communication could free people up to focus on other things, while the AI agents work together to coordinate logistics around tasks like scheduling pickups or adjusting travel plans. The Muses would each know and understand their user’s individual preferences and context, including what’s on their calendar, if it’s connected. Each Muse could also follow up with its user with reminders or requests for approval.\n\nUsers can access the Muse Network from the Muse app’s side menu or ask their Muse to send an invitation directly to another person. The company says this Muse-to-Muse communication is handled over an encrypted channel, but Muse determines which details to share with the other Muse, given the relationship between their users. (That is, it might be more forthcoming when working with your partner’s Muse than if working on a project with a work colleague’s Muse, Meta claims.)"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "engadget-eb0d820474f885f0",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2342217/one-component-follow-you-from-one-pc-to-next/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T15:45:00.000Z",
+    "categories": [
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "This is one component that can follow you from one PC build to the next",
+        "summary": "While many computer parts aren't backward compatible, there's one that will probably work with your next build, saving you money in the long run.",
+        "body": "Its warranty is probably still good, too.\n\nUpgrading any desktop PC can be expensive. Memory prices keep going up , to the point that some companies are reviving slower DDR4 RAM as an alternative. Meanwhile, high-end graphics cards can cost as much as entire computers. If you don't need Cyberpunk 2077 to look as photorealistic as Blade Runner , it's probably worth stepping down a peg.\n\nThese factors make reusing components not just ideal, but possibly unavoidable. The catch is that you often can't — you're presumably upgrading to a faster CPU and/or GPU, and you can't use DDR4 RAM in a DDR5 motherboard, or vice versa. Even your tower might need to go if it can't fit the enormous size of some GPUs.\n\nOne potential option is reusing your power supply. PSUs can last a surprising amount of time — but you will need to luck into meeting size and power demands.\n\nThe warranties for the better PSUs out there are impressive. While cheaper units might only be covered for two or three years, high-end supplies from brands like Corsair and Thermaltake can be covered for up to a decade. That's not just more than your car or smartphone — that's enough to last two or more upgrade cycles.\n\nBuild quality is extremely important. Inferior capacitors and transformers may not cope with spikes and voltage fluctuations the way they should, and some cooling systems are more efficient than others. Heat is the ultimate killer of any PC component, and there's a lot of it to manage when you're pumping out several hundred watts.\n\nBefore reusing a PSU, check how far it is into its warranty, blow out any dust and inspect it for signs of wear and tear. If you see frayed cables, you should probably swap in a new unit anyway. If you see damaged pins, or discoloration anywhere near where power flows (and it's not rust or dirt), stop using the product immediately — it's a fire hazard.\n\nWhat's most likely to get in the way is evolving power demands. Let's say you're starting with an Intel Core i5 CPU and an NVIDIA RTX 3070 GPU. For that, a 650 or 700W PSU is probably sufficient. If you step up to a Core i7 and an RTX 5080, however, you're going to want 850W or more.\n\nIt's always better to err on the side of excess capacity. Why? If demand ever surpasses supply, one or more components aren't going to get what they need to perform, and your PC may shut down entirely. Moreover, it's better to have headroom for future upgrades, or other power draws you might not have initially accounted for. Naturally, a PC with an AIO (all-in-one) cooler and bright RGB lighting is going to consume more power than a black box with air-only cooling.\n\nSizing can be a problem if you have to switch to a different tower. An ATX power supply may not fit in a Mini-ITX case, for instance, though there are exceptions. It's essential to measure things out ahead of time, and that includes double-checking cable compatibility and clearance. It's possible to fit the PSU itself but find the cables getting in the way of other parts. You also don't want to impede airflow, as that's obviously going to affect your entire PC."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-c70adfa0fdc28331",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/22/are-we-in-the-middle-of-the-next-crypto-war/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T15:00:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Are we in the middle of the next crypto war?",
+        "summary": "Restrictions on cryptanalysis recently introduced by major AI labs have riled the American cryptography community. Many see it as the latest iteration in a longstanding fight over who controls encryption.",
+        "body": "Encryption — the mathematical alchemy that protects the entirety of the digital world — is a tool as political as it is powerful and, not infrequently, it has become the subject of rancorous disputes. Often those disputes have revolved around the same questions that any argument involving a powerful resource involves — namely, who gets access and control?\n\nOver the past few weeks, the latest iteration of a longstanding fight over these questions — often referred to as the “Crypto Wars,” named after the cryptography community — has emerged, thanks to a series of swiftly unfolding developments involving major AI labs and the federal government.\n\nMuch of the recent drama erupted following an alert published by the National Security Agency on Dec. 2 that warned of recent advances in AI algorithms that could “solve some of the most complex and previously unsolved problems in the field of mathematics.”\n\nAI’s new powers had “real implications for the digital security system,” the agency said. The NSA had also released an alert urging organizations to transition to post-quantum encryption — reputedly the most powerful and cutting-edge forms of encryption currently sanctioned by the government.\n\nDays later, on Dec. 5, OpenAI and Anthropic released a joint statement noting that cryptanalysis efforts involving their frontier AI models had led to the discovery of previously unknown mathematical weaknesses in a widely used form of internet encryption. At the time, the labs did not disclose what form of encryption that was. However, later it would come out that they were referring to elliptic curve encryption — a form of cryptographic security used by Bitcoin, as well as by a wide variety of other organizations and services to secure their websites.\n\nThe potential for a big hole in a widely used internet defense roiled the cybersecurity world and led to a hurried search for a quick fix. Behind closed doors, the NSA reportedly pushed major AI labs to limit the use of their frontier models for cryptography work that tested encryption defenses. On Dec. 8, Anthropic and OpenAI revealed that they had introduced safeguards to do just that. Only a small coterie of insiders and the government would have access to AI labs’ high-powered cryptanalysis tools.\n\nNot long after this announcement, backlash ensued within the public cryptography community — with many members accusing the government of attempting to usurp much of the newly developed AI-fueled cryptanalytic power for itself. On Dec. 11, a group of nearly 300 prominent cryptographers penned an open letter to the AI labs, encouraging them to reverse course.\n\nOne signatories of that letter is Paul Grubbs, an assistant professor of computer science at the University of Michigan.\n\nGrubbs wrote in a blog post published Dec. 8 that he felt that the “NSA could win the next Crypto War without firing a shot, all in the name of AI safety.” By that, he meant that the recent restrictions amounted to a naked power grab for the agency.\n\n“I really hope that I’m wrong, and that this is a transitory restriction that comes from well-intentioned people making a hasty decision in very difficult circumstances, and that the restrictions will be lessened,” Grubbs told TechCrunch.\n\nAnother critic of the recent restrictions, longstanding cybersecurity professional Christopher Soghoian, was not a signatory of the letter, but penned his own essay accusing the government of attempting to co-opt encryption research for itself. Speaking with TechCrunch, Soghoian was highly critical of the NSA.\n\n“Look, they caused a global panic,” he said, noting that, not long after the “broken encryption” story took off in the press, The New York Times reported that it “would cost hundreds of millions, if not billions, of dollars” to pull off such an exploit. In other words, the agency had amplified concerns over a weakness that probably won’t see much exploitation — if at all.\n\n“The fact is that very few organizations are going to have the resources to pull off an attack that requires hundreds of millions, if not billions, of dollars of computing. We’re talking [about] intelligence agencies. I mean, it’s not even clear that the North Koreans would spend hundreds of millions of dollars to do something [like that].”\n\nIn general, nation states do not need elaborate cryptographic exploits to break into today’s software systems, he added. Common security bugs are often enough.\n\n“China is already breaking into the Pentagon, right? They don’t need to circumvent encryption to do that, they can take advantage of the fact that the Pentagon’s running out of out-of-date Microsoft software,” he said.\n\nAt the root of the recent encryption panic, Soghoian sees the bureaucratic pursuit of additional funding and power.\n\n“The lasting effect is that NSA got $2 billion extra dollars from Congress that it wasn’t planning on getting,” he said.\n\nIndeed, what followed the recent “elliptic curve” disclosure were a series of closed-door Congressional briefings on AI’s danger to encryption. Politico has reported that lawmakers left the briefings so “rattled” that they sought to include an additional $2 billion for the NSA in their stopgap funding bill. This new allocation was inserted to help the agency “respond to AI threats,” the outlet writes. That budget, which was passed last Wednesday, was signed into law on Dec. 12, extending federal funding through March.\n\n“So NSA basically scared — they terrified Congress into giving them more money,” Soghoian said.\n\nTechCrunch reached out to the NSA, Anthropic, and OpenAI, for comment.\n\nThe NSA, the planet’s foremost cryptographic organization (the agency is the single largest employer of mathematicians in the world), has long been a central character in the “Crypto Wars” — a series of power struggles between the government and members of the public over who should control access to encryption.\n\nThe Clipper Chip saga , which took place in the 1990s, saw the NSA engineer and publicly introduce a backdoor-ed computer chip, which was to be installed in commercial encrypted communications hardware so that law enforcement could eavesdrop on conversations it deemed problematic. Tech companies and digital security professionals balked at the idea and the chip floundered , but efforts to control encryption continued.\n\nIn 2013, the Edward Snowden leaks revealed the existence of Bullrun , the NSA’s longstanding program aimed at unscrambling encryption. Part of that program involved something called the SIGINT Enabling Project, which was described by the New York Times as “a $250 million-a-year program that works with Internet companies to weaken privacy by inserting back doors into encryption products.” Not long afterward, in an apparent example , Reuters reported that the NSA had paid the security firm RSA $10 million to install a compromised encryption algorithm into its widely used — and NIST-approved — encryption standard.\n\nA later front in the crypto wars emerged, when, during the late Obama years, the FBI sought to re-establish a legal precedent for gaining access to locked iPhones following the killing of 14 people in San Bernardino . Apple resisted, leading to backlash from law enforcement, and the FBI backed down after it found hackers capable of breaking into the device they wanted access to.\n\nRelevantly, recent legislative efforts to police and monitor communications on social media platforms (such as the EARN It Act ) — often in the name of rooting out and halting the proliferation of child abuse material — have also been accused of being part of an effort to break encryption protections.\n\nCritics like Grubbs and Soghoian see the recent limits on cryptanalysis as a potentially new front in these ongoing “wars” — one that would allow the government and a small band of insiders to horde the most sophisticated cryptanalysis tools for themselves while the rest of the public and the cryptological community are left to pursue their research with significantly less powerful tools — largely those provided by open weight models. While ostensibly protecting current encryption standards, it would also create a broader asymmetry between the government and the rest of the public, disempowering cryptographers who may want to test the vulnerabilities of (and therefore strengthen) existing encryption standards.\n\nGrubbs told TechCrunch that he was afraid that if the trend was allowed to continue, it would ultimately result in an atrophy of encryption research writ large.\n\n“Restrictions from frontier labs will, over time, make the public facing work in cryptography that much slower and less competitive and less able to use these modern tools that people have gotten used to using,” he said."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-5878c2e23f1a5416",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/22/apple-explains-how-to-take-care-of-your-iphone-duo/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T14:45:50.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Apple explains how to take care of your iPhone Duo",
+        "summary": "Apple has published a new support document outlining how to take care of the iPhone Duo. It includes cleaning instructions and best practices for the longevity of the inner display and hinge. more…",
+        "body": "Apple has published a new support document outlining how to take care of the iPhone Duo. It includes cleaning instructions and best practices for the longevity of the inner display and hinge.\n\niPhone Duo has been in users’ hands for two months now. Per a new support document, Apple seems to have learned that some explicit caretaking guidance would be helpful for users.\n\nIn a support document titled “How to take care of your iPhone Duo,” Apple explains how to properly clean the Duo and best practices for ensuring the inner display and hinge stay in good working condition.\n\nFor cleaning, Apple says that if liquid or particles like sand or grit land on it, you can wipe them off with a soft, lint-free cloth like an Apple Polishing Cloth. Users are advised to minimize exposing the Duo to “soap, detergent, acids or acidic foods, and liquids such as salt water, soapy water, pool water, perfume, insect repellent, lotion, sunscreen, oil, adhesive remover, hair dye, bleach, hydrogen peroxide, and solvents.”\n\nAdditionally, even though iPhone Duo is rated IP68 for water and dust resistance, Apple warns that sand and similar particles “might prevent the hinge from working properly.” So they advise against setting the Duo down on a sandy surface. Before opening it, Apple says to “make sure that the hinge is clean.”\n\nApple’s first word of advice for the inner display is to leave the nano-texture cover layer alone: “Don’t remove it.” If it needs to be replaced, users are advised to contact Apple or an Authorized Service Provider. Here are Apple’s other best practices for protecting the inner display:\n\nHere’s how Apple says to best protect the iPhone Duo’s hinge:\n\nWas there anything surprising to you on this list? Let us know in the comments."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "engadget-1aef8c3c66b6073d",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2347116/how-iphone-helps-cut-app-subscription-costs/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T14:45:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "apple",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "How your iPhone can help you save money on app subscriptions",
+        "summary": "Subscriptions are easy to forget, especially when you have a bunch, but the good news is that your iPhone has an easy way to manage them all.",
+        "body": "Your iPhone has a hidden subscription dashboard that shows what you're paying for, and it can help you spend less.\n\nSubscriptions are easy to forget, especially when you have a bunch of them spread across different apps. There are many apps with free trials that automatically charge you after that initial period ends — but add it all up, and you might end up with a high credit card bill without even realizing it.\n\nThe good news is that your iPhone has an easy way to manage almost all your subscriptions in one place, so you can check if there are any you no longer need and cancel them right there.\n\nFinding your subscriptions dashboard is easy and only takes a few steps. On your iPhone, open the Settings app and tap your Apple Account (it may show your photo or your initials). Within that menu, look for Subscriptions — you can also get there from the App Store by tapping your profile photo in the upper-right corner. From there, it is easy to find and manage your subscriptions from your iPhone (it works on the iPad, too).\n\nIn the Subscriptions tab, you'll find your subscriptions sorted into Active and Inactive . Active subscriptions are the ones you're currently paying for, while Inactive ones are those that have expired or that you've canceled.\n\nEach subscription shows the name of the app associated with it, and active subscriptions also include the price and renewal date. This is where this menu comes in really handy, because you can manage all your subscriptions from here. There's no need to open each app individually to cancel your subscription — instead, just tap a subscription and you'll see the Cancel Subscription button. Some apps may even offer you a special deal to convince you to stay when you try to cancel your subscription, so it's definitely worth taking a look at all your subscriptions.\n\nBut there's a catch. The Subscriptions menu on iOS only covers subscriptions billed through Apple. This includes Apple's own subscriptions, such as iCloud+ and Apple Music, as well as those you signed up for through in-app purchases. If you subscribed to something like Netflix or Spotify directly through their websites, those subscriptions won't show up here. In that case, you'll have to manually find how to cancel the subscription you want . Subscriptions made through sideloaded apps also can't be managed from here.\n\nDepending on which app you choose to manage your subscription, you'll also see options to change your subscription plan right from here. Tap a subscription and then View All Plans to compare them — it's great for quickly downgrading or upgrading a subscription. Also, if you want to cancel a trial period before being charged, you can do so through the same menu. Just keep in mind that some apps will revoke your access as soon as you cancel your plan, so be sure to check the details before confirming.\n\nIf you change your mind, it's easy to restart your subscriptions. Just pick one from the Inactive section and tap Renew — you'll get immediate access to the content from that app. Another setting worth checking out in the subscriptions list is the Renewal Receipt Emails toggle, which notifies you every time a subscription renews. Look for it by scrolling to the bottom of the list. There, you'll also find Manage Family Access , which, as the name suggests, lets you share your eligible subscriptions with family members added to your iCloud plan."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "ars-technica-b7daa8672580d4b2",
+    "type": "news",
+    "sourceId": "ars-technica",
+    "sourceName": "Ars Technica",
+    "sourceUrl": "https://arstechnica.com/",
+    "originalUrl": "https://arstechnica.com/tech-policy/2026/12/pervert-glasses-are-just-the-start-of-the-wearable-surveillance-nightmare/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T14:12:21.000Z",
+    "categories": [
+      "tecnologia-general",
+      "gafas-inteligentes"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "\"Pervert glasses\" are just the start of the wearable surveillance nightmare",
+        "summary": "Companies are trying to make smart glasses less creepy. But they're not the only devices recording everything around you.",
+        "body": "Twenty twenty-six was the year smart glasses broke into the zeitgeist. Or, at least, lots of arguments about them did. As the industry takes off, it’s invited a reckoning about what society becomes when an untold number of people are equipped with eye-level cameras that can record anything around them in an instant.\n\nIt doesn’t help that the smart-glass-ification of the world has been largely led by Meta , a company with what can generously be called an abysmal track record of safeguarding user privacy . Pushback against the company for surreptitiously adding code that, if activated, would have allowed for facial recognition on its Ray-Bans, and the various shady ways problematic users have misused the devices, has elicited well-deserved backlash .\n\nAnd that pushback has made a difference. Companies are now making real efforts to differentiate their offerings by focusing on privacy . Some are making glasses that skip the cameras entirely. (Even Meta launched its first pair of camera-free glasses in October.) When Google and Samsung launched the first “ Intelligent Eyewear ” Android XR glasses this December, they promised detailed privacy protections that clearly responded to the onslaught of controversy levied at Meta’s smart glasses all year.\n\nRead full article\n\nComments"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-7b957294642f3f65",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/tech/1060907/google-admits-ai-reducing-search-traffic-websites",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T13:27:18.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Google admits AI search is making ‘far fewer people’ visit websites",
+        "summary": "Google has acknowledged that AI search features are actively reducing traffic to the publishers and websites they're sourcing information from. In a now-deleted Google Cloud blog post, published on December 15th and spotted by Search Engine Roundtable, Google representatives Vinod Muralidhar and Mike Hansen said that \"far fewer people\" are clicking through to the sources […]",
+        "body": "Google has acknowledged that AI search features are actively reducing traffic to the publishers and websites they're sourcing information from. In a now-deleted Google Cloud blog post, published on December 15th and spotted by Search Engine Roundtable , Google representatives Vinod Muralidhar and Mike Hansen said that \"far fewer people\" are clicking through to the sources cited by AI answer engines, and that most websites were never built to handle this scenario.\n\nHere's what it said:\n\nFor twenty-five years, the contract between websites and crawlers was simple: a bot indexes your HTML, ranks it against competitors, and hands a human ten blu …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "engadget-d5a45695f2428ec9",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2347151/iphone-status-bar-tfw-explained/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T13:15:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "apple"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "What is the meaning of TFW on your iPhone's status bar?",
+        "summary": "Wondering what that 'TFW' icon means in your phone's status bar? It has something to do with your network carrier, and it's nothing to worry about.",
+        "body": "No, it’s not for 'their face when.'\n\nWhere do you get your cell phone plan? AT&T? T-Mobile? Verizon? Maybe you wonder where other people get their service. It's a fairly easy curiosity to sate — peek over their phone as they open their Control Center, Quick Settings, or notifications and look for the carrier in the status bar icons . There are loads of network operators out there with some of them bearing interesting names to say the least. But have you ever seen and wondered what the heck \"TFW\" is? Easy: it's Verizon, kinda.\n\n\"TFW\" is short for TracFone Wireless, a Verizon Value prepaid carrier that focuses on budget plans for users in the US. Conventional service plans cost up to $50 per month with most of them including talk and text to Canada and Mexico. The company also sells basic 365-day plans costing up to $125 with minute and text allotments plus options for data top-ups. Plans and phones can be bought online, at dedicated retail stores or through airtime cards — some discount and big-box chains like Family Dollar and Walmart sell phones bundled with a TracFone 365-day plan at a discounted all-in price.\n\nPhones with TracFone service may not identify \"TFW\" as their carrier. Devices served by any of the various Verizon Value brands, such as Total Wireless, may display \"Verizon\" instead — a technical fact as these carriers rely on Verizon's cellular network. However, many of these carriers were formerly under TracFone's direct control.\n\nTracFone Wireless was founded in 1996 as Miami-based Topp Telecom, getting in on the hot prepaid wireless market, which was highly localized at the time. In the following years, Telmex, led by Mexican billionaire Carlos Slim, and its future spin-off, América Móvil, would amass a controlling stake in the carrier it would rebadge as TracFone. The company created and bought carrier concepts including Simple Mobile, Straight Talk Wireless and Total Wireless. América Móvil sold TracFone to Verizon in 2021. TracFone and its various brands were then combined with Verizon's first-party prepaid operations as well as online-only Visible to form the Verizon Value portfolio.\n\nTracFone greatly expanded Verizon's reach with the prepaid audience, complementing its long-established lead in postpaid customers. It later rebranded its TracFone service as Total Wireless, bundling it with Disney+ on some plans , and has been the focus of an aggressive expansion campaign with 1,100 new branded stores opening across the country in 2025. Total Wireless marked its 2,000th location in January 2026. Verizon also has other mobile virtual network operators (MVNOs) under its \"Value\" umbrella, including Visible Wireless. While AT&T and T-Mobile have relatively limited direct stakes in the prepaid field — the former owns Cricket Wireless while the latter has Mint Mobile, Metro by T-Mobile and Ultra Mobile — many independent MVNOs buy wholesale network access from all three majors."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-ce18625a631fc797",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/tech/1060746/arc-browser-shutdown-alternatives-legacy",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T13:00:00.000Z",
+    "categories": [
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "The Arc browser is dead. It’s also everywhere",
+        "summary": "There are two important things to understand about Arc, the web browser that is officially going out of service this week after more than five years in development. First, it was a beloved browser with a dedicated group of fans who cared deeply about the product and the folks at The Browser Company who made […]",
+        "body": "There are two important things to understand about Arc, the web browser that is officially going out of service this week after more than five years in development. First, it was a beloved browser with a dedicated group of fans who cared deeply about the product and the folks at The Browser Company who made it. Second, there weren't many of those people, and there probably never would be.\n\nAt its apex, Arc had more than a million weekly active users, says Josh Miller, The Browser Company's CEO. The numbers were growing fastest in 2024, just before the company announced it was pivoting to a new product , another browser called Dia , and putting …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-19b3b340c9461c4e",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/policy/1060194/surprise-arizona-ice-detention-center-warehouse",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-22T12:30:00.000Z",
+    "categories": [
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "The danger in Surprise",
+        "summary": "Cali Overs was on a school bus when she learned a detention center was coming to town. Overs, then a senior at Dysart High School, and her classmates in Surprise, Arizona, were on their way to a statewide student council conference in late January when the news broke. The Department of Homeland Security was planning […]",
+        "body": "Cali Overs was on a school bus when she learned a detention center was coming to town. Overs, then a senior at Dysart High School, and her classmates in Surprise, Arizona, were on their way to a statewide student council conference in late January when the news broke. The Department of Homeland Security was planning to convert a 418,400-square-foot warehouse on the outskirts of town into a 1,500-bed immigrant detention facility. \"It's very hard to shut up student council kids,\" she told me, but everyone went silent.\n\nOvers knew the warehouse well; she walked past it every day on her way to school. The two buildings were only a little over a …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
     "id": "applevis-apps-0d0e4c2bbeaaadb4",
     "type": "news",
     "sourceId": "applevis-apps",
@@ -19,78 +333,6 @@
         "title": "Folio: Tracking Notebooks",
         "summary": "Track everything in one simple app: medication, bills, groceries, habits, books to read and more. Start from 30+ ready-made notebooks with their own fields and reminders, add items hands-free with Siri, and sync through iCloud with no account. Every screen works fully with VoiceOver, and your first 2 notebooks are free forever. READY-MADE TEMPLATES • Finance: Payments, Expenses, Subscriptions, Debt/Credit • Content: To Read, To Watch, To Listen • Special Days & Travel: Birthdays, Places to Go, Packing • Routines: Habits, Chores, Maintenance, Plant Care, Pet Care, Exercise • Processes: Applications, Project Tracking, Awaiting, Orders, Loans • Personal Tracking: Inventory, Meal Plan, Courses, Goals, Attendance, Vaccinations • Shopping, To-Do, and a completely blank notebook to start from scratch HANDS-FREE WITH SIRI • \"Add to Folio\": Siri asks which notebook and what to add, then keeps going with \"Anything else?\". • \"What's on tomorrow in Folio\", \"What's next in Folio\", \"What did I do yesterday in Folio\". • \"When did I last do it in Folio\" — perfect for medication, watering plants or feeding pets. • \"Read what's left in Folio\": long lists are read five at a time. • Every command is listed in Settings > Siri & Shortcuts > All Siri commands. DESIGN IT YOUR WAY • Customize each notebook's fields, statuses, and order with the Field Designer. • Build your own templates, then use or remove them from the template picker. • Organize notebooks into folders, pin the ones that matter most. DATES, REMINDERS & RECURRENCE • Add a date, time, and reminder to any item. • Set daily, weekly, monthly, yearly, or completion-based recurrence rules. • Overdue items automatically surface to the top. FULL VOICEOVER SUPPORT • Folio was designed from day one for VoiceOver users — every screen and action is announced clearly. • Status changes, delete/undo, and list updates are announced instantly. • Haptic and sound feedback are fully customizable in Settings. HISTORY & ARCHIVE • Save a snapshot of completed lists to history and review them anytime. • Deleted notebooks and items wait in Trash for a while before you decide. ICLOUD SYNC, NO ACCOUNT NEEDED • Folio doesn't ask you to create an account — it just uses the iCloud account already on your device. • Your notebooks sync automatically across your devices; nothing is stored on Folio's own servers. Your first 2 notebooks are free forever, fully editable — no payment info, no time limit. Need more? Unlock unlimited notebooks, custom templates, folders, and full JSON backup with monthly, yearly, or one-time Lifetime Folio Pro; plain text and CSV export are always free. Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
         "body": "Track everything in one simple app: medication, bills, groceries, habits, books to read and more. Start from 30+ ready-made notebooks with their own fields and reminders, add items hands-free with Siri, and sync through iCloud with no account. Every screen works fully with VoiceOver, and your first 2 notebooks are free forever.\n\nREADY-MADE TEMPLATES • Finance: Payments, Expenses, Subscriptions, Debt/Credit • Content: To Read, To Watch, To Listen • Special Days & Travel: Birthdays, Places to Go, Packing • Routines: Habits, Chores, Maintenance, Plant Care, Pet Care, Exercise • Processes: Applications, Project Tracking, Awaiting, Orders, Loans • Personal Tracking: Inventory, Meal Plan, Courses, Goals, Attendance, Vaccinations • Shopping, To-Do, and a completely blank notebook to start from scratch\n\nHANDS-FREE WITH SIRI • \"Add to Folio\": Siri asks which notebook and what to add, then keeps going with \"Anything else?\". • \"What's on tomorrow in Folio\", \"What's next in Folio\", \"What did I do yesterday in Folio\". • \"When did I last do it in Folio\" — perfect for medication, watering plants or feeding pets. • \"Read what's left in Folio\": long lists are read five at a time. • Every command is listed in Settings > Siri & Shortcuts > All Siri commands.\n\nDESIGN IT YOUR WAY • Customize each notebook's fields, statuses, and order with the Field Designer. • Build your own templates, then use or remove them from the template picker. • Organize notebooks into folders, pin the ones that matter most.\n\nDATES, REMINDERS & RECURRENCE • Add a date, time, and reminder to any item. • Set daily, weekly, monthly, yearly, or completion-based recurrence rules. • Overdue items automatically surface to the top.\n\nFULL VOICEOVER SUPPORT • Folio was designed from day one for VoiceOver users — every screen and action is announced clearly. • Status changes, delete/undo, and list updates are announced instantly. • Haptic and sound feedback are fully customizable in Settings.\n\nHISTORY & ARCHIVE • Save a snapshot of completed lists to history and review them anytime. • Deleted notebooks and items wait in Trash for a while before you decide.\n\nICLOUD SYNC, NO ACCOUNT NEEDED • Folio doesn't ask you to create an account — it just uses the iCloud account already on your device. • Your notebooks sync automatically across your devices; nothing is stored on Folio's own servers.\n\nYour first 2 notebooks are free forever, fully editable — no payment info, no time limit. Need more? Unlock unlimited notebooks, custom templates, folders, and full JSON backup with monthly, yearly, or one-time Lifetime Folio Pro; plain text and CSV export are always free.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "engadget-ec000603df681f91",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2353546/meta-launches-muse-network-letting-users-personal-ai-agents-work-together/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T23:50:55.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Meta launches Muse Network, letting users' personal AI agents work together",
-        "summary": "For making plans via AI assistants, rather than actually talking to people you know.",
-        "body": "For making plans via AI assistants, rather than actually talking to people you know.\n\nNews about Meta's Muse agents is coming at a real quick clip as the year draws to an end. Today brings an additional announcement for the social media company's AI tools, granting them the ability to collaborate.\n\nMuse Network allows your agent to interact with one owned by a person you trust in order to accomplish tasks on your shared behalf. For instance, the Muses can coordinate plans for the different members of a family, a friend group or a work team. According to Meta, the agents can take over the administrative tasks like comparing schedules or adjusting travel plans. If granted permission, they can also access spaces owned by your connections for additional sharing of information.\n\nSecurity is an ongoing question regarding AI agents. In October, Meta had to disable a feature for sharing Muse chats after researchers found a vulnerability that exposed users' private information. Having two of the agents communicating and collaborating creates a fresh layer of privacy concerns. Meta addressed those in a more technical update explaining the steps they've taken under the hood to maintain user control and protection.\n\nFor now, Muse Network is available in the Muse app. It will also be rolling out to WhatsApp, but Meta hasn't given a timeline for that yet."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "engadget-a4f9fe7a230ce5de",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2353512/apples-latest-os-updates-fix-security-flaws-that-may-have-been-exploited/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T23:14:35.000Z",
-    "categories": [
-      "tecnologia-general",
-      "apple"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Apple's latest OS updates fix security flaw that 'may have been exploited'",
-        "summary": "The issue \"may have been exploited in an extremely sophisticated attack against specific targeted individuals.\"",
-        "body": "Get to updating your devices.\n\nApple pushes operating system updates on a regular basis, but some are more immediately important for users to adopt than others. Today's is one of the former. The company released iOS 27.3.1 and iPadOS 27.3.1 today, both with patches to fix a vulnerability flaw. MacRumors reported on the details of the freshest OS updates.\n\nThe fix addresses an issue in MobileBackup that could allow a bad actor to initiate an arbitrary code execution through a malicious SQLite database. \"Apple is aware of a report that this issue may have been exploited in an extremely sophisticated attack against specific targeted individuals on versions of iOS before iOS 27.3,\" the company said in its latest bulletin . The new update is supported on the following devices:\n\nThe 27.3.1 operating systems also address a pair of other vulnerabilities related to intercepting network traffic and determining users' IP addresses. Those two smaller issues have also been patched on other Apple devices, with a new macOS, tvOS, watchOS and visionOS. It's worth getting the latest versions downloaded promptly on your Apple gear, particularly your mobile devices. All of them are detailed here on Apple's support page."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-2fea64ab053971d2",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/policy/1060680/congress-chip-export-controls-nvidia",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T23:05:26.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Nvidia scandal propels Congress to crack down on chip exports",
-        "summary": "Congress has sent three chip export control bills to President Donald Trump's desk in the wake of a massive security scandal at Nvidia that united lawmakers in the final weeks of the year. The House voted 331-0 on Monday to send a package that includes the AI OVERWATCH Act, the MATCH Act, and the Chip […]",
-        "body": "Congress has sent three chip export control bills to President Donald Trump's desk in the wake of a massive security scandal at Nvidia that united lawmakers in the final weeks of the year.\n\nThe House voted 331-0 on Monday to send a package that includes the AI OVERWATCH Act, the MATCH Act, and the Chip Security Act to the president. It followed the Senate's passage of the legislation by unanimous consent, despite failing to pass a broader annual defense spending package the bills were initially attached to.\n\nCollectively, the bills would give Congress stronger oversight of chip exports, increase restrictions on manufacturing equipment to mak …\n\nRead the full story at The Verge."
       }
     },
     "media": null
@@ -171,150 +413,6 @@
     "media": null
   },
   {
-    "id": "techcrunch-312a0c09d31ac576",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/21/microsoft-ceo-blasts-ai-labs-for-creating-a-cybersecurity-crises-then-cashing-in-on-it/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T21:55:48.000Z",
-    "categories": [
-      "tecnologia-general",
-      "windows",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Microsoft CEO blasts AI labs for creating a cybersecurity crisis —then cashing in on it",
-        "summary": "In an essay on his personal blog on Sunday, Satya Nadella admonished the AI labs, not just for creating this situation, but for cashing in on the crises of their own making.",
-        "body": "Whatever technological goodness AI LLMs have ushered in, they have also indisputably become the world’s most capable hackers. The threat this poses is draining corporate chief security offers who fear the worst is yet to come.\n\nA surprising new voice has entered the battlefield to condemn the situation: Microsoft CEO Satya Nadella.\n\nIn an essay on his personal blog on Sunday, Nadella admonished the AI labs, not just for creating this situation, but for cashing in on the crises of their own making.\n\n“Jamie Dimon recently compared paying frontier AI labs for cyber defense to ‘buying a fire extinguisher from the arsonists.’ I’ve been reflecting on that,” Nadella wrote. “In fact, it gets at one of my biggest concerns: As AI advances, are we breaking more things than we’re building?”\n\nNadella went even further: he wants the labs to stop treating the world’s cybersecurity like a mafia-esque protection racket.\n\n“I wish frontier labs put more of their effort into defensive advances, such as verification by design, rather than into finding exploits in binaries,” the CEO wrote. “We should all be wary of a world in which every time a frontier lab releases a more powerful model, a business has to pay more, just to be as secure as it was the day before.”\n\nNadella pointed out the consequences the current fast pace.\n\n“As offensive capability grows, more defenders are pulled onto the front lines, leaving fewer people to do the fundamental work: building new primitives from the ground up on a digital stack that is verifiable by design, operates at machine speed, and is self-healing. We need to invent them, invest in them, and make them the new standard for how software is built,” the CEO wrote.\n\nHe presented a couple of ideas for fixes including calling on those who provide the infrastructure these models run on, Microsoft included, to work together to detect and disrupt attacks originating from that infrastructure.\n\n“Those of us who provide the infrastructure on which these models run also have a responsibility to work together to detect and disrupt attacks originating from that infrastructure,” Nadella wrote.\n\nMost of the rest of Nadella’s solutions in this essay are of the wouldn’t-it-be-nice variety. For instance, he would like to see expensive tokens be replaced with cheap cloud-like billing while defenders still get access to the frontier models.\n\n“Just imagine if we had a cyber model system that could orchestrate and use all leading frontier models and was priced at the cost of compute (vs. tokens with high margins) for all defenders across the economy!” Nadella wrote. But he immediately admitted: “This requires industry standards and market incentives that force an outcome like this.”\n\nHis pleas to curtail the frontier AI labs are also growing increasingly dire. He compared the situation to the world being on fire. “The key tension is between the time we have and the time it will take to rearchitect the systems the world relies on. And right now we are losing time in a multiplicative way,” Nadella warned in this essay.\n\nThis is the second time this month that Microsoft’s leaders have called for more safety controls on AI labs and cloud providers, including itself. Earlier this month, Nadella and Microsoft President Brad Smith called for more AI laws, and presented a list of regulations they wanted to see ranging from preventing the AI labs from building dangerous models to regulating cloud providers by expanding the “know your customer” rules.\n\nSuch statements are remarkable given that Microsoft makes billions in revenue from OpenAI. Plus, OpenAI made up about 45% of Microsoft’s commercial backlog at the end of 2025. The company reported in October that the backlog, known as commercial remaining performance obligations, had grown to $677 billion ."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-8f55274adb03a3ee",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/21/this-retro-looking-bluetooth-speaker-from-syitren-is-my-new-favorite-desktop-accessory/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T21:46:02.000Z",
-    "categories": [
-      "tecnologia-general",
-      "windows"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "This retro-looking Bluetooth speaker from Syitren is my new favorite desktop accessory",
-        "summary": "Syitren's N200 Bluetooth speaker will give your office setup a fun, early-internet-era feel.",
-        "body": "I’m a real sucker for retro-looking tech gadgets. The more a device looks like it’s been yanked off the shelves of a 1990s’ computer store the likelier I am to buy it. On that front, the newest Bluetooth speaker from Chinese audio hardware firm Syitren fulfills that mandate well.\n\nReleased late last year, the Syitren N200 brings a beautiful old school look to an office desktop, with a basic 10 watt speaker that gives the listener a nice clear sound (although it never gets too loud). Using the speaker is about as easy as it gets: You simply press the device’s big orange dial to turn it on.\n\nOnce it’s on, the first — and pretty much only — step to get it up and running involves choosing a desktop connection. The three colored tabs beneath the dark screen provide the available options: the blue button is for Bluetooth, while the orange button is for wired connections (the device comes with a USB cord in case this is your preference). The green button switches between the two, and if you press it for long enough it mutes the speaker.\n\nUsers control the volume by manipulating the big orange dial on top of the device. When it’s working, the dark side of the speaker lights up with small white lights, in what the company calls its “dot matrix display.”\n\nThe N200 provides a nice auditory experience (the online reviews here are modestly positive) but, let’s be honest, probably its biggest asset is the visual design. The retro speaker grill and fun color combination make it feel like a device from a bygone era. It also comes with an adjustable base so you can angle the speaker in the most convenient direction, and it’s a relatively compact device (the dimensions are 13.2 cm x 7.4 x 10.8), which means it can be placed pretty much anywhere, and works well on smaller desk setups.\n\nFinally, the device has a standard Bluetooth connection radius of 33 feet, so if you want to use it as a micro-speaker in the backyard while you’re doing work or something that’s possible (although, again, it should be noted that the speaker never gets all that loud).\n\nThe N200 has gained traction on over the last year, garnering positive reviews from a number of prominent YouTubers , but its other devices have also been gaining attention. Syitren, which primarily sells audio players (including retro turntables), also released its latest CD player, the R300 , this year for the physical media fans in your household.\n\nSyitren isn’t alone in selling nostalgic techno-delights. There is currently an entire niche consumer market dedicated to making your home office look more like the deck of the Nostromo from “Alien “. The price for these items can be prohibitive, and they’re not exactly what you’d call necessity buys. That said, the N200 — which retails on Syitren’s website for $69.99 — is currently on sale for $41.99 at Amazon , which is a pretty agreeable price point."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-eb6b4be693b085fb",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/tech/1060564/linux-7-4-amd-hdmi-2-1",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T21:42:20.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Linux 7.4 launches with HDMI 2.1 support for AMD graphics cards",
-        "summary": "With the new Linux 7.4 kernel update this week, some AMD GPUs will be able to offer higher resolutions and refresh rates over HDMI 2.1. As Phoronix reports, now that AMD's open-source GPU driver has VRR and Auto Low Latency Mode (ALLM), the support for HDMI 2.1 Fixed Rate Link that arrived in Linux 7.2 […]",
-        "body": "With the new Linux 7.4 kernel update this week, some AMD GPUs will be able to offer higher resolutions and refresh rates over HDMI 2.1. As Phoronix reports, now that AMD's open-source GPU driver has VRR and Auto Low Latency Mode (ALLM), the support for HDMI 2.1 Fixed Rate Link that arrived in Linux 7.2 earlier this year can be enabled by default.\n\nThis week's kernel update also introduces support for a few Snapdragon X2 Elite laptops including the ASUS Zenbook A14 , Lenovo Yoga Slim 7x Gen11, and HP EliteBook X G2q 14 AI. The expanded device support comes a few months after Qualcomm announced plans to officially support Linux on its Snapdrago …\n\nRead the full story at The Verge."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-49ed14034aeb6bd1",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/21/openai-is-loosening-restrictions-on-its-models-for-cybersecurity-pros/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T21:35:40.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "OpenAI is loosening restrictions on its models for cybersecurity pros",
-        "summary": "Facing enterprise complaints, OpenAI released a new cybersecurity model designed to help defenders patch their systems more quickly.",
-        "body": "OpenAI released an updated cybersecurity-focused model Monday for select teams participating in its Daybreak Red program, a tier for vetted defenders, and said it’s relaxing some of the guardrails that have kept security professionals from using its existing models effectively.\n\nln OpenAI’s evaluation, the new model, GPT-6.2 Cyber, scored higher than GPT-6.3 Astra, Google’s Gemini Titanium, and Anthropic’s Claude Mythos 5.2 on ExploitBench Plus, which tests whether a model can turn a known software flaw into a working attack on part of Google’s Chrome browser.\n\nOpenAI said that its latest model can operate with very little human direction and that an early precursor to GPT-6.2 Cyber uncovered “multiple vulnerabilities in a major mobile operating system.” The company also said GPT-6.2 Cyber and OpenAI’s GPT-6.3 Astra “each uncovered Windows kernel vulnerabilities worth more than $1 million in estimated bounties on DeepBinary.” (The kernel is the core of an operating system.)\n\nThe new tool arrives as cybersecurity professionals face significant strain from a flood of new exploit attempts enabled by LLMs. Organizations tasked with securing critical information have complained about the costs of dealing with these challenges, with JPMorgan CEO Jamie Dimon reportedly comparing paying AI companies for protection to “buying a fire extinguisher from the arsonists.”\n\nOpenAI’s representatives didn’t respond to questions about how much GPT-6.2 Cyber would cost users, although the company’s benchmark data showed that it used twice as many tokens as GPT-6.3 Astra while completing the ExploitBench Plus evaluation. In September, OpenAI pledged $1 billion in subsidized Daybreak access for under-resourced defenders like critical infrastructure operators. The company also didn’t say how much of that has been used.\n\n“We should all be wary of a world in which every time a frontier lab releases a more powerful model, a business has to pay more, just to be as secure as it was the day before,” Microsoft CEO Satya Nadella wrote on social media about the emerging dynamics of cybersecurity in the age of AI. “The rest of the economy should be able to use AI as a tool without paying an ever-increasing tax to protect itself from it as a weapon.”\n\nOpenAI also said it plans to add more organizations to Daybreak Blue, its lower-tier security partnership program, and is loosening restrictions that have prevented security experts from using its models to bolster online defenses. That addresses a common complaint from cybersecurity professionals facing off against hackers who can access open-weight models. Those may be less capable but have fewer or no restrictions on their work.\n\nThe company said GPT-6.2 Cyber was designed to assist with the kind of “red-teaming,” or simulated attacks to find weak spots, that Astra typically refuses.\n\nNew restrictions on cryptography research following still-vague announcements of discoveries by frontier labs have also drawn pushback from researchers. They argue that open cryptography research leads to more scrutiny and a safer environment overall. OpenAI also said it would launch a pilot program, Daybreak for Cryptography, to give hand-picked researchers access to advanced models."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-84d3feca0effc6e1",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/21/ios-27s-find-my-app-adds-convenient-feature-ive-long-wished-for/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T21:22:23.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general",
-      "apps-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "iOS 27’s Find My app adds convenient feature I’ve long wished for",
-        "summary": "iOS 27 is packed with new features, including several for the Find My app . One upgrade to Find My—custom sharing durations—grants a feature request I’ve had for years. more…",
-        "body": "iOS 27 is packed with new features, including several for the Find My app . One upgrade to Find My—custom sharing durations—grants a feature request I’ve had for years.\n\nApple’s Find My app is a great way to share your location with friends or family members on either permanent or a temporary basis.\n\nBut the “temporary” option just got a very welcome upgrade in iOS 27.\n\nThat’s because you can now set up location sharing in Find My for a custom duration. Per Apple :\n\nusers [now] have more control over how they share their location with friends and family using Find My, with new options to share for a custom duration — either for a number of minutes, hours, or days — or even set a date and time for when sharing will stop. This makes it easy for users to share their location while attending an event, or for a long weekend getaway with friends and family.\n\nUntil iOS 27, you could only choose from a very limited set of “temporary” options for sharing: for one hour, or until end of day. The only other option was “indefinitely.”\n\nThe main time I find myself adding new people to share my location with, I’m either traveling or they’re visiting me. On these occasions, the “one hour” and “until end of day” options never cut it.\n\nSo of course, I have to choose “indefinitely.” Then there’s the decision after the trip ends of either continuing to let location sharing happen, or ending sharing immediately (if I remember to). And the latter option has always felt a little awkward to me. I’d much rather schedule the sharing duration upfront.\n\nAnd now with iOS 27 I can. When sharing location with someone, a new ‘Custom’ duration option allows choosing an end date and time, and/or manually setting a given number of days, hours, and minutes for sharing to continue.\n\nIt’s a great change, long overdue, and works perfectly for the scenarios Apple outlined.\n\nHave you ever wished for custom sharing durations in Find My? Let us know in the comments."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-581fe60aff802455",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/21/x-liquid-glass-iphone/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T21:11:27.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "X for iPhone gets its long-overdue Liquid Glass redesign",
-        "summary": "After a lengthy limited test, X is finally rolling out its long-overdue Liquid Glass update to everyone on iPhone. more…",
-        "body": "After a lengthy limited test, X is finally rolling out its long-overdue Liquid Glass update to everyone on iPhone.\n\n“Now available to everyone on iOS,” X head of design Benji Taylor announced today. If you’re still seeing the old design, it may take a little time for the change to reach your account.\n\nYou may also need to force quit and relaunch the app, and ensure it’s updated to the latest version.\n\nThe most obvious change is at the bottom of your timeline. The tab bar now floats over posts and shrinks down to just the Home and compose buttons as you scroll.\n\nTaylor’s video below also shows off the new reply bar, which expands to let you attach photos without leaving the conversation.\n\nApple released iOS 26 with Liquid Glass 15 months ago.\n\nEven XChat , the standalone messaging app X launched in April for iPhone and iPad, beat the main X app to the iOS 26 keyboard that iOS 27 brought to everyone.\n\nX discontinued XChat in September and is now focused on improving chat in the X app and on the web.\n\nLast month, X added more than a dozen new app icons for Premium subscribers on iPhone and iPad and raised the limit on photos and videos from four to 20 per post.\n\nX also opened up X Money to free accounts in the US last week. Its Apple Cash competitor launched in July for Premium and Premium+ subscribers.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
-      }
-    },
-    "media": null
-  },
-  {
     "id": "ars-technica-f56f8609a7424fe4",
     "type": "news",
     "sourceId": "ars-technica",
@@ -334,30 +432,6 @@
         "title": "When AI can outthink us, what still makes humans special?",
         "summary": "A Catholic philosopher offers an alternative to Silicon Valley's moral vision.",
         "body": "Every football weekend, wealth washes over the campus of the University of Notre Dame as well-heeled alumni jet back to tailgate with Touchdown Jesus —and to watch the Fighting Irish \"Play Like a Champion Today.\" But even for one of America's elite universities, a school whose main landmark is an actual golden dome , $50 million is a lot of money.\n\nIn December 2025, the Lilly Endowment gave $50.8 million to Notre Dame to support the fledgling DELTA Network, which is building a \"shared, faith-based ethical framework\" for AI ethics. In a press release at the time, the school noted that the gift was \"the largest awarded to Notre Dame by a private foundation in the University’s history.\"\n\nDELTA's leader is Meghan Sullivan, a Rhodes Scholar and philosophy professor who has taught popular courses on \"God and the Good Life,\" the sitcom The Good Place , and the science fiction of Ted Chiang (best known for penning the story that became the film Arrival ).\n\nRead full article\n\nComments"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "engadget-98e51d2ec8e9f218",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2347126/how-ram-crisis-destroying-budget-friendly-tech/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T21:00:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "android"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "How the RAM crisis is destroying budget-friendly tech",
-        "summary": "The days of the cheap Android smartphone are coming to an end.",
-        "body": "The days of the cheap Android smartphone are coming to an end.\n\nIt was never going to be the case that the effects of the RAMpocalypse would be limited to just the very top of the market. Early adopters and premium buyers were simply the first to feel anything before it started trickling down to everyone else. At the start of this year, the pinch reached the folks at the bottom of the market; those not merely inconvenienced by pricier tech, but boxed out entirely.\n\nCheap phones use old components and designs, which are repurposed a year or two down the line. If you're a major name like Samsung, you get to use your own floor sweepings to build your low-end devices. But smaller companies instead buy those leftover parts on the open market, which only works if the components are cheap enough to sustain a relatively small profit.\n\nSadly, as we explained back in August , the AI bubble has caused a global shortage of RAM, a previously dirt-cheap component. Industry analysts Omdia said the issue has become so bad that, in the case of budget smartphones, the price of RAM is now nearly 60 percent of the total bill of materials . As there aren't a lot of ways to trim the price of a sub-$400 smartphone further, it's entirely feasible that these devices just won't get made.\n\nWhat's more, manufacturers are passing the skyrocketing costs onto consumers, who have quickly stopped buying. In October, research firm Counterpoint said the global phone market shrunk by 20 percent year-over-year in the most recent quarter . It also expects that, on its own, the low-end market will shrink by 230 million shipments, or 40 percent, by 2030.\n\nIt's worth mentioning that already released devices aren't immune from this issue. For example, Samsung's lowest-cost Galaxy A17 5G cost only $200 when it launched back in January. In August, the company added $50 to the price of that very same handset, and then added a further $20 to the bill two months later. The same phone in the same condition, which cost $200 in January, will now set you back $270 eight months after its debut.\n\nAt the start of October, Google added an additional $100 to the price of its low-end Pixel 10a , denting that device's affordability. That the examples are all low-end Android handsets isn't a coincidence, since Android basically owns the low-end market. Analysts IDC pointed out that Android users are feeling all of the pain here, as Apple and iOS really cater to the higher end of the market.\n\nIt's not just smartphones that are affected, with plenty of other low-end devices seeing their prices rise by more than a third in recent months. This summer, Roku increased the price of its base model streaming stick by 33 percent, from $30 to $40. Similarly, Amazon added $30 to the price of its entry level Echo Dot , as well as many of its other own-brand devices.\n\nThe issue is even more catastrophic in lower-income countries where entry-level devices cost more than basically anyone could hope to afford. Earlier this year, The Economic Times reported the average selling price of a phone in India had risen to a record high of $318. Omdia laid the bulk of the blame at the feet of the RAMpocalypse, saying a company like Xiaomi, for instance, had to compromise \"pricing and RAM/storage configurations, weakening its traditional value proposition.\" It took no time at all for this to be felt in the Indian smartphone market, which shrunk by 26 percent in the last quarter when compared to 2025.\n\nIt's entirely possible that, if things continue as they are, cheap smartphones will either go away for several years or disappear completely. After all, a lack of affordable components means the smaller players in the mobile ecosystem can't work their usual magic. And if the industry moves its focus to the far safer waters of mid-range devices, it'll be hard to see a way back."
       }
     },
     "media": null
@@ -383,78 +457,6 @@
         "title": "Whack A Braille",
         "summary": "Whack a Braille! is a fast-paced accessible arcade game where you type the right braille character, symbol, or contraction before the mole ducks away. Play with a braille display, an external keyboard, or Braille Screen Input. Practice Grade 1 letters, symbols, typing-row patterns, and Grade 2 contractions, then cash in your tickets for prizes as you build up your shelf. The game is designed for blind players, braille learners, teachers, and anyone who wants a playful way to build braille speed and confidence. Features: • Built with Blind-first and Accessibility-first design. • Playable with Braille Screen Input, Braille Displays, and external keyboards. • Adjustable speech rate and voice selection. • Mole sets include keyboard touch-typing training, Grade 1 letters and numbers, and UEB Grade 2 symbols,, word signs, and two-character contractions. • Battle Modes have sets of 3-letter, 4-letter, and 5-letter Grade 1 words, and Wordy Mole Mayhem has randomly drawn 4 to 10 letter words to be typed. • Non-timed training mode for beginners, along with adjustable difficulty modes and round timer lengths. • Adaptive Mole Recon feature that keeps track of misses and what braille characters need practice. Type fast, bonk moles, earn tickets, and see what prize suits your fancy.",
         "body": "Whack a Braille! is a fast-paced accessible arcade game where you type the right braille character, symbol, or contraction before the mole ducks away.\n\nPlay with a braille display, an external keyboard, or Braille Screen Input. Practice Grade 1 letters, symbols, typing-row patterns, and Grade 2 contractions, then cash in your tickets for prizes as you build up your shelf.\n\nThe game is designed for blind players, braille learners, teachers, and anyone who wants a playful way to build braille speed and confidence.\n\nFeatures:\n\n• Built with Blind-first and Accessibility-first design. • Playable with Braille Screen Input, Braille Displays, and external keyboards. • Adjustable speech rate and voice selection. • Mole sets include keyboard touch-typing training, Grade 1 letters and numbers, and UEB Grade 2 symbols,, word signs, and two-character contractions. • Battle Modes have sets of 3-letter, 4-letter, and 5-letter Grade 1 words, and Wordy Mole Mayhem has randomly drawn 4 to 10 letter words to be typed. • Non-timed training mode for beginners, along with adjustable difficulty modes and round timer lengths. • Adaptive Mole Recon feature that keeps track of misses and what braille characters need practice.\n\nType fast, bonk moles, earn tickets, and see what prize suits your fancy."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "ars-technica-11e30203b6a7eb36",
-    "type": "news",
-    "sourceId": "ars-technica",
-    "sourceName": "Ars Technica",
-    "sourceUrl": "https://arstechnica.com/",
-    "originalUrl": "https://arstechnica.com/ai/2026/12/robots-build-solar-farms-as-us-solar-power-growth-faces-labor-shortage/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T20:29:59.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Robots build solar farms as US solar power growth faces labor shortage",
-        "summary": "One robot can install 600 solar panels per day in tandem with a human coworker.",
-        "body": "Total US solar power installations are expected to double in the next five years—and many companies are already using robots to help build new solar farms along the way.\n\nOne such company, Maximo Robotics , has deployed a construction physical AI platform that enables large tracked robots with industrial robotic arms to automatically pick up and place heavy solar panels in rows for final installation. Such robots have supposedly helped boost manual installation rates per worker-shift hour by 2.5 times, as they allow human workers to mainly focus on attaching the panels that have been placed.\n\n“We’ve had hybrid production robot days with an operator attaching the module where we’re over 600 modules per day per robot,” said Chris Shelton , CEO and co-founder of Maximo Robotics, in an interview with Ars. “We can do that with one crew member supporting the robot.”\n\nRead full article\n\nComments"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-928e2ea9a5ca3fbc",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/21/meta-muse-network-dinner-plans/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T20:27:18.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Meta launches AI agent collaboration with Muse Network, WhatsApp support coming",
-        "summary": "Meta introduced Muse Network today, letting your personal AI agent talk to a friend’s Muse to find a night you’re both free for dinner. more…",
-        "body": "Meta introduced Muse Network today, letting your personal AI agent talk to a friend’s Muse to find a night you’re both free for dinner.\n\nIn Meta’s example , each Muse checks its owner’s calendar and the two settle on Thursday for dinner. Your friend’s Muse never needs to know why you’re busy on Wednesday.\n\nYou decide what your Muse can share with each person, and you can even follow the conversation in real time.\n\nYou can already call Muse using the Apple Watch app or CarPlay . On iPhone, tap Network in the Muse app’s side menu or ask Muse to send a friend an invite.\n\nYou’ll need to be Facebook friends or follow each other on Instagram, and you both have to approve the connection.\n\nMeta says Muse Network and Shared Spaces will be available everywhere Muse is offered. Muse Network is also coming to WhatsApp.\n\nShared Spaces lets you invite friends to work on a trip planner or a concert calendar that Muse builds for you. You can share it with people outside your Muse Network, too.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-014bbf8900a400a1",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1060317/claude-opus-sonnet-5-6-ai-restrictions",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T19:00:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Anthropic debuts new models with controversial restrictions on AI research",
-        "summary": "On Monday, Anthropic introduced two new models - Claude Opus 5.6 and Claude Sonnet 5.6 - and described them as \"smarter models for everyday coding and professional work.\" But the biggest news about the model releases was arguably announced days before: Anthropic is blocking its models from helping with more forms of AI research than […]",
-        "body": "On Monday, Anthropic introduced two new models - Claude Opus 5.6 and Claude Sonnet 5.6 - and described them as \"smarter models for everyday coding and professional work.\" But the biggest news about the model releases was arguably announced days before: Anthropic is blocking its models from helping with more forms of AI research than ever before, beginning with its next model release.\n\nAnthropic cofounder Sam McCandlish framed the decision in Friday's blog post as \"expanding safeguards on the use of Claude for AI research,\" starting with blocking research on pretraining (which is the earliest stage of developing large language models). He sa …\n\nRead the full story at The Verge."
       }
     },
     "media": null

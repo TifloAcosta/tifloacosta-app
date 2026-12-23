@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T17:23:40.017Z",
+  "generatedAt": "2026-12-23T21:21:12.834Z",
   "resources": [
     {
       "kind": "resource",
@@ -9465,40 +9465,6 @@
       "categories": [
         "tecnologia-accesibilidad",
         "movilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "accessible-android-4c8a3c7a5bc9fe1d:en",
-      "sourceId": "accessible-android-4c8a3c7a5bc9fe1d",
-      "lang": "en",
-      "title": "Audio Battle Royale",
-      "summary": "Audio Battle Royale is a battle royale game for Android that you play entirely by sound. Voice lines, footsteps, gunfire and a closing-zone alarm tell…",
-      "body": "Published 13 December 2026 by kalpeshmurya\n\nAudio Battle Royale is a battle royale game for Android that you play entirely by sound. Voice lines, footsteps, gunfire and a closing-zone alarm tell you what is happening, so you never need to look at the screen. I built it for blind and low-vision players.\n\nIt is free: no ads, no in-app purchases. It needs Android 8.0 or newer, and headphones help.\n\nDownload: https://github.com/kalesh7742335076-boop/audio-battle-royale/releases/download/v1.0.0/audio-battle-royale.apk More about it: https://github.com/kalesh7742335076-boop/audio-battle-royale\n\nIt is version 1.0.0, my first public build. Honest note: no blind player has tested it yet. I would like feedback on what works, what does not, and what is missing.\n\nNote on the link field above: the app is not on the Play Store. It is a direct APK download from GitHub Releases, so there is no store listing to give.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nHonest note first: no blind player has tested this yet, so I cannot claim it is accessible.\n\nWhat the game does: it is played entirely by audio, so it does not depend on the screen being usable. Voices, footsteps, weapon sounds, weather and the closing-zone alarm carry the information. The microphone permission is used for voice input, and vibration gives a physical cue when you are hit.\n\nWhat I do not know: whether every control is reachable with TalkBack or Jieshuo, whether any button is unlabelled, and how the menus behave with a screen reader. I have not had a screen reader user run it, so I will not guess.\n\nIf you can test it, I would like to know what breaks first.\n\nLast Tested App version and Android version:\n\n1.0.0 (submitted version). No screen reader test or tested Android version reported.\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
-      "sourceName": "Accessible Android",
-      "originalUrl": "https://accessibleandroid.com/app/audio-battle-royale/",
-      "publishedAt": "2026-12-13T18:47:38.000Z",
-      "categories": [
-        "android",
-        "apps-accesibles",
-        "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "accessible-android-e287ecdaa55edaec:en",
-      "sourceId": "accessible-android-e287ecdaa55edaec",
-      "lang": "en",
-      "title": "How to Enable App Auto-Start on a TCL Google TV",
-      "summary": "Fix TCL Google TV apps that stop working after a reboot. Use ADB to enable auto-start for Projectivy Launcher, TV Reader, EspeakZ, and other apps.",
-      "body": "Published 13 December 2026 by Salih Kunduz\n\nIf an app works when you open it manually but stops working after a restart, TCL Google TV’s auto-start permission is worth checking. On my TCL 65V6C running Android TV 14, it was the reason Projectivy Launcher, TV Reader, and EspeakZ wouldn’t start on their own. Here’s how I checked the permission, changed it with ADB, and verified that it survived a restart.\n\nTable of Contents\n\nI’ve been using the TCL 65V6C since October last year, and I tried this after it received the Android TV 14 update a few days ago. I wanted to press Home and land in Projectivy, then move around with my remote and hear Kazuto’s TV Reader using EspeakZ. Instead, after every restart, I landed on Google TV Home with no speech from TV Reader. If I turned on TalkBack, I heard Google TTS.\n\nIn my review, I’d written that the Home button always took me back to Google TV Home. What I hadn’t tried at the time was Projectivy’s Override Current Launcher option with its accessibility service running. That combination made the Home button take me to Projectivy without disabling the stock launcher. The problem was getting the service to run after a restart. TCL 65V6C Google TV review · Projectivy Launcher .\n\nMake sure the app works when you open it manually. If it has a startup or launcher setting, turn that on first. For Projectivy, enable Override Current Launcher in the app and turn on its service in the TV’s Accessibility settings. For TV Reader, enable its accessibility service and choose your speech engine. You can select EspeakZ in the TV’s text-to-speech settings or use it just for TV Reader by selecting it in the app. Kazuto’s TV Reader on Accessible Android · Download EspeakZ 1.53.0 for Android TV (APK) .\n\nKazuto pointed me to atvTools when Send Files to TV couldn’t find my television. I used it to install APKs and run the commands below from my phone. Enable Wireless debugging in the TV’s Developer options, pair atvTools with the TV while both are on the same Wi-Fi network, and open Shell in atvTools. You can also use ADB from a computer. atvTools on Google Play · Android’s wireless ADB setup guide .\n\nYou’ll need the app’s package name, not the name shown in the Apps list. If you don’t know it, pm list packages -3 lists the package names of third-party apps installed on the TV. Here’s the check for TV Reader.\n\nOn my TV, this returned AUTO_START: ignore . The logs confirmed what that meant in practice. TclAppBoot was refusing Android’s attempts to connect to Projectivy, TV Reader, and EspeakZ. Android tried EspeakZ first, then fell back to Google TTS when it couldn’t connect. That explained why both accessibility services could still look enabled even though neither was doing its job.\n\nI ran these commands in atvTools. Use only the lines for apps you’ve installed and want to allow. For a different app, replace the package name. The EspeakZ line is for the Android TV APK linked above. If you use a different eSpeak build, check its package name first.\n\nIf you’re typing into a computer terminal, add adb shell before each command. Leave it off if you’re already in atvTools Shell.\n\nThis permission doesn’t make every app open on screen when the TV starts. It allows an app’s existing startup components or services to run when TCL would otherwise block them. You still need the app’s own settings from step 1.\n\nRepeat the cmd appops get check for each package you changed. It should now show AUTO_START: allow . Restart the TV, and test before going into the apps’ configuration screens. Keep TalkBack available until you’ve verified that TV Reader speaks on its own.\n\nOn my 65V6C, Projectivy came up on its own. I pressed a direction button and heard TV Reader speaking in EspeakZ’s voice. I then turned off the TV, unplugged it and plugged it back in. All three worked again without a trip to Settings.\n\nThis worked on my TCL 65V6C with Android TV 14. If your TV doesn’t recognize AUTO_START , or if it goes back to ignore after a restart, your firmware may behave differently. Some TCL owners have reported that the setting doesn’t survive a reboot, so it’s worth checking the permission again after you restart. Projectivy’s TCL startup issue on GitHub .\n\nPublished in Tutorials",
-      "sourceName": "Accessible Android",
-      "originalUrl": "https://accessibleandroid.com/tcl-google-tv-app-auto-start/",
-      "publishedAt": "2026-12-13T17:27:03.000Z",
-      "categories": [
-        "android",
-        "apps-accesibles",
-        "tecnologia-accesibilidad"
       ]
     }
   ]

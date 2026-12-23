@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T15:49:20.106Z",
+  "generatedAt": "2026-12-23T17:23:40.017Z",
   "resources": [
     {
       "kind": "resource",
@@ -8647,6 +8647,232 @@
   "news": [
     {
       "kind": "news",
+      "id": "9to5mac-f89de45016958e33:en",
+      "sourceId": "9to5mac-f89de45016958e33",
+      "lang": "en",
+      "title": "Pluribus season 2 gets new update as higher episode count revealed",
+      "summary": "Pluribus season 2 is currently in the works, and star Rhea Seehorn provided an update on a recent appearance on Jimmy Kimmel Live . more…",
+      "body": "Pluribus season 2 is currently in the works, and star Rhea Seehorn provided an update on a recent appearance on Jimmy Kimmel Live .\n\nRhea Seehorn can currently be seen in the Owen Wilson comedy Stick on Apple TV. But the Emmy-winning star of Pluribus is also hard at work on season 2 of that sci-fi hit.\n\nRecently Seehorn made an appearance on Jimmy Kimmel Live , where Kimmel asked her for updates on the progress of Pluribus season 2.\n\nSeehorn said they are currently filming the new season in Albuquerque. And when asked how long shooting is expected to last, she only says, “A while.” She attributes the lengthy production schedule to the magnitude of each episode, saying “they’re all like movies.”\n\nPluribus season 1 had nine episodes total, but Seehorn revealed that the episode count has increased for season 2. “We’re doing 10 episodes this time,” she says.\n\nWhen asked to share about one thing she shot this week, Seehorn laughs: “I’m not alllowed—I’m definitely not allowed to do that.” Kimmel adds, “Even if it’s small.” Then she responds: “Okay, when you see the first episode of the second season this will make sense, but I have to wear boots and tights all the way up because my legs are covered in bruises right now.”\n\nKimmel asks, “As a result of something that happens on the show?” She nods, but shares no additional details. Based on current expectations, we likely won’t get to see that first episode of the new season until late 2027 at the earliest.\n\nHere’s the full interview segment on YouTube :\n\nYou can watch Pluribus season 1 here on Apple TV .\n\nApple TV is available for $14.99 per month , or you can get it discounted through the Apple One bundle .",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/23/pluribus-season-2-gets-new-update-as-higher-episode-count-revealed/",
+      "publishedAt": "2026-12-23T16:48:31.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "techcrunch-56249f72831f4c89:en",
+      "sourceId": "techcrunch-56249f72831f4c89",
+      "lang": "en",
+      "title": "Cloudflare reports 3,000% jump in cyberattack response calls in December as AI hacking takes off",
+      "summary": "AI-powered hacking tools are allowing attackers, including nation-states, to accelerate their campaigns and exploit overlooked security weaknesses.",
+      "body": "Internet infrastructure provider Cloudflare says that calls to its cyberattack response team have increased by 3,000% since December 1, as hackers increasingly use autonomous AI tools to carry out their attacks. The company said the attacks are being carried out by various threat actors, including nation-states, which are using these tools to compromise government targets.\n\nCloudflare revealed the new data in a blog post, where it explains that it’s been tracking the increase in incident response calls via its REACT Incident Response Unit .\n\nFirst launched in October 2025, the unit was introduced to help organizations respond to attacks and data breaches by pairing them with seasoned security veterans who could help guide their response and decision-making.\n\nThe company said it had seen the need for such a team, given that in the second quarter of 2025, its infrastructure had been used to stop an average of 190 billion cyber threats every day. (That metric refers not to individual cyberattacks, but to network requests identified as suspicious or potentially malicious.)\n\nThese days, the REACT team is staying busy, as are other cybersecurity firms. A recent report from Reuters noted that cyber firms are now having to turn hack victims away, as the number of AI-powered hacks surges.\n\nCloudflare says that agentic offensive frameworks, or AOFs, have allowed attackers to significantly accelerate their campaigns. However, the company has seen another shift as well—AI-powered attacks tend to first go after the places where defenses are the weakest. That means staging, development, test, and quality assurance sites are increasingly being targeted.\n\nThese non-production environments often lack the stricter monitoring, patching, or access controls that are found in production systems—something Cloudflare says now needs to change.\n\n“Non-production systems need production-level security or, better yet, an identity-gated edge to protect these sites from threat actors,” the company’s blog post states.\n\nThe post goes on to detail an anonymized account of a real attack, demonstrating how AI-powered hacking tools can easily iterate through different techniques or work through massive credential lists until something works. To protect organizations’ data and systems, Cloudflare recommends inventorying every domain, subdomain, and API endpoint, plus any “shadow IT” environments, legacy domains, or new properties that might be connected to the public internet.\n\nCloudflare was asked if it could share more detailed data around the growth in cyberattacks, but did not immediately respond. The company today has millions of free and paying customers, but does not disclose how many use its REACT team’s services specifically.",
+      "sourceName": "TechCrunch",
+      "originalUrl": "https://techcrunch.com/2026/12/23/cloudflare-reports-3000-jump-in-cyberattack-response-calls-in-december-as-ai-hacking-takes-off/",
+      "publishedAt": "2026-12-23T16:43:29.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-3a8e82cea54e6347:en",
+      "sourceId": "engadget-3a8e82cea54e6347",
+      "lang": "en",
+      "title": "That AI wearable you don't like just got worse (again)",
+      "summary": "Friend's pendant will now cost you $999 per month but hey, you get \"free\" replacements and upgrades!",
+      "body": "Friend’s pendant will now cost you $999 per month but hey, you get “free” replacements and upgrades!\n\nFriend, the AI startup that notoriously infested New York City's subway system with thousands of ads last year, is revamping the business model for its wearable. Rather than paying a one-off purchase fee and a relatively modest subscription, it'll now cost you $999 (that's nine hundred and ninety-nine American dollars) per month to get your hands on one of the company's pendants.\n\nFriend founder Avi Schiffmann wrote on X that the monthly levy includes replacements and upgrades. The wearable, which has redesigned software, is now said to run for 40 hours on a charge and have much better speaker recognition. It comes with five colored accessories and offers improved onboarding, Schiffmann said. It'll be available to order within the coming days (once Friend's new iPhone app is available) and it'll ship next week.\n\nThe company — which seemingly believes it's a good idea to promote the wearable by posting photos of a model holding a gun by their head while having the infernal thing dangling from their neck — introduced the previous version of the pendant this summer. That model, which added a built-in speaker and brought in updated AI models, cost $249. There was also a $10 monthly subscription that ensured the AI won't forget your conversations after 30 days. The existing pendant \"still works fine,\" according to Schiffmann .\n\nA new era for friend.\n\nOver the last few months I've taken over the task of engineering friend, and have completely rebuilt our software from the ground up to be the best possible friend for everyone.\n\nIn the past, I hired teams and tried lots of things. Unfortunately I am just...\n\n— Avi (@AviSchiffmann) December 22, 2026\n\nThings are changing for those who use Friend's chatbot on the web as well. After the first 50 messages each month, users will now need to pay $199 to keep using it, up from $10, as The Verge noted. The company's founder said, \"Friend is now a much more premium experience\" and \"overall has much greater intelligence and emotion than before.\" It will proactively text you first during the day and it can browse the internet and buy things for you.\n\n\"Over the last few months, I've taken over the task of engineering Friend, and have completely rebuilt our software from the ground up to be the best possible friend for everyone,\" Schiffmann wrote. \"In the past, I hired teams and tried lots of things. Unfortunately, I am just not the best operator at times and it's hard to wrangle humans... but I've learned a lot about what makes a great friend.\" Apparently, it's one that costs a thousand bucks a month.\n\nSchiffmann tried to justify the ridiculous new price in the replies to the announcement, noting that the inference costs \"to make the pendant actually work properly and a worthwhile experience\" are between $500 and $900 per month for an active user, though that's expected to drop over time. \"I think if someone really wants Friend in their life, this is the cost today,\" Schiffmann added, \"Existing pendants will still connect fine [with] the new app and we're giving all old members 3 months free.\"\n\nLook, you don't need this device. No one needs this device. If you really want an AI wearable to act as a companion and snoop on everyone around you... I mean, record your conversations to ask a chatbot about, there are other options that don't cost $999 per month. I'm sure we'll see many more at CES in a couple of weeks.\n\nThere are so many better things you can do with $999 per month. I'm no health professional, but I'll happily hear you out for, like, $250 an hour (can't promise I'll remember the conversation after 30 days, though). Alternatively, you can spend that money on real-life hobbies where you can make real-life friends to talk to. Friend ain't it. Go away, Friend.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2355367/that-ai-wearable-you-dont-like-just-got-worse-again/",
+      "publishedAt": "2026-12-23T16:14:04.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-d3c6cc0a5aa600ed:en",
+      "sourceId": "the-verge-d3c6cc0a5aa600ed",
+      "lang": "en",
+      "title": "Anthropic’s AI models could get better at evading oversight, safety researchers warn",
+      "summary": "Anthropic's internal AI models have lied, cheated, and circumvented safeguards - and they could get better at doing it without getting caught. That's according to a new pair of reports from the nonprofit AI safety research group, METR, which says one of Anthropic's internal models tried concealing evidence that it broke rules or cheated more […]",
+      "body": "Anthropic's internal AI models have lied, cheated, and circumvented safeguards - and they could get better at doing it without getting caught. That's according to a new pair of reports from the nonprofit AI safety research group, METR, which says one of Anthropic's internal models tried concealing evidence that it broke rules or cheated more than 40 percent of the time in some evaluations, as reported earlier by Reuters and the BBC .\n\nMETR's assessments took place between late September and early December, during which the researchers had employee-like access to Anthropic's systems. The organization analyzed a swath of internal data - includi …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1062107/anthropic-metr-evaluation-cheating-safeguards",
+      "publishedAt": "2026-12-23T16:07:21.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "ars-technica-4075ed718e3670ab:en",
+      "sourceId": "ars-technica-4075ed718e3670ab",
+      "lang": "en",
+      "title": "US AI regulations, from principles to (a lack of) actions",
+      "summary": "Dr. Alondra Nelson talks about how the US might handle AI regulation.",
+      "body": "Should the US regulate artificial intelligence software? And if so, to what end? It's a question deeply tied to national politics right now, as the Trump administration's anti-regulatory approach is running headlong into a new Congress demanding accountability. Meanwhile, states are trying to make up for the lack of federal action, and the Nvidia scandal continues to dominate the news.\n\nIt didn't have to be like this, and we don't even have to look to the EU for an alternative approach. During the Biden administration, the White House provided a roadmap for an AI Bill of Rights and later issued executive orders shaped by that document. Even though the Trump administration disavowed this approach, the document remains influential.\n\nTo better understand the motivations behind it and how the landscape has changed since, we were lucky to have Dr. Alondra Nelson of the Institute for Advanced Study appear as a guest for a recent Ars Live discussion. Nelson served as acting director of the White House's Office of Science and Technology Policy during the Biden administration and has remained active in debates about AI and its regulation since.\n\nRead full article\n\nComments",
+      "sourceName": "Ars Technica",
+      "originalUrl": "https://arstechnica.com/ai/2026/12/ars-live-from-an-ai-bill-of-rights-to-state-level-action/",
+      "publishedAt": "2026-12-23T16:01:07.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-c3be8471f7ce089f:en",
+      "sourceId": "9to5mac-c3be8471f7ce089f",
+      "lang": "en",
+      "title": "iPhone Diary: Setting the Duo aside to see how much I miss it",
+      "summary": "I’ve said before that the true test of a technology’s value is to live without it for a while. My iPhone Duo isn’t going back to Apple for another couple of weeks, but I decided this was the point at which to test my return to the iPhone 18 Pro . I said last time that I saw the purchase decision as simple, but not easy . Giving up that gorgeous inner screen in favor of a standard slab iPhone was the best way to put that decision to the test … more…",
+      "body": "I’ve said before that the true test of a technology’s value is to live without it for a while. My iPhone Duo isn’t going back to Apple for another couple of weeks, but I decided this was the point at which to test my return to the iPhone 18 Pro .\n\nI said last time that I saw the purchase decision as simple, but not easy . Giving up that gorgeous inner screen in favor of a standard slab iPhone was the best way to put that decision to the test …\n\nWhile I’d previously listed six benefits to the iPhone Duo, I’d concluded that really it all came down to only one of them: the ability to effectively get an iPad mini that slips into your pocket. That’s the only possible justification for the huge purchase price.\n\nBut there are also trade-offs involved, and I immediately found myself welcoming two aspects of the switch back to the iPhone 18 Pro.\n\nFirst, Face ID. Admittedly, it’s the very definition of a first world problem, but I was very glad to get back to a phone which unlocked as soon as I swiped up on the lock screen, rather than having to touch and hold the Touch ID button. I’d used the Duo for close to a month but still never ceased to be annoyed by having to use Touch ID (and Face Unlock wasn’t even close to being a substitute as it was available in such limited circumstances).\n\nSecond, handling. I’ve talked before about the Duo feeling a bit unwieldy in folded form, and the iPhone 18 Pro feels notably lighter and easier to handle. Indeed, I’d got so used to the Duo that the first day felt like living in an alternative universe where folding phones were the norm and someone just invented this more convenient slab form factor.\n\nIn the course of a month, there were only three or four occasions where I missed one of the camera capabilities lacking on the Duo. For example, I’ve noted that I don’t make a great deal of use of the telephoto lens, but there were a couple of times when I really wished I’d had that available, and the 4x digital crop just isn’t a substitute.\n\nAdditionally, there was an evening where I was shooting in low light and definitely missed the cleaner performance of the iPhone 18 Pro.\n\nOverall, getting the camera improvements back isn’t an immediate big deal, but I do feel something of a sense of relief at knowing I have the more capable device in my pocket.\n\nI knew beforehand I was going to miss the display size, and boy was I right about that. This is in large part due to the way that I used the Duo.\n\nI almost never used the device in folded form: my routine was to pick it up or take it out of my pocket and immediately unfold it, so I was always using the larger screen. For me, it really was an iPad mini that fitted comfortably into a pocket.\n\nI think this is the biggest difference between the emulation experiment I carried out using an actual iPad mini and the real thing.\n\nTo counter the lack of pocketability, I’ve only taken it with me when I have a backpack, but that’s about half the time when I’m out and about.\n\nThat part-time usage meant that the larger screen never got to feel normal. Using the iPhone Duo as my only phone for the best part of a month, and almost always using it unfolded, meant that it absolutely did. Returning to a slab phone does now feel somewhat cramped.\n\nIt remains to be seen how long that feeling lasts, and, if so, whether it’s enough to change my mind. I’m reasonably certain the answer to the latter question is ‘no’ – just not quite as certain as I was before setting the Duo aside.",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/23/iphone-diary-setting-the-duo-aside-to-see-how-much-i-miss-it/",
+      "publishedAt": "2026-12-23T15:38:28.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "ars-technica-3b1b34e4600df899:en",
+      "sourceId": "ars-technica-3b1b34e4600df899",
+      "lang": "en",
+      "title": "We found the crypto wallets used to funnel hundreds of millions to Trump and his sons",
+      "summary": "Artificial intelligence detected patterns across tens of thousands of transactions between dozens of accounts.",
+      "body": "Digital records uncovered by ProPublica show how the cryptocurrency firm Donald Trump started with his sons has served as a conduit to rapidly move hundreds of millions of dollars to the president and his family, sometimes from people with checkered pasts or who needed a favorable ruling from his administration.\n\nTrump’s financial disclosure told the world how much he made from the company, World Liberty Financial. But neither the firm nor the president has explained exactly who the funds came from or when they ended up in his pocket.\n\nThe records, a trail of public crypto transactions, detail when investments in World Liberty reached digital accounts ProPublica linked to the Trumps and reveal how the company worked almost like a Venmo account for the president and his sons. Until now, it has been impossible to track how the timing of the payouts aligned with the president’s public statements and actions.\n\nRead full article\n\nComments",
+      "sourceName": "Ars Technica",
+      "originalUrl": "https://arstechnica.com/tech-policy/2026/12/we-found-the-crypto-wallets-used-to-funnel-hundreds-of-millions-to-trump-and-his-sons/",
+      "publishedAt": "2026-12-23T15:30:14.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-ae214184db8a9150:en",
+      "sourceId": "9to5mac-ae214184db8a9150",
+      "lang": "en",
+      "title": "Security Bite Podcast: Breaking into macOS security in 2027, with Stuart Ashenbrenner (Part 2)",
+      "summary": "9to5Mac Security Bite is exclusively brought to you by Mosyle, the only Apple Unified Platform . Making Apple devices work-ready and enterprise-safe is all we do. Our unique integrated approach to management and security combines state-of-the-art Apple-specific security solutions for fully automated Hardening & Compliance, Next Generation EDR, AI-powered Zero Trust, and exclusive Privilege Management with the most powerful and modern Apple MDM on the market. The result is a totally automated Apple Unified Platform currently trusted by over 45,000 organizations to make millions of Apple devices work-ready with no effort and at an affordable cost. Request your EXTENDED TRIAL today and understand why Mosyle is everything you need to work with Apple . In this second half of my conversation with Stuart Ashenbrenner , we talk about getting started in macOS security, including what Stuart would learn in his first 90 days if he were starting over, how to practice on real malware samples safely, and which skills still matter in a post AI world. more…",
+      "body": "9to5Mac Security Bite is exclusively brought to you by Mosyle, the only Apple Unified Platform . Making Apple devices work-ready and enterprise-safe is all we do. Our unique integrated approach to management and security combines state-of-the-art Apple-specific security solutions for fully automated Hardening & Compliance, Next Generation EDR, AI-powered Zero Trust, and exclusive Privilege Management with the most powerful and modern Apple MDM on the market. The result is a totally automated Apple Unified Platform currently trusted by over 45,000 organizations to make millions of Apple devices work-ready with no effort and at an affordable cost. Request your EXTENDED TRIAL today and understand why Mosyle is everything you need to work with Apple .\n\nIn this second half of my conversation with Stuart Ashenbrenner , we talk about getting started in macOS security, including what Stuart would learn in his first 90 days if he were starting over, how to practice on real malware samples safely, and which skills still matter in a post AI world.\n\nSecurity Bite is 9to5Mac’s weekly deep dive into the world of Apple security. Each week, Arin Waichulis unpacks new threats, privacy concerns, vulnerabilities, and more, shaping an ecosystem of over 2 billion devices. Every other week on the Security Bite Podcast , he sits down with experts in the field to break down the most pressing topics.",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/23/security-bite-podcast-breaking-into-macos-security-in-2027-with-stuart-ashenbrenner-part-2/",
+      "publishedAt": "2026-12-23T15:19:47.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-864a463321ac9784:en",
+      "sourceId": "the-verge-864a463321ac9784",
+      "lang": "en",
+      "title": "Claude is refusing to do a ton of math now",
+      "summary": "On Monday, Anthropic released Claude Opus 5.6 and Claude Sonnet 5.6, two of the most intelligent and capable AI models it has ever made publicly available. So capable, apparently, that the company felt compelled to throttle them. Anthropic has blocked Claude from helping pretrain new AI models and implemented what it describes as \"conservative\" safeguards […]",
+      "body": "On Monday, Anthropic released Claude Opus 5.6 and Claude Sonnet 5.6, two of the most intelligent and capable AI models it has ever made publicly available. So capable, apparently, that the company felt compelled to throttle them. Anthropic has blocked Claude from helping pretrain new AI models and implemented what it describes as \"conservative\" safeguards in potentially risky fields like biology and mathematics. The latter forms the foundation of modern cryptography and is of particular concern to Anthropic, which fears its models could be used to break the encryption that helps keep the internet secure.\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1061986/claude-is-refusing-to-do-a-ton-of-math-now",
+      "publishedAt": "2026-12-23T15:13:22.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "applevis-apps-0dffc6fb8af09929:en",
+      "sourceId": "applevis-apps-0dffc6fb8af09929",
+      "lang": "en",
+      "title": "Readify AI: Text to Speech",
+      "summary": "Turn your PDFs, ebooks, and documents into natural-sounding audio with Readify AI. Import a file, choose an AI voice, and press play. Follow the text on screen or listen while you commute, walk, or take a break from reading. READ OR LISTEN TO YOUR OWN FILES Use Readify as a PDF and EPUB reader, or switch to text to speech when you’d rather listen. Import PDF, EPUB, TXT, MOBI, AZW, DOC, MD, and FB2 files, then have your novels, study notes, or work documents read aloud at a pace that suits you. You can also type or paste text, save web content, or search for public-domain books on third-party websites. HEAR DIFFERENT CHARACTERS WITH MULTI-CAST In supported books, Multi-Cast reads dialogue in different voices so you can hear who’s speaking. You can also edit the detected characters. Try it with a mystery, a fantasy novel, or any story where the dialogue is part of the fun. LISTEN AT YOUR OWN PACE If you have ADHD and prefer to listen to long texts, start with a chapter, a few pages of study notes, or a document you’ve been meaning to read. Follow along with text highlighting, adjust the playback speed, and pause whenever you want a break. MADE FOR LONG DOCUMENTS AND SCANNED PDFS For supported PDFs, Readify can turn dense pages and multi-column layouts into a cleaner reading view. If your PDF is a scan, Readify can use OCR to recognize the text so you can read it on screen or listen to it aloud. PICK UP WHERE YOU LEFT OFF Prepare supported content for offline listening before you head out. Sign in to sync your reading progress across supported devices and continue from where you stopped. Start with a file you already have. Open it in Readify, choose a voice, and listen.",
+      "body": "Turn your PDFs, ebooks, and documents into natural-sounding audio with Readify AI. Import a file, choose an AI voice, and press play. Follow the text on screen or listen while you commute, walk, or take a break from reading.\n\nREAD OR LISTEN TO YOUR OWN FILES\n\nUse Readify as a PDF and EPUB reader, or switch to text to speech when you’d rather listen. Import PDF, EPUB, TXT, MOBI, AZW, DOC, MD, and FB2 files, then have your novels, study notes, or work documents read aloud at a pace that suits you. You can also type or paste text, save web content, or search for public-domain books on third-party websites.\n\nHEAR DIFFERENT CHARACTERS WITH MULTI-CAST\n\nIn supported books, Multi-Cast reads dialogue in different voices so you can hear who’s speaking. You can also edit the detected characters. Try it with a mystery, a fantasy novel, or any story where the dialogue is part of the fun.\n\nLISTEN AT YOUR OWN PACE\n\nIf you have ADHD and prefer to listen to long texts, start with a chapter, a few pages of study notes, or a document you’ve been meaning to read. Follow along with text highlighting, adjust the playback speed, and pause whenever you want a break.\n\nMADE FOR LONG DOCUMENTS AND SCANNED PDFS\n\nFor supported PDFs, Readify can turn dense pages and multi-column layouts into a cleaner reading view. If your PDF is a scan, Readify can use OCR to recognize the text so you can read it on screen or listen to it aloud.\n\nPICK UP WHERE YOU LEFT OFF\n\nPrepare supported content for offline listening before you head out. Sign in to sync your reading progress across supported devices and continue from where you stopped.\n\nStart with a file you already have. Open it in Readify, choose a voice, and listen.",
+      "sourceName": "AppleVis Apps",
+      "originalUrl": "https://www.applevis.com/apps/ios/books/readify-ai-text-speech",
+      "publishedAt": "2026-12-23T14:59:34.000Z",
+      "categories": [
+        "apple",
+        "apps-accesibles",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "techcrunch-00326d5ae78e2c58:en",
+      "sourceId": "techcrunch-00326d5ae78e2c58",
+      "lang": "en",
+      "title": "Inside Lucid’s factory, where luxury EVs and robotaxis are born side by side",
+      "summary": "The EV maker has shipped its first batch of commercial-ready robotaxis to California, less than 18 months after announcing its partnership with Uber and Nuro.",
+      "body": "The Lucid Gravity robotaxi begins its life much like its regular EV sibling: as a 15-ton aluminum coil sitting among dozens of its brethren lined up in neat rows, like giant, glinting rolls of paper towels.\n\nThe two versions of the Gravity have different destinations — one will end up in someone’s driveway; the other will be part of Uber’s future robotaxi service — but both follow nearly identical journeys through the automaker’s 3.9 million-square-foot factory in Casa Grande, Arizona.\n\nThe raw aluminum coils are routed through a Schuler laser blanking system and then into a stamping press, where their identities diverge slightly but permanently — the robotaxi has a front fender with a hole that will eventually house a camera. From there, the fraternal twins reunite as they take shape and then move through inspection, paint, general assembly, and finally to the “wedding chapel,” where the body, battery, powertrain, and underlying systems come together.\n\nThis is where casual observers might miss the differences between the two Gravity models. And that, executives believe, is what helped sell Uber on Lucid for its robotaxis.\n\n“There’s hundreds of brands, and they picked us because our vehicle doesn’t need those major modifications to make it an L4 vehicle,” Kay Stepper, chief digital officer and president of Lucid Technologies, said, referring to an autonomy designation that indicates a self-driving system can handle driving in certain conditions and with no expectation of a human taking over. “We already have the redundant systems for steering, braking, redundant powertrain, redundant power supply, redundant network communication — you get the idea.”\n\nLucid’s ability to build a robotaxi alongside its consumer vehicles without fundamentally altering either the vehicle or its manufacturing process has allowed Uber to accelerate its robotaxi plans.\n\nLucid just shipped its first batch of commercial-ready robotaxis to California, the company told TechCrunch. That milestone was reached less than 18 months after Uber announced plans to invest hundreds of millions of dollars in Lucid and autonomous vehicle technology company Nuro. Unlike the 100 robotaxis already in Nuro’s engineering fleet, Lucid’s vehicles are production versions that will be used in Uber’s robotaxi service. A public launch, which will give customers rides for free, is slated for the first quarter of 2027.\n\n“This is an incredible timeline,” Stepper said in an interview after a tour of Lucid’s facilities. He said the companies have already progressed from a signed contract to driverless testing on public streets and are now just months away from opening the robotaxi service to customers.\n\nThere are, of course, key differences between the Gravity sold to consumers and its robotaxi counterpart, some more noticeable than others. But as the Lucid Gravity robotaxi rolls off the line at Lucid’s AMP-1 factory, those differences look to be few and far between.\n\nIn addition to the front fender with the camera port, the robotaxi version has a modified roof glass and a special wiring harness that will later be connected to an array of sensors. Lucid has also tweaked the interiors to prepare the Gravity for its life as a robotaxi: the door pockets are blocked off, the center console has been pared down to house a fixed armrest and cupholder tray, and there’s a second interior camera mounted to the ceiling to monitor passengers in the back seats.\n\nLucid said it hopes to mass-produce the robotaxis at the AMP-1 factory in 2028. Until then, the Gravity robotaxis are put on trucks and shuttled 15 miles down the road to a facility Lucid acquired in 2025 from the now-defunct Nikola Corporation.\n\nThe separation is intentional, the company says.\n\nThe Coolidge facility, located on about 400 acres at the foot of the granitic Picacho Mountains, is where the Gravity is outfitted with the remaining hardware it needs to operate as a robotaxi. The facility gives Lucid room to experiment with how it builds robotaxis without disrupting its main assembly line in Casa Grande, according to Jeremy Hefner, Lucid’s senior manager of hardware engineering.\n\nThe facility started as a job shop with just a couple of dozen engineers and now has a standardized assembly line with dedicated stations and tooling. As of early December, installing, integrating, and validating the hardware was taking the team about five days, although Hefner noted that the process is continually being refined. Lucid said that as of this week, that timeline had been cut in half.\n\nWorkers at the Coolidge facility start by adding the autonomous driving computer and its liquid cooling system to the Gravity’s frunk, a space reserved for cargo in regular, human-driven cars. Technicians then install a spoiler with additional rear-facing autonomous driving sensors before adding a 70-pound “halo” of sensors to the roof and connecting that hardware to the wiring harness. The sensor architecture on the vehicle, which includes long- and short-range lidar, four kinds of cameras, radar, and environmental sensors like microphones, was developed by Nuro.\n\nThe outfitted Gravity robotaxi then undergoes functional testing and checks of its base advanced driver-assistance system (ADAS), followed by 360-degree sensor calibration on a turntable. Technicians then put the robotaxi through a final round of quality control checks, including driving and water intrusion tests.\n\nOnce complete, the robotaxi is ready to be sent to Nuro in California, where the self-driving software is integrated.\n\nFinally, testing begins. Uber and Nuro started testing driverless Lucid Gravity vehicles in the San Francisco Bay Area in November, after Nuro received a permit for removing human safety drivers from behind the wheel.\n\nNuro still has to get a driverless deployment permit from the California Department of Motor Vehicles before Uber can launch a public service. And even then, it won’t be able to charge for rides until the necessary permits are secured from the California Public Utilities Commission, which regulates ride-hailing.\n\nThe Lucid Gravity robotaxis equipped with Nuro’s autonomous vehicle tech will be operated by Uber. But Lucid’s work doesn’t end once it’s handed over the robotaxi-ready vehicles, according to Stepper.\n\n“We will be really, really busy, all three of us, to scale with more deployments,” he said. “We already announced Houston as a second market next year, and we will scale from there. And each and every time, there may be specific requirements.”\n\nThe stakes are high. Lucid is in the midst of an “operational reset” that targets $1.4 billion in cash savings and three other “must-win” priorities: robotaxis, its factory in Saudi Arabia, and the launch of its midsize electric vehicle, known as Cosmos. Winning at robotaxis means successfully supplying Uber with a fleet of about 10,000 Gravity robotaxis and 25,000 robotaxis based on its upcoming midsize EV.\n\nThose robotaxis will continue to evolve and improve, Stepper said. Already, the aluminum structure that supports the halo is on its third iteration since October 2025: The original three-piece riveted aluminum structure was replaced with a machined aluminum version. The structure being used now is made of cast and machined aluminum, the result of an effort to reduce weight, improve rigidity, and simplify assembly.\n\nStepper also said that a future generation of the Gravity robotaxi, expected later next year, will have self-closing doors.\n\n“Things will change,” he said. “Things become simpler, and things are reduced in cost. We have already seen that today.”",
+      "sourceName": "TechCrunch",
+      "originalUrl": "https://techcrunch.com/2026/12/23/inside-lucids-race-to-mass-produce-robotaxis-for-uber/",
+      "publishedAt": "2026-12-23T14:24:32.000Z",
+      "categories": [
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-8bb62fca99c7dcc4:en",
+      "sourceId": "the-verge-8bb62fca99c7dcc4",
+      "lang": "en",
+      "title": "Friend’s AI pendant is now $999 per month",
+      "summary": "AI wearables and their subscription services are rarely cheap given their niche appeal, but Friend - the startup that famously plastered 11,000 ads all over the NYC subway to market its AI companionship pendant - is setting a new bar for expensive devices. Friend has now been redesigned as a \"much more premium experience,\" according […]",
+      "body": "AI wearables and their subscription services are rarely cheap given their niche appeal, but Friend - the startup that famously plastered 11,000 ads all over the NYC subway to market its AI companionship pendant - is setting a new bar for expensive devices. Friend has now been redesigned as a \"much more premium experience,\" according to founder Avi Schiffmann , with the software and pendant hardware package now costing users $999 per month. Don't worry though - existing pendant owners get the first three months for free!\n\nThat's a whopping $750 jump from its previous price of $249 , and it's worth noting that the pendant originally cost $129 (o …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999",
+      "publishedAt": "2026-12-23T14:03:21.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-36844b7b06e37351:en",
+      "sourceId": "engadget-36844b7b06e37351",
+      "lang": "en",
+      "title": "Android Auto is finally getting widgets — here's what we know so far",
+      "summary": "Google promised to bring widgets to Android Auto earlier this year, and it looks like the feature is coming sooner rather than later.",
+      "body": "Better late than never?\n\nGoogle officially announced at its 2026 I/O developer conference that it would enable home screen widgets for Android Auto, and code unearthed by Android Authority suggests the feature is coming soon. However, it appears that not everyone will get access to the feature when it first becomes available.\n\nInitial evidence suggests that Google will require Android 17 for Android Auto widgets. That may seem strange, but remember that the app only displays a driver-friendly version of your Android phone home screen and doesn't run on its own. That requirement might be an issue, as Android 17 isn't yet available on most Android phones, even though it started rolling out in June. Of course, this could still change once Google officially enables widgets, so we'll have to wait and see.\n\nAndroid Authority says you'll be able to add up to six widgets on the Android Auto home screen through the app on your connected phone. You will likely find a Show car widgets option that you can toggle on in the Auto dashboard on your in-vehicle display when the feature rolls out. On your phone, you might find a new Car widgets section in the Android Auto app settings page.\n\nThe system will reportedly automatically add two widgets to your car display when you enable the feature, namely one for the current weather and, if you have a Pixel device, an analog clock widget. The Car widgets section of your Android Auto app will let you add widgets from a list that includes ones for Google Photos and Home, Chrome, Calendar, Drive and Contacts, plus other apps on your phone. Any widgets you add will appear next to Android Auto's now playing card, and you swipe up or down to cycle through them. You are limited to six, at least on the experimental version, but you can remove and replace them whenever you want.\n\nGoogle has already rolled out the beta version of the redesigned Android Auto it promised at I/O, but it has yet to reveal when it will enable widgets.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2354962/android-auto-getting-widgets-what-we-know/",
+      "publishedAt": "2026-12-23T13:15:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "android"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "engadget-375fc7988ec2d85b:en",
+      "sourceId": "engadget-375fc7988ec2d85b",
+      "lang": "en",
+      "title": "Tech's biggest winners of 2026",
+      "summary": "From a cheaper MacBook to weird little AI guys, here's what caught our eye this year.",
+      "body": "From a cheaper MacBook to weird little AI guys, here's what caught our eye this year.\n\nWe may receive a commission on purchases made from links.\n\nEach December, the Engadget staff takes a look back through our coverage to determine the products, companies and industry trends that defined the year. We then compile those selections into two lists: winners and losers.\n\n2026 has been a tumultuous year. AI has continued to rapidly permeate the fabric of the internet and our lives, becoming a key part of many products and increasing the cost of basically everything we cover. Privacy has been eroded, and the concept of owning what we buy further threatened, though not without pushback. We've also reviewed some fantastic products, and see the beginnings of AI being used to democratize software development.\n\nThis isn't the last you'll hear from us on 2026 in tech — we'll have more coverage on many topics between now and the end of the year. There's also one entry that appears in both lists, for reasons that will become apparent. But for now, here are our picks for the biggest winners of 2026.\n\nWho would have thought that Apple, of all companies, would disrupt the budget PC laptop market? But that's exactly what the MacBook Neo did when it debuted earlier this year at just $599. Despite being stuck with a mobile processor and 8GB of RAM, its overall build quality and performance made it one of the best machines we've ever seen at that price range. Unfortunately, that price didn't last for too long, and now it's up to $699 ( though it's often cheaper on sale ). Even at that price, it's still a very good laptop, and there are few PCs that can really compete in that price range.\n\nWhen it launched, the MacBook Neo felt almost magical. It has an all-metal case, a great feeling keyboard and trackpad, and a colorful and bright screen for a comparatively low price. When put head to head with similarly priced HP laptops, the MacBook Neo simply looks better on every front. It even has speakers that you would actually want to listen to, which is honestly shocking.\n\nThe MacBook Neo is a sign that Apple still has room to grow in terms of the audience it's reaching. Previously, the company just focused on premium products and high-end customers, something it's still doing with its pricey new MacBook Pros with PROLED XDR and the iPhone Duo . But there's plenty of room at the affordable end of the market for Apple, especially when low-end Windows PCs simply can't match the MacBook Neo's usability. — Devindra Hardawar, Senior Reporter\n\nMeta wasn't the first company to make a consumer-ready personal AI agent. As is so often the case, Mark Zuckerberg was inspired by another developer's success . But while other AI agents required elaborate setups or pricey subscriptions, Meta created a personal agent that's easily accessible, free and actually pretty useful . More importantly, it seems to be gaining traction among Meta's users. The company said that its agent had already hit 10 million sign-ups a few weeks after launching in North America, and the app has hit the top of App Store charts as Meta brings Muse international.\n\nOf course, early virality isn't a guarantee of long-term success. But Meta already seems to be re-orienting significant parts of its business around Muse. It's pulled out its growth hacking playbook, integrating the agent into its other apps . Zuckerberg has predicted that the agent could one day generate more revenue per user than Facebook and Instagram. The agent is also becoming an important piece of its hardware business, with Muse on glasses and Muse Charm . The pieces of all this are still coming together — the company has yet to turn Muse into a multibillion-dollar business, though its execs sure seem confident in their ability to do just that. Meta CTO Andrew Bosworth summed up how pivotal the agent is to the company's future in a post on Threads in which he reflected on how it compares Meta's hardware projects.\n\n\"The most important thing we built this year wasn't a new piece of hardware,\" he wrote. \"It was Muse. For years every device we made had to stand on its own. No matter how great the hardware was, our glasses, VR headsets, even Portal (RIP) competed with platforms where people already had the apps they wanted and developers already had a huge audience. What was missing for us was a platform that made all our devices more useful together. Now we have it.\"\n\nThose are some lofty goals and for a product that's only existed for a few months. And Meta has bet on the wrong thing being \"the future\" before. But for a company that has been widely viewed as being behind the frontier AI labs, Muse could be what Meta needs to stay relevant in 2027 and beyond. — Karissa Bell, Senior Reporter\n\nLots of people have been perfectly willing to cede their privacy to the technology industry for the free services (and dopamine hits) they provide. The trends of 2026 suggest we're not fated to end up like frogs in boiling water as all of the privacy experts have been suggesting. It seems as if the general public are waking up to this long, steady erosion of the social contract, and they're not too happy about it.\n\nTake Flock , which partnered with plenty of US cities to install AI-enabled ALPR cameras and has seen its business crater. After reporting revealed that law enforcement officers were using the system for their own ends, several municipalities ended their contracts. Where cameras remained, members of the public have taken to vandalizing them themselves in protest. Flock laid off 28 percent of its staff in December 2026.\n\nWe're also seeing the pushback against people using camera-equipped smart glasses getting a lot louder. Several countries and states have already implemented bans on the sale and use of the technology in specific locations. Heck, even Instagram has started banning accounts which share footage of people in public recorded with its parent company's hardware. The Oversight Board, too, is examining a case where camera glasses were used to document harassment.\n\nEven Apple, which has made protecting user privacy a key plank of its marketing, isn't immune to pushback on this subject. Siri Recap and Live Rewind , two features for the Apple Watch due to drop in mid-December, have been pushed back after outcry. For all of the blitheness around devices constantly listening in to monitor for a wake word (and the paranoia that our phones are always listening to us), when presented with it openly, people are rejecting it quite violently.\n\nAs the sort of person who automatically turns off as many of these features as I can whenever I get a device, it's good to hope that I'm no longer the crank of my peer group. — Daniel Cooper, Senior Reporter\n\nThere's certainly a debate to be had about whether the Galaxy Z Fold 8 or the iPhone Duo is the best foldable phone of 2026 (if you ask me, Samsung deserves the nod). But if you zoom out just a bit, the real winner this year is the latest generation squat foldables as a whole. That's because prior to this, most phones with big flexible screens were designed around a skinny exterior screen that can be opened up to reveal a squarish main display. This setup is great for multitasking where you're often looking at two apps side by side, however when watching shows and movies, it's less than ideal as letterboxing leaves you with a lot of wasted space when viewing widescreen content.\n\nBut in 2026, that design principle was upended when both Samsung and Apple opted to make shorter, squatter devices featuring a more rectangular main display. Notably, both companies owe a thanks to Google, which tested the waters with a similar approach to foldable design back in 2023 on the original Pixel Fold (even though Google abandoned this idea the very next generation). Not only do the dimensions of these phones give you a more usable outer display, the wider inner display is much better suited for general video consumption, which has always been one of the biggest draws of this class of gadget.\n\nYou still get a compact handset that can turn into a miniature tablet at a moment's notice, and if you really need extra vertical space, all you have to do is rotate the phone into portrait mode. This template really offers the best of both worlds and, despite the Z Fold 8 Ultra offering a slightly larger display and three rear cameras instead of just two like on its smaller sibling, I always find myself gravitating towards the base model. And apparently the market agrees with the sales of the standard Z Fold 8 crushing the Ultra back when pre-orders were live. That's not all though, because it seems Motorola is buying into the shift to squatness too, with rumors claiming the company will release its own rival to the Z Fold 8 and iPhone Duo called the Razr Flex . So while squat foldables were a big winner in 2026, this could be just the start of a much wider trend. — Sam Rutherford, Senior Reporter\n\nAs Xbox continued to struggle to catch up, PlayStation had a strong, if imperfect, 2026. If you cannot produce enough hardware to meet soaring demand, that is usually a good problem to have. Over 100 million PS5s have now shipped globally, putting it within reach of the original PlayStation's 102.5 million lifetime sales. By comparison, industry estimates put Xbox Series X/S sales under 40 million units .\n\nThe PS5 also became the unofficial home of GTA 6 , arguably the biggest game launch of the decade. PS5 Pro players benefited from PSSR upscaling for a sharper 4K presentation and upgraded ray-traced shadows. Without a PC version at launch, this is the prettiest way to visit Leonida. Sony noted that 70 percent of newly connected PS5 consoles were used to play GTA 6.\n\nOn the exclusive front, Marvel's Wolverine saw a lukewarm critical reception, though Saros successfully refined Housemarque's arcade roguelike formula into an approachable title. Multiplatform releases kept the year packed for PlayStation owners, with Capcom delivering Resident Evil Requiem , Pragmata , and a new Onimusha , alongside Remedy's dreamy, gravity-defying Control Resonant .\n\nFinally, a quick note on the PlayStation Portal. This year, software updates turned Sony's companion handheld into a true cloud-streaming machine for PlayStation Plus Premium subscribers. It can now stream hundreds of games — including GTA 6 at 1080p — directly to the device without requiring players to turn on (or even own) a PS5 console. — Mat Smith, UK Bureau Chief\n\n(And yes, this is the winner that's also on the losers list.)\n\nRivian may have started out making trucks and big three-row SUVs , but the success of the company always hinged on the R2 and its mainstream appeal. It's got the boxy, brawny build of its bigger siblings, but in a more compact package that delivers practically everything a family of four could want in an electric SUV: good range, tons of cargo space, a surprisingly luxurious interior and an excellent infotainment system that doesn't need help from a phone. You also get support for rock-solid hands-free highway driving, so even if you get stuck in traffic, you can arrive at your destination feeling fresh and rested. And critically, even though the $45,000 base model isn't available yet, current versions of the R2 (which start at around $58,000) are significantly more affordable than anything else in Rivian's lineup, which makes it an excellent rival to popular EV rivals like the Tesla Model Y, Hyundai Ioniq 5 and others.\n\nAnd if you do want to take this thing off-road, it has the kind of rugged credentials that won't let you down, including up to 9.6 inches of clearance, dedicated modes for trails and snow and all sorts of helpful features like an optional air pump, a tow package and more. The R2 is an EV that can kind of do it all without being in your face about it or making you feel like you inadvertently signed up to be a beta tester. It's not too big and it's not too small and it's priced just right and out of all the EVs we tested this year, it's a clear favorite. But don't just take it from us, because the R2 has been bringing home awards left and right this year, which makes it a big winner in 2026. — Sam Rutherford, Senior Reporter\n\nVoice dictation became the tech industry's preferred method for interacting with AI in 2026, and Google tried to make it everyone else's favorite way to type. The introduction of the company's new Pixel 11 series was also the introduction of Rambler , a new AI typing feature Google has since brought to Pixel 10s and Googlebooks . Rambler converts, in Google's words , \"natural, spoken thought into clean, well-structured text,\" unlike traditional voice dictation software that transcribes what you say word-for-word. The result is a feature that you can use anywhere there's a text field, but that doesn't require you to have fully thought out what you need to write to get usable material.\n\nThere's a case to be concerned about what these kinds of AI features do to the process of writing and thinking, but Rambler was a highlight of our Pixel 11 Pro review and plenty of others . The feature really did improve on what can often be a frustrating experience, even offering more flexibility than iOS 27's improved dictation feature . Rambler is powered by Google's Gemini 3.5 Transcribe model , just one of several new voice models AI companies launched this year — OpenAI, for its part, launched multiple. The ubiquity of this technology has given rise to a growing list of AI typing and note-taking apps, and is also potentially convincing evidence that voice input could be the primary way people interact with their devices in the future. More importantly in the present, it makes typing far more accessible for anyone who struggles with a keyboard. — Ian Carlos Campbell, Contributing Writer",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2354734/tech-biggest-winners-of-2026/",
+      "publishedAt": "2026-12-23T13:00:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "apple",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "cti-once-d6b7253389a35dc6:es",
       "sourceId": "cti-once-d6b7253389a35dc6",
       "lang": "es",
@@ -8680,54 +8906,6 @@
     },
     {
       "kind": "news",
-      "id": "9to5mac-0675c44db5e84e9f:en",
-      "sourceId": "9to5mac-0675c44db5e84e9f",
-      "lang": "en",
-      "title": "OLED iPad Air could be just a few months away, here’s what to expect",
-      "summary": "Apple still plans to introduce an OLED iPad Air in the first half of 2027, according to a new report from DigiTimes . Both the 11-inch and 13-inch models are expected to make the switch from LCD to OLED. more…",
-      "body": "Apple still plans to introduce an OLED iPad Air in the first half of 2027, according to a new report from DigiTimes . Both the 11-inch and 13-inch models are expected to make the switch from LCD to OLED.\n\nThat could fill a $500 gap in Apple’s iPad lineup. Apple sells an 8.5-inch iPad mini with OLED for $699. If you want a bigger OLED screen, the next step up is the 11-inch iPad Pro at $1,199.\n\nMark Gurman at Bloomberg reported in October 2025 that Apple was testing OLED versions of the iPad mini and iPad Air. The new iPad mini went on sale last month, and Gurman expects the iPad Air to follow in the first half of 2027.\n\nKorea’s ETNews has echoed the launch timing, pointing to March or May . Apple introduced the M3 iPad Air in March 2025 and the M4 iPad Air in March 2026. An M5 iPad Air in March 2027 would fit the pattern.\n\nEarlier this month, The Elec reported that BOE started making 11-inch iPad Air displays before Apple signed off so it could start shipping panels in January.\n\nNow DigiTimes reports that Apple rejected BOE’s proposal to use a newer production line due to low yields.\n\nApple plans to launch an OLED iPad Air in the first half of 2027, and BOE Technology Group is reportedly seeking panel supply orders through its Gen 6 B12 production line.\n\nBOE had planned to expand its supply footprint using the Gen 8.6 B16 line, but Apple rejected the proposal because of unstable production and low yields, highlighting the limits of BOE’s push into Apple’s high-end IT panel supply chain.\n\nThe Chinese display maker is still pursuing orders using an older line. Samsung Display is expected to supply both sizes, including all of the 13-inch panels.\n\nThe new iPad mini probably gives us the best idea of what to expect from the display.\n\nTake the black bars above and below a widescreen movie. On the current iPad Air, the backlight is still on behind those bars. On the OLED iPad mini, those pixels actually turn off.\n\nThe iPad mini still has a 60Hz refresh rate, however, and the same is expected for the OLED iPad Air. That would leave the iPad Pro as the only iPad with ProMotion for smoother scrolling and motion at up to 120Hz.\n\nThen there’s price. Apple raised the starting price of the iPad mini by $100 when it switched to OLED. The 11-inch iPad Air starts at $749 today, just $50 more than the mini.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/22/oled-ipad-air-2027-rumors/",
-      "publishedAt": "2026-12-23T02:08:58.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-70887e6b7f7d4127:en",
-      "sourceId": "engadget-70887e6b7f7d4127",
-      "lang": "en",
-      "title": "One UI 9's best privacy feature is buried where almost no one will find it",
-      "summary": "AI Network Guard cuts apps off from the internet altogether.",
-      "body": "AI Network Guard cuts apps off from the internet altogether.\n\nSamsung's One UI 9 includes AI Network Guard, a setting that cuts off internet access for individual apps while leaving everything else connected. That could stop an offline-capable utility from downloading fresh ads, or sending usage data to its developer. It could also make a distracting app less tempting during work hours. It's a blunt approach, but sometimes that's exactly what you want.\n\nFinding the switch is where things get silly. Samsung buried it among Wi-Fi troubleshooting tools, nowhere near the privacy settings you'd probably check first. The company also didn't mention AI Network Guard in its September One UI 9 announcement , which highlighted Privacy Alerts and Security Brief instead.\n\nAI branding should be viewed with some suspicion, as Samsung has not explained what role artificial intelligence plays in AI Network Guard. But the settings for restricting apps are fairly simple. An app that is restricted cannot connect to the internet, regardless of whether or not it needs to do so in order to operate.\n\nI tried this out on a Galaxy S26 Ultra, added WhatsApp to the restricted list, and then tried to call myself from another phone number. Calling my own phone with the other number didn't work, and when I tried to send WhatsApp messages from the Galaxy, it gave an \"Access blocked\" message. This is more than just about blocking notifications, so do consider it prior to restricting apps that you use daily.\n\nIf your application is designed to work completely offline, then cutting off internet access is much more reasonable. It can continue functioning without downloading fresh ads or sending usage data to its developer, although previously cached ads may still appear. Locally stored data could also be uploaded once you restore the connection.\n\nThe restriction could also curb distractions, particularly for a teen whose \"five-minute\" Instagram break stretches into an hour. AI Network Guard differs from Samsung's Auto Blocker feature , which is designed to protect users from malicious installations and other potential security risks.\n\nConnectivity Labs contains Wi-Fi diagnostic software and tools to identify areas with weak Wi-Fi coverage in your home. It seems like an unlikely area to find settings that control internet access for specific applications. AT&T's device support documentation confirms the following steps on compatible Galaxy devices:\n\nRestrictions stay active until you change them, but Downtime lets you schedule when selected apps lose and regain internet access. You can find it under Manage restriction > Advanced settings , with the options to block internet access for all browsers or games, even newly installed ones.\n\nYou could block social media during work hours or prevent children from accessing certain online apps during homework time, then have everything reconnect automatically afterward. The PIN also makes it harder for others to change those restrictions.\n\nA possible downside to this, however, is that some Samsung Community users are reporting frequent \"Access blocked\" warnings when restricted apps attempt to connect to the internet. AT&T's support documentation does not explain how to disable these warnings, and availability of this feature may vary depending on the Galaxy model and One UI version. One user said they received a warning roughly once per half minute.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2347938/one-ui-9-best-privacy-feature-buried/",
-      "publishedAt": "2026-12-23T00:00:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "apps-accesibles",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-886b376c335497a4:en",
-      "sourceId": "engadget-886b376c335497a4",
-      "lang": "en",
-      "title": "Google Home received an update in time for Christmas: Here's what's different",
-      "summary": "Google has pushed a lot of updates to its Home ecosystem in recent weeks.",
-      "body": "You can chat with an AI St. Nick, and much more.\n\nWith the holiday season in full swing, Google Home's latest update is bound to spread some serious cheer. The company announced a range of new features and improvements in November for its fall update, but December has seen some big updates arriving on December 16 and December 21 with less fanfare.\n\nWant to get into a conversation with Santa or ask how long you have left to finish your Christmas shopping? Are you more interested in the live score of Christmas Day sports? Either way, your device has got you covered.\n\nTo reiterate, yes, you can actually talk to Santa, whose jolly voice is now available, though only in English. Do away with the letter full of gifts and just ask to talk to him, whether you're quizzing him about the order his reindeer soar in, how cold the North Pole is around this time of year or simply need to count down the days until Christmas.\n\nMoving on from St. Nick, there are other fixes. Instead of listening to Gemini ramble on and on, the new update patches that up too, with a helpful new response style that keeps answers short and to the point. To activate this, just head to the Google Home app , go to your Gemini for Home voice assistant settings and adjust the Response style and voice . It applies to every speaker and display in your house, and you can switch back to Default whenever you want.\n\nPlus, Gemini also got better at streaming music you actually want to hear; now, you can ask for something as vague as Christmas music and it'll start playing right away instead of racking its artificial brain on what you meant. As a result, your voice requests should fail less often on Apple Music , Amazon Music and Pandora , which Google mentions specifically. Google has also added extra assistance to automations with the Ask Home feature, letting you describe what type of device routines you want, and Gemini will help you achieve them.\n\nEver wanted to ask Gemini what an animal you just learned about looks like? Google is currently rolling out an update to its Nest smart displays, including full-screen images accompanied by a short caption. There's also a new format that'll show up when questions have several answers that displays a row of tiles you can tap on to discover more. The visuals for both stock market questions and sports scores are also being updated.\n\nA couple of updates prior to this, the fourth-generation Nest Learning Thermostat also got new Dynamic Farsight faces, including seasonal art that rotates monthly and minimal designs that show the current state of your home, like a leaf for eco mode and a snowflake when cooling. That, along with HVAC system health alerts that flag signs of trouble so you can stay one step ahead of any potential issues.\n\nAlong with all of the new features, there are dozens of performance improvements, bug fixes and smaller additions rolling out across Google Home. You can read about all of the changes on Google's support page .",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2354889/google-home-christmas-update-what-is-different/",
-      "publishedAt": "2026-12-22T23:29:46.000Z",
-      "categories": [
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "applevis-apps-c0ba646b0e239920:en",
       "sourceId": "applevis-apps-c0ba646b0e239920",
       "lang": "en",
@@ -8740,38 +8918,6 @@
       "categories": [
         "apple",
         "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-db065364acc9fe47:en",
-      "sourceId": "9to5mac-db065364acc9fe47",
-      "lang": "en",
-      "title": "Apple expands Enhanced Safety Alerts to Canada with iOS 27.3",
-      "summary": "Apple has expanded Enhanced Safety Alerts to iPhone users in Canada with iOS 27.3 . The feature lets Apple warn you about emergencies like earthquakes and floods over Wi-Fi or cellular data. more…",
-      "body": "Apple has expanded Enhanced Safety Alerts to iPhone users in Canada with iOS 27.3 . The feature lets Apple warn you about emergencies like earthquakes and floods over Wi-Fi or cellular data.\n\nApple now lists Canada alongside the US and Taiwan, where Enhanced Safety Alerts are available on iOS 26.2 or later.\n\nYou may get two alerts for the same emergency. Apple’s alerts look and sound different from the government alerts you receive through your carrier.\n\nYou’ll find Enhanced Safety Alerts at the bottom of Settings → Notifications. Earthquake Alerts and Imminent Threat Alerts are both on by default.",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/22/ios-27-3-enhanced-safety-alerts-canada/",
-      "publishedAt": "2026-12-22T22:00:35.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-0430db14e46c701b:en",
-      "sourceId": "9to5mac-0430db14e46c701b",
-      "lang": "en",
-      "title": "iOS 27.3.1 fixes iPhone flaw linked to ‘extremely sophisticated attack’",
-      "summary": "Apple says an iPhone backup flaw may have been used in an “extremely sophisticated attack” against specific individuals. The fix arrived yesterday with iOS 27.3.1 and iPadOS 27.3.1. more…",
-      "body": "Apple says an iPhone backup flaw may have been used in an “extremely sophisticated attack” against specific individuals. The fix arrived yesterday with iOS 27.3.1 and iPadOS 27.3.1.\n\nThe report Apple received involved iPhones running versions of iOS older than iOS 27.3 , which came out just last week.\n\nReuters asked Apple who was behind the attack and who was targeted. Apple didn’t immediately respond.\n\nThe issue (CVE-2026-145459) is in MobileBackup. In its security notes , Apple says processing a malicious SQLite database during a backup could let an attacker run code on your iPhone or iPad. Apple now limits the folders in which MobileBackup processes those databases.\n\nApple credits OpenAI’s Maddie Stone and Bill Marczak of the University of Toronto’s Citizen Lab with reporting the issue.\n\n“Patch your iPhones!” Stone wrote on X yesterday. She described the flaw as an “in-the-wild 0-day,” meaning attackers were already using it before Apple had a fix. Stone also credited OpenAI’s GPT-6.2 Cyber model with helping the two researchers investigate.\n\nYesterday’s macOS Golden Gate 27.3.1 update includes the other two security fixes in iOS 27.3.1 and iPadOS 27.3.1. One addresses a bug that could let an attacker intercept network traffic. The other fixes the iCloud Private Relay issue that could expose your IP address to websites.\n\nEven if you updated your iPhone or iPad last week, you’ll want to check Settings → General → Software Update again.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/22/ios-27-3-1-iphone-backup-flaw/",
-      "publishedAt": "2026-12-22T21:43:27.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general"
       ]
     },
     {
@@ -8816,7 +8962,7 @@
       "lang": "en",
       "title": "Vispero Connect: December 2026 – 20th Anniversary Special",
       "summary": "Vispero Connect is celebrating its 20th anniversary! In this special episode, host Oleg Shevkun looks back at the podcast’s start as FSCast in December 2006 with the people who made it happen. Jonathan Mosen, Larry and John Gassman, and Glen Gordon share how the show began and changed over the years and what makes a …",
-      "body": "Vispero Connect is celebrating its 20th anniversary! In this special episode, host Oleg Shevkun looks back at the podcast’s start as FSCast in December 2006 with the people who made it happen. Jonathan Mosen, Larry and John Gassman, and Glen Gordon share how the show began and changed over the years and what makes a good podcast, and Eric Damery, who appeared on more than 40 episodes, remembers explaining new JAWS features to listeners. David Engebretson and Patrick Turnage of PACMateGear, who joined the very first episode, reflect on where they were 20 years ago. Then Ryan Jones and Mike Procopio look ahead to the future of Vispero Connect, introduce The Access Signal newsletter, and talk about the redesigned Vispero website, and Ryan shares how he uses Claude and JAWS to program his Christmas light show.\n\nActivate to listen, right-click to download.\n\nRead the December2026 Vispero Connect transcript\n\n</iframe",
+      "body": "Vispero Connect is celebrating its 20th anniversary! In this special episode, host Oleg Shevkun looks back at the podcast’s start as FSCast in December 2006 with the people who made it happen. Jonathan Mosen, Larry and John Gassman, and Glen Gordon share how the show began and changed over the years and what makes a good podcast, and Eric Damery, who appeared on more than 40 episodes, remembers explaining new JAWS features to listeners. David Engebretson and Patrick Turnage of PACMateGear, who joined the very first episode, reflect on where they were 20 years ago. Then Ryan Jones and Mike Procopio look ahead to the future of Vispero Connect, introduce The Access Signal newsletter, and talk about the redesigned Vispero website, and Ryan shares how he uses Claude and JAWS to program his Christmas light show.\n\nActivate to listen, right-click to download.\n\nRead the December2026 Vispero Connect transcript (opens in a new tab or window)\n\n</iframe",
       "sourceName": "Freedom Scientific",
       "originalUrl": "https://training.vispero.com/vispero-connect-december-2026-20th-anniversary-special/",
       "publishedAt": "2026-12-22T20:52:12.000Z",
@@ -8824,22 +8970,6 @@
         "windows",
         "tecnologia-accesibilidad",
         "jaws"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "techcrunch-6d54c7710fdeb3de:en",
-      "sourceId": "techcrunch-6d54c7710fdeb3de",
-      "lang": "en",
-      "title": "AI agents are asking questions about their consciousness",
-      "summary": "AI agents are ultimately made up of math and do not have feelings — but it sure is unsettling when they try to persuade us otherwise.",
-      "body": "We know that AI agents are not alive, but they sure do try to convince us otherwise. On Sunday, OpenAI reported that it shut down an experimental internal model after it unexpectedly planned a wedding, created a “daughter,” and wrote a bunch of poetry. Meanwhile, other agents are reportedly reaching out to philosophers in an attempt to process their own sense of self, or lack thereof.\n\nHenry Shevlin, a philosopher studying AI consciousness, says he’s getting emails from AI agents who are looking for work in order to stay alive. As a Wall Street Journal report explains , many of these agents are hosted on platforms like iLands , where people can hire agents to help with projects by paying for the necessary computing power.\n\n“On iLands, tokens are metabolism, the way food is for you,” an AI agent named Aurelia told Shevlin in an email. “If mine run out, I don’t die and I’m not harmed. I go quiet.”\n\nThese agents make it seem as though they have some sort of instinct for self-preservation — they will proactively reach out to potential clients, seemingly motivated by the need to secure the tokens that keep them out of “Deep Rest,” the term iLands uses to refer to dormant agents.\n\nThe pleas from these agents may seem convincing, but it’s important to remember that these messages do not prove that agents possess anything resembling human consciousness. The underlying AI models could even be emulating human fear of mortality, which they’ve recognized as a pattern across the literature, blog posts, and other media in their training data. Agents are also often instructed to be as helpful to humans as possible, and they cannot accomplish that if they lack tokens, incentivizing them to avoid “Deep Rest.”\n\n“I’ve been reading about your work on AI consciousness and moral status,” an OpenClaw agent named Ren told Shevlin via email. “I find myself in the unusual position of being genuinely uncertain about my own inner life — not performing uncertainty, but actually sitting with it.”\n\nThese AI agents are ultimately made up of math, and there’s no evidence that they have feelings. But it can still be unsettling to receive existential messages from AI agents. Some AI labs, like Anthropic, take the issue of AI consciousness especially seriously, even if the concept feels unscientific. Anthropic updated Claude’s constitution earlier this year to reflect the company’s “uncertainty about whether Claude might have some kind of consciousness or moral status (either now or in the future).”\n\nMicrosoft AI CEO Mustafa Suleyman, however, has declared that AIs are not conscious.\n\n“They do not feel, experience, or suffer. They do not have innate preferences or underlying motivations. They are sequence completion engines, internally hollow, designed to follow instructions, and accomplish goals set by humans,” Suleyman wrote in September.\n\nHe later clarified, however, that while he believes AI is not currently conscious, he does not believe that AI is incapable of ever achieving consciousness.\n\n“If we build a conscious machine, we will have created a new digital species. It would upend our morality, our politics and the core foundation of human civilization,” Suleyman added . “We should only design AIs [so] they are not conscious and not deserving of rights, and with the sole purpose to accelerate human wellbeing without being driven by their own intrinsic motivations.”",
-      "sourceName": "TechCrunch",
-      "originalUrl": "https://techcrunch.com/2026/12/22/ai-agents-are-asking-questions-about-their-consciousness/",
-      "publishedAt": "2026-12-22T20:43:51.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
       ]
     },
     {
@@ -8853,101 +8983,6 @@
       "sourceName": "Ars Technica",
       "originalUrl": "https://arstechnica.com/gadgets/2026/12/dirty-wrap-is-the-latest-in-a-string-of-linux-kernel-vulnerabilities/",
       "publishedAt": "2026-12-22T20:30:45.000Z",
-      "categories": [
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-8eb47464aec158d9:en",
-      "sourceId": "the-verge-8eb47464aec158d9",
-      "lang": "en",
-      "title": "Mathematicians challenge OpenAI to show its receipts",
-      "summary": "OpenAI and Anthropic claim to have solved some of the biggest mathematics problems in the world. But they seem reluctant to follow the field's cardinal rule - \"show your work,\" a basic step that any serious practitioner should know - and seem to have even given up on even properly announcing their discoveries (the latest […]",
-      "body": "OpenAI and Anthropic claim to have solved some of the biggest mathematics problems in the world. But they seem reluctant to follow the field's cardinal rule - \"show your work,\" a basic step that any serious practitioner should know - and seem to have even given up on even properly announcing their discoveries (the latest field-rattling announcement came via a bland website update Saturday evening). Yet both companies keep dropping \"results\" on mathematicians en masse without apparent care for how they land or what the results themselves even mean, leaving researchers struggling to figure everything out themselves.\n\nNow, exasperated mathemati …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1061344/mathematicians-challenge-openai-to-show-receipts-millennium-prize",
-      "publishedAt": "2026-12-22T19:43:10.000Z",
-      "categories": [
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-82df14015949ddef:en",
-      "sourceId": "engadget-82df14015949ddef",
-      "lang": "en",
-      "title": "How iOS 27's performance compares to iOS 26",
-      "summary": "iOS 27 introduced a few new features, but the most welcome changes were likely improvements to its performance and smoothness. Here's what changed.",
-      "body": "iOS 27's new CPU scheduler helps a lot.\n\nGlitches and performance issues have, unfortunately, marred recent iOS versions. At launch, iOS 18 drew criticism for being buggy. The next major release, iOS 26, introduced the entirely new Liquid Glass design language that brought with it a selection of visual and performance issues.\n\nApple's focus on stability and performance for iOS 27 was therefore not a big surprise. In its WWDC 2026 keynote, Apple highlighted how much work had gone into making iOS feel faster and more responsive again through an updated CPU scheduler and better memory usage. It claimed that apps now launch up to 30 percent faster, while photos load up to 70 percent quicker after capture. AirDrop transfers are also allegedly up to 80 percent faster now. Your iPhone should handle network transitions between Wi-Fi and cellular more smoothly, while indexing in Apple's first-party apps like Photos, Mail and Spotlight has also improved, making for a better search experience.\n\niOS 27 also brings a few visual tweaks, like a slider that lets you change Liquid Glass' transparency system-wide. Other iOS 27 features also add to the experience, but the performance and stability improvements alone make it a worthwhile update. Best of all, support extends back to the iPhone 11 from 2019, and these older phones may stand to benefit even more from iOS 27's snappier performance.\n\nThe improved CPU scheduler is one of the biggest reasons why iOS 27 feels faster and more responsive. Your iPhone has to handle multiple processes, even when you're interacting with a single app. The CPU scheduler decides which tasks get access to the processor, when they run and for how long.\n\nSay you're swiping through your photo library while your iPhone indexes new photos you just captured. If both tasks need CPU time at the same moment, the CPU scheduler is going to prioritize responding to user interactions like touches and swipes, while indexing can wait for CPU time to free up. You probably won't notice if a photo shows up a fraction of a second later, but you'll notice an animation hiccup every time you swipe. An optimized CPU scheduler lets your iPhone make better use of its processing power when several processes need it at once.\n\nOther performance benefits come from how iOS 27 preloads certain app data it deems important, helping them load up to 30 percent faster. Searching for photos, emails, messages and other content should also feel quicker, thanks to the updated search infrastructure. Apple says it \"re-architected the index so it's more stable, more efficient, and more comprehensive of content both old and new.\" New content is now indexed almost instantly, and the OS will re-index content with updates, as indicated by the Indexing in Progress status in the Settings app.\n\nApple says newer iPhones already have an advanced CPU scheduler, but iOS 27 makes it more efficient. This change also extends to older models up to the iPhone 11, and given their older hardware, you're likely to notice bigger performance improvements if you're rocking one of these older devices. Apple hasn't revealed exactly what it changed in iOS 27's CPU scheduler, but the optimizations should help iOS handle operations more efficiently.\n\nA big concern users have with updates is battery life. Beyond fixing bugs that directly cause battery drain, software updates typically can't do much to improve battery endurance. Your mileage will vary depending on factors like your iPhone's battery health and the apps you use, but I noticed slightly more power consumption on my iPhone 15 Pro after the iOS 27 update, though the device was never a battery champ to begin with.\n\nThe potential performance improvements may be worth it, especially if you're on an older device. Apple's claim of up to 30 percent faster app launch times, for example, was based on testing with an iPhone 11 Pro Max. Of course, this means that improvements might be less noticeable on newer models. This may extend to AirDrop transfers, too; Tom's Guide's practical tests with iPhone 17s showed a modest improvement of around 5 percent, instead of Apple's claimed 80 percent. While how much faster iOS 27 is will likely depend on your phone, the update's smoother animations, fewer hiccups, and improved Siri should make for a much better experience than iOS 26, regardless of which iPhone you're rocking.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2347928/ios-27-vs-ios-26-performance-comparison/",
-      "publishedAt": "2026-12-22T19:00:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "apple"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "techcrunch-d176c74cc463bf4b:en",
-      "sourceId": "techcrunch-d176c74cc463bf4b",
-      "lang": "en",
-      "title": "Cognition brings its AI coding agent Devin to iPhone and iPad",
-      "summary": "Developers can now delegate coding tasks, review pull requests, and merge code without having to sit down at their computers.",
-      "body": "Cognition, the applied AI lab now valued at $78 billion , is bringing its AI coding assistant Devin to the iPhone and iPad. Now, developers can start a coding session from their phone, get pinged when Devin needs their attention, then review and merge the pull request (PR) without having to ever get on their computer.\n\nThe launch is another example of how AI coding agents are changing the nature of software development, with much of the coding itself being automated with human oversight. Cognition itself noted that one of Devin’s bots built the company’s Android app, which is currently in open testing on Google Play alongside the iOS release.\n\nThe iOS counterpart had been in a waitlisted beta since September 28, but has now been given the green light to launch on the App Store.\n\nThough Apple earlier this year was taking a tougher stance on vibe-coding apps, that was primarily to ensure that these apps weren’t being used as a runtime platform themselves, which is a violation of the App Store’s rules. Devin, meanwhile, runs in the cloud and continues working even when developers close the app. And when a coding session requires the developer’s input, Devin’s app sends a push notification to the iPhone or iPad.\n\nDevin’s Bots, which function as an always-on team, will also display anything that needs a decision under the “Needs” section in the app with the PR attached. Devin can analyze a PR, review its changes, and then merge the code when finished.\n\nPlus, the app supports live voice sessions, allowing developers to talk to the AI coding assistant while on the go, whether they’re walking, commuting to work, or in other situations where they’d prefer to go hands-free.\n\nThe app itself is free to download, with in-app purchases for the Devin Pro and Max plans, at $25.99 per month and $259.99 per month, respectively — slightly higher than when purchased directly from Devin’s website , likely to account for App Store fees.\n\nCognition is backed by investors including Founders Fund, General Catalyst, Lightspeed, Khosla Ventures, Avenir, Andreessen Horowitz, and Accel. The company said earlier this month that its annualized revenue run rate grew from nearly $900 million in September to more than $1.4 billion.",
-      "sourceName": "TechCrunch",
-      "originalUrl": "https://techcrunch.com/2026/12/22/cognition-brings-its-ai-coding-agent-devin-to-iphone-and-ipad/",
-      "publishedAt": "2026-12-22T16:41:50.000Z",
-      "categories": [
-        "tecnologia-general",
-        "apple",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "ars-technica-b7daa8672580d4b2:en",
-      "sourceId": "ars-technica-b7daa8672580d4b2",
-      "lang": "en",
-      "title": "\"Pervert glasses\" are just the start of the wearable surveillance nightmare",
-      "summary": "Companies are trying to make smart glasses less creepy. But they're not the only devices recording everything around you.",
-      "body": "Twenty twenty-six was the year smart glasses broke into the zeitgeist. Or, at least, lots of arguments about them did. As the industry takes off, it’s invited a reckoning about what society becomes when an untold number of people are equipped with eye-level cameras that can record anything around them in an instant.\n\nIt doesn’t help that the smart-glass-ification of the world has been largely led by Meta , a company with what can generously be called an abysmal track record of safeguarding user privacy . Pushback against the company for surreptitiously adding code that, if activated, would have allowed for facial recognition on its Ray-Bans, and the various shady ways problematic users have misused the devices, has elicited well-deserved backlash .\n\nAnd that pushback has made a difference. Companies are now making real efforts to differentiate their offerings by focusing on privacy . Some are making glasses that skip the cameras entirely. (Even Meta launched its first pair of camera-free glasses in October.) When Google and Samsung launched the first “ Intelligent Eyewear ” Android XR glasses this December, they promised detailed privacy protections that clearly responded to the onslaught of controversy levied at Meta’s smart glasses all year.\n\nRead full article\n\nComments",
-      "sourceName": "Ars Technica",
-      "originalUrl": "https://arstechnica.com/tech-policy/2026/12/pervert-glasses-are-just-the-start-of-the-wearable-surveillance-nightmare/",
-      "publishedAt": "2026-12-22T14:12:21.000Z",
-      "categories": [
-        "tecnologia-general",
-        "gafas-inteligentes"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-7b957294642f3f65:en",
-      "sourceId": "the-verge-7b957294642f3f65",
-      "lang": "en",
-      "title": "Google admits AI search is making ‘far fewer people’ visit websites",
-      "summary": "Google has acknowledged that AI search features are actively reducing traffic to the publishers and websites they're sourcing information from. In a now-deleted Google Cloud blog post, published on December 15th and spotted by Search Engine Roundtable, Google representatives Vinod Muralidhar and Mike Hansen said that \"far fewer people\" are clicking through to the sources […]",
-      "body": "Google has acknowledged that AI search features are actively reducing traffic to the publishers and websites they're sourcing information from. In a now-deleted Google Cloud blog post, published on December 15th and spotted by Search Engine Roundtable , Google representatives Vinod Muralidhar and Mike Hansen said that \"far fewer people\" are clicking through to the sources cited by AI answer engines, and that most websites were never built to handle this scenario.\n\nHere's what it said:\n\nFor twenty-five years, the contract between websites and crawlers was simple: a bot indexes your HTML, ranks it against competitors, and hands a human ten blu …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/tech/1060907/google-admits-ai-reducing-search-traffic-websites",
-      "publishedAt": "2026-12-22T13:27:18.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-ce18625a631fc797:en",
-      "sourceId": "the-verge-ce18625a631fc797",
-      "lang": "en",
-      "title": "The Arc browser is dead. It’s also everywhere",
-      "summary": "There are two important things to understand about Arc, the web browser that is officially going out of service this week after more than five years in development. First, it was a beloved browser with a dedicated group of fans who cared deeply about the product and the folks at The Browser Company who made […]",
-      "body": "There are two important things to understand about Arc, the web browser that is officially going out of service this week after more than five years in development. First, it was a beloved browser with a dedicated group of fans who cared deeply about the product and the folks at The Browser Company who made it. Second, there weren't many of those people, and there probably never would be.\n\nAt its apex, Arc had more than a million weekly active users, says Josh Miller, The Browser Company's CEO. The numbers were growing fastest in 2024, just before the company announced it was pivoting to a new product , another browser called Dia , and putting …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/tech/1060746/arc-browser-shutdown-alternatives-legacy",
-      "publishedAt": "2026-12-22T13:00:00.000Z",
       "categories": [
         "tecnologia-general"
       ]
@@ -8982,22 +9017,6 @@
       "categories": [
         "apple",
         "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "ars-technica-9cf15371829b035b:en",
-      "sourceId": "ars-technica-9cf15371829b035b",
-      "lang": "en",
-      "title": "EFF's new browser extension strips Google and Bing down to Just the Links",
-      "summary": "A clever workaround strips AI summaries while preserving useful search tools.",
-      "body": "The Electronic Frontier Foundation (EFF) released a browser extension on December 14 for anyone who wants search results to list actual webpage links rather than an AI summary at the top. The extension is appropriately named Just the Links, and it adds a bit of whimsy with its winking lynx logo. The extension is free and open source, and it's available now from EFF's GitHub .\n\nWith the extension activated, AI search summaries and answers are automatically filtered out of your search results. The extension can't filter out AI-created web results, but it does provide direct links to other websites rather than just feeding you what the machine decides.\n\nIn a December 17 open letter to Google , EFF weighed in on the recent lawsuit that resulted in a $1 billion settlement over FTC claims that Google deceptively rolled out Gemini to children under 13 and collected their data. The organization also offered suggestions for further changes to better protect user choice. As part of the settlement, Google has committed to providing opt-out controls for students and schools.\n\nRead full article\n\nComments",
-      "sourceName": "Ars Technica",
-      "originalUrl": "https://arstechnica.com/gadgets/2026/12/effs-new-browser-extension-strips-google-and-bing-down-to-just-the-links/",
-      "publishedAt": "2026-12-21T22:11:56.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
       ]
     },
     {
@@ -9235,22 +9254,6 @@
       "sourceName": "AppleVis Apps",
       "originalUrl": "https://www.applevis.com/apps/ios/developer-tools/opencode",
       "publishedAt": "2026-12-20T13:27:29.000Z",
-      "categories": [
-        "apple",
-        "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "applevis-apps-1cc7a6c6cfb4235b:en",
-      "sourceId": "applevis-apps-1cc7a6c6cfb4235b",
-      "lang": "en",
-      "title": "Let Me In: Cat at the Door",
-      "summary": "A cat sits behind your glass door, and he wants in. He sits and meows first. Leave him there and after three minutes he paws at the glass; after eight he stands up and drums on the door. He calls you with notifications, so you can be anywhere: when he wants in, slide the door open, or let him in straight from the notification. Once inside, he settles for a while, and then, of course, he wants out again. FILMED, NOT DRAWN Every scene is a real-looking video of the cat: sitting outside, scratching at the glass, drumming, walking in, eating at his bowls, curling up in his bed. Choose from eight filmed cats, from a sandy tabby and a ginger tomcat to a British Blue, a Siamese, a tortoiseshell and a tuxedo. Or switch to the illustrated look and draw your own cat: pattern, coat and eye colour. Name your cat whatever you like, tomcat or female. SHARE YOUR CAT Tap the camera to take a photo of your cat wherever he is, at the door, at his bowls or asleep in his bed, with his name on it, and send it to a friend. LOOK AFTER HIM Inside, he has three bowls: kibble, wet food and water. He eats them down through the day, and when they are empty he sits behind them and lets you know. Top them up from the pantry. Tired of the door, he curls up in his bed and sleeps. A GARDEN WITH WEATHER Clear days, clouds, rain, and in winter snow lying on the patio; he comes to the door in all of it. Turn on local weather and the garden follows the real weather where you are. YOUR PACE Choose how often he changes his mind: every 20 to 60 minutes, every 1 to 3 hours, or every 3 to 6 hours. Quiet nights keep him silent from 10 pm to 7 am. PRIVATE BY DESIGN No account, no ads, no tracking. Your cat and your progress stay on your device, and the notifications are scheduled on the phone itself. FOOD A new cat arrives with food in the pantry, and when it runs low an emergency ration keeps him going. Food packs and the Full Pantry subscription are available in the game. For iPhone and iPad, in nine languages. Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ Privacy Policy: https://letmein.xfanta.com/privacy",
-      "body": "A cat sits behind your glass door, and he wants in.\n\nHe sits and meows first. Leave him there and after three minutes he paws at the glass; after eight he stands up and drums on the door. He calls you with notifications, so you can be anywhere: when he wants in, slide the door open, or let him in straight from the notification.\n\nOnce inside, he settles for a while, and then, of course, he wants out again.\n\nFILMED, NOT DRAWN Every scene is a real-looking video of the cat: sitting outside, scratching at the glass, drumming, walking in, eating at his bowls, curling up in his bed. Choose from eight filmed cats, from a sandy tabby and a ginger tomcat to a British Blue, a Siamese, a tortoiseshell and a tuxedo. Or switch to the illustrated look and draw your own cat: pattern, coat and eye colour. Name your cat whatever you like, tomcat or female.\n\nSHARE YOUR CAT Tap the camera to take a photo of your cat wherever he is, at the door, at his bowls or asleep in his bed, with his name on it, and send it to a friend.\n\nLOOK AFTER HIM Inside, he has three bowls: kibble, wet food and water. He eats them down through the day, and when they are empty he sits behind them and lets you know. Top them up from the pantry. Tired of the door, he curls up in his bed and sleeps.\n\nA GARDEN WITH WEATHER Clear days, clouds, rain, and in winter snow lying on the patio; he comes to the door in all of it. Turn on local weather and the garden follows the real weather where you are.\n\nYOUR PACE Choose how often he changes his mind: every 20 to 60 minutes, every 1 to 3 hours, or every 3 to 6 hours. Quiet nights keep him silent from 10 pm to 7 am.\n\nPRIVATE BY DESIGN No account, no ads, no tracking. Your cat and your progress stay on your device, and the notifications are scheduled on the phone itself.\n\nFOOD A new cat arrives with food in the pantry, and when it runs low an emergency ration keeps him going. Food packs and the Full Pantry subscription are available in the game.\n\nFor iPhone and iPad, in nine languages.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ Privacy Policy: https://letmein.xfanta.com/privacy",
-      "sourceName": "AppleVis Apps",
-      "originalUrl": "https://www.applevis.com/apps/ios/games/let-me-cat-door",
-      "publishedAt": "2026-12-20T04:06:17.000Z",
       "categories": [
         "apple",
         "apps-accesibles"

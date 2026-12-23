@@ -123,11 +123,41 @@ class NativeCinemaAccessibilityContractTest {
     @Test fun catalogueCanRefreshWithoutSearchTerms() {
         val screen = source("NativeCinemaScreen.kt")
         assertTrue(screen.contains("if (job != null || (!refresh && !browseFolders && query.isBlank())) return"))
-        assertTrue(screen.contains("OutlinedButton(onClick={ search(true) },enabled=job==null,"))
+        assertTrue(screen.contains("OutlinedButton(onClick={ search(true) },enabled=job==null && (!globalSearch || query.isNotBlank()),"))
         assertTrue(screen.contains("phrase.isBlank() -> if (partial || stale)"))
         val index = source("NativeCinemaIndex.kt")
         assertTrue(index.contains("if (!refresh && previous != null"))
         assertTrue(index.contains("old.copy(stale = true)"))
+    }
+
+    @Test fun globalSearchUsesOnlyNativeCataloguesAndRespectsLanguage() {
+        fun ids(lang: String) = NativeCinemaDirectory.searchable(lang).map { it.id }.toSet()
+        assertEquals(setOf("audesc-es", "audesc-latino", "tape-territory", "movies-for-the-blind", "arte"), ids("allLanguages"))
+        assertEquals(setOf("audesc-es", "audesc-latino"), ids("spanish"))
+        assertEquals(setOf("audesc-es"), ids("spain"))
+        assertEquals(setOf("audesc-latino"), ids("latino"))
+        assertEquals(setOf("tape-territory", "movies-for-the-blind"), ids("english"))
+        assertEquals(setOf("arte"), ids("french"))
+        assertTrue(ids("italian").isEmpty())
+        assertFalse("audiocinemateca" in ids("allLanguages"))
+    }
+
+    @Test fun discoveryDirectoriesUseOfficialHttpsAndLabelsInSixLanguages() {
+        val directories = NativeCinemaDirectory.discovery
+        assertEquals(5, directories.size)
+        assertEquals(setOf("english","french","german","italian"), directories.map { it.first }.toSet())
+        assertEquals(directories.size, directories.map { it.third }.toSet().size)
+        for ((_,_,url) in directories) {
+            val parsed = java.net.URI(url)
+            assertEquals("https", parsed.scheme)
+            assertNotNull(parsed.host)
+            assertNull(parsed.userInfo)
+        }
+        for (locale in listOf("es","en","fr","de","it","pt")) {
+            for (key in listOf("searchWorks","discovery","allLanguages","adLanguage","searchScope","discoveryInfo","freeFilms","noDiscovery")) {
+                assertTrue(NativeCinemaText.get(locale,key).isNotBlank())
+            }
+        }
     }
 
     @Test fun cinemaActionsHaveExplicitAccessibleNames() {
@@ -198,7 +228,7 @@ class NativeCinemaAccessibilityContractTest {
             assertEquals(6,messages.toSet().size)
             assertTrue(messages.all { it.isNotBlank() })
         }
-        assertTrue(source("NativeCinemaScreen.kt").contains("hits.isEmpty() -> t(if(partial || stale)"))
+        assertTrue(source("NativeCinemaScreen.kt").contains("hits.isEmpty() && internationalHits.isEmpty() && personalHits.isEmpty() -> t(if(partial || stale)"))
     }
 
     @Test fun storageCleanupUsesOnlyOwnedPublicIndexCacheAndSkipsActiveIndex() {

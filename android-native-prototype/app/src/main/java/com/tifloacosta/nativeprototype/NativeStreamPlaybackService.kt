@@ -243,13 +243,52 @@ class NativeStreamPlaybackService : Service() {
             return PodcastResume(NativeEpisode(title, url), prefs.getBoolean("podcast-resume-queued", false))
         }
 
+        private const val PODCAST_CONTINUOUS_KEY = "podcast-continuous-playback"
+        internal fun podcastContinuous(context: Context): Boolean =
+            context.getSharedPreferences("native-stream-positions", Context.MODE_PRIVATE).getBoolean(PODCAST_CONTINUOUS_KEY,false)
+        internal fun setPodcastContinuous(context: Context, enabled: Boolean) {
+            context.getSharedPreferences("native-stream-positions", Context.MODE_PRIVATE)
+                .edit().putBoolean(PODCAST_CONTINUOUS_KEY,enabled).apply()
+        }
+        internal fun podcastPosition(context: Context,url: String): Int =
+            context.getSharedPreferences("native-stream-positions", Context.MODE_PRIVATE)
+                .getInt(NativeCinemaSaved.key(url),0).coerceAtLeast(0)
+
+        internal fun forgetPodcastPosition(context: Context,url: String): Boolean {
+            if(state.value.podcast && state.value.url == url) return false
+            val prefs = context.getSharedPreferences("native-stream-positions",Context.MODE_PRIVATE)
+            val edit = prefs.edit().remove(NativeCinemaSaved.key(url))
+            if(lastPodcast(context)?.episode?.url == url)
+                edit.remove("podcast-resume-url").remove("podcast-resume-title").remove("podcast-resume-queued")
+            val ok = edit.commit()
+            if(ok) podcastResumeRevision.value++
+            return ok
+        }
+
+        private data class PodcastCollectionRequest(val token: String,val episodes: List<NativeEpisode>)
+        private val podcastCollectionRequest = java.util.concurrent.atomic.AtomicReference<PodcastCollectionRequest?>(null)
         internal fun start(
             context: Context, episode: NativeEpisode, onlineMusic: Boolean = false,
-            podcastQueue: Boolean = false, podcast: Boolean = false
+            podcastQueue: Boolean = false, podcast: Boolean = false,
+            podcastUpcoming: List<NativeEpisode> = emptyList()
         ) {
             if (!MediaLogic.validWebUrl(episode.url)) return
-            ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
-                .setAction(START).putExtra("title", episode.title).putExtra("url", episode.url).putExtra("onlineMusic", onlineMusic).putExtra("podcastQueue", podcastQueue).putExtra("podcast", podcast))
+            val forthcoming = if(podcast && !podcastQueue && podcastContinuous(context))
+                podcastUpcoming.filter { it.url != episode.url && MediaLogic.validWebUrl(it.url) }.distinctBy { it.url }.take(100)
+                else emptyList()
+            val request = forthcoming.takeIf { it.isNotEmpty() }?.let {
+                PodcastCollectionRequest(java.util.UUID.randomUUID().toString(),it)
+            }
+            podcastCollectionRequest.set(request)
+            try {
+                ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
+                    .setAction(START).putExtra("title", episode.title).putExtra("url", episode.url)
+                    .putExtra("onlineMusic", onlineMusic).putExtra("podcastQueue", podcastQueue).putExtra("podcast", podcast)
+                    .putExtra("podcastCollectionToken",request?.token))
+            } catch(e: Exception) {
+                if(request != null) podcastCollectionRequest.compareAndSet(request,null)
+                throw e
+            }
         }
         internal fun toggle(context: Context) = send(context, TOGGLE)
         internal fun seek(context: Context, position: Int) = send(context, SEEK, position)
@@ -336,6 +375,7 @@ class NativeStreamPlaybackService : Service() {
     private var prepared = false
     private var pendingPlay = false
     private var playingPodcastQueue = false
+    private var podcastUpcoming = emptyList<NativeEpisode>()
     private var playingPodcast = false
     private var appliedPodcastSpeed = 1f
     private val podcastLibrary by lazy { NativePodcastLibrary(applicationContext) }
@@ -402,6 +442,7 @@ class NativeStreamPlaybackService : Service() {
                 }
                 cancelMusicLoad(); pause(); releasePlayer(); musicQueue.clear(); musicTracks=emptyMap()
                 playingPodcastQueue = false
+                podcastUpcoming = emptyList()
                 playingPodcast = false
                 cancelPodcastSleep()
                 driveRequest=pending.drive
@@ -426,6 +467,10 @@ class NativeStreamPlaybackService : Service() {
                 musicTracks = emptyMap()
                 playingPodcastQueue = intent.getBooleanExtra("podcastQueue", false)
                 playingPodcast = playingPodcastQueue || intent.getBooleanExtra("podcast", false)
+                val request = podcastCollectionRequest.get()
+                podcastUpcoming = if(playingPodcast && !playingPodcastQueue && request != null &&
+                    request.token == intent.getStringExtra("podcastCollectionToken") &&
+                    podcastCollectionRequest.compareAndSet(request,null)) request.episodes else emptyList()
                 if (!playingPodcast) cancelPodcastSleep()
                 state.value = NativeStreamState(title = title, url = url, preparing = true,
                     position = if (intent.getBooleanExtra("onlineMusic", false)) 0 else prefs.getInt(key(if(intent.getBooleanExtra("publicCinema",false)) "cinema:"+url else url), 0).coerceAtLeast(0),
@@ -528,6 +573,7 @@ class NativeStreamPlaybackService : Service() {
         val track = musicTracks[id] ?: return
         pause()
         playingPodcastQueue = false
+        podcastUpcoming = emptyList()
         playingPodcast = false
         cancelPodcastSleep()
         releasePlayer()
@@ -647,9 +693,10 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun clearCompletedPodcast(url: String) {
-        if (lastPodcast(this)?.episode?.url != url) return
-        prefs.edit().remove("podcast-resume-url").remove("podcast-resume-title")
-            .remove("podcast-resume-queued").remove(key(url)).apply()
+        val edit = prefs.edit().remove(key(url))
+        if (lastPodcast(this)?.episode?.url == url) edit.remove("podcast-resume-url")
+            .remove("podcast-resume-title").remove("podcast-resume-queued")
+        edit.apply()
         podcastResumeRevision.value++
     }
 
@@ -772,10 +819,15 @@ class NativeStreamPlaybackService : Service() {
                             runCatching { NativePodcastDownloads(applicationContext).removePlayedCopy(completedUrl) }
                         }
                     }
-                    if (playingPodcastQueue && state.value.playing && NativePlaybackOwner.arbiter.owns(lease)) {
+                    if (playingPodcast && state.value.playing && NativePlaybackOwner.arbiter.owns(lease)) {
                         val finishedUrl = state.value.url
-                        val next = runCatching { podcastLibrary.completeQueued(finishedUrl) }.getOrNull()
+                        val next = if(playingPodcastQueue)
+                            runCatching { podcastLibrary.completeQueued(finishedUrl) }.getOrNull()
+                        else if(podcastContinuous(this)) podcastUpcoming.firstOrNull()?.also {
+                            podcastUpcoming = podcastUpcoming.drop(1)
+                        } else null
                         if (next != null) {
+                            runCatching { podcastLibrary.saveEpisodeDetails(next) }
                             prefs.edit().remove(key(finishedUrl)).apply()
                             handler.removeCallbacks(ticker)
                             handler.removeCallbacks(bufferingTimeout)
@@ -790,6 +842,7 @@ class NativeStreamPlaybackService : Service() {
                         }
                     }
                     playingPodcastQueue = false
+                    podcastUpcoming = emptyList()
                     cancelPodcastSleep()
                     pendingPlay = false
                     state.value = state.value.copy(playing = false, position = 0)
@@ -943,6 +996,7 @@ class NativeStreamPlaybackService : Service() {
     private fun fail(driveFailure: NativeCinemaDrive.Failure? = cinemaSource?.driveFailure) {
         cancelDriveLoad()
         // MediaPlayer may already be in Error; retain the last valid sampled position.
+        podcastUpcoming = emptyList()
         pendingPlay = false
         handler.removeCallbacks(ticker)
         handler.removeCallbacks(preparationTimeout)
@@ -956,6 +1010,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun stop() {
+        podcastUpcoming = emptyList()
         cancelPodcastSleep()
         pause()
         releasePlayer()

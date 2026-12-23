@@ -36,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Switch
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Modifier
@@ -45,6 +47,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -539,10 +544,11 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     fun label(key: String, value: Any? = null) = NativePodcastStrings.get(uiLanguage, key, value)
     val library = remember { NativePodcastLibrary(context) }
     val downloads = remember { NativePodcastDownloads(context) }
+    fun nav(key: String) = NativePodcastNavigation.text(uiLanguage,key)
+    var continuous by remember { mutableStateOf(NativeStreamPlaybackService.podcastContinuous(context)) }
     var downloadWifiOnly by remember { mutableStateOf(downloads.wifiOnly) }
     var removePlayedDownloads by remember { mutableStateOf(downloads.removeAfterListening) }
     var downloadedEpisodes by remember { mutableStateOf<List<NativePodcastDownload>>(emptyList()) }
-    var showDownloads by remember { mutableStateOf(false) }
     val downloadingUrls = remember(downloadedEpisodes) { downloadedEpisodes.mapTo(hashSetOf()) { it.episode.url } }
     val downloadChanges by NativePodcastDownloads.revision.collectAsState()
     var favorites by remember { mutableStateOf(library.favorites()) }
@@ -552,6 +558,8 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     var folderName by remember { mutableStateOf("") }
     var showHistory by remember { mutableStateOf(false) }
     var historyLimit by remember { mutableIntStateOf(15) }
+    var resumeLimit by remember { mutableIntStateOf(15) }
+    var downloadLimit by remember { mutableIntStateOf(15) }
     var showPending by remember { mutableStateOf(false) }
     val pendingRevision by NativePodcastLibrary.pendingRevision.collectAsState()
     val pendingEpisodes = remember(pendingRevision) { library.pendingEpisodes() }
@@ -719,7 +727,6 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
             }
         }
     }
-    var showDiscovery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var discoveryQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var searchEpisodes by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var discoveryResults by remember { mutableStateOf<List<NativePodcastSearchResult>>(emptyList()) }
@@ -835,6 +842,8 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         }
     }
     var episodes by remember { mutableStateOf<List<NativeEpisode>>(emptyList()) }
+    var editorialRefresh by remember { mutableIntStateOf(0) }
+    var editorialLoading by remember { mutableStateOf(true) }
     var visibleEpisodes by remember { mutableIntStateOf(10) }
     var status by remember { mutableStateOf("") }
     val stream by NativeStreamPlaybackService.state.collectAsState()
@@ -913,23 +922,34 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     val playing = stream.playing
     val position = stream.position.toFloat()
     val duration = stream.duration.toFloat()
-    LaunchedEffect(Unit) {
+    LaunchedEffect(editorialRefresh) {
+        editorialLoading = true
         status = label("loading")
         try {
             episodes = withContext(Dispatchers.IO) {
-                loadPodcastFeed("https://anchor.fm/s/5b48ca28/podcast/rss").episodes
+                loadPodcastFeed("https://anchor.fm/s/5b48ca28/podcast/rss").episodes.distinctBy { it.url }
             }
-            status = if (episodes.isEmpty()) label("none")
-                else ""
-        } catch (_: Exception) {
-            episodes = media.filter { it.type == "audio" && MediaLogic.validWebUrl(it.openUrl) }
-                .map { NativeEpisode(it.title, it.openUrl) }
-            status = label("savedList")
-        }
+            status = if (episodes.isEmpty()) label("none") else ""
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) {
+            if(episodes.isEmpty()) episodes = media.filter { it.type == "audio" && MediaLogic.validWebUrl(it.openUrl) }
+                .map { NativeEpisode(it.title, it.openUrl) }.distinctBy { it.url }
+            status = if(episodes.isEmpty()) label("feedError") else label("savedList")
+        } finally { editorialLoading = false }
     }
-    fun playEpisode(episode: NativeEpisode) {
+    fun playEpisode(episode: NativeEpisode,collection: List<NativeEpisode> = emptyList()) {
         library.saveEpisodeDetails(episode)
-        NativeStreamPlaybackService.start(context, episode, podcast = true)
+        NativeStreamPlaybackService.start(context, episode, podcast = true,
+            podcastUpcoming = if(continuous) NativePodcastNavigation.upcoming(episode,collection) else emptyList())
+    }
+    fun sharePodcastUrl(url: String) {
+        if(!MediaLogic.validWebUrl(url)) return
+        try {
+            context.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type="text/plain"
+                putExtra(android.content.Intent.EXTRA_TEXT,url)
+            },nav("share")))
+        } catch (_: Exception) { libraryNotice = label("feedError") }
     }
     fun togglePending(episode: NativeEpisode) {
         library.saveEpisodeDetails(episode)
@@ -943,21 +963,11 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         libraryNotice = runCatching { library.saveEpisodeDetails(episode); library.enqueue(episode) }
             .fold({ label("queuedEpisode") }, { label("queueError") })
     }
-    LazyColumn(modifier = Modifier.fillMaxWidth()) {
-      item {
-       Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (status.isNotBlank()) Text(status)
-        Text(label("library"),
-            style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-        OutlinedButton(onClick = {
-            showDiscovery = !showDiscovery
-            if (!showDiscovery) {
-                discoveryJob?.cancel()
-                discoveryFeed = null
-                discoveryNotice = ""
-            }
-        }) { Text(label(if (showDiscovery) "closeDiscovery" else "discover")) }
-        if (showDiscovery) {
+    if(libraryNotice.isNotBlank()) Text(libraryNotice,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+    LazyColumn(modifier = Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        item(key="search") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label("discover"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             OutlinedTextField(
                 value = discoveryQuery,
                 onValueChange = { discoveryQuery = it.take(200) },
@@ -982,6 +992,9 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
             }
             Button(enabled = discoveryQuery.isNotBlank() && discoveryJob == null, onClick = { discover() }) {
                 Text(label(if (searchEpisodes) "searchDirectory" else "searchBothDirectories"))
+            }
+            if (discoveryJob != null) TextButton(onClick = { discoveryJob?.cancel(); discoveryNotice = "" }) {
+                Text(NativeMusicText.get(uiLanguage,"cancel"))
             }
             if (discoveryNotice.isNotBlank()) {
                 Text(discoveryNotice, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -1022,7 +1035,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                             TextButton(onClick = { discoveryFeedRetry++ }) { Text(label("browse") + result.title) }
                         }
                         discoveryFeedEpisodes.take(100).forEach { episode ->
-                            TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
+                            TextButton(onClick = { playEpisode(episode,discoveryFeedEpisodes) }) { Text(label("playEpisode") + episode.title) }
                             TextButton(onClick = { togglePending(episode) }) {
                                 Text(label(if (episode.url in pendingUrls) "removePending" else "addPending") + episode.title)
                             }
@@ -1040,12 +1053,259 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                     }
                 }
             }
+            }
         }
-        resume?.let { saved ->
-            Button(onClick = {
-                NativeStreamPlaybackService.start(context, saved.episode, podcast = true,
-                    podcastQueue = saved.queued && queued.firstOrNull()?.url == saved.episode.url)
-            }) { Text(label("resumePodcast") + saved.episode.title) }
+        if(chosen != null) {
+        item(key="player") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(nav("player"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        chosen?.let { current ->
+            Text(current.title, style = MaterialTheme.typography.titleMedium)
+            Column {
+                Button(onClick = { NativeStreamPlaybackService.toggle(context) }) {
+                    Text(label(if (playing || stream.preparing) "pause" else "play"))
+                }
+                TextButton(enabled = duration > 0, onClick = {
+                    NativeStreamPlaybackService.jumpPodcast(context, forward = false)
+                }) { Text(label("skipBack", backSeconds)) }
+                TextButton(enabled = duration > 0, onClick = {
+                    NativeStreamPlaybackService.jumpPodcast(context, forward = true)
+                }) { Text(label("skipForward", forwardSeconds)) }
+            }
+            if (stream.preparing) Text(label("preparing"))
+            if (stream.failed) Text(label("playError"))
+            if (duration > 0f) Slider(
+                value = position.coerceIn(0f, duration),
+                onValueChange = { NativeStreamPlaybackService.seek(context, it.toInt()) },
+                valueRange = 0f..duration,
+                modifier = Modifier.fillMaxWidth().semantics {
+                    contentDescription = nav("position")
+                    stateDescription = markerTime(position.toInt()) + " / " + markerTime(duration.toInt())
+                })
+            if(duration > 0f) Text(markerTime(position.toInt()) + " / " + markerTime(duration.toInt()))
+            TextButton(onClick = { NativeStreamPlaybackService.stop(context) }) { Text(nav("stop")) }
+            TextButton(onClick = { sharePodcastUrl(current.url) }) { Text(nav("share")) }
+            TextButton(onClick = { nativeExternal(context, current.url) }) {
+                Text(label("source"))
+            }
+            Box {
+                OutlinedButton(onClick = { sleepMenu = true }) {
+                    Text(label(if (sleepDeadline > 0) "sleepActive" else "sleepTimer"))
+                }
+                DropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
+                    for (minutes in NativeStreamPlaybackService.podcastSleepOptions) {
+                        DropdownMenuItem(text = { Text(label("sleepMinutes", minutes)) }, onClick = {
+                            NativeStreamPlaybackService.setPodcastSleep(context, minutes)
+                            sleepMenu = false
+                        })
+                    }
+                    if (sleepDeadline > 0) {
+                        DropdownMenuItem(text = { Text(label("sleepCancel")) }, onClick = {
+                            NativeStreamPlaybackService.setPodcastSleep(context, 0)
+                            sleepMenu = false
+                        })
+                    }
+                }
+            }
+            episodeDetails?.let { details ->
+                if (details.notes.isNotBlank()) {
+                    TextButton(onClick = { displayDetails("notes", details) }) { Text(label("episodeNotes")) }
+                }
+                if (details.chapters.isNotBlank()) {
+                    TextButton(onClick = { displayDetails("chapters", details) }) { Text(label("episodeChapters")) }
+                }
+                if (details.transcript.isNotBlank()) {
+                    TextButton(onClick = { displayDetails("transcript", details) }) { Text(label("episodeTranscript")) }
+                }
+                if (detailsNotice.isNotBlank()) Text(detailsNotice, modifier = Modifier.semantics {
+                    liveRegion = LiveRegionMode.Polite
+                })
+                when (detailsPanel) {
+                    "notes" -> Text(details.notes)
+                    "chapters" -> {
+                        chapterList.take(chapterLimit).forEach { chapter ->
+                            TextButton(enabled = duration > 0 && !stream.failed, onClick = {
+                                NativeStreamPlaybackService.seekPodcastMarker(context, current.url, chapter.millis)
+                            }) { Text(markerTime(chapter.millis) + " · " + chapter.title) }
+                        }
+                        if (chapterLimit < chapterList.size) {
+                            TextButton(onClick = { chapterLimit += 10 }) { Text(label("more")) }
+                        }
+                    }
+                    "transcript" -> {
+                        transcriptPages.getOrNull(transcriptPage)?.let { page ->
+                            if (transcriptPages.size > 1) {
+                                Text(label("transcriptPage", "${transcriptPage + 1}/${transcriptPages.size}"),
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                            }
+                            androidx.compose.foundation.text.selection.SelectionContainer { Text(page) }
+                            if (transcriptPage > 0) TextButton(onClick = { transcriptPage-- }) { Text(label("previousPage")) }
+                            if (transcriptPage + 1 < transcriptPages.size) {
+                                TextButton(onClick = { transcriptPage++ }) { Text(label("nextPage")) }
+                            }
+                        }
+                    }
+                    else -> Unit
+                }
+                Unit
+            }
+            OutlinedButton(enabled = duration > 0 && !stream.failed && !stream.preparing, onClick = {
+                val snapshot = NativeStreamPlaybackService.state.value
+                if (snapshot.podcast && snapshot.url == current.url && snapshot.duration > 0 && !snapshot.failed) {
+                    val point = snapshot.position / 1_000 * 1_000
+                    libraryNotice = runCatching { library.addMarker(current.url, point) }.fold(
+                        { markerRevision++; label("markerSaved", markerTime(point)) },
+                        { label("markerError") }
+                    )
+                }
+            }) { Text(label("addMarker")) }
+            if (markers.isNotEmpty()) {
+                TextButton(onClick = { showMarkers = !showMarkers }) {
+                    Text(label(if (showMarkers) "hideMarkers" else "showMarkers", markers.size))
+                }
+            }
+            if (showMarkers) for (point in markers) {
+                val time = markerTime(point)
+                TextButton(enabled = duration > 0 && !stream.failed && !stream.preparing, onClick = {
+                    NativeStreamPlaybackService.seekPodcastMarker(context, current.url, point)
+                }) { Text(label("goToMarker", time)) }
+                TextButton(onClick = {
+                    libraryNotice = runCatching { library.removeMarker(current.url, point) }.fold(
+                        { markerRevision++; label("markerRemoved", time) },
+                        { label("markerError") }
+                    )
+                }) { Text(label("removeMarker", time)) }
+            }
+        }
+            }
+        }
+        }
+        item(key="continue") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(nav("continue"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        resumeRevision
+        val candidates = (listOfNotNull(resume?.episode) + playbackHistory).distinctBy { it.url }
+            .map { it to if(chosen?.url == it.url) position.toInt()
+                else NativeStreamPlaybackService.podcastPosition(context,it.url) }
+            .filter { (_,at) -> at > 0 }
+        if(candidates.isEmpty()) Text(nav("noResume"))
+        candidates.take(resumeLimit).forEach { (entry,at) ->
+            TextButton(onClick = {
+                NativeStreamPlaybackService.start(context,entry,podcast=true,
+                    podcastQueue=resume?.episode?.url == entry.url && resume?.queued == true && queued.firstOrNull()?.url == entry.url)
+            }) { Text(label("resumePodcast") + entry.title + ", " + nav("from") + " " + markerTime(at)) }
+            TextButton(enabled=chosen?.url != entry.url,onClick={
+                if(!NativeStreamPlaybackService.forgetPodcastPosition(context,entry.url)) libraryNotice=label("playError")
+            }) { Text(nav("forget") + ": " + entry.title) }
+        }
+        if(candidates.size > resumeLimit) TextButton(onClick={resumeLimit+=10}) { Text(label("more")) }
+            }
+        }
+        item(key="downloads") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(nav("downloads"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        run {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Switch(checked = downloadWifiOnly, onCheckedChange = {
+                    downloads.wifiOnly = it
+                    downloadWifiOnly = it
+                }, modifier = Modifier.semantics { contentDescription = label("downloadWifi") })
+                Text(label("downloadWifi"))
+            }
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Switch(checked = removePlayedDownloads, onCheckedChange = {
+                    downloads.removeAfterListening = it
+                    removePlayedDownloads = it
+                }, modifier = Modifier.semantics { contentDescription = label("removePlayedDownloads") })
+                Text(label("removePlayedDownloads"))
+            }
+            if (downloadedEpisodes.isNotEmpty()) TextButton(enabled = !removing, onClick = {
+                removalFiles = downloadedEpisodes.toList()
+            }) { Text(deleteStrings[0] + " (" + downloadedEpisodes.size + ")") }
+            if (removalResult.isNotEmpty()) Text(removalResult, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            if (downloadedEpisodes.isEmpty()) Text(label("noDownloads"))
+            for (record in downloadedEpisodes.take(downloadLimit)) {
+                val episode = record.episode
+                Text(episode.title, modifier = Modifier.semantics { heading() })
+                if (record.status == DownloadManager.STATUS_SUCCESSFUL) {
+                    TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
+                } else {
+                    Text(label(if (record.status == DownloadManager.STATUS_FAILED) "downloadError" else "downloadPending"))
+                }
+                TextButton(enabled = !removing, onClick = {
+                    removalFiles = listOf(record)
+                }) { Text(label("removeDownload") + episode.title) }
+            }
+            if(downloadedEpisodes.size > downloadLimit) TextButton(onClick={downloadLimit+=10}) { Text(label("more")) }
+        }
+            }
+        }
+        item(key="continuous") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min=48.dp).toggleable(value=continuous,role=Role.Switch,onValueChange={
+            NativeStreamPlaybackService.setPodcastContinuous(context,it); continuous=it
+        }),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Switch(checked=continuous,onCheckedChange=null)
+            Text(nav("continuous"))
+        }
+            }
+        }
+        item(key="editorial") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(nav("recent"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        if(status.isNotBlank()) Text(status,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+        TextButton(onClick={editorialRefresh++},enabled=!editorialLoading) { Text(nav("refresh")) }
+            }
+        }
+            items(episodes.take(visibleEpisodes), key = { it.url }) { episode ->
+              Column {
+                TextButton(modifier = Modifier.fillMaxWidth().semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction(label("play")) { playEpisode(episode,episodes); true },
+                        CustomAccessibilityAction(label(if(episode.url in favorites) "removeFavorite" else "addFavorite").trim()) {
+                            library.toggleFavoriteEpisode(episode.title,episode.url); favorites=library.favorites(); true
+                        },
+                        CustomAccessibilityAction(nav("share")) { sharePodcastUrl(episode.url); true }
+                    )
+                }, onClick = { playEpisode(episode,episodes) }) { Text(episode.title) }
+                TextButton(onClick = { sharePodcastUrl(episode.url) }) { Text(nav("share") + ": " + episode.title) }
+                TextButton(onClick = { togglePending(episode) }) {
+                    Text(label(if (episode.url in pendingUrls) "removePending" else "addPending") + episode.title)
+                }
+                TextButton(enabled = episode.url !in downloadingUrls, onClick = { downloadEpisode(episode) }) {
+                    Text(label("downloadEpisode") + episode.title)
+                }
+                TextButton(enabled = episode.url !in queuedUrls, onClick = { enqueue(episode) }) {
+                    Text(label("enqueueEpisode") + episode.title)
+                }
+                TextButton(onClick = {
+                    val added = library.toggleFavoriteEpisode(episode.title, episode.url)
+                    favorites = library.favorites()
+                    libraryNotice = label(if (added) "added" else "removed")
+                }) { Text(label(if (episode.url in favorites) "removeFavorite" else "addFavorite") + episode.title) }
+              }
+            }
+            if (episodes.size > visibleEpisodes) {
+                item {
+                    TextButton(onClick = { visibleEpisodes += 10 }, modifier = Modifier.fillMaxWidth()) {
+                        Text(label("more"))
+                    }
+                }
+            }
+        item(key="subscriptions") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(nav("subscriptions"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        Text(label("favoritesCount", favorites.size))
+        library.savedEpisodes().forEach { saved ->
+            TextButton(onClick = { playEpisode(NativeEpisode(saved.title, saved.url)) }) {
+                Text(label("favoritePlay") + saved.title)
+            }
+            TextButton(onClick = {
+                library.toggleFavoriteEpisode(saved.title, saved.url)
+                favorites = library.favorites()
+            }) {
+                Text(label("favoriteRemove") + saved.title)
+            }
         }
         Button(onClick = {
             library.follow("Canal TifloAcosta", "https://anchor.fm/s/5b48ca28/podcast/rss")
@@ -1069,146 +1329,6 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         Button(enabled = feedAddress.isNotBlank() && !addingFeed, onClick = { addFeed() }) {
             Text(label("addFeed"))
         }
-        if (queued.isNotEmpty()) {
-            Text(label("episodeQueue"), style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() })
-            Button(onClick = {
-                NativeStreamPlaybackService.start(context, queued.first(), podcastQueue = true)
-            }) { Text(label("playQueue")) }
-            queued.forEach { episode ->
-                TextButton(onClick = {
-                    libraryNotice = runCatching { library.removeQueued(episode.url) }
-                        .fold({ label("queueRemoved") }, { label("queueError") })
-                }) { Text(label("removeQueued") + episode.title) }
-            }
-        }
-        val speeds = NativeStreamPlaybackService.podcastSpeeds
-        ReaderCompactChoice(podcastChoiceCopy(uiLanguage,0),speeds.map(::rate),
-            speeds.indexOf(speed).coerceAtLeast(0),english) { index ->
-            speeds.getOrNull(index)?.let { value ->
-                if (value != speed) {
-                    NativeStreamPlaybackService.selectPodcastSpeed(context, value)
-                    speed = value
-                }
-            }
-        }
-        for (forward in listOf(false, true)) {
-            val seconds = if (forward) forwardSeconds else backSeconds
-            val options = NativeStreamPlaybackService.podcastJumpOptions
-            ReaderCompactChoice(podcastChoiceCopy(uiLanguage,if(forward)2 else 1),
-                options.map { label("seconds",it) },options.indexOf(seconds).coerceAtLeast(0),english) { index ->
-                options.getOrNull(index)?.let { option ->
-                    if (option != seconds) {
-                        NativeStreamPlaybackService.setPodcastJumpSeconds(context, forward, option)
-                        if (forward) forwardSeconds = option else backSeconds = option
-                    }
-                }
-            }
-        }
-        OutlinedButton(onClick = { showDownloads = !showDownloads }) {
-            Text(label(if (showDownloads) "hideDownloads" else "podcastDownloads"))
-        }
-        if (showDownloads) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Switch(checked = downloadWifiOnly, onCheckedChange = {
-                    downloads.wifiOnly = it
-                    downloadWifiOnly = it
-                }, modifier = Modifier.semantics { contentDescription = label("downloadWifi") })
-                Text(label("downloadWifi"))
-            }
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Switch(checked = removePlayedDownloads, onCheckedChange = {
-                    downloads.removeAfterListening = it
-                    removePlayedDownloads = it
-                }, modifier = Modifier.semantics { contentDescription = label("removePlayedDownloads") })
-                Text(label("removePlayedDownloads"))
-            }
-            if (downloadedEpisodes.isNotEmpty()) TextButton(enabled = !removing, onClick = {
-                removalFiles = downloadedEpisodes.toList()
-            }) { Text(deleteStrings[0] + " (" + downloadedEpisodes.size + ")") }
-            if (removalResult.isNotEmpty()) Text(removalResult, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            if (downloadedEpisodes.isEmpty()) Text(label("noDownloads"))
-            for (record in downloadedEpisodes) {
-                val episode = record.episode
-                Text(episode.title, modifier = Modifier.semantics { heading() })
-                if (record.status == DownloadManager.STATUS_SUCCESSFUL) {
-                    TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
-                } else {
-                    Text(label(if (record.status == DownloadManager.STATUS_FAILED) "downloadError" else "downloadPending"))
-                }
-                TextButton(enabled = !removing, onClick = {
-                    removalFiles = listOf(record)
-                }) { Text(label("removeDownload") + episode.title) }
-            }
-        }
-        OutlinedButton(onClick = { showHistory = !showHistory }) {
-            Text(label(if (showHistory) "hideHistory" else "podcastHistory"))
-        }
-        if (showHistory) {
-            if (playbackHistory.isNotEmpty()) TextButton(enabled = !removing, onClick = {
-                removalHistory = playbackHistory.toList()
-            }) { Text(deleteStrings[1] + " (" + playbackHistory.size + ")") }
-            if (!showDownloads && removalResult.isNotEmpty()) Text(removalResult, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            if (playbackHistory.isEmpty()) Text(label("emptyHistory"))
-            playbackHistory.take(historyLimit).forEach { episode ->
-                TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
-                TextButton(enabled = !removing, onClick = { removalHistory = listOf(episode) }) {
-                    Text(deleteStrings[1] + " · " + episode.title)
-                }
-            }
-            if (playbackHistory.size > historyLimit) {
-                TextButton(onClick = { historyLimit += 10 }) { Text(label("more")) }
-            }
-        }
-        OutlinedButton(onClick = {
-            showRecent = !showRecent
-            if (showRecent && recentEpisodes.isEmpty()) refreshRecent()
-        }) { Text(label(if (showRecent) "hideRecent" else "podcastRecent")) }
-        if (showRecent) {
-            if (recentJob != null) {
-                TextButton(onClick = {
-                    recentJob?.cancel()
-                    libraryNotice = ""
-                }) { Text(NativeMusicText.get(uiLanguage, "cancel")) }
-            } else {
-                TextButton(enabled = followed.isNotEmpty(), onClick = { refreshRecent() }) { Text(label("refreshRecent")) }
-            }
-            if (recentEpisodes.isEmpty() && recentJob == null) Text(label("noRecent"))
-            recentEpisodes.take(recentLimit).forEach { episode ->
-                TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
-                TextButton(onClick = { togglePending(episode) }) {
-                    Text(label(if (episode.url in pendingUrls) "removePending" else "addPending") + episode.title)
-                }
-            }
-            if (recentEpisodes.size > recentLimit) {
-                TextButton(onClick = { recentLimit += 10 }) { Text(label("more")) }
-            }
-        }
-        OutlinedButton(onClick = { showPending = !showPending }) {
-            Text(label(if (showPending) "hidePending" else "podcastPending"))
-        }
-        if (showPending) {
-            if (pendingEpisodes.isEmpty()) Text(label("noPending"))
-            pendingEpisodes.forEach { episode ->
-                TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
-                TextButton(onClick = { togglePending(episode) }) { Text(label("removePending") + episode.title) }
-            }
-        }
-        Text(label("favoritesCount", favorites.size))
-        library.savedEpisodes().forEach { saved ->
-            TextButton(onClick = { playEpisode(NativeEpisode(saved.title, saved.url)) }) {
-                Text(label("favoritePlay") + saved.title)
-            }
-            TextButton(onClick = {
-                library.toggleFavoriteEpisode(saved.title, saved.url)
-                favorites = library.favorites()
-            }) {
-                Text(label("favoriteRemove") + saved.title)
-            }
-        }
-        if (libraryNotice.isNotBlank()) Text(libraryNotice, modifier = Modifier.semantics {
-            liveRegion = LiveRegionMode.Polite
-        })
         if (followed.isNotEmpty()) {
             val folders = followed.map { it.folder }.distinct().sorted()
             val folderValues = listOf<String?>(null) + folders
@@ -1273,7 +1393,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         if (followedEpisodes.isNotEmpty()) {
             Text(followedTitle, style = MaterialTheme.typography.titleMedium)
             followedEpisodes.take(100).forEach { episode ->
-                TextButton(onClick = { playEpisode(episode) }) {
+                TextButton(onClick = { playEpisode(episode,followedEpisodes) }) {
                     Text(label("playEpisode") + episode.title)
                 }
                 TextButton(onClick = { togglePending(episode) }) {
@@ -1291,150 +1411,115 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 }) { Text(label(if (episode.url in favorites) "removeFavorite" else "addFavorite") + episode.title) }
             }
         }
-        chosen?.let { current ->
-            Text(current.title, style = MaterialTheme.typography.titleMedium)
-            episodeDetails?.let { details ->
-                if (details.notes.isNotBlank()) {
-                    TextButton(onClick = { displayDetails("notes", details) }) { Text(label("episodeNotes")) }
-                }
-                if (details.chapters.isNotBlank()) {
-                    TextButton(onClick = { displayDetails("chapters", details) }) { Text(label("episodeChapters")) }
-                }
-                if (details.transcript.isNotBlank()) {
-                    TextButton(onClick = { displayDetails("transcript", details) }) { Text(label("episodeTranscript")) }
-                }
-                if (detailsNotice.isNotBlank()) Text(detailsNotice, modifier = Modifier.semantics {
-                    liveRegion = LiveRegionMode.Polite
-                })
-                when (detailsPanel) {
-                    "notes" -> Text(details.notes)
-                    "chapters" -> {
-                        chapterList.take(chapterLimit).forEach { chapter ->
-                            TextButton(enabled = duration > 0 && !stream.failed, onClick = {
-                                NativeStreamPlaybackService.seekPodcastMarker(context, current.url, chapter.millis)
-                            }) { Text(markerTime(chapter.millis) + " · " + chapter.title) }
-                        }
-                        if (chapterLimit < chapterList.size) {
-                            TextButton(onClick = { chapterLimit += 10 }) { Text(label("more")) }
-                        }
-                    }
-                    "transcript" -> {
-                        transcriptPages.getOrNull(transcriptPage)?.let { page ->
-                            if (transcriptPages.size > 1) {
-                                Text(label("transcriptPage", "${transcriptPage + 1}/${transcriptPages.size}"),
-                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                            }
-                            androidx.compose.foundation.text.selection.SelectionContainer { Text(page) }
-                            if (transcriptPage > 0) TextButton(onClick = { transcriptPage-- }) { Text(label("previousPage")) }
-                            if (transcriptPage + 1 < transcriptPages.size) {
-                                TextButton(onClick = { transcriptPage++ }) { Text(label("nextPage")) }
-                            }
-                        }
-                    }
-                    else -> Unit
-                }
-                Unit
-            }
-            Box {
-                OutlinedButton(onClick = { sleepMenu = true }) {
-                    Text(label(if (sleepDeadline > 0) "sleepActive" else "sleepTimer"))
-                }
-                DropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
-                    for (minutes in NativeStreamPlaybackService.podcastSleepOptions) {
-                        DropdownMenuItem(text = { Text(label("sleepMinutes", minutes)) }, onClick = {
-                            NativeStreamPlaybackService.setPodcastSleep(context, minutes)
-                            sleepMenu = false
-                        })
-                    }
-                    if (sleepDeadline > 0) {
-                        DropdownMenuItem(text = { Text(label("sleepCancel")) }, onClick = {
-                            NativeStreamPlaybackService.setPodcastSleep(context, 0)
-                            sleepMenu = false
-                        })
-                    }
-                }
-            }
-            androidx.compose.foundation.layout.Row {
-                Button(onClick = { NativeStreamPlaybackService.toggle(context) }) {
-                    Text(label(if (playing || stream.preparing) "pause" else "play"))
-                }
-                TextButton(enabled = duration > 0, onClick = {
-                    NativeStreamPlaybackService.jumpPodcast(context, forward = false)
-                }) { Text(label("skipBack", backSeconds)) }
-                TextButton(enabled = duration > 0, onClick = {
-                    NativeStreamPlaybackService.jumpPodcast(context, forward = true)
-                }) { Text(label("skipForward", forwardSeconds)) }
-            }
-            if (stream.preparing) Text(label("preparing"))
-            if (stream.failed) Text(label("playError"))
-            if (duration > 0f) Slider(
-                value = position.coerceIn(0f, duration),
-                onValueChange = { NativeStreamPlaybackService.seek(context, it.toInt()) },
-                valueRange = 0f..duration,
-                modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = { nativeExternal(context, current.url) }) {
-                Text(label("source"))
-            }
-            OutlinedButton(enabled = duration > 0 && !stream.failed && !stream.preparing, onClick = {
-                val snapshot = NativeStreamPlaybackService.state.value
-                if (snapshot.podcast && snapshot.url == current.url && snapshot.duration > 0 && !snapshot.failed) {
-                    val point = snapshot.position / 1_000 * 1_000
-                    libraryNotice = runCatching { library.addMarker(current.url, point) }.fold(
-                        { markerRevision++; label("markerSaved", markerTime(point)) },
-                        { label("markerError") }
-                    )
-                }
-            }) { Text(label("addMarker")) }
-            if (markers.isNotEmpty()) {
-                TextButton(onClick = { showMarkers = !showMarkers }) {
-                    Text(label(if (showMarkers) "hideMarkers" else "showMarkers", markers.size))
-                }
-            }
-            if (showMarkers) for (point in markers) {
-                val time = markerTime(point)
-                TextButton(enabled = duration > 0 && !stream.failed && !stream.preparing, onClick = {
-                    NativeStreamPlaybackService.seekPodcastMarker(context, current.url, point)
-                }) { Text(label("goToMarker", time)) }
-                TextButton(onClick = {
-                    libraryNotice = runCatching { library.removeMarker(current.url, point) }.fold(
-                        { markerRevision++; label("markerRemoved", time) },
-                        { label("markerError") }
-                    )
-                }) { Text(label("removeMarker", time)) }
             }
         }
-        Text(label("episodes"), style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() })
-       }
-      }
-            items(episodes.take(visibleEpisodes), key = { it.url }) { episode ->
-              Column {
-                OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
-                    playEpisode(episode)
-                }) { Text(episode.title) }
+        item(key="subscriptionUpdates") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedButton(onClick = {
+            showRecent = !showRecent
+            if (showRecent && recentEpisodes.isEmpty()) refreshRecent()
+        }) { Text(label(if (showRecent) "hideRecent" else "podcastRecent")) }
+        if (showRecent) {
+            if (recentJob != null) {
+                TextButton(onClick = {
+                    recentJob?.cancel()
+                    libraryNotice = ""
+                }) { Text(NativeMusicText.get(uiLanguage, "cancel")) }
+            } else {
+                TextButton(enabled = followed.isNotEmpty(), onClick = { refreshRecent() }) { Text(label("refreshRecent")) }
+            }
+            if (recentEpisodes.isEmpty() && recentJob == null) Text(label("noRecent"))
+            recentEpisodes.take(recentLimit).forEach { episode ->
+                TextButton(onClick = { playEpisode(episode,recentEpisodes) }) { Text(label("playEpisode") + episode.title) }
                 TextButton(onClick = { togglePending(episode) }) {
                     Text(label(if (episode.url in pendingUrls) "removePending" else "addPending") + episode.title)
                 }
-                TextButton(enabled = episode.url !in downloadingUrls, onClick = { downloadEpisode(episode) }) {
-                    Text(label("downloadEpisode") + episode.title)
-                }
-                TextButton(enabled = episode.url !in queuedUrls, onClick = { enqueue(episode) }) {
-                    Text(label("enqueueEpisode") + episode.title)
-                }
-                TextButton(onClick = {
-                    val added = library.toggleFavoriteEpisode(episode.title, episode.url)
-                    favorites = library.favorites()
-                    libraryNotice = label(if (added) "added" else "removed")
-                }) { Text(label(if (episode.url in favorites) "removeFavorite" else "addFavorite") + episode.title) }
-              }
             }
-            if (episodes.size > visibleEpisodes) {
-                item {
-                    TextButton(onClick = { visibleEpisodes += 10 }, modifier = Modifier.fillMaxWidth()) {
-                        Text(label("more"))
+            if (recentEpisodes.size > recentLimit) {
+                TextButton(onClick = { recentLimit += 10 }) { Text(label("more")) }
+            }
+        }
+        OutlinedButton(onClick = { showPending = !showPending }) {
+            Text(label(if (showPending) "hidePending" else "podcastPending"))
+        }
+        if (showPending) {
+            if (pendingEpisodes.isEmpty()) Text(label("noPending"))
+            pendingEpisodes.forEach { episode ->
+                TextButton(onClick = { playEpisode(episode,pendingEpisodes) }) { Text(label("playEpisode") + episode.title) }
+                TextButton(onClick = { togglePending(episode) }) { Text(label("removePending") + episode.title) }
+            }
+        }
+        OutlinedButton(onClick = { showHistory = !showHistory }) {
+            Text(label(if (showHistory) "hideHistory" else "podcastHistory"))
+        }
+        if (showHistory) {
+            if (playbackHistory.isNotEmpty()) TextButton(enabled = !removing, onClick = {
+                removalHistory = playbackHistory.toList()
+            }) { Text(deleteStrings[1] + " (" + playbackHistory.size + ")") }
+            if (removalResult.isNotEmpty()) Text(removalResult, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            if (playbackHistory.isEmpty()) Text(label("emptyHistory"))
+            playbackHistory.take(historyLimit).forEach { episode ->
+                TextButton(onClick = { playEpisode(episode) }) { Text(label("playEpisode") + episode.title) }
+                TextButton(enabled = !removing, onClick = { removalHistory = listOf(episode) }) {
+                    Text(deleteStrings[1] + " · " + episode.title)
+                }
+            }
+            if (playbackHistory.size > historyLimit) {
+                TextButton(onClick = { historyLimit += 10 }) { Text(label("more")) }
+            }
+        }
+        if (queued.isNotEmpty()) {
+            Text(label("episodeQueue"), style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() })
+            Button(onClick = {
+                NativeStreamPlaybackService.start(context, queued.first(), podcastQueue = true)
+            }) { Text(label("playQueue")) }
+            queued.forEach { episode ->
+                TextButton(onClick = {
+                    libraryNotice = runCatching { library.removeQueued(episode.url) }
+                        .fold({ label("queueRemoved") }, { label("queueError") })
+                }) { Text(label("removeQueued") + episode.title) }
+            }
+        }
+            }
+        }
+        item(key="settings") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(nav("settings"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        val speeds = NativeStreamPlaybackService.podcastSpeeds
+        ReaderCompactChoice(podcastChoiceCopy(uiLanguage,0),speeds.map(::rate),
+            speeds.indexOf(speed).coerceAtLeast(0),english) { index ->
+            speeds.getOrNull(index)?.let { value ->
+                if (value != speed) {
+                    NativeStreamPlaybackService.selectPodcastSpeed(context, value)
+                    speed = value
+                }
+            }
+        }
+        for (forward in listOf(false, true)) {
+            val seconds = if (forward) forwardSeconds else backSeconds
+            val options = NativeStreamPlaybackService.podcastJumpOptions
+            ReaderCompactChoice(podcastChoiceCopy(uiLanguage,if(forward)2 else 1),
+                options.map { label("seconds",it) },options.indexOf(seconds).coerceAtLeast(0),english) { index ->
+                options.getOrNull(index)?.let { option ->
+                    if (option != seconds) {
+                        NativeStreamPlaybackService.setPodcastJumpSeconds(context, forward, option)
+                        if (forward) forwardSeconds = option else backSeconds = option
                     }
                 }
             }
+        }
+            }
+        }
+        item(key="platforms") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(nav("platforms"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        NativePodcastNavigation.platforms.forEach { (name,url) ->
+            NativeHomeDestinationRow(name) { nativeExternal(context,url) }
+            TextButton(onClick={sharePodcastUrl(url)}) { Text(nav("share") + ": " + name) }
+        }
+            }
+        }
     }
 }
 

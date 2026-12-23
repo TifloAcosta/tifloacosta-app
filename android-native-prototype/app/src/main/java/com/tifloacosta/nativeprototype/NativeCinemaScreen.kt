@@ -896,7 +896,7 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
                                         else -> genre=option
                                     }
                                     filterMenu=""
-                                },modifier=Modifier.fillMaxWidth().semantics { selected = current == option }) {
+                                },modifier=Modifier.fillMaxWidth().semantics { this.selected = current == option }) {
                                     Text(when(filterMenu) { "category" -> t(option.ifBlank{"allKinds"}); "audioLanguage" -> t(option); else -> option.ifBlank{t("allGenres")} })
                                 }
                             }

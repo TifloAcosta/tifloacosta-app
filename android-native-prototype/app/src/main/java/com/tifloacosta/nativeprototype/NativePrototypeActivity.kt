@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
@@ -250,6 +251,7 @@ private fun PrototypeHome(
     var mediaLoading by remember { mutableStateOf(true) }
     var section by rememberSaveable { mutableIntStateOf(PrototypeNavigation.HOME) }
     var personalNewsOpen by rememberSaveable { mutableStateOf(false) }
+    val newsScreenState = rememberSaveableStateHolder()
     var videoPage by rememberSaveable { mutableStateOf("menu") }
     LaunchedEffect(requestedReaderBookId) {
         if (requestedReaderBookId != null) section = PrototypeNavigation.READER
@@ -416,7 +418,9 @@ private fun PrototypeHome(
         enabled = section != PrototypeNavigation.HOME &&
             selectedItem == null && selectedMediaItem == null && playingMediaItem == null
     ) {
-        if (section == PrototypeNavigation.VIDEOS && videoPage != "menu") {
+        if (section == PrototypeNavigation.NEWS && mediaIndex != 0) {
+            mediaIndex = 0
+        } else if (section == PrototypeNavigation.VIDEOS && videoPage != "menu") {
             videoPage = "menu"
         } else if (section == PrototypeNavigation.RESOURCES && resourcePath.isNotEmpty()) {
             resourcePath = ArrayList(resourcePath.dropLast(1)); visibleCount = 10
@@ -577,6 +581,22 @@ private fun PrototypeHome(
         return
     }
 
+    if (section == PrototypeNavigation.NEWS && mediaIndex == 0) {
+        newsScreenState.SaveableStateProvider("editorial-news") {
+            NativeEditorialNewsScreen(language, news, loading, loaded.status,
+                onRefresh = { catalogRefresh++ },
+                onPersonal = { personalNewsOpen = true },
+                onMedia = { mediaIndex = it; mediaSourceIndex = 0; visibleCount = 10 },
+                onVideo = { item, url ->
+                    closeVideo()
+                    playingMediaItem = MediaItem(item.id, "video", item.title, item.sourceName,
+                        "", url, "", item.language, item.publishedAt, item.summary)
+                },
+                onBack = { section = PrototypeNavigation.HOME })
+        }
+        return
+    }
+
     if (section == PrototypeNavigation.CINEMA) {
         NativeCinemaScreen(language = language, onBack = { section = PrototypeNavigation.HOME })
         return
@@ -666,7 +686,7 @@ private fun PrototypeHome(
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
                     ) {
                         Column {
-                            NativeHomeDestinationRow(first) { section = PrototypeNavigation.NEWS; visibleCount = 10 }
+                            NativeHomeDestinationRow(first) { section = PrototypeNavigation.NEWS; mediaIndex = 0; visibleCount = 10 }
                             NativeHomeMenuDivider()
                             NativeHomeDestinationRow(second) { section = PrototypeNavigation.RESOURCES; resourcePath = arrayListOf(); resourceQuery = ""; visibleCount = 10 }
                             NativeHomeMenuDivider()
@@ -694,7 +714,9 @@ private fun PrototypeHome(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextButton(
                         onClick = {
-                            if (section == PrototypeNavigation.VIDEOS && videoPage != "menu") {
+                            if (section == PrototypeNavigation.NEWS && mediaIndex != 0) {
+                                mediaIndex = 0
+                            } else if (section == PrototypeNavigation.VIDEOS && videoPage != "menu") {
                                 videoPage = "menu"
                             } else if (section == PrototypeNavigation.RESOURCES && resourcePath.isNotEmpty()) {
                                 resourcePath = ArrayList(resourcePath.dropLast(1)); visibleCount = 10

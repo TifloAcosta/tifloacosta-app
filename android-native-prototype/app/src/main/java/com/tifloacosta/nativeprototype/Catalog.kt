@@ -23,7 +23,10 @@ data class CatalogItem(
     val folderPath: List<String> = emptyList(),
     val searchText: String = "",
     val readerUrl: String = "",
-    val playlistItemId: String? = null
+    val playlistItemId: String? = null,
+    val body: String = "",
+    val sourceName: String = "",
+    val publishedAt: String = ""
 )
 
 data class Catalog(val news: List<CatalogItem> = emptyList(), val resources: List<CatalogItem> = emptyList(), val videos: List<CatalogItem> = emptyList())
@@ -163,7 +166,10 @@ object CatalogRepository {
                             .filter { it.isNotEmpty() }
                     }.orEmpty(),
                     searchText = o.optString("searchText"),
-                    readerUrl = o.optString("openUrl")
+                    readerUrl = o.optString("openUrl"),
+                    body = o.optString("body"),
+                    sourceName = o.optString("sourceName"),
+                    publishedAt = o.optString("publishedAt")
                 )
             }
         }

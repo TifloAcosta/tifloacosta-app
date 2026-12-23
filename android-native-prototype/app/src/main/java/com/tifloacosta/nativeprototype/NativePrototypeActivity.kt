@@ -250,13 +250,14 @@ private fun PrototypeHome(
     var mediaLoading by remember { mutableStateOf(true) }
     var section by rememberSaveable { mutableIntStateOf(PrototypeNavigation.HOME) }
     var personalNewsOpen by rememberSaveable { mutableStateOf(false) }
+    var videoPage by rememberSaveable { mutableStateOf("menu") }
     LaunchedEffect(requestedReaderBookId) {
         if (requestedReaderBookId != null) section = PrototypeNavigation.READER
     }
     LaunchedEffect(requestedSection) {
         when (requestedSection) {
             "reader" -> section = PrototypeNavigation.READER
-            "videos" -> section = PrototypeNavigation.VIDEOS
+            "videos" -> { videoPage = "menu"; section = PrototypeNavigation.VIDEOS }
             "search" -> section = NativeDestinations.SEARCH
             "contact" -> section = NativeDestinations.CONTACT
         }
@@ -415,7 +416,9 @@ private fun PrototypeHome(
         enabled = section != PrototypeNavigation.HOME &&
             selectedItem == null && selectedMediaItem == null && playingMediaItem == null
     ) {
-        if (section == PrototypeNavigation.RESOURCES && resourcePath.isNotEmpty()) {
+        if (section == PrototypeNavigation.VIDEOS && videoPage != "menu") {
+            videoPage = "menu"
+        } else if (section == PrototypeNavigation.RESOURCES && resourcePath.isNotEmpty()) {
             resourcePath = ArrayList(resourcePath.dropLast(1)); visibleCount = 10
         } else section = PrototypeNavigation.parentOf(section)
     }
@@ -547,6 +550,28 @@ private fun PrototypeHome(
         return
     }
 
+    if (section == PrototypeNavigation.VIDEOS && videoPage in setOf("search", "subscriptions", "localChannels", "accountCollections")) {
+        fun playVideo(item: CatalogItem) {
+            closeVideo()
+            playingMediaItem = MediaItem(item.id, "video", item.title, "YouTube", "https://www.youtube.com/",
+                item.url, "", item.language, item.newsDate, item.summary)
+        }
+        Scaffold { inner ->
+            Column(Modifier.fillMaxSize().padding(inner).consumeWindowInsets(inner).padding(horizontal = 16.dp)) {
+                if (videoPage == "accountCollections") {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        NativeYouTubeAccountCollections(account, language, english, onSignIn, ::playVideo,
+                            ::startVideoQueue) { videoPage = "menu" }
+                    }
+                } else key(videoPage) {
+                    NativeYouTubeSearch(english, account, onSignIn, onPlayQueue = ::startVideoQueue,
+                        mode = videoPage, onBack = { videoPage = "menu" }, onPlay = ::playVideo)
+                }
+            }
+        }
+        return
+    }
+
     if (section == PrototypeNavigation.NEWS && personalNewsOpen) {
         NativePersonalNewsScreen(language) { personalNewsOpen = false }
         return
@@ -588,7 +613,7 @@ private fun PrototypeHome(
                 playingMediaItem = MediaItem(item.id, "video", item.title,
                     "YouTube", "https://www.youtube.com/", url, "", item.language, "", item.summary)
             },
-            onSearchYouTube = { section = PrototypeNavigation.VIDEOS }
+            onSearchYouTube = { videoPage = "search"; section = PrototypeNavigation.VIDEOS }
         )
         return
     }
@@ -657,7 +682,7 @@ private fun PrototypeHome(
                             NativeHomeMenuDivider()
                             NativeHomeDestinationRow(NativeUiText.get(language, "favorites")) { section = NativeDestinations.FAVORITES }
                             NativeHomeMenuDivider()
-                            NativeHomeDestinationRow(third) { section = PrototypeNavigation.VIDEOS; visibleCount = 10 }
+                            NativeHomeDestinationRow(third) { videoPage = "menu"; section = PrototypeNavigation.VIDEOS; visibleCount = 10 }
                             NativeHomeMenuDivider()
                             NativeHomeDestinationRow(NativePodcastStrings.get(language, "title")) { section = NativeDestinations.PODCAST }
                             NativeHomeMenuDivider()
@@ -669,7 +694,9 @@ private fun PrototypeHome(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextButton(
                         onClick = {
-                            if (section == PrototypeNavigation.RESOURCES && resourcePath.isNotEmpty()) {
+                            if (section == PrototypeNavigation.VIDEOS && videoPage != "menu") {
+                                videoPage = "menu"
+                            } else if (section == PrototypeNavigation.RESOURCES && resourcePath.isNotEmpty()) {
                                 resourcePath = ArrayList(resourcePath.dropLast(1)); visibleCount = 10
                             } else section = PrototypeNavigation.parentOf(section)
                         }
@@ -678,7 +705,11 @@ private fun PrototypeHome(
                         when (section) {
                             PrototypeNavigation.NEWS -> first
                             PrototypeNavigation.RESOURCES -> second
-                            else -> third
+                            else -> when (videoPage) {
+                                "editorial" -> nativeVideoMenuText(language, 4)
+                                "account" -> nativeVideoMenuText(language, 5)
+                                else -> third
+                            }
                         },
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.padding(vertical = 12.dp).semantics { heading() }
@@ -758,72 +789,59 @@ private fun PrototypeHome(
             }
 
             if (section == PrototypeNavigation.VIDEOS) {
-                val historyLabel = when(language) {
-                    "en" -> "YouTube account history"
-                    "fr" -> "Historique du compte YouTube"
-                    "de" -> "Verlauf des YouTube-Kontos"
-                    "it" -> "Cronologia dell’account YouTube"
-                    "pt" -> "Histórico da conta YouTube"
-                    else -> "Historial de la cuenta de YouTube"
-                }
-                TextButton(onClick = {
-                    val uri = Uri.parse("https://www.youtube.com/feed/history")
-                    val official = Intent(Intent.ACTION_VIEW, uri).setPackage("com.google.android.youtube")
-                    if (!runCatching { context.startActivity(official) }.isSuccess) {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-                    }
-                }, modifier = Modifier.fillMaxWidth()) { Text(historyLabel) }
-                TextButton(onClick={localVideosOpen=true},modifier=Modifier.fillMaxWidth()){Text(localVideoCopy(language,0))}
-                TextButton(onClick={resumeVideosOpen=true},modifier=Modifier.fillMaxWidth()){Text(resumeCopy(language,0))}
-                TextButton(onClick={localChannelUpdates=false;channelUpdatesOpen=true},modifier=Modifier.fillMaxWidth()){Text(channelUpdatesCopy(language,0))}
-                TextButton(onClick={localChannelUpdates=true;channelUpdatesOpen=true},modifier=Modifier.fillMaxWidth()){Text(localChannelCopy(language,3))}
-                NativeYouTubeSearch(english, account, onSignIn, onPlayQueue=::startVideoQueue) { item ->
-                    closeVideo()
-                    playingMediaItem = MediaItem(item.id, "video", item.title,
-                        "YouTube", "https://www.youtube.com/", item.url,
-                        "", item.language, "", item.summary)
-                }
-                if (!account.authenticated) {
-                    Button(onClick = onSignIn) {
-                        Text(NativeNewsResourcesStrings.get(language, "signIn"))
-                    }
-                    Text(
-                        NativeNewsResourcesStrings.get(language, "signInHelp")
-                    )
-                } else {
-                    Text(NativeNewsResourcesStrings.get(language, "connected"))
-                    TextButton(onClick = account::signOut) {
-                        Text(NativeNewsResourcesStrings.get(language, "signOut"))
-                    }
-                }
-                if (account.message.isNotEmpty()) Text(account.message)
-                Text(
-                    NativeNewsResourcesStrings.get(language, "myVideos"),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() }
-                )
-                LazyColumn(modifier = Modifier.weight(1f)) {
-                    itemsIndexed(
-                        videoCatalog.take(visibleCount),
-                        key = { i, item -> "video-$i-${item.id}" }
-                    ) { index, item ->
-                        NativeYouTubeListRow(
-                            item = item,
-                            english = english,
-                            account = account,
-                            onAuthorize = onSignIn,
-                            onPlay = {
-                                startVideoQueue(videoCatalog.take(visibleCount),index,false)
+                when (videoPage) {
+                    "editorial" -> {
+                        LazyColumn(modifier = Modifier.weight(1f)) {
+                            itemsIndexed(
+                                videoCatalog.take(visibleCount),
+                                key = { i, item -> "video-$i-${item.id}" }
+                            ) { index, item ->
+                                NativeYouTubeListRow(
+                                    item = item,
+                                    english = english,
+                                    account = account,
+                                    onAuthorize = onSignIn,
+                                    onPlay = {
+                                        startVideoQueue(videoCatalog.take(visibleCount),index,false)
+                                    }
+                                )
                             }
-                        )
-                    }
-                    if (videoCatalog.size > visibleCount) {
-                        item {
-                            TextButton(onClick = { visibleCount += 10 }) {
-                                Text(NativeNewsResourcesStrings.get(language, "more"))
+                            if (videoCatalog.size > visibleCount) {
+                                item {
+                                    TextButton(onClick = { visibleCount += 10 }) {
+                                        Text(NativeNewsResourcesStrings.get(language, "more"))
+                                    }
+                                }
                             }
                         }
                     }
+                    "account" -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                        if (!account.authenticated) {
+                            Button(onClick = onSignIn) {
+                                Text(NativeNewsResourcesStrings.get(language, "signIn"))
+                            }
+                            Text(
+                                NativeNewsResourcesStrings.get(language, "signInHelp")
+                            )
+                        } else {
+                            Text(NativeNewsResourcesStrings.get(language, "connected"))
+                            TextButton(onClick = account::signOut) {
+                                Text(NativeNewsResourcesStrings.get(language, "signOut"))
+                            }
+                        }
+                        if (account.message.isNotEmpty()) Text(account.message)
+                    }
+                    else -> NativeVideoMenu(language, onPage = { page ->
+                        videoPage = page
+                        if (page == "editorial") visibleCount = 10
+                    }, onHistory = {
+                        val uri = Uri.parse("https://www.youtube.com/feed/history")
+                        val official = Intent(Intent.ACTION_VIEW, uri).setPackage("com.google.android.youtube")
+                        if (!runCatching { context.startActivity(official) }.isSuccess) {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                        }
+                    }, onSaved = { localVideosOpen = true }, onResume = { resumeVideosOpen = true },
+                        onUpdates = { local -> localChannelUpdates = local; channelUpdatesOpen = true })
                 }
             } else if (section == PrototypeNavigation.NEWS && mediaIndex != 0) {
                 if (mediaLoading) {

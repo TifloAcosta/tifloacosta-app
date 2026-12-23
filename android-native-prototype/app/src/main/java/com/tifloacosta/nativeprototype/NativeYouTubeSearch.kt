@@ -1,6 +1,8 @@
 package com.tifloacosta.nativeprototype
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
@@ -210,6 +213,8 @@ fun NativeYouTubeSearch(
     account: NativeYouTubeAccount,
     onAuthorize: () -> Unit,
     onPlayQueue: ((List<CatalogItem>,Int,Boolean)->Unit)? = null,
+    mode: String,
+    onBack: () -> Unit,
     onPlay: (CatalogItem) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -219,8 +224,6 @@ fun NativeYouTubeSearch(
     var metadataBusy by remember{mutableStateOf(false)}
     androidx.compose.runtime.LaunchedEffect(Unit){localChannels.prune()}
     var localChannelError by remember{mutableStateOf(false)}
-    var showLocalChannels by remember{mutableStateOf(false)}
-    var showAccountCollections by remember{mutableStateOf(false)}
     var confirmClearLocal by remember{mutableStateOf(false)}
 
     var input by remember { mutableStateOf("") }
@@ -303,15 +306,11 @@ fun NativeYouTubeSearch(
         }
     }
 
-    if(showAccountCollections){
-        NativeYouTubeAccountCollections(account,uiLanguage,english,onAuthorize,onPlay,onPlayQueue){showAccountCollections=false}
-        return
-    }
     BackHandler(enabled = viewedChannel != null) { leaveChannel() }
     viewedChannel?.let { channel ->
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             TextButton(onClick = { leaveChannel() }) { Text(NativeUiText.get(uiLanguage, "back")) }
-            Text(channel.second, style = MaterialTheme.typography.titleMedium)
+            Text(channel.second, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             if(!viewingPlaylist) TextButton(onClick={localChannelError=!localChannels.toggle(channel)}){
                 Text(localChannelCopy(uiLanguage,if(localChannels.contains(channel.first))2 else 1))
             }
@@ -340,35 +339,40 @@ fun NativeYouTubeSearch(
         return
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(NativeYouTubeSearchStrings.get(uiLanguage, "subscriptions"),
-            style = MaterialTheme.typography.titleMedium)
-        if (account.authenticated) {
-            Button(enabled = !account.subscriptionsBusy,
-                onClick = { scope.launch { account.loadSubscriptions() } }) {
-                Text(NativeYouTubeSearchStrings.get(uiLanguage, "channels"))
-            }
-            account.subscribedChannels.forEach { (id, title) ->
-                TextButton(onClick = { searchChannel(id to title) }) { Text(title) }
-            }
-            if (account.subscriptionsNextPageToken.isNotBlank()) {
-                TextButton(enabled = !account.subscriptionsBusy,
-                    onClick = { scope.launch { account.loadSubscriptions(more = true) } }) {
-                    Text(NativeYouTubeSearchStrings.get(uiLanguage, "tenChannels"))
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        TextButton(onClick = onBack) { Text(NativeUiText.get(uiLanguage, "back")) }
+        Text(when (mode) {
+            "subscriptions" -> NativeYouTubeSearchStrings.get(uiLanguage, "subscriptions")
+            "localChannels" -> localChannelCopy(uiLanguage, 0)
+            else -> nativeVideoMenuText(uiLanguage, 3)
+        }, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        if (mode == "subscriptions") {
+            if (account.authenticated) {
+                Button(enabled = !account.subscriptionsBusy,
+                    onClick = { scope.launch { account.loadSubscriptions() } }) {
+                    Text(NativeYouTubeSearchStrings.get(uiLanguage, "channels"))
+                }
+                account.subscribedChannels.forEach { (id, title) ->
+                    TextButton(onClick = { searchChannel(id to title) }) { Text(title) }
+                }
+                if (account.subscriptionsNextPageToken.isNotBlank()) {
+                    TextButton(enabled = !account.subscriptionsBusy,
+                        onClick = { scope.launch { account.loadSubscriptions(more = true) } }) {
+                        Text(NativeYouTubeSearchStrings.get(uiLanguage, "tenChannels"))
+                    }
+                }
+                if (account.subscriptionsBusy) {
+                    Text(NativeYouTubeSearchStrings.get(uiLanguage, "loading"))
+                }
+                if (account.subscriptionMessage.isNotBlank()) Text(account.subscriptionMessage)
+            } else {
+                Button(onClick = onAuthorize) {
+                    Text(NativeYouTubeSearchStrings.get(uiLanguage, "signIn"))
                 }
             }
-            if (account.subscriptionsBusy) {
-                Text(NativeYouTubeSearchStrings.get(uiLanguage, "loading"))
-            }
-            if (account.subscriptionMessage.isNotBlank()) Text(account.subscriptionMessage)
-        } else {
-            Button(onClick = onAuthorize) {
-                Text(NativeYouTubeSearchStrings.get(uiLanguage, "signIn"))
-            }
+            return@Column
         }
-        TextButton(onClick={showAccountCollections=true}){Text(youtubeAccountCollectionCopy(uiLanguage,0))}
-        TextButton(onClick={showLocalChannels=!showLocalChannels}){Text(localChannelCopy(uiLanguage,0))}
-        if(showLocalChannels){
+        if(mode == "localChannels"){
             Text(localChannelCopy(uiLanguage,4))
             if(localChannels.entries.isEmpty())Text(localChannelCopy(uiLanguage,5))
             else{
@@ -391,8 +395,7 @@ fun NativeYouTubeSearch(
             confirmButton={TextButton(onClick={localChannelError=!localChannels.clear();confirmClearLocal=false}){Text(localVideoCopy(uiLanguage,6))}},
             dismissButton={TextButton(onClick={confirmClearLocal=false}){Text(localVideoCopy(uiLanguage,8))}}
         )
-        Text(NativeYouTubeSearchStrings.get(uiLanguage, "publicSearch"),
-            style = MaterialTheme.typography.titleMedium)
+        if (mode == "localChannels") return@Column
         val baseKinds = listOf("video", "channel", "playlist", "short", "live", "captions", "all", "upcoming")
         val searchKinds = baseKinds + categories.items.map { "category:"+it.id+":"+categories.region }
         val searchKindLabels = baseKinds.map { kind ->

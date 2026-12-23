@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T10:10:32.675Z",
+  "generatedAt": "2026-12-23T15:49:20.106Z",
   "resources": [
     {
       "kind": "resource",
@@ -8645,6 +8645,22 @@
     }
   ],
   "news": [
+    {
+      "kind": "news",
+      "id": "cti-once-d6b7253389a35dc6:es",
+      "sourceId": "cti-once-d6b7253389a35dc6",
+      "lang": "es",
+      "title": "Accesibilidad y Tecnología Meta y ONCE se unen para impulsar la autonomía de las personas con discapacidad visual a través de las gafas con IA",
+      "summary": "Meta y ONCE han iniciado una colaboración para explorar cómo las gafas con inteligencia artificial pueden contribuir a la autonomía y la inclusión de las personas ciegas o con baja visión. La iniciativa combina la tecnología de Meta con el conocimiento y la experiencia de ONCE en accesibilidad, situando la vivencia de las personas con discapacidad visual en el centro de intercambio.",
+      "body": "Meta y ONCE han iniciado una colaboración para explorar cómo las gafas con inteligencia artificial pueden contribuir a la autonomía y la inclusión de las personas ciegas o con baja visión. La iniciativa combina la tecnología de Meta con el conocimiento y la experiencia de ONCE en accesibilidad, situando la vivencia de las personas con discapacidad visual en el centro de intercambio.\n\nComo primer paso, ambas organizaciones han celebrado una sesión práctica en el Centro de Tiflotecnología e Innovación (CTI) de la ONCE en Madrid. Durante el encuentro, los técnicos pudieron conocer y probar las funciones de las gafas Ray-Ban Meta y compartir sus impresiones sobre su posible utilidad en la vida cotidiana.\n\nLas gafas Ray-Ban Meta permiten interactuar con Meta AI mediante la voz y recibir respuestas de audio, en un formato manos libres. Entre sus posibilidades se encuentran describir lo que la persona tiene delante, leer textos e identificar objetos. Para las personas ciegas o con baja visión, estas funciones pueden ofrecer una vía adicional de acceso a la información del entorno sin necesidad de sostener el teléfono para cada consulta.\n\nEsta iniciativa complementa el informe publicado por los técnicos del CTI en 2025, que está disponible para su consulta: Informe Ray-Ban Meta\n\nAdemás de las gafas Ray-Ban Meta, los participantes en esta sesión de formación pudieron probar Meta Neural Band, el brazalete que permite controlar mediante movimientos sutiles de la mano la pantalla integrada en las gafas Meta Ray-Ban Display. También exploraron cómo sus gestos y una señal de vibración pueden servir para navegar por sus funciones, consultar mensajes e interactuar con Meta AI sin tocar las gafas ni el móvil.\n\nLa experiencia directa de las personas que utilizan o podrían utilizar esta tecnología es importante para comprender qué funciones les resultan útiles y qué aspectos conviene seguir explorando. La sesión permitió compartir impresiones y abrir un espacio de diálogo sobre las posibilidades de las gafas en el día a día.\n\nTras este primer encuentro, Meta y ONCE prevén continuar el diálogo sobre accesibilidad e innovación y seguir explorando cómo la innovación tecnológica puede contribuir a la accesibilidad y la autonomía de las personas ciegas o con baja visión.",
+      "sourceName": "CTI de la ONCE",
+      "originalUrl": "https://cti.once.es/noticias/meta-y-once-se-unen-para-impulsar-la-autonomia-de-las-personas-con-discapacidad-visual-a-traves-de-las-gafas-con-ia",
+      "publishedAt": "2026-12-23T12:00:00.000Z",
+      "categories": [
+        "tecnologia-accesibilidad",
+        "ia-accesibilidad"
+      ]
+    },
     {
       "kind": "news",
       "id": "conticgo-d3ecc1a76369386f:es",

@@ -26,10 +26,16 @@ import kotlinx.coroutines.*
 
 @Composable
 internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris: List<Uri> = emptyList(), sharedSerial: Int = 0, onSharedConsumed: () -> Unit = {}) {
+    var musicPage by rememberSaveable { mutableStateOf("library") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var mode by rememberSaveable { mutableStateOf("all") }
+    var libraryMode by rememberSaveable { mutableStateOf("all") }
+    var libraryQuery by rememberSaveable { mutableStateOf("") }
+    var group by rememberSaveable { mutableStateOf<String?>(null) }
     var radioOpen by rememberSaveable { mutableStateOf(false) }
     var onlineProvider by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(sharedSerial) {
-        if (sharedUris.isNotEmpty()) { radioOpen = false; onlineProvider = null }
+        if (sharedUris.isNotEmpty()) { radioOpen = false; onlineProvider = null; musicPage = "library" }
     }
     if (radioOpen && sharedUris.isEmpty()) { NativeRadioScreen(language) { radioOpen = false }; return }
     if (onlineProvider != null && sharedUris.isEmpty()) {
@@ -43,9 +49,8 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     val resumeRevision by NativeStreamPlaybackService.musicResumeRevision.collectAsState()
     val lastMusic = remember(resumeRevision) { NativeStreamPlaybackService.lastMusic(context) }
     val resumeTrackId = lastMusic?.queue?.current
-    val listState = rememberLazyListState()
     val lastTrackFocus = remember { FocusRequester() }
-    var restoreOnEntry by remember { mutableStateOf(true) }
+    var restoreOnEntry by remember { mutableStateOf(musicPage == "library") }
     var focusTrack by remember { mutableStateOf<String?>(null) }
     var selectedOccurrence by remember { mutableIntStateOf(-1) }
     var tracks by remember { mutableStateOf(emptyList<NativeMusicTrack>()) }
@@ -61,12 +66,29 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     var creatingList by remember { mutableStateOf(false) }
     var addingToList by remember { mutableStateOf<NativeMusicTrack?>(null) }
     var deletingList by remember { mutableStateOf<Pair<String, String>?>(null) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var mode by rememberSaveable { mutableStateOf("all") }
+    var showLibrarySearch by rememberSaveable { mutableStateOf(false) }
+    var searchDraft by rememberSaveable { mutableStateOf("") }
+    var showMusicEq by remember { mutableStateOf(false) }
     val sortPreferences = remember(context) { context.getSharedPreferences("native-music-order-v1", android.content.Context.MODE_PRIVATE) }
     val sortFields = listOf("song", "artist", "added", "album", "duration", "fileName")
     var sort by rememberSaveable { mutableStateOf(sortPreferences.getString("field","song")?.takeIf { it in sortFields } ?: "song") }
-    var group by rememberSaveable { mutableStateOf<String?>(null) }
+    val listState = key(musicPage, mode, group) { rememberLazyListState() }
+    val browsingMusic = musicPage == "library" || musicPage == "collection"
+    LaunchedEffect(musicPage, mode) {
+        if (musicPage == "library" && mode !in listOf("all", "favorites", "recent")) {
+            mode = "all"; group = null
+        }
+    }
+    fun openCollection(next: String) {
+        if (musicPage != "collection") {
+            libraryMode = mode
+            libraryQuery = query
+        }
+        musicPage = "collection"
+        mode = next
+        group = null
+        query = ""
+    }
     var status by remember { mutableStateOf("") }
     var job by remember { mutableStateOf<Job?>(null) }
     var selected by remember { mutableStateOf<NativeMusicTrack?>(null) }
@@ -152,6 +174,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     LaunchedEffect(sharedSerial, job == null, sharedUris) {
         if (sharedUris.isNotEmpty() && job == null) {
             val incoming = sharedUris.toList()
+            musicPage = "library"; mode = "all"; group = null; query = ""
             onSharedConsumed()
             runWork {
                 var imported = 0
@@ -190,8 +213,13 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
     LaunchedEffect(Unit) { try { reload() } catch (e: CancellationException) { throw e } catch (_: Exception) { status = t("error") } }
     fun back() {
         if (job != null) { job?.cancel(); status = t("cancel") }
-        else if (group != null) group = null
-        else if (mode != "all") { mode = "all"; query = "" }
+        else if (musicPage == "collection" && group != null) group = null
+        else if (musicPage == "collection") {
+            musicPage = requireNotNull(nativeMusicParentPage(musicPage))
+            mode = libraryMode; query = libraryQuery; group = null
+        } else if (nativeMusicParentPage(musicPage) != null) {
+            musicPage = requireNotNull(nativeMusicParentPage(musicPage))
+        } else if (mode != "all") { mode = "all"; query = "" }
         else onBack()
     }
     BackHandler { back() }
@@ -215,14 +243,14 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
         else -> filtered
     }
 
-    LaunchedEffect(mode, group, query) {
+    LaunchedEffect(musicPage, mode, group, query) {
         selectingMultiple = false
         selectedIds = emptySet()
         selectedPositions = emptySet()
     }
 
-    LaunchedEffect(visible, resumeTrackId, mode, group, query) {
-        if (restoreOnEntry && tracks.isNotEmpty()) {
+    LaunchedEffect(visible, resumeTrackId, musicPage, mode, group, query) {
+        if (restoreOnEntry && musicPage == "library" && tracks.isNotEmpty()) {
             restoreOnEntry = false
             if (mode == "all" && group == null && query.isBlank() && visible.any { it.id == resumeTrackId }) {
                 focusTrack = resumeTrackId
@@ -230,9 +258,9 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
         }
     }
 
-    LaunchedEffect(focusTrack, visible, mode, group, query) {
+    LaunchedEffect(focusTrack, visible, musicPage, mode, group, query) {
         val track = focusTrack ?: return@LaunchedEffect
-        if (mode != "all" || group != null || query.isNotBlank()) return@LaunchedEffect
+        if (musicPage != "library" || mode != "all" || group != null || query.isNotBlank()) return@LaunchedEffect
         val index = visible.indexOfFirst { it.id == track }
         if (index < 0) { focusTrack = null; return@LaunchedEffect }
         withFrameNanos { }
@@ -270,185 +298,240 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
         }
     }
 
-    Scaffold { padding ->
+    Scaffold(bottomBar = {
+        if (browsingMusic) Surface(Modifier.navigationBarsPadding()) {
+            TextButton(onClick = { searchDraft = query; showLibrarySearch = true },
+                enabled = job == null, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Text(if (musicPage == "library") nativeMusicMenuText(language, 5) else t("search"))
+            }
+        }
+    }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 TextButton(onClick = { back() }) { Text(t("back")) }
-                Text(t("title"), style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() })
-            }
-            if (playback.musicId.isNotBlank()) item {
-                NativeMusicTransport(language)
-            }
-            if (collectionResume != null && query.isBlank() && (mode !in listOf("folders","lists","albums","artists","smart") || group!=null)) item {
-                Button(enabled=job==null,onClick={
-                    NativeStreamPlaybackService.resumeMusic(context,collectionKey,visible.map { it.id })
-                }) { Text(t("resumeLibrary")+collectionResume.title) }
-            }
-            val savedTrack = tracks.firstOrNull { it.id == resumeTrackId }
-            if (savedTrack != null) item {
-                Button(enabled = job == null, onClick = {
-                    NativeStreamPlaybackService.resumeMusic(context)
-                    mode = "all"; group = null; query = ""; focusTrack = savedTrack.id
-                }) { Text(t("resumeLibrary") + savedTrack.title) }
-            }
-            if (visible.isNotEmpty() && !(mode in listOf("smart", "lists", "albums", "artists") && group == null)) item {
-                Button(onClick = { startSelection(0) }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("playAll")) }
-            }
-            if (NativeShazam.available(context)) item {
-                OutlinedButton(onClick = { showShazam = true }, enabled = job == null) { Text(t("shazamAction")) }
-            }
-            item { OutlinedButton(onClick = { showAcoustAccount = true }, enabled = job == null) { Text(t("acoustAccount")) } }
-            if (visible.isNotEmpty()) item {
-                OutlinedButton(onClick = { identifyMusic(visible) }, enabled = job == null) { Text(t("identifyBatch")) }
-            }
-            item { OutlinedButton(onClick = { radioOpen = true }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("radio")) } }
-            items(listOf("Jamendo", "Audius", "Internet Archive"), key = { "online:" + it }) { provider ->
-                OutlinedButton(onClick = { onlineProvider = provider }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(provider) }
-            }
-            item { Button(onClick = { filesPicker.launch(arrayOf("audio/*")) }, enabled = job == null,
-                modifier = Modifier.fillMaxWidth()) { Text(t("files")) } }
-            item { Button(onClick = { folderPicker.launch(null) }, enabled = job == null,
-                modifier = Modifier.fillMaxWidth()) { Text(t("folder")) } }
-            item {
-                OutlinedButton(onClick = { filesPicker.launch(arrayOf("audio/*")) }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("cloudImport")) }
-                Text(t("cloudHelp"))
+                Text(when (musicPage) {
+                    "platforms" -> nativeMusicMenuText(language, 0)
+                    "organize" -> nativeMusicMenuText(language, 1)
+                    "settings" -> nativeMusicMenuText(language, 2)
+                    "cloud" -> nativeMusicMenuText(language, 4)
+                    "collection" -> t(mode)
+                    else -> t("title")
+                }, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             }
             if (status.isNotBlank()) item { Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             if (job != null) item { TextButton(onClick = { job?.cancel(); status = t("cancel") }) { Text(t("cancel")) } }
-            item { OutlinedTextField(value = query, onValueChange = { query = it },
-                label = { Text(t("search")) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-            item {
-                ReaderCompactChoice(
-                    label = t("sort"),
-                    choices = sortFields.map { t(it) },
-                    selected = sortFields.indexOf(sort).coerceAtLeast(0)
-                ) { index ->
-                    sortFields.getOrNull(index)?.let { key ->
-                        sort = key
-                        sortPreferences.edit().putString("field", key).apply()
+            when (musicPage) {
+                "platforms" -> {
+                    item { OutlinedButton(onClick = { radioOpen = true }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("radio")) } }
+                    items(listOf("Jamendo", "Audius", "Internet Archive"), key = { "online:" + it }) { provider ->
+                        OutlinedButton(onClick = { onlineProvider = provider }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(provider) }
                     }
+                }
+                "organize" -> {
+                    item { NativeHomeDestinationRow(nativeMusicMenuText(language, 4)) { musicPage = "cloud" } }
+                    item { Button(onClick = { filesPicker.launch(arrayOf("audio/*")) }, enabled = job == null,
+                        modifier = Modifier.fillMaxWidth()) { Text(t("files")) } }
+                    item { Button(onClick = { folderPicker.launch(null) }, enabled = job == null,
+                        modifier = Modifier.fillMaxWidth()) { Text(t("folder")) } }
+                    if (visible.isNotEmpty()) item {
+                        OutlinedButton(onClick = { identifyMusic(visible) }, enabled = job == null) { Text(t("identifyBatch")) }
+                    }
+                    if (NativeShazam.available(context)) item {
+                        OutlinedButton(onClick = { showShazam = true }, enabled = job == null) { Text(t("shazamAction")) }
+                    }
+                    item { Button(onClick = { creatingFolder = true }, enabled = job == null) { Text(t("newFolder")) } }
+                    item { Button(onClick = { creatingList = true }, enabled = job == null) { Text(t("newList")) } }
+                    items(listOf("albums", "artists", "folders", "lists", "smart"), key = { "collection:" + it }) { destination ->
+                        NativeHomeDestinationRow(t(destination)) { openCollection(destination) }
+                    }
+                }
+                "cloud" -> {
+                    item {
+                        OutlinedButton(onClick = { filesPicker.launch(arrayOf("audio/*")) }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("cloudImport")) }
+                        Text(t("cloudHelp"))
+                    }
+                    item { Button(onClick = { folderPicker.launch(null) }, enabled = job == null,
+                        modifier = Modifier.fillMaxWidth()) { Text(t("folder")) } }
+                }
+                "settings" -> {
+                    item { OutlinedButton(onClick = { showAcoustAccount = true }, enabled = job == null) { Text(t("acoustAccount")) } }
+                    item { OutlinedButton(onClick = { showMusicEq = true }, enabled = job == null) { Text(t("eq")) } }
                 }
             }
-            items(listOf("all", "favorites", "albums", "artists", "recent", "lists", "smart", "folders")) { key ->
-                OutlinedButton(onClick = { mode = key; group = null },
-                    modifier = Modifier.fillMaxWidth().semantics { this.selected = mode == key }) { Text(t(key)) }
-            }
-            if (mode == "folders" && group == null) {
-                item { Button(onClick = { creatingFolder = true }, enabled = job == null) { Text(t("newFolder")) } }
-                items(folders, key = { it.first }) { entry ->
-                    TextButton(onClick = { group = entry.first }, modifier = Modifier.fillMaxWidth()) {
-                        Text(entry.second + " (" + folderMembership[entry.first].orEmpty().size + ")")
+            if (browsingMusic) {
+                if (playback.musicId.isNotBlank()) item {
+                    NativeMusicTransport(language)
+                }
+                if (collectionResume != null && query.isBlank() && (mode !in listOf("folders","lists","albums","artists","smart") || group!=null)) item {
+                    Button(enabled=job==null,onClick={
+                        NativeStreamPlaybackService.resumeMusic(context,collectionKey,visible.map { it.id })
+                    }) { Text(t("resumeLibrary")+collectionResume.title) }
+                }
+                val savedTrack = tracks.firstOrNull { it.id == resumeTrackId }
+                if (musicPage == "library" && savedTrack != null) item {
+                    Button(enabled = job == null, onClick = {
+                        NativeStreamPlaybackService.resumeMusic(context)
+                        mode = "all"; group = null; query = ""; focusTrack = savedTrack.id
+                    }) { Text(t("resumeLibrary") + savedTrack.title) }
+                }
+                if (visible.isNotEmpty() && !(mode in listOf("smart", "lists", "albums", "artists", "folders") && group == null)) item {
+                    Button(onClick = { startSelection(0) }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("playAll")) }
+                }
+                if (musicPage == "library") {
+                    item {
+                        NativeHomeDestinationRow(nativeMusicMenuText(language, 0)) { musicPage = "platforms" }
+                        NativeHomeMenuDivider()
+                        NativeHomeDestinationRow(nativeMusicMenuText(language, 1)) { musicPage = "organize" }
+                        NativeHomeMenuDivider()
+                        NativeHomeDestinationRow(nativeMusicMenuText(language, 2)) { musicPage = "settings" }
+                    }
+                    item {
+                        Text(nativeMusicMenuText(language, 3), style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { heading() })
+                        val libraryModes = listOf("all", "favorites", "recent")
+                        ReaderCompactChoice(nativeMusicMenuText(language, 8), libraryModes.map { t(it) },
+                            libraryModes.indexOf(mode).coerceAtLeast(0)) {
+                            mode = libraryModes[it]; group = null
+                        }
                     }
                 }
-            } else if (mode == "smart" && group == null) {
-                items(smart.keys.toList()) { key ->
-                    TextButton(onClick = { group = key }, modifier = Modifier.fillMaxWidth()) { Text(t(key) + " (" + smart.getValue(key).size + ")") }
+                if (musicPage == "collection" && visible.isNotEmpty()) item {
+                    OutlinedButton(onClick = { identifyMusic(visible) }, enabled = job == null) { Text(t("identifyBatch")) }
                 }
-            } else if (mode == "lists" && group == null) {
-                item { Button(onClick = { creatingList = true }, enabled = job == null) { Text(t("newList")) } }
-                items(playlists, key = { it.first }) { entry ->
-                    TextButton(onClick = { group = entry.first }, modifier = Modifier.fillMaxWidth()) {
-                        Text(entry.second + " (" + membership[entry.first].orEmpty().size + ")")
+                if (query.isNotBlank()) item {
+                    Text(t("search") + ": " + query)
+                    TextButton(onClick = { query = ""; scope.launch { listState.scrollToItem(0) } }) {
+                        Text(nativeMusicMenuText(language, 6))
                     }
                 }
-            } else if (mode == "lists" && group != null) {
-                val listId = group.orEmpty()
-                val entry = playlists.find { it.first == listId }
                 item {
-                    Text(entry?.second.orEmpty(), Modifier.semantics { heading() })
-                    TextButton(onClick = { deletingList = entry }, enabled = job == null && entry != null) { Text(t("removeList")) }
-                }
-                val allIds = membership[listId].orEmpty()
-                item {
-                    OutlinedButton(onClick={selectingMultiple=!selectingMultiple;selectedPositions=emptySet()},enabled=job==null){Text(bulkLabel(if(selectingMultiple) 1 else 0))}
-                    if(selectingMultiple){
-                        Text(bulkLabel(2)+": "+selectedPositions.size)
-                        TextButton(onClick={selectedPositions=allIds.indices.filter { allIds[it] in filteredById }.toSet()}){Text(bulkLabel(3))}
-                        TextButton(onClick={selectedPositions=emptySet()}){Text(bulkLabel(4))}
-                        Button(onClick={listRemoval=Triple(listId,allIds.toList(),selectedPositions.toSet())},enabled=job==null && selectedPositions.isNotEmpty() && playback.musicId.isBlank()){Text(t("removeFromList"))}
-                        if(playback.musicId.isNotBlank()) Text(bulkLabel(9))
+                    ReaderCompactChoice(
+                        label = t("sort"),
+                        choices = sortFields.map { t(it) },
+                        selected = sortFields.indexOf(sort).coerceAtLeast(0)
+                    ) { index ->
+                        sortFields.getOrNull(index)?.let { key ->
+                            sort = key
+                            sortPreferences.edit().putString("field", key).apply()
+                        }
                     }
                 }
-                items(allIds.size, key = { index -> "$listId:$index" }) { index ->
-                    val track = filteredById[allIds[index]]
-                    if(track!=null && selectingMultiple){
-                        Row(Modifier.fillMaxWidth().toggleable(value=index in selectedPositions,enabled=job==null,role=Role.Checkbox,onValueChange={ checked -> selectedPositions=if(checked) selectedPositions+index else selectedPositions-index })){
-                            Checkbox(checked=index in selectedPositions,onCheckedChange=null,enabled=job==null)
-                            Text((index+1).toString()+". "+track.title)
+                if (mode == "folders" && group == null) {
+                    item { Button(onClick = { creatingFolder = true }, enabled = job == null) { Text(t("newFolder")) } }
+                    items(folders, key = { it.first }) { entry ->
+                        TextButton(onClick = { group = entry.first }, modifier = Modifier.fillMaxWidth()) {
+                            Text(entry.second + " (" + folderMembership[entry.first].orEmpty().size + ")")
                         }
-                    } else if (track != null) Column {
-                        OutlinedButton(onClick = { selectedOccurrence = allIds.take(index).count { id -> id in filteredById }; selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {
-                            Text(listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" — "))
-                        }
-                        fun change(delta: Int?) {
-                            val updated = allIds.toMutableList()
-                            val id = updated.removeAt(index)
-                            if (delta != null) updated.add(index + delta, id)
-                            runWork { withContext(Dispatchers.IO) { NativeMusicStore(context).use { it.replacePlaylist(listId, updated) } } }
-                        }
-                        TextButton(onClick = { change(-1) }, enabled = job == null && index > 0) { Text(t("up")) }
-                        TextButton(onClick = { change(1) }, enabled = job == null && index < allIds.lastIndex) { Text(t("down")) }
-                        TextButton(onClick = { change(null) }, enabled = job == null) { Text(t("removeFromList")) }
                     }
-                }
-            } else if (mode in listOf("albums", "artists") && group == null) {
-                items(groups.keys.sortedBy { it.lowercase() }) { name ->
-                    TextButton(onClick = { group = name }, modifier = Modifier.fillMaxWidth()) {
-                        Text(name.ifBlank { t("unknown") } + " (" + groups.getValue(name).size + ")")
+                } else if (mode == "smart" && group == null) {
+                    items(smart.keys.toList()) { key ->
+                        TextButton(onClick = { group = key }, modifier = Modifier.fillMaxWidth()) { Text(t(key) + " (" + smart.getValue(key).size + ")") }
                     }
-                }
-            } else {
-                if (mode == "folders" && group != null) item {
-                    val entry = folders.find { it.first == group }
-                    Text(entry?.second.orEmpty(), Modifier.semantics { heading() })
-                    TextButton(onClick = { renamingFolder = entry }, enabled = job == null && entry != null) { Text(t("renameFolder")) }
-                    TextButton(onClick = { deletingFolder = entry }, enabled = job == null && entry != null) { Text(t("deleteFolder")) }
-                } else if (group != null) item { Text(if (mode == "smart") t(group.orEmpty()) else group.orEmpty().ifBlank { t("unknown") }, Modifier.semantics { heading() }) }
-                if (visible.isEmpty()) item { Text(t("empty")) }
-                if (visible.isNotEmpty()) item {
-                    OutlinedButton(onClick={
-                        selectingMultiple = !selectingMultiple
-                        selectedIds = emptySet()
-                    },enabled=job==null) { Text(bulkLabel(if(selectingMultiple) 1 else 0)) }
-                    if(selectingMultiple) {
-                        Text(bulkLabel(2)+": "+selectedIds.size)
-                        TextButton(onClick={selectedIds=visible.map { it.id }.toSet()},enabled=job==null) {Text(bulkLabel(3))}
-                        TextButton(onClick={selectedIds=emptySet()},enabled=job==null) {Text(bulkLabel(4))}
-                        if(mode=="folders" && group!=null) {
-                            Button(onClick={bulkRemoval=group to selectedIds},enabled=job==null && selectedIds.isNotEmpty()) {Text(bulkLabel(5))}
+                } else if (mode == "lists" && group == null) {
+                    item { Button(onClick = { creatingList = true }, enabled = job == null) { Text(t("newList")) } }
+                    items(playlists, key = { it.first }) { entry ->
+                        TextButton(onClick = { group = entry.first }, modifier = Modifier.fillMaxWidth()) {
+                            Text(entry.second + " (" + membership[entry.first].orEmpty().size + ")")
                         }
-                        Button(onClick={bulkRemoval=null to selectedIds},enabled=job==null && selectedIds.isNotEmpty() && playback.musicId.isBlank()) {Text(bulkLabel(6))}
-                        if (visible.any { it.id in selectedIds && NativeMusicOwnedFiles.file(context,it)!=null }) {
-                            Button(onClick={copyRemoval=selectedIds.toSet()},enabled=job==null && playback.musicId.isBlank()){Text(bulkLabel(12))}
-                        }
-                        if(playback.musicId.isNotBlank()) Text(bulkLabel(9))
                     }
-                }
-                items(visible, key = { it.id }) { track ->
-                    val lastTrack = track.id == resumeTrackId
-                    if(selectingMultiple) {
-                        Row(Modifier.fillMaxWidth().toggleable(
-                            value=track.id in selectedIds, enabled=job==null,
-                            role=Role.Checkbox, onValueChange={ checked ->
-                                selectedIds=if(checked) selectedIds+track.id else selectedIds-track.id
-                            })) {
-                            Checkbox(checked=track.id in selectedIds,onCheckedChange=null,enabled=job==null)
-                            Text(listOf(track.title,track.artist).filter { it.isNotBlank() }.joinToString(" — "))
+                } else if (mode == "lists" && group != null) {
+                    val listId = group.orEmpty()
+                    val entry = playlists.find { it.first == listId }
+                    item {
+                        Text(entry?.second.orEmpty(), Modifier.semantics { heading() })
+                        TextButton(onClick = { deletingList = entry }, enabled = job == null && entry != null) { Text(t("removeList")) }
+                    }
+                    val allIds = membership[listId].orEmpty()
+                    item {
+                        OutlinedButton(onClick={selectingMultiple=!selectingMultiple;selectedPositions=emptySet()},enabled=job==null){Text(bulkLabel(if(selectingMultiple) 1 else 0))}
+                        if(selectingMultiple){
+                            Text(bulkLabel(2)+": "+selectedPositions.size)
+                            TextButton(onClick={selectedPositions=allIds.indices.filter { allIds[it] in filteredById }.toSet()}){Text(bulkLabel(3))}
+                            TextButton(onClick={selectedPositions=emptySet()}){Text(bulkLabel(4))}
+                            Button(onClick={listRemoval=Triple(listId,allIds.toList(),selectedPositions.toSet())},enabled=job==null && selectedPositions.isNotEmpty() && playback.musicId.isBlank()){Text(t("removeFromList"))}
+                            if(playback.musicId.isNotBlank()) Text(bulkLabel(9))
                         }
-                    } else Column {
-                        val rowModifier = if (lastTrack && mode == "all") {
-                            Modifier.focusRequester(lastTrackFocus).semantics { this.selected = true }
-                        } else Modifier
-                        OutlinedButton(onClick = { selectedOccurrence = visible.indexOfFirst { it.id == track.id }; selected = track },
-                            enabled = job == null, modifier = Modifier.fillMaxWidth().then(rowModifier)) {
-                            Text(listOf(track.title, track.artist, track.album).filter { it.isNotBlank() }.joinToString(" — "))
+                    }
+                    items(allIds.size, key = { index -> "$listId:$index" }) { index ->
+                        val track = filteredById[allIds[index]]
+                        if(track!=null && selectingMultiple){
+                            Row(Modifier.fillMaxWidth().toggleable(value=index in selectedPositions,enabled=job==null,role=Role.Checkbox,onValueChange={ checked -> selectedPositions=if(checked) selectedPositions+index else selectedPositions-index })){
+                                Checkbox(checked=index in selectedPositions,onCheckedChange=null,enabled=job==null)
+                                Text((index+1).toString()+". "+track.title)
+                            }
+                        } else if (track != null) Column {
+                            OutlinedButton(onClick = { selectedOccurrence = allIds.take(index).count { id -> id in filteredById }; selected = track }, enabled = job == null, modifier = Modifier.fillMaxWidth()) {
+                                Text(listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" — "))
+                            }
+                            fun change(delta: Int?) {
+                                val updated = allIds.toMutableList()
+                                val id = updated.removeAt(index)
+                                if (delta != null) updated.add(index + delta, id)
+                                runWork { withContext(Dispatchers.IO) { NativeMusicStore(context).use { it.replacePlaylist(listId, updated) } } }
+                            }
+                            TextButton(onClick = { change(-1) }, enabled = job == null && index > 0) { Text(t("up")) }
+                            TextButton(onClick = { change(1) }, enabled = job == null && index < allIds.lastIndex) { Text(t("down")) }
+                            TextButton(onClick = { change(null) }, enabled = job == null) { Text(t("removeFromList")) }
                         }
-                        if (lastTrack) {
-                            TextButton(enabled = job == null, onClick = {
-                                NativeStreamPlaybackService.resumeMusic(context)
-                            }) { Text(t("resumeLibrary") + track.title) }
+                    }
+                } else if (mode in listOf("albums", "artists") && group == null) {
+                    items(groups.keys.sortedBy { it.lowercase() }) { name ->
+                        TextButton(onClick = { group = name }, modifier = Modifier.fillMaxWidth()) {
+                            Text(name.ifBlank { t("unknown") } + " (" + groups.getValue(name).size + ")")
+                        }
+                    }
+                } else {
+                    if (mode == "folders" && group != null) item {
+                        val entry = folders.find { it.first == group }
+                        Text(entry?.second.orEmpty(), Modifier.semantics { heading() })
+                        TextButton(onClick = { renamingFolder = entry }, enabled = job == null && entry != null) { Text(t("renameFolder")) }
+                        TextButton(onClick = { deletingFolder = entry }, enabled = job == null && entry != null) { Text(t("deleteFolder")) }
+                    } else if (group != null) item { Text(if (mode == "smart") t(group.orEmpty()) else group.orEmpty().ifBlank { t("unknown") }, Modifier.semantics { heading() }) }
+                    if (visible.isEmpty()) item { Text(t("empty")) }
+                    if (visible.isNotEmpty()) item {
+                        OutlinedButton(onClick={
+                            selectingMultiple = !selectingMultiple
+                            selectedIds = emptySet()
+                        },enabled=job==null) { Text(bulkLabel(if(selectingMultiple) 1 else 0)) }
+                        if(selectingMultiple) {
+                            Text(bulkLabel(2)+": "+selectedIds.size)
+                            TextButton(onClick={selectedIds=visible.map { it.id }.toSet()},enabled=job==null) {Text(bulkLabel(3))}
+                            TextButton(onClick={selectedIds=emptySet()},enabled=job==null) {Text(bulkLabel(4))}
+                            if(mode=="folders" && group!=null) {
+                                Button(onClick={bulkRemoval=group to selectedIds},enabled=job==null && selectedIds.isNotEmpty()) {Text(bulkLabel(5))}
+                            }
+                            Button(onClick={bulkRemoval=null to selectedIds},enabled=job==null && selectedIds.isNotEmpty() && playback.musicId.isBlank()) {Text(bulkLabel(6))}
+                            if (visible.any { it.id in selectedIds && NativeMusicOwnedFiles.file(context,it)!=null }) {
+                                Button(onClick={copyRemoval=selectedIds.toSet()},enabled=job==null && playback.musicId.isBlank()){Text(bulkLabel(12))}
+                            }
+                            if(playback.musicId.isNotBlank()) Text(bulkLabel(9))
+                        }
+                    }
+                    items(visible, key = { it.id }) { track ->
+                        val lastTrack = track.id == resumeTrackId
+                        if(selectingMultiple) {
+                            Row(Modifier.fillMaxWidth().toggleable(
+                                value=track.id in selectedIds, enabled=job==null,
+                                role=Role.Checkbox, onValueChange={ checked ->
+                                    selectedIds=if(checked) selectedIds+track.id else selectedIds-track.id
+                                })) {
+                                Checkbox(checked=track.id in selectedIds,onCheckedChange=null,enabled=job==null)
+                                Text(listOf(track.title,track.artist).filter { it.isNotBlank() }.joinToString(" — "))
+                            }
+                        } else Column {
+                            val rowModifier = if (lastTrack && mode == "all") {
+                                Modifier.focusRequester(lastTrackFocus).semantics { this.selected = true }
+                            } else Modifier
+                            OutlinedButton(onClick = { selectedOccurrence = visible.indexOfFirst { it.id == track.id }; selected = track },
+                                enabled = job == null, modifier = Modifier.fillMaxWidth().then(rowModifier)) {
+                                Text(listOf(track.title, track.artist, track.album).filter { it.isNotBlank() }.joinToString(" — "))
+                            }
+                            if (lastTrack) {
+                                TextButton(enabled = job == null, onClick = {
+                                    NativeStreamPlaybackService.resumeMusic(context)
+                                }) { Text(t("resumeLibrary") + track.title) }
+                            }
                         }
                     }
                 }
@@ -456,6 +539,16 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
         }
     }
 
+    if (showLibrarySearch) AlertDialog(onDismissRequest = { showLibrarySearch = false },
+        title = { Text(nativeMusicMenuText(language, 5)) },
+        text = { OutlinedTextField(searchDraft, { searchDraft = it.take(200) },
+            label = { Text(t("search")) }, singleLine = true) },
+        confirmButton = { TextButton(onClick = {
+            query = searchDraft.trim(); showLibrarySearch = false
+            scope.launch { listState.scrollToItem(0) }
+        }) { Text(nativeMusicMenuText(language, 7)) } },
+        dismissButton = { TextButton(onClick = { showLibrarySearch = false }) { Text(t("cancel")) } })
+    if (showMusicEq) NativeMusicEqDialog(language, playback) { showMusicEq = false }
     if (showShazam) NativeShazamDialog(language) { showShazam = false }
     if (showAcoustAccount) NativeAcoustAccountDialog(language, recognitionSettings) { showAcoustAccount = false }
     recognitionReview?.let { result ->
@@ -539,7 +632,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                     }) { Text(entry.second) }
                 }
                 if (folders.isEmpty()) item {
-                    TextButton(onClick = { addingToFolder = null; mode = "folders"; group = null; creatingFolder = true }) { Text(t("newFolder")) }
+                    TextButton(onClick = { addingToFolder = null; openCollection("folders"); creatingFolder = true }) { Text(t("newFolder")) }
                 }
             } }, confirmButton = { TextButton(onClick = { addingToFolder = null }) { Text(t("cancel")) } })
     }
@@ -566,7 +659,7 @@ internal fun NativeMusicScreen(language: String, onBack: () -> Unit, sharedUris:
                     }) { Text(entry.second) }
                 }
                 if (playlists.isEmpty()) item {
-                    TextButton(onClick = { addingToList = null; mode = "lists"; group = null; creatingList = true }) { Text(t("newList")) }
+                    TextButton(onClick = { addingToList = null; openCollection("lists"); creatingList = true }) { Text(t("newList")) }
                 }
             } }, confirmButton = { TextButton(onClick = { addingToList = null }) { Text(t("cancel")) } })
     }

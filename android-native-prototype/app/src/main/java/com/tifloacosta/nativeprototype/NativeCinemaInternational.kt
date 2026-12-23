@@ -11,7 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-internal data class NativeInternationalWork(val id:String,val title:String,val detail:String,val urls:List<String>,val external:Boolean=false)
+internal data class NativeInternationalWork(val id:String,val title:String,val detail:String,val urls:List<String>,val external:Boolean=false,val kind:String?=null)
 internal object NativeCinemaInternational {
     private fun safe(url:String,host:String?=null): URI? = runCatching {
         URI(url).also { require(it.scheme=="https" && !it.host.isNullOrBlank() && it.userInfo==null && it.port==-1 && it.fragment==null && (host==null || it.host==host)) }
@@ -39,7 +39,7 @@ internal object NativeCinemaInternational {
                 val row=v.optJSONObject(j)?:continue
                 val u=safe(row.optString("url"),"tapeterritory.com")?:continue
                 if(row.optString("id")=="described"&&u.path=="/apple/$slug/described.m3u8"){
-                    seen.add(slug);results.add(NativeInternationalWork(slug,title,listOf(f.optString("year"),f.optString("synopsis")).filter{it.isNotBlank()}.joinToString(" · "),listOf(u.toASCIIString())));break
+                    seen.add(slug);results.add(NativeInternationalWork(slug,title,listOf(f.optString("year"),f.optString("synopsis")).filter{it.isNotBlank()}.joinToString(" · "),listOf(u.toASCIIString()),kind="peliculas"));break
                 }
             }
         }
@@ -72,7 +72,7 @@ internal object NativeCinemaInternational {
             val begin=runCatching{OffsetDateTime.parse(p.optString("videoRightsBegin")).toInstant().toEpochMilli()}.getOrNull()?:continue
             val end=runCatching{OffsetDateTime.parse(p.optString("videoRightsEnd")).toInstant().toEpochMilli()}.getOrNull()?:continue
             if(now<begin||now>=end||!seen.add(id))continue
-            out.add(NativeInternationalWork(id,title,p.optString("productionYear"),listOf(u.toASCIIString()),true))
+            out.add(NativeInternationalWork(id,title,p.optString("productionYear"),listOf(u.toASCIIString()),true,NativeCinemaSearchRules.arteKind(p.optString("genrePresse"))))
         }
         return out
     }
@@ -108,7 +108,7 @@ internal object NativeCinemaInternational {
         val works=grouped.mapNotNull{(id,raw)->
             val parts=raw.distinctBy{it.url}.sortedBy{it.n};val total=parts.first().total
             if(parts.size!=total||parts.any{it.total!=total}||parts.map{it.n}!=(1..total).toList())null
-            else NativeInternationalWork(id,parts.first().title,"",parts.map{it.url})
+            else NativeInternationalWork(id,parts.first().title,"",parts.map{it.url},kind="peliculas")
         }
         require(works.isNotEmpty());return works.sortedBy{norm(it.title)}
     }

@@ -54,13 +54,20 @@ internal object NativeCinemaDirectory {
     )
     val languages = listOf("spanish", "english", "french", "portuguese", "italian", "german")
     val nativeSearchIds = setOf("audesc-es", "audesc-latino", "tape-territory", "movies-for-the-blind", "arte")
-    val searchLanguages = listOf("allLanguages", "spanish", "spain", "latino", "english", "french")
-    fun searchable(language: String) = sources.filter { source ->
-        source.id in nativeSearchIds && when (language) {
-            "allLanguages" -> true
-            "spanish" -> source.languages.any { it == "spain" || it == "latino" }
-            else -> language in source.languages
-        }
+    val searchLanguages = listOf("allLanguages", "spanish", "spain", "latino", "english", "french", "portuguese", "italian", "german")
+    private fun matchesLanguage(source: NativeCinemaSource, language: String) = when (language) {
+        "allLanguages" -> true
+        "spanish" -> source.languages.any { it == "spain" || it == "latino" }
+        else -> language in source.languages
+    }
+    fun searchable(language: String, kind: String = "allKinds") = sources.filter { source ->
+        source.id in nativeSearchIds && matchesLanguage(source,language) &&
+            NativeCinemaSearchRules.sourceSupports(source.id,kind)
+    }
+    fun externalSearchable(language: String, kind: String, arteChecked: Boolean) = sources.filter { source ->
+        source.url != null && source.id !in setOf("audesc-es","audesc-latino","audiocinemateca","tape-territory","movies-for-the-blind") &&
+            !(source.id == "arte" && arteChecked) && matchesLanguage(source,language) &&
+            NativeCinemaSearchRules.sourceSupports(source.id,kind)
     }
     // Official specialized directories used by iOS 1.8; these links do not assert availability.
     val discovery = listOf(
@@ -100,6 +107,17 @@ internal object NativeCinemaText {
         "discoveryInfo" to listOf("Buscadores especializados. Comprueba en cada plataforma la disponibilidad y la audiodescripción de la obra.","Specialized directories. Check availability and audio description on each platform.","Annuaires spécialisés. Vérifiez la disponibilité et l’audiodescription sur chaque plateforme.","Spezialisierte Verzeichnisse. Prüfe Verfügbarkeit und Audiodeskription auf der jeweiligen Plattform.","Elenchi specializzati. Verifica disponibilità e audiodescrizione su ogni piattaforma.","Diretórios especializados. Verifique a disponibilidade e a audiodescrição em cada plataforma."),
         "freeFilms" to listOf("Películas gratuitas","Free films","Films gratuits","Kostenlose Filme","Film gratuiti","Filmes gratuitos"),
         "noDiscovery" to listOf("No hay buscadores especializados para este idioma.","No specialized directories for this language.","Aucun annuaire spécialisé pour cette langue.","Keine spezialisierten Verzeichnisse für diese Sprache.","Nessun elenco specializzato per questa lingua.","Sem diretórios especializados para este idioma."),
+        "contentKind" to listOf("Tipo de contenido","Content type","Type de contenu","Inhaltstyp","Tipo di contenuto","Tipo de conteúdo"),
+        "kindUnknown" to listOf("Tipo de contenido sin confirmar","Content type unconfirmed","Type de contenu non confirmé","Inhaltstyp nicht bestätigt","Tipo di contenuto non confermato","Tipo de conteúdo não confirmado"),
+        "kindPartial" to listOf("Algunos resultados no tienen un tipo confirmado.","Some results have no confirmed type.","Certains résultats n’ont pas de type confirmé.","Bei einigen Ergebnissen ist der Typ nicht bestätigt.","Alcuni risultati non hanno un tipo confermato.","Alguns resultados não têm tipo confirmado."),
+        "localUnfiltered" to listOf("Para buscar archivos personales sin metadatos de idioma o tipo, selecciona todos los idiomas y todos los contenidos.","To search personal files without language or type metadata, select all languages and all content.","Pour rechercher les fichiers personnels sans métadonnées de langue ou de type, sélectionnez toutes les langues et tous les contenus.","Wähle alle Sprachen und alle Inhalte, um persönliche Dateien ohne Sprach- oder Typmetadaten zu durchsuchen.","Per cercare file personali senza metadati di lingua o tipo, seleziona tutte le lingue e tutti i contenuti.","Para pesquisar ficheiros pessoais sem metadados de idioma ou tipo, selecione todos os idiomas e todos os conteúdos."),
+        "noNativeCatalogues" to listOf("No hay catálogos de búsqueda automática para estos filtros. Consulta las plataformas externas disponibles.","No automatically searchable catalogues for these filters. Check available external platforms.","Aucun catalogue interrogeable automatiquement pour ces filtres. Consultez les plateformes externes disponibles.","Für diese Filter gibt es keine automatisch durchsuchbaren Kataloge. Prüfe verfügbare externe Plattformen.","Nessun catalogo ricercabile automaticamente per questi filtri. Consulta le piattaforme esterne disponibili.","Não há catálogos de pesquisa automática para estes filtros. Consulte as plataformas externas disponíveis."),
+        "externalSearch" to listOf("Buscar en plataformas externas","Search external platforms","Rechercher sur les plateformes externes","Externe Plattformen durchsuchen","Cerca nelle piattaforme esterne","Pesquisar em plataformas externas"),
+        "externalSearchInfo" to listOf("Estas búsquedas se abren en el navegador; al abrirlas se envía el título al buscador. No son resultados confirmados. Comprueba en la plataforma la audiodescripción, el tipo de contenido y la disponibilidad en tu país.","These searches open in your browser and send the title to the search engine when opened. Results are unconfirmed. Check audio description, content type and availability in your country on the platform.","Ces recherches s’ouvrent dans le navigateur et envoient le titre au moteur de recherche. Les résultats ne sont pas confirmés. Vérifiez l’audiodescription, le type et la disponibilité dans votre pays.","Diese Suchen öffnen den Browser und senden den Titel an die Suchmaschine. Ergebnisse sind unbestätigt. Prüfe Audiodeskription, Inhaltstyp und Verfügbarkeit in deinem Land.","Queste ricerche si aprono nel browser e inviano il titolo al motore di ricerca. I risultati non sono confermati. Verifica audiodescrizione, tipo e disponibilità nel tuo paese.","Estas pesquisas abrem no navegador e enviam o título ao motor de pesquisa. Os resultados não são confirmados. Verifique a audiodescrição, o tipo e a disponibilidade no seu país."),
+        "externalAll" to listOf("Buscar en todas las webs de estas plataformas","Search all these platforms’ websites","Rechercher sur tous ces sites","Alle diese Plattform-Websites durchsuchen","Cerca in tutti questi siti","Pesquisar nos sites de todas estas plataformas"),
+        "externalTitleSearch" to listOf("Buscar título en la web","Search title on the web","Rechercher le titre sur le web","Titel im Web suchen","Cerca titolo sul web","Pesquisar título na web"),
+        "externalEmpty" to listOf("No hay plataformas externas para estos filtros.","No external platforms for these filters.","Aucune plateforme externe pour ces filtres.","Keine externen Plattformen für diese Filter.","Nessuna piattaforma esterna per questi filtri.","Sem plataformas externas para estes filtros."),
+        "specialized" to listOf("Buscadores especializados","Specialized directories","Annuaires spécialisés","Spezialisierte Verzeichnisse","Elenchi specializzati","Diretórios especializados"),
         "platforms" to listOf("Plataformas","Platforms","Plateformes","Plattformen","Piattaforme","Plataformas"),
         "spanish" to listOf("Español","Spanish","Espagnol","Spanisch","Spagnolo","Espanhol"),
         "english" to listOf("Inglés","English","Anglais","Englisch","Inglese","Inglês"),
@@ -213,6 +231,8 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
     var discoveryLanguage by rememberSaveable { mutableStateOf("allLanguages") }
     var discoveryMenu by remember { mutableStateOf(false) }
     var globalQuery by rememberSaveable { mutableStateOf("") }
+    var globalLanguage by rememberSaveable { mutableStateOf("allLanguages") }
+    var globalKind by rememberSaveable { mutableStateOf("allKinds") }
     val activeStream by NativeStreamPlaybackService.state.collectAsState()
     val source = NativeCinemaDirectory.sources.firstOrNull { it.id == selectedSource }
     fun back() {
@@ -257,13 +277,16 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
         return
     }
     if (page == "searchAccount") {
-        NativeAudiocinematecaScreen(language, initialQuery = globalQuery) { page = "globalSearch" }
+        NativeAudiocinematecaScreen(language, initialQuery = globalQuery, initialCategory = globalKind,
+            initialAudioLanguage = globalLanguage) { page = "globalSearch" }
         return
     }
     if (page == "globalSearch") {
         NativeCinemaIndexScreen(NativeCinemaDirectory.searchable("allLanguages"), language,
-            globalSearch = true, initialQuery = globalQuery,
-            onAccountSearch = { query -> globalQuery = query; page = "searchAccount" }) { page = "home" }
+            globalSearch = true, initialQuery = globalQuery, initialLanguage = globalLanguage, initialKind = globalKind,
+            onAccountSearch = { query, lang, kind ->
+                globalQuery = query; globalLanguage = lang; globalKind = kind; page = "searchAccount"
+            }) { page = "home" }
         return
     }
     if (page == "audescSearch") {
@@ -294,7 +317,7 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
             when(page) {
                 "home" -> {
                     if (activeStream.cinema) item { NativeCinemaVideoSurface(activeStream); NativeStreamTransport() }
-                    item { NativeHomeDestinationRow(t("searchWorks")) { globalQuery = ""; page = "globalSearch" }; NativeHomeMenuDivider() }
+                    item { NativeHomeDestinationRow(t("searchWorks")) { globalQuery = ""; globalLanguage = "allLanguages"; globalKind = "allKinds"; page = "globalSearch" }; NativeHomeMenuDivider() }
                     item { NativeHomeDestinationRow(t("favorites")) { page = "favorites" }; NativeHomeMenuDivider() }
                     item { NativeHomeDestinationRow(t("platforms")) { page = "platforms" }; NativeHomeMenuDivider() }
                     item { NativeHomeDestinationRow(nativeCinemaPersonalText(language,0)) { page = "personal" }; NativeHomeMenuDivider() }
@@ -486,15 +509,21 @@ private fun NativeCinemaLiveFolderScreen(source: NativeCinemaSource, language: S
 
 @Composable
 private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language: String, browseFolders: Boolean = false,
-    globalSearch: Boolean = false, initialQuery: String = "", onAccountSearch: ((String) -> Unit)? = null, onBack: () -> Unit) {
+    globalSearch: Boolean = false, initialQuery: String = "", initialLanguage: String = "allLanguages",
+    initialKind: String = "allKinds", onAccountSearch: ((String, String, String) -> Unit)? = null, onBack: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     fun t(key: String) = NativeCinemaText.get(language,key)
     fun m(key: String) = NativeMusicText.get(language,key)
     var query by rememberSaveable(sources.joinToString { it.id }) { mutableStateOf(initialQuery) }
-    var searchLanguage by rememberSaveable { mutableStateOf("allLanguages") }
+    var searchLanguage by rememberSaveable { mutableStateOf(initialLanguage) }
+    var searchKind by rememberSaveable { mutableStateOf(initialKind) }
     var languageMenu by remember { mutableStateOf(false) }
-    val searchSources = if (globalSearch) NativeCinemaDirectory.searchable(searchLanguage) else sources
+    var kindMenu by remember { mutableStateOf(false) }
+    var externalSearchOpen by rememberSaveable { mutableStateOf(false) }
+    var arteChecked by remember { mutableStateOf(false) }
+    var kindPartial by remember { mutableStateOf(false) }
+    val searchSources = if (globalSearch) NativeCinemaDirectory.searchable(searchLanguage,searchKind) else sources
     var internationalHits by remember { mutableStateOf(emptyList<Pair<NativeCinemaSource, NativeInternationalWork>>()) }
     var personalHits by remember { mutableStateOf(emptyList<NativeCinemaPersonalItem>()) }
     val driveConfig = remember { runCatching { NativeCinemaDrive.config(context) }.getOrNull() }
@@ -506,26 +535,30 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
     val listing = remember(hits, folderPath, browseFolders) {
         if (browseFolders) nativeCinemaFolderListing(hits, folderPath.map { it.id }) else NativeCinemaFolderListing(emptyList(), hits)
     }
-    var searchedQuery by remember { mutableStateOf("") }
     var count by remember { mutableIntStateOf(30) }
     fun backFromFolder() {
-        if (browseFolders && folderPath.isNotEmpty()) { folderPath = folderPath.dropLast(1); count = 30 } else onBack()
+        if (externalSearchOpen) externalSearchOpen = false
+        else if (browseFolders && folderPath.isNotEmpty()) { folderPath = folderPath.dropLast(1); count = 30 } else onBack()
     }
     var status by remember { mutableStateOf("") }
     var stale by remember { mutableStateOf(false) }
     var partial by remember { mutableStateOf(false) }
     var mismatchedSources by remember { mutableStateOf(emptyList<String>()) }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun clearResults() {
+        hits = emptyList(); internationalHits = emptyList(); personalHits = emptyList()
+        status = ""; stale = false; partial = false; mismatchedSources = emptyList()
+        arteChecked = false; kindPartial = false; count = 30
+    }
     fun search(refresh: Boolean) {
         if (job != null || (!refresh && !browseFolders && query.isBlank())) return
         val phrase = query.trim()
-        searchedQuery = phrase
-        hits = emptyList(); internationalHits = emptyList(); personalHits = emptyList()
-        count = 30; stale = false; partial = false; mismatchedSources = emptyList(); status = m("loading")
+        clearResults()
+        status = m("loading")
         job = scope.launch {
             try {
                 var successes = 0
-                if (globalSearch && searchLanguage == "allLanguages" && phrase.isNotBlank()) {
+                if (globalSearch && searchLanguage == "allLanguages" && searchKind == "allKinds" && phrase.isNotBlank()) {
                     try {
                         personalHits = withContext(Dispatchers.IO) {
                             NativeCinemaPersonal.snapshot(context).items.filter {
@@ -542,12 +575,23 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                         if (source.id.startsWith("audesc-")) {
                             val snapshot = NativeCinemaIndex.load(context,source.id,refresh)
                             val found = if (browseFolders) snapshot.hits else withContext(Dispatchers.Default) { NativeCinemaIndex.search(snapshot,phrase) }
-                            hits = hits + found
+                            val filtered = if (!globalSearch || searchKind == "allKinds") found to false else withContext(Dispatchers.Default) {
+                                val classified = found.map { it to NativeCinemaSearchRules.driveKind(it.folders) }
+                                classified.filter { NativeCinemaSearchRules.permitsKind(searchKind,it.second) }.map { it.first } to
+                                    classified.any { it.second == null }
+                            }
+                            kindPartial = kindPartial || filtered.second
+                            hits = hits + filtered.first
                             stale = stale || snapshot.stale
                         } else {
                             val catalogue = NativeCinemaInternational.load(source.id)
-                            val found = withContext(Dispatchers.Default) { catalogue.filter { NativeCinemaInternational.matches(it,phrase) } }
+                            val found = withContext(Dispatchers.Default) {
+                                catalogue.filter { NativeCinemaInternational.matches(it,phrase) &&
+                                    NativeCinemaSearchRules.permitsKind(searchKind,it.kind) }
+                            }
+                            if (globalSearch && searchKind != "allKinds" && found.any { it.kind == null }) kindPartial = true
                             internationalHits = internationalHits + found.map { source to it }
+                            if (source.id == "arte") arteChecked = true
                         }
                         successes++
                     } catch (e: kotlinx.coroutines.CancellationException) { throw e }
@@ -555,6 +599,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                     catch (_: Exception) { partial = true }
                 }
                 status = when {
+                    globalSearch && searchSources.isEmpty() && successes == 0 -> t("noNativeCatalogues")
                     successes == 0 -> m("error")
                     browseFolders -> if (partial || stale) "" else if (refresh) t("refreshed") else ""
                     phrase.isBlank() -> if (partial || stale) "" else t("refreshed")
@@ -569,6 +614,10 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
     }
     LaunchedEffect(browseFolders) { if (browseFolders) search(false) }
     BackHandler { backFromFolder() }
+    if (externalSearchOpen) {
+        NativeCinemaExternalSearchScreen(language, query, searchLanguage, searchKind, arteChecked) { externalSearchOpen = false }
+        return
+    }
     Scaffold { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             item {
@@ -583,11 +632,19 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                             NativeCinemaDirectory.searchLanguages.forEach { lang ->
                                 TextButton(onClick = {
                                     searchLanguage = lang; languageMenu = false
-                                    hits = emptyList(); internationalHits = emptyList(); personalHits = emptyList()
-                                    status = ""; stale = false; partial = false; mismatchedSources = emptyList()
+                                    clearResults()
                                 }, modifier = Modifier.fillMaxWidth().semantics { selected = searchLanguage == lang }) { Text(t(lang)) }
                             }
                         } }, confirmButton = { TextButton(onClick = { languageMenu = false }) { Text(m("cancel")) } })
+                    OutlinedButton(onClick = { kindMenu = true }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("contentKind") + ": " + t(searchKind)) }
+                    if (kindMenu) AlertDialog(onDismissRequest = { kindMenu = false }, title = { Text(t("contentKind")) },
+                        text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                            NativeCinemaSearchRules.kinds.forEach { kind ->
+                                TextButton(onClick = { searchKind = kind; kindMenu = false; clearResults() },
+                                    modifier = Modifier.fillMaxWidth().semantics { selected = searchKind == kind }) { Text(t(kind)) }
+                            }
+                        } }, confirmButton = { TextButton(onClick = { kindMenu = false }) { Text(m("cancel")) } })
+                    if (searchLanguage != "allLanguages" || searchKind != "allKinds") Text(t("localUnfiltered"))
                 }
                 if(stream.cinema) {
                     NativeCinemaVideoSurface(stream)
@@ -605,17 +662,21 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                         TextButton(onClick={ backFromFolder() }) { Text(t("parentFolder")) }
                     }
                 } else {
-                    OutlinedTextField(query,{ query=it; if(it.trim()!=searchedQuery){hits=emptyList();internationalHits=emptyList();personalHits=emptyList();status="";stale=false;partial=false;mismatchedSources=emptyList()} },label={ Text(t("titleQuery")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
+                    OutlinedTextField(query,{ if(query != it) { query=it; clearResults() } },label={ Text(t("titleQuery")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
                     Button(onClick={ search(false) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t(if(globalSearch) "searchWorks" else "searchCatalogue")) }
                     if(globalSearch && searchLanguage in setOf("allLanguages","spanish","spain","latino") && query.isNotBlank() && onAccountSearch != null) {
-                        OutlinedButton(onClick={ onAccountSearch(query.trim()) },enabled=job==null,modifier=Modifier.fillMaxWidth()) { Text("Audiocinemateca: " + t("signInCatalogue")) }
+                        OutlinedButton(onClick={ onAccountSearch(query.trim(),searchLanguage,searchKind) },enabled=job==null,modifier=Modifier.fillMaxWidth()) { Text("Audiocinemateca: " + t("signInCatalogue")) }
                     }
+                    if (globalSearch && query.isNotBlank()) OutlinedButton(
+                        onClick = { externalSearchOpen = true }, enabled = job == null, modifier = Modifier.fillMaxWidth()
+                    ) { Text(t("externalSearch")) }
                 }
                 OutlinedButton(onClick={ search(true) },enabled=job==null && (!globalSearch || query.isNotBlank()),modifier=Modifier.fillMaxWidth().semantics { contentDescription = t("refresh") }) { Text(t("refresh")) }
                 if(job!=null) TextButton(onClick={ job?.cancel() }) { Text(m("cancel")) }
                 if(status.isNotBlank()) Text(status,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 if(stale) Text(t("stale"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 if(partial) Text(t("partial"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                if(kindPartial) Text(t("kindPartial"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 if(mismatchedSources.isNotEmpty()) Text(mismatchedSources.joinToString(", ") + ": " + t("indexRootMismatch"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
             }
             if (browseFolders) items(listing.folders.take(count),key={"folder:" + it.id}) { folder ->
@@ -626,6 +687,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                 Column {
                     Text(hit.name,modifier=Modifier.semantics { heading() })
                     Text(sources.first { it.id == hit.source }.name)
+                    if(globalSearch && searchKind != "allKinds" && NativeCinemaSearchRules.driveKind(hit.folders) == null) Text(t("kindUnknown"))
                     Text(hit.folders.joinToString(" / "))
                     val root = NativeCinemaDrive.approvedRoot(context,hit.source)
                     if(driveConfig!=null && root!=null && hit.folderIds.firstOrNull()==root) {
@@ -643,6 +705,7 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                 Column {
                     Text(work.title, modifier = Modifier.semantics { heading() })
                     Text(provider.name)
+                    if(globalSearch && searchKind != "allKinds" && work.kind == null) Text(t("kindUnknown"))
                     if(work.detail.isNotBlank()) Text(work.detail)
                     if(provider.id == "tape-territory") TapeTerritoryCredit(language)
                     work.urls.forEachIndexed { index, url ->
@@ -701,14 +764,16 @@ private suspend fun findSavedPart(
 }
 
 @Composable
-private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = null, initialQuery: String = "", onBack: () -> Unit) {
+private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = null, initialQuery: String = "",
+    initialCategory: String = "allKinds", initialAudioLanguage: String = "allLanguages", onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current.applicationContext
     val credentials = remember { NativeVoiceCredentials(context) }
     var saved by remember { mutableStateOf(credentials.hasKey("audiocinemateca-account")) }
     var pendingResume by remember { mutableStateOf(resumeKey) }
     var rememberAccount by remember { mutableStateOf(false) }
-    var category by remember { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf(initialCategory.takeUnless { it == "allKinds" }.orEmpty()) }
+    var audioLanguage by rememberSaveable { mutableStateOf(initialAudioLanguage) }
     var genre by remember { mutableStateOf("") }
     var filterMenu by remember { mutableStateOf("") }
     fun t(key: String) = NativeCinemaText.get(language,key)
@@ -780,12 +845,13 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
     LaunchedEffect(resumeKey) {
         if (resumeKey != null && saved) login(true)
     }
-    LaunchedEffect(query,works,category,genre) {
+    LaunchedEffect(query,works,category,genre,audioLanguage) {
         val data = works ?: return@LaunchedEffect
         count=30
         hits=withContext(Dispatchers.Default) {
-            val filtered = data.filter { (category.isBlank() || it.category==category) && (genre.isBlank() || it.genre==genre) }
-            if(query.isBlank()) { if(category.isNotBlank() || genre.isNotBlank()) filtered.sortedBy { it.title.lowercase() } else emptyList() } else NativeAudiocinemateca.search(filtered,query)
+            val filtered = data.filter { (category.isBlank() || it.category==category) && (genre.isBlank() || it.genre==genre) &&
+                NativeCinemaSearchRules.audioLanguageMatches(audioLanguage,it.language) }
+            if(query.isBlank()) { if(category.isNotBlank() || genre.isNotBlank() || audioLanguage != "allLanguages") filtered.sortedBy { it.title.lowercase() } else emptyList() } else NativeAudiocinemateca.search(filtered,query)
         }
     }
     BackHandler { back() }
@@ -810,17 +876,29 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
                 } else if(selected==null) {
                     OutlinedTextField(query,{query=it},label={Text(t("titleQuery"))},singleLine=true,modifier=Modifier.fillMaxWidth())
                     val categories = listOf("","peliculas","series","documentales","cortometrajes")
-                    val genres = remember(works,category) { works.orEmpty().filter { category.isBlank() || it.category==category }.map{it.genre}.filter{it.isNotBlank()}.distinct().sorted() }
+                    val genres = remember(works,category,audioLanguage) { works.orEmpty().filter { (category.isBlank() || it.category==category) && NativeCinemaSearchRules.audioLanguageMatches(audioLanguage,it.language) }.map{it.genre}.filter{it.isNotBlank()}.distinct().sorted() }
                     OutlinedButton(onClick={filterMenu="category"},modifier=Modifier.fillMaxWidth()) {Text(t(category.ifBlank{"allKinds"}))}
+                    OutlinedButton(onClick={filterMenu="audioLanguage"},modifier=Modifier.fillMaxWidth()) {Text(t("adLanguage")+": "+t(audioLanguage))}
                     OutlinedButton(onClick={filterMenu="genre"},modifier=Modifier.fillMaxWidth()) {Text(t("genre")+": "+genre.ifBlank{t("allGenres")})}
-                    if(filterMenu.isNotBlank()) AlertDialog(onDismissRequest={filterMenu=""},title={Text(if(filterMenu=="category") t("allKinds") else t("genre"))},text={
+                    if(filterMenu.isNotBlank()) AlertDialog(onDismissRequest={filterMenu=""},title={Text(when(filterMenu) { "category" -> t("allKinds"); "audioLanguage" -> t("adLanguage"); else -> t("genre") })},text={
                         Column(Modifier.heightIn(max=360.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                            val options = if(filterMenu=="category") categories else listOf("")+genres
+                            val options = when(filterMenu) {
+                                "category" -> categories
+                                "audioLanguage" -> listOf("allLanguages","spanish","spain","latino")
+                                else -> listOf("")+genres
+                            }
                             options.forEach { option ->
+                                val current = when(filterMenu) { "category" -> category; "audioLanguage" -> audioLanguage; else -> genre }
                                 TextButton(onClick={
-                                    if(filterMenu=="category"){category=option;genre=""}else genre=option
+                                    when(filterMenu) {
+                                        "category" -> { category=option; genre="" }
+                                        "audioLanguage" -> { audioLanguage=option; genre="" }
+                                        else -> genre=option
+                                    }
                                     filterMenu=""
-                                },modifier=Modifier.fillMaxWidth()) {Text(if(filterMenu=="category") t(option.ifBlank{"allKinds"}) else option.ifBlank{t("allGenres")})}
+                                },modifier=Modifier.fillMaxWidth().semantics { selected = current == option }) {
+                                    Text(when(filterMenu) { "category" -> t(option.ifBlank{"allKinds"}); "audioLanguage" -> t(option); else -> option.ifBlank{t("allGenres")} })
+                                }
                             }
                         }
                     },confirmButton={TextButton(onClick={filterMenu=""}){Text(m("cancel"))}})
@@ -829,10 +907,10 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
                             NativeStreamPlaybackService.stopCinema(context)
                             sessionAccount=null
                             credentials.delete("audiocinemateca-account"); saved=false
-                            works=null;hits=emptyList();query="";username="";password="";status="";category="";genre=""
+                            works=null;hits=emptyList();query="";username="";password="";status="";category="";genre="";audioLanguage="allLanguages"
                         } catch(_:Exception){status=m("error")}
                     }) {Text(t("signOut"))}
-                    if(query.isNotBlank() || category.isNotBlank() || genre.isNotBlank()) Text(if(hits.isEmpty()) t("noWorks") else t("resultCount")+": "+hits.size,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                    if(query.isNotBlank() || category.isNotBlank() || genre.isNotBlank() || audioLanguage != "allLanguages") Text(if(hits.isEmpty()) t("noWorks") else t("resultCount")+": "+hits.size,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 } else {
                     val work=selected!!
                     Text(listOf(work.year,work.genre,work.language).filter{it.isNotBlank()}.joinToString(" · "))

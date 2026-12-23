@@ -52,7 +52,7 @@ test('all four brand palettes have sufficient text, action and functional outlin
 });
 test('the integrated native root uses live brand preferences, both legacy profiles and explicit high contrast', () => {
   assert.match(activity,/nativeBrandColorScheme\(selectedTheme, systemDark\)/);
-  assert.match(activity,/MaterialTheme\(colorScheme = brandColors\)/);
+  assert.match(activity,/MaterialTheme\(colorScheme = brandColors, typography = nativeVisualTypography\(selectedVisual\)\)/);
   assert.doesNotMatch(activity,/darkColorScheme\(|lightColorScheme\(/);
   assert.match(activity,/SideEffect \{ applyBrandSystemBars/);
   assert.match(theme,/"dark", "contrast-dark" -> true/);

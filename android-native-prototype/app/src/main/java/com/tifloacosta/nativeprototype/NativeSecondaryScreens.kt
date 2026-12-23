@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -170,6 +172,15 @@ fun NativeSecondaryScreen(
     }
     var status by remember(destination) { mutableStateOf("") }
     var showSounds by rememberSaveable(destination) { mutableStateOf(false) }
+    var settingsDetails by rememberSaveable(destination) { mutableStateOf("") }
+    val settingsRootScroll = rememberScrollState()
+    val settingsDetailScroll = rememberScrollState()
+    LaunchedEffect(settingsDetails) {
+        if (settingsDetails.isNotEmpty()) settingsDetailScroll.scrollTo(0)
+    }
+    BackHandler(enabled = destination == NativeDestinations.SETTINGS && settingsDetails.isNotEmpty()) {
+        settingsDetails = ""
+    }
     BackHandler(enabled = destination == NativeDestinations.DOWNLOADS && showSounds) {
         showSounds = false
     }
@@ -199,16 +210,28 @@ fun NativeSecondaryScreen(
         NativeDestinations.PODCAST -> NativePodcastStrings.get(uiLanguage, "title")
         NativeDestinations.CONTACT -> NativeUiText.get(uiLanguage, "contact")
         NativeDestinations.PRIVACY -> NativeUiText.get(uiLanguage, "privacy")
-        NativeDestinations.SETTINGS -> NativeUiText.get(uiLanguage, "settings")
+        NativeDestinations.SETTINGS -> when (settingsDetails) {
+            "visual" -> nativeVisualText(uiLanguage, 0)
+            "guide" -> NativeUsageGuideStrings.get(uiLanguage, "guide")
+            "storage" -> nativeCacheText(uiLanguage, 0)
+            "personalization" -> nativeMenuStyleText(uiLanguage, 0)
+            "" -> NativeUiText.get(uiLanguage, "settings")
+            else -> NativeUiText.get(uiLanguage, settingsDetails)
+        }
         NativeDestinations.SOUND_SEARCH -> NativeUiText.get(uiLanguage, "sounds")
         else -> NativeUiText.get(uiLanguage, "youtubeSearch")
     }
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp).then(
-        if (destination == NativeDestinations.SETTINGS) Modifier.verticalScroll(rememberScrollState())
+        if (destination == NativeDestinations.SETTINGS) Modifier.verticalScroll(
+            if (settingsDetails.isEmpty()) settingsRootScroll else settingsDetailScroll
+        )
         else Modifier
     ),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        TextButton(onClick = onBack) { Text(NativeUiText.get(uiLanguage, "back")) }
+        TextButton(onClick = {
+            if (destination == NativeDestinations.SETTINGS && settingsDetails.isNotEmpty()) settingsDetails = ""
+            else onBack()
+        }) { Text(NativeUiText.get(uiLanguage, "back")) }
         Text(heading, style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
         if (destination in setOf(NativeDestinations.SEARCH, NativeDestinations.NEW_CONTENT, NativeDestinations.FAVORITES)) {
@@ -245,7 +268,7 @@ fun NativeSecondaryScreen(
             NativeDestinations.PODCAST -> NativePodcastScreen(english, media)
             NativeDestinations.CONTACT -> NativeContactScreen()
             NativeDestinations.PRIVACY -> NativePrivacyScreen()
-            NativeDestinations.SETTINGS -> NativeSettingsScreen(english)
+            NativeDestinations.SETTINGS -> NativeSettingsScreen(settingsDetails) { settingsDetails = it }
             NativeDestinations.SOUND_SEARCH -> NativeSoundSearchScreen(english)
             NativeDestinations.YOUTUBE_SEARCH -> {
                 Text(NativeSecondaryStrings.get(uiLanguage, "youtubeResults"))
@@ -324,34 +347,22 @@ private fun NativeAccessibilityScreen() {
 }
 
 @Composable
-private fun NativeSettingsScreen(english: Boolean) {
+private fun NativeSettingsScreen(details: String, onDetails: (String) -> Unit) {
     val context = LocalContext.current
     val uiLanguage = LocalNativeUiLanguage.current
     val prefs = remember(context) {
         context.getSharedPreferences("native-app-settings-v1", Context.MODE_PRIVATE)
     }
     var language by remember { mutableStateOf(prefs.getString("language", "") ?: "") }
-    var theme by remember { mutableStateOf(prefs.getString("theme", "system") ?: "system") }
-    var enlarged by remember { mutableStateOf(prefs.getBoolean("enlarged", false)) }
-    var details by rememberSaveable { mutableStateOf("") }
-    BackHandler(enabled = details.isNotEmpty()) { details = "" }
     if (details.isNotEmpty()) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextButton(onClick = { details = "" }) { Text(NativeUiText.get(uiLanguage, "back")) }
-            Text(if (details == "guide") NativeUsageGuideStrings.get(uiLanguage, "guide")
-                else if (details == "storage") nativeCacheText(uiLanguage,0)
-                else if (details == "personalization") nativeMenuStyleText(uiLanguage,0)
-                else NativeUiText.get(uiLanguage, details),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() })
-            when (details) {
-                "privacy" -> NativePrivacyScreen()
-                "accessibility" -> NativeAccessibilityScreen()
-                "guide" -> NativeUsageGuideScreen()
-                "storage" -> NativeStorageCacheScreen(uiLanguage)
-                "personalization" -> NativeMenuStyleSettings(uiLanguage)
-                else -> NativeContactScreen()
-            }
+        when (details) {
+            "visual" -> NativeVisualSettingsScreen(uiLanguage, prefs)
+            "privacy" -> NativePrivacyScreen()
+            "accessibility" -> NativeAccessibilityScreen()
+            "guide" -> NativeUsageGuideScreen()
+            "storage" -> NativeStorageCacheScreen(uiLanguage)
+            "personalization" -> NativeMenuStyleSettings(uiLanguage)
+            else -> NativeContactScreen()
         }
         return
     }
@@ -366,42 +377,22 @@ private fun NativeSettingsScreen(english: Boolean) {
             val code = NativeUiText.choices[selected].first
             language = code; prefs.edit().putString("language", code).apply()
         }
-        val themes = listOf("system" to NativeUiText.get(uiLanguage, "system"),
-            "light" to NativeUiText.get(uiLanguage, "light"),
-            "dark" to NativeUiText.get(uiLanguage, "dark"),
-            "contrast-light" to NativeUiText.get(uiLanguage, "contrastLight"),
-            "contrast-dark" to NativeUiText.get(uiLanguage, "contrastDark"))
-        ReaderCompactChoice(
-            NativeUiText.get(uiLanguage, "appearance"), themes.map { it.second },
-            themes.indexOfFirst { it.first == theme }.coerceAtLeast(0)
-        ) { selected ->
-            val code = themes[selected].first
-            theme = code; prefs.edit().putString("theme", code).apply()
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().toggleable(
-                value = enlarged, role = Role.Checkbox, onValueChange = {
-                enlarged = it; prefs.edit().putBoolean("enlarged", it).apply()
-            }),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(NativeUiText.get(uiLanguage, "largerText"))
-        }
-        Button(onClick = { details = "personalization" }, modifier = Modifier.fillMaxWidth()) { Text(nativeMenuStyleText(uiLanguage,0)) }
-        Button(onClick = { details = "storage" }, modifier = Modifier.fillMaxWidth()) {
-            Text(nativeCacheText(uiLanguage,0))
-        }
-        Button(onClick = { details = "guide" }, modifier = Modifier.fillMaxWidth()) {
-            Text(NativeUsageGuideStrings.get(uiLanguage, "guide"))
-        }
-        Button(onClick = { details = "privacy" }, modifier = Modifier.fillMaxWidth()) {
-            Text(NativeUiText.get(uiLanguage, "privacy"))
-        }
-        Button(onClick = { details = "accessibility" }, modifier = Modifier.fillMaxWidth()) {
-            Text(NativeUiText.get(uiLanguage, "accessibility"))
-        }
-        Button(onClick = { details = "contact" }, modifier = Modifier.fillMaxWidth()) {
-            Text(NativeUiText.get(uiLanguage, "contact"))
+        // A single row per independent destination, matching Home without
+        // nesting the controls of multiple screens in the accessibility tree.
+        Column {
+            NativeHomeDestinationRow(nativeVisualText(uiLanguage, 0)) { onDetails("visual") }
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(nativeMenuStyleText(uiLanguage, 0)) { onDetails("personalization") }
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(nativeCacheText(uiLanguage, 0)) { onDetails("storage") }
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(NativeUsageGuideStrings.get(uiLanguage, "guide")) { onDetails("guide") }
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "privacy")) { onDetails("privacy") }
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "accessibility")) { onDetails("accessibility") }
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "contact")) { onDetails("contact") }
         }
         Button(onClick = {
             prefs.edit().putBoolean("push-consent", true).apply()
@@ -417,6 +408,62 @@ private fun NativeSettingsScreen(english: Boolean) {
                 Uri.parse("package:" + context.packageName))
             runCatching { context.startActivity(intent) }
         }) { Text(NativeUiText.get(uiLanguage, "androidPermissions")) }
+    }
+}
+
+@Composable
+private fun NativeVisualSettingsScreen(uiLanguage: String, prefs: android.content.SharedPreferences) {
+    var theme by remember { mutableStateOf(prefs.getString("theme", "system") ?: "system") }
+    var visual by remember { mutableStateOf(NativeVisualPreferences.read(prefs)) }
+    var status by remember { mutableStateOf("") }
+    fun applyVisual(next: NativeVisualPreferences) {
+        visual = next
+        next.save(prefs)
+        status = ""
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Preserve the explicit ordinary light/dark options Android already offers.
+        val themes = listOf("system" to NativeUiText.get(uiLanguage, "system"),
+            "light" to NativeUiText.get(uiLanguage, "light"),
+            "dark" to NativeUiText.get(uiLanguage, "dark"),
+            "contrast-light" to NativeUiText.get(uiLanguage, "contrastLight"),
+            "contrast-dark" to NativeUiText.get(uiLanguage, "contrastDark"))
+        ReaderCompactChoice(
+            NativeUiText.get(uiLanguage, "appearance"), themes.map { it.second },
+            themes.indexOfFirst { it.first == theme }.coerceAtLeast(0)
+        ) { selected ->
+            val code = themes[selected].first
+            theme = code; prefs.edit().putString("theme", code).apply()
+            status = ""
+        }
+        ReaderCompactChoice(nativeVisualText(uiLanguage, 1),
+            (2..5).map { nativeVisualText(uiLanguage, it) }, visual.textSize) {
+            applyVisual(visual.copy(textSize = it))
+        }
+        Text(nativeVisualText(uiLanguage, 12), style = MaterialTheme.typography.bodySmall)
+        ReaderCompactChoice(nativeVisualText(uiLanguage, 6),
+            (7..9).map { nativeVisualText(uiLanguage, it) }, visual.lineSpacing) {
+            applyVisual(visual.copy(lineSpacing = it))
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().toggleable(
+                value = visual.strongText, role = Role.Checkbox,
+                onValueChange = { applyVisual(visual.copy(strongText = it)) }
+            ).heightIn(min = 48.dp).padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(nativeVisualText(uiLanguage, 10), modifier = Modifier.weight(1f))
+            Checkbox(checked = visual.strongText, onCheckedChange = null)
+        }
+        Button(onClick = {
+            theme = "system"
+            prefs.edit().putString("theme", "system").apply()
+            applyVisual(NativeVisualPreferences())
+            status = nativeVisualText(uiLanguage, 13)
+        }) { Text(nativeVisualText(uiLanguage, 11)) }
+        if (status.isNotEmpty()) {
+            Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
     }
 }
 

@@ -18,9 +18,12 @@ class NativeSettingsCompactContractTest {
         assertTrue(settings.contains("prefs.edit().putString(\"theme\", code).apply()"))
     }
 
-    @Test fun largerTextIsOneLabeledControl() {
+    @Test fun visualSettingsUseOneChoicePerValueAndOneLabeledToggle() {
         val settings = source("NativeSecondaryScreens.kt")
+        assertTrue(settings.contains("ReaderCompactChoice(nativeVisualText(uiLanguage, 1)"))
+        assertTrue(settings.contains("ReaderCompactChoice(nativeVisualText(uiLanguage, 6)"))
         assertTrue(settings.contains("toggleable(\n"))
+        assertTrue(settings.contains("value = visual.strongText, role = Role.Checkbox"))
         assertFalse(settings.contains("Checkbox(checked = enlarged"))
     }
 

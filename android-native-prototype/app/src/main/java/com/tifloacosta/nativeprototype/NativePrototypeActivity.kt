@@ -102,13 +102,13 @@ class NativePrototypeActivity : ComponentActivity() {
     private var requestedSection by mutableStateOf<String?>(null)
     private var selectedLanguage by mutableStateOf("")
     private var selectedTheme by mutableStateOf("system")
-    private var selectedEnlarged by mutableStateOf(false)
+    private var selectedVisual by mutableStateOf(NativeVisualPreferences())
     private var adjustableMenus by mutableStateOf(false)
     private val settings by lazy { getSharedPreferences("native-app-settings-v1", MODE_PRIVATE) }
     private val settingsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
         if (key == "language") selectedLanguage = prefs.getString("language", "").orEmpty()
         if (key == "theme") selectedTheme = prefs.getString("theme", "system").orEmpty()
-        if (key == "enlarged") selectedEnlarged = prefs.getBoolean("enlarged", false)
+        if (key != null && key in NativeVisualPreferences.keys) selectedVisual = NativeVisualPreferences.read(prefs)
         if (key == "adjustable-menus") adjustableMenus = prefs.getBoolean("adjustable-menus", false)
     }
 
@@ -116,7 +116,7 @@ class NativePrototypeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         selectedLanguage = settings.getString("language", "").orEmpty()
         selectedTheme = settings.getString("theme", "system").orEmpty()
-        selectedEnlarged = settings.getBoolean("enlarged", false)
+        selectedVisual = NativeVisualPreferences.read(settings)
         adjustableMenus = settings.getBoolean("adjustable-menus", false)
         settings.registerOnSharedPreferenceChangeListener(settingsListener)
         if (intent?.action == Intent.ACTION_VIEW) oauthCallback = intent?.data
@@ -135,9 +135,9 @@ class NativePrototypeActivity : ComponentActivity() {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalNativeUiLanguage provides NativeUiText.normalize(selectedLanguage), LocalNativeAdjustableMenus provides adjustableMenus, LocalDensity provides Density(
                 density.density,
-                (density.fontScale * if (selectedEnlarged) 1.25f else 1f).coerceAtMost(3.5f)
+                nativeVisualFontScale(density.fontScale, selectedVisual.textSize)
             )) {
-                MaterialTheme(colorScheme = brandColors) {
+                MaterialTheme(colorScheme = brandColors, typography = nativeVisualTypography(selectedVisual)) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         // Apply and consume the top inset before any section draws its own toolbar.
                         Column(Modifier.fillMaxSize().statusBarsPadding()) {

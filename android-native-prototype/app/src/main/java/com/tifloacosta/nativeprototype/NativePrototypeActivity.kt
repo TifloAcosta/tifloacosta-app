@@ -52,9 +52,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.util.Locale
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -227,15 +225,6 @@ private fun PrototypeHome(
     onSignIn: () -> Unit
 ) {
     val context = LocalContext.current
-    val offlineStore = remember(context) { NativeOfflineResources(context.applicationContext) }
-    val offlineScope = rememberCoroutineScope()
-    var offlineJob by remember { mutableStateOf<Job?>(null) }
-    var offlineStatus by remember { mutableStateOf("") }
-    var savedUrls by remember { mutableStateOf(emptySet<String>()) }
-    var onlySaved by rememberSaveable { mutableStateOf(false) }
-    var removeOfflineItem by remember { mutableStateOf<CatalogItem?>(null) }
-    var offlineReading by remember { mutableStateOf<Pair<CatalogItem, String>?>(null) }
-
     LaunchedEffect(callback) {
         if (callback != null) {
             account.acceptCallback(callback)
@@ -300,13 +289,7 @@ private fun PrototypeHome(
     var mediaIndex by rememberSaveable { mutableIntStateOf(0) }
     var mediaSourceIndex by rememberSaveable { mutableIntStateOf(0) }
     var mediaLanguageIndex by rememberSaveable { mutableIntStateOf(0) }
-    var newsCategory by rememberSaveable { mutableIntStateOf(0) }
-    var resourceCategoryKey by rememberSaveable { mutableStateOf("") }
-    var resourceQuery by rememberSaveable { mutableStateOf("") }
-    var resourceLanguage by rememberSaveable { mutableIntStateOf(0) }
-    var resourcePath by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     var visibleCount by rememberSaveable { mutableIntStateOf(10) }
-    var selectedItem by remember { mutableStateOf<CatalogItem?>(null) }
     var selectedMediaItem by remember { mutableStateOf<MediaItem?>(null) }
     var playingMediaItem by remember { mutableStateOf<MediaItem?>(null) }
     var videoQueue by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
@@ -358,28 +341,7 @@ private fun PrototypeHome(
     // interface must not hide publications in another language.
     val news = loaded.catalog.news
     val resources = loaded.catalog.resources
-    LaunchedEffect(resources) {
-        savedUrls = offlineStore.savedUrls(resources.map { it.readerUrl })
-    }
     val videoCatalog = loaded.catalog.videos
-    val newsCategories = CatalogLogic.newsCategories(news)
-    val resourceLanguageCodes = listOf("", "es", "en", "pt", "fr", "it", "de")
-    val resourceLanguageChoices = listOf(NativeNewsResourcesStrings.get(language, "allLanguages")) +
-        listOf("Español", "English", "Português", "Français", "Italiano", "Deutsch")
-    val selectedResourceLanguage = resourceLanguageCodes.getOrElse(resourceLanguage) { "" }
-    val localizedResources = resources.filter { (selectedResourceLanguage.isEmpty() || it.language == selectedResourceLanguage) && (!onlySaved || it.readerUrl in savedUrls) }
-    val resourceCategories = CatalogLogic.resourceCategories(localizedResources)
-    val resourceCategory = resourceCategories.indexOf(resourceCategoryKey) + 1
-
-    val newsChoices = listOf(
-        NativeUiText.get(language, "chooseCategory"),
-        NativeUiText.get(language, "allCategories")
-    ) + newsCategories.map { NativeNewsResourcesStrings.categoryLabel(language, it) }
-
-    val resourceChoices = listOf(
-        NativeUiText.get(language, "chooseCategory")
-    ) + resourceCategories.map { NativeNewsResourcesStrings.categoryLabel(language, it) }
-
     val mediaSourceChoices = listOf(NativeNewsResourcesStrings.get(language, "allSources")) +
         MediaLogic.sources(mediaLoad.items, mediaIndex)
     val mediaSource = mediaSourceChoices.getOrNull(mediaSourceIndex)?.takeIf { mediaSourceIndex > 0 }
@@ -392,19 +354,6 @@ private fun PrototypeHome(
         NativeNewsResourcesStrings.get(language, it)
     }
 
-    val filtered = if (section == PrototypeNavigation.NEWS) {
-        if (mediaIndex == 0) CatalogLogic.newsForCategory(news, newsCategories, newsCategory)
-        else emptyList()
-    } else if (section == PrototypeNavigation.RESOURCES) {
-        if (resourceQuery.isNotBlank()) localizedResources.filter { CatalogLogic.matchesQuery(it, resourceQuery) }
-        else CatalogLogic.resourceTree(CatalogLogic.resourcesForCategory(localizedResources, resourceCategories, resourceCategory), resources)
-    } else emptyList()
-
-    val resourceFolders = if (section == PrototypeNavigation.RESOURCES)
-        if (resourceQuery.isBlank()) CatalogLogic.resourceChildren(filtered, resourcePath) else emptyList() else emptyList()
-    val listedDocuments = if (section == PrototypeNavigation.RESOURCES)
-        if (resourceQuery.isBlank()) CatalogLogic.resourceDocuments(filtered, resourcePath) else filtered else filtered
-
     val title = if (context.packageName == "com.tifloacosta.app") "TifloAcosta"
         else NativeHomeAdjustableStrings.get(language, "trial")
     val first = NativeUiText.get(language, "news")
@@ -416,20 +365,13 @@ private fun PrototypeHome(
 
     BackHandler(
         enabled = section != PrototypeNavigation.HOME &&
-            selectedItem == null && selectedMediaItem == null && playingMediaItem == null
+            selectedMediaItem == null && playingMediaItem == null
     ) {
         if (section == PrototypeNavigation.NEWS && mediaIndex != 0) {
             mediaIndex = 0
         } else if (section == PrototypeNavigation.VIDEOS && videoPage != "menu") {
             videoPage = "menu"
-        } else if (section == PrototypeNavigation.RESOURCES && resourcePath.isNotEmpty()) {
-            resourcePath = ArrayList(resourcePath.dropLast(1)); visibleCount = 10
         } else section = PrototypeNavigation.parentOf(section)
-    }
-
-    offlineReading?.let { (item, html) ->
-        NativeOfflineResourceScreen(item, html, language) { offlineReading = null }
-        return
     }
 
     if(section == PrototypeNavigation.VIDEOS && localVideosOpen && playingMediaItem == null) {
@@ -597,6 +539,15 @@ private fun PrototypeHome(
         return
     }
 
+    if (section == PrototypeNavigation.RESOURCES) {
+        newsScreenState.SaveableStateProvider("resources") {
+            NativeResourcesScreen(language, resources, loading, loaded.status, loaded.lastUpdatedMillis,
+                onRefresh = { catalogRefresh++ },
+                onBack = { section = PrototypeNavigation.HOME })
+        }
+        return
+    }
+
     if (section == PrototypeNavigation.CINEMA) {
         NativeCinemaScreen(language = language, onBack = { section = PrototypeNavigation.HOME })
         return
@@ -638,32 +589,6 @@ private fun PrototypeHome(
         return
     }
 
-    fun saveOffline(items: List<CatalogItem>) {
-        if (offlineJob != null) return
-        val urls = items.map { it.readerUrl }.filter(NativeOfflineResources::acceptedUrl).distinct()
-        if (urls.isEmpty()) return
-        offlineJob = offlineScope.launch {
-            var successes = 0
-            var failures = 0
-            try {
-                for ((index, url) in urls.withIndex()) {
-                    offlineStatus = "${index + 1} / ${urls.size}"
-                    try {
-                        offlineStore.save(url)
-                        savedUrls = savedUrls + url
-                        successes++
-                    } catch (error: CancellationException) { throw error }
-                    catch (_: Exception) { failures++ }
-                }
-                offlineStatus = OfflineResourceText.get(language, "saved") + ": $successes / ${urls.size}" +
-                    if (failures > 0) ". " + OfflineResourceText.get(language, "error") + ": $failures" else ""
-            } catch (error: CancellationException) {
-                offlineStatus = OfflineResourceText.get(language, "cancelled") + ": $successes / ${urls.size}"
-                throw error
-            } finally { offlineJob = null }
-        }
-    }
-
     Scaffold(modifier = Modifier.fillMaxSize()) { inner ->
         Column(modifier = Modifier.fillMaxSize().padding(inner).consumeWindowInsets(inner).padding(horizontal = 16.dp)) {
             if (section == PrototypeNavigation.HOME) {
@@ -688,7 +613,7 @@ private fun PrototypeHome(
                         Column {
                             NativeHomeDestinationRow(first) { section = PrototypeNavigation.NEWS; mediaIndex = 0; visibleCount = 10 }
                             NativeHomeMenuDivider()
-                            NativeHomeDestinationRow(second) { section = PrototypeNavigation.RESOURCES; resourcePath = arrayListOf(); resourceQuery = ""; visibleCount = 10 }
+                            NativeHomeDestinationRow(second) { section = PrototypeNavigation.RESOURCES }
                             NativeHomeMenuDivider()
                             NativeHomeDestinationRow(readerLabel) { section = PrototypeNavigation.READER }
                             NativeHomeMenuDivider()
@@ -718,8 +643,6 @@ private fun PrototypeHome(
                                 mediaIndex = 0
                             } else if (section == PrototypeNavigation.VIDEOS && videoPage != "menu") {
                                 videoPage = "menu"
-                            } else if (section == PrototypeNavigation.RESOURCES && resourcePath.isNotEmpty()) {
-                                resourcePath = ArrayList(resourcePath.dropLast(1)); visibleCount = 10
                             } else section = PrototypeNavigation.parentOf(section)
                         }
                     ) { Text(NativeUiText.get(language, "back")) }
@@ -755,12 +678,6 @@ private fun PrototypeHome(
                     }
                 }
 
-                if (mediaIndex == 0) {
-                    AdjustableSelector(
-                        label = NativeNewsResourcesStrings.get(language, "category"),
-                        choices = newsChoices, selected = newsCategory, english = english
-                    ) { newsCategory = it; visibleCount = 10 }
-                } else {
                     AdjustableSelector(
                         label = NativeNewsResourcesStrings.get(language, "source"),
                         choices = mediaSourceChoices, selected = mediaSourceIndex, english = english
@@ -769,45 +686,6 @@ private fun PrototypeHome(
                         label = NativeNewsResourcesStrings.get(language, "language"),
                         choices = mediaLanguages, selected = mediaLanguageIndex, english = english
                     ) { mediaLanguageIndex = it; visibleCount = 10 }
-                }
-            } else if (section == PrototypeNavigation.RESOURCES) {
-                AdjustableSelector(
-                    label = NativeNewsResourcesStrings.get(language, "language"),
-                    choices = resourceLanguageChoices, selected = resourceLanguage, english = english
-                ) { resourceLanguage = it; resourceCategoryKey = ""; resourcePath = arrayListOf(); visibleCount = 10 }
-                OutlinedTextField(
-                    value = resourceQuery,
-                    onValueChange = { resourceQuery = it.take(160); resourcePath = arrayListOf(); visibleCount = 10 },
-                    label = { Text(NativeSecondaryStrings.get(language, "searchLabel")) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true
-                )
-                if (resourceQuery.isBlank()) AdjustableSelector(
-                    label = NativeNewsResourcesStrings.get(language, "category"),
-                    choices = resourceChoices, selected = resourceCategory, english = english
-                ) { resourceCategoryKey = resourceCategories.getOrNull(it - 1).orEmpty(); resourcePath = arrayListOf(); visibleCount = 10 }
-                TextButton(onClick = { catalogRefresh++ }, enabled = !loading && offlineJob == null) {
-                    Text(OfflineResourceText.get(language, "refresh"))
-                }
-                TextButton(onClick = {
-                    onlySaved = !onlySaved; resourceCategoryKey = ""; resourcePath = arrayListOf(); visibleCount = 10
-                }) { Text(OfflineResourceText.get(language, if (onlySaved) "all" else "onlySaved")) }
-                val batch = if (resourceQuery.isNotBlank()) filtered else filtered.filter {
-                    it.folderPath.take(resourcePath.size) == resourcePath
-                }
-                if (batch.any { NativeOfflineResources.acceptedUrl(it.readerUrl) }) {
-                    TextButton(onClick = { saveOffline(batch) }, enabled = offlineJob == null) {
-                        Text(OfflineResourceText.get(language, "batch"))
-                    }
-                }
-                if (offlineStatus.isNotEmpty()) Text(offlineStatus,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                if (offlineJob != null) TextButton(onClick = { offlineJob?.cancel() }) {
-                    Text(OfflineResourceText.get(language, "cancel"))
-                }
-                if (resourcePath.isNotEmpty()) {
-                    Text(resourcePath.joinToString(" / "), style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.semantics { heading() })
-                }
             }
 
             if (section == PrototypeNavigation.VIDEOS) {
@@ -903,55 +781,6 @@ private fun PrototypeHome(
                         }
                     }
                 }
-            } else {
-                if (section != PrototypeNavigation.HOME && loading) {
-                    Text(NativeUiText.get(language, "loading"))
-                }
-                if (section != PrototypeNavigation.HOME && loaded.status.isNotEmpty()) Text(loaded.status)
-                if (!loading && section != PrototypeNavigation.HOME && filtered.isEmpty()) {
-                val selectionMade = if (section == PrototypeNavigation.NEWS) newsCategory > 0
-                    else resourceCategory > 0 || resourceQuery.isNotBlank()
-                if (selectionMade) {
-                    Text(NativeUiText.get(language, "noResults"))
-                }
-            } else if (!loading && section != PrototypeNavigation.HOME) {
-                val count = listedDocuments.size
-                Text(
-                    "${count + resourceFolders.size} " + NativeNewsResourcesStrings.get(language, "result"),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(vertical = 8.dp).semantics { heading() }
-                )
-                LazyColumn(modifier = Modifier.weight(1f)) {
-                    resourceFolders.forEach { folder ->
-                        item(key = "resource-folder:" + folder) {
-                            OutlinedButton(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                onClick = { resourcePath = ArrayList(resourcePath + folder); visibleCount = 10 }) {
-                                Text(folder)
-                            }
-                        }
-                    }
-                    itemsIndexed(
-                        items = listedDocuments.take(visibleCount),
-                        key = { index, item -> "$index-${item.id}" }
-                    ) { _, item ->
-                        OutlinedButton(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            onClick = { selectedItem = item }
-                        ) {
-                            // Single accessible title; include saved state in the same focus stop.
-                            Text(item.title + if (section == PrototypeNavigation.RESOURCES && item.readerUrl in savedUrls)
-                                ". " + OfflineResourceText.get(language, "saved") else "")
-                        }
-                    }
-                    if (count > visibleCount) {
-                        item {
-                            TextButton(onClick = { visibleCount += 10 }) {
-                                Text(NativeNewsResourcesStrings.get(language, "more"))
-                            }
-                        }
-                    }
-                }
-            }
             }
         }
     }
@@ -1000,73 +829,4 @@ private fun PrototypeHome(
         )
     }
 
-    removeOfflineItem?.let { item ->
-        AlertDialog(onDismissRequest = { removeOfflineItem = null },
-            title = { Text(OfflineResourceText.get(language, "delete")) },
-            text = { Text(item.title) },
-            confirmButton = { TextButton(onClick = {
-                removeOfflineItem = null
-                offlineScope.launch {
-                    try {
-                        offlineStore.remove(item.readerUrl)
-                        savedUrls = savedUrls - item.readerUrl
-                        offlineStatus = OfflineResourceText.get(language, "deleted")
-                    } catch (error: CancellationException) { throw error }
-                    catch (_: Exception) { offlineStatus = OfflineResourceText.get(language, "error") }
-                }
-            }) { Text(OfflineResourceText.get(language, "delete")) } },
-            dismissButton = { TextButton(onClick = { removeOfflineItem = null }) {
-                Text(OfflineResourceText.get(language, "cancel"))
-            } })
-    }
-
-    selectedItem?.let { item ->
-        AlertDialog(
-            onDismissRequest = { selectedItem = null },
-            title = { Text(item.title) },
-            text = {
-                Column(
-                    modifier = Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState())
-                ) {
-                    Text(item.summary.ifBlank {
-                        NativeNewsResourcesStrings.get(language, "description")
-                    })
-                    if (section == PrototypeNavigation.RESOURCES && NativeOfflineResources.acceptedUrl(item.readerUrl)) {
-                        NativeResourceShareButton(item, language)
-                        TextButton(onClick = { saveOffline(listOf(item)); selectedItem = null },
-                            enabled = offlineJob == null) { Text(OfflineResourceText.get(language, "save")) }
-                        TextButton(onClick = {
-                            selectedItem = null
-                            offlineScope.launch {
-                                try {
-                                    val html = offlineStore.read(item.readerUrl)
-                                    if (html != null) offlineReading = item to html
-                                    else offlineStatus = OfflineResourceText.get(language, "notSaved")
-                                } catch (error: CancellationException) { throw error }
-                                catch (_: Exception) { offlineStatus = OfflineResourceText.get(language, "error") }
-                            }
-                        }, enabled = item.readerUrl in savedUrls) { Text(OfflineResourceText.get(language, "read")) }
-                        if (item.readerUrl in savedUrls) TextButton(onClick = {
-                            selectedItem = null; removeOfflineItem = item
-                        }, enabled = offlineJob == null) { Text(OfflineResourceText.get(language, "delete")) }
-                    }
-                }
-            },
-            confirmButton = {
-                val target = if (section == PrototypeNavigation.RESOURCES) item.readerUrl.ifBlank { item.url } else item.url
-                if (target.isNotEmpty()) {
-                    TextButton(onClick = {
-                        nativeExternal(context, target)
-                    }) {
-                        Text(NativeNewsResourcesStrings.get(language, "original"))
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { selectedItem = null }) {
-                    Text(NativeNewsResourcesStrings.get(language, "close"))
-                }
-            }
-        )
-    }
 }

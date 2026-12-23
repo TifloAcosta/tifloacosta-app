@@ -31,7 +31,7 @@ data class CatalogItem(
 
 data class Catalog(val news: List<CatalogItem> = emptyList(), val resources: List<CatalogItem> = emptyList(), val videos: List<CatalogItem> = emptyList())
 
-data class CatalogLoad(val catalog: Catalog, val status: String = "")
+data class CatalogLoad(val catalog: Catalog, val status: String = "", val lastUpdatedMillis: Long? = null)
 
 object CatalogLogic {
     fun newsCategories(items: List<CatalogItem>): List<String> =
@@ -69,6 +69,7 @@ object CatalogLogic {
     }
 
     private fun pillOrder(item: CatalogItem, year: Int): Int {
+        if (year >= 2026) return pillEdition(item) ?: 0
         val fields = item.id.split("-")
         val index = fields.indexOf(year.toString())
         if (index >= 0 && index + 2 < fields.size) {
@@ -93,25 +94,27 @@ object CatalogLogic {
 
     private fun isPill(item: CatalogItem) = item.category in setOf("Píldoras", "Pills")
 
-    private fun metadataYear(item: CatalogItem): Int? =
-        listOf(item.id, item.url, item.newsDate).asSequence()
+    private fun metadataYears(item: CatalogItem): List<Int> =
+        listOf(item.id, item.url, item.readerUrl, item.newsDate, item.publishedAt).asSequence()
             .flatMap { Regex("(?<![0-9])20[0-9]{2}(?![0-9])").findAll(it).map { m -> m.value.toInt() } }
-            .firstOrNull()
+            .distinct().toList()
 
     private fun pillEdition(item: CatalogItem): Int? =
         Regex("[0-9]+").findAll(item.title).lastOrNull()?.value
             ?.takeIf { it.length <= 3 }?.toIntOrNull()
 
     internal fun pillYear(item: CatalogItem, all: List<CatalogItem>): Int? {
-        metadataYear(item)?.let { return it }
+        val ownYears = metadataYears(item)
+        if (ownYears.isNotEmpty()) return ownYears.singleOrNull()
         val edition = pillEdition(item) ?: return null
         return all.filter { isPill(it) && pillEdition(it) == edition }
-            .mapNotNull(::metadataYear).distinct().singleOrNull()
+            .flatMap(::metadataYears).distinct().singleOrNull()
     }
 
     fun resourceTree(items: List<CatalogItem>, all: List<CatalogItem>): List<CatalogItem> =
         items.map { item ->
             if (!isPill(item)) item
+            else if (item.folderPath.firstOrNull()?.matches(Regex("20[0-9]{2}")) == true) item
             else pillYear(item, all)?.let { item.copy(folderPath = listOf(it.toString()) + item.folderPath) } ?: item
         }
 
@@ -194,12 +197,12 @@ object CatalogRepository {
             val output = atomic.startWrite()
             try { output.write(bytes); atomic.finishWrite(output) }
             catch (error: Exception) { atomic.failWrite(output); throw error }
-            CatalogLoad(catalog)
+            CatalogLoad(catalog, lastUpdatedMillis = cache.lastModified().takeIf { it > 0 })
         } catch (error: CancellationException) { throw error }
         catch (error: Exception) {
             if (cache.isFile || java.io.File(cache.path + ".bak").isFile) {
                 try {
-                    CatalogLoad(parse(AtomicFile(cache).openRead().use { it.readBytes().toString(Charsets.UTF_8) }), "Sin conexión. Se muestra el catálogo guardado.")
+                    CatalogLoad(parse(AtomicFile(cache).openRead().use { it.readBytes().toString(Charsets.UTF_8) }), "Sin conexión. Se muestra el catálogo guardado.", cache.lastModified().takeIf { it > 0 })
                 } catch (_: Exception) {
                     CatalogLoad(Catalog(), "No se pudo cargar el catálogo.")
                 }

@@ -42,13 +42,14 @@ internal object OfflineResourceText {
 
 /** HTML semantics remain in WebView's accessibility tree; no JavaScript or local file access. */
 @Composable
-internal fun NativeOfflineResourceScreen(item: CatalogItem, html: String, language: String, onBack: () -> Unit) {
+internal fun NativeOfflineResourceScreen(item: CatalogItem, html: String, language: String, onActions: (() -> Unit)? = null, onBack: () -> Unit) {
     val context = LocalContext.current
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         TextButton(onClick = onBack) { Text(NativeUiText.get(language, "back")) }
         Text(item.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-        NativeResourceShareButton(item, language)
+        if (onActions != null) TextButton(onClick = onActions) { Text(NativeResourceText.get(language, "actions")) }
+        else NativeResourceShareButton(item, language)
         key(item.readerUrl, html) {
             AndroidView(modifier = Modifier.weight(1f).fillMaxWidth(), factory = {
                 WebView(it).apply {

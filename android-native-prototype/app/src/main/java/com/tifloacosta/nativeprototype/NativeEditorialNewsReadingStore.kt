@@ -6,8 +6,12 @@ import org.json.JSONObject
 import java.io.IOException
 
 /** Private, bounded reading activity. Persist references, not a second copy of article bodies. */
-internal class NativeEditorialNewsReadingStore(context: Context) {
-    private val preferences = context.getSharedPreferences("native-editorial-news-activity-v1",Context.MODE_PRIVATE)
+internal class NativeEditorialNewsReadingStore(context: Context, kind: String = "news") {
+    private val preferences = context.getSharedPreferences(when (kind) {
+        "news" -> "native-editorial-news-activity-v1"
+        "resource" -> "native-resource-reading-activity-v1"
+        else -> error("Unsupported reading activity")
+    },Context.MODE_PRIVATE)
     companion object {
         private val lock = Any()
         private const val LIMIT = 200
@@ -22,7 +26,7 @@ internal class NativeEditorialNewsReadingStore(context: Context) {
             val id = row.optString("id")
             val title = row.optString("title")
             if(id.isBlank() || title.isBlank()) null else CatalogItem(id,title,row.optString("lang"),"",
-                emptyList(),"",row.optString("url"),sourceName=row.optString("source"),publishedAt=row.optString("published"))
+                emptyList(),"",row.optString("url"),readerUrl=row.optString("readerUrl").takeIf(NativeOfflineResources::acceptedUrl).orEmpty(),sourceName=row.optString("source"),publishedAt=row.optString("published"))
         }.distinctBy { it.id }
     }
     fun later(): List<CatalogItem> = synchronized(lock) { read(LATER) }
@@ -33,7 +37,8 @@ internal class NativeEditorialNewsReadingStore(context: Context) {
             payload.put(JSONObject().put("id",it.id.take(500)).put("title",it.title.take(500))
                 .put("lang",it.language.take(20)).put("source",it.sourceName.take(300))
                 .put("published",it.publishedAt.take(80))
-                .put("url",it.url.take(4000).takeIf(MediaLogic::validWebUrl).orEmpty()))
+                .put("url",it.url.take(4000).takeIf(MediaLogic::validWebUrl).orEmpty())
+                .put("readerUrl",it.readerUrl.take(4000).takeIf(NativeOfflineResources::acceptedUrl).orEmpty()))
         }
         if(!preferences.edit().putString(key,payload.toString()).commit()) throw IOException("Reading activity was not saved")
     }

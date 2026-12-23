@@ -17,10 +17,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -29,7 +27,8 @@ import java.util.Locale
 @Composable
 internal fun NativeResourcesScreen(
     language: String, resources: List<CatalogItem>, loading: Boolean, loadStatus: String,
-    lastUpdatedMillis: Long?, onRefresh: () -> Unit, onBack: () -> Unit
+    lastUpdatedMillis: Long?, onRefresh: () -> Unit, onBack: () -> Unit,
+    initialResourceId: String = ""
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -42,9 +41,10 @@ internal fun NativeResourcesScreen(
     fun u(k: String) = NativeUiText.get(language,k)
     fun n(k: String) = NativeNewsResourcesStrings.get(language,k)
 
-    var page by rememberSaveable { mutableStateOf("browse") }
-    var returnPage by rememberSaveable { mutableStateOf("browse") }
-    var selectedId by rememberSaveable { mutableStateOf("") }
+    var page by rememberSaveable { mutableStateOf(if(initialResourceId.isBlank()) "browse" else "detail") }
+    var returnPage by rememberSaveable { mutableStateOf(if(initialResourceId.isBlank()) "browse" else "external") }
+    var selectedId by rememberSaveable { mutableStateOf(initialResourceId) }
+    var initialReadStarted by rememberSaveable { mutableStateOf(false) }
     var selectedLanguage by rememberSaveable { mutableStateOf("app") }
     var category by rememberSaveable { mutableStateOf("") }
     var path by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
@@ -134,10 +134,7 @@ internal fun NativeResourcesScreen(
         else if (!NativeOfflineResources.acceptedUrl(url)) notice=o("error")
         else operation {
             val bytes=prepared ?: cache.documentBytes(url)
-            withContext(Dispatchers.IO) {
-                val stream = context.contentResolver.openOutputStream(uri,"w") ?: error("No output stream")
-                stream.use { it.write(bytes) }
-            }
+            NativeResourceDocumentOps.writeOriginal(context,uri,bytes)
             notice=t("exported")
         }
     }
@@ -149,17 +146,7 @@ internal fun NativeResourcesScreen(
         catch(e: Exception) { exportUrl=""; exportBytes=null; throw e }
     }
     fun saveReader(entry: CatalogItem) = operation {
-        val bytes=cache.documentBytes(entry.readerUrl)
-        val duplicate=withContext(Dispatchers.IO) {
-            val store=NativeReaderStore(context.applicationContext)
-            val exists=store.list().any { book ->
-                book.format == "html" && store.originalFile(book)?.let { file ->
-                    file.length() == bytes.size.toLong() && file.readBytes().contentEquals(bytes)
-                } == true
-            }
-            if(!exists) store.importBytes(entry.title,"html",bytes)
-            exists
-        }
+        val duplicate=NativeResourceDocumentOps.saveReader(context,cache,entry)
         notice=t(if(duplicate) "alreadyReader" else "savedReader")
     }
     fun saveOffline(entries: List<CatalogItem>) = operation {
@@ -202,11 +189,28 @@ internal fun NativeResourcesScreen(
     fun back() {
         when {
             job != null -> job?.cancel()
-            reading != null -> { reading=null; page=returnPage; notice="" }
-            page=="detail" -> { page=returnPage; notice="" }
+            reading != null -> {
+                reading=null; notice=""
+                if(returnPage=="external") onBack() else page=returnPage
+            }
+            page=="detail" -> {
+                notice=""
+                if(returnPage=="external") onBack() else page=returnPage
+            }
             page=="activity" -> { page="browse"; notice="" }
             path.isNotEmpty() -> { path=ArrayList(path.dropLast(1)); folderQuery=""; notice="" }
             else -> onBack()
+        }
+    }
+
+    // A deep link into a resource uses exactly the same document, actions and history.
+    LaunchedEffect(initialResourceId,indexed,later,history) {
+        if(initialResourceId.isNotBlank() && !initialReadStarted) {
+            val entry=indexed[initialResourceId] ?: (later+history).firstOrNull { it.id==initialResourceId }
+            if(entry!=null) {
+                initialReadStarted=true
+                if(NativeOfflineResources.acceptedUrl(entry.readerUrl)) read(entry)
+            }
         }
     }
 

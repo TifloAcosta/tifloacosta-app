@@ -17,11 +17,13 @@ test('resources have one native destination with independent reading activity',(
 });
 
 test('resource actions use bounded original bytes and system document picker',()=>{
- const s=read('NativeResourcesScreen.kt'), viewer=read('NativeOfflineResourceScreen.kt');
+ const s=read('NativeResourcesScreen.kt'), viewer=read('NativeOfflineResourceScreen.kt'), ops=read('NativeResourceDocumentOps.kt');
  assert.match(s,/ActivityResultContracts.CreateDocument\("text\/html"\)/);
  assert.match(s,/cache.documentBytes\(entry.readerUrl\)/);
- assert.match(s,/store.importBytes\(entry.title,"html",bytes\)/);
- assert.match(s,/file.readBytes\(\).contentEquals\(bytes\)/);
+ assert.match(ops,/store.importBytes\(entry.title,"html",bytes\)/);
+ assert.match(ops,/file.readBytes\(\).contentEquals\(bytes\)/);
+ assert.match(s,/NativeResourceDocumentOps.saveReader/);
+ assert.match(s,/NativeResourceDocumentOps.writeOriginal/);
  assert.match(s,/NativeResourceShare.share\(context,entry,language\)/);
  assert.match(s,/activity.opened\(entry\)/);
  assert.match(s,/NativeOfflineResourceScreen\(entry,html,language/);

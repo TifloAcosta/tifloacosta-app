@@ -189,9 +189,6 @@ fun NativeSecondaryScreen(
         catalog.videos.map { "video" to it }
     val uiLanguage = LocalNativeUiLanguage.current
     val filtered = when (destination) {
-        NativeDestinations.NEW_CONTENT -> all.filter {
-            it.first == "resource" && it.second.isNew
-        }.sortedByDescending { it.second.newsDate }
         NativeDestinations.FAVORITES -> {
             favoriteGeneration
             val refs = favorites.list().toSet()
@@ -204,7 +201,6 @@ fun NativeSecondaryScreen(
     }
     val heading = when (destination) {
         NativeDestinations.SEARCH -> NativeUiText.get(uiLanguage, "search")
-        NativeDestinations.NEW_CONTENT -> NativeUiText.get(uiLanguage, "newContent")
         NativeDestinations.DOWNLOADS -> NativeUiText.get(uiLanguage, "downloads")
         NativeDestinations.FAVORITES -> NativeUiText.get(uiLanguage, "favorites")
         NativeDestinations.PODCAST -> NativePodcastStrings.get(uiLanguage, "title")
@@ -234,7 +230,7 @@ fun NativeSecondaryScreen(
         }) { Text(NativeUiText.get(uiLanguage, "back")) }
         Text(heading, style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
-        if (destination in setOf(NativeDestinations.SEARCH, NativeDestinations.NEW_CONTENT, NativeDestinations.FAVORITES)) {
+        if (destination in setOf(NativeDestinations.SEARCH, NativeDestinations.FAVORITES)) {
             if (destination == NativeDestinations.SEARCH) {
                 OutlinedTextField(query, { query = it.take(160) },
                     label = { Text(NativeSecondaryStrings.get(uiLanguage, "searchLabel")) },

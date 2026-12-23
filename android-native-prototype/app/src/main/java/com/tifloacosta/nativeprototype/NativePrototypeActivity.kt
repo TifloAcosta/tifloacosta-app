@@ -573,6 +573,20 @@ private fun PrototypeHome(
         return
     }
 
+    if (section == NativeDestinations.NEW_CONTENT) {
+        newsScreenState.SaveableStateProvider("updates") {
+            NativeUpdatesScreen(language, loaded, loading,
+                onRefresh = { catalogRefresh++ },
+                onOpenVideo = { item, url ->
+                    closeVideo()
+                    playingMediaItem = MediaItem(item.id, "video", item.title, "YouTube",
+                        "https://www.youtube.com/", url, "", item.language, item.publishedAt, item.summary)
+                },
+                onBack = { section = PrototypeNavigation.HOME })
+        }
+        return
+    }
+
     if (section in NativeDestinations.SEARCH..NativeDestinations.SOUND_SEARCH) {
         NativeSecondaryScreen(
             destination = section, english = english,

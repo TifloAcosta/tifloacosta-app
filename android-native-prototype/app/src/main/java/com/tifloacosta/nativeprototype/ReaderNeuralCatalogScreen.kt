@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -181,16 +182,28 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); preview.stop();if(Build.VERSION.SDK_INT>=26)installer?.pauseOnExit() }
     }
-    BackHandler { preview.stop(); onBack() }
     val catalog = remember {
         runCatching { context.assets.open("reader-neural-voice-catalog.json").use { ReaderNeuralCatalog.decode(it.readBytes()) } }.getOrNull()
     }
+    var selectedEngineId by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf("") }
+    val activeEngine = catalog?.engines?.firstOrNull { it.id == selectedEngineId }
+    val rootListState = rememberLazyListState()
+    val engineListState = key(activeEngine?.id) { rememberLazyListState() }
+    fun goBack() {
+        preview.stop()
+        if (selectedEngineId != null) {
+            selectedEngineId = null
+            selected = ""
+        } else onBack()
+    }
+    BackHandler { goBack() }
     val locale = Locale.forLanguageTag(language)
     fun tr(index: Int) = ReaderNeuralCopy.text(index,language)
     fun label(tag: String) = Locale.forLanguageTag(tag).getDisplayName(locale).ifBlank { tag }
-    val filters = remember(catalog,language) {
-        val tags = catalog?.voices?.map { it.locale }.orEmpty()
+    val engineVoices = catalog?.voices?.filter { it.engine == activeEngine?.id }.orEmpty()
+    val filters = remember(engineVoices, language) {
+        val tags = engineVoices.map { it.locale }
         (tags + tags.map { it.substringBefore('-') }).distinct().sortedWith(compareBy { label(it) })
     }
     fun sizeLabel(engine: ReaderNeuralCatalog.Engine): String {
@@ -205,24 +218,42 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
         }
         return tr(11) + ": " + formatted + ". " + tr(kind)
     }
-    LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp).semantics { paneTitle = tr(0) },
+    val pane = activeEngine?.name ?: tr(0)
+    LazyColumn(
+        state = if (activeEngine == null) rootListState else engineListState,
+        modifier = Modifier.fillMaxSize().padding(16.dp).semantics { paneTitle = pane },
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item("header") {
-            TextButton(onClick = { preview.stop(); onBack() }) { Text(tr(7)) }
-            Text(tr(0),style = MaterialTheme.typography.headlineSmall,modifier = Modifier.semantics { heading() })
-            ReaderNeuralNotices(language)
-            if(installer?.hasApprovals()!=true)Text(tr(1))
-            if (ReaderNeuralInstallPresentation.supportsInstaller(Build.VERSION.SDK_INT)) {
-                if(installer?.hasApprovals()!=true)ReaderNeuralInstallControls(ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED), language) { _ -> }
-                else maintenance?.let{summary->
-                    ReaderNeuralStorageControls(summary,language,selectedInstallVoice==null && !maintenanceBusy,maintenanceMessage){expected->installer?.cleanupUnused(expected)}
+            TextButton(onClick = { goBack() }) { Text(tr(7)) }
+            Text(pane,style = MaterialTheme.typography.headlineSmall,modifier = Modifier.semantics { heading() })
+            if (activeEngine == null) {
+                ReaderNeuralNotices(language)
+                if(installer?.hasApprovals()!=true)Text(tr(1))
+                if (ReaderNeuralInstallPresentation.supportsInstaller(Build.VERSION.SDK_INT)) {
+                    if(installer?.hasApprovals()!=true)ReaderNeuralInstallControls(ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED), language) { _ -> }
+                    else maintenance?.let{summary->
+                        ReaderNeuralStorageControls(summary,language,selectedInstallVoice==null && !maintenanceBusy,maintenanceMessage){expected->installer?.cleanupUnused(expected)}
+                    }
+                } else {
+                    Text(ReaderNeuralInstallPresentation.legacyMessage(language))
                 }
-            } else {
-                Text(ReaderNeuralInstallPresentation.legacyMessage(language))
+            } else if (catalog != null) {
+                if (installer?.hasApprovals() != true) Text(tr(1))
+                Text(sizeLabel(activeEngine))
+                Text(if (catalog.compatibility(activeEngine,Build.VERSION.SDK_INT) is ReaderNeuralCatalog.Compatibility.IncompatibleRoute) tr(9) else tr(10))
             }
         }
         if (catalog == null) item("error") { Text(tr(8)) }
-        else {
+        else if (activeEngine == null) {
+            items(catalog.engines.filter { engine -> catalog.voices.any { it.engine == engine.id } }, key = { "engine:" + it.id }) { engine ->
+                OutlinedButton(modifier = Modifier.fillMaxWidth(),onClick = {
+                    preview.stop()
+                    selected = ""
+                    selectedEngineId = engine.id
+                }) { Text(engine.name) }
+            }
+        } else {
+            val voices = catalog.filtered(selected).filter { it.engine == activeEngine.id }
             item("filter") {
                 Column {
                     val tags = listOf("") + filters
@@ -238,37 +269,23 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
                             }
                         }
                     }
-                    Text(tr(20) + ": " + catalog.filtered(selected).size)
+                    Text(tr(20) + ": " + voices.size)
                     preview.status?.let { Text(tr(it),modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-                    // Keep the voice row's action in place while preparing and playing.
                 }
             }
-            val visible = catalog.filtered(selected)
-            for (engine in catalog.engines) {
-                val voices = visible.filter { it.engine == engine.id }
-                if (voices.isNotEmpty()) {
-                    item("engine:" + engine.id) {
-                        Column {
-                            Text(engine.name,style = MaterialTheme.typography.titleMedium,modifier = Modifier.semantics { heading() })
-                            Text(sizeLabel(engine))
-                            Text(if (catalog.compatibility(engine,Build.VERSION.SDK_INT) is ReaderNeuralCatalog.Compatibility.IncompatibleRoute) tr(9) else tr(10))
-                        }
+            items(voices,key = { it.id }) { voice ->
+                val name = voice.providerVoice + ", " + label(voice.locale)
+                Column {
+                    Text(name)
+                    if(Build.VERSION.SDK_INT>=26 && installer?.approved(voice.id)==true) {
+                        val state=installStates[voice.id]
+                        if(state!=null)ReaderNeuralInstallControls(state,language,!maintenanceBusy && (selectedInstallVoice==null || selectedInstallVoice==voice.id)) { action->installer?.perform(voice.id,action) }
                     }
-                    items(voices,key = { it.id }) { voice ->
-                        val name = voice.providerVoice + ", " + label(voice.locale)
-                        Column {
-                            Text(name)
-                            if(Build.VERSION.SDK_INT>=26 && installer?.approved(voice.id)==true) {
-                                val state=installStates[voice.id]
-                                if(state!=null)ReaderNeuralInstallControls(state,language,!maintenanceBusy && (selectedInstallVoice==null || selectedInstallVoice==voice.id)) { action->installer?.perform(voice.id,action) }
-                            }
-                            if (catalog.approvedPreview(voice) == null) Text(tr(4))
-                            else OutlinedButton(modifier = Modifier.fillMaxWidth(),onClick = {
-                                if (preview.activeVoice == voice.id) preview.stop()
-                                else preview.play(catalog,voice,onBeforePreview)
-                            }) { Text(tr(if (preview.activeVoice == voice.id) 6 else 5) + ": " + name) }
-                        }
-                    }
+                    if (catalog.approvedPreview(voice) == null) Text(tr(4))
+                    else OutlinedButton(modifier = Modifier.fillMaxWidth(),onClick = {
+                        if (preview.activeVoice == voice.id) preview.stop()
+                        else preview.play(catalog,voice,onBeforePreview)
+                    }) { Text(tr(if (preview.activeVoice == voice.id) 6 else 5) + ": " + name) }
                 }
             }
         }

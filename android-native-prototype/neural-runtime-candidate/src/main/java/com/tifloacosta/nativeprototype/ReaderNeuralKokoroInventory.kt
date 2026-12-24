@@ -72,4 +72,6 @@ internal object ReaderNeuralKokoroInventory {
         else -> null
     }
     val neuralDiagnosticEntries=releaseEntries.filter { neuralLanguage(it.sid)!=null }
+    fun latinLanguage(sid:Int):String? = releaseEntries.firstOrNull { it.sid==sid }?.locale?.takeIf { it=="it" || it=="pt-BR" }
+    val latinDiagnosticEntries=releaseEntries.filter { latinLanguage(it.sid)!=null }
 }

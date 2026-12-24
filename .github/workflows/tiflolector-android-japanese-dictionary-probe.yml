@@ -1,0 +1,121 @@
+name: TifloLector Android - Japanese Kuromoji dictionary provenance and reading diagnostic
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-android-japanese-dictionary-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dictionary:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Acquire exact published version and record authentic SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/kuromoji/libraries" "$RUNNER_TEMP/kuromoji/evidence"
+          cd "$RUNNER_TEMP/kuromoji/libraries"
+          for module in kuromoji-core kuromoji-ipadic; do
+            base="https://repo.maven.apache.org/maven2/com/atilika/kuromoji/$module/0.9.0"
+            for ext in jar pom; do
+              file="$module-0.9.0.$ext"
+              curl -fsS --proto '=https' --max-time 120 --max-filesize 60000000 "$base/$file" -o "$file"
+              curl -fsS --proto '=https' --max-time 30 --max-filesize 2048 "$base/$file.sha1" -o "$file.sha1"
+              expected="$(tr -d '[:space:]' < "$file.sha1")"
+              [[ "$expected" =~ ^[a-fA-F0-9]{40}$ ]]
+              echo "$expected  $file" | sha1sum -c
+              sha256sum "$file" | tee -a ../evidence/sha256.txt
+              # This is an acquisition/provenance run, not an accepted immutable
+              # production pin. Record publisher SHA-256 too when available.
+              if curl -fsS --proto '=https' --max-time 30 --max-filesize 2048 "$base/$file.sha256" -o "$file.sha256"; then
+                digest="$(tr -d '[:space:]' < "$file.sha256")"
+                [[ "$digest" =~ ^[a-fA-F0-9]{64}$ ]]
+                echo "$digest  $file" | sha256sum -c
+                echo "$digest  $file" >> ../evidence/publisher-sha256.txt
+              fi
+              if [[ "$ext" == pom ]]; then cp "$file" ../evidence/; fi
+            done
+          done
+      - name: Inspect exact JARs, original license notices and reading API
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/kuromoji"
+          python3 - <<'PY'
+          import hashlib, pathlib, re, zipfile
+          root=pathlib.Path("libraries")
+          evidence=pathlib.Path("evidence")
+          for jar in sorted(root.glob("*.jar")):
+              with zipfile.ZipFile(jar) as z:
+                  members=z.infolist()
+                  names=[i.filename for i in members]
+                  assert len(names)==len(set(names))
+                  (evidence/(jar.stem+"-inventory.txt")).write_text("\n".join(f"{i.file_size}\t{i.filename}" for i in members))
+                  notices=[i for i in members if re.search(r'(^|/)(license|notice|copying)([._-]|$)',i.filename,re.I) and not i.is_dir()]
+                  for i,item in enumerate(notices):
+                      assert item.file_size<1_000_000
+                      data=z.read(item)
+                      (evidence/(jar.stem+f"-notice-{i}.txt")).write_bytes(data)
+                  print(jar.name,jar.stat().st_size,"notices",[i.filename for i in notices])
+                  if "ipadic" in jar.name:
+                      assert "com/atilika/kuromoji/ipadic/Tokenizer.class" in names
+                      assert "com/atilika/kuromoji/ipadic/Token.class" in names
+          PY
+          cp="$(printf '%s:' "$PWD"/libraries/*.jar)"
+          javap -classpath "$cp" com.atilika.kuromoji.ipadic.Tokenizer com.atilika.kuromoji.ipadic.Token | tee evidence/api.txt
+          grep -q 'getReading()' evidence/api.txt
+      - name: Verify offline Japanese readings on JVM (not Android or synthesis yet)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/kuromoji"
+          cat > ReadingProbe.java <<'JAVA'
+          import com.atilika.kuromoji.ipadic.Token;
+          import com.atilika.kuromoji.ipadic.Tokenizer;
+          import java.util.List;
+          public class ReadingProbe {
+            public static void main(String[] args) {
+              var tokenizer=new Tokenizer();
+              for(String text:List.of("こんにちは。今日は本を読みます。","東京で本を読みます。","お寿司が食べたい。")){
+                var material=tokenizer.tokenize(text);
+                var joined=new StringBuilder();
+                int known=0;
+                for(Token token:material){
+                  String surface=token.getSurface(),reading=token.getReading();
+                  joined.append(surface);
+                  boolean needsReading=surface.codePoints().anyMatch(cp->Character.isLetter(cp));
+                  if(needsReading){
+                    if (reading==null || reading.isBlank() || reading.equals("*")) throw new AssertionError("Missing reading: "+surface);
+                    if (!reading.codePoints().allMatch(cp->(cp>=0x30a0 && cp<=0x30ff)||cp==0x30fc)) throw new AssertionError("Not katakana: "+reading);
+                    known++;
+                  }
+                  System.out.println("READING "+surface+" => "+reading);
+                }
+                if (!joined.toString().equals(text)||known==0) throw new AssertionError("Tokenization lost text");
+              }
+              System.out.println("JAPANESE_READING_DIAGNOSTIC_PASS");
+            }
+          }
+          JAVA
+          cp="$(printf '%s:' "$PWD"/libraries/*.jar)"
+          javac -encoding UTF-8 -cp "$cp" ReadingProbe.java
+          java -cp ".:$cp" ReadingProbe | tee evidence/jvm-readings.txt
+          grep -q JAPANESE_READING_DIAGNOSTIC_PASS evidence/jvm-readings.txt
+      - name: Retain text-only provenance (no JARs or app)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: japanese-dictionary-provenance
+          path: ${{ runner.temp }}/kuromoji/evidence/
+          retention-days: 7
+          if-no-files-found: error

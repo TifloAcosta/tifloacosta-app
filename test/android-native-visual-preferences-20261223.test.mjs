@@ -27,7 +27,7 @@ test('all Material typography roles get the new line-height and weight preferenc
 });
 test('settings menu has a single visual navigation row and detail-level back, no duplicate back inside', () => {
     const menu = settings.slice(settings.indexOf('private fun NativeSettingsScreen('), settings.indexOf('private fun NativeVisualSettingsScreen('));
-    assert.equal((menu.match(/NativeHomeDestinationRow\(/g)||[]).length,10);
+    assert.equal((menu.match(/NativeHomeDestinationRow\(/g)||[]).length,11);
     assert.match(menu,/onDetails\("visual"\)/);
     assert.match(menu,/"visual" -> NativeVisualSettingsScreen\(uiLanguage, prefs\)/);
     assert.doesNotMatch(menu,/TextButton\(onClick = \{ details = ""/);

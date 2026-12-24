@@ -180,6 +180,12 @@ fun NativeSecondaryScreen(
     }
     var status by remember(destination) { mutableStateOf("") }
     var settingsDetails by rememberSaveable(destination) { mutableStateOf("") }
+    var supportRoute by rememberSaveable(destination) { mutableStateOf("") }
+    fun openDetails(route: String) {
+        if (route == "book" || route == "report") supportRoute = route
+        else settingsDetails = route
+    }
+    fun closeSupport() { supportRoute = "" }
     val settingsRootScroll = rememberScrollState()
     val settingsDetailScroll = rememberScrollState()
     LaunchedEffect(settingsDetails) {
@@ -200,6 +206,11 @@ fun NativeSecondaryScreen(
         }
         return
     }
+    if ((destination == NativeDestinations.SETTINGS || destination == NativeDestinations.CONTACT ||
+            destination == NativeDestinations.PRIVACY) && supportRoute in setOf("book", "report")) {
+        NativeSupportPage(supportRoute, catalog, onBack = ::closeSupport)
+        return
+    }
     BackHandler(enabled = destination == NativeDestinations.SETTINGS && settingsDetails.isNotEmpty()) {
         settingsDetails = ""
     }
@@ -217,7 +228,7 @@ fun NativeSecondaryScreen(
     val heading = when (destination) {
         NativeDestinations.SEARCH -> NativeUiText.get(uiLanguage, "search")
         NativeDestinations.PODCAST -> NativePodcastStrings.get(uiLanguage, "title")
-        NativeDestinations.CONTACT -> NativeUiText.get(uiLanguage, "contact")
+        NativeDestinations.CONTACT -> NativeSupportText.get(uiLanguage, "contactTitle")
         NativeDestinations.PRIVACY -> NativeUiText.get(uiLanguage, "privacy")
         NativeDestinations.SETTINGS -> when (settingsDetails) {
             "visual" -> nativeVisualText(uiLanguage, 0)
@@ -226,6 +237,7 @@ fun NativeSecondaryScreen(
             "personalization" -> nativeMenuStyleText(uiLanguage, 0)
             "notifications" -> NativeSettingsHubStrings.get(uiLanguage, "notifications")
             "app" -> NativeSettingsHubStrings.get(uiLanguage, "app")
+            "contact" -> NativeSupportText.get(uiLanguage, "contactTitle")
             "" -> NativeUiText.get(uiLanguage, "settings")
             else -> NativeUiText.get(uiLanguage, settingsDetails)
         }
@@ -233,10 +245,10 @@ fun NativeSecondaryScreen(
         else -> NativeUiText.get(uiLanguage, "youtubeSearch")
     }
     Column(modifier = Modifier.fillMaxWidth().then(
-        if (destination == NativeDestinations.SETTINGS) Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+        if (destination in setOf(NativeDestinations.SETTINGS, NativeDestinations.CONTACT, NativeDestinations.PRIVACY)) Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
         else Modifier
     ).padding(16.dp).then(
-        if (destination == NativeDestinations.SETTINGS) Modifier.verticalScroll(
+        if (destination in setOf(NativeDestinations.SETTINGS, NativeDestinations.CONTACT, NativeDestinations.PRIVACY)) Modifier.verticalScroll(
             if (settingsDetails.isEmpty()) settingsRootScroll else settingsDetailScroll
         )
         else Modifier
@@ -265,9 +277,9 @@ fun NativeSecondaryScreen(
             }
         } else when (destination) {
             NativeDestinations.PODCAST -> NativePodcastScreen(english, media)
-            NativeDestinations.CONTACT -> NativeContactScreen()
-            NativeDestinations.PRIVACY -> NativePrivacyScreen()
-            NativeDestinations.SETTINGS -> NativeSettingsScreen(settingsDetails) { settingsDetails = it }
+            NativeDestinations.CONTACT -> NativeContactScreen { openDetails("book") }
+            NativeDestinations.PRIVACY -> NativePrivacyScreen { openDetails("report") }
+            NativeDestinations.SETTINGS -> NativeSettingsScreen(settingsDetails, ::openDetails)
             NativeDestinations.SOUND_SEARCH -> NativeSoundSearchScreen(english)
             NativeDestinations.YOUTUBE_SEARCH -> {
                 Text(NativeSecondaryStrings.get(uiLanguage, "youtubeResults"))
@@ -277,71 +289,6 @@ fun NativeSecondaryScreen(
             }
         }
         if (status.isNotEmpty()) Text(status)
-    }
-}
-
-@Composable
-private fun NativeContactScreen() {
-    val context = LocalContext.current
-    val uiLanguage = LocalNativeUiLanguage.current
-    val contacts = listOf(
-        "WhatsApp" to "https://wa.me/34603516398",
-        "Instagram" to "https://www.instagram.com/tifloacosta/",
-        "Facebook" to "https://www.facebook.com/profile.php?id=61586738581998"
-    )
-    var book by rememberSaveable { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(NativeSettingsDetailStrings.get(uiLanguage, "directContact"),
-            style = MaterialTheme.typography.titleMedium)
-        contacts.forEach { (label, url) ->
-            Button(modifier = Modifier.fillMaxWidth(), onClick = { nativeExternal(context, url) }) {
-                Text(label)
-            }
-        }
-        Button(modifier = Modifier.fillMaxWidth(), onClick = {
-            val email = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:tifloacosta@gmail.com"))
-            runCatching { context.startActivity(email) }
-        }) { Text(NativeSettingsDetailStrings.get(uiLanguage, "email")) }
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { book = true }) {
-            Text(NativeSettingsDetailStrings.get(uiLanguage, "myBook"))
-        }
-    }
-    if (book) AlertDialog(
-        onDismissRequest = { book = false },
-        title = { Text("La vida vista desde donde estoy") },
-        text = { Text(NativeSettingsDetailStrings.get(uiLanguage, "bookDescription")) },
-        confirmButton = { TextButton(onClick = {
-            nativeExternal(context, "https://www.amazon.es/s?k=9798185909218&i=stripbooks")
-        }) { Text(NativeSettingsDetailStrings.get(uiLanguage, "print")) } },
-        dismissButton = { TextButton(onClick = { book = false }) { Text(NativeSettingsDetailStrings.get(uiLanguage, "close")) } }
-    )
-}
-
-@Composable
-private fun NativePrivacyScreen() {
-    val context = LocalContext.current
-    val uiLanguage = LocalNativeUiLanguage.current
-    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text(NativeSettingsDetailStrings.get(uiLanguage, "account"))
-        Text(NativeSettingsDetailStrings.get(uiLanguage, "storage"))
-        Text(NativeSettingsDetailStrings.get(uiLanguage, "notifications"))
-        Text(NativeSettingsDetailStrings.get(uiLanguage, "sharing"))
-        Button(onClick = { nativeExternal(context, "https://tifloacosta.com/privacidad/") }) {
-            Text(NativeSettingsDetailStrings.get(uiLanguage, "fullPolicy"))
-        }
-    }
-}
-
-@Composable
-private fun NativeAccessibilityScreen() {
-    val uiLanguage = LocalNativeUiLanguage.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(NativeSettingsAccessibilityStrings.get(uiLanguage, "talkBack"))
-        Text(NativeSettingsAccessibilityStrings.get(uiLanguage, "navigation"))
-        Text(NativeSettingsAccessibilityStrings.get(uiLanguage, "largerText"))
-        Text(NativeSettingsAccessibilityStrings.get(uiLanguage, "reading"))
-        Text(NativeSettingsAccessibilityStrings.get(uiLanguage, "originalContent"))
-        Text(NativeSettingsAccessibilityStrings.get(uiLanguage, "feedback"))
     }
 }
 
@@ -356,14 +303,14 @@ private fun NativeSettingsScreen(details: String, onDetails: (String) -> Unit) {
     if (details.isNotEmpty()) {
         when (details) {
             "visual" -> NativeVisualSettingsScreen(uiLanguage, prefs)
-            "privacy" -> NativePrivacyScreen()
-            "accessibility" -> NativeAccessibilityScreen()
+            "privacy" -> NativePrivacyScreen { onDetails("report") }
+            "accessibility" -> NativeAccessibilityScreen { onDetails("report") }
             "guide" -> NativeUsageGuideScreen()
             "storage" -> NativeStorageCacheScreen(uiLanguage)
             "personalization" -> NativeMenuStyleSettings(uiLanguage)
             "notifications" -> NativeSettingsNotifications(uiLanguage) { onDetails("personalNews") }
             "app" -> NativeSettingsAppInfo(uiLanguage)
-            "contact" -> NativeContactScreen()
+            "contact" -> NativeContactScreen { onDetails("book") }
         }
         return
     }
@@ -392,13 +339,15 @@ private fun NativeSettingsScreen(details: String, onDetails: (String) -> Unit) {
                 NativeHomeMenuDivider()
                 NativeHomeDestinationRow(NativeSettingsHubStrings.get(uiLanguage, "notifications")) { onDetails("notifications") }
                 NativeHomeMenuDivider()
-                NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "contact")) { onDetails("contact") }
+                NativeHomeDestinationRow(NativeSupportText.get(uiLanguage, "contactTitle")) { onDetails("contact") }
                 NativeHomeMenuDivider()
                 NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "privacy")) { onDetails("privacy") }
                 NativeHomeMenuDivider()
                 NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "accessibility")) { onDetails("accessibility") }
                 NativeHomeMenuDivider()
                 NativeHomeDestinationRow(NativeUsageGuideStrings.get(uiLanguage, "guide")) { onDetails("guide") }
+                NativeHomeMenuDivider()
+                NativeHomeDestinationRow(NativeSupportText.get(uiLanguage, "report")) { onDetails("report") }
                 NativeHomeMenuDivider()
                 NativeHomeDestinationRow(NativeSettingsHubStrings.get(uiLanguage, "app")) { onDetails("app") }
             }

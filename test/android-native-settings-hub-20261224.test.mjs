@@ -8,9 +8,9 @@ const hub = read('NativeSettingsHub.kt');
 
 test('settings retains existing destinations and adds only real native screens in order', () => {
     const menu = settings.slice(settings.indexOf('private fun NativeSettingsScreen('), settings.indexOf('private fun NativeVisualSettingsScreen('));
-    const routes = [...menu.matchAll(/onDetails\("([^"]+)"\)/g)].map(m=>m[1]).filter(x=>x!=='personalNews');
-    assert.deepEqual(routes, ['visual','personalization','storage','backup','notifications','contact','privacy','accessibility','guide','app']);
-    assert.equal((menu.match(/NativeHomeMenuDivider\(/g)||[]).length,9);
+    const routes = [...menu.slice(menu.indexOf('// A single accessible navigation row')).matchAll(/onDetails\("([^"]+)"\)/g)].map(m=>m[1]);
+    assert.deepEqual(routes, ['visual','personalization','storage','backup','notifications','contact','privacy','accessibility','guide','report','app']);
+    assert.equal((menu.match(/NativeHomeMenuDivider\(/g)||[]).length,10);
     assert.match(menu,/putString\("language", code\)/);
     assert.doesNotMatch(menu,/\.clear\(\)|remove\(/);
     assert.match(menu,/color = MaterialTheme.colorScheme.surfaceContainer/);

@@ -7,6 +7,8 @@ import android.net.Uri
 import android.util.Xml
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -467,6 +469,7 @@ private fun loadPodcastFeed(address: String): NativePodcastFeed {
     error("Too many podcast feed redirects")
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
     val context = LocalContext.current
@@ -893,6 +896,49 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
         libraryNotice = runCatching { library.saveEpisodeDetails(episode); library.enqueue(episode) }
             .fold({ label("queuedEpisode") }, { label("queueError") })
     }
+    // One focus stop per recent episode. The same available operations serve
+    // TalkBack custom actions and the ordinary long-press action menu.
+    var editorialMenuUrl by remember { mutableStateOf<String?>(null) }
+    val episodeActionsLabel = when (uiLanguage) {
+        "es" -> "Acciones del episodio"
+        "fr" -> "Actions de l’épisode"
+        "de" -> "Episodenaktionen"
+        "it" -> "Azioni dell’episodio"
+        "pt" -> "Ações do episódio"
+        else -> "Episode actions"
+    }
+    fun editorialActions(episode: NativeEpisode): List<Pair<String, () -> Unit>> = buildList {
+        add(label("play").trim() to { playEpisode(episode, episodes) })
+        add(nav("share") to { sharePodcastUrl(episode.url) })
+        add(label(if (episode.url in pendingUrls) "removePending" else "addPending").trim() to { togglePending(episode) })
+        if (episode.url !in downloadingUrls) {
+            add(label("downloadEpisode").trim() to { downloadEpisode(episode) })
+        }
+        if (episode.url !in queuedUrls) {
+            add(label("enqueueEpisode").trim() to { enqueue(episode) })
+        }
+        add(label(if (episode.url in favorites) "removeFavorite" else "addFavorite").trim() to {
+            val added = library.toggleFavoriteEpisode(episode.title, episode.url)
+            favorites = library.favorites()
+            libraryNotice = label(if (added) "added" else "removed")
+        })
+    }
+    episodes.firstOrNull { it.url == editorialMenuUrl }?.let { episode ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { editorialMenuUrl = null },
+            title = { Text(episode.title) },
+            text = {
+                Column {
+                    editorialActions(episode).forEach { (title, action) ->
+                        TextButton(onClick = { editorialMenuUrl = null; action() }) { Text(title) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { editorialMenuUrl = null }) { Text(NativeMusicText.get(uiLanguage, "cancel")) }
+            }
+        )
+    }
     if(libraryNotice.isNotBlank()) Text(libraryNotice,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
     LazyColumn(modifier = Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item(key="search") {
@@ -1188,32 +1234,25 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
             }
         }
             items(episodes.take(visibleEpisodes), key = { it.url }) { episode ->
-              Column {
-                TextButton(modifier = Modifier.fillMaxWidth().semantics {
-                    customActions = listOf(
-                        CustomAccessibilityAction(label("play")) { playEpisode(episode,episodes); true },
-                        CustomAccessibilityAction(label(if(episode.url in favorites) "removeFavorite" else "addFavorite").trim()) {
-                            library.toggleFavoriteEpisode(episode.title,episode.url); favorites=library.favorites(); true
-                        },
-                        CustomAccessibilityAction(nav("share")) { sharePodcastUrl(episode.url); true }
-                    )
-                }, onClick = { playEpisode(episode,episodes) }) { Text(episode.title) }
-                TextButton(onClick = { sharePodcastUrl(episode.url) }) { Text(nav("share") + ": " + episode.title) }
-                TextButton(onClick = { togglePending(episode) }) {
-                    Text(label(if (episode.url in pendingUrls) "removePending" else "addPending") + episode.title)
+                val actions = editorialActions(episode)
+                Column(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .combinedClickable(
+                            role = Role.Button,
+                            onClick = { playEpisode(episode, episodes) },
+                            onLongClickLabel = episodeActionsLabel,
+                            onLongClick = { editorialMenuUrl = episode.url }
+                        )
+                        .semantics(mergeDescendants = true) {
+                            customActions = actions.map { (title, action) ->
+                                CustomAccessibilityAction(title) { action(); true }
+                            }
+                        }
+                        .padding(vertical = 10.dp)
+                ) {
+                    Text(episode.title, style = MaterialTheme.typography.bodyLarge)
                 }
-                TextButton(enabled = episode.url !in downloadingUrls, onClick = { downloadEpisode(episode) }) {
-                    Text(label("downloadEpisode") + episode.title)
-                }
-                TextButton(enabled = episode.url !in queuedUrls, onClick = { enqueue(episode) }) {
-                    Text(label("enqueueEpisode") + episode.title)
-                }
-                TextButton(onClick = {
-                    val added = library.toggleFavoriteEpisode(episode.title, episode.url)
-                    favorites = library.favorites()
-                    libraryNotice = label(if (added) "added" else "removed")
-                }) { Text(label(if (episode.url in favorites) "removeFavorite" else "addFavorite") + episode.title) }
-              }
+                androidx.compose.material3.HorizontalDivider()
             }
             if (episodes.size > visibleEpisodes) {
                 item {

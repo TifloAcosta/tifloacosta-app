@@ -15,7 +15,8 @@ internal object ReaderNeuralNativeG2P {
 }
 
 internal class ReaderNeuralKokoroEngine private constructor(
-    private val files:ReaderNeuralSpanishAdapter.ModelFiles
+    private val files:ReaderNeuralSpanishAdapter.ModelFiles,
+    private val internationalDiagnostic:Boolean
 ):ReaderNeuralSpanishAdapter.Engine {
     private var tts:OfflineTts?=null
     private var frontend=0L
@@ -23,8 +24,11 @@ internal class ReaderNeuralKokoroEngine private constructor(
     private lateinit var dst:Map<Long,String>
     private lateinit var allowed:Set<Int>
     companion object {
-        fun open(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open {
-            val engine=ReaderNeuralKokoroEngine(files)
+        fun open(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open = open(files,false)
+        /** Isolated emulator probe only; never called by the development or production registry. */
+        fun openDiagnostic(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open = open(files,true)
+        private fun open(files:ReaderNeuralSpanishAdapter.ModelFiles,internationalDiagnostic:Boolean):ReaderNeuralSpanishAdapter.Open {
+            val engine=ReaderNeuralKokoroEngine(files,internationalDiagnostic)
             return try {
                 engine.initialize()
                 ReaderNeuralSpanishAdapter.Open.Ready(engine)
@@ -50,8 +54,9 @@ internal class ReaderNeuralKokoroEngine private constructor(
         frontend=ReaderNeuralNativeG2P.openNative(checkNotNull(files.encoder.parentFile).path)
         check(frontend!=0L)
     }
-    private fun phonemes(word:String):String {
-        val ids=mutableListOf(src.getLong("<es>"))
+    private fun phonemes(word:String,language:String):String {
+        check(language in setOf("es","en","fr"))
+        val ids=mutableListOf(src.getLong("<$language>"))
         Normalizer.normalize(word.lowercase(Locale.ROOT),Normalizer.Form.NFC).codePoints().forEach{cp->
             val ch=String(Character.toChars(cp))
             if(src.has(ch))ids.add(src.getLong(ch))
@@ -62,16 +67,22 @@ internal class ReaderNeuralKokoroEngine private constructor(
             .also{check(it.isNotBlank())}
     }
     override fun render(text:String,sid:Int,cancelled:()->Boolean):FloatArray {
-        check(!cancelled() && frontend!=0L && sid in listOf(28,29,53))
+        check(!cancelled() && frontend!=0L)
+        val language=if(internationalDiagnostic) checkNotNull(ReaderNeuralKokoroInventory.neuralLanguage(sid)) else {
+            check(sid in listOf(28,29,53)); "es"
+        }
         val engine=checkNotNull(tts)
-        val prepared=ReaderNeuralSpanishText.prepare(text)
+        val prepared=if(language=="es") ReaderNeuralSpanishText.prepare(text) else {
+            check(text.length in 1..120)
+            Normalizer.normalize(text,Normalizer.Form.NFC).replace('’','\'').trim().also{check(it.isNotBlank())}
+        }
         val pieces=Regex("[\\p{L}\\p{M}]+|[.,!?;:]|\\s+").findAll(prepared).map{it.value}.toList()
         // Fail closed on digits and unsupported punctuation until a normalizer
         // is validated. Do not silently drop any source content.
         check(pieces.joinToString("")==prepared)
         val ipa=pieces.joinToString(""){p->
             check(!cancelled())
-            if(p.codePoints().anyMatch{Character.isLetter(it)})phonemes(p)
+            if(p.codePoints().anyMatch{Character.isLetter(it)})phonemes(p,language)
             else if(p.isBlank())" " else p
         }
         check(ipa.isNotBlank()&&ipa.codePoints().allMatch{it in allowed})

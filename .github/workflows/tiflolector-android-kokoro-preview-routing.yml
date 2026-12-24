@@ -1,4 +1,4 @@
-name: TifloLector Android - Kokoro candidate preview routing (no distribution)
+name: TifloLector Android - Kokoro and Supertonic candidate preview routing (no distribution)
 on:
   push:
     branches: [development/android-native-next]
@@ -6,6 +6,8 @@ on:
       - '.github/workflows/tiflolector-android-kokoro-preview-routing.yml'
       - 'android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralCandidateRegistry.kt'
       - 'android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralKokoroInventory.kt'
+      - 'android-native-prototype/neural-runtime-candidate/supertonic/ReaderNeuralSupertonicEngine.kt'
+      - 'android-native-prototype/neural-runtime-candidate/supertonic/ReaderNeuralSupertonicPreviewBindings.kt'
   workflow_dispatch:
 permissions:
   contents: read
@@ -70,10 +72,12 @@ jobs:
           echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="Local test"/></manifest>' > app/src/main/AndroidManifest.xml
           source="$GITHUB_WORKSPACE/android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype"
           testdir=app/src/test/java/com/tifloacosta/nativeprototype
-          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralInstallPresentation ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralNativeAdapters ReaderNeuralSpanishAdapter ReaderNeuralSpanishText; do
+          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralInstallPresentation ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralNativeAdapters ReaderNeuralSpanishAdapter ReaderNeuralSpanishText ReaderNeuralResampler ReaderNeuralSupertonicSpec; do
             cp "$source/$name.kt" "$testdir/"
           done
           cp "$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/"*.kt "$testdir/"
+          supertonic="$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/supertonic"
+          cp "$supertonic/ReaderNeuralSupertonicEngine.kt" "$supertonic/ReaderNeuralSupertonicPreviewBindings.kt" "$testdir/"
           cat > "$testdir/KokoroRoutingTest.kt" <<'KOTLIN'
           package com.tifloacosta.nativeprototype
 
@@ -169,6 +173,62 @@ jobs:
               }
           }
           KOTLIN
+          cat > "$testdir/SupertonicRoutingTest.kt" <<'KOTLIN'
+          package com.tifloacosta.nativeprototype
+
+          import org.junit.Assert.*
+          import org.junit.Test
+
+          class SupertonicRoutingTest {
+              private val abi=setOf("x86_64")
+              private fun fixture():ReaderNeuralApprovedManifest.Compiled {
+                  // Test fixture only. No production license assent or approval.
+                  val pkg=ReaderNeuralSupertonicPreviewBindings.exactPackage()
+                  val id=checkNotNull(ReaderNeuralApprovedManifest.packageID(pkg))
+                  val pins=pkg.files.map{ReaderNeuralCheckpoint.Pin(id,it.source,it.artifact)}
+                  return ReaderNeuralApprovedManifest.Compiled(ReaderNeuralSupertonicSpec.variants.associate{it.id to listOf(id)},mapOf(id to pins))
+              }
+              @Test fun nineteenExactIdsAndPackageIdentity() {
+                  val m=fixture();val id=m.packages.keys.single()
+                  val variants=ReaderNeuralSupertonicSpec.variants
+                  val all=ReaderNeuralSupertonicPreviewBindings.adapters(m,26,abi)
+                  assertEquals(19,all.size)
+                  assertEquals(variants.map{it.id}.toSet(),all.map{it.runtime.choice.voice}.toSet())
+                  assertTrue(all.all{it.fragmentLimit==120 && it.runtime.choice.packages==setOf(id)})
+                  assertEquals(10,variants.count{it.language=="es"})
+                  assertEquals(10,variants.map{it.speaker}.toSet().size)
+                  assertTrue(ReaderNeuralSupertonicPreviewBindings.adapters(m,25,abi).isEmpty())
+                  assertTrue(ReaderNeuralSupertonicPreviewBindings.adapters(m,26,setOf("mips")).isEmpty())
+                  assertTrue(ReaderNeuralSupertonicPreviewBindings.adapters(m.copy(voices=emptyMap()),26,abi).isEmpty())
+                  assertTrue(ReaderNeuralSupertonicPreviewBindings.adapters(m.copy(packages=emptyMap()),26,abi).isEmpty())
+                  val pins=m.packages.getValue(id)
+                  val bad=pins.mapIndexed{i,p->if(i==0)p.copy(artifact=p.artifact.copy(sha256="0".repeat(64))) else p}
+                  assertTrue(ReaderNeuralSupertonicPreviewBindings.adapters(m.copy(packages=mapOf(id to bad)),26,abi).isEmpty())
+                  val first=variants.first().id
+                  assertTrue(ReaderNeuralSupertonicPreviewBindings.adapters(m.copy(voices=mapOf(first to listOf(id,id))),26,abi).isEmpty())
+                  assertEquals(1,ReaderNeuralSupertonicPreviewBindings.adapters(m.copy(voices=mapOf(first to listOf(id))),26,abi).size)
+              }
+              @Test fun onlyInstalledPreviewsAndNoLeaseBypass() {
+                  val m=fixture()
+                  val bindings=ReaderNeuralSupertonicPreviewBindings.adapters(m,26,abi)
+                  var installed=false
+                  var requested=0
+                  val runtime=ReaderNeuralRuntimeOwner(m.voices.mapValues{it.value.toSet()},bindings,{installed},{requested++;null},{})
+                  assertTrue(runtime.choices(ReaderNeuralReadingGate.Use.PREVIEW).isEmpty())
+                  installed=true
+                  assertEquals(19,runtime.choices(ReaderNeuralReadingGate.Use.PREVIEW).size)
+                  for(use in listOf(ReaderNeuralReadingGate.Use.READING,ReaderNeuralReadingGate.Use.AUDIO,ReaderNeuralReadingGate.Use.DAISY)){
+                      assertTrue(runtime.choices(use).isEmpty())
+                  }
+                  val selection=ReaderNeuralSelection.Stored.Neural(bindings.first().runtime.choice)
+                  assertTrue(runtime.start(selection,ReaderNeuralReadingGate.Use.READING) is ReaderNeuralRuntimeOwner.Start.Blocked)
+                  assertEquals(0,requested)
+                  assertTrue(runtime.start(selection,ReaderNeuralReadingGate.Use.PREVIEW) is ReaderNeuralRuntimeOwner.Start.Failed)
+                  assertEquals(1,requested)
+                  assertFalse(runtime.hasSession)
+              }
+          }
+          KOTLIN
           gradle :app:testDebugUnitTest --no-daemon --stacktrace
           python3 - <<'PY'
           import pathlib,xml.etree.ElementTree as ET
@@ -176,5 +236,9 @@ jobs:
           assert len(files)==1,files
           root=ET.parse(files[0]).getroot()
           assert int(root.attrib["tests"])==3 and root.attrib["failures"]=="0" and root.attrib["errors"]=="0" and root.attrib["skipped"]=="0"
-          print("KOKORO_CANDIDATE_PREVIEW_ROUTING_OK: 50 routes, exact package, platform and lease gates; no synthesis or distribution",flush=True)
+          files=list(pathlib.Path("app/build/test-results/testDebugUnitTest").glob("TEST-*SupertonicRoutingTest.xml"))
+          assert len(files)==1,files
+          root=ET.parse(files[0]).getroot()
+          assert int(root.attrib["tests"])==2 and root.attrib["failures"]=="0" and root.attrib["errors"]=="0" and root.attrib["skipped"]=="0"
+          print("KOKORO_AND_SUPERTONIC_CANDIDATE_PREVIEW_ROUTING_OK: 50+19 routes, exact package, platform and lease gates; no synthesis or distribution",flush=True)
           PY

@@ -1,5 +1,54 @@
 [
   {
+    "id": "9to5mac-5a7eba9b7e8bd4e1",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/24/ios-27-icloud-photos-sync-immediately/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-24T21:04:38.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "iOS 27 added a handy iCloud Photos feature that’s perfect for the holidays",
+        "summary": "Ever take a photo on your iPhone and reach for your iPad or Mac to edit it, only to discover that it hasn’t synced to iCloud yet? iOS 27 introduces a solution that’s especially useful around the holidays when we’re all capturing memories. more…",
+        "body": "Ever take a photo on your iPhone and reach for your iPad or Mac to edit it, only to discover that it hasn’t synced to iCloud yet? iOS 27 introduces a solution that’s especially useful around the holidays when we’re all capturing memories.\n\nThe Photos app has long offered the ability to manually resume iCloud syncing when it’s paused. However, iOS 27 adds a new option that goes a step further: you can tell your iPhone to prioritize uploading everything you capture for the rest of the day.\n\nHere’s how to enable the feature:\n\nThe setting automatically switches off after one day, so you don’t have to remember to disable it later.\n\nApple notes in its iPhone User Guide that the feature prioritizes photos and videos added to your library after you turn it on.\n\nIt can also increase battery and cellular data usage, and syncing may pause when Low Power Mode or Low Data Mode is enabled.\n\nSync Immediately is available on iPhone, iPad, and Apple Vision Pro running version 27 or later, according to Apple’s support documentation .\n\nWhether you’re taking lots of family photos over Christmas or just want screenshots from your iPhone to show up on your Mac sooner, it’s a useful little addition to iCloud Photos that’s easy to miss.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-47799d90b235055c",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/24/best-apple-tv-fireplace-apps/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-24T20:41:10.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Two Apple TV fireplace apps to make your home feel a little more festive",
+        "summary": "One of my favorite things about the Apple TV 4K around Christmas is turning the biggest screen in the house into a fireplace. Judging by the App Store charts on Christmas Eve, I’m not alone. Fireplace apps are among the most popular paid downloads on Apple TV right now. more…",
+        "body": "One of my favorite things about the Apple TV 4K around Christmas is turning the biggest screen in the house into a fireplace. Judging by the App Store charts on Christmas Eve, I’m not alone. Fireplace apps are among the most popular paid downloads on Apple TV right now.\n\nMagic Fireplace ($0.99) is currently topping the paid Apple TV charts.\n\nThe app received a big update last month with a Liquid Glass redesign, 49 fireplaces in 4K, and support for iPhone (including iPhone Duo) and iPad.\n\nYou can adjust the appearance of the fire and even let your own music continue playing. There’s no subscription required.\n\nFireplace ($1.99) is another popular option. It features more than 50 fireplaces, effects like falling snow, and controls for changing playback speed and adding a clock.\n\nRecent updates also improved the Apple TV experience, including Top Shelf support and compatibility with music playing in another app. Some features require an optional subscription.\n\nFor anyone who’s been getting into vibe coding this year, a fireplace app could also make for a fun little holiday project.\n\nTry asking your favorite coding agent to build a full-screen animated fireplace for Mac or tvOS, complete with adjustable flames, floating embers, and a switch for falling snow.\n\nYou could even turn your Mac into a virtual fireplace and mirror it to Apple TV with AirPlay.\n\nHave a favorite fireplace app of your own? Let us know in the comments.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
+      }
+    },
+    "media": null
+  },
+  {
     "id": "9to5mac-5ce049a353d020ef",
     "type": "news",
     "sourceId": "9to5mac",
@@ -166,54 +215,6 @@
         "title": "The best tech of 2026 wasn't the stuff companies wanted me to buy",
         "summary": "Cheap hardware, custom firmware, and the enduring joy of doing it yourself.",
         "body": "It's easy to look back on this year in tech and be frustrated. Hobbyists and PC enthusiasts are being priced out of their own hobbies in a market that seems more concerned with meeting the demands of enterprise customers . Most of the new products I see offer interesting capabilities, but often not at a price I'm willing to pay.\n\nEven when the price is right, that new functionality often feels like a novelty more than something that improves my life. Microsoft's Surface Laptop Ultra was an amazing piece of kit, but at $4,300 for the unit I tested, who can afford it? It's been sitting in my house for months, and I've never felt compelled to pull it out other than for additional article fodder. It's not that it's a bad product—far from it. It just doesn't offer enough advantages over my existing hardware.\n\nIn 2026, the juice just isn't worth the financial squeeze.\n\nRead full article\n\nComments"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-82bbad90353ef565",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/24/our-best-look-yet-at-the-minimalist-iphone-18-and-18e-designs/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-24T12:53:40.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Our best look yet at the minimalist iPhone 18 and 18e designs",
-        "summary": "We got a look at some dummy units of the iPhone 18 and iPhone 18e last week, and one of the key differences is the lack of a camera plateau. A leaker has now posted a photo of some far higher quality dummy models, and I really love the minimalist design … more…",
-        "body": "We got a look at some dummy units of the iPhone 18 and iPhone 18e last week, and one of the key differences is the lack of a camera plateau.\n\nA leaker has now posted a photo of some far higher quality dummy models, and I really love the minimalist design …\n\nFor years now, the depth required for the camera modules has exceeded the thickness of the iPhone itself. Apple’s usual solution to this has been a raised camera island or plateau.\n\nHowever, images of dummy models last week suggested that the company is abandoning this approach for both the base model iPhone 18 and the budget-focused iPhone 18e. The models showed the lenses protruding directly from the rear casing.\n\nLeaker Sonny Dickson has today shared a side-by-side photo of dummy models of the iPhone 18, iPhone 18e, and iPhone Air 2. While the latter still has a full-width camera plateau, the two other models show standalone lenses.\n\nWhile this may have been implemented for cost-cutting reasons or to more visibly distinguish the cheaper models from their more expensive counterparts, I personally think it’s a very attractive clean and minimalist design. The only downside may be that the devices will wobble when placed with the lenses face down on a desk or table."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-5f231b1bf353bfe4",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/24/would-a-spec-reduction-for-the-iphone-20-pro-even-matter/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-24T12:32:38.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Would a ‘spec reduction’ for the iPhone 20 Pro even matter?",
-        "summary": "Bloomberg’s Mark Gurman yesterday said there has been “a spec reduction” for next year’s 20th anniversary iPhone . This echoed a somewhat confusing report back in August that suggested Apple had cancelled plans for the long-expected “single slab of glass” design. I expressed my own view back then on what that likely really means, and I’m wondering how much this even matters … more…",
-        "body": "Bloomberg’s Mark Gurman yesterday said there has been “a spec reduction” for next year’s 20th anniversary iPhone . This echoed a somewhat confusing report back in August that suggested Apple had cancelled plans for the long-expected “single slab of glass” design.\n\nI expressed my own view back then on what that likely really means, and I’m wondering how much this even matters …\n\nFormer Apple design chief Jony Ive frequently referred to his long-term vision of the iPhone effectively becoming a single slab of glass. The company is widely believed to have retained this vision beyond Ive’s departure.\n\nWhile Apple generally isn’t noted for making a big deal of its various product birthdays, the consensus view for some time had been that the company was aiming to get as close as possible to this vision in time for the iPhone’s 20th anniversary. Reports had included embedding the front-facing camera beneath the screen, just as happened with the Face ID array in the iPhone 18 Pro.\n\nBack in August, however, there were two apparently conflicting reports. An analyst said that Apple had given up on the idea of launching an all-glass iPhone next year as it was just too difficult to pull off. Gurman said this wasn’t true, but did acknowledge that Apple had scaled back its ambitions and was going to use more metal and less glass than originally hoped.\n\nI expressed my own view at the time that the reports didn’t necessarily conflict .\n\nThe key point here is that there is not a single final destination for Apple’s vision of the iPhone. Whatever the company plans for next year, it will only ever be one or more steps closer to that sci-fi vision of “a single slab of glass.”\n\nThe question is not whether that box will be ticked next year, but instead how much progress we see the company make toward its vision. But whether it is one step closer or several, it certainly won’t be the last one in the evolution of the iPhone design.\n\nGurman and his Bloomberg colleague Chris Welch yesterday reiterated the view that there will be “a spec reduction” when compared to Apple’s original plans for the upcoming model.\n\nWelch: It feels like everything I read is like more of like a downer than like the the story before it like, seems like Apple had huge ambitions for this product and like there was some it’s been like a realization of like, okay, we can’t quite make the dream phone quite yet.\n\nGurman: Yeah. It was a spec reduction.\n\nYou can watch the exchange below.\n\nTalk of the selfie camera being embedded beneath the display seemed to fade away a while back, so it appears the spec reduction now being discussed comes down to whether or not there is a visible metal strip between the curved front glass display and the curved rear glass casing. That Apple had originally hoped to be able to have the exterior be all glass, but has been unable to reliably fix the two sides together without a metal strip in the middle.\n\nI can certainly understand how a designer might get exercised over this difference. If your vision was all glass, then even the thinnest of metal strips could be viewed as failure. However, I’m not sure the difference would mean very much to the average consumer.\n\nWhile there are those sufficiently brave or careful to carry a four-figure iPhone without a case, that’s not true of the vast majority of us. Each new iPhone I get comes out of its box and goes straight into a case, and that’s the, uh, case for most owners.\n\nNow, like the iPhone Duo, Apple will doubtless create a clever case design intended to make the most of the new form factor. I’m sure the edges of the glass display will be visible in all their quad-curved glory. However, the case still needs to protect the sides of the device, so does it really matter if there’s a thin metal strip beneath it?\n\nI’m not suggesting Apple will give up on the full single slab of glass vision. Whenever the company does finally get there, it will certainly look incredibly impressive in the keynote, and when viewed in-store. I’m just not at all convinced that many owners will get to enjoy the look beyond the initial unboxing."
       }
     },
     "media": null

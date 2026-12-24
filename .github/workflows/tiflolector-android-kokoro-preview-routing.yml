@@ -1,4 +1,4 @@
-name: TifloLector Android - Kokoro and Supertonic candidate preview routing (no distribution)
+name: TifloLector Android - Kokoro, Supertonic and Kitten candidate preview routing (no distribution)
 on:
   push:
     branches: [development/android-native-next]
@@ -8,6 +8,10 @@ on:
       - 'android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralKokoroInventory.kt'
       - 'android-native-prototype/neural-runtime-candidate/supertonic/ReaderNeuralSupertonicEngine.kt'
       - 'android-native-prototype/neural-runtime-candidate/supertonic/ReaderNeuralSupertonicPreviewBindings.kt'
+      - 'android-native-prototype/neural-runtime-candidate/kitten/ReaderNeuralKittenEngine.kt'
+      - 'android-native-prototype/neural-runtime-candidate/kitten/ReaderNeuralKittenPreviewBindings.kt'
+      - 'android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralNativeG2P.kt'
+      - 'android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralKokoroEngine.kt'
   workflow_dispatch:
 permissions:
   contents: read
@@ -78,6 +82,8 @@ jobs:
           cp "$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/"*.kt "$testdir/"
           supertonic="$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/supertonic"
           cp "$supertonic/ReaderNeuralSupertonicEngine.kt" "$supertonic/ReaderNeuralSupertonicPreviewBindings.kt" "$testdir/"
+          kitten="$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/kitten"
+          cp "$kitten/ReaderNeuralKittenEngine.kt" "$kitten/ReaderNeuralKittenPreviewBindings.kt" "$testdir/"
           cat > "$testdir/KokoroRoutingTest.kt" <<'KOTLIN'
           package com.tifloacosta.nativeprototype
 
@@ -229,6 +235,94 @@ jobs:
               }
           }
           KOTLIN
+          cat > "$testdir/KittenRoutingTest.kt" <<'KOTLIN'
+          package com.tifloacosta.nativeprototype
+
+          import org.junit.Assert.*
+          import org.junit.Test
+
+          class KittenRoutingTest {
+              private val abi=setOf("x86_64")
+              private val fixtureID="a".repeat(64)
+              // Fixture only; neither a compiled production approval nor an assertion about license.
+              private fun fixture():ReaderNeuralApprovedManifest.Compiled {
+                  val pins=ReaderNeuralKittenAssets.files.map{
+                      ReaderNeuralCheckpoint.Pin(fixtureID,it.source,ReaderNeuralModelVerifier.Artifact(it.name,it.bytes,it.sha256))
+                  }
+                  return ReaderNeuralApprovedManifest.Compiled(
+                      ReaderNeuralKittenPreviewBindings.ids.associate{it to listOf(fixtureID)},mapOf(fixtureID to pins))
+              }
+              @Test fun exactKittenVoicesAndPackage() {
+                  val m=fixture()
+                  val all=ReaderNeuralKittenPreviewBindings.adapters(m,26,abi)
+                  val expected=setOf("kitten-pico-es:elena:es","kitten-pico-es:mateo:es","kitten-pico-es:pablo:es","kitten-pico-es:sofia:es")
+                  assertEquals(expected,all.map{it.runtime.choice.voice}.toSet())
+                  assertEquals(4,all.size)
+                  assertTrue(all.all{it.fragmentLimit==120 && it.runtime.choice.packages==setOf(fixtureID)})
+                  assertTrue(ReaderNeuralKittenPreviewBindings.adapters(m,25,abi).isEmpty())
+                  assertTrue(ReaderNeuralKittenPreviewBindings.adapters(m,26,setOf("mips")).isEmpty())
+                  assertTrue(ReaderNeuralKittenPreviewBindings.adapters(m.copy(voices=emptyMap()),26,abi).isEmpty())
+                  assertTrue(ReaderNeuralKittenPreviewBindings.adapters(m.copy(packages=emptyMap()),26,abi).isEmpty())
+                  val pins=m.packages.getValue(fixtureID)
+                  val bad=pins.mapIndexed{i,p->if(i==0)p.copy(artifact=p.artifact.copy(sha256="0".repeat(64))) else p}
+                  val wrongSource=pins.mapIndexed{i,p->if(i==0)p.copy(source="https://example.invalid/model.onnx") else p}
+                  assertTrue(ReaderNeuralKittenPreviewBindings.adapters(m.copy(packages=mapOf(fixtureID to bad)),26,abi).isEmpty())
+                  assertTrue(ReaderNeuralKittenPreviewBindings.adapters(m.copy(packages=mapOf(fixtureID to wrongSource)),26,abi).isEmpty())
+                  val other="b".repeat(64)
+                  assertTrue(ReaderNeuralKittenPreviewBindings.adapters(m.copy(packages=m.packages+(other to pins.map{it.copy(version=other)})),26,abi).isEmpty())
+                  assertTrue(ReaderNeuralKittenPreviewBindings.adapters(m.copy(voices=mapOf(expected.first() to listOf(fixtureID,fixtureID))),26,abi).isEmpty())
+              }
+
+              @Test fun cleanFailureBeforeAnyNativeLoadAndLeaseGates() {
+                  val empty=java.nio.file.Files.createTempDirectory("kitten-routing").toFile()
+                  try {
+                      assertTrue(ReaderNeuralKittenEngine.openRecoverable(empty) is ReaderNeuralKittenEngine.Open.CleanFailure)
+                  } finally { empty.deleteRecursively() }
+                  val m=fixture()
+                  val bindings=ReaderNeuralKittenPreviewBindings.adapters(m,26,abi)
+                  var installed=false
+                  var requested=0
+                  val runtime=ReaderNeuralRuntimeOwner(m.voices.mapValues{it.value.toSet()},bindings,{installed},{requested++;null},{})
+                  assertTrue(runtime.choices(ReaderNeuralReadingGate.Use.PREVIEW).isEmpty())
+                  installed=true
+                  assertEquals(4,runtime.choices(ReaderNeuralReadingGate.Use.PREVIEW).size)
+                  for(use in listOf(ReaderNeuralReadingGate.Use.READING,ReaderNeuralReadingGate.Use.AUDIO,ReaderNeuralReadingGate.Use.DAISY))
+                      assertTrue(runtime.choices(use).isEmpty())
+                  val selection=ReaderNeuralSelection.Stored.Neural(bindings.first().runtime.choice)
+                  assertTrue(runtime.start(selection,ReaderNeuralReadingGate.Use.READING) is ReaderNeuralRuntimeOwner.Start.Blocked)
+                  assertEquals(0,requested)
+                  assertTrue(runtime.start(selection,ReaderNeuralReadingGate.Use.PREVIEW) is ReaderNeuralRuntimeOwner.Start.Failed)
+                  assertEquals(1,requested)
+                  assertFalse(runtime.hasSession)
+              }
+
+              @Test fun combinedSeventyThreeRoutesWithoutDuplicateOrImplicitApproval() {
+                  val registry=ReaderNeuralCandidateRegistry()
+                  val k=registry.exactKokoroPackage()
+                  val s=ReaderNeuralSupertonicPreviewBindings.exactPackage()
+                  val kId=checkNotNull(ReaderNeuralApprovedManifest.packageID(k))
+                  val sId=checkNotNull(ReaderNeuralApprovedManifest.packageID(s))
+                  assertEquals(3,setOf(kId,sId,fixtureID).size)
+                  val m=fixture()
+                  val all=ReaderNeuralApprovedManifest.Compiled(
+                      m.voices+ReaderNeuralKokoroInventory.releaseEntries.associate{it.voice to listOf(kId)}+
+                          ReaderNeuralSupertonicSpec.variants.associate{it.id to listOf(sId)},
+                      m.packages+mapOf(kId to k.files.map{ReaderNeuralCheckpoint.Pin(kId,it.source,it.artifact)},
+                          sId to s.files.map{ReaderNeuralCheckpoint.Pin(sId,it.source,it.artifact)}))
+                  val dictionaryFixture:(String)->List<ReaderNeuralKokoroJapaneseFrontend.Token> =
+                      { error("Routing only; no verified tokenizer installed by this fixture") }
+                  val bindings=registry.candidatePreviewBindings(all,29,abi,dictionaryFixture)+
+                      ReaderNeuralSupertonicPreviewBindings.adapters(all,29,abi)+
+                      ReaderNeuralKittenPreviewBindings.adapters(all,29,abi)
+                  assertEquals(73,bindings.size)
+                  assertEquals(all.voices.keys,bindings.map{it.runtime.choice.voice}.toSet())
+                  val runtime=ReaderNeuralRuntimeOwner(all.voices.mapValues{it.value.toSet()},bindings,{true},
+                      { error("Routing-only fixture must not request lease") },{})
+                  assertEquals(73,runtime.choices(ReaderNeuralReadingGate.Use.PREVIEW).size)
+                  assertTrue(runtime.choices(ReaderNeuralReadingGate.Use.READING).isEmpty())
+              }
+          }
+          KOTLIN
           gradle :app:testDebugUnitTest --no-daemon --stacktrace
           python3 - <<'PY'
           import pathlib,xml.etree.ElementTree as ET
@@ -240,5 +334,9 @@ jobs:
           assert len(files)==1,files
           root=ET.parse(files[0]).getroot()
           assert int(root.attrib["tests"])==2 and root.attrib["failures"]=="0" and root.attrib["errors"]=="0" and root.attrib["skipped"]=="0"
-          print("KOKORO_AND_SUPERTONIC_CANDIDATE_PREVIEW_ROUTING_OK: 50+19 routes, exact package, platform and lease gates; no synthesis or distribution",flush=True)
+          files=list(pathlib.Path("app/build/test-results/testDebugUnitTest").glob("TEST-*KittenRoutingTest.xml"))
+          assert len(files)==1,files
+          root=ET.parse(files[0]).getroot()
+          assert int(root.attrib["tests"])==3 and root.attrib["failures"]=="0" and root.attrib["errors"]=="0" and root.attrib["skipped"]=="0"
+          print("KOKORO_SUPERTONIC_KITTEN_CANDIDATE_PREVIEW_ROUTING_OK: 73 combined routes, exact package, platform and lease gates; no synthesis or distribution",flush=True)
           PY

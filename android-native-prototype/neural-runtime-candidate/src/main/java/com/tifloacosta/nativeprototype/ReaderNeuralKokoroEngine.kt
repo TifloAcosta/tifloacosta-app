@@ -8,13 +8,6 @@ import org.json.JSONObject
 
 /** Bundled native provider candidate, deliberately outside release source set.
  * Only open under ReaderNeuralSpanishAdapter and its verified package lease. */
-internal object ReaderNeuralNativeG2P {
-    init { System.loadLibrary("tiflo_neural_g2p") }
-    external fun openNative(path:String):Long
-    external fun inferNative(handle:Long,ids:LongArray):LongArray
-    external fun closeNative(handle:Long)
-}
-
 internal class ReaderNeuralKokoroEngine private constructor(
     private val files:ReaderNeuralSpanishAdapter.ModelFiles,
     private val mode:Mode,

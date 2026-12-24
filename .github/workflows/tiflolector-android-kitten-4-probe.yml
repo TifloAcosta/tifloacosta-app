@@ -2,7 +2,10 @@ name: TifloLector Android - Kitten four-voice diagnostic (no distribution)
 on:
   push:
     branches: [development/android-native-next]
-    paths: ['.github/workflows/tiflolector-android-kitten-4-probe.yml']
+    paths:
+      - '.github/workflows/tiflolector-android-kitten-4-probe.yml'
+      - 'android-native-prototype/neural-runtime-candidate/kitten/ReaderNeuralKittenEngine.kt'
+      - 'android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralNativeG2P.kt'
   workflow_dispatch:
 permissions:
   contents: read
@@ -117,6 +120,7 @@ jobs:
             cp "$src/$name.kt" "$testdir/"
           done
           cp "$candidate/ReaderNeuralKittenEngine.kt" "$candidate/KittenProbe.kt" "$testdir/"
+          cp "$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralNativeG2P.kt" "$testdir/"
           gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
           python3 - <<'PY'
           import zipfile

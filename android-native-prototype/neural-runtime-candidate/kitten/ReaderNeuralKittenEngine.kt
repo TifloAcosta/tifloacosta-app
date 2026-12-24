@@ -10,12 +10,6 @@ import java.util.zip.ZipFile
 import org.json.JSONObject
 
 /** Isolated diagnostic only. The production selector must not load this candidate. */
-internal object ReaderNeuralNativeG2P {
-    init { System.loadLibrary("tiflo_neural_g2p") }
-    external fun openNative(path: String): Long
-    external fun inferNative(handle: Long, ids: LongArray): LongArray
-    external fun closeNative(handle: Long)
-}
 internal object ReaderNeuralKittenNative {
     init { System.loadLibrary("tiflo_neural_g2p") }
     external fun openNative(path: String): Long
@@ -30,14 +24,18 @@ internal object ReaderNeuralKittenAssets {
         "pablo" to "4252607dda288d7ab8c23b5c072319a36bea43a264a2348dbb289cb969409dec",
         "sofia" to "2af5752abe38204daf89718cfdc2de2c9a03a3e31511b79104e54f1b0be67ff4"
     )
-    private val pins = mapOf(
-        "model.onnx" to (3967605L to "53b72529e05b3bd92c754185cada01b9414947a6795a24540d792dcf2b7ad92c"),
-        "voices.npz" to (2089950L to "832e908c27bc7f8e63dbd96e2a9b15c8e45c7c67b9fe2aff27435887ea2e7c07"),
-        "vocab.json" to (1313L to "f96ba7baac25095152c28d9d23bca33685cd7411aad802f9fb1c9a3d2b06d046"),
-        "g2p_encoder_int8.onnx" to (7442863L to "096c71ce8373bd6d4c364b9fb2b20d8bad069fe3377e8753bd0fe15547d4be7d"),
-        "g2p_decoder_int8.onnx" to (8760593L to "c49ed6acd4df71eb97cd9c85c91bdb9eb8b2dfbc603c3ce76773e8177b089b1f"),
-        "g2p_tokenizer.json" to (56791L to "c91cf2b63537edbcd03a45bb27dc5be86ca8f870b972870e791655d9d947f124")
+    private const val KITTEN="https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/a5632deac7d92f6178db814d933eba746a97f2dc/"
+    private const val G2P="https://huggingface.co/northlight-ai/gpl-free-multilingual-g2p-onnx/resolve/2df88f5dbfbafc2dc6f23ea126a779578096bcea/"
+    data class FilePin(val name:String,val bytes:Long,val sha256:String,val source:String)
+    val files=listOf(
+        FilePin("model.onnx",3967605L,"53b72529e05b3bd92c754185cada01b9414947a6795a24540d792dcf2b7ad92c",KITTEN+"kitten_tts_2_pico_es_int4.onnx"),
+        FilePin("voices.npz",2089950L,"832e908c27bc7f8e63dbd96e2a9b15c8e45c7c67b9fe2aff27435887ea2e7c07",KITTEN+"voices_es.npz"),
+        FilePin("vocab.json",1313L,"f96ba7baac25095152c28d9d23bca33685cd7411aad802f9fb1c9a3d2b06d046",KITTEN+"vocab.json"),
+        FilePin("g2p_encoder_int8.onnx",7442863L,"096c71ce8373bd6d4c364b9fb2b20d8bad069fe3377e8753bd0fe15547d4be7d",G2P+"onnx/g2p_encoder_int8.onnx"),
+        FilePin("g2p_decoder_int8.onnx",8760593L,"c49ed6acd4df71eb97cd9c85c91bdb9eb8b2dfbc603c3ce76773e8177b089b1f",G2P+"onnx/g2p_decoder_int8.onnx"),
+        FilePin("g2p_tokenizer.json",56791L,"c91cf2b63537edbcd03a45bb27dc5be86ca8f870b972870e791655d9d947f124",G2P+"g2p_tokenizer.json")
     )
+    private val pins=files.associate{it.name to (it.bytes to it.sha256)}
     private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and 255) }
     fun verify(root: File) {
         check(root.list()?.toSet() == pins.keys)
@@ -104,29 +102,55 @@ internal object ReaderNeuralKittenInput {
     }
 }
 
-internal class ReaderNeuralKittenEngine(private val root: File) : AutoCloseable {
+internal class ReaderNeuralKittenEngine private constructor(private val root:File,deferred:Boolean):AutoCloseable {
+    constructor(root:File):this(root,false)
+    sealed class Open {
+        data class Ready(val engine:ReaderNeuralKittenEngine):Open()
+        data class CleanFailure(val error:Throwable):Open()
+        data class PartialFailure(val engine:ReaderNeuralKittenEngine,val error:Throwable):Open()
+    }
+    companion object {
+        fun openRecoverable(root:File):Open {
+            val owner=ReaderNeuralKittenEngine(root,true)
+            return try { owner.initialize();Open.Ready(owner) }
+            catch(error:Throwable) {
+                try { owner.close();Open.CleanFailure(error) }
+                catch(cleanup:Throwable) {
+                    if(cleanup!==error)error.addSuppressed(cleanup)
+                    Open.PartialFailure(owner,error)
+                }
+            }
+        }
+    }
     private var frontend = 0L
     private var model = 0L
     private lateinit var vocab: Map<String, Long>
     private lateinit var src: JSONObject
     private lateinit var dst: Map<Long, String>
     init {
-        try {
-            ReaderNeuralKittenAssets.verify(root)
-            val v = JSONObject(File(root, "vocab.json").readText())
-            vocab = v.keys().asSequence().associateWith { v.getLong(it) }
-            val tok = JSONObject(File(root, "g2p_tokenizer.json").readText())
-            src = tok.getJSONObject("src_vocab")
-            val target = tok.getJSONObject("tgt_vocab")
-            dst = target.keys().asSequence().associate { target.getLong(it) to it }
-            frontend = ReaderNeuralNativeG2P.openNative(root.path)
-            check(frontend != 0L)
-            model = ReaderNeuralKittenNative.openNative(File(root, "model.onnx").path)
-            check(model != 0L)
-        } catch (e: Throwable) {
-            close()
-            throw e
+        // Preserve the historic diagnostic constructor. The lease-aware caller
+        // uses openRecoverable so partial handles cannot escape the owner.
+        if(!deferred) {
+            try { initialize() }
+            catch(error:Throwable) {
+                try { close() }
+                catch(cleanup:Throwable) { if(cleanup!==error)error.addSuppressed(cleanup) }
+                throw error
+            }
         }
+    }
+    private fun initialize() {
+        ReaderNeuralKittenAssets.verify(root)
+        val v = JSONObject(File(root, "vocab.json").readText())
+        vocab = v.keys().asSequence().associateWith { v.getLong(it) }
+        val tok = JSONObject(File(root, "g2p_tokenizer.json").readText())
+        src = tok.getJSONObject("src_vocab")
+        val target = tok.getJSONObject("tgt_vocab")
+        dst = target.keys().asSequence().associate { target.getLong(it) to it }
+        frontend = ReaderNeuralNativeG2P.openNative(root.path)
+        check(frontend != 0L)
+        model = ReaderNeuralKittenNative.openNative(File(root, "model.onnx").path)
+        check(model != 0L)
     }
     private fun phonemes(word: String): String {
         val ids = mutableListOf(src.getLong("<es>"))

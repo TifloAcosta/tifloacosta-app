@@ -6,6 +6,7 @@ const read = name => readFileSync(new URL(name, root), 'utf8');
 const activity = read('NativePrototypeActivity.kt');
 const settings = read('NativeSecondaryScreens.kt');
 const visual = read('NativeVisualPreferences.kt');
+const hub = read('NativeSettingsHub.kt');
 
 test('existing enlarged text is migrated and a downgrade retains enlargement', () => {
     assert.match(visual, /val legacy = if \(prefs.getBoolean\("enlarged", false\)\) 1 else 0/);
@@ -26,14 +27,14 @@ test('all Material typography roles get the new line-height and weight preferenc
 });
 test('settings menu has a single visual navigation row and detail-level back, no duplicate back inside', () => {
     const menu = settings.slice(settings.indexOf('private fun NativeSettingsScreen('), settings.indexOf('private fun NativeVisualSettingsScreen('));
-    assert.equal((menu.match(/NativeHomeDestinationRow\(/g)||[]).length,7);
+    assert.equal((menu.match(/NativeHomeDestinationRow\(/g)||[]).length,10);
     assert.match(menu,/onDetails\("visual"\)/);
     assert.match(menu,/"visual" -> NativeVisualSettingsScreen\(uiLanguage, prefs\)/);
     assert.doesNotMatch(menu,/TextButton\(onClick = \{ details = ""/);
     assert.match(settings,/BackHandler\(enabled = destination == NativeDestinations.SETTINGS && settingsDetails.isNotEmpty\(\)\)/);
     assert.match(settings,/if \(settingsDetails.isEmpty\(\)\) settingsRootScroll else settingsDetailScroll/);
-    assert.match(settings,/ENABLE_NOTIFICATIONS/);
-    assert.match(settings,/Settings.ACTION_APPLICATION_DETAILS_SETTINGS/);
+    assert.match(hub,/ENABLE_NOTIFICATIONS/);
+    assert.match(hub,/Settings.ACTION_APPLICATION_DETAILS_SETTINGS/);
 });
 test('visual choices use same accessible selectors and reset only visual values', () => {
     const page = settings.slice(settings.indexOf('private fun NativeVisualSettingsScreen('), settings.indexOf('internal fun nativeMenuStyleText('));

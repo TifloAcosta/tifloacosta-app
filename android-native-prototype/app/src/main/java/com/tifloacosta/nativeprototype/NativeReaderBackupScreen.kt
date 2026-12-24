@@ -99,7 +99,7 @@ fun NativeReaderBackupScreen(english: Boolean, onRestored: () -> Unit, onBack: (
         ActivityResultContracts.OpenDocument()
     ) { uri -> if (uri != null) selectedBackup = uri }
 
-    BackHandler(enabled = !working) { onBack() }
+    BackHandler { if (!working) onBack() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(enabled = !working, onClick = onBack) {

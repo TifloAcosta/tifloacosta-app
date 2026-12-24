@@ -5,9 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
@@ -179,6 +185,21 @@ fun NativeSecondaryScreen(
     LaunchedEffect(settingsDetails) {
         if (settingsDetails.isNotEmpty()) settingsDetailScroll.scrollTo(0)
     }
+    // These screens own their scroll, title and Back action. Do not nest them
+    // inside the settings scroll or expose a second Back button.
+    if (destination == NativeDestinations.SETTINGS && settingsDetails == "backup") {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            NativeReaderBackupScreen(english, onRestored = {}, onBack = { settingsDetails = "" })
+        }
+        // TifloLector reloads its library from disk on the next entry.
+        return
+    }
+    if (destination == NativeDestinations.SETTINGS && settingsDetails == "personalNews") {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            NativePersonalNewsScreen(LocalNativeUiLanguage.current) { settingsDetails = "notifications" }
+        }
+        return
+    }
     BackHandler(enabled = destination == NativeDestinations.SETTINGS && settingsDetails.isNotEmpty()) {
         settingsDetails = ""
     }
@@ -203,13 +224,18 @@ fun NativeSecondaryScreen(
             "guide" -> NativeUsageGuideStrings.get(uiLanguage, "guide")
             "storage" -> nativeCacheText(uiLanguage, 0)
             "personalization" -> nativeMenuStyleText(uiLanguage, 0)
+            "notifications" -> NativeSettingsHubStrings.get(uiLanguage, "notifications")
+            "app" -> NativeSettingsHubStrings.get(uiLanguage, "app")
             "" -> NativeUiText.get(uiLanguage, "settings")
             else -> NativeUiText.get(uiLanguage, settingsDetails)
         }
         NativeDestinations.SOUND_SEARCH -> NativeUiText.get(uiLanguage, "sounds")
         else -> NativeUiText.get(uiLanguage, "youtubeSearch")
     }
-    Column(modifier = Modifier.fillMaxWidth().padding(16.dp).then(
+    Column(modifier = Modifier.fillMaxWidth().then(
+        if (destination == NativeDestinations.SETTINGS) Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+        else Modifier
+    ).padding(16.dp).then(
         if (destination == NativeDestinations.SETTINGS) Modifier.verticalScroll(
             if (settingsDetails.isEmpty()) settingsRootScroll else settingsDetailScroll
         )
@@ -335,7 +361,9 @@ private fun NativeSettingsScreen(details: String, onDetails: (String) -> Unit) {
             "guide" -> NativeUsageGuideScreen()
             "storage" -> NativeStorageCacheScreen(uiLanguage)
             "personalization" -> NativeMenuStyleSettings(uiLanguage)
-            else -> NativeContactScreen()
+            "notifications" -> NativeSettingsNotifications(uiLanguage) { onDetails("personalNews") }
+            "app" -> NativeSettingsAppInfo(uiLanguage)
+            "contact" -> NativeContactScreen()
         }
         return
     }
@@ -350,37 +378,31 @@ private fun NativeSettingsScreen(details: String, onDetails: (String) -> Unit) {
             val code = NativeUiText.choices[selected].first
             language = code; prefs.edit().putString("language", code).apply()
         }
-        // A single row per independent destination, matching Home without
-        // nesting the controls of multiple screens in the accessibility tree.
-        Column {
-            NativeHomeDestinationRow(nativeVisualText(uiLanguage, 0)) { onDetails("visual") }
-            NativeHomeMenuDivider()
-            NativeHomeDestinationRow(nativeMenuStyleText(uiLanguage, 0)) { onDetails("personalization") }
-            NativeHomeMenuDivider()
-            NativeHomeDestinationRow(nativeCacheText(uiLanguage, 0)) { onDetails("storage") }
-            NativeHomeMenuDivider()
-            NativeHomeDestinationRow(NativeUsageGuideStrings.get(uiLanguage, "guide")) { onDetails("guide") }
-            NativeHomeMenuDivider()
-            NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "privacy")) { onDetails("privacy") }
-            NativeHomeMenuDivider()
-            NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "accessibility")) { onDetails("accessibility") }
-            NativeHomeMenuDivider()
-            NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "contact")) { onDetails("contact") }
-        }
-        Button(onClick = {
-            prefs.edit().putBoolean("push-consent", true).apply()
-            val consent = Intent("com.tifloacosta.app.ENABLE_NOTIFICATIONS").apply {
-                setClassName(context.packageName, "com.tifloacosta.app.NativePushConsentReceiver")
+        // A single accessible navigation row per independent destination.
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Column {
+                NativeHomeDestinationRow(nativeVisualText(uiLanguage, 0)) { onDetails("visual") }
+                NativeHomeMenuDivider()
+                NativeHomeDestinationRow(nativeMenuStyleText(uiLanguage, 0)) { onDetails("personalization") }
+                NativeHomeMenuDivider()
+                NativeHomeDestinationRow(nativeCacheText(uiLanguage, 0)) { onDetails("storage") }
+                NativeHomeMenuDivider()
+                NativeHomeDestinationRow(NativeSettingsHubStrings.get(uiLanguage, "backup")) { onDetails("backup") }
+                NativeHomeMenuDivider()
+                NativeHomeDestinationRow(NativeSettingsHubStrings.get(uiLanguage, "notifications")) { onDetails("notifications") }
+                NativeHomeMenuDivider()
+                NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "contact")) { onDetails("contact") }
+                NativeHomeMenuDivider()
+                NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "privacy")) { onDetails("privacy") }
+                NativeHomeMenuDivider()
+                NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "accessibility")) { onDetails("accessibility") }
+                NativeHomeMenuDivider()
+                NativeHomeDestinationRow(NativeUsageGuideStrings.get(uiLanguage, "guide")) { onDetails("guide") }
+                NativeHomeMenuDivider()
+                NativeHomeDestinationRow(NativeSettingsHubStrings.get(uiLanguage, "app")) { onDetails("app") }
             }
-            runCatching { context.sendBroadcast(consent) }
-        }) {
-            Text(NativeUiText.get(uiLanguage, "notifications"))
         }
-        Button(onClick = {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.parse("package:" + context.packageName))
-            runCatching { context.startActivity(intent) }
-        }) { Text(NativeUiText.get(uiLanguage, "androidPermissions")) }
     }
 }
 

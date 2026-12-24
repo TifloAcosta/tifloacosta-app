@@ -1,0 +1,391 @@
+name: TifloLector Android - Magpie JNI preview bridge diagnostic (no distribution)
+on:
+  push:
+    branches: [development/android-native-next]
+    paths:
+      - '.github/workflows/tiflolector-android-magpie-jni-probe.yml'
+      - 'android-native-prototype/neural-runtime-candidate/magpie/**'
+      - 'android-native-prototype/neural-diagnostics/magpie/MagpieAndroidProbe.cpp'
+      - 'android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralMagpiePcm.kt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    env:
+      ABI: ${{ matrix.abi }}
+      UPSTREAM_REV: abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8
+      NDK_VERSION: 28.2.13676358
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        if: matrix.abi == 'x86_64'
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        if: matrix.abi == 'x86_64'
+        with:
+          gradle-version: 8.13
+      - name: Verify the exact thirteen Magpie catalog variants
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          root=pathlib.Path("android-native-prototype")
+          catalog=json.loads((root/"app/src/main/assets/reader-neural-voice-catalog.json").read_text())
+          voices=[v for v in catalog["voices"] if v["engine"]=="magpie"]
+          assert len(voices)==13
+          actual={v["id"] for v in voices}
+          source=(root/"neural-diagnostics/magpie/MagpieAndroidProbe.cpp").read_text()
+          variants=re.findall(r'^\s*\{(\d+),"([^"]+)","[^"]+"\},?$',source,re.M)
+          assert len(variants)==13
+          assert {"magpie:"+speaker+":"+language for speaker,language in variants}==actual
+          assert all(v["id"]=="magpie:"+v["providerVoice"]+":"+v["providerLocale"] for v in voices)
+          engine=(root/"neural-runtime-candidate/magpie/ReaderNeuralMagpieEngine.kt").read_text()
+          kotlin=re.findall(r'Variant\((\d+),"([^"]+)"\)',engine)
+          assert len(kotlin)==13 and {"magpie:"+s+":"+l for s,l in kotlin}==actual
+          pins=json.loads((root/"neural-diagnostics/magpie/magpie-model-pins.json").read_text())
+          expected={}
+          for model in pins["models"]:
+              for art in model["artifacts"]:
+                  if art["type"]=="file":expected[art["filename"]]=(art["size"],art["sha256"])
+                  else:
+                      for member in art["members"]:expected[member["name"]]=(member["size"],member["sha256"])
+          found={n:(int(size),sha) for n,size,sha in re.findall(r'Pin\("([^"]+)",(\d+)L,"([a-f0-9]{64})",',engine)}
+          assert len(expected)==12 and found==expected
+          PY
+      - name: Prepare pinned NDK and pinned NeMo source
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkroot="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK unavailable}}"
+          ndk="$sdkroot/ndk/$NDK_VERSION"
+          if [ ! -x "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" ]; then
+            manager="$(find "$sdkroot/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort -V | tail -n 1)"
+            test -x "$manager"
+            "$manager" --sdk_root="$sdkroot" "ndk;$NDK_VERSION"
+          fi
+          grep -Eq "^Pkg.Revision[[:space:]]*=[[:space:]]*$NDK_VERSION" "$ndk/source.properties"
+          echo "MAGPIE_NDK=$ndk" >> "$GITHUB_ENV"
+          source="$RUNNER_TEMP/nemo-magpie"
+          git init "$source"
+          git -C "$source" fetch --depth=1 https://github.com/NVIDIA/NeMo-Speech.cpp.git "$UPSTREAM_REV"
+          git -C "$source" checkout --detach FETCH_HEAD
+          test "$(git -C "$source" rev-parse HEAD)" = "$UPSTREAM_REV"
+          git -C "$source" submodule update --init --depth=1 llama.cpp
+          test "$(git -C "$source/llama.cpp" rev-parse HEAD)" = "$(git -C "$source" rev-parse HEAD:llama.cpp)"
+          git -C "$source" submodule status llama.cpp
+          # Local disposable checkout only; production application and iOS are untouched.
+          python3 - "$source" "$GITHUB_WORKSPACE" <<'PY'
+          import pathlib, sys
+          source,repo=map(pathlib.Path,sys.argv[1:])
+          target=source/"src/tts/magpietts/CMakeLists.txt"
+          text=target.read_text()
+          old="add_library(nemo_speech_tts SHARED"
+          assert text.count(old)==1
+          target.write_text(text.replace(old,"add_library(nemo_speech_tts STATIC",1))
+          probe=repo/"android-native-prototype/neural-diagnostics/magpie/MagpieAndroidProbe.cpp"
+          jni=repo/"android-native-prototype/neural-runtime-candidate/magpie/MagpieAndroidJni.cpp"
+          assert probe.is_file() and jni.is_file()
+          # Reuse the exact previously tested bridge translation unit without
+          # changing its CLI or triggering another full thirteen-voice probe.
+          with (source/"CMakeLists.txt").open("a") as out:
+              out.write('\nadd_library(tiflo_magpie_jni SHARED "'+str(probe)+'" "'+str(jni)+'")\n')
+              out.write('target_compile_definitions(tiflo_magpie_jni PRIVATE main=tiflo_magpie_unused_cli_entry)\n')
+              out.write('target_link_libraries(tiflo_magpie_jni PRIVATE nemo_speech_tts)\n')
+              out.write('target_compile_features(tiflo_magpie_jni PRIVATE cxx_std_17)\n')
+              out.write('target_link_options(tiflo_magpie_jni PRIVATE -Wl,--no-undefined -Wl,-z,max-page-size=16384)\n')
+              out.write('set_target_properties(tiflo_magpie_jni PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/jni-out")\n')
+          PY
+      - name: Cross-compile the isolated JNI library
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S "$RUNNER_TEMP/nemo-magpie" -B "$RUNNER_TEMP/magpie-build" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$MAGPIE_NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI="$ABI" -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static \
+            -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
+            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+            -DNEMO_SPEECH_BUILD_TTS=ON -DNEMO_SPEECH_BUILD_ASR=OFF \
+            -DNEMO_SPEECH_BUILD_DIAR=OFF -DNEMO_SPEECH_BUILD_NMT=OFF \
+            -DNEMO_SPEECH_BUILD_S2S=OFF -DNEMO_SPEECH_BUILD_SPEECHLM=OFF \
+            -DNEMO_SPEECH_BUILD_CLI=OFF -DNEMO_SPEECH_BUILD_MIC_CAPTURE=OFF \
+            -DNEMO_SPEECH_BUILD_HTTP=OFF -DNEMO_SPEECH_BUILD_GRPC=OFF \
+            -DNEMO_SPEECH_BUILD_TESTS=OFF -DBUILD_TESTING=OFF \
+            -DNEMO_SPEECH_BUILD_EXAMPLES=OFF -DNEMO_SPEECH_BUILD_TOOLS=OFF \
+            -DNEMO_SPEECH_WITH_NORM=OFF -DNEMO_SPEECH_TTS_WITH_JA=OFF \
+            -DNEMO_SPEECH_TTS_WITH_ZH=OFF -DGGML_NATIVE=OFF \
+            -DGGML_METAL=OFF -DGGML_CUDA=OFF -DGGML_VULKAN=OFF \
+            -DGGML_BLAS=OFF -DGGML_OPENMP=OFF -DGGML_LLAMAFILE=OFF -DGGML_BACKEND_DL=OFF
+          cmake --build "$RUNNER_TEMP/magpie-build" --target tiflo_magpie_jni --parallel 3
+          probe="$RUNNER_TEMP/magpie-build/jni-out/libtiflo_magpie_jni.so"
+          test -f "$probe"
+          cp "$probe" "$RUNNER_TEMP/libtiflo_magpie_jni.so"
+      - name: Verify ELF architecture, dependencies, symbols and 16 KiB alignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$MAGPIE_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          probe="$RUNNER_TEMP/libtiflo_magpie_jni.so"
+          mkdir -p "$RUNNER_TEMP/magpie-evidence"
+          out="$RUNNER_TEMP/magpie-evidence"
+          "$bin/llvm-readelf" -h "$probe" | tee "$out/elf-header.txt"
+          "$bin/llvm-readelf" -lW "$probe" | tee "$out/elf-program.txt"
+          "$bin/llvm-readelf" -d "$probe" | tee "$out/elf-dynamic.txt"
+          "$bin/llvm-nm" -D --defined-only "$probe" > "$out/symbols.txt"
+          for symbol in Java_com_tifloacosta_nativeprototype_ReaderNeuralMagpieNative_createNative Java_com_tifloacosta_nativeprototype_ReaderNeuralMagpieNative_renderNative Java_com_tifloacosta_nativeprototype_ReaderNeuralMagpieNative_closeNative; do
+            if ! grep -E "[[:space:]]$symbol$" "$out/symbols.txt"; then
+              echo "Missing exact required linked symbol: $symbol"
+              grep -E 'MagpieNative|tiflo_magpie_' "$out/symbols.txt" || true
+              exit 1
+            fi
+          done
+          python3 - "$out" "$ABI" <<'PY'
+          import pathlib,re,sys
+          p=pathlib.Path(sys.argv[1])
+          header=(p/"elf-header.txt").read_text()
+          assert "ELF64" in header and re.search(r"Type:\s+DYN",header)
+          assert re.search(r"Machine:\s+(?:AArch64)" if sys.argv[2]=="arm64-v8a" else r"Machine:\s+(?:Advanced Micro Devices X86-64|AMD x86-64|X86-64)",header,re.I)
+          ph=(p/"elf-program.txt").read_text()
+          loads=[line.split() for line in ph.splitlines() if re.match(r"\s*LOAD\s",line)]
+          assert loads and all(int(row[-1],16)>=16384 for row in loads)
+          dynamic=(p/"elf-dynamic.txt").read_text()
+          needed=set(re.findall(r"Shared library: \[([^\]]+)\]",dynamic))
+          assert needed <= {"libc.so","libm.so","libdl.so","liblog.so","libandroid.so","libz.so"},needed
+          assert not re.search(r"\((?:RPATH|RUNPATH)\)",dynamic)
+          print("ELF shared JNI ABI, exported JNI symbols, dependencies and 16 KiB LOAD alignment verified.")
+          PY
+      - name: Acquire the officially prepared exact Magpie assets
+        if: matrix.abi == 'x86_64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 android-native-prototype/neural-diagnostics/magpie/prepare-magpie-models.py "$RUNNER_TEMP/magpie-assets" | tee "$RUNNER_TEMP/magpie-evidence/model-verification.txt"
+      - name: Build temporary Android bridge instrumentation target
+        if: matrix.abi == 'x86_64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p MagpieJniAndroid/app/src/main/jniLibs/x86_64 MagpieJniAndroid/app/src/androidTest/java/com/tifloacosta/nativeprototype
+          cd MagpieJniAndroid
+          cp "$RUNNER_TEMP/libtiflo_magpie_jni.so" app/src/main/jniLibs/x86_64/
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'MagpieJniAndroid'
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins {
+            id 'com.android.application' version '8.13.2'
+            id 'org.jetbrains.kotlin.android' version '2.3.21'
+          }
+          android {
+            namespace 'org.tifloacosta.magpiejni'
+            compileSdk 36
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+            defaultConfig {
+              applicationId 'org.tifloacosta.magpiejni'
+              minSdk 26
+              targetSdk 35
+              ndk { abiFilters 'x86_64' }
+              testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+            }
+          }
+          kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+          dependencies {
+            implementation 'androidx.annotation:annotation:1.9.1'
+            androidTestImplementation 'androidx.test:runner:1.6.2'
+            androidTestImplementation 'junit:junit:4.13.2'
+          }
+          EOF
+          echo android.useAndroidX=true > gradle.properties
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="Local test"/></manifest>' > app/src/main/AndroidManifest.xml
+          source="$GITHUB_WORKSPACE/android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype"
+          testdir=app/src/androidTest/java/com/tifloacosta/nativeprototype
+          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralInstallPresentation ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralResampler ReaderNeuralMagpiePcm; do
+            cp "$source/$name.kt" "$testdir/"
+          done
+          candidate="$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/magpie"
+          cp "$candidate/ReaderNeuralMagpieEngine.kt" "$candidate/ReaderNeuralMagpiePreviewBindings.kt" "$testdir/"
+          cat > "$testdir/MagpieJniTest.kt" <<'KOTLIN'
+          package com.tifloacosta.nativeprototype
+
+          import android.os.Build
+          import android.util.Log
+          import androidx.test.platform.app.InstrumentationRegistry
+          import java.io.File
+          import java.util.UUID
+          import java.util.concurrent.atomic.AtomicInteger
+          import org.junit.Assert.*
+          import org.junit.Test
+
+          class MagpieJniTest {
+              private val abi=setOf("x86_64")
+              private val ttsID="a".repeat(64)
+              private val codecID="b".repeat(64)
+              private val tokenizerID="c".repeat(64)
+              // Local test fixture only, NOT compiled approvals or real tokenizer URLs.
+              private fun fixture():ReaderNeuralApprovedManifest.Compiled {
+                  fun group(id:String,pins:List<ReaderNeuralMagpieAssets.Pin>)=pins.map{
+                      ReaderNeuralCheckpoint.Pin(id,it.source?:"https://fixture.invalid/magpie/"+it.name,
+                          ReaderNeuralModelVerifier.Artifact(it.name,it.bytes,it.sha256))
+                  }
+                  return ReaderNeuralApprovedManifest.Compiled(
+                      ReaderNeuralMagpieInventory.variants.associate{it.id to listOf(ttsID,codecID,tokenizerID)},
+                      mapOf(ttsID to group(ttsID,listOf(ReaderNeuralMagpieAssets.tts)),
+                          codecID to group(codecID,listOf(ReaderNeuralMagpieAssets.codec)),
+                          tokenizerID to group(tokenizerID,ReaderNeuralMagpieAssets.tokenizer)))
+              }
+
+              @Test fun thirteenExactRoutesWithoutRegistrationOrUseBypass() {
+                  val m=fixture()
+                  assertEquals(13,ReaderNeuralMagpieInventory.variants.size)
+                  val bindings=ReaderNeuralMagpiePreviewBindings.adapters(m,26,abi,true)
+                  assertEquals(13,bindings.size)
+                  assertEquals(m.voices.keys,bindings.map{it.runtime.choice.voice}.toSet())
+                  assertTrue(bindings.all{it.fragmentLimit==120&&it.runtime.uses==setOf(ReaderNeuralReadingGate.Use.PREVIEW)})
+                  assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(m,26,abi).isEmpty())
+                  assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(m,25,abi,true).isEmpty())
+                  assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(m,26,setOf("x86"),true).isEmpty())
+                  assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(m.copy(voices=emptyMap()),26,abi,true).isEmpty())
+                  assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(m.copy(packages=m.packages-tokenizerID),26,abi,true).isEmpty())
+                  val pins=m.packages.getValue(tokenizerID)
+                  val bad=pins.mapIndexed{i,p->if(i==0)p.copy(artifact=p.artifact.copy(sha256="0".repeat(64))) else p}
+                  assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(m.copy(packages=m.packages+(tokenizerID to bad)),26,abi,true).isEmpty())
+                  assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(m.copy(packages=m.packages+(tokenizerID to pins.map{
+                      it.copy(source="https://fixture.invalid/raw.nemo")
+                  })),26,abi,true).isEmpty())
+                  val first=bindings.first().runtime.choice.voice
+                  val onlyOne=m.copy(voices=mapOf(first to listOf(ttsID,codecID,tokenizerID)))
+                  assertEquals(1,ReaderNeuralMagpiePreviewBindings.adapters(onlyOne,26,abi,true).size)
+                  val duplicate=m.copy(voices=mapOf(first to listOf(ttsID,codecID,codecID)))
+                  assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(duplicate,26,abi,true).isEmpty())
+                  Log.i("MAGPIE_JNI","MAGPIE_JNI_13_CANDIDATE_ROUTES_OK")
+              }
+
+              @Test fun actualNativeSessionThroughReaderPreviewLeaseFixture() {
+                  val m=fixture()
+                  val root=File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir,"magpie")
+                  val directories=mapOf(ttsID to File(root,"tts"),codecID to File(root,"codec"),tokenizerID to File(root,"tokenizer"))
+                  val bindings=ReaderNeuralMagpiePreviewBindings.adapters(m,Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS.toSet(),true)
+                  assertEquals(13,bindings.size)
+                  var installed=false
+                  var acquired=0
+                  var released=0
+                  val access=ReaderNeuralVoiceInstaller.ReadingAccess(ReaderNeuralRemovalOwner.Lease(UUID.randomUUID()),directories)
+                  val runtime=ReaderNeuralRuntimeOwner(m.voices.mapValues{it.value.toSet()},bindings,{installed},
+                      {acquired++;access},{assertSame(access,it);released++})
+                  assertTrue(runtime.choices(ReaderNeuralReadingGate.Use.PREVIEW).isEmpty())
+                  installed=true
+                  assertEquals(13,runtime.choices(ReaderNeuralReadingGate.Use.PREVIEW).size)
+                  for(use in listOf(ReaderNeuralReadingGate.Use.READING,ReaderNeuralReadingGate.Use.AUDIO,ReaderNeuralReadingGate.Use.DAISY))
+                      assertTrue(runtime.choices(use).isEmpty())
+                  val selection=ReaderNeuralSelection.Stored.Neural(bindings.single{it.runtime.choice.voice=="magpie:0:es"}.runtime.choice)
+                  assertTrue(runtime.start(selection,ReaderNeuralReadingGate.Use.READING) is ReaderNeuralRuntimeOwner.Start.Blocked)
+                  assertEquals(0,acquired)
+                  val start=runtime.start(selection,ReaderNeuralReadingGate.Use.PREVIEW)
+                  assertTrue("Expected real JNI session: $start",start is ReaderNeuralRuntimeOwner.Start.Started)
+                  val id=(start as ReaderNeuralRuntimeOwner.Start.Started).id
+                  try{
+                      assertEquals(1,acquired);assertEquals(0,released)
+                      val before=System.nanoTime()
+                      val wav=runtime.render(id,"Hola, esta es una prueba."){false}
+                      val clip=checkNotNull(ReaderNeuralAudioContract.validate(wav))
+                      val elapsed=(System.nanoTime()-before)/1_000_000L
+                      assertTrue(clip.frames>0)
+                      Log.i("MAGPIE_JNI","MAGPIE_JNI_READER_WAV_OK frames="+clip.frames+" rate=24000 elapsed_ms="+elapsed)
+                      val calls=AtomicInteger()
+                      assertTrue(runCatching{runtime.render(id,"Prueba de cancelación."){calls.incrementAndGet()>=3}}.isFailure)
+                      assertTrue(calls.get()>=3)
+                      val recovered=runtime.render(id,"Hola, esta es una prueba."){false}
+                      assertNotNull(ReaderNeuralAudioContract.validate(recovered))
+                      assertEquals(0,released)
+                      Log.i("MAGPIE_JNI","MAGPIE_JNI_RECOVERY_OK")
+                  }finally{
+                      assertTrue(runtime.close(id))
+                  }
+                  assertEquals(1,released)
+                  assertFalse(runtime.hasSession)
+                  assertFalse(ReaderNeuralMagpieNative.closeNative(0))
+                  assertNull(ReaderNeuralMagpieNative.renderNative(0,byteArrayOf(65),byteArrayOf(101,115),0,
+                      ReaderNeuralMagpieNative.Cancellation{false}))
+                  Log.i("MAGPIE_JNI","MAGPIE_JNI_NATIVE_LEASE_CLOSE_OK")
+              }
+          }
+          KOTLIN
+          gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          test -f app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+      - name: Prepare isolated emulator integration test
+        if: matrix.abi == 'x86_64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/run-magpie-jni.sh" <<'PROBE'
+          set -euo pipefail
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 26
+          test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          cd "$RUNNER_TEMP/MagpieJniAndroid"
+          app=org.tifloacosta.magpiejni
+          adb install app/build/outputs/apk/debug/app-debug.apk
+          adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb shell "run-as $app mkdir -p files/magpie/tts files/magpie/codec files/magpie/tokenizer"
+          trap 'adb uninstall org.tifloacosta.magpiejni.test || true; adb uninstall org.tifloacosta.magpiejni || true' EXIT
+          assets="$RUNNER_TEMP/magpie-assets"
+          model=magpie_tts_multilingual_357m.v2607.f16.gguf
+          codec=nemo_nano_codec_22khz_1.89kbps_21.5fps.decoder.f16.gguf
+          adb shell -T "run-as $app sh -c 'cat > files/magpie/tts/$model'" < "$assets/$model"
+          adb shell -T "run-as $app sh -c 'cat > files/magpie/codec/$codec'" < "$assets/$codec"
+          for file in "$assets"/tokenizer/*; do
+            test -f "$file"
+            name="$(basename "$file")"
+            adb shell -T "run-as $app sh -c 'cat > files/magpie/tokenizer/$name'" < "$file"
+          done
+          timeout 15m adb shell am instrument -w "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/magpie-evidence/jni-instrumentation.txt"
+          grep -q 'OK (2 tests)' "$RUNNER_TEMP/magpie-evidence/jni-instrumentation.txt"
+          adb logcat -d -s MAGPIE_JNI:I '*:S' | tee "$RUNNER_TEMP/magpie-evidence/jni-pcm.txt"
+          for marker in MAGPIE_JNI_13_CANDIDATE_ROUTES_OK MAGPIE_JNI_READER_WAV_OK MAGPIE_JNI_RECOVERY_OK MAGPIE_JNI_NATIVE_LEASE_CLOSE_OK; do
+            grep -q "$marker" "$RUNNER_TEMP/magpie-evidence/jni-pcm.txt"
+          done
+          PROBE
+          bash -n "$RUNNER_TEMP/run-magpie-jni.sh"
+      - name: Enable KVM for research emulator
+        if: matrix.abi == 'x86_64'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test JNI preview, cancellation, recovery and release on Android API 26
+        if: matrix.abi == 'x86_64'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 26
+          arch: x86_64
+          target: default
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096 -partition-size 4096
+          script: bash "$RUNNER_TEMP/run-magpie-jni.sh"
+      - name: Retain diagnostic text evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: magpie-jni-diagnostic-${{ matrix.abi }}
+          path: ${{ runner.temp }}/magpie-evidence/*.txt
+          retention-days: 7
+          if-no-files-found: warn

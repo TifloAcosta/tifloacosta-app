@@ -18,12 +18,13 @@ internal class NativeMusicImporter(context: Context) {
     private val resolver = app.contentResolver
 
     /** Copy temporary shared audio into private storage; never mutate the sender's file. */
-    suspend fun importShared(uri: Uri): NativeMusicTrack = withContext(Dispatchers.IO) {
+    suspend fun importShared(uri: Uri, id: String = UUID.randomUUID().toString()): NativeMusicTrack = withContext(Dispatchers.IO) {
+        require(UUID.fromString(id).toString() == id)
         require(uri.scheme == "content")
         val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "audio"
         val safeName = name.replace(Regex("[^\\p{L}\\p{N}._ -]"), "_").takeLast(180).trim('.',' ').ifBlank { "audio" }
-        val dir = File(app.filesDir, "music-imports/" + UUID.randomUUID())
+        val dir = File(app.filesDir, "music-imports/" + id)
         check(dir.mkdirs())
         val target = File(dir, safeName)
         try {

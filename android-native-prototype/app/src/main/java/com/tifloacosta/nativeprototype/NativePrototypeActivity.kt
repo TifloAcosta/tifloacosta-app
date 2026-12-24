@@ -68,32 +68,9 @@ object PrototypeNavigation {
     fun parentOf(destination: Int): Int = HOME
 }
 
-/** A new share gets a distinct serial even if the same document is shared again. */
-private data class SharedReaderFiles(val serial: Int, val uris: List<Uri>)
-
 class NativePrototypeActivity : ComponentActivity() {
-    private var serial = 0
-    private var pendingSharedFiles by mutableStateOf<SharedReaderFiles?>(null)
-    private var pendingSharedText by mutableStateOf<String?>(null)
-
-    @Suppress("DEPRECATION")
     private fun acceptSharedFiles(incoming: Intent?) {
-        if (incoming?.action != Intent.ACTION_SEND &&
-            incoming?.action != Intent.ACTION_SEND_MULTIPLE) return
-        val collected = mutableListOf<Uri>()
-        incoming.clipData?.let { clip ->
-            for (index in 0 until clip.itemCount.coerceAtMost(40))
-                clip.getItemAt(index).uri?.let(collected::add)
-        }
-        incoming.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let(collected::add)
-        incoming.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.let(collected::addAll)
-        incoming.data?.let(collected::add)
-        val files = collected.distinct().filter { it.scheme == "content" || it.scheme == "file" }.take(40)
-        if (files.isNotEmpty()) pendingSharedFiles = SharedReaderFiles(++serial, files)
-        if (files.isEmpty() && incoming.action == Intent.ACTION_SEND) {
-            pendingSharedText = incoming.getStringExtra(Intent.EXTRA_TEXT)
-                ?.trim()?.take(2048)?.takeIf { it.isNotEmpty() }
-        }
+        NativeIncomingShares.accept(applicationContext, incoming)
     }
     val youTubeAccount by lazy { NativeYouTubeAccount(applicationContext) }
     private var oauthCallback by mutableStateOf<Uri?>(null)
@@ -150,10 +127,7 @@ class NativePrototypeActivity : ComponentActivity() {
                                     onReaderRequestHandled = { requestedReaderBookId = null },
                                     requestedSection = requestedSection,
                                     onRequestedSectionHandled = { requestedSection = null },
-                                    sharedFiles = pendingSharedFiles,
-                                    onSharedFilesHandled = { pendingSharedFiles = null },
-                                    sharedText = pendingSharedText,
-                                    onSharedTextHandled = { pendingSharedText = null },
+                                    inboxRequest = NativeIncomingShares.request,
                                     onSignIn = {
                                         val url = youTubeAccount.startAuthorization()
                                         startActivity(Intent(Intent.ACTION_VIEW, url))
@@ -218,10 +192,7 @@ private fun PrototypeHome(
     onReaderRequestHandled: () -> Unit,
     requestedSection: String?,
     onRequestedSectionHandled: () -> Unit,
-    sharedFiles: SharedReaderFiles?,
-    onSharedFilesHandled: () -> Unit,
-    sharedText: String?,
-    onSharedTextHandled: () -> Unit,
+    inboxRequest: String?,
     onSignIn: () -> Unit
 ) {
     val context = LocalContext.current
@@ -254,36 +225,20 @@ private fun PrototypeHome(
         }
         if (requestedSection != null) onRequestedSectionHandled()
     }
-    var sharedDestination by remember(sharedFiles?.serial) { mutableStateOf<Int?>(null) }
-    val audioShare = remember(sharedFiles?.serial) {
-        sharedFiles?.uris?.isNotEmpty() == true && sharedFiles.uris.all { uri ->
-            uri.scheme == "content" && runCatching { context.contentResolver.getType(uri)?.startsWith("audio/") == true }.getOrDefault(false)
-        }
-    }
-    LaunchedEffect(sharedFiles?.serial, sharedDestination) {
-        if (sharedFiles != null) {
-            if (!audioShare) section = PrototypeNavigation.READER
-            else sharedDestination?.let { section = it }
-        }
-    }
-    if (audioShare && sharedDestination == null) {
-        AlertDialog(
-            onDismissRequest = onSharedFilesHandled,
-            title = { Text(NativeMusicText.get(language, "sharedDestination")) },
-            text = { Column {
-                TextButton(onClick = { sharedDestination = PrototypeNavigation.MUSIC }) { Text(NativeMusicText.get(language, "title")) }
-                TextButton(onClick = { sharedDestination = PrototypeNavigation.READER }) { Text("TifloLector") }
-            } },
-            confirmButton = { TextButton(onClick = onSharedFilesHandled) { Text(NativeMusicText.get(language, "cancel")) } }
-        )
-    }
     var initialSharedText by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(sharedText) {
-        if (!sharedText.isNullOrBlank()) {
-            initialSharedText = sharedText
-            section = if (sharedText.startsWith("https://")) NativeDestinations.DOWNLOADS
-                else NativeDestinations.SEARCH
-            onSharedTextHandled()
+    var inboxBookId by rememberSaveable { mutableStateOf<String?>(null) }
+    var inboxActionSection by rememberSaveable { mutableStateOf<Int?>(null) }
+    fun returnFromSection() {
+        if (section == inboxActionSection) { inboxActionSection = null; section = NativeDestinations.INBOX }
+        else section = PrototypeNavigation.HOME
+    }
+    var inboxReturnSection by rememberSaveable { mutableIntStateOf(PrototypeNavigation.HOME) }
+    var handledInboxRequest by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(inboxRequest) {
+        if (inboxRequest != null && inboxRequest != handledInboxRequest) {
+            handledInboxRequest = inboxRequest
+            if (section != NativeDestinations.INBOX) inboxReturnSection = section
+            section = NativeDestinations.INBOX
         }
     }
     var mediaIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -371,7 +326,8 @@ private fun PrototypeHome(
             mediaIndex = 0
         } else if (section == PrototypeNavigation.VIDEOS && videoPage != "menu") {
             videoPage = "menu"
-        } else section = PrototypeNavigation.parentOf(section)
+        } else if (section == NativeDestinations.INBOX) section = inboxReturnSection
+        else returnFromSection()
     }
 
     if(section == PrototypeNavigation.VIDEOS && localVideosOpen && playingMediaItem == null) {
@@ -553,22 +509,27 @@ private fun PrototypeHome(
         return
     }
 
+    if (section == NativeDestinations.INBOX) {
+        NativeSharedInboxScreen(language, inboxRequest,
+            onBack = { section = inboxReturnSection },
+            onReader = { book -> inboxBookId = book; inboxActionSection = PrototypeNavigation.READER; section = PrototypeNavigation.READER },
+            onMusic = { inboxActionSection = PrototypeNavigation.MUSIC; section = PrototypeNavigation.MUSIC },
+            onDownload = { url -> initialSharedText = url; inboxActionSection = NativeDestinations.DOWNLOADS; section = NativeDestinations.DOWNLOADS },
+            onSearch = { text -> initialSharedText = text; inboxActionSection = NativeDestinations.SEARCH; section = NativeDestinations.SEARCH })
+        return
+    }
+
     if (section == PrototypeNavigation.MUSIC) {
-        NativeMusicScreen(language = language, onBack = { section = PrototypeNavigation.HOME },
-            sharedUris = if (sharedDestination == PrototypeNavigation.MUSIC) sharedFiles?.uris.orEmpty() else emptyList(),
-            sharedSerial = sharedFiles?.serial ?: 0, onSharedConsumed = onSharedFilesHandled)
+        NativeMusicScreen(language = language, onBack = { returnFromSection() })
         return
     }
 
     if (section == PrototypeNavigation.READER) {
         NativeTifloLector(
             english = english,
-            requestedBookId = requestedReaderBookId,
-            onReaderRequestHandled = onReaderRequestHandled,
-            sharedUris = if (!audioShare || sharedDestination == PrototypeNavigation.READER) sharedFiles?.uris.orEmpty() else emptyList(),
-            sharedSerial = sharedFiles?.serial ?: 0,
-            onSharedUrisConsumed = onSharedFilesHandled,
-            onBack = { section = PrototypeNavigation.HOME }
+            requestedBookId = inboxBookId ?: requestedReaderBookId,
+            onReaderRequestHandled = { inboxBookId = null; onReaderRequestHandled() },
+            onBack = { returnFromSection() }
         )
         return
     }
@@ -590,7 +551,7 @@ private fun PrototypeHome(
     if (section == NativeDestinations.DOWNLOADS) {
         newsScreenState.SaveableStateProvider("downloads") {
             key(initialSharedText) {
-                NativeDownloadsScreen(language, initialSharedText, onBack = { section = PrototypeNavigation.HOME })
+                NativeDownloadsScreen(language, initialSharedText, onBack = { returnFromSection() })
             }
         }
         return
@@ -613,13 +574,14 @@ private fun PrototypeHome(
             destination = section, english = english,
             catalog = loaded.catalog, media = mediaLoad.items,
             initialText = initialSharedText,
-            onBack = { section = PrototypeNavigation.HOME },
+            onBack = { returnFromSection() },
             onOpenVideo = { item ->
                 val url = item.url.ifBlank { "https://www.youtube.com/watch?v=" + item.id }
                 playingMediaItem = MediaItem(item.id, "video", item.title,
                     "YouTube", "https://www.youtube.com/", url, "", item.language, "", item.summary)
             },
-            onSearchYouTube = { videoPage = "search"; section = PrototypeNavigation.VIDEOS }
+            onSearchYouTube = { videoPage = "search"; section = PrototypeNavigation.VIDEOS },
+            onOpenInbox = { inboxReturnSection = section; section = NativeDestinations.INBOX }
         )
         return
     }

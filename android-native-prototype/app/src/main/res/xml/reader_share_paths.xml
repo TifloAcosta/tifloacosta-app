@@ -4,4 +4,5 @@
     <files-path name="music-imports" path="music-imports/" />
     <cache-path name="resource-attachments" path="shared-resources/" />
     <files-path name="link-downloads" path="link-downloads/" />
+    <files-path name="shared-inbox" path="shared-inbox-v1/" />
 </paths>

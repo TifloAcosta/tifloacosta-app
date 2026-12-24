@@ -319,7 +319,21 @@ class NativeReaderStore(private val context: Context) {
     }
 
     @Synchronized fun import(uri: Uri,
-        progress: ((Int, Int) -> Unit)? = null): ReaderBook {
+        progress: ((Int, Int) -> Unit)? = null): ReaderBook =
+        importWithId(uri, UUID.randomUUID().toString(), progress)
+
+    // The inbox owns this UUID. A retry after process death must not duplicate a book.
+    @Synchronized internal fun importShared(uri: Uri, id: String): ReaderBook {
+        require(UUID.fromString(id).toString() == id)
+        list().firstOrNull { it.id == id }?.let { return it }
+        // Only orphaned sidecars of this reserved inbox UUID, never indexed books.
+        folder.listFiles()?.filter { it.isFile && it.name.startsWith("$id.") }
+            ?.forEach { check(it.delete()) }
+        return importWithId(uri, id, null)
+    }
+
+    private fun importWithId(uri: Uri, id: String,
+        progress: ((Int, Int) -> Unit)?): ReaderBook {
         val resolver = context.contentResolver
         var title = "Documento"
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
@@ -327,16 +341,16 @@ class NativeReaderStore(private val context: Context) {
         }
         title = title.substringAfterLast('/').take(180).ifBlank { "Documento" }
         val ext = title.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        if (ext == "pdf") return importPdfFile(uri, title, progress)
+        if (ext == "pdf") return importPdfFile(uri, title, progress, id)
         if (ext in setOf("zip", "daisy", "7z", "rar")) {
-            return importCompressed(title, ext, progress) {
+            return importCompressed(title, ext, progress, resultId = id) {
                 resolver.openInputStream(uri) ?: throw IOException("No se pudo abrir el comprimido.")
             }
         }
         val bytes = resolver.openInputStream(uri)?.use { stream ->
             NativeReaderFormats.readBounded(stream, NativeReaderFormats.MAX_ARCHIVE_BYTES)
         } ?: throw IOException("No se pudo abrir el documento.")
-        return importBytes(title, ext, bytes, progress)
+        return importBytesWithId(title, ext, bytes, progress, id)
     }
 
     /**
@@ -344,8 +358,7 @@ class NativeReaderStore(private val context: Context) {
      * immediate OCR threshold. Users start/resume advanced OCR from Book tools.
      */
     @Synchronized private fun importPdfFile(uri: Uri, title: String,
-        progress: ((Int, Int) -> Unit)?): ReaderBook {
-        val id = UUID.randomUUID().toString()
+        progress: ((Int, Int) -> Unit)?, id: String): ReaderBook {
         val original = File(folder, id + ".source.pdf")
         val document = File(folder, id + ".txt")
         try {
@@ -417,15 +430,18 @@ class NativeReaderStore(private val context: Context) {
     }
 
     @Synchronized fun importBytes(title: String, ext: String, bytes: ByteArray,
-        progress: ((Int, Int) -> Unit)? = null): ReaderBook {
+        progress: ((Int, Int) -> Unit)? = null): ReaderBook =
+        importBytesWithId(title, ext, bytes, progress, UUID.randomUUID().toString())
+
+    private fun importBytesWithId(title: String, ext: String, bytes: ByteArray,
+        progress: ((Int, Int) -> Unit)?, id: String): ReaderBook {
         if (ext in setOf("zip", "daisy", "7z", "rar")) {
-            return importCompressed(title, ext, progress) { bytes.inputStream() }
+            return importCompressed(title, ext, progress, resultId = id) { bytes.inputStream() }
         }
         val payload = NativeReaderFormats.decode(context, ext, bytes, progress)
         if (payload.body.isBlank() && payload.audio.isEmpty()) {
             throw IOException("No se ha encontrado contenido accesible en el documento.")
         }
-        val id = UUID.randomUUID().toString()
         val names = mutableListOf<String>()
         val files = mutableListOf<File>()
         try {
@@ -477,7 +493,7 @@ class NativeReaderStore(private val context: Context) {
     ): ReaderBook {
         require(UUID.fromString(resultId).toString()==resultId)
         val id = resultId
-        val stage = File(context.cacheDir, "reader-stage-" + id)
+        val stage = File(context.cacheDir, "reader-stage-" + UUID.randomUUID())
         if (!stage.mkdirs()) throw IOException("No se pudo preparar la importación.")
         val sourceFile = File(stage, "input." + ext)
         val written = mutableListOf<File>()

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="file" path="reading-library/" />
+    <exclude domain="file" path="shared-inbox-v1/" />
     <exclude domain="database" path="tiflo_reading.db" />
     <!-- Local credentials and permission to send recognition requests are not portable. -->
     <exclude domain="sharedpref" path="native-reader-voice-secure.xml" />

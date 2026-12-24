@@ -69,6 +69,7 @@ object NativeDestinations {
     const val SETTINGS = 11
     const val SOUND_SEARCH = 12
     const val YOUTUBE_SEARCH = 13
+    const val INBOX = 14
 }
 
 /** Separate from the reader's bookmarks and folders. Never clear older localStorage. */
@@ -170,7 +171,8 @@ fun NativeSecondaryScreen(
     initialText: String = "",
     onBack: () -> Unit,
     onOpenVideo: (CatalogItem) -> Unit,
-    onSearchYouTube: () -> Unit
+    onSearchYouTube: () -> Unit,
+    onOpenInbox: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val favorites = remember(context) { NativeContentFavorites(context.applicationContext) }
@@ -182,7 +184,8 @@ fun NativeSecondaryScreen(
     var settingsDetails by rememberSaveable(destination) { mutableStateOf("") }
     var supportRoute by rememberSaveable(destination) { mutableStateOf("") }
     fun openDetails(route: String) {
-        if (route == "book" || route == "report") supportRoute = route
+        if (route == "inbox") onOpenInbox()
+        else if (route == "book" || route == "report") supportRoute = route
         else settingsDetails = route
     }
     fun closeSupport() { supportRoute = "" }
@@ -338,6 +341,8 @@ private fun NativeSettingsScreen(details: String, onDetails: (String) -> Unit) {
                 NativeHomeDestinationRow(NativeSettingsHubStrings.get(uiLanguage, "backup")) { onDetails("backup") }
                 NativeHomeMenuDivider()
                 NativeHomeDestinationRow(NativeSettingsHubStrings.get(uiLanguage, "notifications")) { onDetails("notifications") }
+                NativeHomeMenuDivider()
+                NativeHomeDestinationRow(NativeInboxText.get(uiLanguage, "title")) { onDetails("inbox") }
                 NativeHomeMenuDivider()
                 NativeHomeDestinationRow(NativeSupportText.get(uiLanguage, "contactTitle")) { onDetails("contact") }
                 NativeHomeMenuDivider()

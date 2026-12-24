@@ -10,12 +10,12 @@ jobs:
   audit:
     if: github.ref == 'refs/heads/development/android-native-next'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Inspect exact pinned ranges and compare every digest and declared size
+      - name: Compare exact ranged archive with verified official preparation in the same runner
         shell: bash
         run: |
           set -euo pipefail
@@ -29,7 +29,27 @@ jobs:
           archive=next(a for a in model["artifacts"] if a["role"]=="tokenizer")
           url=f"https://huggingface.co/{model['repo']}/resolve/{model['revision']}/{archive['filename']}"
           expected={m["name"]:m for m in archive["members"]}
-          hashes_ok=True; sizes_ok=True; seen=set()
+          assert len(expected)==len(archive["members"])==10
+          # Observational pins from run 51614681528, NOT install/approval pins.
+          # An unexpected raw mismatch must fail, not silently update identities.
+          known_raw={
+              "339da71c54b046f98cbcf38ef6d4ff67_hindi_phoneme_merged_phoneme_dict.dict":
+                  (7320312,"978a7aa5a0e3334b13c19015cc61f3ff1b96ce6ac7a31c482e5c22a61f19586c"),
+              "dc7d60d6b15a4651b21c9ca2932b62c6_ipa_cmudict-0.7b_nv23.01.txt":
+                  (3093097,"dd0927fffc89e8539ea0a26ccbc164a908f4b3de9613d924c90afa5300e00f72"),
+              "model_config.yaml":
+                  (7496,"fda01948a40a04316b26553b53546cbd2103952b8d0e2813176ea33852bb96a2"),
+          }
+          def identity(data):
+              return len(data),hashlib.sha256(data).hexdigest()
+          def first_difference(a,b):
+              return next((i for i,(x,y) in enumerate(zip(a,b)) if x!=y),
+                          min(len(a),len(b))) if a!=b else None
+          assert first_difference(b"abc",b"abc") is None
+          assert first_difference(b"abc",b"abd")==2
+          assert first_difference(b"ab",b"abc")==2
+          assert first_difference(b"",b"a")==0
+          raw={}
           with tempfile.TemporaryDirectory() as d:
               work=pathlib.Path(d); parts=[]
               total=0; combined=hashlib.sha256()
@@ -43,22 +63,57 @@ jobs:
               assert total==archive["size"] and combined.hexdigest()==archive["sha256"]
               print(f"ARCHIVE_PIN_OK bytes={total} sha256={combined.hexdigest()}",flush=True)
               for p,interval in zip(parts,archive["ranges"],strict=True):
+                  stop=interval.get("stop_before"); reached=False
                   with tarfile.open(p,mode="r:") as t:
                       for member in t:
                           if member.isdir() and member.name in (".","./"):continue
-                          name=pathlib.PurePosixPath(member.name).name
-                          if name==interval.get("stop_before"): break
-                          if name not in expected:
-                              print(f"OTHER_MEMBER name={name!r} bytes={member.size} type={member.type!r}",flush=True)
-                              raise ValueError("Unexpected member")
-                          assert member.isfile() and name not in seen and 0<=member.size<=p.stat().st_size
+                          parts_name=pathlib.PurePosixPath(member.name).parts
+                          assert len(parts_name)==1 and not pathlib.PurePosixPath(member.name).is_absolute()
+                          name=prep.basename(parts_name[0])
+                          if name==stop:
+                              reached=True; break
+                          assert name in expected and name not in raw and member.isfile()
+                          assert 0<member.size<=p.stat().st_size
                           with t.extractfile(member) as f:
-                              digest=hashlib.file_digest(f,"sha256").hexdigest()
-                          old=expected[name]; seen.add(name)
-                          matched=digest==old["sha256"]; size_matched=member.size==old["size"]
-                          hashes_ok &= matched; sizes_ok &= size_matched
-                          print(f"MEMBER name={name} bytes={member.size} expected_bytes={old['size']} sha256={digest} sha_match={matched} size_match={size_matched}",flush=True)
-              assert seen==set(expected),set(expected)-seen
-          print(f"TOKENIZER_HASHES_OK={hashes_ok} TOKENIZER_SIZES_OK={sizes_ok}",flush=True)
-          assert hashes_ok and sizes_ok,"Pinned tokenizer metadata differs; no assets were staged"
+                              data=f.read(member.size+1)
+                          assert len(data)==member.size
+                          raw[name]=data
+                  assert not stop or reached,"Missing expected stop member"
+              assert set(raw)==set(expected)
+              mismatches=set()
+              for name,data in raw.items():
+                  pin=expected[name]; actual=identity(data)
+                  pinned=(pin["size"],pin["sha256"])
+                  if actual!=pinned:
+                      assert known_raw.get(name)==actual,f"Unexpected raw identity: {name}"
+                      mismatches.add(name)
+                  print(f"RAW_MEMBER name={name} bytes={actual[0]} sha256={actual[1]} matches={actual==pinned}",flush=True)
+              assert not mismatches or mismatches==set(known_raw),"Unexpected raw mismatch inventory"
+              # Test the strict raw installer independently: never stage an altered member.
+              raw_output=work/"raw-strict"
+              try:
+                  prep.extract_ranges(archive,parts,raw_output)
+              except ValueError as error:
+                  valid_errors={f"Unexpected member size: {name}" for name in mismatches}|{f"Incorrect SHA-256: {name}" for name in mismatches}
+                  assert str(error) in valid_errors,f"Unexpected raw-verifier failure: {error}"
+                  print("RAW_STRICT_REJECTED",flush=True)
+              else:
+                  assert not mismatches,"Strict raw verifier accepted differing identities"
+                  print("RAW_STRICT_MATCHED",flush=True)
+              # Existing official preparation verifies both model files and all ten
+              # member pins before renaming its temporary output. It does not publish.
+              official=work/"official"
+              prep.stage_official(official)
+              prepared=official/archive["directory"]
+              assert {p.name for p in prepared.iterdir()}==set(expected)
+              for name,pin in expected.items():
+                  file=prepared/name
+                  assert not file.is_symlink() and file.is_file()
+                  prep.verify_file(file,pin["size"],pin["sha256"])
+                  data=file.read_bytes()
+                  first=first_difference(raw[name],data)
+                  assert (first is not None)==(name in mismatches)
+                  print(f"COMPARE name={name} same={first is None} first_diff={first} raw_bytes={len(raw[name])} prepared_bytes={len(data)} raw_crlf={raw[name].count(bytes((13,10)))} prepared_crlf={data.count(bytes((13,10)))}",flush=True)
+              print(f"MAGPIE_SAME_RUN_COMPARISON_OK raw_mismatch_count={len(mismatches)} official_pin_count=10",flush=True)
+          print("Diagnostic only; no source, installer, license, runtime or distribution approval inferred.",flush=True)
           PY

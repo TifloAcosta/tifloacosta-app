@@ -9,7 +9,9 @@ test("neural preview control remains in the same keyed voice row and offers an a
   assert.match(s,/Escuchar muestra generada por IA/);
 });
 test("neural preview stops on navigation, lifecycle, audio focus loss and verifies bytes before preparing",()=>{
-  assert.match(s,/BackHandler \{ preview\.stop\(\); onBack\(\) \}/);
+  assert.match(s,/BackHandler \{ goBack\(\) \}/);
+  assert.match(s,/TextButton\(onClick = \{ goBack\(\) \}\)/);
+  assert.match(s,/fun goBack\(\) \{\s*preview.stop\(\)\s*if \(selectedEngineId != null\) \{\s*selectedEngineId = null\s*selected = ""\s*\} else onBack\(\)/);
   assert.match(s,/Lifecycle\.Event\.ON_STOP\)\s*\{\s*preview\.stop\(\);[^}]*pauseOnExit\(\)/);
   assert.match(s,/onDispose \{ lifecycle\.removeObserver\(observer\); preview\.stop\(\);[^}]*pauseOnExit\(\)/);
   assert.match(s,/change != AudioManager\.AUDIOFOCUS_GAIN\) stop\(\)/);

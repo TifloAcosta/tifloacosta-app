@@ -68,15 +68,15 @@ jobs:
                       for member in t:
                           if member.isdir() and member.name in (".","./"):continue
                           parts_name=pathlib.PurePosixPath(member.name).parts
-                          assert len(parts_name)==1 and not pathlib.PurePosixPath(member.name).is_absolute()
+                          assert len(parts_name)==1 and not pathlib.PurePosixPath(member.name).is_absolute(),f"Unsafe archive path: {member.name!r}"
                           name=prep.basename(parts_name[0])
                           if name==stop:
                               reached=True; break
-                          assert name in expected and name not in raw and member.isfile()
-                          assert 0<member.size<=p.stat().st_size
+                          assert name in expected and name not in raw and member.isfile(),f"Unexpected archive entry: name={name!r} type={member.type!r} duplicate={name in raw} expected={name in expected}"
+                          assert 0<member.size<=p.stat().st_size,f"Invalid archive entry size: {name!r} {member.size}"
                           with t.extractfile(member) as f:
                               data=f.read(member.size+1)
-                          assert len(data)==member.size
+                          assert len(data)==member.size,f"Truncated archive entry: {name!r}"
                           raw[name]=data
                   assert not stop or reached,"Missing expected stop member"
               assert set(raw)==set(expected)

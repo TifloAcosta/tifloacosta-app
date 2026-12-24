@@ -1,0 +1,180 @@
+name: TifloLector Android - Kokoro candidate preview routing (no distribution)
+on:
+  push:
+    branches: [development/android-native-next]
+    paths:
+      - '.github/workflows/tiflolector-android-kokoro-preview-routing.yml'
+      - 'android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralCandidateRegistry.kt'
+      - 'android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralKokoroInventory.kt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview-routing:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.13
+      - name: Compile isolated real candidate sources and verify exact preview routing
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p KokoroRouting/app/libs KokoroRouting/app/src/main KokoroRouting/app/src/test/java/com/tifloacosta/nativeprototype
+          cd KokoroRouting
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-delay 10 --max-time 180 --max-filesize 100000000 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar -o app/libs/sherpa.aar
+          echo '1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc  app/libs/sherpa.aar' | sha256sum -c
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'KokoroRouting'
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins {
+            id 'com.android.application' version '8.13.2'
+            id 'org.jetbrains.kotlin.android' version '2.3.21'
+          }
+          android {
+            namespace 'org.tifloacosta.kokororouting'
+            compileSdk 36
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+            defaultConfig {
+              applicationId 'org.tifloacosta.kokororouting'
+              minSdk 26
+              targetSdk 35
+            }
+          }
+          kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+          dependencies {
+            implementation files('libs/sherpa.aar')
+            implementation 'androidx.annotation:annotation:1.9.1'
+            testImplementation 'junit:junit:4.13.2'
+            testImplementation 'org.json:json:20250107'
+          }
+          EOF
+          echo android.useAndroidX=true > gradle.properties
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="Local test"/></manifest>' > app/src/main/AndroidManifest.xml
+          source="$GITHUB_WORKSPACE/android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype"
+          testdir=app/src/test/java/com/tifloacosta/nativeprototype
+          for name in ReaderLocalPCM ReaderNeuralAudioContract ReaderNeuralModelVerifier ReaderNeuralTransferPolicy ReaderNeuralPinnedRedirectPolicy ReaderNeuralCheckpoint ReaderNeuralModelStore ReaderNeuralModelTransfer ReaderNeuralInstallCoordinator ReaderNeuralInstallPresentation ReaderNeuralPackageRegistry ReaderNeuralRemovalOwner ReaderNeuralApprovedManifest ReaderNeuralVoiceInstaller ReaderNeuralReadingGate ReaderNeuralSelection ReaderNeuralSession ReaderNeuralSynthesis ReaderNeuralRuntimeOwner ReaderNeuralNativeAdapters ReaderNeuralSpanishAdapter ReaderNeuralSpanishText; do
+            cp "$source/$name.kt" "$testdir/"
+          done
+          cp "$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/src/main/java/com/tifloacosta/nativeprototype/"*.kt "$testdir/"
+          cat > "$testdir/KokoroRoutingTest.kt" <<'KOTLIN'
+          package com.tifloacosta.nativeprototype
+
+          import org.junit.Assert.*
+          import org.junit.Test
+
+          class KokoroRoutingTest {
+              private val registry=ReaderNeuralCandidateRegistry()
+              private val allVoices=ReaderNeuralKokoroInventory.releaseEntries
+              private val abi=setOf("x86_64")
+              // A test fixture only, never persisted, compiled into the app, or used to grant approval.
+              private fun fixture():ReaderNeuralApprovedManifest.Compiled {
+                  val pkg=registry.exactKokoroPackage()
+                  val id=checkNotNull(ReaderNeuralApprovedManifest.packageID(pkg))
+                  val pins=pkg.files.map{ReaderNeuralCheckpoint.Pin(id,it.source,it.artifact)}
+                  return ReaderNeuralApprovedManifest.Compiled(allVoices.associate{it.voice to listOf(id)},mapOf(id to pins))
+              }
+              private val dictionaryFixture:(String)->List<ReaderNeuralKokoroJapaneseFrontend.Token> =
+                  { error("Routing-only fixture must not open a tokenizer") }
+
+              @Test fun exactLanguageFrontendsAndPlatformFloors() {
+                  val all=ReaderNeuralKokoroPreviewBindings.routes(29,abi,true)
+                  assertEquals(50,all.size)
+                  assertEquals(allVoices.map{it.sid}.toSet(),all.map{it.sid}.toSet())
+                  assertEquals(allVoices.map{it.voice}.toSet(),all.map{it.voice}.toSet())
+                  val counts=all.groupingBy{it.frontend.name}.eachCount()
+                  assertEquals(mapOf("SPANISH" to 3,"NEURAL" to 29,"LATIN" to 5,"MANDARIN" to 8,"JAPANESE" to 5),counts)
+                  all.forEach{route->
+                      val v=allVoices.single{it.voice==route.voice}
+                      assertEquals(v.sid,route.sid)
+                      val expected=when(v.locale){
+                          "es" -> "SPANISH"
+                          "en-US","en-GB","fr" -> "NEURAL"
+                          "it","pt-BR" -> "LATIN"
+                          "zh-CN" -> "MANDARIN"
+                          "ja" -> "JAPANESE"
+                          else -> error("Unexpected language")
+                      }
+                      assertEquals(expected,route.frontend.name)
+                  }
+                  assertEquals(37,ReaderNeuralKokoroPreviewBindings.routes(26,abi,false).size)
+                  assertEquals(42,ReaderNeuralKokoroPreviewBindings.routes(26,abi,true).size)
+                  assertEquals(45,ReaderNeuralKokoroPreviewBindings.routes(29,abi,false).size)
+                  assertTrue(ReaderNeuralKokoroPreviewBindings.routes(25,abi,true).isEmpty())
+                  assertTrue(ReaderNeuralKokoroPreviewBindings.routes(29,setOf("mips"),true).isEmpty())
+                  assertTrue(all.none{it.sid in 31..34})
+              }
+
+              @Test fun manifestAndExactPackageCannotBeBypassed() {
+                  val m=fixture();val id=m.packages.keys.single()
+                  assertEquals(id,registry.exactPackageID(m))
+                  val all=registry.candidatePreviewBindings(m,29,abi,dictionaryFixture)
+                  assertEquals(50,all.size)
+                  assertTrue(all.all{it.runtime.choice.packages==setOf(id)&&it.fragmentLimit==120})
+                  assertEquals(45,registry.candidatePreviewBindings(m,29,abi).size)
+                  assertEquals(37,registry.candidatePreviewBindings(m,26,abi).size)
+                  val first=allVoices.first().voice
+                  assertEquals(1,registry.candidatePreviewBindings(m.copy(voices=mapOf(first to listOf(id))),29,abi,dictionaryFixture).size)
+                  assertTrue(registry.candidatePreviewBindings(m.copy(voices=emptyMap()),29,abi,dictionaryFixture).isEmpty())
+                  assertTrue(registry.candidatePreviewBindings(m.copy(voices=mapOf(first to listOf(id,id))),29,abi,dictionaryFixture).isEmpty())
+                  assertTrue(registry.candidatePreviewBindings(m.copy(packages=emptyMap()),29,abi,dictionaryFixture).isEmpty())
+                  val pins=m.packages.getValue(id)
+                  val tampered=pins.mapIndexed{i,p->if(i==0)p.copy(artifact=p.artifact.copy(sha256="0".repeat(64))) else p}
+                  assertTrue(registry.candidatePreviewBindings(m.copy(packages=mapOf(id to tampered)),29,abi,dictionaryFixture).isEmpty())
+                  val stale="0".repeat(64)
+                  assertTrue(registry.candidatePreviewBindings(m.copy(packages=mapOf(stale to pins.map{it.copy(version=stale)})),29,abi,dictionaryFixture).isEmpty())
+                  assertEquals(3,ReaderNeuralSpanishAdapter.variants.size)
+              }
+
+              @Test fun installedLeaseAndUseGatesRemainRequired() {
+                  val m=fixture()
+                  val approved=m.voices.mapValues{it.value.toSet()}
+                  val bindings=registry.candidatePreviewBindings(m,29,abi,dictionaryFixture)
+                  var installed=false
+                  var leaseRequests=0
+                  val runtime=ReaderNeuralRuntimeOwner(
+                      approved,bindings,{installed},
+                      {leaseRequests++;null},{})
+                  assertTrue(runtime.choices(ReaderNeuralReadingGate.Use.PREVIEW).isEmpty())
+                  installed=true
+                  assertEquals(50,runtime.choices(ReaderNeuralReadingGate.Use.PREVIEW).size)
+                  for(use in listOf(ReaderNeuralReadingGate.Use.READING,ReaderNeuralReadingGate.Use.AUDIO,ReaderNeuralReadingGate.Use.DAISY)){
+                      assertTrue(runtime.choices(use).isEmpty())
+                  }
+                  assertEquals(0,leaseRequests)
+                  // No native code or actual model opens unless the separately verified lease is acquired.
+                  val selection=ReaderNeuralSelection.Stored.Neural(bindings.first().runtime.choice)
+                  assertTrue(runtime.start(selection,ReaderNeuralReadingGate.Use.READING) is ReaderNeuralRuntimeOwner.Start.Blocked)
+                  assertEquals(0,leaseRequests)
+                  assertTrue(runtime.start(selection,ReaderNeuralReadingGate.Use.PREVIEW) is ReaderNeuralRuntimeOwner.Start.Failed)
+                  assertEquals(1,leaseRequests)
+                  assertFalse(runtime.hasSession)
+              }
+          }
+          KOTLIN
+          gradle :app:testDebugUnitTest --no-daemon --stacktrace
+          python3 - <<'PY'
+          import pathlib,xml.etree.ElementTree as ET
+          files=list(pathlib.Path("app/build/test-results/testDebugUnitTest").glob("TEST-*KokoroRoutingTest.xml"))
+          assert len(files)==1,files
+          root=ET.parse(files[0]).getroot()
+          assert int(root.attrib["tests"])==3 and root.attrib["failures"]=="0" and root.attrib["errors"]=="0" and root.attrib["skipped"]=="0"
+          print("KOKORO_CANDIDATE_PREVIEW_ROUTING_OK: 50 routes, exact package, platform and lease gates; no synthesis or distribution",flush=True)
+          PY

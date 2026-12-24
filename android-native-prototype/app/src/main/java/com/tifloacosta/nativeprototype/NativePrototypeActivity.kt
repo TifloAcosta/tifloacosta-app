@@ -587,6 +587,15 @@ private fun PrototypeHome(
         return
     }
 
+    if (section == NativeDestinations.DOWNLOADS) {
+        newsScreenState.SaveableStateProvider("downloads") {
+            key(initialSharedText) {
+                NativeDownloadsScreen(language, initialSharedText, onBack = { section = PrototypeNavigation.HOME })
+            }
+        }
+        return
+    }
+
     if (section in NativeDestinations.SEARCH..NativeDestinations.SOUND_SEARCH) {
         NativeSecondaryScreen(
             destination = section, english = english,

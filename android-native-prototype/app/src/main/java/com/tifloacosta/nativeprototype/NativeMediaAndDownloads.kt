@@ -4,7 +4,6 @@ import android.app.DownloadManager
 import android.content.Context
 import android.media.MediaPlayer
 import android.net.Uri
-import android.os.Environment
 import android.util.Xml
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -95,89 +94,20 @@ private fun limitedResponse(url: String, post: JSONObject? = null): String {
 
 data class NativeDownloadItem(val name: String, val url: String, val source: String)
 
-@Composable
-fun NativeDownloadScreen(english: Boolean, initialUrl: String = "") {
-    val context = LocalContext.current
-    val uiLanguage = LocalNativeUiLanguage.current
-    fun label(key: String, count: Int? = null) = NativeLinkDownloadStrings.get(uiLanguage, key, count)
-    val scope = rememberCoroutineScope()
-    var url by remember(initialUrl) { mutableStateOf(initialUrl) }
-    var status by remember { mutableStateOf("") }
-    var analyzing by remember { mutableStateOf(false) }
-    var items by remember { mutableStateOf<List<NativeDownloadItem>>(emptyList()) }
-    var external by remember { mutableStateOf("") }
-
-    fun download(item: NativeDownloadItem) {
-        try {
-            val parsed = Uri.parse(item.url)
-            require(parsed.scheme == "https" && !parsed.host.isNullOrBlank())
-            val safe = item.name.replace(Regex("[^\\p{L}\\p{N} ._()-]"), "_")
-                .take(100).trim('.', ' ').takeIf { it.isNotBlank() && it != ".." }
-                ?: "archivo-descargado"
-            val request = DownloadManager.Request(parsed)
-                .setTitle(safe)
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safe)
-            (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-            status = label("queued")
-        } catch (_: Exception) {
-            status = label("failure")
-        }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text(label("title"),
-            style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(url, { url = it.take(2048) }, modifier = Modifier.fillMaxWidth(),
-            label = { Text(label("url")) })
-        Button(enabled = !analyzing, modifier = Modifier.fillMaxWidth(), onClick = {
-            val parsed = Uri.parse(url.trim())
-            if (parsed.scheme != "https" || parsed.host.isNullOrBlank()) {
-                status = label("invalid")
-            } else {
-                analyzing = true
-                items = emptyList()
-                external = ""
-                status = label("analyzing")
-                scope.launch {
-                    try {
-                        val payload = withContext(Dispatchers.IO) {
-                            JSONObject(limitedResponse("https://download.tifloacosta.com/analyze",
-                                JSONObject().put("url", url.trim())))
-                        }
-                        val list = payload.optJSONArray("items")
-                        val found = (0 until (list?.length() ?: 0)).mapNotNull { i ->
-                            val o = list?.optJSONObject(i) ?: return@mapNotNull null
-                            val address = o.optString("url")
-                            if (!MediaLogic.validWebUrl(address)) return@mapNotNull null
-                            NativeDownloadItem(o.optString("name", "Archivo"), address, o.optString("source"))
-                        }
-                        items = found
-                        external = payload.optString("url", url.trim())
-                        status = if (found.isEmpty())
-                            label("notFound")
-                        else label("files", found.size)
-                    } catch (_: Exception) {
-                        status = label("analyzerError")
-                        external = url.trim()
-                    } finally { analyzing = false }
-                }
-            }
-        }) { Text(label("analyze")) }
-        Text(status)
-        LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
-            items(items, key = { it.url }) { file ->
-                Button(modifier = Modifier.fillMaxWidth(), onClick = { download(file) }) {
-                    Text(label("download") + file.name)
-                }
-                if (file.source.isNotBlank()) Text(file.source)
-            }
-        }
-        if (items.isEmpty() && MediaLogic.validWebUrl(external))
-            TextButton(onClick = { nativeExternal(context, external) }) {
-                Text(label("open"))
-            }
-    }
+/** The existing remote analyzer remains an explicit page-search action only. */
+internal suspend fun nativeAnalyzeDownloadPage(url: String): List<NativeDownloadItem> = withContext(Dispatchers.IO) {
+    val target=NativeLinkLogic.target(url)
+    require(!target.google)
+    checkPublicNewsDestination(target.original)
+    val payload=JSONObject(limitedResponse("https://download.tifloacosta.com/analyze",
+        JSONObject().put("url",target.original.toASCIIString())))
+    val list=payload.optJSONArray("items")
+    (0 until minOf(list?.length() ?: 0,50)).mapNotNull { i ->
+        val o=list?.optJSONObject(i) ?: return@mapNotNull null
+        val address=o.optString("url")
+        val item=runCatching { NativeLinkLogic.target(address) }.getOrNull() ?: return@mapNotNull null
+        NativeDownloadItem(o.optString("name","Archivo").take(180),item.original.toASCIIString(),o.optString("source"))
+    }.distinctBy { it.url }
 }
 
 data class NativeSound(val name: String, val page: String, val preview: String)

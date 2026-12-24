@@ -171,7 +171,6 @@ fun NativeSecondaryScreen(
         mutableStateOf(if (destination == NativeDestinations.SEARCH) initialText else "")
     }
     var status by remember(destination) { mutableStateOf("") }
-    var showSounds by rememberSaveable(destination) { mutableStateOf(false) }
     var settingsDetails by rememberSaveable(destination) { mutableStateOf("") }
     val settingsRootScroll = rememberScrollState()
     val settingsDetailScroll = rememberScrollState()
@@ -180,9 +179,6 @@ fun NativeSecondaryScreen(
     }
     BackHandler(enabled = destination == NativeDestinations.SETTINGS && settingsDetails.isNotEmpty()) {
         settingsDetails = ""
-    }
-    BackHandler(enabled = destination == NativeDestinations.DOWNLOADS && showSounds) {
-        showSounds = false
     }
     val all = catalog.news.map { "news" to it } +
         catalog.resources.map { "resource" to it } +
@@ -201,7 +197,6 @@ fun NativeSecondaryScreen(
     }
     val heading = when (destination) {
         NativeDestinations.SEARCH -> NativeUiText.get(uiLanguage, "search")
-        NativeDestinations.DOWNLOADS -> NativeUiText.get(uiLanguage, "downloads")
         NativeDestinations.FAVORITES -> NativeUiText.get(uiLanguage, "favorites")
         NativeDestinations.PODCAST -> NativePodcastStrings.get(uiLanguage, "title")
         NativeDestinations.CONTACT -> NativeUiText.get(uiLanguage, "contact")
@@ -248,19 +243,6 @@ fun NativeSecondaryScreen(
                 }
             }
         } else when (destination) {
-            NativeDestinations.DOWNLOADS -> {
-                if (showSounds) {
-                    TextButton(onClick = { showSounds = false }) {
-                        Text(NativeSecondaryStrings.get(uiLanguage, "backDownloads"))
-                    }
-                    NativeSoundSearchScreen(english)
-                } else {
-                    TextButton(onClick = { showSounds = true }) {
-                        Text(NativeSecondaryStrings.get(uiLanguage, "sounds"))
-                    }
-                    NativeDownloadScreen(english, initialText)
-                }
-            }
             NativeDestinations.PODCAST -> NativePodcastScreen(english, media)
             NativeDestinations.CONTACT -> NativeContactScreen()
             NativeDestinations.PRIVACY -> NativePrivacyScreen()

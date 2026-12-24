@@ -3,4 +3,5 @@
     <files-path name="reader-books" path="tiflolector-native/" />
     <files-path name="music-imports" path="music-imports/" />
     <cache-path name="resource-attachments" path="shared-resources/" />
+    <files-path name="link-downloads" path="link-downloads/" />
 </paths>

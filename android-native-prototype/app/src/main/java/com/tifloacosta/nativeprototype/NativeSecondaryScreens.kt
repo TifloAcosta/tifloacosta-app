@@ -37,6 +37,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -47,8 +50,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
 
 /** Only Android/Compose destinations. No WebView is needed to use these screens. */
 object NativeDestinations {
@@ -68,30 +69,28 @@ object NativeDestinations {
 class NativeContentFavorites(context: Context) {
     private val prefs = context.getSharedPreferences("native-content-favorites-v1", Context.MODE_PRIVATE)
     private val key = "favorites"
+    companion object { private val lock=Any() }
 
-    @Synchronized fun list(): List<Pair<String, String>> {
-        return try {
-            val array = JSONArray(prefs.getString(key, "[]"))
-            (0 until array.length()).mapNotNull { i ->
-                val entry = array.optJSONObject(i) ?: return@mapNotNull null
-                val kind = entry.optString("kind")
-                val id = entry.optString("id")
-                if (kind !in setOf("news", "resource", "video") || id.isBlank()) null
-                else kind to id
-            }.distinct()
-        } catch (_: Exception) { emptyList() }
+    fun readReferences(): List<Pair<String,String>> = synchronized(lock) {
+        NativeFavoritePayload.references(prefs.getString(key,"[]") ?: "[]")
+    }
+    fun list(): List<Pair<String,String>> = runCatching { readReferences() }.getOrDefault(emptyList())
+
+    // Explicit, idempotent change. Unknown entries and all other valid favorites are retained.
+    fun setFavorite(kind: String,id: String,active: Boolean): Boolean = synchronized(lock) {
+        if(!NativeFavoritesLogic.valid(kind,id)) return@synchronized false
+        try {
+            val raw=prefs.getString(key,"[]") ?: "[]"
+            val revised=NativeFavoritePayload.set(raw,kind,id,active)
+            revised==raw || prefs.edit().putString(key,revised).commit()
+        } catch(_: Exception) { false }
     }
 
-    @Synchronized fun toggle(kind: String, id: String): Boolean {
-        if (kind !in setOf("news", "resource", "video") || id.isBlank()) return false
-        val current = list().toMutableList()
-        val ref = kind to id
-        val active = if (current.contains(ref)) { current.remove(ref); false }
-            else { current.add(ref); true }
-        val payload = JSONArray()
-        current.forEach { (k, i) -> payload.put(JSONObject().put("kind", k).put("id", i)) }
-        if (!prefs.edit().putString(key, payload.toString()).commit()) return !active
-        return active
+    // Preserve the established toggle API for Recursos, Actualidad, Novedades and search.
+    fun toggle(kind: String,id: String): Boolean = synchronized(lock) {
+        if(!NativeFavoritesLogic.valid(kind,id)) return@synchronized false
+        val was=try { (kind to id) in readReferences() } catch(_: Exception) { return@synchronized false }
+        if(setFavorite(kind,id,!was)) !was else was
     }
 }
 
@@ -109,21 +108,31 @@ private fun NativeCatalogResult(
     kind: String,
     english: Boolean,
     favorites: NativeContentFavorites,
+    isFavorite: Boolean,
     onOpenVideo: (CatalogItem) -> Unit,
     onFavoriteChange: () -> Unit
 ) {
     val context = LocalContext.current
     val uiLanguage = LocalNativeUiLanguage.current
     var details by remember(item.id, kind) { mutableStateOf(false) }
+    var notice by remember(item.id,kind) { mutableStateOf("") }
+    val favoriteAction=NativeFavoritesText.get(uiLanguage,if(isFavorite) "remove" else "add")
+    fun changeFavorite() {
+        if(favorites.setFavorite(kind,item.id,!isFavorite)) {
+            notice=NativeFavoritesText.get(uiLanguage,if(isFavorite) "removed" else "added")
+            onFavoriteChange()
+        } else notice=NativeFavoritesText.get(uiLanguage,"error")
+    }
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
+        OutlinedButton(modifier = Modifier.fillMaxWidth().semantics {
+            if(isFavorite) stateDescription=NativeFavoritesText.get(uiLanguage,kind)
+            customActions=listOf(CustomAccessibilityAction(favoriteAction) { changeFavorite(); true })
+        }, onClick = {
             if (kind == "video") onOpenVideo(item) else details = true
         }) {
             Text(item.title)
         }
-        if (favorites.list().contains(kind to item.id)) {
-            Text(NativeSecondaryStrings.get(uiLanguage, "favorite"))
-        }
+        if(notice.isNotBlank()) Text(notice,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
     }
     if (details) AlertDialog(
         onDismissRequest = { details = false },
@@ -132,14 +141,7 @@ private fun NativeCatalogResult(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(item.summary.ifBlank { NativeSecondaryStrings.get(uiLanguage, "noDescription") })
                 if (kind == "resource") NativeResourceShareButton(item, uiLanguage)
-                TextButton(onClick = {
-                    favorites.toggle(kind, item.id)
-                    onFavoriteChange()
-                }) {
-                    Text(if (favorites.list().contains(kind to item.id))
-                        NativeSecondaryStrings.get(uiLanguage, "remove")
-                    else NativeSecondaryStrings.get(uiLanguage, "add"))
-                }
+                TextButton(onClick = { changeFavorite() }) { Text(favoriteAction) }
             }
         },
         confirmButton = {
@@ -184,12 +186,8 @@ fun NativeSecondaryScreen(
         catalog.resources.map { "resource" to it } +
         catalog.videos.map { "video" to it }
     val uiLanguage = LocalNativeUiLanguage.current
+    val favoriteRefs=remember(favoriteGeneration) { favorites.list().toSet() }
     val filtered = when (destination) {
-        NativeDestinations.FAVORITES -> {
-            favoriteGeneration
-            val refs = favorites.list().toSet()
-            all.filter { (kind, item) -> refs.contains(kind to item.id) }
-        }
         NativeDestinations.SEARCH -> all.filter { (_, item) ->
             query.trim().length >= 2 && CatalogLogic.matchesQuery(item, query)
         }
@@ -197,7 +195,6 @@ fun NativeSecondaryScreen(
     }
     val heading = when (destination) {
         NativeDestinations.SEARCH -> NativeUiText.get(uiLanguage, "search")
-        NativeDestinations.FAVORITES -> NativeUiText.get(uiLanguage, "favorites")
         NativeDestinations.PODCAST -> NativePodcastStrings.get(uiLanguage, "title")
         NativeDestinations.CONTACT -> NativeUiText.get(uiLanguage, "contact")
         NativeDestinations.PRIVACY -> NativeUiText.get(uiLanguage, "privacy")
@@ -225,18 +222,16 @@ fun NativeSecondaryScreen(
         }) { Text(NativeUiText.get(uiLanguage, "back")) }
         Text(heading, style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
-        if (destination in setOf(NativeDestinations.SEARCH, NativeDestinations.FAVORITES)) {
-            if (destination == NativeDestinations.SEARCH) {
-                OutlinedTextField(query, { query = it.take(160) },
-                    label = { Text(NativeSecondaryStrings.get(uiLanguage, "searchLabel")) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true)
-            }
+        if (destination == NativeDestinations.SEARCH) {
+            OutlinedTextField(query, { query = it.take(160) },
+                label = { Text(NativeSecondaryStrings.get(uiLanguage, "searchLabel")) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true)
             if (filtered.isEmpty()) Text(NativeSecondaryStrings.get(uiLanguage, "empty"))
             else {
                 Text("${filtered.size} " + NativeSecondaryStrings.get(uiLanguage, "result"))
                 LazyColumn {
                     items(filtered, key = { it.first + ":" + it.second.id }) { (kind, item) ->
-                        NativeCatalogResult(item, kind, english, favorites, onOpenVideo) {
+                        NativeCatalogResult(item, kind, english, favorites, (kind to item.id) in favoriteRefs, onOpenVideo) {
                             favoriteGeneration++
                         }
                     }

@@ -596,6 +596,18 @@ private fun PrototypeHome(
         return
     }
 
+    if (section == NativeDestinations.FAVORITES) {
+        newsScreenState.SaveableStateProvider("favorites") {
+            NativeFavoritesScreen(language,loaded,loading,onRefresh={catalogRefresh++},
+                onOpenVideo={ item,url ->
+                    closeVideo()
+                    playingMediaItem=MediaItem(item.id,"video",item.title,item.sourceName.ifBlank { "YouTube" },
+                        "https://www.youtube.com/",url,"",item.language,item.publishedAt.ifBlank { item.newsDate },item.summary)
+                },onBack={section=PrototypeNavigation.HOME})
+        }
+        return
+    }
+
     if (section in NativeDestinations.SEARCH..NativeDestinations.SOUND_SEARCH) {
         NativeSecondaryScreen(
             destination = section, english = english,
@@ -714,6 +726,8 @@ private fun PrototypeHome(
             if (section == PrototypeNavigation.VIDEOS) {
                 when (videoPage) {
                     "editorial" -> {
+                        val contentFavorites=remember(context) { NativeContentFavorites(context.applicationContext) }
+                        var favoriteRefs by remember { mutableStateOf(contentFavorites.list().toSet()) }
                         LazyColumn(modifier = Modifier.weight(1f)) {
                             itemsIndexed(
                                 videoCatalog.take(visibleCount),
@@ -726,6 +740,13 @@ private fun PrototypeHome(
                                     onAuthorize = onSignIn,
                                     onPlay = {
                                         startVideoQueue(videoCatalog.take(visibleCount),index,false)
+                                    },
+                                    favoriteLabel=NativeFavoritesText.get(language,
+                                        if(("video" to item.id) in favoriteRefs) "remove" else "add"),
+                                    onFavorite={
+                                        val ok=contentFavorites.setFavorite("video",item.id,("video" to item.id) !in favoriteRefs)
+                                        if(ok) favoriteRefs=contentFavorites.list().toSet()
+                                        ok
                                     }
                                 )
                             }

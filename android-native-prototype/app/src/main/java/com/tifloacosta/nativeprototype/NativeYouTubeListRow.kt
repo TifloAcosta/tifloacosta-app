@@ -34,7 +34,7 @@ import kotlin.math.roundToInt
 /**
  * Uses the same single-title TalkBack action selector as TifloLector.
  * Account actions can be performed from the list, without opening the player.
- * This composable never changes playback, Google authorization or stored data.
+ * Global editorial favorites are opt-in through the caller; YouTube account and local saves remain separate.
  */
 @Composable
 fun NativeYouTubeListRow(
@@ -42,20 +42,25 @@ fun NativeYouTubeListRow(
     english: Boolean,
     account: NativeYouTubeAccount,
     onAuthorize: () -> Unit,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    favoriteLabel: String? = null,
+    onFavorite: (() -> Boolean)? = null
 ) {
     val context = LocalContext.current
     val uiLanguage = LocalNativeUiLanguage.current
     val scope = rememberCoroutineScope()
-    val videoId = remember(item.id, item.url) {
+    val videoId = remember(item.id, item.url, item.readerUrl) {
         MediaLogic.youTubeVideoId(item.url)
+            ?: MediaLogic.youTubeVideoId(item.readerUrl)
             ?: item.id.takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
     }
     val link = videoId?.let { "https://www.youtube.com/watch?v=$it" }.orEmpty()
     val localLibrary = remember(context) { NativeYouTubeLocalLibrary.get(context) }
     var localSaveError by remember(item.id) { mutableStateOf(false) }
+    var favoriteNotice by remember(item.id) { mutableStateOf("") }
     val actions = buildList<Pair<String, String>> {
         add("play" to NativeYouTubeRowStrings.get(uiLanguage, "play"))
+        if(favoriteLabel!=null && onFavorite!=null && videoId!=null) add("content-favorite" to favoriteLabel)
         if (videoId != null) {
             if (account.authenticated) {
                 add("like" to NativeYouTubeRowStrings.get(uiLanguage, "like"))
@@ -77,6 +82,12 @@ fun NativeYouTubeListRow(
     fun runAction(id: String) {
         when (id) {
             "play" -> onPlay()
+            "content-favorite" -> {
+                val removing=favoriteLabel==NativeFavoritesText.get(uiLanguage,"remove")
+                favoriteNotice=if(onFavorite?.invoke()==true)
+                    NativeFavoritesText.get(uiLanguage,if(removing) "removed" else "added")
+                else NativeFavoritesText.get(uiLanguage,"error")
+            }
             "sign-in" -> onAuthorize()
             "like", "subscribe" -> {
                 if (videoId != null && account.authenticated && !account.busy) {
@@ -128,6 +139,7 @@ fun NativeYouTubeListRow(
         }
     ) { Text(item.title) }
 
+    if(favoriteNotice.isNotBlank()) Text(favoriteNotice,modifier=Modifier.semantics { liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite })
     if(localSaveError) Text(localVideoCopy(uiLanguage,5), modifier=Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
 
     if (editingComment && videoId != null) {

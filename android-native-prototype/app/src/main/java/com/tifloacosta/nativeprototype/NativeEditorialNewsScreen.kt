@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 internal fun NativeEditorialNewsScreen(
     language: String, news: List<CatalogItem>, loading: Boolean, loadStatus: String,
     onRefresh: () -> Unit, onPersonal: () -> Unit, onMedia: (Int) -> Unit,
-    onVideo: (CatalogItem, String) -> Unit, onBack: () -> Unit
+    onVideo: (CatalogItem, String) -> Unit, onBack: () -> Unit, initialNewsId: String = ""
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -35,10 +35,11 @@ internal fun NativeEditorialNewsScreen(
     val error = NativeMusicText.get(language,"error")
     val feedListState = rememberLazyListState()
     val activityListState = rememberLazyListState()
-    var page by rememberSaveable { mutableStateOf("feed") }
-    var returnPage by rememberSaveable { mutableStateOf("feed") }
+    var page by rememberSaveable { mutableStateOf(if(initialNewsId.isBlank()) "feed" else "article") }
+    var returnPage by rememberSaveable { mutableStateOf(if(initialNewsId.isBlank()) "feed" else "external") }
     var activityMode by rememberSaveable { mutableStateOf("later") }
-    var selectedId by rememberSaveable { mutableStateOf("") }
+    var selectedId by rememberSaveable { mutableStateOf(initialNewsId) }
+    var initialRecorded by rememberSaveable { mutableStateOf(false) }
     var category by rememberSaveable { mutableStateOf("") }
     var source by rememberSaveable { mutableStateOf("") }
     var selectedLang by rememberSaveable { mutableStateOf("app") }
@@ -85,6 +86,12 @@ internal fun NativeEditorialNewsScreen(
         matching = false
     }
     val item = indexed[selectedId] ?: (later+history).firstOrNull { it.id == selectedId }
+    LaunchedEffect(initialNewsId,item) {
+        if(initialNewsId.isNotBlank() && !initialRecorded && item!=null) {
+            initialRecorded=true
+            changeActivity { store.opened(item) }
+        }
+    }
     // A reference remains usable when its article has left the current catalogue.
     val body = item?.let(NativeEditorialNewsLogic::body).orEmpty()
     var translation by remember(selectedId,body,language) { mutableStateOf("") }
@@ -102,7 +109,7 @@ internal fun NativeEditorialNewsScreen(
     fun back() {
         if (page == "article") {
             translateRequested = false
-            selectedId = ""; page = returnPage
+            if(returnPage=="external") onBack() else { selectedId = ""; page = returnPage }
         } else if (page == "activity") page = "feed" else onBack()
         notice = ""
     }

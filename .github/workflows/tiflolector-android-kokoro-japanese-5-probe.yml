@@ -95,7 +95,8 @@ jobs:
           cd SherpaAndroid
           # Exact acquired artifacts from run 51606689603; never use a floating dependency.
           for module in kuromoji-core kuromoji-ipadic; do
-            curl -fsS --proto '=https' --max-time 120 --max-filesize 15000000 "https://repo.maven.apache.org/maven2/com/atilika/kuromoji/$module/0.9.0/$module-0.9.0.jar" -o "app/libs/$module.jar"
+            echo "Acquiring exact $module 0.9.0 (bounded retry for transient server errors)"
+            curl -fsS --proto '=https' --retry 4 --retry-delay 20 --retry-max-time 180 --max-time 120 --max-filesize 15000000 "https://repo.maven.apache.org/maven2/com/atilika/kuromoji/$module/0.9.0/$module-0.9.0.jar" -o "app/libs/$module.jar"
           done
           echo '9dec317cab2879474d39bffea4f3f481288d87952c9b5e19d6897b0d5e0d3613  app/libs/kuromoji-core.jar' | sha256sum -c
           echo '24909fd751c0b439f7af5131b080eb65bc85062f0c4977ca4a71c76abe74e0b6  app/libs/kuromoji-ipadic.jar' | sha256sum -c

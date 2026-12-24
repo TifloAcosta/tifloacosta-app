@@ -17,9 +17,10 @@ internal object ReaderNeuralNativeG2P {
 
 internal class ReaderNeuralKokoroEngine private constructor(
     private val files:ReaderNeuralSpanishAdapter.ModelFiles,
-    private val mode:Mode
+    private val mode:Mode,
+    private val japaneseTokenizer:((String)->List<ReaderNeuralKokoroJapaneseFrontend.Token>)?
 ):ReaderNeuralSpanishAdapter.Engine {
-    private enum class Mode { SPANISH, NEURAL_DIAGNOSTIC, LATIN_DIAGNOSTIC, CHINESE_DIAGNOSTIC }
+    private enum class Mode { SPANISH, NEURAL_DIAGNOSTIC, LATIN_DIAGNOSTIC, CHINESE_DIAGNOSTIC, JAPANESE_DIAGNOSTIC }
     private var tts:OfflineTts?=null
     private var frontend=0L
     private var mandarinConverter:((String)->String)?=null
@@ -36,8 +37,13 @@ internal class ReaderNeuralKokoroEngine private constructor(
         fun openChineseDiagnostic(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open =
             if(Build.VERSION.SDK_INT>=29) open(files,Mode.CHINESE_DIAGNOSTIC)
             else ReaderNeuralSpanishAdapter.Open.CleanFailure(IllegalStateException("Mandarin platform converter requires API 29"))
-        private fun open(files:ReaderNeuralSpanishAdapter.ModelFiles,mode:Mode):ReaderNeuralSpanishAdapter.Open {
-            val engine=ReaderNeuralKokoroEngine(files,mode)
+        /** Only the isolated probe supplies a verified dictionary callback. */
+        fun openJapaneseDiagnostic(files:ReaderNeuralSpanishAdapter.ModelFiles,
+            tokenize:(String)->List<ReaderNeuralKokoroJapaneseFrontend.Token>):ReaderNeuralSpanishAdapter.Open =
+            open(files,Mode.JAPANESE_DIAGNOSTIC,tokenize)
+        private fun open(files:ReaderNeuralSpanishAdapter.ModelFiles,mode:Mode,
+            tokenize:((String)->List<ReaderNeuralKokoroJapaneseFrontend.Token>)?=null):ReaderNeuralSpanishAdapter.Open {
+            val engine=ReaderNeuralKokoroEngine(files,mode,tokenize)
             return try {
                 engine.initialize()
                 ReaderNeuralSpanishAdapter.Open.Ready(engine)
@@ -83,6 +89,7 @@ internal class ReaderNeuralKokoroEngine private constructor(
             Mode.NEURAL_DIAGNOSTIC -> checkNotNull(ReaderNeuralKokoroInventory.neuralLanguage(sid))
             Mode.LATIN_DIAGNOSTIC -> checkNotNull(ReaderNeuralKokoroInventory.latinLanguage(sid))
             Mode.CHINESE_DIAGNOSTIC -> checkNotNull(ReaderNeuralKokoroInventory.chineseLanguage(sid))
+            Mode.JAPANESE_DIAGNOSTIC -> checkNotNull(ReaderNeuralKokoroInventory.japaneseLanguage(sid))
         }
         val engine=checkNotNull(tts)
         val prepared=if(language=="es") ReaderNeuralSpanishText.prepare(text) else {
@@ -93,6 +100,8 @@ internal class ReaderNeuralKokoroEngine private constructor(
             ReaderNeuralKokoroLatinFrontend.phonemes(prepared,language,cancelled)
         } else if(mode==Mode.CHINESE_DIAGNOSTIC) {
             ReaderNeuralKokoroChineseFrontend.phonemes(prepared,checkNotNull(mandarinConverter),cancelled)
+        } else if(mode==Mode.JAPANESE_DIAGNOSTIC) {
+            ReaderNeuralKokoroJapaneseFrontend.phonemes(prepared,checkNotNull(japaneseTokenizer),cancelled)
         } else {
             val pieces=Regex("[\\p{L}\\p{M}]+|[.,!?;:]|\\s+").findAll(prepared).map{it.value}.toList()
             // Fail closed on digits and unsupported punctuation until a normalizer

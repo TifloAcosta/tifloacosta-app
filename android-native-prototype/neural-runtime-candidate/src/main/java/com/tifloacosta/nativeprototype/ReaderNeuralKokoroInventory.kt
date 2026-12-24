@@ -76,4 +76,6 @@ internal object ReaderNeuralKokoroInventory {
     val latinDiagnosticEntries=releaseEntries.filter { latinLanguage(it.sid)!=null }
     fun chineseLanguage(sid:Int):String? = releaseEntries.firstOrNull { it.sid==sid }?.locale?.takeIf { it=="zh-CN" }
     val chineseDiagnosticEntries=releaseEntries.filter { chineseLanguage(it.sid)!=null }
+    fun japaneseLanguage(sid:Int):String? = releaseEntries.firstOrNull { it.sid==sid }?.locale?.takeIf { it=="ja" }
+    val japaneseDiagnosticEntries=releaseEntries.filter { japaneseLanguage(it.sid)!=null }
 }

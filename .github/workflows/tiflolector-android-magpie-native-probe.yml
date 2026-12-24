@@ -44,9 +44,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ndk="$ANDROID_HOME/ndk/$NDK_VERSION"
+          sdkroot="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK unavailable}}"
+          ndk="$sdkroot/ndk/$NDK_VERSION"
           if [ ! -x "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" ]; then
-            sdkmanager "ndk;$NDK_VERSION"
+            manager="$(find "$sdkroot/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort -V | tail -n 1)"
+            test -x "$manager"
+            "$manager" --sdk_root="$sdkroot" "ndk;$NDK_VERSION"
           fi
           grep -Eq "^Pkg.Revision[[:space:]]*=[[:space:]]*$NDK_VERSION" "$ndk/source.properties"
           echo "MAGPIE_NDK=$ndk" >> "$GITHUB_ENV"

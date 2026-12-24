@@ -1,0 +1,209 @@
+name: TifloLector Android - Magpie 13-voice synthesis diagnostic (no distribution)
+on:
+  push:
+    branches: [development/android-native-next]
+    paths:
+      - '.github/workflows/tiflolector-android-magpie-13-probe.yml'
+      - 'android-native-prototype/neural-diagnostics/magpie/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [x86_64]
+    env:
+      ABI: ${{ matrix.abi }}
+      UPSTREAM_REV: abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8
+      NDK_VERSION: 28.2.13676358
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify the exact thirteen Magpie catalog variants
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          root=pathlib.Path("android-native-prototype")
+          catalog=json.loads((root/"app/src/main/assets/reader-neural-voice-catalog.json").read_text())
+          voices=[v for v in catalog["voices"] if v["engine"]=="magpie"]
+          assert len(voices)==13
+          actual={v["id"] for v in voices}
+          source=(root/"neural-diagnostics/magpie/MagpieAndroidProbe.cpp").read_text()
+          variants=re.findall(r'^\s*\{(\d+),"([^"]+)","[^"]+"\},?$',source,re.M)
+          assert len(variants)==13
+          assert {"magpie:"+speaker+":"+language for speaker,language in variants}==actual
+          assert all(v["id"]=="magpie:"+v["providerVoice"]+":"+v["providerLocale"] for v in voices)
+          PY
+      - name: Prepare pinned NDK and pinned NeMo source
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkroot="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK unavailable}}"
+          ndk="$sdkroot/ndk/$NDK_VERSION"
+          if [ ! -x "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" ]; then
+            manager="$(find "$sdkroot/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort -V | tail -n 1)"
+            test -x "$manager"
+            "$manager" --sdk_root="$sdkroot" "ndk;$NDK_VERSION"
+          fi
+          grep -Eq "^Pkg.Revision[[:space:]]*=[[:space:]]*$NDK_VERSION" "$ndk/source.properties"
+          echo "MAGPIE_NDK=$ndk" >> "$GITHUB_ENV"
+          source="$RUNNER_TEMP/nemo-magpie"
+          git init "$source"
+          git -C "$source" fetch --depth=1 https://github.com/NVIDIA/NeMo-Speech.cpp.git "$UPSTREAM_REV"
+          git -C "$source" checkout --detach FETCH_HEAD
+          test "$(git -C "$source" rev-parse HEAD)" = "$UPSTREAM_REV"
+          git -C "$source" submodule update --init --depth=1 llama.cpp
+          test "$(git -C "$source/llama.cpp" rev-parse HEAD)" = "$(git -C "$source" rev-parse HEAD:llama.cpp)"
+          git -C "$source" submodule status llama.cpp
+          # Local disposable checkout only; production application and iOS are untouched.
+          python3 - "$source" "$GITHUB_WORKSPACE" <<'PY'
+          import pathlib, sys
+          source,repo=map(pathlib.Path,sys.argv[1:])
+          target=source/"src/tts/magpietts/CMakeLists.txt"
+          text=target.read_text()
+          old="add_library(nemo_speech_tts SHARED"
+          assert text.count(old)==1
+          target.write_text(text.replace(old,"add_library(nemo_speech_tts STATIC",1))
+          probe=repo/"android-native-prototype/neural-diagnostics/magpie/MagpieAndroidProbe.cpp"
+          assert probe.is_file()
+          with (source/"CMakeLists.txt").open("a") as out:
+              out.write('\nadd_executable(tiflo_magpie_android_probe "'+str(probe)+'")\n')
+              out.write('target_link_libraries(tiflo_magpie_android_probe PRIVATE nemo_speech_tts)\n')
+              out.write('target_compile_features(tiflo_magpie_android_probe PRIVATE cxx_std_17)\n')
+          PY
+      - name: Cross-compile standalone Android diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S "$RUNNER_TEMP/nemo-magpie" -B "$RUNNER_TEMP/magpie-build" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$MAGPIE_NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI="$ABI" -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static \
+            -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,max-page-size=16384 -Wl,-u,nemo_speech_tts_synthesize_text -Wl,-u,tiflo_magpie_create -Wl,-u,tiflo_magpie_render -Wl,-u,tiflo_magpie_destroy" \
+          -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
+            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+            -DNEMO_SPEECH_BUILD_TTS=ON -DNEMO_SPEECH_BUILD_ASR=OFF \
+            -DNEMO_SPEECH_BUILD_DIAR=OFF -DNEMO_SPEECH_BUILD_NMT=OFF \
+            -DNEMO_SPEECH_BUILD_S2S=OFF -DNEMO_SPEECH_BUILD_SPEECHLM=OFF \
+            -DNEMO_SPEECH_BUILD_CLI=OFF -DNEMO_SPEECH_BUILD_MIC_CAPTURE=OFF \
+            -DNEMO_SPEECH_BUILD_HTTP=OFF -DNEMO_SPEECH_BUILD_GRPC=OFF \
+            -DNEMO_SPEECH_BUILD_TESTS=OFF -DBUILD_TESTING=OFF \
+            -DNEMO_SPEECH_BUILD_EXAMPLES=OFF -DNEMO_SPEECH_BUILD_TOOLS=OFF \
+            -DNEMO_SPEECH_WITH_NORM=OFF -DNEMO_SPEECH_TTS_WITH_JA=OFF \
+            -DNEMO_SPEECH_TTS_WITH_ZH=OFF -DGGML_NATIVE=OFF \
+            -DGGML_METAL=OFF -DGGML_CUDA=OFF -DGGML_VULKAN=OFF \
+            -DGGML_BLAS=OFF -DGGML_OPENMP=OFF -DGGML_LLAMAFILE=OFF -DGGML_BACKEND_DL=OFF
+          cmake --build "$RUNNER_TEMP/magpie-build" --target tiflo_magpie_android_probe --parallel 3
+          probe="$RUNNER_TEMP/magpie-build/bin/tiflo_magpie_android_probe"
+          if [ ! -f "$probe" ]; then probe="$RUNNER_TEMP/magpie-build/tiflo_magpie_android_probe"; fi
+          test -x "$probe"
+          cp "$probe" "$RUNNER_TEMP/magpie-android-probe"
+      - name: Verify ELF architecture, dependencies, symbols and 16 KiB alignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$MAGPIE_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          probe="$RUNNER_TEMP/magpie-android-probe"
+          mkdir -p "$RUNNER_TEMP/magpie-evidence"
+          out="$RUNNER_TEMP/magpie-evidence"
+          "$bin/llvm-readelf" -h "$probe" | tee "$out/elf-header.txt"
+          "$bin/llvm-readelf" -lW "$probe" | tee "$out/elf-program.txt"
+          "$bin/llvm-readelf" -d "$probe" | tee "$out/elf-dynamic.txt"
+          "$bin/llvm-nm" --defined-only "$probe" > "$out/symbols.txt"
+          for symbol in nemo_speech_tts_synthesize_text tiflo_magpie_create tiflo_magpie_render tiflo_magpie_destroy; do
+            if ! grep -E "[[:space:]]$symbol$" "$out/symbols.txt"; then
+              echo "Missing exact required linked symbol: $symbol"
+              grep -E 'nemo_speech_tts_synthesize|tiflo_magpie_' "$out/symbols.txt" || true
+              exit 1
+            fi
+          done
+          python3 - "$out" "$ABI" <<'PY'
+          import pathlib,re,sys
+          p=pathlib.Path(sys.argv[1])
+          header=(p/"elf-header.txt").read_text()
+          assert "ELF64" in header
+          assert re.search(r"Machine:\s+(?:AArch64)" if sys.argv[2]=="arm64-v8a" else r"Machine:\s+(?:Advanced Micro Devices X86-64|AMD x86-64|X86-64)",header,re.I)
+          ph=(p/"elf-program.txt").read_text()
+          loads=[line.split() for line in ph.splitlines() if re.match(r"\s*LOAD\s",line)]
+          assert loads and all(int(row[-1],16)>=16384 for row in loads)
+          dynamic=(p/"elf-dynamic.txt").read_text()
+          needed=set(re.findall(r"Shared library: \[([^\]]+)\]",dynamic))
+          assert needed <= {"libc.so","libm.so","libdl.so","liblog.so","libandroid.so","libz.so"},needed
+          assert not re.search(r"\((?:RPATH|RUNPATH)\)",dynamic)
+          print("ELF ABI, static NeMo symbols, dependencies and 16 KiB LOAD alignment verified.")
+          PY
+      - name: Acquire exact pinned Magpie assets for isolated test
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 android-native-prototype/neural-diagnostics/magpie/prepare-magpie-models.py "$RUNNER_TEMP/magpie-assets" | tee "$RUNNER_TEMP/magpie-evidence/model-verification.txt"
+      - name: Prepare real synthesis validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/run-magpie-synthesis.sh" <<'PROBE'
+          set -euo pipefail
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 26
+          test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          location=/data/local/tmp/tiflo-magpie-13-diagnostic
+          adb shell "test ! -e $location"
+          adb shell "mkdir -p $location/tokenizer && chmod 700 $location $location/tokenizer"
+          trap 'adb shell rm -rf /data/local/tmp/tiflo-magpie-13-diagnostic' EXIT
+          adb push "$RUNNER_TEMP/magpie-android-probe" "$location/probe"
+          adb shell "chmod 700 $location/probe"
+          adb shell "$location/probe --link-only" | tee "$RUNNER_TEMP/magpie-evidence/emulator-link.txt"
+          grep -q 'MAGPIE_ANDROID_LINK_ONLY_OK' "$RUNNER_TEMP/magpie-evidence/emulator-link.txt"
+          model=magpie_tts_multilingual_357m.v2607.f16.gguf
+          codec=nemo_nano_codec_22khz_1.89kbps_21.5fps.decoder.f16.gguf
+          assets="$RUNNER_TEMP/magpie-assets"
+          adb push "$assets/$model" "$location/$model"
+          adb push "$assets/$codec" "$location/$codec"
+          for file in "$assets"/tokenizer/*; do
+            test -f "$file"
+            adb push "$file" "$location/tokenizer/$(basename "$file")"
+          done
+          # Actual PCM synthesis, never audio output or retained model/binary artifact.
+          timeout 25m adb shell "$location/probe $location/$model $location/$codec $location/tokenizer" | tee "$RUNNER_TEMP/magpie-evidence/magpie-13-pcm.txt"
+          grep -q '^MAGPIE_ANDROID_13_PCM_AND_CANCEL_OK' "$RUNNER_TEMP/magpie-evidence/magpie-13-pcm.txt"
+          python3 - "$RUNNER_TEMP/magpie-evidence/magpie-13-pcm.txt" "$GITHUB_WORKSPACE/android-native-prototype/app/src/main/assets/reader-neural-voice-catalog.json" <<'PY'
+          import json, pathlib, re, sys
+          text=pathlib.Path(sys.argv[1]).read_text()
+          catalog=json.loads(pathlib.Path(sys.argv[2]).read_text())
+          records=re.findall(r"^MAGPIE_PCM_OK (magpie:\S+) bytes=(\d+) rate=(\d+) elapsed_ms=(\d+)",text,re.M)
+          expected={v["id"] for v in catalog["voices"] if v["engine"]=="magpie"}
+          assert len(records)==13 and {record[0] for record in records}==expected
+          assert all(int(b)>0 and int(b)%2==0 and 8000<=int(r)<=96000 and int(ms)>=0 for _,b,r,ms in records)
+          print("Thirteen exact catalog variants produced non-silent PCM and passed cancellation.")
+          PY
+          PROBE
+          bash -n "$RUNNER_TEMP/run-magpie-synthesis.sh"
+      - name: Enable KVM for research emulator
+        if: matrix.abi == 'x86_64'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Synthesize thirteen Magpie variants on Android API 26
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 26
+          arch: x86_64
+          target: default
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096 -partition-size 4096
+          script: bash "$RUNNER_TEMP/run-magpie-synthesis.sh"
+      - name: Retain text-only diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: magpie-android-13-synthesis
+          path: ${{ runner.temp }}/magpie-evidence/*.txt
+          retention-days: 7
+          if-no-files-found: error

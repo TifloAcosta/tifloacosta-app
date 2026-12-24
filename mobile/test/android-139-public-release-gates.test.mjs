@@ -55,7 +55,10 @@ test('all main menu destinations are Compose screens and never enter legacy WebV
   assert.match(screens, /NativeDestinations\.CONTACT -> NativeContactScreen\(\)/);
   assert.match(screens, /NativeDestinations\.PRIVACY -> NativePrivacyScreen\(\)/);
   assert.match(activity, /NativeSecondaryScreen\(/);
-  assert.match(screens, /NativeDownloadScreen\(/);
+  assert.match(activity, /if \(section == NativeDestinations.DOWNLOADS\) \{[\s\S]*?NativeDownloadsScreen\(/);
+  const downloads = await read('android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype/NativeDownloadsScreen.kt');
+  assert.match(downloads, /@Composable[\s\S]*?fun NativeDownloadsScreen\(/);
+  assert.doesNotMatch(downloads, /onOpenLegacy|WebView/);
   assert.match(screens, /NativePodcastScreen\(/);
   assert.match(screens, /NativeContactScreen\(/);
   assert.match(screens, /NativeSettingsScreen\(/);

@@ -11,7 +11,11 @@ test('podcasts follow the iOS section order while retaining Android operations',
  for(const operation of ['importOPML.launch','exportOPML.launch','library.moveSubscription','library.removeQueued','library.removeHistory','library.addMarker','loadPodcastTranscript','downloadEpisode','NativeStreamPlaybackService.setPodcastSleep','NativeStreamPlaybackService.selectPodcastSpeed']) assert.ok(s.includes(operation),operation);
  assert.match(s,/NativeStreamPlaybackService.forgetPodcastPosition/);
  assert.match(s,/contentDescription = nav\("position"\)/);
- assert.match(s,/CustomAccessibilityAction\(nav\("share"\)\)/);
+ const actions=s.slice(s.indexOf('fun editorialActions('),s.indexOf('episodes.firstOrNull { it.url == editorialMenuUrl }'));
+ const row=s.slice(s.indexOf('items(episodes.take(visibleEpisodes), key = { it.url })'),s.indexOf('if (episodes.size > visibleEpisodes)'));
+ assert.match(actions,/add\(nav\("share"\) to \{ sharePodcastUrl\(episode.url\) \}\)/);
+ assert.match(row,/val actions = editorialActions\(episode\)/);
+ assert.match(row,/CustomAccessibilityAction\(title\) \{ action\(\); true \}/);
  assert.match(s,/distinctBy \{ it.url \}/);
 });
 test('continuous playback never adds to or replaces the manual queue',()=>{

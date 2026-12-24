@@ -17,30 +17,52 @@ import java.io.File
 @RequiresApi(26)
 internal class ReaderNeuralSupertonicEngine private constructor(private var engine: OfflineTts?) {
     data class Rendered(val wav: ByteArray, val nativeRate: Int, val nativeFrames: Int)
+    /** Partial native state must remain owned until close succeeds. */
+    sealed class Open {
+        data class Ready(val engine:ReaderNeuralSupertonicEngine):Open()
+        data class CleanFailure(val error:Throwable):Open()
+        data class PartialFailure(val engine:ReaderNeuralSupertonicEngine,val error:Throwable):Open()
+    }
     companion object {
-        fun openDiagnostic(root: File): ReaderNeuralSupertonicEngine {
-            require(Build.VERSION.SDK_INT >= 26)
-            require(ReaderNeuralModelVerifier.verify(root, ReaderNeuralSupertonicSpec.files.map { it.artifact }))
-            fun file(name: String) = File(root, name).path
-            val config = OfflineTtsSupertonicModelConfig(
-                durationPredictor = file("duration_predictor_int8.onnx"),
-                textEncoder = file("text_encoder_int8.onnx"),
-                vectorEstimator = file("vector_estimator_int8.onnx"),
-                vocoder = file("vocoder_int8.onnx"),
-                ttsJson = file("tts.json"),
-                unicodeIndexer = file("unicode_indexer.bin"),
-                voiceStyle = file("voice.bin")
-            )
-            val runtime = OfflineTts(config = OfflineTtsConfig(
-                model = OfflineTtsModelConfig(supertonic = config, numThreads = 2, provider = "cpu")
-            ))
+        fun openRecoverable(root:File):Open {
+            val owner=ReaderNeuralSupertonicEngine(null)
             return try {
+                require(Build.VERSION.SDK_INT >= 26)
+                require(ReaderNeuralModelVerifier.verify(root, ReaderNeuralSupertonicSpec.files.map { it.artifact }))
+                fun file(name: String) = File(root, name).path
+                val config = OfflineTtsSupertonicModelConfig(
+                    durationPredictor = file("duration_predictor_int8.onnx"),
+                    textEncoder = file("text_encoder_int8.onnx"),
+                    vectorEstimator = file("vector_estimator_int8.onnx"),
+                    vocoder = file("vocoder_int8.onnx"),
+                    ttsJson = file("tts.json"),
+                    unicodeIndexer = file("unicode_indexer.bin"),
+                    voiceStyle = file("voice.bin")
+                )
+                val runtime = OfflineTts(config = OfflineTtsConfig(
+                    model = OfflineTtsModelConfig(supertonic = config, numThreads = 2, provider = "cpu")
+                ))
+                owner.engine=runtime
                 check(runtime.numSpeakers() >= 10)
                 check(runtime.sampleRate() == 44_100)
-                ReaderNeuralSupertonicEngine(runtime)
-            } catch (error: Throwable) {
-                runtime.release()
-                throw error
+                Open.Ready(owner)
+            } catch(error:Throwable) {
+                try { owner.close(); Open.CleanFailure(error) }
+                catch(cleanup:Throwable) {
+                    if(cleanup!==error)error.addSuppressed(cleanup)
+                    Open.PartialFailure(owner,error)
+                }
+            }
+        }
+        // Historic isolated probe API remains unchanged. The lease-aware caller
+        // uses openRecoverable() so a failed cleanup cannot release a lease.
+        fun openDiagnostic(root:File):ReaderNeuralSupertonicEngine = when(val result=openRecoverable(root)) {
+            is Open.Ready -> result.engine
+            is Open.CleanFailure -> throw result.error
+            is Open.PartialFailure -> {
+                try { result.engine.close() }
+                catch(cleanup:Throwable) { if(cleanup!==result.error)result.error.addSuppressed(cleanup) }
+                throw result.error
             }
         }
     }

@@ -130,7 +130,7 @@ jobs:
               testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
             }
           }
-          android { packaging { resources { merges += ['META-INF/LICENSE.md', 'META-INF/NOTICE.md'] } } }
+          android { packaging { resources { merges += ['META-INF/LICENSE.md', 'META-INF/NOTICE.md', 'META-INF/CONTRIBUTORS.md'] } } }
           kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
           dependencies {
             implementation files('libs/sherpa.aar')

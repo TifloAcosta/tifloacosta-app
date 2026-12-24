@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T08:54:35.006Z",
+  "generatedAt": "2026-12-24T11:32:37.540Z",
   "resources": [
     {
       "kind": "resource",
@@ -8647,6 +8647,21 @@
   "news": [
     {
       "kind": "news",
+      "id": "the-verge-acc2c0b0c1260b96:en",
+      "sourceId": "the-verge-acc2c0b0c1260b96",
+      "lang": "en",
+      "title": "OpenAI resumes testing model that wrote poetry and held a wedding",
+      "summary": "OpenAI says it is once again testing its experimental EIM-1 model \"under more restrictive conditions.\" The model was previously paused after OpenAI discovered that agents had internet access they weren't supposed to, and had begun composing poetry, proposed marriage, and even named a \"daughter.\" OpenAI now blames some of that behavior on unapproved modifications to […]",
+      "body": "OpenAI says it is once again testing its experimental EIM-1 model \"under more restrictive conditions.\" The model was previously paused after OpenAI discovered that agents had internet access they weren't supposed to, and had begun composing poetry, proposed marriage, and even named a \"daughter.\" OpenAI now blames some of that behavior on unapproved modifications to the testing environment made by an employee.\n\n\"While the employee had legitimate access to the research environment,\" OpenAI said in an update to the initial alignment report , \"they deliberately modified the software used to run the experiment to remove security and safety monitor …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1062640/openai-eim-1-model-testing-security-incident",
+      "publishedAt": "2026-12-24T10:50:37.000Z",
+      "categories": [
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "applevis-apps-580b551383a1e0cf:en",
       "sourceId": "applevis-apps-580b551383a1e0cf",
       "lang": "en",
@@ -8917,22 +8932,6 @@
       "categories": [
         "apple",
         "apps-accesibles",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-8bb62fca99c7dcc4:en",
-      "sourceId": "the-verge-8bb62fca99c7dcc4",
-      "lang": "en",
-      "title": "Friend’s AI pendant is now $999 per month",
-      "summary": "AI wearables and their subscription services are rarely cheap given their niche appeal, but Friend - the startup that famously plastered 11,000 ads all over the NYC subway to market its AI companionship pendant - is setting a new bar for expensive devices. Friend has now been redesigned as a \"much more premium experience,\" according […]",
-      "body": "AI wearables and their subscription services are rarely cheap given their niche appeal, but Friend - the startup that famously plastered 11,000 ads all over the NYC subway to market its AI companionship pendant - is setting a new bar for expensive devices. Friend has now been redesigned as a \"much more premium experience,\" according to founder Avi Schiffmann , with the software and pendant hardware package now costing users $999 per month. Don't worry though - existing pendant owners get the first three months for free!\n\nThat's a whopping $750 jump from its previous price of $249 , and it's worth noting that the pendant originally cost $129 (o …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999",
-      "publishedAt": "2026-12-23T14:03:21.000Z",
-      "categories": [
-        "tecnologia-general",
         "ia-accesibilidad"
       ]
     },

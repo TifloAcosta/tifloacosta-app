@@ -266,6 +266,9 @@ jobs:
                   assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(m,26,setOf("x86"),true).isEmpty())
                   assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(m.copy(voices=emptyMap()),26,abi,true).isEmpty())
                   assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(m.copy(packages=m.packages-tokenizerID),26,abi,true).isEmpty())
+                  assertFalse(ReaderNeuralTransferPolicy.validSource(ReaderNeuralMagpieAssets.codec.source!!))
+                  val wrongCodec=m.packages.getValue(codecID).map{it.copy(source="https://fixture.invalid/magpie/"+it.artifact.name)}
+                  assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(m.copy(packages=m.packages+(codecID to wrongCodec)),26,abi,true).isEmpty())
                   val pins=m.packages.getValue(tokenizerID)
                   val bad=pins.mapIndexed{i,p->if(i==0)p.copy(artifact=p.artifact.copy(sha256="0".repeat(64))) else p}
                   assertTrue(ReaderNeuralMagpiePreviewBindings.adapters(m.copy(packages=m.packages+(tokenizerID to bad)),26,abi,true).isEmpty())

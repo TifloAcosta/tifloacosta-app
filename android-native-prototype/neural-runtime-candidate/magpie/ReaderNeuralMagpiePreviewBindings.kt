@@ -12,6 +12,9 @@ internal object ReaderNeuralMagpiePreviewBindings {
     data class Packages(val tts:String,val codec:String,val tokenizer:String) {
         val all:Set<String> get()=setOf(tts,codec,tokenizer)
     }
+    // The pinned codec repository has dots in a non-terminal path segment.
+    // Compare the two immutable source strings exactly; this diagnostic performs
+    // no downloads and does not relax the general installer URL policy.
     private fun exactRole(manifest:ReaderNeuralApprovedManifest.Compiled,
                           expected:List<ReaderNeuralMagpieAssets.Pin>):String? {
         val byName=expected.associateBy{it.name}
@@ -21,9 +24,9 @@ internal object ReaderNeuralMagpiePreviewBindings {
                     val pin=byName[actual.artifact.name]
                     pin!=null && actual.version==id && actual.artifact.bytes==pin.bytes &&
                         actual.artifact.sha256==pin.sha256 &&
-                        ReaderNeuralTransferPolicy.validSource(actual.source) &&
                         (if(pin.source!=null)actual.source==pin.source
-                        else URI(actual.source).path.substringAfterLast('/')==pin.name)
+                        else ReaderNeuralTransferPolicy.validSource(actual.source) &&
+                            URI(actual.source).path.substringAfterLast('/')==pin.name)
                 }
         }.keys.singleOrNull()
     }

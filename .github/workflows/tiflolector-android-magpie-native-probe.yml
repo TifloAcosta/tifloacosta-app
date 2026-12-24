@@ -87,7 +87,8 @@ jobs:
             -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
             -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
             -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-            -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,max-page-size=16384" \
+            -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,max-page-size=16384 -Wl,-u,nemo_speech_tts_synthesize_text -Wl,-u,tiflo_magpie_create -Wl,-u,tiflo_magpie_render -Wl,-u,tiflo_magpie_destroy" \
+          -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
             -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
             -DNEMO_SPEECH_BUILD_TTS=ON -DNEMO_SPEECH_BUILD_ASR=OFF \
             -DNEMO_SPEECH_BUILD_DIAR=OFF -DNEMO_SPEECH_BUILD_NMT=OFF \
@@ -118,7 +119,11 @@ jobs:
           "$bin/llvm-readelf" -d "$probe" | tee "$out/elf-dynamic.txt"
           "$bin/llvm-nm" --defined-only "$probe" > "$out/symbols.txt"
           for symbol in nemo_speech_tts_synthesize_text tiflo_magpie_create tiflo_magpie_render tiflo_magpie_destroy; do
-            grep -Eq "[[:space:]]$symbol$" "$out/symbols.txt"
+            if ! grep -E "[[:space:]]$symbol$" "$out/symbols.txt"; then
+              echo "Missing exact required linked symbol: $symbol"
+              grep -E 'nemo_speech_tts_synthesize|tiflo_magpie_' "$out/symbols.txt" || true
+              exit 1
+            fi
           done
           python3 - "$out" "$ABI" <<'PY'
           import pathlib,re,sys
@@ -157,6 +162,7 @@ jobs:
             grep -q 'MAGPIE_ANDROID_LINK_ONLY_OK' "$RUNNER_TEMP/magpie-evidence/emulator.txt"
             adb shell rm -f /data/local/tmp/magpie-android-probe
       - name: Retain text-only diagnostic evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: magpie-android-native-${{ matrix.abi }}

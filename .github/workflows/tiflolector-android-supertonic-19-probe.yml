@@ -2,7 +2,9 @@ name: TifloLector Android - Supertonic 19-voice diagnostic (no distribution)
 on:
   push:
     branches: [development/android-native-next]
-    paths: ['.github/workflows/tiflolector-android-supertonic-19-probe.yml']
+    paths:
+      - '.github/workflows/tiflolector-android-supertonic-19-probe.yml'
+      - 'android-native-prototype/neural-runtime-candidate/supertonic/ReaderNeuralSupertonicEngine.kt'
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,6 +1,7 @@
 package com.tifloacosta.nativeprototype
 
 import com.k2fsa.sherpa.onnx.*
+import android.os.Build
 import java.text.Normalizer
 import java.util.Locale
 import org.json.JSONObject
@@ -18,9 +19,10 @@ internal class ReaderNeuralKokoroEngine private constructor(
     private val files:ReaderNeuralSpanishAdapter.ModelFiles,
     private val mode:Mode
 ):ReaderNeuralSpanishAdapter.Engine {
-    private enum class Mode { SPANISH, NEURAL_DIAGNOSTIC, LATIN_DIAGNOSTIC }
+    private enum class Mode { SPANISH, NEURAL_DIAGNOSTIC, LATIN_DIAGNOSTIC, CHINESE_DIAGNOSTIC }
     private var tts:OfflineTts?=null
     private var frontend=0L
+    private var mandarinConverter:((String)->String)?=null
     private lateinit var src:JSONObject
     private lateinit var dst:Map<Long,String>
     private lateinit var allowed:Set<Int>
@@ -30,6 +32,10 @@ internal class ReaderNeuralKokoroEngine private constructor(
         fun openDiagnostic(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open = open(files,Mode.NEURAL_DIAGNOSTIC)
         /** Isolated Latin phonemizer test, not registered by the app. */
         fun openLatinDiagnostic(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open = open(files,Mode.LATIN_DIAGNOSTIC)
+        /** API 29+ platform transliteration probe only; never invoked by a registry. */
+        fun openChineseDiagnostic(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open =
+            if(Build.VERSION.SDK_INT>=29) open(files,Mode.CHINESE_DIAGNOSTIC)
+            else ReaderNeuralSpanishAdapter.Open.CleanFailure(IllegalStateException("Mandarin platform converter requires API 29"))
         private fun open(files:ReaderNeuralSpanishAdapter.ModelFiles,mode:Mode):ReaderNeuralSpanishAdapter.Open {
             val engine=ReaderNeuralKokoroEngine(files,mode)
             return try {
@@ -56,6 +62,7 @@ internal class ReaderNeuralKokoroEngine private constructor(
         tts=OfflineTts(config=OfflineTtsConfig(model=OfflineTtsModelConfig(kokoro=model,numThreads=2)))
         frontend=ReaderNeuralNativeG2P.openNative(checkNotNull(files.encoder.parentFile).path)
         check(frontend!=0L)
+        if(mode==Mode.CHINESE_DIAGNOSTIC)mandarinConverter=ReaderNeuralKokoroChineseFrontend.createPlatformConverter()
     }
     private fun phonemes(word:String,language:String):String {
         check(language in setOf("es","en","fr"))
@@ -75,6 +82,7 @@ internal class ReaderNeuralKokoroEngine private constructor(
             Mode.SPANISH -> { check(sid in listOf(28,29,53)); "es" }
             Mode.NEURAL_DIAGNOSTIC -> checkNotNull(ReaderNeuralKokoroInventory.neuralLanguage(sid))
             Mode.LATIN_DIAGNOSTIC -> checkNotNull(ReaderNeuralKokoroInventory.latinLanguage(sid))
+            Mode.CHINESE_DIAGNOSTIC -> checkNotNull(ReaderNeuralKokoroInventory.chineseLanguage(sid))
         }
         val engine=checkNotNull(tts)
         val prepared=if(language=="es") ReaderNeuralSpanishText.prepare(text) else {
@@ -83,6 +91,8 @@ internal class ReaderNeuralKokoroEngine private constructor(
         }
         val ipa=if(mode==Mode.LATIN_DIAGNOSTIC) {
             ReaderNeuralKokoroLatinFrontend.phonemes(prepared,language,cancelled)
+        } else if(mode==Mode.CHINESE_DIAGNOSTIC) {
+            ReaderNeuralKokoroChineseFrontend.phonemes(prepared,checkNotNull(mandarinConverter),cancelled)
         } else {
             val pieces=Regex("[\\p{L}\\p{M}]+|[.,!?;:]|\\s+").findAll(prepared).map{it.value}.toList()
             // Fail closed on digits and unsupported punctuation until a normalizer
@@ -102,6 +112,7 @@ internal class ReaderNeuralKokoroEngine private constructor(
         return audio.samples
     }
     override fun close(){
+        mandarinConverter=null
         if(frontend!=0L){ReaderNeuralNativeG2P.closeNative(frontend);frontend=0}
         tts?.release();tts=null
     }

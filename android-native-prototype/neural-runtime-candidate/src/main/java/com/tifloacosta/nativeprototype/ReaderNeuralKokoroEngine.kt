@@ -16,19 +16,22 @@ internal object ReaderNeuralNativeG2P {
 
 internal class ReaderNeuralKokoroEngine private constructor(
     private val files:ReaderNeuralSpanishAdapter.ModelFiles,
-    private val internationalDiagnostic:Boolean
+    private val mode:Mode
 ):ReaderNeuralSpanishAdapter.Engine {
+    private enum class Mode { SPANISH, NEURAL_DIAGNOSTIC, LATIN_DIAGNOSTIC }
     private var tts:OfflineTts?=null
     private var frontend=0L
     private lateinit var src:JSONObject
     private lateinit var dst:Map<Long,String>
     private lateinit var allowed:Set<Int>
     companion object {
-        fun open(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open = open(files,false)
+        fun open(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open = open(files,Mode.SPANISH)
         /** Isolated emulator probe only; never called by the development or production registry. */
-        fun openDiagnostic(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open = open(files,true)
-        private fun open(files:ReaderNeuralSpanishAdapter.ModelFiles,internationalDiagnostic:Boolean):ReaderNeuralSpanishAdapter.Open {
-            val engine=ReaderNeuralKokoroEngine(files,internationalDiagnostic)
+        fun openDiagnostic(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open = open(files,Mode.NEURAL_DIAGNOSTIC)
+        /** Isolated Latin phonemizer test, not registered by the app. */
+        fun openLatinDiagnostic(files:ReaderNeuralSpanishAdapter.ModelFiles):ReaderNeuralSpanishAdapter.Open = open(files,Mode.LATIN_DIAGNOSTIC)
+        private fun open(files:ReaderNeuralSpanishAdapter.ModelFiles,mode:Mode):ReaderNeuralSpanishAdapter.Open {
+            val engine=ReaderNeuralKokoroEngine(files,mode)
             return try {
                 engine.initialize()
                 ReaderNeuralSpanishAdapter.Open.Ready(engine)
@@ -68,22 +71,28 @@ internal class ReaderNeuralKokoroEngine private constructor(
     }
     override fun render(text:String,sid:Int,cancelled:()->Boolean):FloatArray {
         check(!cancelled() && frontend!=0L)
-        val language=if(internationalDiagnostic) checkNotNull(ReaderNeuralKokoroInventory.neuralLanguage(sid)) else {
-            check(sid in listOf(28,29,53)); "es"
+        val language=when(mode) {
+            Mode.SPANISH -> { check(sid in listOf(28,29,53)); "es" }
+            Mode.NEURAL_DIAGNOSTIC -> checkNotNull(ReaderNeuralKokoroInventory.neuralLanguage(sid))
+            Mode.LATIN_DIAGNOSTIC -> checkNotNull(ReaderNeuralKokoroInventory.latinLanguage(sid))
         }
         val engine=checkNotNull(tts)
         val prepared=if(language=="es") ReaderNeuralSpanishText.prepare(text) else {
             check(text.length in 1..120)
             Normalizer.normalize(text,Normalizer.Form.NFC).replace('’','\'').trim().also{check(it.isNotBlank())}
         }
-        val pieces=Regex("[\\p{L}\\p{M}]+|[.,!?;:]|\\s+").findAll(prepared).map{it.value}.toList()
-        // Fail closed on digits and unsupported punctuation until a normalizer
-        // is validated. Do not silently drop any source content.
-        check(pieces.joinToString("")==prepared)
-        val ipa=pieces.joinToString(""){p->
-            check(!cancelled())
-            if(p.codePoints().anyMatch{Character.isLetter(it)})phonemes(p,language)
-            else if(p.isBlank())" " else p
+        val ipa=if(mode==Mode.LATIN_DIAGNOSTIC) {
+            ReaderNeuralKokoroLatinFrontend.phonemes(prepared,language,cancelled)
+        } else {
+            val pieces=Regex("[\\p{L}\\p{M}]+|[.,!?;:]|\\s+").findAll(prepared).map{it.value}.toList()
+            // Fail closed on digits and unsupported punctuation until a normalizer
+            // is validated. Do not silently drop any source content.
+            check(pieces.joinToString("")==prepared)
+            pieces.joinToString(""){p->
+                check(!cancelled())
+                if(p.codePoints().anyMatch{Character.isLetter(it)})phonemes(p,language)
+                else if(p.isBlank())" " else p
+            }
         }
         check(ipa.isNotBlank()&&ipa.codePoints().allMatch{it in allowed})
         val audio=engine.generateWithConfigAndCallback(prepared,GenerationConfig(sid=sid,phonemeCodepoints=arrayOf(ipa.codePoints().toArray()))){if(cancelled())0 else 1}

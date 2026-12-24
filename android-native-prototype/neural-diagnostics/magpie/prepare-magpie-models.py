@@ -2,11 +2,14 @@
 """Stage pinned Magpie assets for an isolated Android diagnostic, never distribution.
 
 No network call is performed unless invoked. The destination must be new.
-All artifacts and archive ranges are checked before the staged files become visible.
+The pinned official NVIDIA preparer is used for the diagnostic. All extracted
+assets must match the independent iOS pins before they become visible.
 """
 import argparse
 import hashlib
 import json
+import os
+import shutil
 import pathlib
 import re
 import subprocess
@@ -102,7 +105,7 @@ def extract_ranges(artifact, ranges, output):
         raise ValueError("Missing pinned tokenizer members")
 
 
-def stage(destination):
+def stage_raw_ranges(destination):
     document = json.loads((HERE / "magpie-model-pins.json").read_text())
     if document["upstreamRevision"] != "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8":
         raise ValueError("Unexpected pinned upstream revision")
@@ -150,7 +153,105 @@ def stage(destination):
     print("Magpie diagnostic assets verified; no distribution authorization.")
 
 
+# Same official preparer and SHA-256 used by iOS diagnostic run 48126746280.
+# Its tokenizer output is NOT necessarily identical to raw TAR members.
+OFFICIAL_RELEASE = "nemo-speech-0.3.1-linux-x86_64-cpu"
+OFFICIAL_URL = f"https://github.com/NVIDIA/NeMo-Speech.cpp/releases/download/v0.3.1/{OFFICIAL_RELEASE}.tar.gz"
+OFFICIAL_SHA = "3613e32436ed8a760b6faafdb70121c53fe2a39341df33182fd946685d712e68"
+
+
+def copy_verified(source, target, root, pin):
+    if source.is_symlink() or not source.is_file() or not source.resolve().is_relative_to(root.resolve()):
+        raise ValueError(f"Untrusted prepared file: {source.name}")
+    verify_file(source, pin["size"], pin["sha256"])
+    if target.exists():
+        raise ValueError(f"Duplicate staged output: {target.name}")
+    shutil.copyfile(source, target)
+    verify_file(target, pin["size"], pin["sha256"])
+    print(f"Verified Magpie {target.name} bytes={pin['size']} sha256={pin['sha256']}", flush=True)
+
+
+def verify_prepared(document, model_root, output):
+    if document["upstreamRevision"] != "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8":
+        raise ValueError("Unexpected pinned upstream revision")
+    roles = set()
+    for model in document["models"]:
+        if not re.fullmatch(r"nvidia/[a-zA-Z0-9._-]+", model["repo"]):
+            raise ValueError("Unexpected model repository")
+        if not re.fullmatch(r"[a-f0-9]{40}", model["revision"]):
+            raise ValueError("Unexpected revision")
+        source = model_root / model["repo"] / model["revision"]
+        if not source.is_dir() or not source.resolve().is_relative_to(model_root.resolve()):
+            raise ValueError("Missing or invalid prepared revision")
+        for artifact in model["artifacts"]:
+            role = artifact["role"]
+            if role in roles:
+                raise ValueError("Duplicate asset role")
+            roles.add(role)
+            if artifact["type"] == "file" and role in {"tts", "codec"}:
+                name = basename(artifact["filename"])
+                copy_verified(source / name, output / name, model_root, artifact)
+            elif artifact["type"] == "tar-ranges" and role == "tokenizer":
+                name = basename(artifact["directory"])
+                members = {basename(m["name"]): m for m in artifact["members"]}
+                if len(members) != len(artifact["members"]):
+                    raise ValueError("Duplicate tokenizer pin")
+                prepared = source / name
+                if prepared.is_symlink() or not prepared.is_dir():
+                    raise ValueError("Invalid prepared tokenizer directory")
+                if {p.name for p in prepared.iterdir()} != set(members):
+                    raise ValueError("Prepared tokenizer inventory differs from the independent iOS pin")
+                (output / name).mkdir()
+                for member, pin in members.items():
+                    copy_verified(prepared / member, output / name / member, model_root, pin)
+            else:
+                raise ValueError("Unexpected asset type")
+    if roles != {"tts", "codec", "tokenizer"}:
+        raise ValueError("Incomplete Magpie assets")
+
+
+def stage_official(destination):
+    document = json.loads((HERE / "magpie-model-pins.json").read_text())
+    if destination.exists():
+        raise FileExistsError("Use a new diagnostic destination")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="magpie-official-", dir=destination.parent) as temp:
+        temp = pathlib.Path(temp)
+        archive = temp / "runtime.tar.gz"
+        subprocess.run(["curl","--fail","--silent","--show-error","--location",
+            "--proto","=https","--proto-redir","=https","--connect-timeout","15",
+            "--max-time","120","--max-filesize","30000000","--retry","3","--retry-delay","10",
+            "--output",str(archive),OFFICIAL_URL], check=True)
+        if archive.stat().st_size>30_000_000:
+            raise ValueError("Official release exceeds its diagnostic size bound")
+        with archive.open("rb") as f:
+            if hashlib.file_digest(f,"sha256").hexdigest()!=OFFICIAL_SHA:
+                raise ValueError("Official NVIDIA preparer release SHA-256 mismatch")
+        runtime = temp / "runtime"
+        runtime.mkdir()
+        with tarfile.open(archive,mode="r:gz") as t:
+            members=t.getmembers()
+            if sum(m.size for m in members)>300_000_000:
+                raise ValueError("Official runtime exceeds expansion bound")
+            t.extractall(runtime,members=members,filter="data")
+        cli = runtime / OFFICIAL_RELEASE / "bin" / "nemo-speech"
+        if cli.is_symlink() or not cli.is_file() or not os.access(cli,os.X_OK):
+            raise ValueError("Expected official preparer executable not found")
+        model_root=temp/"models"
+        model_root.mkdir()
+        home=temp/"home"; home.mkdir()
+        env={"PATH":"/usr/bin:/bin","HOME":str(home),"NEMO_SPEECH_MODEL_DIR":str(model_root),
+             "HF_HUB_DISABLE_TELEMETRY":"1","OMP_NUM_THREADS":"2","OPENBLAS_NUM_THREADS":"2"}
+        subprocess.run([str(cli),"pull","magpie"],env=env,cwd=temp,check=True,timeout=420)
+        output=temp/"verified";output.mkdir()
+        verify_prepared(document,model_root,output)
+        output.rename(destination)
+    print("MAGPIE_OFFICIAL_PREPARED_PINS_OK: verified exact model, codec and ten tokenizer members; diagnostic only.",flush=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=pathlib.Path)
-    stage(parser.parse_args().destination.resolve())
+    parser.add_argument("--raw-ranges",action="store_true",help="Strict unprocessed TAR diagnostic; known mismatches must fail")
+    arguments=parser.parse_args()
+    (stage_raw_ranges if arguments.raw_ranges else stage_official)(arguments.destination.resolve())

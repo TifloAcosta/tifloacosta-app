@@ -1,0 +1,64 @@
+name: TifloLector Android - Magpie tokenizer pin audit (no distribution)
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/tiflolector-android-magpie-tokenizer-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Inspect exact pinned ranges and compare every digest and declared size
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, importlib.util, json, pathlib, tarfile, tempfile
+          root=pathlib.Path("android-native-prototype/neural-diagnostics/magpie")
+          spec=importlib.util.spec_from_file_location("prep",root/"prepare-magpie-models.py")
+          prep=importlib.util.module_from_spec(spec); spec.loader.exec_module(prep)
+          document=json.loads((root/"magpie-model-pins.json").read_text())
+          model=document["models"][0]
+          archive=next(a for a in model["artifacts"] if a["role"]=="tokenizer")
+          url=f"https://huggingface.co/{model['repo']}/resolve/{model['revision']}/{archive['filename']}"
+          expected={m["name"]:m for m in archive["members"]}
+          hashes_ok=True; sizes_ok=True; seen=set()
+          with tempfile.TemporaryDirectory() as d:
+              work=pathlib.Path(d); parts=[]
+              total=0; combined=hashlib.sha256()
+              for i,interval in enumerate(archive["ranges"]):
+                  p=work/f"range-{i}.tar"
+                  size=interval["end"]-interval["start"]+1
+                  prep.fetch(url,p,size,(interval["start"],interval["end"]))
+                  with p.open("rb") as f:
+                      while chunk:=f.read(1024*1024): combined.update(chunk);total+=len(chunk)
+                  parts.append(p)
+              assert total==archive["size"] and combined.hexdigest()==archive["sha256"]
+              print(f"ARCHIVE_PIN_OK bytes={total} sha256={combined.hexdigest()}",flush=True)
+              for p,interval in zip(parts,archive["ranges"],strict=True):
+                  with tarfile.open(p,mode="r:") as t:
+                      for member in t:
+                          if member.isdir() and member.name in (".","./"):continue
+                          name=pathlib.PurePosixPath(member.name).name
+                          if name==interval.get("stop_before"): break
+                          if name not in expected:
+                              print(f"OTHER_MEMBER name={name!r} bytes={member.size} type={member.type!r}",flush=True)
+                              raise ValueError("Unexpected member")
+                          assert member.isfile() and name not in seen and 0<=member.size<=p.stat().st_size
+                          with t.extractfile(member) as f:
+                              digest=hashlib.file_digest(f,"sha256").hexdigest()
+                          old=expected[name]; seen.add(name)
+                          matched=digest==old["sha256"]; size_matched=member.size==old["size"]
+                          hashes_ok &= matched; sizes_ok &= size_matched
+                          print(f"MEMBER name={name} bytes={member.size} expected_bytes={old['size']} sha256={digest} sha_match={matched} size_match={size_matched}",flush=True)
+              assert seen==set(expected),set(expected)-seen
+          print(f"TOKENIZER_HASHES_OK={hashes_ok} TOKENIZER_SIZES_OK={sizes_ok}",flush=True)
+          assert hashes_ok and sizes_ok,"Pinned tokenizer metadata differs; no assets were staged"
+          PY

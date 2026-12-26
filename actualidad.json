@@ -1,5 +1,126 @@
 [
   {
+    "id": "engadget-f66f106dbe218c30",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2352636/iphone-notification-swipe-simple-reason-not-working/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-26T17:45:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "apple"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "The simple reason your iPhone's Notification swipe isn't working",
+        "summary": "With iOS 27, the way to access the notification center has changed -- but only for some phones.",
+        "body": "Apple tried to make it easier to get used to the new gesture.\n\niOS 27 changes a years-old gesture . Swiping down from the top-center of your iPhone no longer opens notifications. Apple introduced a smarter , context-aware Siri AI with iOS . Alongside several new features, it changed the traditional gesture used to summon notifications.\n\nPreviously, a swipe down from the top-center of the display opened notifications; now it opens your phone's upgraded Siri. If you are running iOS 27 on a recent iPhone, you have to swipe down from the top-left of the display to open notifications — but not every iPhone running iOS 27 is affected.\n\nThe change affects only iPhones that support Apple Intelligence after upgrading to iOS 27. That means anyone running an iPhone 15 Pro or newer might be included, but only if you enable Siri AI. If you don't, or if you're on an older iPhone that doesn't support the new Siri, you can still open Notifications with a top-center swipe down the screen.\n\niPhone users in EU countries will see no change, as Siri AI isn't available there due to the European Commission's Digital Markets Act. Apple said recently it is working \"constructively\" with the Commission to bring the service to users there, but at the time of writing, you won't be able to access Siri AI in those countries, even if your iPhone is powerful enough.\n\nIf your iPhone is impacted and you want to open notifications, do this: Place your finger at the top-left corner of the screen, then swipe down to pull notifications into view.\n\nYou may also notice that the alerts are now animated to appear as if they come in from the top-left corner, which is Apple's way of training us to get used to the new gesture. There is a workaround that could be seen as a nod to ingrained muscle memory. Apple made it possible to access notifications with a second gesture. Swipe down from the top-center of the display to open Siri, then quickly swipe down from the top-center again to see your notifications.\n\nIf your device is locked, you can still see notifications by swiping, unless you disable access to them on the Lock Screen using tools buried in Settings > Face ID & Passcode .\n\nWhile there is no specific setting to return to the old gesture, you can go back to notifications' old ways, but only at the cost of turning Siri AI off completely :\n\nIt is up to you whether losing access to all Siri AI features on your device is a price you are willing to pay to restore the top-center notifications gesture. Disabling Siri AI remo ves all its smart features.\n\nApple has made similar changes in the past. On the iPhone X, which removed the Home button and added the notch, you could summon Control Center with a top-right corner swipe instead of a bottom-up swipe."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "engadget-3e41ce55602003ec",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2342221/briefcase-icon-on-android-phone-meaning/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-26T16:45:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "android"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "The meaning of the briefcase icon on your Android phone",
+        "summary": "An Android Work Profile separates your work and personal data on one phone. Learn how it works, how to set one up on a personal device and how to remove it.",
+        "body": "Your phone can hold two lives, one you share with your boss and one you don't. Learn how the wall between them goes up and how it comes down.\n\nGetting a new job can be incredibly exciting, no matter what field it happens to be in. When you start at a company that interconnects your work and personal life with a phone, however, something unusual may catch your attention. If you're noticing a small briefcase icon that's attached to certain apps and services, what you're seeing is what's known as an Android Work Profile.\n\nDesigned to essentially sever the connection between your work life and personal life, an Android Work Profile makes sure that no personal data is shared with your employer. It also works the other way around, as it helps make sure your Android phone is secure by protecting potentially sensitive company information from non-employees.\n\nIf you received a company phone, it's likely that the device came with a work profile pre-installed by someone in your IT department. The Android Work Profile keeps your contacts separate and acts as a way to streamline the way you interact with apps. Different login credentials usually come from your job, and certain apps may run in a separate instance from your personal profile. A work profile won't cover everything, so there are still things you should never do on your Android phone , like skipping security updates or ignoring app permissions.\n\nYes. If you didn't get a phone from work, you may be instructed by your employer to install an Android Work Profile on your personal device. The actual process of doing this is fairly straightforward, though it's most likely that someone from your IT department will have very specific instructions on how to set it up. In many cases, that means scanning a QR code or signing in to a company app, then following the on-screen steps.\n\nIf you end up leaving a job for whatever reason, it's not always a guarantee that every aspect of the Android Work Profile gets deleted as a result. If you're still noticing it lingering, removing it is quite simple. To start with, you'll need to go to Settings , then find Accounts . Open the tab labeled Work , select Remove work profile and tap Delete to confirm.\n\nAlternatively, a lot of work profiles are installed via a Mobile Device Management (MDM) system through IT. It's also possible to open the app you used to get it installed, then find Devices . Find the phone that the profile was installed on, then select it and find the Menu button that is usually represented by a triple-dot symbol. Tap it, then choose Remove Device . If something else on your phone still looks suspicious, there's also an easy way to find and remove spyware on your Android phone ."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "engadget-89350e578dff1fd5",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2352582/wear-os-watches-save-battery-using-phone-gps/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-26T16:15:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "android",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Your Wear OS smartwatch can use your phone to save battery when finding your location",
+        "summary": "A new Google Play Services release changes how Wear OS handles outdoor tracking. See who benefits most, what you give up and how to check that you have it.",
+        "body": "Long runs and hikes can drain a smartwatch fast, and Google's latest update offers a fix with a catch. Here's how it works and what it will cost you.\n\nThe best smartwatches are useful companions when taking on the great outdoors; they can track your route, pace and distance. But the more capable a smartwatch becomes, the more power it's going to use to run all of its many features, and unfortunately, there's only so much battery that can fit inside such a small housing. Thankfully, your phone can now lighten the load.\n\nGoogle's Play Services v26.45 update, released on November 16, 2026, added a feature that lets compatible Wear OS watches use a paired phone's GNSS during outdoor workouts. GPS is a system under GNSS , which stands for Global Navigation Satellite System, the umbrella term for satellite positioning systems. This matters because GPS tracking can take a big toll on smartwatch batteries, but your phone has a larger power source, so it can handle the drain better. Plus, it's likely idle most of the time during your outdoor workouts.\n\nGPS is one of the most demanding tasks for a smartwatch, so borrowing your phone's GPS is a useful option for people who track long outdoor workouts, like runs, rides and hikes. Letting your smartwatch lean on its paired phone's GNSS during outdoor workouts, so its own receiver does less, could save a good amount of battery, but it comes at a cost.\n\nFirst and most obvious is your phone's battery, since the feature simply moves the load rather than getting rid of it. Also, according to Google, the benefits apply when your phone isn't in Battery Saver mode. So you're essentially choosing which battery to sacrifice between the two. There's also the fact that your phone needs to be with you for the feature to work. In other words, if you prefer to leave your phone at home when going to work out, then this feature basically does nothing for you.\n\nUsually, Google Play Services updates on its own as long as the device has an internet connection, but if you're not sure you've received the v26.45 update, you can check manually. Open your phone's Settings > Google > All services > System services > Google Play services . Do note that menu names can differ depending on the model of the phone.\n\nAside from v26.45's release notes, Google hasn't said anything else regarding the new feature. So there's no word on how much battery it actually saves, how to activate it or even which Wear OS watches are compatible with it.\n\nThe feature's concept isn't new; in fact, Google's Fitbit Edge settings already include a similar option called Dynamic GPS mode, which combines the watch's own GPS and your phone's. To give you some perspective on how much battery this could save, in Tom's Guide's testing , the Fitbit Edge lost 4 percent of its battery per hour of outdoor workout tracking with Dynamic GPS mode active, compared to 12 percent per hour on its onboard GPS alone. Keep in mind that the Fitbit Edge is a different device and runs Fitbit OS, so it doesn't predict how much battery life Wear OS watches will gain.\n\nThe Edge also hints at compatibility, showing that phone-assisted GPS can be an extra option on a device that already has its own GPS. Since this feature arrived as a software update and doesn't mention anything regarding new hardware, it wouldn't be wild to guess that many current Wear OS watches could support it, especially new flagship releases."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-6e050e54bcf0d6bb",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/26/apple-macbook-heres-when-the-rest-of-the-lineup-will-switch-to-touch/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-26T15:50:20.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Apple finally made a touchscreen MacBook: Here’s when the rest of the lineup may follow",
+        "summary": "This fall, Apple released its first ever touchscreen MacBook Pro . The touchscreen itself received rather lukewarm reception, with some arguing that Apple didn’t do much to prove the value of a touch display on a laptop. Personally, I just think it’s a nice feature to have – even if it came after decades of Apple insisting it would never do it. Whether or not you’re a fan of touch, it’s now part of the MacBook lineup, meaning it’ll probably come to every other MacBook eventually. Mark Gurman reported in late October that “if all shakes out positively with this week’s MacBook Pro , you can imagine a not-too-distant future where every Mac with a screen is touch-friendly.” more…",
+        "body": "This fall, Apple released its first ever touchscreen MacBook Pro . The touchscreen itself received rather lukewarm reception, with some arguing that Apple didn’t do much to prove the value of a touch display on a laptop. Personally, I just think it’s a nice feature to have – even if it came after decades of Apple insisting it would never do it.\n\nWhether or not you’re a fan of touch, it’s now part of the MacBook lineup, meaning it’ll probably come to every other MacBook eventually. Mark Gurman reported in late October that “if all shakes out positively with this week’s MacBook Pro , you can imagine a not-too-distant future where every Mac with a screen is touch-friendly.”\n\nIn all likelihood, the first MacBook that touch will trickle down to will be the lower-end 14-inch model .\n\nApple just introduced a new M6-based model with the previous design in October, and the company is expected to follow up with a new design and the M7 chip around the same time next year, per Mark Gurman :\n\nI’m on the lookout for a replacement for the current entry-level MacBook Pro that adopts the industrial design and lighter chassis of the 14-inch PROLED XDR MacBook Pro. That entry-level model will get the standard M7 chip and should arrive in the second half of next year.\n\nWhile not confirmed quite yet, if Apple were to roll out touch displays across the rest of the Mac lineup, it stands to reason that the base 14-inch model would be the first to receive it – and Apple would most likely implement it as part of its 2027 overhaul.\n\nIf you’re a MacBook Air user, it’ll likely be a little while longer before touch is on the table. The next MacBook Air overhaul is anticipated for 2028 , where the company will introduce OLED displays. This MacBook Air will likely also introduce the M7 chip, after the 2027 iteration introduces the M6 chip.\n\nOf course, Apple hasn’t yet decided whether or not it will be adding touch to any Mac beyond the high-end MacBook Pro , but the company would likely implement it alongside the OLED introduction.\n\nEven though digitizers are relatively cheap, the MacBook Neo will most likely trail the rest of the lineup when it comes to touch adoption. Analyst Ming-Chi Kuo initially reported that Apple was planning on introducing it as soon as MacBook Neo 2 next year, then backtracked .\n\nLater, Mark Gurman from Bloomberg commented that he’d be “shocked” if Apple adds a touchscreen to the MacBook Neo in the next 3 years. This comment was in March 2026, meaning it’d be 2029 at the earliest, unless Apple shifts plans forward.\n\nIf 2029 is the timeline we’re working with here, that’d put it approximately a year after the MacBook Air potentially gains touch. I personally wouldn’t be surprised if touch comes even later, seeing as touch would give the MacBook Air a unique advantage over the Neo in the lineup – though you could argue OLED is a good enough advantage as is.\n\nIn 2029, Apple will likely add the A21 Pro chip to the MacBook Neo , if current patterns are to be followed.\n\nOverall, it’s going to be quite a bit of waiting and seeing when it comes to touch on the rest of the MacBook lineup. The company might even introduce touch on the iMac at some point, since Gurman remarked ‘every Mac with a screen’ could eventually be touch friendly.\n\nI spent a little bit of time trying out the new 14-inch PROLED , and I actually found myself liking touch quite a bit. Of course, it isn’t a primary input method, but it was rather nice to get to pinch to zoom on images, pan around maps, switch spaces with a 3 finger gesture on the screen, or scrolling with just a single finger.\n\nNow that Apple has opened the floodgates, I think it should introduce it to the rest of the lineup. Plus, there’ll ideally be more optimizations across macOS by the time it rolls out to more computers.\n\nSome of my favorite Apple accessory recommendations:\n\nFollow Michael: X/Twitter , Bluesky , Instagram"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-36a27a73fc43f543",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/26/the-password-you-type-twice-a-week-is-the-weakest-link-on-your-mac/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-26T14:26:00.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Apple @ Work: The password you type twice a week is the weakest security link on your Mac",
+        "summary": "Apple @ Work is exclusively brought to you by Mosyle , the only Apple Unified Platform. Mosyle is the only solution that integrates in a single professional grade platform all the solutions necessary to seamlessly and automatically deploy, manage, and protect Apple devices at work. Over 45,000 organizations trust Mosyle to make millions of Apple devices work ready with no effort and at an affordable cost. Request your EXTENDED TRIAL today and understand why Mosyle is everything you need to work with Apple . Face ID and Touch ID are the most successful authentication methods ever shipped across any device in the modern era. Nobody had to be trained how they work, and more than a billion people use them dozens of times a day without thinking about it. Every attack that exists against them requires physical access to you or your device, which is a very different threat model than a password. Dashlane’s 2026 passkey report came out last month and reminded everyone that the web version of that same idea is stuck below 30% of Google logins in its data. The gap between those two facts is the frustrating part, and I don’t think it’s a technology problem. Apple already solved living a password-free life. It did it with passkeys. It just never brought that model home 100% of the time to your iPhone, iPad, and Mac.. more…",
+        "body": "Apple @ Work is exclusively brought to you by Mosyle , the only Apple Unified Platform. Mosyle is the only solution that integrates in a single professional grade platform all the solutions necessary to seamlessly and automatically deploy, manage, and protect Apple devices at work. Over 45,000 organizations trust Mosyle to make millions of Apple devices work ready with no effort and at an affordable cost. Request your EXTENDED TRIAL today and understand why Mosyle is everything you need to work with Apple .\n\nFace ID and Touch ID are the most successful authentication methods ever shipped across any device in the modern era. Nobody had to be trained how they work, and more than a billion people use them dozens of times a day without thinking about it. Every attack that exists against them requires physical access to you or your device, which is a very different threat model than a password. Dashlane’s 2026 passkey report came out last month and reminded everyone that the web version of that same idea is stuck below 30% of Google logins in its data.\n\nThe gap between those two facts is the frustrating part, and I don’t think it’s a technology problem. Apple already solved living a password-free life. It did it with passkeys. It just never brought that model home 100% of the time to your iPhone, iPad, and Mac..\n\nAbout Apple @ Work: Bradley Chambers has been an Apple IT admin since 2009. Through his experience deploying and managing firewalls, switches, a mobile device management system, enterprise grade WiFi, 1000s of Macs, and 1000s of iPads, Bradley will highlight ways in which Apple IT managers deploy Apple devices, build networks to support them, train users, share stories from the trenches of IT management, and ways Apple could improve its products for IT departments.\n\nApple’s architecture treats the passcode as the root of trust and biometrics as the convenience layer on top. Apple’s own documentation lists when it comes back: after a restart, when the device hasn’t been unlocked in more than 48 hours, when the passcode hasn’t been used in 156 hours and biometrics haven’t been used in four, after five failed biometric attempts, after a remote lock, and various other times.\n\nWhen you add all those times up, you get a password people type often enough to need to remember it, so it can end up being a poor one. Usage is what keeps a password in muscle memory, and when you remove daily use without removing the password, people choose something short, reuse something they already have, or write it down.\n\nI’ve written before that Platform SSO is the most important enterprise technology Apple has shipped in years, and I still believe that. Think about what that means for your company password policy. A paassword that guards Entra ID or Okta is internet-facing, so it’s getting sprayed, stuffed, and phished around the clock by people who never have to touch the hardware. So your policy says sixteen characters, complexity requirements, rotation. That’s the correct and workable strategy for a credential exposed to the internet.\n\nNow make a human key in that password at the login window after every reboot, at FileVault unlock, and whenever the lock screen times out. A user will pick something long but patterned, something they can type from memory, because that’s what people do when they have to type something twenty times a week.\n\nTo me, that’s the actual case for biometrics covering every surface, not just the convenient ones. The credential protecting your cloud identity should be strong enough to survive the internet, and it should never need to be typed by a person. Right now Apple gives you half of that with Face ID/Touch ID. If biometrics are this secure, they should be used 100% of the time, and the password should be the thing you only reach for when something breaks.\n\nHere’s another reason biometrics/passkeys have to become the default auth method. The PHP2Shell vulnerabilities were being exploited hours before a patch shipped, and in one European government breach, researchers say it took under two hours to move from the initial exploit to stolen password hashes, MFA secrets, and a relay tunnel into Active Directory.\n\nNote what the attacker took: credential material, pulled out of server memory, because that’s what unlocks everything else. A hardware bound key has none of that to steal. The private key never leaves the Secure Enclave and never gets transmitted, so there is nothing in a compromised server’s memory worth taking.\n\nTo be fair to Apple, this is a moving target, and I do think we’ll eventually get there hardware-wise. Require Touch ID for Platform SSO arrived in macOS 27, and Credential Exchange in iOS 26 and macOS Tahoe means passkeys can now move between Apple Passwords and a managed password manager, which kills the lock-in issue that stalled many enterprise deployments. The direction is headed in the right spot.\n\nThe Dashlane data says the thing nobody wants to hear: good vibes and growth have a ceiling, and Google hit its celing with passkeys at 28%. Consumer sites can only request you to use a passkey, and they are all doing so now. You’re not in that position. Your team has device management, a Secure Enclave in every laptop you already use, and recovery keys already handled. The issue is that passkey/biometrics should the be the default and not a local password. Employees are typing a password after every reboot, and we need to move to a fully passwordless world based on locally stored biometrics. Until they do, they’ll use the least secure password they can.\n\nApple @ Work is exclusively brought to you by Mosyle , the only Apple Unified Platform. Mosyle is the only solution that integrates in a single professional grade platform all the solutions necessary to seamlessly and automatically deploy, manage, and protect Apple devices at work. Over 45,000 organizations trust Mosyle to make millions of Apple devices work ready with no effort and at an affordable cost. Request your EXTENDED TRIAL today and understand why Mosyle is everything you need to work with Apple ."
+      }
+    },
+    "media": null
+  },
+  {
     "id": "the-verge-660ea0547d1fe573",
     "type": "news",
     "sourceId": "the-verge",
@@ -96,101 +217,6 @@
     "media": null
   },
   {
-    "id": "engadget-54a6f46431386814",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2356418/why-set-power-tools-may-include-bluetooth/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-25T21:00:00.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Your next set of power tools may include Bluetooth — here's why",
-        "summary": "Bluetooth power tools have some legitimate perks, but not everyone needs to purchase them.",
-        "body": "Bluetooth power tools have some legitimate perks, but not everyone needs to purchase them.\n\nAt first glance, Bluetooth on a power tool seems kind of obnoxious, as if we need another example of everything being connected to everything these days. After careful consideration, however, some Bluetooth power tools come with a variety of nifty benefits, especially if the goal is to streamline your workshop. There are some caveats, but there always are (more on that below). Milwaukee , DeWalt and Bosch all sell connected drills, impact drivers, rotary hammers and more. Through the app, you can tweak performance and log your tool's data.\n\nEach brand has its own name for its respective system, and each comes with a companion app. The price point differences will certainly turn some consumers away, but the additional features are practical, not shoehorned in for aesthetic appeal or rampant consumerism. For instance, tracking is a big draw. In a garage workshop full of tools , misplacing one from time to time is inevitable. Milwaukee's tracking tag reports a tool's last location when it passes within 300 feet of the phone running the app. You can also set the tool to ring, similar to Find My or Apple AirTags. These aren't brand-new features by any means (Ryobi released something similar back in 2014), but it looks like Bluetooth power tools are becoming more mainstream.\n\nThe extra features come with commensurate costs. A Milwaukee M18 half-inch drill driver sells for $139 at Home Depot, versus $269 for the app-connected One-Key version. In all physical respects, it's the same tool, only one comes with Bluetooth capabilities . Also, since we're talking about Bluetooth here; range can be an issue. If your phone is too far from the tool, you have no control over the settings or location, not to mention Bluetooth's known obstruction vulnerabilities.\n\nNot every tool is going to include Bluetooth, and you do have a degree of choice depending on the brand you go with. With Milwaukee and DeWalt, you make your decision at the time of purchase. Bosch, on the other hand, sells many of its tools as Connected-Ready, so you can add the connectivity module later if you want. Other brands avoid Bluetooth altogether, yet still integrate special modes and speeds into their tools.\n\nToolGuyd shared a snarky but perfectly valid point made by a brand rep made about the trend: \"If you're on a commercial job site, are you going to whip out your smartphone to start changing settings before syncing them to your tool?\" Of course, not everyone will use these tools on major commercial projects. For some, Bluetooth is more applicable in smaller shops or when you're outside working on your vehicle, especially if you want to cut down on paper records and know exactly when your tools need maintenance.\n\nThere are a few competitive alternatives out there, depending on what you need. Ultra-wideband (UWB) is more precise when looking for a lost tool, to the tune of 10 to 30 centimeters of accuracy versus Bluetooth's 1 to 5 meters. The Apple AirTag 2nd gen uses a UWB chip and, according to Apple, it expands Precision Finding range by up to 50 percent. The Samsung Galaxy SmartTag3 and Motorola Moto Tag 2 do the same. While portable tools don't come with UWB, hardware UWB tags are frequently used throughout the construction industry.\n\nUWB also has its own downsides. It requires denser, carefully installed hardware, and it's more expensive. And, it doesn't last as long. Bluetooth is relatively cheap, only takes tiny sips of power and works with nearly every smartphone on the planet. Besides, Bluetooth is improving , slowly but surely. Bluetooth 6.0 added Channel Sounding, which reached + or – 20 centimeters of accuracy in testing. If you simply need to fine-tune a drill's torque, UWB can't do that, and Bluetooth is the obvious choice. For locating a Sawzall on a multistory construction project with over a thousand workers on site, UWB will give you that extra boost."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "engadget-6b12c5cffc9194f3",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2356416/how-much-applecare-cost-2020-vs-2026/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-25T17:45:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "apple"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Here's how much AppleCare cost in 2020 vs. 2026",
-        "summary": "AppleCare plans have turned from a one-time purchase into a subscription, and covering a Pro iPhone now costs about 50 percent more.",
-        "body": "Gone are the one-time purchase AppleCare plans.\n\nChoosing an AppleCare plan to protect your new iPhone or Mac used to be simple: you'd usually pay once and forget about it for the next two years. Now, the same kind of protection works more like a streaming app — you choose from different plans and pay monthly or annually until you decide to cancel it. Not only that, but the prices have also gone up. AppleCare+ prepaid plans have been discontinued in favor of subscriptions, including the AppleCare One plan , which covers multiple devices at once.\n\nSo if you were used to how AppleCare used to work six years ago, things are quite different now. Even so, getting AppleCare for a new device can be well worth it — not only because it extends the warranty and covers accidental damage, but also because it includes coverage against theft and loss. Keep in mind that paying annually saves you some money, and that AppleCare will still cost you a lot less than paying for a out-of-warranty repair. Replacing a damaged iPhone Duo can cost you up to $1,500 — just to give you an idea of how expensive it can get.\n\nHere's everything that's changed with AppleCare since 2020 and the best option for protecting your device today.\n\nBack in 2020, Apple offered two different AppleCare+ plans for the iPhone and other devices. The standard plan was the most popular and covered hardware failures, battery services and even accidental damage. Having coverage against accidental damage has always been a strong selling point for AppleCare+, since you won't have to worry if you drop your iPhone on the floor or spill coffee on your MacBook. Repairs would cost you a fraction of what Apple would charge to repair a device outside of warranty for accidental damage — which is still true today.\n\nThen there was AppleCare+ with Theft and Loss, which, as the name suggests, also offered a replacement if your device was lost or stolen. For the iPhone 12 Pro, which was Apple's flagship model in 2020, the standard plan cost $199 for two years or $9.99 per month. Adding Theft and Loss coverage raised the price to $269 or $13.49 per month, and prices were even lower for non-Pro iPhones — starting at $149 for AppleCare+ and $219 for the plan with Theft and Loss coverage.\n\nIf you purchased prepaid AppleCare+, it would remain valid on your device for two years until the end of the term, and you wouldn't have to worry about subscriptions or recurring charges on your credit card. The only extra fees were for services, such as $29 to replace a broken screen or $99 for other damage. A lost or stolen iPhone would cost you $149 for a replacement under AppleCare — although the plans only covered two incidents every 12 months . The coverage for Macs was a little different — you paid once to get three years of AppleCare+ with prices starting at $249 for the MacBook Air.\n\nWith the end of AppleCare+ prepaid plans, you now have to choose from different subscription models. Every plan now includes Theft and Loss coverage, so you just pick between paying monthly or annually. For a new iPhone 18 Pro , an AppleCare plan now costs $14.99 per month or $149.99 per year. Keeping a plan active for two years will cost you nearly $300 if you renew annually or $360 if you pay monthly — which is about $100 more than you would have paid in 2020. Prices still vary by device, so AppleCare for an iPhone 17e costs $10.99 per month, while the same coverage for an iPhone Duo costs $19.99 per month instead.\n\nMacs have moved to a subscription model too , and the results have been mixed. AppleCare coverage for a MacBook Air costs $74.99 per year or $224.97 if you pay for three years, which is cheaper than in 2020. But if you have a 16-inch MacBook Pro, AppleCare will be more expensive for you — we're talking $154.99 per year or nearly $465 over three years, which is $86 more than you would have paid to cover an equivalent Mac in 2020. The good news is that service fees remain the same as they were six years ago — at least for now. Also, repairs for accidental damage are now unlimited, while replacements for a lost or stolen device can be requested twice a year.\n\nAnother big change is that you're no longer limited to a two-year coverage. Your subscription lasts as long as you keep paying — or until your device is added to the list of vintage or obsolete products, which usually takes five to seven years. For those who own multiple devices, AppleCare One is probably the best deal . You pay $19.99 per month and get coverage for up to three products, and each extra device you add costs $5.99 per month. Not only that, but you can even get a family plan that covers up to six people for $49.99 per month."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "engadget-07eb59757eab0c6e",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2354480/iphone-battery-drains-while-charging-common-reasons/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-25T15:45:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "apple"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Common reasons your iPhone battery can drain while charging",
-        "summary": "You wouldn't expect your iPhone to lose power while plugged in, but it can happen when charging conditions aren't right.",
-        "body": "A weak charger or a demanding app can mean your iPhone loses power while it’s plugged in.\n\nModern iPhones have batteries that generally last a full day, and when it's time to recharge, they also support fast charging — the iPhone 18 Pro reaches 50 percent in about 15 minutes with the right charger. Despite this, you may have noticed that your iPhone sometimes loses battery power even when it's plugged into the charger. While it may seem like there's something wrong with your phone, there are a few reasons why this happens, and you usually don't need to worry about it.\n\nAs it turns out, your phone doesn't stop using power just because it's plugged into a charger. If the screen or processor is draining more power than the charger can provide, the battery has to make up for that difference. This can happen when you use an old charger or if a heavy app is running on your phone. Knowing that will help you make sure the battery percentage is going up instead of down.\n\nOne of the main battery charging mistakes that leads to this problem is using the wrong charger. Just because a cable fits your iPhone and a charging block doesn't mean it's the one you should use. The chargers that used to come in the box with certain devices — such as older Kindles or even iPhones from years ago — are limited to 5W, which is far too little power to charge a modern iPhone's battery quickly.\n\nFor instance, Apple's cheapest power adapter today delivers 20W of power, while the latest iPhones support adapters up to 60W. While a charger with a power output lower than 20W might still be able to recharge your iPhone, it will likely take a long time.\n\nBattery drain can still happen even when you use a 20W or higher adapter, depending on which apps you're running on your iPhone. 3D games and camera apps are among those that often drain a lot of power, so they can end up slowing down charging, especially with the screen at full brightness. GPS navigation also uses a lot of power, so you might notice your phone losing battery life while using navigation on wired CarPlay . That's especially the case when the USB port in some cars is also limited to 5W.\n\nHeat is another issue that can interrupt your iPhone's charging. Apple rates the latest iPhones to operate at temperatures between 32 and 95 degrees Fahrenheit (0 to 35 degrees Celsius), so if your iPhone gets too hot, the system will automatically cut off power until the device cools down. This usually happens when you're in direct sunlight in a hot environment, or while running resource-intensive apps with your iPhone plugged in .\n\nThe good news is that it's easy to find out if your charger is the culprit. With your iPhone plugged in, open the Settings app and tap the Battery menu — you'll see a Slow Charger message if your iPhone detects the power adapter you're using isn't powerful enough. This feature is only available on iPhones running iOS 18 or later, so you might have to update the software on your phone first. The Battery menu also shows an Incompatible Charger alert when your phone detects a charger that isn't actually charging.\n\nSwitch to a newer power adapter (preferably one that supports USB-C Power Delivery ) and use a cable that's in good condition. Avoid computer USB ports or USB hubs, since these tend to deliver less power. And if you have an iPhone 15 or newer, charging is limited to 7.5W if your cable is plugged into an older USB-A port on the other end.\n\nIf your battery is still draining even when using a faster charger, the problem is likely how you've been using your iPhone while it's plugged in. Avoid overloading it with demanding apps or games, and lower the brightness a bit to reduce power consumption. Better yet, set your phone aside while it recharges. And if none of these work, you might need to get a battery replacement , which is usually indicated by a Service alert in the Settings > Battery > Battery Health menu."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-2dfcd1ce50c41ba7",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/25/whats-new-with-the-carv-digital-ski-coach-and-how-its-making-me-better/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-25T14:29:45.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "What’s new with the Carv digital ski coach and how it’s making me better",
-        "summary": "I’ve been using Carv , the digital ski coach with this season’s new Stelvio update, for over 30 days on the mountain. Here’s how I’ve used it to improve my skiing, boost my fun, and connect more with friends – plus what I’d like to see in future updates. more…",
-        "body": "I’ve been using Carv , the digital ski coach with this season’s new Stelvio update, for over 30 days on the mountain. Here’s how I’ve used it to improve my skiing, boost my fun, and connect more with friends – plus what I’d like to see in future updates.\n\nIf you’re not familiar with Carv , it uses two 6-axis motion sensors that you attach to each ski boot. An iOS/Android app shows your skiing performance (down to incredible detail) and gives live custom feedback to help you know what to work on with both audio and video coaching. The app also includes community/friend features to find each other on the mountain, see how you stack up on leaderboards, and more.\n\nYou can turn on live feedback while you’re skiing, wait for the chairlift to hear it, or turn it off and review your personalized ski coaching anytime.\n\nFor the competitive, Carv includes global and resort leaderboards for your Ski:IQ metric along with lots of filters to sort your ranking/scores by types of turns, days skied, age, country, etc.\n\nBelow I’ll focus on the new Carv Stelvio update that brings the latest intelligence in the company’s digital ski coach tech, the new UI refresh, and how I’ve been using it to become a better skier and have more fun.\n\nThe modern Carv system recognizes what type of snow surface you’re skiing and what type of turns you’re making. However, Carv acknowledged there were opportunities to improve accuracy. Here are the major changes with the Stelvio update per Carv:\n\n“A better understanding of terrain: Carv now detects much more accurately; compared to Ski:IQ™ Wasatch, moguls improved by 1.25x and powder 1.5x\n\nNew short-turn and parallel Ski:IQ™ models: Short turns reward control of your skis more than pure g-force. Parallel scores freeride terrain more fairly.\n\nConsistent pitch: Crowdsourced pitch maps make slope readings more consistent between skiers.\n\nMany components unchanged: We are still using the same metrics and carving remains the same”\n\nBeyond under-the-hood improvements, Stelvio brings a new UI and other new features. Here’s a look at some of the main changes:\n\nThis is the new Activity tab and Summary screen when you tap on a specific day. At the top, you can toggle between the “Summary” and “Runs” views.\n\nWhen you tap into a specific segment (~8 turns generate a Carv score), you can see the granular data. Tap on the score at the top to see how each turn scored and notice trends like how your left and right turns compare.\n\nSwipe down to see all of the specific metrics under Control, Intensity, and Line. This includes Edging Similarity, Parallel Skis, Turn Shape, Weight Release, Rotation Rate, Edge Angle, G-Force, Early Edging, Slope Pitch, and Snow Surface.\n\nAt the very bottom, you can find your distance, top speed, corridor, radius, and tempo.\n\nHere’s the new summary screen that appears at the end of your session.\n\nYou get a visualization of where you skied, how many runs, how far, vert total, and time. You get your top score, how your friends did on the mountain, and how you stacked up at the resort you’re skiing at.\n\nFor the Coach tab, there’s a new UI that highlights your recent skiing, offers next steps with video demonstrations, and links for going further.\n\nThere’s also a search bar at the bottom where you can talk with Carv about your skiing and go deeper to understand where you’re at and how to improve.\n\nCarv has used the tagline “Better skiers have more fun,” and I think there’s a lot to that. Becoming more confident on the mountain can unlock exploring new terrain, keeping up with friends, advancing your skills, and staying safer.\n\nAs a ski instructor, I’ve been very fortunate to make friends with some world-class skiers who have been very generous mentors. That’s made me excited to ski more like them. While I think there’s no substitute for in-person coaching, I use Carv to help fill in the picture of how I’m progressing and how to work on different areas of my skiing, whether I’m skiing solo or with a coach.\n\nFor example, creating earlier edge grip is feedback I received from multiple mentors this season. Then every day, even when I’m not skiing with them, I’m able to use Carv to see how I’m doing day to day and season to season.\n\nBig picture, I love that Carv always gives me a clear aspect of my skiing to focus on and improve. With tracking carving, short turns, parallel, moguls, and powder, there’s always something to work on.\n\nBeyond a focus on myself, the leaderboards for Ski:IQ happen to be a lot of fun for me, and I enjoy working to improve my scores relative to friends and the global community. However, if you don’t want to worry about that, there are lots of other ways to enjoy the gamification and make improving at skiing more fun.\n\nYou can compete with yourself or others on metrics like most days on the mountain, most turns, vert, and distance. Turns, vert, and distance have 1-day filters so they can be fun to aim for even if you just ski on one or two trips each winter.\n\nAnother new feature that I think is really fun that just arrived with the December 21 update is Carv tracking your airtime, which includes your biggest single jump and total air over time.\n\nAlternatively, you can remove yourself completely from the leaderboards if you just want to focus on your own development (Carv Settings > Preferences > Visible on Leaderboard).\n\nAnd if finding friends on the mountain is important to you, it’s easy to see a live view of who’s out there skiing and where to meet up.\n\nFor me, Carv is an amazing tool that delivers so much value at $250/year . That said, here are a few items on my wishlist for future Carv updates (plus some ideas from friends):\n\nIf you want to get Carv for yourself or someone else, you can get an unlimited season or 6-9-day pass for $25 off , which comes with a 100-day return policy.\n\nWhatever plan you pick includes the Carv 2 boot sensors, real-time audio coaching, leaderboards, and everything I reviewed above.\n\nYou can also look out for Carv demo days at a range of Ikon resorts (usually on weekends).\n\nHave you used or are you currently using Carv? What’s your experience been like? Or considering trying it out? I’d love to chat in the comments!"
-      }
-    },
-    "media": null
-  },
-  {
     "id": "accessible-android-cd625a85ea3cc113",
     "type": "news",
     "sourceId": "accessible-android",
@@ -211,30 +237,6 @@
         "title": "BounceBack",
         "summary": "BounceBack is an open-source Android app that allows users to switch screen readers quickly and easily. When a different screen reader is selected in automatic…",
         "body": "Published 25 December 2026 by KaYatLi\n\nBounceBack is an open-source Android app that allows users to switch screen readers quickly and easily. When a different screen reader is selected in automatic mode, BounceBack turns off the current screen reader and activates the new one immediately. This is particularly useful when one screen reader works better than another in a specific app. BounceBack can also help users recover from a loss of speech through its built-in self-voicing and speech recovery features.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nThe app is designed for blind and low-vision users, so a lot of attention has been put into the UI. Due to how Google's accessibility services work, the app will need additional permissions through a one time computer setup via ADB. I've tried to make the process not so daunting and as painless as possible through the setup screens. It's an open source project so testing, bug reports, suggestions, and translation assistance would be appreciated.\n\nLast Tested App version and Android version:\n\nApp version: 1.0, Android 17\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-5a7eba9b7e8bd4e1",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/24/ios-27-icloud-photos-sync-immediately/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-24T21:04:38.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "iOS 27 added a handy iCloud Photos feature that’s perfect for the holidays",
-        "summary": "Ever take a photo on your iPhone and reach for your iPad or Mac to edit it, only to discover that it hasn’t synced to iCloud yet? iOS 27 introduces a solution that’s especially useful around the holidays when we’re all capturing memories. more…",
-        "body": "Ever take a photo on your iPhone and reach for your iPad or Mac to edit it, only to discover that it hasn’t synced to iCloud yet? iOS 27 introduces a solution that’s especially useful around the holidays when we’re all capturing memories.\n\nThe Photos app has long offered the ability to manually resume iCloud syncing when it’s paused. However, iOS 27 adds a new option that goes a step further: you can tell your iPhone to prioritize uploading everything you capture for the rest of the day.\n\nHere’s how to enable the feature:\n\nThe setting automatically switches off after one day, so you don’t have to remember to disable it later.\n\nApple notes in its iPhone User Guide that the feature prioritizes photos and videos added to your library after you turn it on.\n\nIt can also increase battery and cellular data usage, and syncing may pause when Low Power Mode or Low Data Mode is enabled.\n\nSync Immediately is available on iPhone, iPad, and Apple Vision Pro running version 27 or later, according to Apple’s support documentation .\n\nWhether you’re taking lots of family photos over Christmas or just want screenshots from your iPhone to show up on your Mac sooner, it’s a useful little addition to iCloud Photos that’s easy to miss.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
       }
     },
     "media": null

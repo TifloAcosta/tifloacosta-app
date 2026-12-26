@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T08:42:19.321Z",
+  "generatedAt": "2026-12-26T13:12:29.616Z",
   "resources": [
     {
       "kind": "resource",
@@ -8647,6 +8647,54 @@
   "news": [
     {
       "kind": "news",
+      "id": "the-verge-660ea0547d1fe573:en",
+      "sourceId": "the-verge-660ea0547d1fe573",
+      "lang": "en",
+      "title": "Europe finally builds world-class EVs — but will Americans pay the price?",
+      "summary": "Driven gently, the 2027 BMW iX3 50 xDrive can range for a class-whipping 430 miles in the real world, about 130 more than a Tesla Model Y Performance - enough for useful extra hours on the road before you recharge, especially around town. I tested BMW's much-hyped \"Neue Klasse\" EV alongside the 2027 Mercedes-Benz GLC […]",
+      "body": "Driven gently, the 2027 BMW iX3 50 xDrive can range for a class-whipping 430 miles in the real world, about 130 more than a Tesla Model Y Performance - enough for useful extra hours on the road before you recharge, especially around town.\n\nI tested BMW's much-hyped \"Neue Klasse\" EV alongside the 2027 Mercedes-Benz GLC 400 4Matic. Both models are compelling, but the Mercedes surprised me as being likely the better all-around SUV, even if it manages closer to 340 miles on a charge. The Mercedes becomes the most purely luxurious EV in the compact SUV class, with an astute ride-and-handling balance, a sumptuous interior, and a dazzling wide-scre …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/transportation/1061145/europe-evs-bmw-ix3-mercedes-glc-us-tariffs",
+      "publishedAt": "2026-12-26T12:00:00.000Z",
+      "categories": [
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "applevis-apps-37d7b9e3860c682a:en",
+      "sourceId": "applevis-apps-37d7b9e3860c682a",
+      "lang": "en",
+      "title": "The Bigr Show",
+      "summary": "Welcome to The Bigr Show, the game show where you decide which is bigger, faster, taller, heavier, or older! Your host, Max Bigley, puts two contenders head to head: a cheetah or a race car? The Eiffel Tower or a redwood? Pick the winner, then watch the answer revealed with the real numbers side by side. 5,821 FACT-CHECKED QUESTIONS Nine categories: Animals & Nature, Places & Structures, Space, Sports, Machines & Speed, Earth & Geography, History & Inventions, Food & Drink, and Big Numbers. Every fact is checked against published sources. Questions start easy and get closer as the round goes on. BIG NUMBERS Which number is bigger: LEGO bricks to fill the Great Pyramid, or bricks in the Empire State Building? Giraffes stacked to the top of the Eiffel Tower, or keys on a piano? Hundreds of mind-bending counts, each worked out from verified facts. A REAL GAME SHOW HOST Max Bigley introduces every question in a fully recorded voice, with music and sound effects, and captions that are always on. PLAY YOUR WAY - Daily Challenge: the same ten questions for everyone in the world, once a day, with Game Center leaderboards. - Solo: ten questions, streak bonuses, and a final score. Add a clock if you like, or take all the time you need. - Pass and Play: two to four players share one iPhone or iPad. Everyone picks in secret, then all is revealed. - Play Nearby: up to eight players, each on their own device in the same room. The host's device runs the show. FREE, WITH AN OPTIONAL TIP JAR Everything is free: all nine categories, every mode, and every accessibility feature. No ads, no subscriptions, nothing to unlock. If you enjoy the show, an optional tip jar helps a small, independent studio keep adding questions. BUILT FOR EVERYONE - Full VoiceOver support. Max finishes speaking before VoiceOver continues, so nobody talks over anyone. Missed a question? Double-tap with two fingers (the magic tap) and Max reads it again. - Dynamic Type up to the largest accessibility sizes. - Works with Voice Control, Switch Control, Reduce Motion, and Increase Contrast. - Every accessibility feature is free. - Designed for iPhone, iPhone Duo (folded or open), and iPad. PRIVATE BY DESIGN No ads and no tracking. Game Center is optional. Nearby games connect directly over your local network.",
+      "body": "Welcome to The Bigr Show, the game show where you decide which is bigger, faster, taller, heavier, or older!\n\nYour host, Max Bigley, puts two contenders head to head: a cheetah or a race car? The Eiffel Tower or a redwood? Pick the winner, then watch the answer revealed with the real numbers side by side.\n\n5,821 FACT-CHECKED QUESTIONS Nine categories: Animals & Nature, Places & Structures, Space, Sports, Machines & Speed, Earth & Geography, History & Inventions, Food & Drink, and Big Numbers. Every fact is checked against published sources. Questions start easy and get closer as the round goes on.\n\nBIG NUMBERS Which number is bigger: LEGO bricks to fill the Great Pyramid, or bricks in the Empire State Building? Giraffes stacked to the top of the Eiffel Tower, or keys on a piano? Hundreds of mind-bending counts, each worked out from verified facts.\n\nA REAL GAME SHOW HOST Max Bigley introduces every question in a fully recorded voice, with music and sound effects, and captions that are always on.\n\nPLAY YOUR WAY - Daily Challenge: the same ten questions for everyone in the world, once a day, with Game Center leaderboards. - Solo: ten questions, streak bonuses, and a final score. Add a clock if you like, or take all the time you need. - Pass and Play: two to four players share one iPhone or iPad. Everyone picks in secret, then all is revealed. - Play Nearby: up to eight players, each on their own device in the same room. The host's device runs the show.\n\nFREE, WITH AN OPTIONAL TIP JAR Everything is free: all nine categories, every mode, and every accessibility feature. No ads, no subscriptions, nothing to unlock. If you enjoy the show, an optional tip jar helps a small, independent studio keep adding questions.\n\nBUILT FOR EVERYONE - Full VoiceOver support. Max finishes speaking before VoiceOver continues, so nobody talks over anyone. Missed a question? Double-tap with two fingers (the magic tap) and Max reads it again. - Dynamic Type up to the largest accessibility sizes. - Works with Voice Control, Switch Control, Reduce Motion, and Increase Contrast. - Every accessibility feature is free. - Designed for iPhone, iPhone Duo (folded or open), and iPad.\n\nPRIVATE BY DESIGN No ads and no tracking. Game Center is optional. Nearby games connect directly over your local network.",
+      "sourceName": "AppleVis Apps",
+      "originalUrl": "https://www.applevis.com/apps/ios/games/bigr-show",
+      "publishedAt": "2026-12-26T03:17:30.000Z",
+      "categories": [
+        "apple",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-5fbf1123734ffacc:en",
+      "sourceId": "9to5mac-5fbf1123734ffacc",
+      "lang": "en",
+      "title": "What the App Store reveals about how people spent Christmas Day",
+      "summary": "One of the more interesting things about the iPhone App Store charts on Christmas Day is how much you can learn about what people received for Christmas. A lot of consumer electronics these days require downloading an app just to get started. This year, the App Store also offers a pretty good indication of how families spent time together after opening presents. more…",
+      "body": "One of the more interesting things about the iPhone App Store charts on Christmas Day is how much you can learn about what people received for Christmas.\n\nA lot of consumer electronics these days require downloading an app just to get started. This year, the App Store also offers a pretty good indication of how families spent time together after opening presents.\n\nThe fifth most popular free iPhone app in the US this evening is tonies , which parents use to set up a Toniebox , a screen-free audio player that plays music and stories for kids.\n\nAura Frames (#7) and Frameo (#10) both let you send photos from your iPhone to a digital picture frame. In between is Oura at #8, the companion app for the Oura Ring .\n\nIn the US, you can practically put together a Christmas shopping list just by looking at the next five apps starting at #12.\n\nMeanwhile, Meta Horizon for Quest headsets is the #1 free iPhone game in both the US and UK.\n\nOf course, there’s a limit to what the App Store can tell us about hardware sales.\n\nWhat about how people spend their time on Christmas Day?\n\nWhen I checked the US charts around 6:30 p.m. Pacific, Netflix Game Controller was the fourth most popular free iPhone app. Netflix itself was 18th.\n\nIn both the UK and Canada , Netflix Game Controller was #1.\n\nIn addition to the dozens of iPhone and iPad games included with your Netflix subscription, Netflix offers a collection of multiplayer games that turn your iPhone into a controller for games on your TV.\n\nFamily game night is pretty well represented on the iPhone games charts, too.\n\nRight behind Meta Horizon in the UK are the companion app for the Outsmarted trivia board game , music party game HITSTER , and a game of charades.\n\nFor me personally, I didn’t actually know a lot of these things even existed. The App Store is a reflection of consumer behavior — even beyond the iPhone.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/25/christmas-day-app-store-charts-2026/",
+      "publishedAt": "2026-12-26T03:14:29.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "techcrunch-0cfea832e28656fb:en",
       "sourceId": "techcrunch-0cfea832e28656fb",
       "lang": "en",
@@ -8755,23 +8803,6 @@
       "categories": [
         "apple",
         "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-47799d90b235055c:en",
-      "sourceId": "9to5mac-47799d90b235055c",
-      "lang": "en",
-      "title": "Two Apple TV fireplace apps to make your home feel a little more festive",
-      "summary": "One of my favorite things about the Apple TV 4K around Christmas is turning the biggest screen in the house into a fireplace. Judging by the App Store charts on Christmas Eve, I’m not alone. Fireplace apps are among the most popular paid downloads on Apple TV right now. more…",
-      "body": "One of my favorite things about the Apple TV 4K around Christmas is turning the biggest screen in the house into a fireplace. Judging by the App Store charts on Christmas Eve, I’m not alone. Fireplace apps are among the most popular paid downloads on Apple TV right now.\n\nMagic Fireplace ($0.99) is currently topping the paid Apple TV charts.\n\nThe app received a big update last month with a Liquid Glass redesign, 49 fireplaces in 4K, and support for iPhone (including iPhone Duo) and iPad.\n\nYou can adjust the appearance of the fire and even let your own music continue playing. There’s no subscription required.\n\nFireplace ($1.99) is another popular option. It features more than 50 fireplaces, effects like falling snow, and controls for changing playback speed and adding a clock.\n\nRecent updates also improved the Apple TV experience, including Top Shelf support and compatibility with music playing in another app. Some features require an optional subscription.\n\nFor anyone who’s been getting into vibe coding this year, a fireplace app could also make for a fun little holiday project.\n\nTry asking your favorite coding agent to build a full-screen animated fireplace for Mac or tvOS, complete with adjustable flames, floating embers, and a switch for falling snow.\n\nYou could even turn your Mac into a virtual fireplace and mirror it to Apple TV with AirPlay.\n\nHave a favorite fireplace app of your own? Let us know in the comments.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/24/best-apple-tv-fireplace-apps/",
-      "publishedAt": "2026-12-24T20:41:10.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "apps-accesibles"
       ]
     },
     {
@@ -9108,22 +9139,6 @@
     },
     {
       "kind": "news",
-      "id": "applevis-apps-e78a13265ac79b45:en",
-      "sourceId": "applevis-apps-e78a13265ac79b45",
-      "lang": "en",
-      "title": "Sainsbury's",
-      "summary": "Save time. Save money. Shop your way. The Sainsbury’s app brings together everything you need to shop with Sainsbury’s, whether you’re planning your weekly shop, shopping in-store, collecting Nectar rewards or getting groceries delivered fast. With the Sainsbury’s app you can: • Shop groceries online and book delivery or Click & Collect slots • Unlock personalised offers, Nectar Prices and rewards • Use SmartShop to scan as you shop and stay in control of your spend • Create shopping lists and save favourites for quicker repeat shops • Get groceries delivered in as little as 60 minutes with Chop Chop • Find products and locate them in selected stores with Search Your Store One app. Multiple ways to shop.",
-      "body": "Save time. Save money. Shop your way.\n\nThe Sainsbury’s app brings together everything you need to shop with Sainsbury’s, whether you’re planning your weekly shop, shopping in-store, collecting Nectar rewards or getting groceries delivered fast.\n\nWith the Sainsbury’s app you can:\n\n• Shop groceries online and book delivery or Click & Collect slots • Unlock personalised offers, Nectar Prices and rewards • Use SmartShop to scan as you shop and stay in control of your spend • Create shopping lists and save favourites for quicker repeat shops • Get groceries delivered in as little as 60 minutes with Chop Chop • Find products and locate them in selected stores with Search Your Store\n\nOne app. Multiple ways to shop.",
-      "sourceName": "AppleVis Apps",
-      "originalUrl": "https://www.applevis.com/apps/ios/shopping/sainsburys",
-      "publishedAt": "2026-12-21T15:17:53.000Z",
-      "categories": [
-        "apple",
-        "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "accessible-android-ea84b917036466d2:en",
       "sourceId": "accessible-android-ea84b917036466d2",
       "lang": "en",
@@ -9292,21 +9307,6 @@
       "sourceName": "Conticgo",
       "originalUrl": "https://conticgo.net/queremos-conocer-tu-opinion-sobre-el-apoyo-y-asesoramiento-tecnologico-de-conticgo/",
       "publishedAt": "2026-12-18T11:12:02.000Z",
-      "categories": [
-        "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "cti-once-a8e021eaed14476c:es",
-      "sourceId": "cti-once-a8e021eaed14476c",
-      "lang": "es",
-      "title": "Novedades del Catálogo NOVEDADES EN EL CATÁLOGO DEL CTI",
-      "summary": "Ya están disponibles en nuestro catálogo nuevos productos tiflotécnicos, cuyas características principales se indican a continuación.",
-      "body": "Ya están disponibles en nuestro catálogo nuevos productos tiflotécnicos, cuyas características principales se indican a continuación.\n\nGoma para bastón Asturias 2. Más gruesa y resistente que la del bastón original. Válida para todas las medidas de bastón.\n\nJuego compuesto por tiras de cera de colores vivos que permiten crear dibujos en relieve sobre una superficie plana.\n\nCada paquete incluye 48 tiras.\n\nJuego de Sudoku con tablero de 9 x 9 casillas divididas en 9 bloques de 3 x 3, diseñado para permitir su uso por personas con ceguera, con deficiencia visual grave y sin discapacidad.\n\nEl tablero combina una rejilla negra en relieve con fondo blanco para proporcionar un alto contraste visual. Las columnas están identificadas mediante los números del 1 al 9 y las filas mediante las letras de la A a la I, en tinta y braille, facilitando la localización de las diferentes casillas.\n\nLas fichas numéricas, fabricadas mediante impresión 3D y tinta UV, son de color blanco e incorporan los números del 1 al 9 en tinta negra y braille transparente. El juego dispone además de fichas de color rojo y fácilmente identificables de forma visual y táctil por su forma cilíndrica, que permiten marcar en cada casilla los candidatos e ir descartándolos durante el desarrollo de la partida.\n\nPara otra modalidad de juego se incluyen fichas de mayor/menor, también diferenciables visual y táctilmente, que se sitúan entre las casillas para indicar la relación entre los números que deben ocuparlas.\n\nDimensiones de la caja: 295 x 295 mm\n\nEl juego incluye:\n\nMapa físico de Asia fabricado en plástico semirrígido, con indicaciones en relieve y con distintos colores. Incluye una guía en braille y en tinta.\n\nDimensiones: 62 cm x 47,5 cm\n\nMapa político de Asia fabricado en plástico semirrígido, con indicaciones en relieve y con distintos colores. Incluye una guía en braille y en tinta.\n\nDimensiones: 62 cm x 47,5 cm\n\nPlancha de goma utilizada como superficie base sobre la que se sitúa una lámina de plástico. Presionando ligeramente con un bolígrafo o un lapicero, puede realizarse cualquier dibujo, obteniéndose los trazos en relieve positivo.\n\nDimensiones: 30 x 25 x 0,3 cm\n\nPaquete de 20 plantillas predefinidas con otros tantos juegos de Sudoku, incluye además una plantilla en blanco para que el usuario pueda crear su propio juego.\n\nDisponible en los siguientes niveles:\n\nReloj braille táctil, con correa metálica en color plata y esfera blanca numerada marcando los minutos en color negro. Dispone de puntos en relieve marcando las horas y agujas en color plateado con acabado redondeado. Tapadera de cierre por presión y apertura frontal a 90 grados.\n\nPara conocer más detalles sobre este producto y su comercialización, así como la relación de artículos descatalogados y que, por lo tanto, dejan de comercializarse, puede consultarse el siguiente documento:\n\nNota Circular 93/2026",
-      "sourceName": "CTI de la ONCE",
-      "originalUrl": "https://cti.once.es/noticias/novedades-en-el-catalogo-del-cti-29",
-      "publishedAt": "2026-12-16T12:00:00.000Z",
       "categories": [
         "tecnologia-accesibilidad"
       ]

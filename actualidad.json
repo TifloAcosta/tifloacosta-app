@@ -1,5 +1,77 @@
 [
   {
+    "id": "the-verge-660ea0547d1fe573",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/transportation/1061145/europe-evs-bmw-ix3-mercedes-glc-us-tariffs",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-26T12:00:00.000Z",
+    "categories": [
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Europe finally builds world-class EVs — but will Americans pay the price?",
+        "summary": "Driven gently, the 2027 BMW iX3 50 xDrive can range for a class-whipping 430 miles in the real world, about 130 more than a Tesla Model Y Performance - enough for useful extra hours on the road before you recharge, especially around town. I tested BMW's much-hyped \"Neue Klasse\" EV alongside the 2027 Mercedes-Benz GLC […]",
+        "body": "Driven gently, the 2027 BMW iX3 50 xDrive can range for a class-whipping 430 miles in the real world, about 130 more than a Tesla Model Y Performance - enough for useful extra hours on the road before you recharge, especially around town.\n\nI tested BMW's much-hyped \"Neue Klasse\" EV alongside the 2027 Mercedes-Benz GLC 400 4Matic. Both models are compelling, but the Mercedes surprised me as being likely the better all-around SUV, even if it manages closer to 340 miles on a charge. The Mercedes becomes the most purely luxurious EV in the compact SUV class, with an astute ride-and-handling balance, a sumptuous interior, and a dazzling wide-scre …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "applevis-apps-37d7b9e3860c682a",
+    "type": "news",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/games/bigr-show",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-26T03:17:30.000Z",
+    "categories": [
+      "apple",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "The Bigr Show",
+        "summary": "Welcome to The Bigr Show, the game show where you decide which is bigger, faster, taller, heavier, or older! Your host, Max Bigley, puts two contenders head to head: a cheetah or a race car? The Eiffel Tower or a redwood? Pick the winner, then watch the answer revealed with the real numbers side by side. 5,821 FACT-CHECKED QUESTIONS Nine categories: Animals & Nature, Places & Structures, Space, Sports, Machines & Speed, Earth & Geography, History & Inventions, Food & Drink, and Big Numbers. Every fact is checked against published sources. Questions start easy and get closer as the round goes on. BIG NUMBERS Which number is bigger: LEGO bricks to fill the Great Pyramid, or bricks in the Empire State Building? Giraffes stacked to the top of the Eiffel Tower, or keys on a piano? Hundreds of mind-bending counts, each worked out from verified facts. A REAL GAME SHOW HOST Max Bigley introduces every question in a fully recorded voice, with music and sound effects, and captions that are always on. PLAY YOUR WAY - Daily Challenge: the same ten questions for everyone in the world, once a day, with Game Center leaderboards. - Solo: ten questions, streak bonuses, and a final score. Add a clock if you like, or take all the time you need. - Pass and Play: two to four players share one iPhone or iPad. Everyone picks in secret, then all is revealed. - Play Nearby: up to eight players, each on their own device in the same room. The host's device runs the show. FREE, WITH AN OPTIONAL TIP JAR Everything is free: all nine categories, every mode, and every accessibility feature. No ads, no subscriptions, nothing to unlock. If you enjoy the show, an optional tip jar helps a small, independent studio keep adding questions. BUILT FOR EVERYONE - Full VoiceOver support. Max finishes speaking before VoiceOver continues, so nobody talks over anyone. Missed a question? Double-tap with two fingers (the magic tap) and Max reads it again. - Dynamic Type up to the largest accessibility sizes. - Works with Voice Control, Switch Control, Reduce Motion, and Increase Contrast. - Every accessibility feature is free. - Designed for iPhone, iPhone Duo (folded or open), and iPad. PRIVATE BY DESIGN No ads and no tracking. Game Center is optional. Nearby games connect directly over your local network.",
+        "body": "Welcome to The Bigr Show, the game show where you decide which is bigger, faster, taller, heavier, or older!\n\nYour host, Max Bigley, puts two contenders head to head: a cheetah or a race car? The Eiffel Tower or a redwood? Pick the winner, then watch the answer revealed with the real numbers side by side.\n\n5,821 FACT-CHECKED QUESTIONS Nine categories: Animals & Nature, Places & Structures, Space, Sports, Machines & Speed, Earth & Geography, History & Inventions, Food & Drink, and Big Numbers. Every fact is checked against published sources. Questions start easy and get closer as the round goes on.\n\nBIG NUMBERS Which number is bigger: LEGO bricks to fill the Great Pyramid, or bricks in the Empire State Building? Giraffes stacked to the top of the Eiffel Tower, or keys on a piano? Hundreds of mind-bending counts, each worked out from verified facts.\n\nA REAL GAME SHOW HOST Max Bigley introduces every question in a fully recorded voice, with music and sound effects, and captions that are always on.\n\nPLAY YOUR WAY - Daily Challenge: the same ten questions for everyone in the world, once a day, with Game Center leaderboards. - Solo: ten questions, streak bonuses, and a final score. Add a clock if you like, or take all the time you need. - Pass and Play: two to four players share one iPhone or iPad. Everyone picks in secret, then all is revealed. - Play Nearby: up to eight players, each on their own device in the same room. The host's device runs the show.\n\nFREE, WITH AN OPTIONAL TIP JAR Everything is free: all nine categories, every mode, and every accessibility feature. No ads, no subscriptions, nothing to unlock. If you enjoy the show, an optional tip jar helps a small, independent studio keep adding questions.\n\nBUILT FOR EVERYONE - Full VoiceOver support. Max finishes speaking before VoiceOver continues, so nobody talks over anyone. Missed a question? Double-tap with two fingers (the magic tap) and Max reads it again. - Dynamic Type up to the largest accessibility sizes. - Works with Voice Control, Switch Control, Reduce Motion, and Increase Contrast. - Every accessibility feature is free. - Designed for iPhone, iPhone Duo (folded or open), and iPad.\n\nPRIVATE BY DESIGN No ads and no tracking. Game Center is optional. Nearby games connect directly over your local network."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-5fbf1123734ffacc",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/25/christmas-day-app-store-charts-2026/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-26T03:14:29.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "What the App Store reveals about how people spent Christmas Day",
+        "summary": "One of the more interesting things about the iPhone App Store charts on Christmas Day is how much you can learn about what people received for Christmas. A lot of consumer electronics these days require downloading an app just to get started. This year, the App Store also offers a pretty good indication of how families spent time together after opening presents. more…",
+        "body": "One of the more interesting things about the iPhone App Store charts on Christmas Day is how much you can learn about what people received for Christmas.\n\nA lot of consumer electronics these days require downloading an app just to get started. This year, the App Store also offers a pretty good indication of how families spent time together after opening presents.\n\nThe fifth most popular free iPhone app in the US this evening is tonies , which parents use to set up a Toniebox , a screen-free audio player that plays music and stories for kids.\n\nAura Frames (#7) and Frameo (#10) both let you send photos from your iPhone to a digital picture frame. In between is Oura at #8, the companion app for the Oura Ring .\n\nIn the US, you can practically put together a Christmas shopping list just by looking at the next five apps starting at #12.\n\nMeanwhile, Meta Horizon for Quest headsets is the #1 free iPhone game in both the US and UK.\n\nOf course, there’s a limit to what the App Store can tell us about hardware sales.\n\nWhat about how people spend their time on Christmas Day?\n\nWhen I checked the US charts around 6:30 p.m. Pacific, Netflix Game Controller was the fourth most popular free iPhone app. Netflix itself was 18th.\n\nIn both the UK and Canada , Netflix Game Controller was #1.\n\nIn addition to the dozens of iPhone and iPad games included with your Netflix subscription, Netflix offers a collection of multiplayer games that turn your iPhone into a controller for games on your TV.\n\nFamily game night is pretty well represented on the iPhone games charts, too.\n\nRight behind Meta Horizon in the UK are the companion app for the Outsmarted trivia board game , music party game HITSTER , and a game of charades.\n\nFor me personally, I didn’t actually know a lot of these things even existed. The App Store is a reflection of consumer behavior — even beyond the iPhone.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
+      }
+    },
+    "media": null
+  },
+  {
     "id": "techcrunch-0cfea832e28656fb",
     "type": "news",
     "sourceId": "techcrunch",
@@ -163,31 +235,6 @@
         "title": "iOS 27 added a handy iCloud Photos feature that’s perfect for the holidays",
         "summary": "Ever take a photo on your iPhone and reach for your iPad or Mac to edit it, only to discover that it hasn’t synced to iCloud yet? iOS 27 introduces a solution that’s especially useful around the holidays when we’re all capturing memories. more…",
         "body": "Ever take a photo on your iPhone and reach for your iPad or Mac to edit it, only to discover that it hasn’t synced to iCloud yet? iOS 27 introduces a solution that’s especially useful around the holidays when we’re all capturing memories.\n\nThe Photos app has long offered the ability to manually resume iCloud syncing when it’s paused. However, iOS 27 adds a new option that goes a step further: you can tell your iPhone to prioritize uploading everything you capture for the rest of the day.\n\nHere’s how to enable the feature:\n\nThe setting automatically switches off after one day, so you don’t have to remember to disable it later.\n\nApple notes in its iPhone User Guide that the feature prioritizes photos and videos added to your library after you turn it on.\n\nIt can also increase battery and cellular data usage, and syncing may pause when Low Power Mode or Low Data Mode is enabled.\n\nSync Immediately is available on iPhone, iPad, and Apple Vision Pro running version 27 or later, according to Apple’s support documentation .\n\nWhether you’re taking lots of family photos over Christmas or just want screenshots from your iPhone to show up on your Mac sooner, it’s a useful little addition to iCloud Photos that’s easy to miss.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-47799d90b235055c",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/24/best-apple-tv-fireplace-apps/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-24T20:41:10.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general",
-      "apps-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Two Apple TV fireplace apps to make your home feel a little more festive",
-        "summary": "One of my favorite things about the Apple TV 4K around Christmas is turning the biggest screen in the house into a fireplace. Judging by the App Store charts on Christmas Eve, I’m not alone. Fireplace apps are among the most popular paid downloads on Apple TV right now. more…",
-        "body": "One of my favorite things about the Apple TV 4K around Christmas is turning the biggest screen in the house into a fireplace. Judging by the App Store charts on Christmas Eve, I’m not alone. Fireplace apps are among the most popular paid downloads on Apple TV right now.\n\nMagic Fireplace ($0.99) is currently topping the paid Apple TV charts.\n\nThe app received a big update last month with a Liquid Glass redesign, 49 fireplaces in 4K, and support for iPhone (including iPhone Duo) and iPad.\n\nYou can adjust the appearance of the fire and even let your own music continue playing. There’s no subscription required.\n\nFireplace ($1.99) is another popular option. It features more than 50 fireplaces, effects like falling snow, and controls for changing playback speed and adding a clock.\n\nRecent updates also improved the Apple TV experience, including Top Shelf support and compatibility with music playing in another app. Some features require an optional subscription.\n\nFor anyone who’s been getting into vibe coding this year, a fireplace app could also make for a fun little holiday project.\n\nTry asking your favorite coding agent to build a full-screen animated fireplace for Mac or tvOS, complete with adjustable flames, floating embers, and a switch for falling snow.\n\nYou could even turn your Mac into a virtual fireplace and mirror it to Apple TV with AirPlay.\n\nHave a favorite fireplace app of your own? Let us know in the comments.\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable"
       }
     },
     "media": null
@@ -680,30 +727,6 @@
         "title": "Whack A Braille",
         "summary": "Whack a Braille! is a fast-paced accessible arcade game where you type the right braille character, symbol, or contraction before the mole ducks away. Play with a braille display, an external keyboard, or Braille Screen Input. Practice Grade 1 letters, symbols, typing-row patterns, and Grade 2 contractions, then cash in your tickets for prizes as you build up your shelf. The game is designed for blind players, braille learners, teachers, and anyone who wants a playful way to build braille speed and confidence. Features: • Built with Blind-first and Accessibility-first design. • Playable with Braille Screen Input, Braille Displays, and external keyboards. • Adjustable speech rate and voice selection. • Mole sets include keyboard touch-typing training, Grade 1 letters and numbers, and UEB Grade 2 symbols,, word signs, and two-character contractions. • Battle Modes have sets of 3-letter, 4-letter, and 5-letter Grade 1 words, and Wordy Mole Mayhem has randomly drawn 4 to 10 letter words to be typed. • Non-timed training mode for beginners, along with adjustable difficulty modes and round timer lengths. • Adaptive Mole Recon feature that keeps track of misses and what braille characters need practice. Type fast, bonk moles, earn tickets, and see what prize suits your fancy.",
         "body": "Whack a Braille! is a fast-paced accessible arcade game where you type the right braille character, symbol, or contraction before the mole ducks away.\n\nPlay with a braille display, an external keyboard, or Braille Screen Input. Practice Grade 1 letters, symbols, typing-row patterns, and Grade 2 contractions, then cash in your tickets for prizes as you build up your shelf.\n\nThe game is designed for blind players, braille learners, teachers, and anyone who wants a playful way to build braille speed and confidence.\n\nFeatures:\n\n• Built with Blind-first and Accessibility-first design. • Playable with Braille Screen Input, Braille Displays, and external keyboards. • Adjustable speech rate and voice selection. • Mole sets include keyboard touch-typing training, Grade 1 letters and numbers, and UEB Grade 2 symbols,, word signs, and two-character contractions. • Battle Modes have sets of 3-letter, 4-letter, and 5-letter Grade 1 words, and Wordy Mole Mayhem has randomly drawn 4 to 10 letter words to be typed. • Non-timed training mode for beginners, along with adjustable difficulty modes and round timer lengths. • Adaptive Mole Recon feature that keeps track of misses and what braille characters need practice.\n\nType fast, bonk moles, earn tickets, and see what prize suits your fancy."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "applevis-apps-e78a13265ac79b45",
-    "type": "news",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/shopping/sainsburys",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-21T15:17:53.000Z",
-    "categories": [
-      "apple",
-      "apps-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Sainsbury's",
-        "summary": "Save time. Save money. Shop your way. The Sainsbury’s app brings together everything you need to shop with Sainsbury’s, whether you’re planning your weekly shop, shopping in-store, collecting Nectar rewards or getting groceries delivered fast. With the Sainsbury’s app you can: • Shop groceries online and book delivery or Click & Collect slots • Unlock personalised offers, Nectar Prices and rewards • Use SmartShop to scan as you shop and stay in control of your spend • Create shopping lists and save favourites for quicker repeat shops • Get groceries delivered in as little as 60 minutes with Chop Chop • Find products and locate them in selected stores with Search Your Store One app. Multiple ways to shop.",
-        "body": "Save time. Save money. Shop your way.\n\nThe Sainsbury’s app brings together everything you need to shop with Sainsbury’s, whether you’re planning your weekly shop, shopping in-store, collecting Nectar rewards or getting groceries delivered fast.\n\nWith the Sainsbury’s app you can:\n\n• Shop groceries online and book delivery or Click & Collect slots • Unlock personalised offers, Nectar Prices and rewards • Use SmartShop to scan as you shop and stay in control of your spend • Create shopping lists and save favourites for quicker repeat shops • Get groceries delivered in as little as 60 minutes with Chop Chop • Find products and locate them in selected stores with Search Your Store\n\nOne app. Multiple ways to shop."
       }
     },
     "media": null

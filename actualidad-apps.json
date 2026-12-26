@@ -120,6 +120,18 @@
     "publishedAt": null
   },
   {
+    "id": "applevis-apps-37d7b9e3860c682a",
+    "title": "The Bigr Show",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/games/bigr-show",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "Welcome to The Bigr Show, the game show where you decide which is bigger, faster, taller, heavier, or older! Your host, Max Bigley, puts two contenders head to head: a cheetah or a race car? The Eiffel Tower or a redwood? Pick the winner, then watch the answer revealed with the real numbers side by side. 5,821 FACT-CHECKED QUESTIONS Nine categories: Animals &amp; Nature, Places &amp; Structures, Space, Sports, Machines &amp; Speed, Earth &amp; Geography, History &amp; Inventions, Food &amp; Drink, and Big Numbers. Every fact is checked against published sources. Questions start easy and get closer as the round goes on. BIG NUMBERS Which number is bigger: LEGO bricks to fill the Great Pyramid, or bricks in the Empire State Building? Giraffes stacked to the top of the Eiffel Tower, or keys on a piano? Hundreds of mind-bending counts, each worked out from verified facts. A REAL GAME SHOW HOST Max Bigley introduces every question in a fully recorded voice, with music and sound effects, and captions that are always on. PLAY YOUR WAY - Daily Challenge: the same ten questions for everyone in the world, once a day, with Game Center leaderboards. - Solo: ten questions, streak bonuses, and a final score. Add a clock if you like, or take all the time you need. - Pass and Play: two to four players share one iPhone or iPad. Everyone picks in secret, then all is revealed. - Play Nearby: up to eight players, each on their own device in the same room. The host's device runs the show. FREE, WITH AN OPTIONAL TIP JAR Everything is free: all nine categories, every mode, and every accessibility feature. No ads, no subscriptions, nothing to unlock. If you enjoy the show, an optional tip jar helps a small, independent studio keep adding questions. BUILT FOR EVERYONE - Full VoiceOver support. Max finishes speaking before VoiceOver continues, so nobody talks over anyone. Missed a question? Double-tap with two fingers (the magic tap) and Max reads it again. - Dynamic Type up to the largest accessibility sizes. - Works with Voice Control, Switch Control, Reduce Motion, and Increase Contrast. - Every accessibility feature is free. - Designed for iPhone, iPhone Duo (folded or open), and iPad. PRIVATE BY DESIGN No ads and no tracking. Game Center is optional. Nearby games connect directly over your local network.",
+    "publishedAt": "2026-12-26T03:17:30.000Z"
+  },
+  {
     "id": "applevis-apps-c7913d7fb98f0a6a",
     "title": "StoryGraph: Reading Tracker",
     "sourceId": "applevis-apps",
@@ -226,17 +238,5 @@
     "platform": "Apple",
     "summary": "Whack a Braille! is a fast-paced accessible arcade game where you type the right braille character, symbol, or contraction before the mole ducks away. Play with a braille display, an external keyboard, or Braille Screen Input. Practice Grade 1 letters, symbols, typing-row patterns, and Grade 2 contractions, then cash in your tickets for prizes as you build up your shelf. The game is designed for blind players, braille learners, teachers, and anyone who wants a playful way to build braille speed and confidence. Features: • Built with Blind-first and Accessibility-first design. • Playable with Braille Screen Input, Braille Displays, and external keyboards. • Adjustable speech rate and voice selection. • Mole sets include keyboard touch-typing training, Grade 1 letters and numbers, and UEB Grade 2 symbols,, word signs, and two-character contractions. • Battle Modes have sets of 3-letter, 4-letter, and 5-letter Grade 1 words, and Wordy Mole Mayhem has randomly drawn 4 to 10 letter words to be typed. • Non-timed training mode for beginners, along with adjustable difficulty modes and round timer lengths. • Adaptive Mole Recon feature that keeps track of misses and what braille characters need practice. Type fast, bonk moles, earn tickets, and see what prize suits your fancy.",
     "publishedAt": "2026-12-21T20:56:55.000Z"
-  },
-  {
-    "id": "applevis-apps-e78a13265ac79b45",
-    "title": "Sainsbury's",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/shopping/sainsburys",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "Save time. Save money. Shop your way. The Sainsbury’s app brings together everything you need to shop with Sainsbury’s, whether you’re planning your weekly shop, shopping in-store, collecting Nectar rewards or getting groceries delivered fast. With the Sainsbury’s app you can: • Shop groceries online and book delivery or Click &amp; Collect slots • Unlock personalised offers, Nectar Prices and rewards • Use SmartShop to scan as you shop and stay in control of your spend • Create shopping lists and save favourites for quicker repeat shops • Get groceries delivered in as little as 60 minutes with Chop Chop • Find products and locate them in selected stores with Search Your Store One app. Multiple ways to shop.",
-    "publishedAt": "2026-12-21T15:17:53.000Z"
   }
 ]

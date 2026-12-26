@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T13:12:29.616Z",
+  "generatedAt": "2026-12-26T15:18:44.269Z",
   "resources": [
     {
       "kind": "resource",
@@ -5420,6 +5420,17 @@
     }
   ],
   "videos": [
+    {
+      "kind": "video",
+      "id": "r_JL86V67L4",
+      "title": "TifloLector: mucho más que un lector de libros",
+      "publishedAt": "2026-12-26T10:00:21Z",
+      "description": "TifloLector es mucho más que un lector de libros.\nEn este vídeo te muestro sus posibilidades, las opciones de personalización, las voces neuronales, los controles de reproducción y las diferentes formas de disfrutar de la lectura.\nUna demostración práctica para conocer a fondo esta herramienta integrada en TifloAcosta, diseñada especialmente para facilitar el acceso a la lectura de las personas ciegas y con baja visión.\nTifloAcosta: la tecnología también se escucha.\nMás información:\nTony Acosta - TifloAcosta",
+      "fullDescription": "TifloLector es mucho más que un lector de libros.\n\nEn este vídeo te muestro sus posibilidades, las opciones de personalización, las voces neuronales, los controles de reproducción y las diferentes formas de disfrutar de la lectura.\n\nUna demostración práctica para conocer a fondo esta herramienta integrada en TifloAcosta, diseñada especialmente para facilitar el acceso a la lectura de las personas ciegas y con baja visión.\n\nTifloAcosta: la tecnología también se escucha.\n\nMás información:\nhttps://tifloacosta.com\n\nTony Acosta - TifloAcosta\n\n#TifloAcosta #TifloLector #Accesibilidad #VoiceOver #LecturaAccesible #TecnologíaAccesible",
+      "excerpt": "TifloLector es mucho más que un lector de libros.",
+      "thumbnail": "https://i.ytimg.com/vi/r_JL86V67L4/mqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=r_JL86V67L4"
+    },
     {
       "kind": "video",
       "id": "XxnGM5oU7s4",

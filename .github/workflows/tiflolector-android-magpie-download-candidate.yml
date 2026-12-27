@@ -1,0 +1,39 @@
+name: TifloLector Android - Magpie download candidate (no distribution)
+on:
+  push:
+    branches: [development/android-native-next]
+    paths:
+      - '.github/workflows/tiflolector-android-magpie-download-candidate.yml'
+      - 'android-native-prototype/neural-diagnostics/magpie-download/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  download:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Validate new bounded transport and preparation transaction
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=android-native-prototype/neural-diagnostics
+          classes="$RUNNER_TEMP/magpie-download-classes"
+          mkdir -p "$classes"
+          javac --release 8 -d "$classes" "$root/magpie/ReaderNeuralMagpiePreparation.java" "$root/magpie-download/ReaderNeuralMagpieDownload.java" "$root/magpie-download/MagpieDownloadProbe.java"
+          java -cp "$classes" com.tifloacosta.nativeprototype.MagpieDownloadProbe
+      - name: Exercise one fresh exact HTTPS transfer and private preparation (no artifacts)
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/magpie-download-private"
+          trap 'rm -rf -- "$target"' EXIT
+          java -cp "$RUNNER_TEMP/magpie-download-classes" com.tifloacosta.nativeprototype.MagpieDownloadProbe --live "$target"

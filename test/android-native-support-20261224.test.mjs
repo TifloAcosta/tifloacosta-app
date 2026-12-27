@@ -24,7 +24,11 @@ test('contact includes verified iOS contact links and book editions, with explic
 });
 
 test('book and report use independent native screens and preserve parent scroll and back route',()=>{
-    assert.match(nav,/if \(route == "book" \|\| route == "report"\) supportRoute = route\s*else settingsDetails = route/);
+    assert.match(nav,/else if \(route == "book" \|\| route == "report"\) supportRoute = route\s*else \{[\s\S]*?settingsDetails = route/);
+    const open = nav.slice(nav.indexOf('fun openDetails('),nav.indexOf('fun closeSupport('));
+    assert.match(open,/if \(route == "inbox"\) onOpenInbox\(\)/);
+    assert.match(nav,/val settingsRootScroll = rememberScrollState\(\)/);
+    assert.match(nav,/if \(settingsDetails.isEmpty\(\)\) settingsRootScroll else settingsDetailScroll/);
     assert.match(nav,/fun closeSupport\(\) \{ supportRoute = "" \}/);
     assert.match(nav,/NativeSupportPage\(supportRoute, catalog, onBack = ::closeSupport\)/);
     assert.match(nav,/"contact" -> NativeContactScreen \{ onDetails\("book"\) \}/);
@@ -68,3 +72,4 @@ test('privacy and accessibility match Android behavior; all new labels have six 
     for(const [,key,values] of rows) assert.equal((values.match(/"[^"]*"/g)||[]).length,6,key);
     assert.match(strings,/listOf\("es","en","fr","de","it","pt"\)/);
 });
+

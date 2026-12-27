@@ -8,6 +8,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +39,9 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
     var manage by rememberSaveable { mutableStateOf(false) }
     var sourceFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedArticle by remember { mutableStateOf<NativeNewsArticle?>(null) }
+    val articleListRootState = rememberLazyListState()
+    val managementListState = rememberLazyListState()
+    val articleListState = key(selectedArticle?.id) { rememberLazyListState() }
     var reader by remember { mutableStateOf<Pair<NativeNewsArticle, NativeNewsFullArticle>?>(null) }
     var directoryQuery by rememberSaveable { mutableStateOf("") }
     var directoryOpen by rememberSaveable { mutableStateOf(false) }
@@ -76,6 +80,7 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
         }
         sources = snapshot.first
         cached = snapshot.second
+        if(sourceFilter != null && sources.none { it.enabled && it.url == sourceFilter }) sourceFilter = null
     }
 
     fun runTask(progress: Boolean = true, task: suspend () -> Unit) {
@@ -171,7 +176,8 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
         return
     }
 
-    val active = sources.filter { it.enabled && (sourceFilter == null || it.url == sourceFilter) }
+    val enabledSources = sources.filter { it.enabled }
+    val active = enabledSources.filter { sourceFilter == null || it.url == sourceFilter }
     val articles = remember(active, cached, query, filter, read, favorites) {
         active.flatMap { source -> cached[source.url].orEmpty().map { source to it } }
             .filter { (_, item) ->
@@ -184,6 +190,7 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
 
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+        state = when { selectedArticle != null -> articleListState; manage -> managementListState; else -> articleListRootState },
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
@@ -337,8 +344,13 @@ internal fun NativePersonalNewsScreen(language: String, onBack: () -> Unit) {
             }
         } else {
             item {
-                OutlinedButton(onClick = { manage = true }) { Text(label("manage")) }
-                if (sourceFilter != null) TextButton(onClick = { sourceFilter = null }) { Text(label("allSources")) }
+                OutlinedButton(onClick = { manage = true }) { Text(label(if (sources.isEmpty()) "add" else "manage")) }
+                if (enabledSources.isNotEmpty()) {
+                    ReaderCompactChoice(label("sourceFilter"), listOf(label("allSources")) + enabledSources.map { it.title },
+                        (enabledSources.indexOfFirst { it.url == sourceFilter }+1).coerceAtLeast(0),enabled=job==null) {
+                        sourceFilter = enabledSources.getOrNull(it-1)?.url
+                    }
+                }
                 Button(enabled = job == null && active.isNotEmpty(), onClick = {
                     runTask {
                         var successful = 0
@@ -406,7 +418,7 @@ internal object NativePersonalNewsText {
         "export" to listOf("Exportar fuentes OPML", "Export OPML feeds", "Exporter les sources OPML", "OPML-Quellen exportieren", "Esporta fonti OPML", "Exportar fontes OPML"),
         "imported" to listOf("Fuentes añadidas: %s.", "Feeds added: %s.", "Sources ajoutées : %s.", "Quellen hinzugefügt: %s.", "Fonti aggiunte: %s.", "Fontes adicionadas: %s."),
         "exported" to listOf("Fuentes exportadas.", "Feeds exported.", "Sources exportées.", "Quellen exportiert.", "Fonti esportate.", "Fontes exportadas."),
-        "title" to listOf("Fuentes personales", "Personal feeds", "Sources personnelles", "Persönliche Quellen", "Fonti personali", "Fontes pessoais"),
+        "title" to listOf("Mis fuentes", "My feeds", "Mes sources", "Meine Quellen", "Le mie fonti", "As minhas fontes"),
         "address" to listOf("Dirección del canal o del sitio web", "Feed or website address", "Adresse du flux ou du site", "Feed- oder Website-Adresse", "Indirizzo del feed o del sito", "Endereço do feed ou do site"),
         "folder" to listOf("Carpeta opcional", "Optional folder", "Dossier facultatif", "Optionaler Ordner", "Cartella facoltativa", "Pasta opcional"),
         "add" to listOf("Añadir fuente", "Add feed", "Ajouter une source", "Quelle hinzufügen", "Aggiungi fonte", "Adicionar fonte"),
@@ -419,6 +431,7 @@ internal object NativePersonalNewsText {
         "enable" to listOf("Activar: ", "Enable: ", "Activer : ", "Aktivieren: ", "Attiva: ", "Ativar: "),
         "remove" to listOf("Quitar fuente: ", "Remove feed: ", "Supprimer la source : ", "Quelle entfernen: ", "Rimuovi fonte: ", "Remover fonte: "),
         "manage" to listOf("Gestionar fuentes", "Manage feeds", "Gérer les sources", "Quellen verwalten", "Gestisci fonti", "Gerir fontes"),
+        "sourceFilter" to listOf("Seleccionar fuente", "Select feed", "Choisir une source", "Quelle auswählen", "Seleziona fonte", "Selecionar fonte"),
         "allSources" to listOf("Todas las fuentes", "All feeds", "Toutes les sources", "Alle Quellen", "Tutte le fonti", "Todas as fontes"),
         "refresh" to listOf("Actualizar artículos", "Refresh articles", "Actualiser les articles", "Artikel aktualisieren", "Aggiorna articoli", "Atualizar artigos"),
         "refreshed" to listOf("Fuentes actualizadas.", "Feeds refreshed.", "Sources actualisées.", "Quellen aktualisiert.", "Fonti aggiornate.", "Fontes atualizadas."),
@@ -458,3 +471,4 @@ private fun nativeNewsDiscoveryCopy(language:String,key:Int):String {
         listOf("Se han encontrado fuentes, pero la búsqueda no ha podido completarse. Elige una de las disponibles.","Feeds were found, but discovery could not be completed. Choose one of the available feeds.","Des flux ont été trouvés, mais la recherche n’a pas pu être terminée. Choisissez un flux disponible.","Quellen wurden gefunden, aber die Suche konnte nicht abgeschlossen werden. Wähle eine verfügbare Quelle.","Sono state trovate fonti, ma la ricerca non è stata completata. Scegline una disponibile.","Foram encontradas fontes, mas não foi possível concluir a pesquisa. Escolhe uma das disponíveis.")
     )[key][index]
 }
+

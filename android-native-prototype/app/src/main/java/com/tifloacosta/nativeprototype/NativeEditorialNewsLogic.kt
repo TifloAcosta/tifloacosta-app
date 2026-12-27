@@ -18,6 +18,10 @@ internal object NativeEditorialNewsLogic {
         .distinct().sortedWith(compareBy { it.lowercase(Locale.ROOT) })
 
     fun body(item: CatalogItem): String = item.body.trim().ifBlank { item.summary.trim() }
+    fun canTranslate(item: CatalogItem, targetLanguage: String): Boolean =
+        item.language != targetLanguage && item.language in languageCodes.drop(2) &&
+            targetLanguage in languageCodes.drop(2) && body(item).length in 1..60_000
+
     fun isSummaryOnly(item: CatalogItem) = item.body.isBlank() && item.summary.isNotBlank()
     fun publication(item: CatalogItem, language: String): String? = runCatching {
         OffsetDateTime.parse(item.publishedAt).atZoneSameInstant(ZoneId.systemDefault())
@@ -50,3 +54,4 @@ internal object NativeEditorialNewsLogic {
         } }.distinct().take(20).toList()
     }
 }
+

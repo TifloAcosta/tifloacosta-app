@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
@@ -67,6 +68,7 @@ internal fun NativeResourcesScreen(
     val busy = job != null || exportUrl.isNotEmpty()
     val browseState = rememberLazyListState()
     val activityState = rememberLazyListState()
+    val folderStates = rememberSaveableStateHolder()
     val indexed = remember(resources) { resources.map(NativeResourceLogic::document).associateBy { it.id } }
 
     fun updateActivity(action: () -> Unit = {}) {
@@ -105,11 +107,16 @@ internal fun NativeResourcesScreen(
         if (searching || (savedOnly && category.isEmpty())) documents
         else NativeResourceLogic.descendants(categoryTree,path)
     }
+    fun discardFolderStack() {
+        for (depth in 1..path.size) folderStates.removeState(NativeResourceLogic.folderStateKey(category,path.take(depth)))
+        path=arrayListOf()
+        folderQuery=""
+    }
     LaunchedEffect(loading,categories,category,categoryTree,path) {
         if(!loading) {
-            if(category.isNotEmpty() && category !in categories) { category=""; path=arrayListOf(); folderQuery="" }
+            if(category.isNotEmpty() && category !in categories) { discardFolderStack(); category="" }
             else if(path.isNotEmpty() && NativeResourceLogic.descendants(categoryTree,path).isEmpty()) {
-                path=arrayListOf(); folderQuery=""
+                discardFolderStack()
             }
         }
     }
@@ -198,7 +205,10 @@ internal fun NativeResourcesScreen(
                 if(returnPage=="external") onBack() else page=returnPage
             }
             page=="activity" -> { page="browse"; notice="" }
-            path.isNotEmpty() -> { path=ArrayList(path.dropLast(1)); folderQuery=""; notice="" }
+            path.isNotEmpty() -> {
+                folderStates.removeState(NativeResourceLogic.folderStateKey(category,path))
+                path=ArrayList(path.dropLast(1)); folderQuery=""; notice=""
+            }
             else -> onBack()
         }
     }
@@ -255,7 +265,8 @@ internal fun NativeResourcesScreen(
                 style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics { heading() })
             if(notice.isNotEmpty()) Text(notice,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
             if(job!=null) TextButton(onClick={job?.cancel()}) { Text(o("cancel")) }
-            key(page,if(page=="browse") path.joinToString("/") else selectedId) {
+            val listContent: @Composable () -> Unit = {
+              key(page,if(page=="browse") NativeResourceLogic.folderStateKey(category,path) else selectedId) {
                 val state=when(page) {
                     "browse" -> if(path.isEmpty()) browseState else rememberLazyListState()
                     "activity" -> activityState
@@ -312,6 +323,8 @@ internal fun NativeResourcesScreen(
                         else -> {
                             if(path.isEmpty()) {
                                 item {
+                                    OutlinedTextField(value=query,onValueChange={query=it.take(160)},enabled=!busy,
+                                        label={Text(t("search"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
                                     Text(r("readings"),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
                                     NativeHomeDestinationRow(r("activity")) { if(!busy) {page="activity";notice=""} }
                                     Text(t("content"),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
@@ -330,9 +343,7 @@ internal fun NativeResourcesScreen(
                                         NativeEditorialNewsLogic.languageCodes.indexOf(selectedLanguage).coerceAtLeast(0),enabled=!busy) {
                                         selectedLanguage=NativeEditorialNewsLogic.languageCodes[it];category="";path=arrayListOf();folderQuery=""
                                     }
-                                    OutlinedTextField(value=query,onValueChange={query=it.take(160)},enabled=!busy,
-                                        label={Text(t("search"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                                    if(query.isBlank()) ReaderCompactChoice(n("category"),listOf(u("chooseCategory"))+
+                                    ReaderCompactChoice(n("category"),listOf(u("chooseCategory"))+
                                         categories.map { NativeNewsResourcesStrings.categoryLabel(language,it) },
                                         (categories.indexOf(category)+1).coerceAtLeast(0),enabled=!busy) {
                                         category=categories.getOrNull(it-1).orEmpty();path=arrayListOf();folderQuery=""
@@ -346,7 +357,14 @@ internal fun NativeResourcesScreen(
                             if(hasSelection && !loading) {
                                 if(selection.any { NativeOfflineResources.acceptedUrl(it.readerUrl) && it.readerUrl !in saved })
                                     item { TextButton(enabled=!busy,onClick={saveOffline(selection)}) { Text(o("batch")) } }
-                                item { Text("${folders.size+documents.size} "+n("result"),modifier=Modifier.semantics { heading() }) }
+                                item {
+                                    if(searching || path.isEmpty())
+                                        Text(if(searching) t("searchResults")
+                                            else category.ifBlank { o("onlySaved") },
+                                            style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
+                                    Text("${folders.size+documents.size} "+n("result"),
+                                        modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                                }
                                 if(documents.isEmpty() && folders.isEmpty()) item { Text(u("noResults")) }
                                 items(folders,key={"folder:"+it}) { folder ->
                                     NativeHomeDestinationRow(folder) { if(!busy) {path=ArrayList(path+folder);folderQuery=""} }
@@ -356,7 +374,11 @@ internal fun NativeResourcesScreen(
                         }
                     }
                 }
+              }
             }
+            if(page=="browse" && path.isNotEmpty()) {
+                folderStates.SaveableStateProvider(NativeResourceLogic.folderStateKey(category,path)) { listContent() }
+            } else listContent()
         }
     }
     if(clearConfirm) AlertDialog(onDismissRequest={clearConfirm=false},title={Text(r("clearHistory"))},
@@ -368,3 +390,4 @@ internal fun NativeResourcesScreen(
             dismissButton={TextButton(onClick={removeCopy=null}) {Text(o("cancel"))}})
     }
 }
+

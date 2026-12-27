@@ -25,6 +25,8 @@ internal object NativeEditorialNewsText {
         "publisher" to listOf("Medio","Publisher","Meio","Média","Fonte","Medium"),
         "published" to listOf("Publicado","Published","Publicado","Publié","Pubblicato","Veröffentlicht"),
         "search" to listOf("Buscar noticias","Search news","Pesquisar notícias","Rechercher des actualités","Cerca notizie","Nachrichten suchen"),
+        "read" to listOf("Leer","Read","Ler","Lire","Leggi","Lesen"),
+        "results" to listOf("Noticias","News","Notícias","Actualités","Notizie","Nachrichten"),
         "article" to listOf("Noticia","Article","Notícia","Article","Notizia","Artikel"),
         "summaryOnly" to listOf("Solo está disponible el resumen publicado.","Only the published summary is available.","Só está disponível o resumo publicado.","Seul le résumé publié est disponible.","È disponibile solo il riassunto pubblicato.","Nur die veröffentlichte Zusammenfassung ist verfügbar."),
         "noText" to listOf("Esta noticia no incluye texto para leer en la aplicación.","This article has no text to read in the app.","Esta notícia não inclui texto para ler na aplicação.","Cet article ne contient pas de texte à lire dans l’application.","Questa notizia non contiene testo da leggere nell’app.","Dieser Artikel enthält keinen in der App lesbaren Text."),
@@ -45,3 +47,4 @@ internal object NativeEditorialNewsText {
     )
     fun get(language:String,key:String) = rows.getValue(key)[languages.indexOf(language).coerceAtLeast(0)]
 }
+

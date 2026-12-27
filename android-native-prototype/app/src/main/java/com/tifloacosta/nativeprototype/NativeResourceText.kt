@@ -5,6 +5,7 @@ internal object NativeResourceText {
         "content" to listOf("Contenido de Recursos","Resource content","Conteúdo de Recursos","Contenu des Ressources","Contenuto delle Risorse","Ressourceninhalte"),
         "filters" to listOf("Filtrar recursos","Filter resources","Filtrar recursos","Filtrer les ressources","Filtra le risorse","Ressourcen filtern"),
         "language" to listOf("Idioma de los recursos","Resource language","Idioma dos recursos","Langue des ressources","Lingua delle risorse","Sprache der Ressourcen"),
+        "searchResults" to listOf("Resultados de búsqueda","Search results","Resultados da pesquisa","Résultats de recherche","Risultati di ricerca","Suchergebnisse"),
         "search" to listOf("Buscar recursos","Search resources","Pesquisar recursos","Rechercher des ressources","Cerca risorse","Ressourcen suchen"),
         "folderSearch" to listOf("Buscar en esta carpeta","Search this folder","Pesquisar nesta pasta","Rechercher dans ce dossier","Cerca in questa cartella","In diesem Ordner suchen"),
         "actions" to listOf("Acciones del recurso","Resource actions","Ações do recurso","Actions de la ressource","Azioni della risorsa","Ressourcenaktionen"),
@@ -22,3 +23,4 @@ internal object NativeResourceText {
     )
     fun get(language: String, key: String) = rows.getValue(key)[listOf("es","en","pt","fr","it","de").indexOf(language).coerceAtLeast(0)]
 }
+

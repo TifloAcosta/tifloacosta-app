@@ -50,6 +50,7 @@ internal fun NativeEditorialNewsScreen(
     var history by remember { mutableStateOf(emptyList<CatalogItem>()) }
     var starred by remember { mutableStateOf(emptyList<Pair<String,String>>()) }
     var clearConfirm by remember { mutableStateOf(false) }
+    var confirmTranslation by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     fun reloadActivity() {
         later = store.later()
@@ -108,6 +109,7 @@ internal fun NativeEditorialNewsScreen(
     }
     fun back() {
         if (page == "article") {
+            confirmTranslation = false
             translateRequested = false
             if(returnPage=="external") onBack() else { selectedId = ""; page = returnPage }
         } else if (page == "activity") page = "feed" else onBack()
@@ -124,7 +126,11 @@ internal fun NativeEditorialNewsScreen(
         notice = t(if(store.toggleLater(entry)) "addedLater" else "removedLater")
     }
     fun favoriteLabel(entry: CatalogItem) = t(if (("news" to entry.id) in starred) "removeFavorite" else "addFavorite")
-    fun toggleFavorite(entry: CatalogItem) = changeActivity { favorites.toggle("news",entry.id) }
+    fun toggleFavorite(entry: CatalogItem) = changeActivity {
+        val active = ("news" to entry.id) !in starred
+        notice = NativeFavoritesText.get(language,
+            if(favorites.setFavorite("news",entry.id,active)) { if(active) "added" else "removed" } else "error")
+    }
     fun laterLabel(entry: CatalogItem) = t(if(later.any { it.id == entry.id }) "removeLater" else "addLater")
     fun textFor(entry: CatalogItem): String = listOf(
         entry.title, entry.sourceName, NativeEditorialNewsLogic.publication(entry,language).orEmpty(),
@@ -164,6 +170,11 @@ internal fun NativeEditorialNewsScreen(
     }
     @Composable fun ArticleRow(entry: CatalogItem, historyRow: Boolean = false) {
         val actions = buildList {
+            add(CustomAccessibilityAction(t("read")) { openArticle(entry); true })
+            if(NativeEditorialNewsLogic.canTranslate(entry,language))
+                add(CustomAccessibilityAction(t("translate")) {
+                    openArticle(entry); confirmTranslation = true; true
+                })
             add(CustomAccessibilityAction(laterLabel(entry)) { toggleLater(entry); true })
             add(CustomAccessibilityAction(favoriteLabel(entry)) { toggleFavorite(entry); true })
             if(MediaLogic.validWebUrl(entry.url)) {
@@ -182,8 +193,10 @@ internal fun NativeEditorialNewsScreen(
             .clickable(role=Role.Button) { openArticle(entry) }
             .semantics(mergeDescendants=true) { customActions=actions }.padding(vertical=10.dp)) {
             Text(entry.title,style=MaterialTheme.typography.titleMedium)
-            Text(entry.sourceName.ifBlank { t("sourceUnknown") },style=MaterialTheme.typography.bodyMedium)
-            NativeEditorialNewsLogic.publication(entry,language)?.let { Text(it,style=MaterialTheme.typography.bodySmall) }
+            Text(t("publisher")+": "+entry.sourceName.ifBlank { t("sourceUnknown") },style=MaterialTheme.typography.bodyMedium)
+            NativeEditorialNewsLogic.publication(entry,language)?.let {
+                Text(t("published")+": "+it,style=MaterialTheme.typography.bodySmall)
+            }
         }
         HorizontalDivider()
     }
@@ -246,7 +259,7 @@ internal fun NativeEditorialNewsScreen(
                                     if(body.isNotBlank()) {
                                         OutlinedButton(onClick={share(entry,true)},modifier=Modifier.fillMaxWidth()) { Text(t("shareText")) }
                                         OutlinedButton(onClick={saveReader(entry)},enabled=!saving,modifier=Modifier.fillMaxWidth()) { Text(t("saveReader")) }
-                                        if(entry.language != language && entry.language in NativeEditorialNewsLogic.languageCodes.drop(2) && body.length <= 60_000) {
+                                        if(NativeEditorialNewsLogic.canTranslate(entry,language)) {
                                             Text(t("translationNotice"))
                                             OutlinedButton(onClick={translateRequested=true},enabled=!translating,modifier=Modifier.fillMaxWidth()) { Text(t("translate")) }
                                             if(translating) {
@@ -267,9 +280,11 @@ internal fun NativeEditorialNewsScreen(
                         }
                         else -> {
                             item {
-                                Text(t("readings"),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
-                                NativeHomeDestinationRow(t("activity")) { page="activity"; visibleCount=10 }
+                                OutlinedTextField(query,{query=it.take(160); visibleCount=10},label={Text(t("search"))},
+                                    singleLine=true,modifier=Modifier.fillMaxWidth())
                                 NativeHomeDestinationRow(NativePersonalNewsText.get(language,"title"),onClick=onPersonal)
+                                Text(t("readings"),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
+                                NativeHomeDestinationRow(t("activity")) { page="activity" }
                                 ReaderCompactChoice(t("format"),listOf(t("chooseFormat"))+listOf("mediaPodcasts","mediaChannels","mediaAll").map(::n),0) {
                                     if(it>0) onMedia(it)
                                 }
@@ -283,14 +298,14 @@ internal fun NativeEditorialNewsScreen(
                                 ReaderCompactChoice(t("source"),listOf(n("allSources"))+sources.drop(1),sources.indexOf(source).coerceAtLeast(0)) {
                                     source=sources[it]; visibleCount=10
                                 }
-                                OutlinedTextField(query,{query=it.take(160); visibleCount=10},label={Text(t("search"))},
-                                    singleLine=true,modifier=Modifier.fillMaxWidth())
                                 TextButton(onClick=onRefresh,enabled=!loading) { Text(t("refresh")) }
                                 if(loading || matching) Text(u("loading"),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                                 else if(loadStatus.isNotBlank()) Text(loadStatus)
-                                if(hasFilter && !matching) Text(
-                                    if(results.isEmpty()) u("noResults") else "${results.size} ${n("result")}",
-                                    modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                                if(hasFilter && !matching) {
+                                    Text(t("results"),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
+                                    Text(if(results.isEmpty()) u("noResults") else "${results.size} ${n("result")}",
+                                        modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                                }
                             }
                             if(hasFilter && !matching) {
                                 items(results.take(visibleCount),key={it.id}) { ArticleRow(it) }
@@ -305,6 +320,11 @@ internal fun NativeEditorialNewsScreen(
             }
         }
     }
+    if(confirmTranslation) AlertDialog(
+        onDismissRequest={confirmTranslation=false},title={Text(t("translate"))},
+        text={Text(t("translationNotice"))},
+        confirmButton={TextButton(onClick={confirmTranslation=false; translateRequested=true}) { Text(t("translate")) }},
+        dismissButton={TextButton(onClick={confirmTranslation=false}) { Text(NativeMusicText.get(language,"cancel")) }})
     if(clearConfirm) AlertDialog(onDismissRequest={clearConfirm=false},title={Text(t("clearHistory"))},
         text={Text(t("historyConfirm"))},confirmButton={TextButton(onClick={
             clearConfirm=false; changeActivity { store.clearHistory() }
@@ -312,3 +332,4 @@ internal fun NativeEditorialNewsScreen(
             Text(NativeMusicText.get(language,"cancel"))
         }})
 }
+

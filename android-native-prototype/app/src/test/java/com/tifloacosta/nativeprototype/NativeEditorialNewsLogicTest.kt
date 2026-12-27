@@ -33,4 +33,15 @@ class NativeEditorialNewsLogicTest {
         assertEquals(listOf("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),NativeEditorialNewsLogic.linkedVideos(first))
         assertTrue(NativeEditorialNewsLogic.linkedVideos(second.copy(body="YouTube https://example.com/watch?v=dQw4w9WgXcQ")).isEmpty())
     }
+    @Test fun translationActionIsOnlyAvailableForSupportedDifferentLanguagesWithBoundedText() {
+        assertTrue(NativeEditorialNewsLogic.canTranslate(first,"en"))
+        assertTrue(NativeEditorialNewsLogic.canTranslate(second,"es"))
+        assertFalse(NativeEditorialNewsLogic.canTranslate(first,"es"))
+        assertFalse(NativeEditorialNewsLogic.canTranslate(first,"xx"))
+        assertFalse(NativeEditorialNewsLogic.canTranslate(first.copy(language="xx"),"es"))
+        assertFalse(NativeEditorialNewsLogic.canTranslate(first.copy(body="",summary=""),"en"))
+        assertTrue(NativeEditorialNewsLogic.canTranslate(first.copy(body="a".repeat(60_000)),"en"))
+        assertFalse(NativeEditorialNewsLogic.canTranslate(first.copy(body="a".repeat(60_001)),"en"))
+    }
 }
+

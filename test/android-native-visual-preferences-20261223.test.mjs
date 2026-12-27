@@ -25,10 +25,13 @@ test('all Material typography roles get the new line-height and weight preferenc
     assert.match(visual, /style.lineHeight == TextUnit.Unspecified/);
     assert.match(visual, /style.fontWeight\?\.weight \?: 400\) < 600/);
 });
-test('settings menu has a single visual navigation row and detail-level back, no duplicate back inside', () => {
+test('settings menu has a single inline visual toggle and detail-level back, no duplicate back inside', () => {
     const menu = settings.slice(settings.indexOf('private fun NativeSettingsScreen('), settings.indexOf('private fun NativeVisualSettingsScreen('));
-    assert.equal((menu.match(/NativeHomeDestinationRow\(/g)||[]).length,12);
-    assert.match(menu,/onDetails\("visual"\)/);
+    assert.equal((menu.match(/onClick = \{ visualExpanded = !visualExpanded \}/g)||[]).length,1);
+    assert.match(menu,/var visualExpanded by rememberSaveable/);
+    assert.match(menu,/stateDescription = NativeSettingsParityText.get\(uiLanguage, if \(visualExpanded\) "expanded" else "collapsed"\)/);
+    assert.match(menu,/if \(visualExpanded\) NativeVisualSettingsScreen\(uiLanguage, prefs\)/);
+    assert.doesNotMatch(menu,/onDetails\("visual"\)/);
     assert.match(menu,/"visual" -> NativeVisualSettingsScreen\(uiLanguage, prefs\)/);
     assert.doesNotMatch(menu,/TextButton\(onClick = \{ details = ""/);
     assert.match(settings,/BackHandler\(enabled = destination == NativeDestinations.SETTINGS && settingsDetails.isNotEmpty\(\)\)/);
@@ -46,3 +49,4 @@ test('visual choices use same accessible selectors and reset only visual values'
     assert.doesNotMatch(page, /\.clear\(\)|putString\("language"|adjustable-menus|push-consent/);
     assert.match(page, /liveRegion = LiveRegionMode.Polite/);
 });
+

@@ -54,4 +54,13 @@ class NativeResourceLogicTest {
         assertEquals("",NativeResourceLogic.document(other).readerUrl)
         assertEquals(listOf("one"),NativeResourceLogic.scope(listOf(one,other),"all","es",true,setOf(url)).map { it.id })
     }
+    @Test fun folderStateKeysAreStableAndCannotCollideAcrossCategoriesOrNestedPaths() {
+        val key = NativeResourceLogic::folderStateKey
+        assertEquals(key("Recursos",listOf("a","b")),key("Recursos",arrayListOf("a","b")))
+        assertNotEquals(key("Recursos",listOf("a/b")),key("Recursos",listOf("a","b")))
+        assertNotEquals(key("Recursos",listOf("a")),key("Píldoras",listOf("a")))
+        assertNotEquals(key("Recursos",listOf("a","bc")),key("Recursos",listOf("ab","c")))
+        assertNotEquals(key("Recursos",emptyList()),key("Recursos",listOf("")))
+    }
 }
+

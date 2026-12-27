@@ -22,6 +22,10 @@ internal object NativeResourceLogic {
         }
     }
 
+    // Length-prefixed segments keep e.g. ["a/b"] distinct from ["a", "b"].
+    fun folderStateKey(category: String, path: List<String>): String =
+        (listOf(category) + path).joinToString("") { part -> "${part.length}:$part" }
+
     fun descendants(items: List<CatalogItem>, path: List<String>): List<CatalogItem> =
         items.filter { it.folderPath.take(path.size) == path }
 
@@ -38,3 +42,4 @@ internal object NativeResourceLogic {
             docs.all { it.category in setOf("Píldoras","Pills") }) docs else sorted(docs,language)
     }
 }
+

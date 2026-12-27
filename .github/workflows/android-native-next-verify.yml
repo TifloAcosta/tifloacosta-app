@@ -172,6 +172,11 @@ jobs:
             exit 1
           fi
           unset TIFLO_ANDROID_DIAGNOSTIC_SIGNING
+          if [[ -n "${ORG_GRADLE_PROJECT_tifloShazamAar:-}" ]]; then
+            # Private diagnostic build only; retain the existing diagnostic versionCode.
+            export TIFLO_ANDROID_VERSION_NAME=1.8-pruebas
+            export TIFLO_ANDROID_VERSION_CODE=10
+          fi
           bash gradlew --no-daemon :app:testDebugUnitTest :tifloacosta-native:testDebugUnitTest :app:assembleDebug
       - name: Remove the private SDK inputs
         if: always() && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Prepare authorized Pixel APK handoff with ShazamKit 2.1.1')
@@ -229,32 +234,35 @@ jobs:
           mkdir -p "$out"
           cat > "$RUNNER_TEMP/tiflo-apk-recipient.pem" <<'PEM'
           -----BEGIN CERTIFICATE-----
-          MIIEOzCCAqOgAwIBAgIUMrLJzhv1zw3B2xL8CdM1TbnTESwwDQYJKoZIhvcNAQEL
-          BQAwJTEjMCEGA1UEAwwaVGlmbG9BY29zdGEgUGl4ZWwgZGVsaXZlcnkwHhcNMjYx
-          MjEyMTk0MzE3WhcNMjYxMjE5MTk0MzE3WjAlMSMwIQYDVQQDDBpUaWZsb0Fjb3N0
-          YSBQaXhlbCBkZWxpdmVyeTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGB
-          AKiP3No87yHP1e/F3Z8oqjHZ0ouxhNK8ikSw35rk0BY65WB8QIOCgvoZQSIeLLuu
-          TJ6wLT8cTaeSHJPDY3sSJzRGnh6N2qhZboctCWOpKPyWAv5b4jIb/lXrSkXKej2T
-          4Fmx2G5w5CHjvzRH75BkDc6Rl7dfnGzQ6vyf8k7OvKY1ROetnyvWhSocRLjC9IAG
-          FoMbFCTeBmYo3+4VTZ6It9fqm6Q89kdnakhgp4zIucykia28Ync0dumv5fW/aVH4
-          HeZYR899Z9QeEPEHjpjeEZvYI9c8Y9OvOYXilujSutAkQDBcqn6y/3/l/RzDkLa9
-          NBqKVNg7Him76FHOr+rLkq/q4r4/6WgpRBG+/RhCLcFCzpWyDvbku0wzLKa44m/L
-          KTd2//iIETHi/jvIEAqkiSvjvd/bTt59bg7LcTmKxZr7uv7kFSWzjej4bwQm54oV
-          mRaa215RtBC0IQ1lGi9kImHZ6a68oi7oBLrydPn/iABBfHG5c13MjhF6Dncn750b
-          wwIDAQABo2MwYTAdBgNVHQ4EFgQU8Cq64djFcLJ1lNi3WStRqdLerCowHwYDVR0j
-          BBgwFoAU8Cq64djFcLJ1lNi3WStRqdLerCowDwYDVR0TAQH/BAUwAwEB/zAOBgNV
-          HQ8BAf8EBAMCBSAwDQYJKoZIhvcNAQELBQADggGBAGb7DlMcF36jsNBpONNlGBr2
-          GdV3Ci01b1sg0J5dBssWsty6EhXi6GMbB3YTcQZV9/G7b77Z+0sM6aYdju1A2KqE
-          M5I8EB01EJaJgcjwNgjzMX2C+xTne01Vtt5UhoelNwJu43QauNg1WLenE1iSQ2i7
-          8QTE3sWdusH9OXr9fOMWCikNSb6k7iwvunywL30o2aeKmSEwaQg6l1Z3yu9DCfeK
-          rF02uwMHwkV4hI6hyNNjqMuT9eMCV1OVKtqHBpq1cf0WeUTxNpm6oSntL3xVRuOi
-          0q10mTNnrD2XDG7fRmTNYVw8aVEPilDonCbmfdU9OjYB3RJRUFP0blgx69PbBWj0
-          0PADMmzJbUsp21/imqmMNnSY39p5UkbcCQyZ1szyIdr8TWAjuB3qgxIaTVtYveV+
-          czxvhB0vclHPU97r3tWZ3E15QHyjfqC3v/gtwM8dwlucZL9O7eZTrps30f3b2NXK
-          pjZ7j32RpIw/QgJayy+tLFnuumm7YOttFuHQfTBGsw==
+          MIIEVzCCAr+gAwIBAgIUPV5QOR04yCsfTct78gVU22UEcOwwDQYJKoZIhvcNAQEL
+          BQAwOzE5MDcGA1UEAwwwVGlmbG9BY29zdGEgcHJpdmF0ZSBQaXhlbCB0ZXN0IGRl
+          bGl2ZXJ5IDIwMjYxMjI3MB4XDTI2MTIyNzEwMTQxOVoXDTI2MTIzMDEwMTQxOVow
+          OzE5MDcGA1UEAwwwVGlmbG9BY29zdGEgcHJpdmF0ZSBQaXhlbCB0ZXN0IGRlbGl2
+          ZXJ5IDIwMjYxMjI3MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAwCQS
+          rZCCV3jo7j2xQ4qIWGlDcTh+fifxGXZ5oAmK+elVoVoHxxzdZtVdMJiH42p3ZipO
+          ctXJES+SFhSe9CqtAfL7KuRLCb+WZ3GVF36PCpsGpUt7R8bVlRj+v2KI6l36GbUi
+          1n/7UJiAmLVPbu6vnSiS78njjxq4lyyCDmHBd8RxR5NsPEoIGxLII+S0yiEnn91h
+          YtnBNwNJpVFaxYmKASnofrhe6xgh3G1LsaFmyHwwBtVKr+M4KJAvfgoha69ZDgfM
+          hR/+IFaGCA+9XxoXWB/glnYQleT3LHws7nyWeKyYtDheQQnyRaW/Z9wq6dSmtkTm
+          GBLUfCxPC8pn5KRq2YxAnDmMQbrIyFElSfu4hauswHKVMBevxZ3Nw+CcX0AcZocY
+          yaUxyr8EPrB4o2BYMHyfsl58pYDeVhRBioc2hRv4hehXcF9j+kaiHBjCeC9WBr14
+          NKJEC/0XK5VYTD1rPd4tn7lTfwybNJQF+y4JPEB8szeQZAwhzAqZCuLTR4eZAgMB
+          AAGjUzBRMB0GA1UdDgQWBBSgMjDVDi4XCtVqJiy+fBQpYZpNOTAfBgNVHSMEGDAW
+          gBSgMjDVDi4XCtVqJiy+fBQpYZpNOTAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3
+          DQEBCwUAA4IBgQAqf/bQau1jcvUg+RBrvldMFWl0l4E4cQE2UWd75zO3dS2m47Pu
+          0E1sUGr16Jrvx3Jn36ybX0OWt9mMbRa9YOwYpdVFiddg2xd86txEEoKdiPUemtLv
+          EzOMNGgm5sCemSFm0LOFWzVIg4ObaH9mb4iZ5aAkrbR0RrAnI2Atxf60r7VL+OPE
+          y8iyx6nP52RCOiXXEsXrBvSMpN6cfU2j8TVReEWQPXLY0HhOMH1EiAgK9Zaks34a
+          0JI9cifb8eb2P/XBfH8Ly6U2+I17M7H2jIjuqj1vVmw0Z9zFPhG6bITQfWrV8ENv
+          1fAnFqHo2dvOhT2yuUWFBmcOOqDFcvLommCr/n5b+AnDs3MOkf+G+b/zISuO+Dh9
+          opW1NobB4l79gCcER4ijHa7CrWWTdplCpMgbw0UZxLuVhB8Vq77r9w/QBl5qNaRU
+          deDoZakJb7C//73d+HesV/rIMaGN9JG504YVsi89x0KV/Ltkq381UEEBdO+SpAbL
+          eduUyh0U5jeGyhI=
           -----END CERTIFICATE-----
           PEM
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_SHA" != "" && -n "${ORG_GRADLE_PROJECT_tifloShazamAar:-}" ]]; then
+            grep -q "versionName='1.8-pruebas'" "$RUNNER_TEMP/tiflo-apk-badging.txt"
+            grep -q "versionCode='10'" "$RUNNER_TEMP/tiflo-apk-badging.txt"
             "$tools/aapt" dump permissions "$apk" | grep -q 'android.permission.RECORD_AUDIO'
             python3 -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); required = {f"lib/{abi}/libsigx.so" for abi in ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")}; sys.exit(0 if required <= set(z.namelist()) else "Missing native ShazamKit libraries")' "$apk"
             "$tools/zipalign" -c -P 16 4 "$apk"

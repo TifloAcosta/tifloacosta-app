@@ -2,7 +2,10 @@ name: TifloLector Android - Magpie tokenizer pin audit (no distribution)
 on:
   push:
     branches: [development/android-native-next]
-    paths: ['.github/workflows/tiflolector-android-magpie-tokenizer-audit.yml']
+    paths:
+      - '.github/workflows/tiflolector-android-magpie-tokenizer-audit.yml'
+      - 'android-native-prototype/neural-diagnostics/magpie/ReaderNeuralMagpiePreparation.java'
+      - 'android-native-prototype/neural-diagnostics/magpie/MagpiePreparationProbe.java'
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,12 +18,24 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Compile isolated Android-compatible preparation candidate and exercise rollback
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/magpie-preparation-classes"
+          root=android-native-prototype/neural-diagnostics/magpie
+          javac --release 8 -d "$RUNNER_TEMP/magpie-preparation-classes" "$root/ReaderNeuralMagpiePreparation.java" "$root/MagpiePreparationProbe.java"
+          java -cp "$RUNNER_TEMP/magpie-preparation-classes" com.tifloacosta.nativeprototype.MagpiePreparationProbe
       - name: Compare exact ranged archive with verified official preparation in the same runner
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, importlib.util, json, pathlib, tarfile, tempfile
+          import hashlib, importlib.util, json, os, pathlib, re, subprocess, tarfile, tempfile
           root=pathlib.Path("android-native-prototype/neural-diagnostics/magpie")
           spec=importlib.util.spec_from_file_location("prep",root/"prepare-magpie-models.py")
           prep=importlib.util.module_from_spec(spec); spec.loader.exec_module(prep)
@@ -30,6 +45,14 @@ jobs:
           url=f"https://huggingface.co/{model['repo']}/resolve/{model['revision']}/{archive['filename']}"
           expected={m["name"]:m for m in archive["members"]}
           assert len(expected)==len(archive["members"])==10
+          candidate=(root/"ReaderNeuralMagpiePreparation.java").read_text()
+          actual={n:(int(size),sha) for n,size,sha in re.findall(r'new Pin\("([^"]+)", (\d+)L, "([a-f0-9]{64})"\)',candidate)}
+          independent={}
+          for item in document["models"]:
+              for art in item["artifacts"]:
+                  if art["type"]=="file": independent[art["filename"]]=(art["size"],art["sha256"])
+                  else: independent.update({pin["name"]:(pin["size"],pin["sha256"]) for pin in art["members"]})
+          assert len(actual)==len(independent)==12 and actual==independent
           # Observational pins from run 51614681528, NOT install/approval pins.
           # An unexpected raw mismatch must fail, not silently update identities.
           known_raw={
@@ -198,6 +221,21 @@ jobs:
                   prep.verify_file(verified/name,pin["size"],pin["sha256"])
               assert {p.name for p in verified.iterdir()}==set(expected)
               print("MAGPIE_EXACT_OCCURRENCE_EXTRACTION_OK 10/10; strict raw extractor unchanged; temporary diagnostics only.",flush=True)
+              # Run Android-compatible preparation against the actual byte ranges,
+              # with the independently verified model and codec in the same runner.
+              install_root=work/"private-candidate"
+              install_root.mkdir()
+              subprocess.run(["java","-cp",str(pathlib.Path(os.environ["RUNNER_TEMP"])/"magpie-preparation-classes"),
+                  "com.tifloacosta.nativeprototype.MagpiePreparationProbe",str(install_root),str(official),
+                  *map(str,parts)],check=True,timeout=240)
+              committed=install_root/"magpie-verified-v1"
+              for name,pin in expected.items(): prep.verify_file(committed/"tokenizer"/name,pin["size"],pin["sha256"])
+              for item in document["models"]:
+                  for art in item["artifacts"]:
+                      if art["type"]=="file":
+                          prep.verify_file(committed/art["role"]/art["filename"],art["size"],art["sha256"])
+              assert {p.name for p in install_root.iterdir()}=={"magpie-verified-v1"}
+              print("MAGPIE_CANDIDATE_PREPARATION_VERIFIED 12/12; no approved registry, installation on user device or distribution.",flush=True)
               duplicates={name:len(entries) for name,entries in raw.items() if len(entries)>1}
               print(f"MAGPIE_SAME_RUN_COMPARISON_OK raw_first_mismatch_count={len(mismatches)} duplicate_members={duplicates} official_pin_count=10",flush=True)
               # Extra occurrences are observations, not newly accepted install pins.

@@ -7,6 +7,7 @@ import java.nio.file.*;
 import java.security.*;
 import java.util.*;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
@@ -226,43 +227,87 @@ final class ReaderNeuralMagpiePreparation {
         return prepareFixture(EXACT,privateRoot,model,codec,inputs,stop);
     }
 
+    /** Only the isolated diagnostic may capture a sanitized phase/error code. */
+    static synchronized Outcome prepareDiagnostic(Path privateRoot, Path model, Path codec, List<Path> inputs,
+                                                   BooleanSupplier stop, Consumer<String> diagnostic) {
+        return prepareFixture(EXACT,privateRoot,model,codec,inputs,stop,diagnostic);
+    }
+
+    private static void report(Consumer<String> diagnostic, String message) {
+        try { diagnostic.accept(message); } catch(RuntimeException ignored) {}
+    }
+
     /** Isolated fixture and exact plan share the same transaction. No existing package is replaced. */
     static synchronized Outcome prepareFixture(Plan plan, Path privateRoot, Path model, Path codec,
                                                List<Path> inputs, BooleanSupplier stop) {
+        return prepareFixture(plan,privateRoot,model,codec,inputs,stop,ignored->{});
+    }
+
+    static synchronized Outcome prepareFixture(Plan plan, Path privateRoot, Path model, Path codec,
+                                               List<Path> inputs, BooleanSupplier stop, Consumer<String> diagnostic) {
         Path stage=null; Outcome result=Outcome.REJECTED;
+        String phase="preflight";
         try {
             check(stop);
-            if(!Files.isDirectory(privateRoot,NOFOLLOW)) return Outcome.REJECTED;
+            if(!Files.isDirectory(privateRoot,NOFOLLOW)) {
+                report(diagnostic,"preflight:invalid-private-root");
+                return Outcome.REJECTED;
+            }
             Path destination=privateRoot.resolve(VERSION);
             if(Files.exists(destination,NOFOLLOW)){
+                phase="existing-verification";
                 verifyPrepared(destination,plan,stop);
                 check(stop);
                 return Outcome.ALREADY_PREPARED;
             }
-            if(Files.getFileStore(privateRoot).getUsableSpace()<plan.outputBytes) return Outcome.INSUFFICIENT_SPACE;
+            // File.getUsableSpace is supported by Android's file implementation;
+            // java.nio.file.getFileStore may be unavailable on API 26. An unknown
+            // capacity (zero) remains a failure, never bypasses preflight.
+            phase="space-preflight";
+            if(privateRoot.toFile().getUsableSpace()<plan.outputBytes) {
+                report(diagnostic,"space-preflight:insufficient");
+                return Outcome.INSUFFICIENT_SPACE;
+            }
+            phase="range-verification";
             List<byte[]> raw=readRanges(inputs,plan,stop);
+            phase="slice-verification";
             for(Slice slice:plan.slices){check(stop); verifySlice(raw,plan,slice);}
             check(stop);
+            phase="create-stage";
             Path nextStage=privateRoot.resolve(".magpie-stage-"+UUID.randomUUID());
             Files.createDirectory(nextStage);
             stage=nextStage;
             Path tts=Files.createDirectory(stage.resolve("tts"));
             Path dec=Files.createDirectory(stage.resolve("codec"));
             Path tok=Files.createDirectory(stage.resolve("tokenizer"));
+            phase="copy-model";
             streamVerified(model,plan.model,tts.resolve(plan.model.name),stop);
+            phase="copy-codec";
             streamVerified(codec,plan.codec,dec.resolve(plan.codec.name),stop);
+            phase="copy-tokenizer";
             for(Slice slice:plan.slices) writeSlice(tok.resolve(slice.pin.name),raw,plan,slice,stop);
+            phase="verify-stage";
             verifyPrepared(stage,plan,stop);
             check(stop);
+            phase="commit";
             // Exclusive private owner: never overwrite existing versions, and never
             // fall back to a partial copy if an atomic move is unavailable.
             if(Files.exists(destination,NOFOLLOW)) throw new IOException("Destination appeared");
             Files.move(stage,destination,StandardCopyOption.ATOMIC_MOVE);
             stage=null;
             result=Outcome.PREPARED;
-        } catch(Cancelled e){result=Outcome.CANCELLED;}
-          catch(IOException | RuntimeException e){result=Outcome.REJECTED;}
-        if(stage!=null && !clean(stage)) return Outcome.CLEANUP_REQUIRED;
+        } catch(Cancelled e){
+            report(diagnostic,phase+":cancelled");
+            result=Outcome.CANCELLED;
+        } catch(IOException | RuntimeException e){
+            // Deliberately exclude exception messages, filenames, URLs and stack traces.
+            report(diagnostic,phase+":"+e.getClass().getSimpleName());
+            result=Outcome.REJECTED;
+        }
+        if(stage!=null && !clean(stage)){
+            report(diagnostic,"cleanup:failed");
+            return Outcome.CLEANUP_REQUIRED;
+        }
         return result;
     }
 }

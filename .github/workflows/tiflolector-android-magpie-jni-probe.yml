@@ -316,16 +316,19 @@ jobs:
                   val ranges=listOf(File(input,"range-0.tar").toPath(),File(input,"range-1.tar").toPath())
                   val root=File(privateRoot,ReaderNeuralMagpiePreparation.VERSION)
                   assertFalse(root.exists())
+                  val preparationDiagnostic=java.util.function.Consumer<String>{ code->
+                      Log.i("MAGPIE_JNI","MAGPIE_PREPARATION_PHASE "+code)
+                  }
                   assertEquals(ReaderNeuralMagpiePreparation.Outcome.CANCELLED,
-                      ReaderNeuralMagpiePreparation.prepare(privateRoot.toPath(),model,codec,ranges){
+                      ReaderNeuralMagpiePreparation.prepareDiagnostic(privateRoot.toPath(),model,codec,ranges,{
                           privateRoot.list()?.any{it.startsWith(".magpie-stage-")}==true
-                      })
+                      },preparationDiagnostic))
                   assertFalse(root.exists())
                   assertTrue(privateRoot.list()?.none{it.startsWith(".magpie-stage-")}==true)
                   assertEquals(ReaderNeuralMagpiePreparation.Outcome.PREPARED,
-                      ReaderNeuralMagpiePreparation.prepare(privateRoot.toPath(),model,codec,ranges){false})
+                      ReaderNeuralMagpiePreparation.prepareDiagnostic(privateRoot.toPath(),model,codec,ranges,{false},preparationDiagnostic))
                   assertEquals(ReaderNeuralMagpiePreparation.Outcome.ALREADY_PREPARED,
-                      ReaderNeuralMagpiePreparation.prepare(privateRoot.toPath(),model,codec,ranges){false})
+                      ReaderNeuralMagpiePreparation.prepareDiagnostic(privateRoot.toPath(),model,codec,ranges,{false},preparationDiagnostic))
                   val directories=mapOf(ttsID to File(root,"tts"),codecID to File(root,"codec"),tokenizerID to File(root,"tokenizer"))
                   assertTrue(ReaderNeuralMagpieAssets.verify(ReaderNeuralMagpieAssets.Paths(
                       File(directories.getValue(ttsID),ReaderNeuralMagpieAssets.tts.name),
@@ -406,9 +409,14 @@ jobs:
             test -f "$file"
             adb shell -T "run-as $app sh -c 'cat > files/magpie-input/$name'" < "$file"
           done
+          set +e
           timeout 15m adb shell am instrument -w "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/magpie-evidence/jni-instrumentation.txt"
-          grep -q 'OK (2 tests)' "$RUNNER_TEMP/magpie-evidence/jni-instrumentation.txt"
+          instrument_status=$?
+          set -e
           adb logcat -d -s MAGPIE_JNI:I '*:S' | tee "$RUNNER_TEMP/magpie-evidence/jni-pcm.txt"
+          test "$instrument_status" -eq 0
+          grep -q 'OK (2 tests)' "$RUNNER_TEMP/magpie-evidence/jni-instrumentation.txt"
+          grep -q 'MAGPIE_PREPARATION_PHASE copy-model:cancelled' "$RUNNER_TEMP/magpie-evidence/jni-pcm.txt"
           for marker in MAGPIE_ANDROID_PREPARATION_12_OK MAGPIE_JNI_13_CANDIDATE_ROUTES_OK MAGPIE_JNI_READER_WAV_OK MAGPIE_JNI_RECOVERY_OK MAGPIE_JNI_NATIVE_LEASE_CLOSE_OK; do
             grep -q "$marker" "$RUNNER_TEMP/magpie-evidence/jni-pcm.txt"
           done

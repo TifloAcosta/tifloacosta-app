@@ -51,7 +51,9 @@ final class MagpiePreparationProbe {
 
             Path tampered=fresh(base,"tampered");
             Files.write(first,bytes("modified|"));
-            outcome(REJECTED,prepareFixture(plan,tampered,model,codec,inputs,()->false),"Combined range digest"); noPartial(tampered);
+            List<String> diagnostics=new ArrayList<>();
+            outcome(REJECTED,prepareFixture(plan,tampered,model,codec,inputs,()->false,diagnostics::add),"Combined range digest"); noPartial(tampered);
+            require(diagnostics.equals(Collections.singletonList("range-verification:IOException")),"Sanitized diagnostic phase");
             Files.write(first,a);
             Path truncated=fresh(base,"truncated");
             Files.write(second,bytes("short"));

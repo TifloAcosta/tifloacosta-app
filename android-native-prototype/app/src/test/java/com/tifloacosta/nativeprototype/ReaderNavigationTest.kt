@@ -2,6 +2,7 @@ package com.tifloacosta.nativeprototype
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -60,6 +61,35 @@ class ReaderNavigationTest {
         assertEquals(4, ReaderNavigation.previousWordStart(text, 8))
         assertEquals(0, ReaderNavigation.previousWordStart(text, 4))
         assertEquals("dos", ReaderNavigation.wordAt(text, 4))
+    }
+
+    @Test fun pdfPagesPreserveSourceNumbersAndRequireRecognizedMarkers() {
+        val text = "Página 1\nA\n\nPágina 3\nB"
+        val third = text.indexOf("Página 3")
+        assertEquals(listOf(0, third), ReaderNavigation.pdfPageStarts(text, "PDF"))
+        assertEquals(3, ReaderNavigation.pdfPageNumberAt(text, third))
+        assertEquals(third, ReaderNavigation.chapterStep(listOf(0, third), 0, true))
+        assertEquals(0, ReaderNavigation.chapterStep(listOf(0, third), third, false))
+        assertTrue(ReaderNavigation.pdfPageStarts(text, "txt").isEmpty())
+        assertTrue(ReaderNavigation.pdfPageStarts("Intro\n\n" + text, "pdf").isEmpty())
+        assertTrue(ReaderNavigation.pdfPageStarts("Página 1\nA\n\nPágina 1\nB", "pdf").isEmpty())
+    }
+
+    @Test fun headingsIncludeMarkdownAndPlainSectionsWithoutInventingIntroHeading() {
+        val text = "Introducción sin marca\n\n# Tema\nA\n\nCapítulo 2\nB"
+        val first = text.indexOf("# Tema")
+        val second = text.indexOf("Capítulo 2")
+        val headings = ReaderNavigation.headingStarts(text)
+        assertEquals(listOf(first, second), headings)
+        assertEquals(first, ReaderNavigation.chapterStep(headings, 0, true))
+        assertEquals(second, ReaderNavigation.chapterStep(headings, first, true))
+        assertNull(ReaderNavigation.chapterStep(headings, first, false))
+        assertTrue(ReaderNavigation.headingStarts("Texto sin encabezados").isEmpty())
+    }
+
+    @Test fun navigationIdsRemainStableAndStructuralModesAreConditional() {
+        assertEquals(listOf(0,1,2,3,4,5,6,7), NativeReaderPlaybackStrings.modes("es", true).map { it.first })
+        assertEquals(listOf(0,1,2,8,9,3,4,5,6,7), NativeReaderPlaybackStrings.modes("es", true, true, true).map { it.first })
     }
 
     @Test fun chapterNavigationOnlyRecognizesHeadings() {

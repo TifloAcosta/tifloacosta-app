@@ -168,8 +168,9 @@ object NativeReaderBackup {
             "mode", "bold" -> integer(0..1)
             NativeReaderPresentation.PREFERENCE -> integer(0..2)
             NativeReaderPresentation.BRAILLE_FOCUS -> value is Boolean
-            NativeReaderPresentation.BRAILLE_UNIT -> integer(0..7)
-            "unit", "spacing", "talkback-library-details" -> integer(0..2)
+            NativeReaderPresentation.BRAILLE_UNIT -> integer(0..9)
+            "unit" -> integer(0..9)
+            "spacing", "talkback-library-details" -> integer(0..2)
             "font" -> integer(0..13)
             "pause.bookmark" -> value is Boolean
             "voice", "phonon.voice" -> voice()
@@ -183,7 +184,7 @@ object NativeReaderBackup {
                     "font" -> integer(0..13)
                     "spacing" -> integer(0..2)
                     "bold" -> integer(0..1)
-                    "unit" -> integer(0..7) // Document navigation includes words, chapters, marks, minutes and percentage.
+                    "unit" -> integer(0..9) // Existing IDs plus real pages and headings.
                     "audio.navigation" -> integer(0..3)
                     "audio.speed" -> integer(0..4)
                     "speed" -> rate(.6f..2f)

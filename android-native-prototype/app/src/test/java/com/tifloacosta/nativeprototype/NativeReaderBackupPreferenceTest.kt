@@ -6,14 +6,16 @@ import org.junit.Test
 class NativeReaderBackupPreferenceTest {
     private val id = "550e8400-e29b-41d4-a716-446655440000"
     private val ids = setOf(id)
-    @Test fun preservesEveryDocumentNavigationModeWithoutRelaxingGlobalSettings() {
-        for (mode in 0..7) {
+    @Test fun preservesKnownNavigationModesAndRejectsOtherValues() {
+        for (mode in 0..9) {
             assertTrue(NativeReaderBackup.portablePreference("unit.$id", mode, ids))
+            assertTrue(NativeReaderBackup.portablePreference("unit", mode, ids))
+            assertTrue(NativeReaderBackup.portablePreference(NativeReaderPresentation.BRAILLE_UNIT, mode, ids))
         }
         assertFalse(NativeReaderBackup.portablePreference("unit.$id", -1, ids))
-        assertFalse(NativeReaderBackup.portablePreference("unit.$id", 8, ids))
+        assertFalse(NativeReaderBackup.portablePreference("unit.$id", 10, ids))
         assertFalse(NativeReaderBackup.portablePreference("unit.$id", 7, emptySet()))
-        assertFalse(NativeReaderBackup.portablePreference("unit", 7, ids))
+        assertFalse(NativeReaderBackup.portablePreference("unit", 10, ids))
     }
     @Test fun portableLayoutOnlyAllowsKnownUniqueControlIdentifiers() {
         assertTrue(NativeReaderBackup.portablePreference("layout.order",nativeReaderLayoutDefaults.reversed().joinToString(","),ids))

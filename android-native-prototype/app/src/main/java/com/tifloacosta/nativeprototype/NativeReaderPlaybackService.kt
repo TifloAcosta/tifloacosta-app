@@ -519,7 +519,10 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             positionMs = if (explicit) desiredPosition.coerceAtLeast(0) else found.audioPositionMs
         } else {
             text = store.read(found)
-            textUnit = prefs.getInt("unit." + id, prefs.getInt("unit", 1))
+            val presentation = NativeReaderPresentation.fromStored(prefs.getInt(NativeReaderPresentation.PREFERENCE, 0))
+            val unitKey = if (presentation == NativeReaderPresentation.BRAILLE)
+                NativeReaderPresentation.BRAILLE_UNIT else "unit." + id
+            textUnit = prefs.getInt(unitKey, prefs.getInt("unit", 1))
                 .let { if (it in 0..2) it else 1 }
             units = ReaderUnits.split(text, textUnit)
             textOffset = found.offset.coerceIn(0, text.length)

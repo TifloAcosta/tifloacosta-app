@@ -120,7 +120,7 @@ fun NativeReaderDocumentActions(
         .mapIndexed { index, label -> index to label }
     var unit by remember(book.id, unitPreferenceKey, navigationUnit) {
         mutableIntStateOf(navigationUnit ?: prefs.getInt(unitPreferenceKey, prefs.getInt("unit", 1))
-            .coerceIn(0, 7))
+            .coerceIn(0, 9))
     }
     var autoPlay by remember(book.id) {
         mutableIntStateOf(prefs.getInt("autoplay." + book.id, -1).coerceIn(-1, 1) + 1)

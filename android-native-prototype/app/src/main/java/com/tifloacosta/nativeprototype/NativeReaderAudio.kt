@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
@@ -191,8 +193,9 @@ fun NativeReaderAudioScreen(
         TextButton(onClick = onDeleteRequest) {
             Text(NativeReaderAudioStrings.get(uiLanguage, "delete"))
         }
+        if (LocalNativeAdjustableMenus.current) {
         Text(book.title, style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.fillMaxWidth().clickable { perform(selectedAction) }.semantics {
+            modifier = Modifier.fillMaxWidth().clickable { perform(selectedAction) }.clearAndSetSemantics {
                 heading()
                 contentDescription = book.title
                 stateDescription = actions[selectedAction]
@@ -200,13 +203,16 @@ fun NativeReaderAudioScreen(
                     selectedAction.toFloat(), 0f..actions.lastIndex.toFloat(), actions.size - 2
                 )
                 setProgress { value ->
-                    selectedAction = value.roundToInt().coerceIn(0, actions.lastIndex)
-                    true
+                    val before = selectedAction
+                    selectedAction = NativeReaderGestureSteps.next(selectedAction, value, actions.lastIndex)
+                    selectedAction != before
                 }
+                onClick(label = actions[selectedAction]) { perform(selectedAction); true }
                 customActions = actions.mapIndexed { i, label ->
                     CustomAccessibilityAction(label) { perform(i); true }
                 }
             })
+        } else NativeReaderMenuTitle(book.title, actions, uiLanguage, onAction = ::perform)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { toggle() },modifier=Modifier.semantics{
                 if(reading)customActions=listOf(

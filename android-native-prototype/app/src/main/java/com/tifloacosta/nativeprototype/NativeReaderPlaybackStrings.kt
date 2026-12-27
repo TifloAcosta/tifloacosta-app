@@ -61,9 +61,18 @@ internal object NativeReaderPlaybackStrings {
         return (translations[language] ?: translations.getValue("es"))[index]
     }
 
-    fun modes(language: String, hasChapters: Boolean): List<Pair<Int, String>> =
-        (listOf(0, 1, 2, 3) + (if (hasChapters) listOf(4) else emptyList()) +
-            listOf(5, 6, 7)).map { it to get(language, "mode$it") }
+    private fun structuralMode(language: String, unit: Int): String {
+        val i = listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+        return if (unit == 8) listOf("Página","Page","Page","Seite","Pagina","Página")[i]
+        else listOf("Encabezado","Heading","Titre","Überschrift","Intestazione","Cabeçalho")[i]
+    }
+
+    fun modes(language: String, hasChapters: Boolean,
+        hasPages: Boolean = false, hasHeadings: Boolean = false): List<Pair<Int, String>> =
+        (listOf(0, 1, 2) + (if (hasPages) listOf(8) else emptyList()) +
+            (if (hasHeadings) listOf(9) else emptyList()) + listOf(3) +
+            (if (hasChapters) listOf(4) else emptyList()) + listOf(5, 6, 7))
+            .map { it to if (it >= 8) structuralMode(language, it) else get(language, "mode$it") }
 
     fun actions(language: String): List<String> =
         (0..5).map { get(language, "action$it") }

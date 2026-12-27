@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
@@ -123,6 +126,9 @@ fun NativeTifloLector(
         mutableIntStateOf(preferences.getInt("talkback-library-details", 0).coerceIn(0, 2))
     }
     var visibleCount by rememberSaveable { mutableIntStateOf(10) }
+    val libraryListState = rememberLazyListState()
+    val adjustableBookActions = LocalNativeAdjustableMenus.current
+    LaunchedEffect(filter, order) { libraryListState.scrollToItem(0) }
     var error by remember { mutableStateOf("") }
     var info by remember { mutableStateOf<ReaderBook?>(null) }
     var rename by remember { mutableStateOf<ReaderBook?>(null) }
@@ -357,6 +363,7 @@ fun NativeTifloLector(
         else if (screen == "catalogs") screen = "import"
         else if (screen == "folders" || screen == "queue") screen = "home"
         else if (screen != "home") screen = "home"
+        else if (selectionMode) { selectionMode = false; selectedBookIds = emptySet() }
         else onBack()
     }
     BackHandler { back() }
@@ -602,14 +609,16 @@ fun NativeTifloLector(
     val conversion by NativeReaderConversionOwner.state.collectAsState()
     LaunchedEffect(Unit){NativeReaderConversionOwner.initialize(context.applicationContext,uiLanguage)}
     LaunchedEffect(conversion.result?.id){if(conversion.result!=null)refresh()}
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), state = libraryListState,
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = onBack) { Text(NativeReaderLibraryStrings.get(uiLanguage, "home")) }
+        item(key = "library-header") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = ::back) { Text(NativeReaderLibraryStrings.get(uiLanguage, if (selectionMode) "done" else "home")) }
         if (sharedImportNotice.isNotBlank()) Text(sharedImportNotice)
         NativeReaderConversionSummary(uiLanguage,conversion)
         Text("TifloLector", style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
-        Button(onClick = { screen = "import" }, modifier = Modifier.fillMaxWidth()) {
+        if (!selectionMode) Button(onClick = { screen = "import" }, modifier = Modifier.fillMaxWidth()) {
             Text(NativeReaderLibraryStrings.get(uiLanguage, "import"))
         }
         // The library must be immediately reachable after Import with TalkBack.
@@ -623,7 +632,13 @@ fun NativeTifloLector(
             Text(NativeReaderLibraryStrings.get(uiLanguage, if (selectionMode) "done" else "select"))
         }
         if (selectionMode) {
-            Text(NativeReaderLibraryStrings.get(uiLanguage, "selectedCount") + ": " + selectedBookIds.size)
+            Text(NativeReaderLibraryStrings.get(uiLanguage, "selectedCount") + ": " + selectedBookIds.size,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            TextButton(onClick = { selectedBookIds = selectedBookIds + shown.take(visibleCount).map { it.id } },
+                enabled = shown.isNotEmpty()) { Text(nativeReaderExtraText(uiLanguage, 1)) }
+            TextButton(onClick = { selectedBookIds = emptySet() }, enabled = selectedBookIds.isNotEmpty()) {
+                Text(nativeReaderExtraText(uiLanguage, 2))
+            }
             Button(onClick = { confirmMultipleDeletion = true },
                 enabled = selectedBookIds.isNotEmpty()) {
                 Text(NativeReaderLibraryStrings.get(uiLanguage, "delete"))
@@ -633,7 +648,9 @@ fun NativeTifloLector(
         else if (shown.isEmpty()) Text(
             NativeReaderLibraryStrings.get(uiLanguage, "empty")
         )
-        shown.take(visibleCount).forEach { book ->
+        }
+        }
+        items(shown.take(visibleCount), key = { it.id }) { book ->
             var action by remember(book.id) { mutableIntStateOf(0) }
             fun run(which: Int) {
                 when (which) {
@@ -678,10 +695,9 @@ fun NativeTifloLector(
                     stateDescription = NativeReaderLibraryStrings.get(uiLanguage,
                         if (book.id in selectedBookIds) "selected" else "notSelected")
                 }) {
-                    Text(book.title + ", " + NativeReaderLibraryStrings.get(uiLanguage,
-                        if (book.id in selectedBookIds) "selected" else "notSelected"))
+                    Text(book.title)
                 }
-            } else {
+            } else if (adjustableBookActions) {
             OutlinedButton(onClick = { run(action) },
                 modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
                     // One TalkBack stop: title followed by reading progress.
@@ -692,8 +708,9 @@ fun NativeTifloLector(
                         action.toFloat(), 0f..actions.lastIndex.toFloat(), actions.size - 2
                     )
                     setProgress { v ->
-                        action = v.roundToInt().coerceIn(0, actions.lastIndex)
-                        true
+                        val before = action
+                        action = NativeReaderGestureSteps.next(action, v, actions.lastIndex)
+                        action != before
                     }
                     onClick(label = NativeReaderLibraryStrings.get(uiLanguage, "bookAction")) {
                         run(action)
@@ -703,13 +720,20 @@ fun NativeTifloLector(
                         CustomAccessibilityAction(label) { run(i); true }
                     }
                 }) { Text(book.title + ". " + readingStatus) }
+            } else {
+                NativeReaderBookMenuRow(book.title, book.title + ". " + readingStatus,
+                    NativeReaderRowPresentation.label(book, readingStatus, talkBackDetail, uiLanguage),
+                    actions, uiLanguage, ::run)
             }
         }
-        if (shown.size > visibleCount) {
+        if (shown.size > visibleCount) item(key = "library-more") {
             TextButton(onClick = { visibleCount += 10 }) {
                 Text(NativeReaderLibraryStrings.get(uiLanguage, "more"))
             }
         }
+        if (!selectionMode) {
+        item(key = "library-options") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = { screen = "settings" }, modifier = Modifier.fillMaxWidth()) {
             Text(NativeReaderLibraryStrings.get(uiLanguage, "settings"))
         }
@@ -727,9 +751,14 @@ fun NativeTifloLector(
                 Text(NativeReaderLegacyStrings.get(uiLanguage, "legacyRecover"))
             }
         }
+        }
+        }
+        }
+        item(key = "library-status") {
         if (importResult.isNotBlank()) Text(importResult,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        if (error.isNotBlank()) Text(error)
+        if (error.isNotBlank()) Text(error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
     }
 
     info?.let { book ->
@@ -920,7 +949,7 @@ private fun NativeReadingScreen(
         NativeReaderPresentation.BRAILLE_UNIT else "unit." + book.id
     var unitType by rememberSaveable(book.id, presentationMode.id) {
         mutableIntStateOf(documentPreferences.getInt(unitPreferenceKey,
-            documentPreferences.getInt("unit", 1)).coerceIn(0, 7))
+            documentPreferences.getInt("unit", 1)).coerceIn(0, 9))
     }
     var showAudio by rememberSaveable(book.id) { mutableStateOf(false) }
     var showPronunciation by rememberSaveable(book.id) { mutableStateOf(false) }
@@ -997,9 +1026,12 @@ private fun NativeReadingScreen(
     }
 
     val chapters = remember(fullText) { ReaderNavigation.chapterStarts(fullText) }
-    val availableModes = NativeReaderPlaybackStrings.modes(uiLanguage, chapters.isNotEmpty())
+    val pages = remember(fullText, book.format) { ReaderNavigation.pdfPageStarts(fullText, book.format) }
+    val headings = remember(fullText) { ReaderNavigation.headingStarts(fullText) }
+    val availableModes = NativeReaderPlaybackStrings.modes(uiLanguage, chapters.size > 1,
+        hasPages = pages.size > 1, hasHeadings = headings.size > 1)
     // Audio synthesis keeps natural-length utterances in special navigation modes.
-    val effectiveUnitType = if (unitType == 4 && chapters.isEmpty()) 1 else unitType
+    val effectiveUnitType = unitType.takeIf { id -> availableModes.any { it.first == id } } ?: 1
     val ttsUnit = effectiveUnitType.takeIf { it in 0..2 } ?: 1
     val units = remember(fullText, ttsUnit) { ReaderUnits.split(fullText, ttsUnit) }
     val visibleMarks = if (active) playback.textMarks else book.marks
@@ -1033,6 +1065,8 @@ private fun NativeReadingScreen(
             5 -> ReaderNavigation.percentageStep(here, fullText.length, forward)
             6 -> ReaderNavigation.adjacentMark(visibleMarks, here, forward)
             7 -> ReaderNavigation.estimatedMinuteStep(fullText, here, forward, perBookRate)
+            8 -> ReaderNavigation.chapterStep(pages, here, forward)
+            9 -> ReaderNavigation.chapterStep(headings, here, forward)
             else -> if (units.isEmpty())null else {
                 val index = ReaderUnits.indexForOffset(units,here)
                 val adjacent = index + if(forward)1 else -1
@@ -1084,8 +1118,7 @@ private fun NativeReadingScreen(
             navigationUnit = effectiveUnitType,
             onUnitChange = { next ->
                 unitType = next
-                if (presentationMode == NativeReaderPresentation.BRAILLE)
-                    prefs.edit().putInt(unitPreferenceKey, next).apply()
+                prefs.edit().putInt(unitPreferenceKey, next).apply()
                 if (active) send(NativeReaderPlaybackService.ACTION_UNIT, next)
             },
             onOcrCompleted = onOcrCompleted,
@@ -1114,6 +1147,7 @@ private fun NativeReadingScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (!detailOpen) {
+        if (LocalNativeAdjustableMenus.current) {
         Text(
             book.title,
             style = MaterialTheme.typography.headlineSmall,
@@ -1127,8 +1161,9 @@ private fun NativeReadingScreen(
                     selectedAction.toFloat(), 0f..actions.lastIndex.toFloat(), actions.size - 2
                 )
                 setProgress { value ->
-                    selectedAction = value.roundToInt().coerceIn(0, actions.lastIndex)
-                    true
+                    val before = selectedAction
+                    selectedAction = NativeReaderGestureSteps.next(selectedAction, value, actions.lastIndex)
+                    selectedAction != before
                 }
                 onClick(label = NativeReaderInlineStrings.get(uiLanguage, "readingAction")) {
                     execute(selectedAction)
@@ -1139,6 +1174,7 @@ private fun NativeReadingScreen(
                 }
             }
         )
+        } else NativeReaderMenuTitle(book.title, actions, uiLanguage, Modifier.focusRequester(titleFocusRequester), ::execute)
         TextButton(onClick = {
             if (active) send(NativeReaderPlaybackService.ACTION_STOP)
             onBack()
@@ -1236,6 +1272,23 @@ private fun NativeReadingScreen(
                 onPrevious = { moveOneUnit(false) },
                 onNext = { moveOneUnit(true) }
             )
+            8, 9 -> {
+                val boundaries = if (effectiveUnitType == 8) pages else headings
+                val current = boundaries.indexOfLast { it <= displayOffset }
+                val structuralLabel = when {
+                    current < 0 -> nativeReaderExtraText(uiLanguage, 8)
+                    effectiveUnitType == 8 -> ReaderNavigation.pdfPageNumberAt(fullText, boundaries[current])
+                        ?.toString() ?: (current + 1).toString()
+                    else -> "${current + 1} / ${boundaries.size}"
+                }
+                ReaderCompactOffsetPosition(
+                    label = availableModes[selectedModeIndex].second,
+                    valueLabel = structuralLabel,
+                    current = current + 1, maximum = boundaries.size, english = english,
+                    onPrevious = { moveOneUnit(false) },
+                    onNext = { moveOneUnit(true) }
+                )
+            }
             6, 7 -> ReaderCompactOffsetPosition(
                 label = NativeReaderInlineStrings.get(uiLanguage, "position"),
                 valueLabel = ReaderUnits.percent(displayOffset, fullText.length).toString() + "%",
@@ -1427,7 +1480,7 @@ private fun NativeReadingScreen(
                 Text(NativeReaderInlineStrings.get(uiLanguage, "go"))
             }
             Button(onClick = {
-                val mark = offset.coerceIn(0, fullText.length)
+                val mark = displayOffset.coerceIn(0, fullText.length)
                 if (mark in visibleMarks) {
                     bookmarkMessage = NativeReaderInlineStrings.get(uiLanguage, "bookmarkExists")
                 } else {

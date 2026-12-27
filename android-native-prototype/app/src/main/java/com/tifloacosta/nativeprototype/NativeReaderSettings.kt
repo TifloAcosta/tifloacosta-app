@@ -3,6 +3,9 @@ package com.tifloacosta.nativeprototype
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +41,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.disabled
@@ -305,6 +311,72 @@ fun ReaderCompactOffsetPosition(
     ) { Text("$label: $valueLabel") }
 }
 
+internal fun nativeReaderExtraText(language: String, key: Int): String {
+    val i = listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
+    return listOf(
+        listOf("Acciones del documento","Document actions","Actions du document","Dokumentaktionen","Azioni del documento","Ações do documento"),
+        listOf("Seleccionar todos los visibles","Select all visible","Sélectionner tous les éléments visibles","Alle sichtbaren auswählen","Seleziona tutti i visibili","Selecionar todos os visíveis"),
+        listOf("Deseleccionar todos","Deselect all","Tout désélectionner","Alle abwählen","Deseleziona tutto","Desselecionar todos"),
+        listOf("Creación rápida de marcas","Quick bookmarks","Signets rapides","Schnelle Lesezeichen","Segnalibri rapidi","Marcadores rápidos"),
+        listOf("En la pantalla de lectura, el título ofrece la acción Añadir marca. Utiliza el menú de acciones o selecciónala con el gesto ajustable y activa el título. También está disponible en Más acciones. La posición se guarda aunque no crees una marca.","On the reading screen, the title offers Add bookmark. Use the actions menu or select it with the adjustable gesture and activate the title. It is also available in More actions. Your position is saved even without a bookmark.","Sur l’écran de lecture, le titre propose Ajouter un signet. Utilisez le menu d’actions ou le geste de réglage, puis activez le titre. L’action figure aussi dans Autres actions. La position reste enregistrée sans signet.","Im Lesebildschirm bietet der Titel Lesezeichen hinzufügen. Nutze das Aktionsmenü oder die Einstellgeste und aktiviere den Titel. Die Aktion steht auch unter Weitere Aktionen. Die Position wird auch ohne Lesezeichen gespeichert.","Nella schermata di lettura, il titolo offre Aggiungi segnalibro. Usa il menu delle azioni oppure il gesto regolabile e attiva il titolo. È disponibile anche in Altre azioni. La posizione viene salvata anche senza segnalibro.","No ecrã de leitura, o título oferece Adicionar marcador. Usa o menu de ações ou o gesto ajustável e ativa o título. Também está disponível em Mais ações. A posição é guardada mesmo sem marcador."),
+        listOf("OCR y reconocimiento","OCR and recognition","OCR et reconnaissance","OCR und Erkennung","OCR e riconoscimento","OCR e reconhecimento"),
+        listOf("Importa un PDF o imagen para reconocer su texto. Desde las acciones del documento puedes iniciar o continuar el reconocimiento por páginas o de imágenes incrustadas cuando el formato lo permita. El original se conserva. El reconocimiento local puede no capturar texto manuscrito o diseños complejos.","Import a PDF or image to recognize text. From document actions, start or continue page or embedded-image recognition when supported. The original is retained. Local recognition may miss handwriting or complex layouts.","Importez un PDF ou une image pour reconnaître le texte. Les actions du document permettent de lancer ou reprendre la reconnaissance par page ou des images intégrées si le format le permet. L’original est conservé. La reconnaissance locale peut manquer l’écriture manuscrite ou des mises en page complexes.","Importiere eine PDF-Datei oder ein Bild zur Texterkennung. In den Dokumentaktionen lässt sich die seitenweise Erkennung oder die Erkennung eingebetteter Bilder starten oder fortsetzen, sofern unterstützt. Das Original bleibt erhalten. Handschrift und komplexe Layouts können unerkannt bleiben.","Importa un PDF o un’immagine per riconoscere il testo. Dalle azioni del documento puoi avviare o continuare il riconoscimento per pagina o delle immagini incorporate se supportato. L’originale viene conservato. Il riconoscimento locale può non rilevare la scrittura a mano o layout complessi.","Importa um PDF ou imagem para reconhecer texto. Nas ações do documento inicia ou continua o reconhecimento por página ou de imagens incorporadas quando suportado. O original é mantido. O reconhecimento local pode não reconhecer escrita manual ou esquemas complexos."),
+        listOf("Las páginas y los encabezados solo aparecen en obras que contienen referencias reconocidas. Si la unidad elegida no está disponible, se usa Párrafo sin cambiar el ajuste guardado.","Pages and headings appear only in works with recognized references. If the chosen unit is unavailable, Paragraph is used without changing the saved setting.","Les pages et titres ne sont proposés que si des références sont reconnues. Si l’unité choisie est indisponible, le paragraphe est utilisé sans modifier le réglage.","Seiten und Überschriften erscheinen nur bei erkannten Referenzen. Ist die gewählte Einheit nicht verfügbar, wird Absatz genutzt, ohne die Einstellung zu ändern.","Pagine e intestazioni compaiono solo se sono riconosciuti riferimenti. Se l’unità non è disponibile, si usa Paragrafo senza modificare l’impostazione.","As páginas e os cabeçalhos só aparecem quando existem referências reconhecidas. Se a unidade não estiver disponível, usa-se Parágrafo sem alterar a definição."),
+        listOf("Antes de la primera referencia","Before the first reference","Avant la première référence","Vor der ersten Referenz","Prima del primo riferimento","Antes da primeira referência")
+    )[key][i]
+}
+
+@Composable
+internal fun NativeReaderActionMenu(title: String, actions: List<String>, language: String,
+    onDismiss: () -> Unit, onAction: (Int) -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                actions.forEachIndexed { index, label ->
+                    TextButton(onClick = { onDismiss(); onAction(index) }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(NativeReaderBookDialogStrings.get(language, "cancel")) } }
+    )
+}
+
+/** Menu-style books still open directly; all other operations share the long-press menu and TalkBack actions. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun NativeReaderBookMenuRow(title: String, visibleLabel: String, accessibleLabel: String,
+    actions: List<String>, language: String, onAction: (Int) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    val menuLabel = nativeReaderExtraText(language, 0)
+    Column(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        .combinedClickable(role = Role.Button, onClickLabel = actions.first(),
+            onClick = { onAction(0) }, onLongClickLabel = menuLabel, onLongClick = { menu = true })
+        .clearAndSetSemantics {
+            role = Role.Button
+            contentDescription = accessibleLabel
+            onClick(label = actions.first()) { onAction(0); true }
+            onLongClick(label = menuLabel) { menu = true; true }
+            customActions = actions.mapIndexed { index, label -> CustomAccessibilityAction(label) { onAction(index); true } }
+        }.padding(vertical = 10.dp)) { Text(visibleLabel) }
+    if (menu) NativeReaderActionMenu(title, actions, language, { menu = false }, onAction)
+}
+
+@Composable
+internal fun NativeReaderMenuTitle(title: String, actions: List<String>, language: String,
+    modifier: Modifier = Modifier, onAction: (Int) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    TextButton(onClick = { menu = true }, modifier = modifier.fillMaxWidth().clearAndSetSemantics {
+        heading()
+        role = Role.Button
+        contentDescription = title
+        onClick(label = nativeReaderExtraText(language, 0)) { menu = true; true }
+        customActions = actions.mapIndexed { index, label -> CustomAccessibilityAction(label) { onAction(index); true } }
+    }) { Text(title, style = MaterialTheme.typography.headlineSmall) }
+    if (menu) NativeReaderActionMenu(title, actions, language, { menu = false }, onAction)
+}
+
 /** Shared native defaults; book-specific overrides are edited inside each open book. */
 @Composable
 fun NativeReaderGeneralSettings(
@@ -352,10 +424,11 @@ fun NativeReaderGeneralSettings(
     }
     var brailleUnit by remember {
         mutableIntStateOf(prefs.getInt(NativeReaderPresentation.BRAILLE_UNIT,
-            prefs.getInt("unit", 1)).coerceIn(0, 7))
+            prefs.getInt("unit", 1)).coerceIn(0, 9))
     }
-    val brailleUnits = NativeReaderPlaybackStrings.modes(uiLanguage, hasChapters = true)
-    var unit by remember { mutableIntStateOf(prefs.getInt("unit", 1).coerceIn(0, 2)) }
+    val brailleUnits = NativeReaderPlaybackStrings.modes(uiLanguage, hasChapters = true, hasPages = true, hasHeadings = true)
+    val generalUnits = NativeReaderPlaybackStrings.modes(uiLanguage, hasChapters = true, hasPages = true, hasHeadings = true)
+    var unit by remember { mutableIntStateOf(prefs.getInt("unit", 1).coerceIn(0, 9)) }
     var font by remember { mutableIntStateOf(prefs.getInt("font", 3).coerceIn(0, 13)) }
     var spacing by remember { mutableIntStateOf(prefs.getInt("spacing", 0).coerceIn(0, 2)) }
     var bold by remember { mutableIntStateOf(prefs.getInt("bold", 0).coerceIn(0, 1)) }
@@ -371,7 +444,9 @@ fun NativeReaderGeneralSettings(
         NativeReaderBackupScreen(english, onRestored = {
             presentationMode = NativeReaderPresentation.fromStored(prefs.getInt(NativeReaderPresentation.PREFERENCE, 0))
             brailleFocus = prefs.getBoolean(NativeReaderPresentation.BRAILLE_FOCUS, true)
-            brailleUnit = prefs.getInt(NativeReaderPresentation.BRAILLE_UNIT, prefs.getInt("unit", 1)).coerceIn(0, 7)
+            brailleUnit = prefs.getInt(NativeReaderPresentation.BRAILLE_UNIT, prefs.getInt("unit", 1)).coerceIn(0, 9)
+            unit = prefs.getInt("unit",1).coerceIn(0,9)
+            pauseBookmark = prefs.getBoolean("pause.bookmark",false)
             onDataRestored()
         }, onBack = { nested = "" })
         return
@@ -390,6 +465,17 @@ fun NativeReaderGeneralSettings(
     }
     if (nested == "pronunciation") {
         NativePronunciationSettings(english, onBack = { nested = "" })
+        return
+    }
+    if (nested == "quickMarks" || nested == "ocrGuide") {
+        val quick = nested == "quickMarks"
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(onClick = { nested = "" }) { Text(NativeReaderSettingsStrings.get(uiLanguage, "backSettings")) }
+            Text(nativeReaderExtraText(uiLanguage, if (quick) 3 else 5),
+                style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            Text(nativeReaderExtraText(uiLanguage, if (quick) 4 else 6))
+        }
         return
     }
     if (nested == "licenses") {
@@ -440,11 +526,18 @@ fun NativeReaderGeneralSettings(
                 selectedGroup = 6
             }
             NativeHomeMenuDivider()
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+            NativeHomeDestinationRow(nativeReaderExtraText(uiLanguage, 3)) { nested = "quickMarks" }
+            NativeHomeMenuDivider()
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().heightIn(min=48.dp)
+                .toggleable(value = pauseBookmark, role = Role.Switch, onValueChange = {
+                    pauseBookmark=it; prefs.edit().putBoolean("pause.bookmark",it).apply()
+                }),horizontalArrangement=Arrangement.SpaceBetween){
                 Text(nativePauseBookmarkText(uiLanguage,0),modifier=Modifier.weight(1f))
-                androidx.compose.material3.Switch(checked=pauseBookmark,onCheckedChange={pauseBookmark=it;prefs.edit().putBoolean("pause.bookmark",it).apply()},modifier=Modifier.semantics{contentDescription=nativePauseBookmarkText(uiLanguage,0)})
+                androidx.compose.material3.Switch(checked=pauseBookmark,onCheckedChange=null)
             }
             Text(nativePauseBookmarkText(uiLanguage,1))
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(nativeReaderExtraText(uiLanguage, 5)) { nested = "ocrGuide" }
             for (index in listOf(3, 4, 5)) {
                 NativeHomeMenuDivider()
                 NativeHomeDestinationRow(groups[index]) { selectedGroup = index }
@@ -544,10 +637,16 @@ fun NativeReaderGeneralSettings(
                         NativeReaderSettingsStrings.options(uiLanguage, "onOff"), bold
                     ) { bold = it; prefs.edit().putInt("bold", it).apply() }
                 }
-                3 -> ReaderAdjustableChoice(
-                    NativeReaderSettingsStrings.get(uiLanguage, "movement"),
-                    NativeReaderSettingsStrings.options(uiLanguage, "navigationOptions"), unit
-                ) { unit = it; prefs.edit().putInt("unit", it).apply() }
+                3 -> {
+                    ReaderAdjustableChoice(
+                        NativeReaderSettingsStrings.get(uiLanguage, "movement"),
+                        generalUnits.map { it.second }, generalUnits.indexOfFirst { it.first == unit }.coerceAtLeast(0)
+                    ) { choice ->
+                        unit = generalUnits[choice].first
+                        prefs.edit().putInt("unit", unit).apply()
+                    }
+                    Text(nativeReaderExtraText(uiLanguage, 7))
+                }
                 4 -> Text(NativeReaderSettingsStrings.get(uiLanguage, "formats"))
                 5 -> {
                     Button(onClick = { nested = "backup" },
@@ -563,13 +662,14 @@ fun NativeReaderGeneralSettings(
                 7 -> {
                     val focusLabel = NativeReaderSettingsStrings.get(uiLanguage, "brailleInitialFocus")
                     androidx.compose.foundation.layout.Row(
-                        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween
+                        Modifier.fillMaxWidth().heightIn(min=48.dp)
+                            .toggleable(value = brailleFocus, role = Role.Switch, onValueChange = {
+                                brailleFocus = it
+                                prefs.edit().putBoolean(NativeReaderPresentation.BRAILLE_FOCUS, it).apply()
+                            }), horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(focusLabel, modifier = Modifier.weight(1f))
-                        androidx.compose.material3.Switch(checked = brailleFocus, onCheckedChange = {
-                            brailleFocus = it
-                            prefs.edit().putBoolean(NativeReaderPresentation.BRAILLE_FOCUS, it).apply()
-                        }, modifier = Modifier.semantics { contentDescription = focusLabel })
+                        androidx.compose.material3.Switch(checked = brailleFocus, onCheckedChange = null)
                     }
                     ReaderAdjustableChoice(
                         NativeReaderSettingsStrings.get(uiLanguage, "brailleUnit"),

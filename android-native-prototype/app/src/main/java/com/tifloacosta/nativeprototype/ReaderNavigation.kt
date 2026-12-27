@@ -4,7 +4,7 @@ package com.tifloacosta.nativeprototype
 internal object ReaderNavigation {
     // These are genuine, recognizable section headings, not guessed "pages".
     private val heading = Regex(
-        "(?ium)^[ \\t]*(?:cap[ií]tulo|chapter|secci[oó]n|section|parte|part|libro|book)\\s+" +
+        "(?ium)^[ \\t]*(?:#{1,6}[ \\t]+)?(?:cap[ií]tulo|chapter|secci[oó]n|section|parte|part|libro|book)\\s+" +
             "(?:[0-9]+|[IVXLCDM]+)(?:\\b|[.:])[^\\r\\n]{0,90}"
     )
 
@@ -13,6 +13,34 @@ internal object ReaderNavigation {
         val offsets = heading.findAll(text).map { it.range.first }.toList()
         return if (offsets.isEmpty()) emptyList() else (listOf(0) + offsets).distinct()
     }
+
+    // PDF extraction and OCR preserve their actual numbered page markers.
+    // Other text formats must not acquire invented pages.
+    private val pdfPageLine = Regex("""(?m)(?:\A|(?<=\n\n))Página ([1-9][0-9]{0,5})[ \t]*\r?$""")
+    fun pdfPageStarts(text: String, format: String): List<Int> {
+        if (!format.equals("pdf", ignoreCase = true)) return emptyList()
+        var lastPage = 0
+        val offsets = mutableListOf<Int>()
+        for (match in pdfPageLine.findAll(text)) {
+            if (offsets.isEmpty() && match.range.first != 0) return emptyList()
+            val page = match.groupValues[1].toIntOrNull() ?: continue
+            if (page <= lastPage) continue
+            lastPage = page
+            offsets.add(match.range.first)
+        }
+        return offsets.takeIf { it.size > 1 }.orEmpty()
+    }
+
+    fun pdfPageNumberAt(text: String, start: Int): Int? =
+        pdfPageLine.find(text, start.coerceIn(0, text.length))
+            ?.takeIf { it.range.first == start }?.groupValues?.get(1)?.toIntOrNull()
+
+    /** Markdown heading markers are preserved by HTML/EPUB and Office import. */
+    private val headingLine = Regex("""(?m)^[ \t]{0,3}#{1,6}[ \t]+\S[^\r\n]*""")
+    fun headingStarts(text: String): List<Int> =
+        (headingLine.findAll(text).map { it.range.first }.toList() +
+            heading.findAll(text).map { it.range.first }.toList()).distinct().sorted()
+            .takeIf { it.size > 1 }.orEmpty()
 
     fun nextWordStart(text: String, current: Int): Int {
         if (text.isBlank()) return 0

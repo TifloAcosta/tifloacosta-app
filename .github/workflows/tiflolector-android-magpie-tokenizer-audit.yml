@@ -51,19 +51,22 @@ jobs:
           assert first_difference(b"",b"a")==0
           # This is an in-memory observation of the exact pinned TAR ranges only.
           # Never select an occurrence for staging or change the strict extractor.
-          def record_occurrence(raw,name,data,range_number,offset,known):
+          def record_occurrence(raw,name,data,range_number,offset,allowed):
+              # The combined archive pin is checked before observing any entry.
+              # Preserve every occurrence, even if a name repeats: first/last wins
+              # would obscure how the official preparer produces its pinned output.
+              assert name in allowed,f"Unexpected member: {name!r}"
+              assert sum(len(entries) for entries in raw.values())<128,"Diagnostic member limit exceeded"
               entries=raw.setdefault(name,[])
-              assert not entries or (name in known and len(entries)==1),f"Unexpected repeated member: {name!r}"
               entries.append((range_number,offset,data))
           test={}
-          record_occurrence(test,"config",b"old",0,512,{"config"})
-          record_occurrence(test,"config",b"new",1,1024,{"config"})
-          assert [entry[2] for entry in test["config"]]==[b"old",b"new"]
-          for key,allowed in (("config",{"config"}),("other",set())):
-              trial={key:[(0,0,b"existing")]*(2 if key=="config" else 1)}
-              try: record_occurrence(trial,key,b"unexpected",1,0,allowed)
+          for number,data in enumerate((b"old",b"intermediate",b"new")):
+              record_occurrence(test,"config",data,number,512*(number+1),{"config"})
+          assert [entry[2] for entry in test["config"]]==[b"old",b"intermediate",b"new"]
+          for trial,key in (({},"other"),({"config":[(0,0,b"existing")]*128},"config")):
+              try: record_occurrence(trial,key,b"unexpected",1,0,{"config"})
               except AssertionError: pass
-              else: raise AssertionError("Unexpected duplicate accepted by diagnostic")
+              else: raise AssertionError("Unexpected member or limit accepted by diagnostic")
           raw={}
           with tempfile.TemporaryDirectory() as d:
               work=pathlib.Path(d); parts=[]
@@ -95,11 +98,11 @@ jobs:
                           offset=interval["start"]+member.offset_data
                           print(f"RAW_OCCURRENCE name={name} range={range_number} offset={offset} occurrence={len(raw.get(name,[]))+1} bytes={len(data)} sha256={identity(data)[1]}",flush=True)
                           assert offset>=interval["start"] and offset+member.size-1<=interval["end"],f"Member outside pinned range: {name}"
-                          record_occurrence(raw,name,data,range_number,offset,known_raw)
+                          record_occurrence(raw,name,data,range_number,offset,expected)
                   assert not stop or reached,"Missing expected stop member"
               assert set(raw)==set(expected)
               mismatches=set()
-              assert len(raw["model_config.yaml"])==2,"Previously observed duplicate missing"
+              assert len(raw["model_config.yaml"])>=3,"Previously observed repeated entries missing"
               for name,entries in raw.items():
                   pin=expected[name]; pinned=(pin["size"],pin["sha256"])
                   first=identity(entries[0][2])

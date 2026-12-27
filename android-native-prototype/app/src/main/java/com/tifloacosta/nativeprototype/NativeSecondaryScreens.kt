@@ -70,6 +70,7 @@ object NativeDestinations {
     const val SOUND_SEARCH = 12
     const val YOUTUBE_SEARCH = 13
     const val INBOX = 14
+    const val GUIDE = 15
 }
 
 /** Separate from the reader's bookmarks and folders. Never clear older localStorage. */
@@ -172,7 +173,10 @@ fun NativeSecondaryScreen(
     onBack: () -> Unit,
     onOpenVideo: (CatalogItem) -> Unit,
     onSearchYouTube: () -> Unit,
-    onOpenInbox: () -> Unit = {}
+    onOpenInbox: () -> Unit = {},
+    catalogLoading: Boolean = false,
+    catalogStatus: String = "",
+    onRefreshCatalog: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val favorites = remember(context) { NativeContentFavorites(context.applicationContext) }
@@ -203,6 +207,10 @@ fun NativeSecondaryScreen(
         // TifloLector reloads its library from disk on the next entry.
         return
     }
+    if (destination == NativeDestinations.SETTINGS && settingsDetails == "guide") {
+        NativeUsageGuideScreen(onBack = { settingsDetails = "" })
+        return
+    }
     if (destination == NativeDestinations.SETTINGS && settingsDetails == "personalNews") {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             NativePersonalNewsScreen(LocalNativeUiLanguage.current) { settingsDetails = "notifications" }
@@ -217,19 +225,14 @@ fun NativeSecondaryScreen(
     BackHandler(enabled = destination == NativeDestinations.SETTINGS && settingsDetails.isNotEmpty()) {
         settingsDetails = ""
     }
-    val all = catalog.news.map { "news" to it } +
-        catalog.resources.map { "resource" to it } +
-        catalog.videos.map { "video" to it }
     val uiLanguage = LocalNativeUiLanguage.current
     val favoriteRefs=remember(favoriteGeneration) { favorites.list().toSet() }
-    val filtered = when (destination) {
-        NativeDestinations.SEARCH -> all.filter { (_, item) ->
-            query.trim().length >= 2 && CatalogLogic.matchesQuery(item, query)
-        }
-        else -> emptyList()
+    val groups = remember(destination, catalog, query, uiLanguage) {
+        if (destination == NativeDestinations.SEARCH) NativeHomeSearch.groups(catalog, query, uiLanguage)
+        else emptyList()
     }
     val heading = when (destination) {
-        NativeDestinations.SEARCH -> NativeUiText.get(uiLanguage, "search")
+        NativeDestinations.SEARCH -> NativeHomeAdjustableStrings.get(uiLanguage, "results")
         NativeDestinations.PODCAST -> NativePodcastStrings.get(uiLanguage, "title")
         NativeDestinations.CONTACT -> NativeSupportText.get(uiLanguage, "contactTitle")
         NativeDestinations.PRIVACY -> NativeUiText.get(uiLanguage, "privacy")
@@ -267,13 +270,31 @@ fun NativeSecondaryScreen(
             OutlinedTextField(query, { query = it.take(160) },
                 label = { Text(NativeSecondaryStrings.get(uiLanguage, "searchLabel")) },
                 modifier = Modifier.fillMaxWidth(), singleLine = true)
-            if (filtered.isEmpty()) Text(NativeSecondaryStrings.get(uiLanguage, "empty"))
+            if (catalogStatus.isNotBlank()) {
+                Text(catalogStatus, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                TextButton(onClick = onRefreshCatalog) { Text(NativeHomeAdjustableStrings.get(uiLanguage, "refreshCatalog")) }
+            }
+            if (catalogLoading && groups.isEmpty()) {
+                Text(NativeUiText.get(uiLanguage, "loading"), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            } else if (groups.isEmpty()) Text(NativeSecondaryStrings.get(uiLanguage, "empty"))
             else {
-                Text("${filtered.size} " + NativeSecondaryStrings.get(uiLanguage, "result"))
+                Text("${groups.sumOf { it.items.size }} " + NativeSecondaryStrings.get(uiLanguage, "result"))
                 LazyColumn {
-                    items(filtered, key = { it.first + ":" + it.second.id }) { (kind, item) ->
-                        NativeCatalogResult(item, kind, english, favorites, (kind to item.id) in favoriteRefs, onOpenVideo) {
-                            favoriteGeneration++
+                    groups.forEach { group ->
+                        item(key = "search-group-" + group.kind) {
+                            val label = when (group.kind) {
+                                "resource" -> NativeUiText.get(uiLanguage, "resources")
+                                "video" -> NativeHomeAdjustableStrings.get(uiLanguage, "channelVideos")
+                                else -> NativeUiText.get(uiLanguage, "news")
+                            }
+                            Text(label, style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(vertical = 8.dp).semantics { heading() })
+                        }
+                        items(group.items, key = { group.kind + ":" + it.id }) { item ->
+                            NativeCatalogResult(item, group.kind, english, favorites,
+                                (group.kind to item.id) in favoriteRefs, onOpenVideo) {
+                                favoriteGeneration++
+                            }
                         }
                     }
                 }
@@ -308,7 +329,6 @@ private fun NativeSettingsScreen(details: String, onDetails: (String) -> Unit) {
             "visual" -> NativeVisualSettingsScreen(uiLanguage, prefs)
             "privacy" -> NativePrivacyScreen { onDetails("report") }
             "accessibility" -> NativeAccessibilityScreen { onDetails("report") }
-            "guide" -> NativeUsageGuideScreen()
             "storage" -> NativeStorageCacheScreen(uiLanguage)
             "personalization" -> NativeMenuStyleSettings(uiLanguage)
             "notifications" -> NativeSettingsNotifications(uiLanguage) { onDetails("personalNews") }

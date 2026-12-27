@@ -20,6 +20,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -210,6 +214,15 @@ private fun PrototypeHome(
     var mediaLoad by remember { mutableStateOf(MediaLoad()) }
     var mediaLoading by remember { mutableStateOf(true) }
     var section by rememberSaveable { mutableIntStateOf(PrototypeNavigation.HOME) }
+    var homeSearchText by rememberSaveable { mutableStateOf("") }
+    var searchInitialText by rememberSaveable { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
+    fun submitHomeSearch() {
+        val term = NativeHomeSearch.submittedQuery(homeSearchText) ?: return
+        focusManager.clearFocus()
+        searchInitialText = term
+        section = NativeDestinations.SEARCH
+    }
     var personalNewsOpen by rememberSaveable { mutableStateOf(false) }
     val newsScreenState = rememberSaveableStateHolder()
     var videoPage by rememberSaveable { mutableStateOf("menu") }
@@ -220,7 +233,7 @@ private fun PrototypeHome(
         when (requestedSection) {
             "reader" -> section = PrototypeNavigation.READER
             "videos" -> { videoPage = "menu"; section = PrototypeNavigation.VIDEOS }
-            "search" -> section = NativeDestinations.SEARCH
+            "search" -> { searchInitialText = ""; section = NativeDestinations.SEARCH }
             "contact" -> section = NativeDestinations.CONTACT
         }
         if (requestedSection != null) onRequestedSectionHandled()
@@ -515,7 +528,7 @@ private fun PrototypeHome(
             onReader = { book -> inboxBookId = book; inboxActionSection = PrototypeNavigation.READER; section = PrototypeNavigation.READER },
             onMusic = { inboxActionSection = PrototypeNavigation.MUSIC; section = PrototypeNavigation.MUSIC },
             onDownload = { url -> initialSharedText = url; inboxActionSection = NativeDestinations.DOWNLOADS; section = NativeDestinations.DOWNLOADS },
-            onSearch = { text -> initialSharedText = text; inboxActionSection = NativeDestinations.SEARCH; section = NativeDestinations.SEARCH })
+            onSearch = { text -> searchInitialText = text; inboxActionSection = NativeDestinations.SEARCH; section = NativeDestinations.SEARCH })
         return
     }
 
@@ -569,11 +582,16 @@ private fun PrototypeHome(
         return
     }
 
+    if (section == NativeDestinations.GUIDE) {
+        NativeUsageGuideScreen(onBack = { returnFromSection() })
+        return
+    }
+
     if (section in NativeDestinations.SEARCH..NativeDestinations.SOUND_SEARCH) {
         NativeSecondaryScreen(
             destination = section, english = english,
             catalog = loaded.catalog, media = mediaLoad.items,
-            initialText = initialSharedText,
+            initialText = searchInitialText,
             onBack = { returnFromSection() },
             onOpenVideo = { item ->
                 val url = item.url.ifBlank { "https://www.youtube.com/watch?v=" + item.id }
@@ -581,7 +599,10 @@ private fun PrototypeHome(
                     "YouTube", "https://www.youtube.com/", url, "", item.language, "", item.summary)
             },
             onSearchYouTube = { videoPage = "search"; section = PrototypeNavigation.VIDEOS },
-            onOpenInbox = { inboxReturnSection = section; section = NativeDestinations.INBOX }
+            onOpenInbox = { inboxReturnSection = section; section = NativeDestinations.INBOX },
+            catalogLoading = loading,
+            catalogStatus = loaded.status,
+            onRefreshCatalog = { catalogRefresh++ }
         )
         return
     }
@@ -597,9 +618,30 @@ private fun PrototypeHome(
                 Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     NativeStoreUpdateNotice(language)
-                    Button(onClick = { section = NativeDestinations.SEARCH }, modifier = Modifier.fillMaxWidth()) {
-                        Text(NativeUiText.get(language, "search"))
+                    OutlinedTextField(
+                        value = homeSearchText,
+                        onValueChange = { homeSearchText = it.take(160) },
+                        label = { Text(NativeHomeAdjustableStrings.get(language, "searchPrompt")) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { submitHomeSearch() })
+                    )
+                    if (NativeHomeSearch.submittedQuery(homeSearchText) != null) {
+                        Button(onClick = ::submitHomeSearch, modifier = Modifier.fillMaxWidth()) {
+                            Text(NativeUiText.get(language, "search"))
+                        }
                     }
+                    Surface(modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
+                        NativeHomeDestinationRow(NativeUsageGuideStrings.get(language, "guide")) {
+                            section = NativeDestinations.GUIDE
+                        }
+                    }
+                    Text(NativeHomeAdjustableStrings.get(language, "sections"),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() })
                     // The section menu is navigation, not a series of primary actions.
                     // Keep all eleven rows composed (also beyond the viewport) for TalkBack.
                     Surface(
@@ -629,6 +671,12 @@ private fun PrototypeHome(
                             NativeHomeDestinationRow(NativePodcastStrings.get(language, "title")) { section = NativeDestinations.PODCAST }
                             NativeHomeMenuDivider()
                             NativeHomeDestinationRow(NativeUiText.get(language, "settings")) { section = NativeDestinations.SETTINGS }
+                        }
+                    }
+                    if (loaded.status.isNotBlank()) {
+                        Text(loaded.status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        TextButton(onClick = { catalogRefresh++ }) {
+                            Text(NativeHomeAdjustableStrings.get(language, "refreshCatalog"))
                         }
                     }
                 }

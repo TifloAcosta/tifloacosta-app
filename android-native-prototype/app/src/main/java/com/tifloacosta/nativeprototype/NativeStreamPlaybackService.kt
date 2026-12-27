@@ -381,17 +381,78 @@ class NativeStreamPlaybackService : Service() {
     private val podcastLibrary by lazy { NativePodcastLibrary(applicationContext) }
     private var focusHeld = false
     private var focusRequest: AudioFocusRequest? = null
+    private var focusCallback: AudioManager.OnAudioFocusChangeListener? = null
+    private var focusGeneration = 0L
+    private val musicFocus = NativeMusicAudioFocusPolicy()
+    private var musicVolumeDucked = false
+    private var musicCompletedWhileWaiting = false
     private var session: MediaSession? = null
     private var lastSave = 0L
     private var foreground = false
     private val preparationTimeout = Runnable { if (state.value.preparing) fail() }
-    private val bufferingTimeout = Runnable { if (state.value.playing) fail() }
+    private val bufferingTimeout = Runnable { if (state.value.playing && !musicFocus.waitingForGain) fail() }
     private val language: String get() = NativeUiText.normalize(getSharedPreferences("native-app-settings-v1", MODE_PRIVATE).getString("language", "").orEmpty())
     private val lease = NativePlaybackArbiter.Lease(NativePlaybackArbiter.Source.PODCAST) { pause() }
-    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        if (change == AudioManager.AUDIOFOCUS_LOSS ||
-            change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
-            change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) handler.post { pause() }
+    private fun isMusicPlayback(): Boolean = state.value.musicId.isNotBlank() || state.value.onlineMusic
+
+    private fun onAudioFocusChange(change: Int) {
+        if (!isMusicPlayback()) {
+            // Preserve the established behavior for spoken and cinema content.
+            if (change == AudioManager.AUDIOFOCUS_LOSS ||
+                change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
+                change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) pause()
+            return
+        }
+        val event = when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> NativeMusicAudioFocusPolicy.Change.LOSS
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> NativeMusicAudioFocusPolicy.Change.TRANSIENT_LOSS
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> NativeMusicAudioFocusPolicy.Change.CAN_DUCK
+            AudioManager.AUDIOFOCUS_GAIN -> NativeMusicAudioFocusPolicy.Change.GAIN
+            else -> return
+        }
+        when (musicFocus.change(event, state.value.playing, NativePlaybackOwner.arbiter.owns(lease))) {
+            NativeMusicAudioFocusPolicy.Action.DUCK -> {
+                // Older Android and focus requests not handled by system ducking.
+                if (!setMusicDucked(true)) pause()
+            }
+            NativeMusicAudioFocusPolicy.Action.SUSPEND -> suspendMusicForFocus()
+            NativeMusicAudioFocusPolicy.Action.RESTORE_VOLUME -> if (!setMusicDucked(false)) pause()
+            NativeMusicAudioFocusPolicy.Action.RESUME -> {
+                if (!setMusicDucked(false)) { pause(); return }
+                if (musicCompletedWhileWaiting) {
+                    musicCompletedWhileWaiting = false
+                    moveMusic(true, completed = true)
+                } else play()
+            }
+            NativeMusicAudioFocusPolicy.Action.STOP -> pause()
+            NativeMusicAudioFocusPolicy.Action.NONE -> Unit
+        }
+    }
+
+    private fun setMusicDucked(ducked: Boolean): Boolean {
+        if (musicVolumeDucked == ducked) return true
+        val current = player ?: return false
+        val volume = if (ducked) 0.2f else 1f
+        return runCatching { current.setVolume(volume, volume) }.isSuccess.also {
+            if (it) musicVolumeDucked = ducked
+        }
+    }
+
+    private fun suspendMusicForFocus() {
+        // Keep the user's playback intent, prepared player, foreground service,
+        // queue and audio-focus request. Explicit pause/stop still cancels all.
+        val current = player
+        if (!prepared || current == null) { pause(); return }
+        if (runCatching { current.pause() }.isFailure) { fail(); return }
+        val duration = state.value.duration
+        if (duration > 0) {
+            val position = runCatching { current.currentPosition }.getOrDefault(state.value.position).coerceIn(0, duration)
+            state.value = state.value.copy(position = position)
+            persist()
+        }
+        handler.removeCallbacks(ticker)
+        handler.removeCallbacks(bufferingTimeout)
+        updateNotification()
     }
     private val noisy = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) { pause() }
@@ -702,30 +763,44 @@ class NativeStreamPlaybackService : Service() {
 
     private fun acquireFocus(): Boolean {
         if (focusHeld) return true
+        val generation = ++focusGeneration
+        val listener = AudioManager.OnAudioFocusChangeListener { change ->
+            handler.post {
+                // Ignore callbacks queued for abandoned requests or old tracks.
+                if (focusHeld && generation == focusGeneration) onAudioFocusChange(change)
+            }
+        }
+        focusCallback = listener
         val result = if (Build.VERSION.SDK_INT >= 26) {
             val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(attributes).setWillPauseWhenDucked(true)
-                .setOnAudioFocusChangeListener(focusListener, handler).build()
+                .setAudioAttributes(attributes).setWillPauseWhenDucked(!isMusicPlayback())
+                .setOnAudioFocusChangeListener(listener, handler).build()
             focusRequest = request
             audio.requestAudioFocus(request)
         } else {
             @Suppress("DEPRECATION")
-            audio.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+            audio.requestAudioFocus(listener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
         }
         focusHeld = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         return focusHeld
     }
 
     private fun abandonFocus() {
+        // Cancel before releasing so late GAIN cannot restart a paused track.
+        focusGeneration++
+        musicFocus.cancel()
+        musicCompletedWhileWaiting = false
+        setMusicDucked(false)
         if (focusHeld) {
             if (Build.VERSION.SDK_INT >= 26) focusRequest?.let { audio.abandonAudioFocusRequest(it) }
             else {
                 @Suppress("DEPRECATION")
-                audio.abandonAudioFocus(focusListener)
+                focusCallback?.let { audio.abandonAudioFocus(it) }
             }
         }
         focusHeld = false
         focusRequest = null
+        focusCallback = null
     }
 
     private fun prepare() {
@@ -800,7 +875,13 @@ class NativeStreamPlaybackService : Service() {
             }
             candidate.setOnCompletionListener {
                 if (player === it) {
-                    if (state.value.musicId.isNotBlank()) { moveMusic(true, completed = true); return@setOnCompletionListener }
+                    if (state.value.musicId.isNotBlank()) {
+                        // A completion already queued when focus was lost must
+                        // not open a new track until the system returns focus.
+                        if (musicFocus.waitingForGain) musicCompletedWhileWaiting = true
+                        else if (state.value.playing) moveMusic(true, completed = true)
+                        return@setOnCompletionListener
+                    }
                     if (state.value.cinema && state.value.playing && NativePlaybackOwner.arbiter.owns(lease) &&
                         cinemaIndex + 1 in cinemaParts.indices && cinemaRequest.get()==null) {
                         prefs.edit().remove(key("cinema:"+state.value.url)).apply()
@@ -878,7 +959,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun play() {
-        if (state.value.url.isBlank()) return
+        if (state.value.url.isBlank() || musicFocus.waitingForGain) return
         val deadline = podcastSleepDeadline.value
         if (playingPodcast && deadline != 0L && SystemClock.elapsedRealtime() >= deadline) {
             cancelPodcastSleep()
@@ -897,6 +978,7 @@ class NativeStreamPlaybackService : Service() {
         }
         showForeground()
         if (!acquireFocus()) { fail(); return }
+        if (isMusicPlayback() && !setMusicDucked(false)) { fail(); return }
         NativePlaybackOwner.arbiter.claim(lease)
         pendingPlay = false
         try {
@@ -989,6 +1071,8 @@ class NativeStreamPlaybackService : Service() {
         if (state.value.cinema) state.value = state.value.copy(videoTracks = emptyList(), trackIndex = -1, cueText = "")
         val old = player
         player = null
+        musicVolumeDucked = false
+        musicCompletedWhileWaiting = false
         prepared = false
         runCatching { old?.release() }
     }
@@ -1039,10 +1123,10 @@ class NativeStreamPlaybackService : Service() {
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
                 PlaybackState.ACTION_STOP or (if (s.musicId.isNotBlank()) PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS else 0L) or (if (s.duration > 0 && prepared) PlaybackState.ACTION_SEEK_TO or
                     PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND else 0L))
-            .setState(if (s.preparing) PlaybackState.STATE_BUFFERING else if (s.playing) PlaybackState.STATE_PLAYING
+            .setState(if (s.preparing || musicFocus.waitingForGain) PlaybackState.STATE_BUFFERING else if (s.playing) PlaybackState.STATE_PLAYING
                 else if (s.failed) PlaybackState.STATE_ERROR else PlaybackState.STATE_PAUSED,
                 s.position.toLong(), when {
-                    !s.playing -> 0f
+                    !s.playing || musicFocus.waitingForGain -> 0f
                     playingPodcast -> appliedPodcastSpeed
                     else -> 1f
                 }).build())

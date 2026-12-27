@@ -1,0 +1,117 @@
+name: TifloLector Android - Magpie HTTPS range transport audit
+on:
+  push:
+    branches: [development/android-native-next]
+    paths:
+      - '.github/workflows/tiflolector-android-magpie-transport-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Observe pinned HTTPS redirects and byte ranges (no model download)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re, urllib.error, urllib.parse, urllib.request
+
+          # Diagnostic only. Do not expand the production redirect policy or register models.
+          tts_root="https://huggingface.co/nvidia/magpie_tts_multilingual_357m/resolve/19806879b16d3f2ccf28fb112b1bcd16a3c7923e/"
+          codec_root="https://huggingface.co/nvidia/nemo-nano-codec-22khz-1.89kbps-21.5fps/resolve/fc00890b604aa2de298d2641ffc6c5f6caf8c4d7/"
+          archive=tts_root+"magpie_tts_multilingual_357m.nemo"
+          cases=[
+              ("tts",tts_root+"magpie_tts_multilingual_357m.v2607.f16.gguf",0,568663328),
+              ("codec",codec_root+"nemo_nano_codec_22khz_1.89kbps_21.5fps.decoder.f16.gguf",0,78823104),
+              ("archive-first",archive,0,None),
+              ("archive-second",archive,1459750400,None),
+          ]
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def require(condition,message):
+              if not condition:
+                  raise ValueError(message)
+          def redirect_family(url,report=True):
+              u=urllib.parse.urlsplit(url)
+              require(u.scheme=="https" and u.hostname and not u.username and not u.password
+                      and u.port in (None,443) and not u.fragment,"unsafe redirect")
+              if u.hostname=="huggingface.co" and u.path.startswith("/api/resolve-cache/"):
+                  return "huggingface.co/cache"
+              if u.hostname=="us.aws.cdn.hf.co":
+                  for prefix in ("/xorbs/","/xet-bridge-us/"):
+                      if u.path.startswith(prefix):
+                          return "us.aws.cdn.hf.co"+prefix
+              # No unreviewed host/path is followed. Never print a signed URL.
+              if report and re.fullmatch(r"[a-z0-9.-]{1,253}",u.hostname):
+                  print("MAGPIE_UNREVIEWED_REDIRECT_HOST",u.hostname,flush=True)
+              raise ValueError("unreviewed redirect host or path")
+          def content_range(header,offset):
+              match=re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)",header or "")
+              require(match is not None,"missing or malformed Content-Range")
+              start,end,total=map(int,match.groups())
+              require(start==end==offset and offset<total,"range or total mismatch")
+              return total
+          def probe(name,url,offset,expected):
+              for hop in range(5):
+                  req=urllib.request.Request(url,headers={"Range":f"bytes={offset}-{offset}",
+                       "Accept-Encoding":"identity","User-Agent":"TifloAcosta-Magpie-transport-audit"})
+                  try:
+                      response=opener.open(req,timeout=20)
+                  except urllib.error.HTTPError as error:
+                      response=error
+                  with response:
+                      status=response.getcode()
+                      print(f"MAGPIE_TRANSPORT {name} hop={hop} status={status}",flush=True)
+                      if status in (301,302,303,307,308):
+                          location=response.headers.get("Location")
+                          require(location is not None and hop<4,"missing or excessive redirects")
+                          target=urllib.parse.urljoin(url,location)
+                          print("MAGPIE_REDIRECT_FAMILY",redirect_family(target),flush=True)
+                          url=target
+                          continue
+                      require(status==206,"range request did not return HTTP 206")
+                      require(response.headers.get("Content-Encoding","identity").lower()=="identity",
+                              "unexpected encoding")
+                      total=content_range(response.headers.get("Content-Range"),offset)
+                      require(expected is None or total==expected,"unpinned file size")
+                      length=response.headers.get("Content-Length")
+                      require(length in (None,"1"),"unexpected response length")
+                      require(len(response.read(2))==1,"unexpected body length")
+                      etag=response.headers.get("ETag","")
+                      strong=etag if re.fullmatch(r'"[^"\r\n]+"',etag) else None
+                      print(f"MAGPIE_RANGE_OK {name} offset={offset} total={total} strong_etag={bool(strong)}",flush=True)
+                      return total,strong
+              raise ValueError("redirect limit")
+
+          assert content_range("bytes 5-5/10",5)==10
+          for invalid in ("bytes 5-6/10","bytes 0-0/10","bytes 5-5/*","bytes 5-5/5"):
+              try: content_range(invalid,5)
+              except ValueError: pass
+              else: raise AssertionError("invalid range accepted")
+          for invalid in ("http://huggingface.co/api/resolve-cache/test","https://example.invalid/xorbs/a",
+                          "https://us.aws.cdn.hf.co/unreviewed","https://a@huggingface.co/api/resolve-cache/test"):
+              try: redirect_family(invalid,report=False)
+              except ValueError: pass
+              else: raise AssertionError("invalid redirect accepted")
+
+          results={}
+          failures=[]
+          for case in cases:
+              try: results[case[0]]=probe(*case)
+              except Exception as error:
+                  # Exception strings can contain signed redirect URLs: print only type.
+                  print("MAGPIE_TRANSPORT_REJECTED",case[0],type(error).__name__,flush=True)
+                  failures.append(case[0])
+          require(not failures,"one or more transport probes rejected")
+          first,second=results["archive-first"],results["archive-second"]
+          require(first[0]==second[0] and first[0]>1470207999,"archive size inconsistency")
+          require(not(first[1] and second[1]) or first[1]==second[1],"archive ETag inconsistency")
+          print("MAGPIE_TRANSPORT_AUDIT_OK: four one-byte ranges; no production installation or distribution",flush=True)
+          PY

@@ -1191,8 +1191,8 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun stop() {
-        cancelMusicSleep()
         podcastUpcoming = emptyList()
+        cancelMusicSleep()
         cancelPodcastSleep()
         pause()
         releasePlayer()

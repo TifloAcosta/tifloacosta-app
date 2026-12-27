@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T02:37:07.346Z",
+  "generatedAt": "2026-12-27T08:53:50.756Z",
   "resources": [
     {
       "kind": "resource",
@@ -8658,6 +8658,22 @@
   "news": [
     {
       "kind": "news",
+      "id": "9to5mac-5caec9f93d62ae0f:en",
+      "sourceId": "9to5mac-5caec9f93d62ae0f",
+      "lang": "en",
+      "title": "Hands-on: Belkin’s new semi solid state batteries make for a much lighter carry",
+      "summary": "Belkin is now offering two new semi solid state batteries for your iPhone. There’s one 10,000mAh offering with a USB-C port for charging. The second is a 5,000mAh MagSafe offering , which offers 15W Qi2 charging. Both come in much lighter than you’d expect, and both offer premium aluminum builds that are cold to the touch. more…",
+      "body": "Belkin is now offering two new semi solid state batteries for your iPhone. There’s one 10,000mAh offering with a USB-C port for charging. The second is a 5,000mAh MagSafe offering , which offers 15W Qi2 charging. Both come in much lighter than you’d expect, and both offer premium aluminum builds that are cold to the touch.\n\nWhen you pick up this solid state battery bank , you’ll notice it feels so much lighter than you’d traditionally expect compared to other batteries of its capacity. For example, this battery comes in at 220g, compared to older 10K batteries that weigh between 240 and 300g.\n\nAs I mentioned earlier, it also has a nice aluminum build. This thing feels premium, and because of the shape of it, it’s very pocketable.\n\nThere isn’t much else to write about a battery bank, but it offers up to 60W of charging, and comes with a smart display that’ll show your battery percentage. It’s available for $89.95 on Amazon .\n\nIf you want a thin, MagSafe battery – this is the one. I’m tempted to say that this one takes the cake for my favorite MagSafe battery for iPhone, just because it’s very light and incredibly thin. Granted, this battery bank doesn’t have any bells and whistles like a kickstand or smart display – but it gets the job done really well.\n\nIt’s also worth noting that if you’re buying an iPhone Duo, this will protrude from the bottom of the phone slightly.\n\nYou can pick up one of these on Amazon for $69.99 .\n\nCheck out exclusive free trials for Apple services:\n\nFollow Michael: X/Twitter , Bluesky , Instagram",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/26/belkin-semi-state-batteries-for-iphone-hands-on/",
+      "publishedAt": "2026-12-27T02:12:34.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "engadget-404917c390484702:en",
       "sourceId": "engadget-404917c390484702",
       "lang": "en",
@@ -8765,22 +8781,6 @@
       "categories": [
         "tecnologia-general",
         "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-6e050e54bcf0d6bb:en",
-      "sourceId": "9to5mac-6e050e54bcf0d6bb",
-      "lang": "en",
-      "title": "Apple finally made a touchscreen MacBook: Here’s when the rest of the lineup may follow",
-      "summary": "This fall, Apple released its first ever touchscreen MacBook Pro . The touchscreen itself received rather lukewarm reception, with some arguing that Apple didn’t do much to prove the value of a touch display on a laptop. Personally, I just think it’s a nice feature to have – even if it came after decades of Apple insisting it would never do it. Whether or not you’re a fan of touch, it’s now part of the MacBook lineup, meaning it’ll probably come to every other MacBook eventually. Mark Gurman reported in late October that “if all shakes out positively with this week’s MacBook Pro , you can imagine a not-too-distant future where every Mac with a screen is touch-friendly.” more…",
-      "body": "This fall, Apple released its first ever touchscreen MacBook Pro . The touchscreen itself received rather lukewarm reception, with some arguing that Apple didn’t do much to prove the value of a touch display on a laptop. Personally, I just think it’s a nice feature to have – even if it came after decades of Apple insisting it would never do it.\n\nWhether or not you’re a fan of touch, it’s now part of the MacBook lineup, meaning it’ll probably come to every other MacBook eventually. Mark Gurman reported in late October that “if all shakes out positively with this week’s MacBook Pro , you can imagine a not-too-distant future where every Mac with a screen is touch-friendly.”\n\nIn all likelihood, the first MacBook that touch will trickle down to will be the lower-end 14-inch model .\n\nApple just introduced a new M6-based model with the previous design in October, and the company is expected to follow up with a new design and the M7 chip around the same time next year, per Mark Gurman :\n\nI’m on the lookout for a replacement for the current entry-level MacBook Pro that adopts the industrial design and lighter chassis of the 14-inch PROLED XDR MacBook Pro. That entry-level model will get the standard M7 chip and should arrive in the second half of next year.\n\nWhile not confirmed quite yet, if Apple were to roll out touch displays across the rest of the Mac lineup, it stands to reason that the base 14-inch model would be the first to receive it – and Apple would most likely implement it as part of its 2027 overhaul.\n\nIf you’re a MacBook Air user, it’ll likely be a little while longer before touch is on the table. The next MacBook Air overhaul is anticipated for 2028 , where the company will introduce OLED displays. This MacBook Air will likely also introduce the M7 chip, after the 2027 iteration introduces the M6 chip.\n\nOf course, Apple hasn’t yet decided whether or not it will be adding touch to any Mac beyond the high-end MacBook Pro , but the company would likely implement it alongside the OLED introduction.\n\nEven though digitizers are relatively cheap, the MacBook Neo will most likely trail the rest of the lineup when it comes to touch adoption. Analyst Ming-Chi Kuo initially reported that Apple was planning on introducing it as soon as MacBook Neo 2 next year, then backtracked .\n\nLater, Mark Gurman from Bloomberg commented that he’d be “shocked” if Apple adds a touchscreen to the MacBook Neo in the next 3 years. This comment was in March 2026, meaning it’d be 2029 at the earliest, unless Apple shifts plans forward.\n\nIf 2029 is the timeline we’re working with here, that’d put it approximately a year after the MacBook Air potentially gains touch. I personally wouldn’t be surprised if touch comes even later, seeing as touch would give the MacBook Air a unique advantage over the Neo in the lineup – though you could argue OLED is a good enough advantage as is.\n\nIn 2029, Apple will likely add the A21 Pro chip to the MacBook Neo , if current patterns are to be followed.\n\nOverall, it’s going to be quite a bit of waiting and seeing when it comes to touch on the rest of the MacBook lineup. The company might even introduce touch on the iMac at some point, since Gurman remarked ‘every Mac with a screen’ could eventually be touch friendly.\n\nI spent a little bit of time trying out the new 14-inch PROLED , and I actually found myself liking touch quite a bit. Of course, it isn’t a primary input method, but it was rather nice to get to pinch to zoom on images, pan around maps, switch spaces with a 3 finger gesture on the screen, or scrolling with just a single finger.\n\nNow that Apple has opened the floodgates, I think it should introduce it to the rest of the lineup. Plus, there’ll ideally be more optimizations across macOS by the time it rolls out to more computers.\n\nSome of my favorite Apple accessory recommendations:\n\nFollow Michael: X/Twitter , Bluesky , Instagram",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/26/apple-macbook-heres-when-the-rest-of-the-lineup-will-switch-to-touch/",
-      "publishedAt": "2026-12-26T15:50:20.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general"
       ]
     },
     {

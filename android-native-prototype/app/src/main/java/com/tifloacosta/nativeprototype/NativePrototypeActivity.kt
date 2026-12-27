@@ -588,22 +588,29 @@ private fun PrototypeHome(
     }
 
     if (section in NativeDestinations.SEARCH..NativeDestinations.SOUND_SEARCH) {
-        NativeSecondaryScreen(
-            destination = section, english = english,
-            catalog = loaded.catalog, media = mediaLoad.items,
-            initialText = searchInitialText,
-            onBack = { returnFromSection() },
-            onOpenVideo = { item ->
-                val url = item.url.ifBlank { "https://www.youtube.com/watch?v=" + item.id }
-                playingMediaItem = MediaItem(item.id, "video", item.title,
-                    "YouTube", "https://www.youtube.com/", url, "", item.language, "", item.summary)
-            },
-            onSearchYouTube = { videoPage = "search"; section = PrototypeNavigation.VIDEOS },
-            onOpenInbox = { inboxReturnSection = section; section = NativeDestinations.INBOX },
-            catalogLoading = loading,
-            catalogStatus = loaded.status,
-            onRefreshCatalog = { catalogRefresh++ }
-        )
+        val secondary: @Composable () -> Unit = {
+            NativeSecondaryScreen(
+                destination = section, english = english,
+                catalog = loaded.catalog, media = mediaLoad.items,
+                initialText = searchInitialText,
+                onBack = { returnFromSection() },
+                onOpenVideo = { item ->
+                    val url = item.url.ifBlank { "https://www.youtube.com/watch?v=" + item.id }
+                    playingMediaItem = MediaItem(item.id, "video", item.title,
+                        "YouTube", "https://www.youtube.com/", url, "", item.language, "", item.summary)
+                },
+                onSearchYouTube = { videoPage = "search"; section = PrototypeNavigation.VIDEOS },
+                onOpenInbox = { inboxReturnSection = section; section = NativeDestinations.INBOX },
+                catalogLoading = loading,
+                catalogStatus = loaded.status,
+                onRefreshCatalog = { catalogRefresh++ }
+            )
+        }
+        // Recibidos is a separate route; restore the settings hierarchy/scroll
+        // when it returns. Do not retain unrelated searches across submissions.
+        if (section == NativeDestinations.SETTINGS) {
+            newsScreenState.SaveableStateProvider("settings") { secondary() }
+        } else secondary()
         return
     }
 

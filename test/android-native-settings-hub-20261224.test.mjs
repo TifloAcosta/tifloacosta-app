@@ -5,15 +5,40 @@ const root = new URL('../android-native-prototype/app/src/main/java/com/tifloaco
 const read = name => readFileSync(new URL(name, root), 'utf8');
 const settings = read('NativeSecondaryScreens.kt');
 const hub = read('NativeSettingsHub.kt');
+const activity = read('NativePrototypeActivity.kt');
 
-test('settings retains existing destinations and adds only real native screens in order', () => {
+test('settings root follows iOS section order while retaining Android-only controls', () => {
     const menu = settings.slice(settings.indexOf('private fun NativeSettingsScreen('), settings.indexOf('private fun NativeVisualSettingsScreen('));
-    const routes = [...menu.slice(menu.indexOf('// A single accessible navigation row')).matchAll(/onDetails\("([^"]+)"\)/g)].map(m=>m[1]);
-    assert.deepEqual(routes, ['visual','personalization','storage','backup','notifications','inbox','contact','privacy','accessibility','guide','report','app']);
-    assert.equal((menu.match(/NativeHomeMenuDivider\(/g)||[]).length,11);
+    const root = menu.slice(menu.indexOf('// Match the iOS 1.8 settings hierarchy'));
+    const routes = [...root.matchAll(/onDetails\("([^"]+)"\)/g)].map(m=>m[1]);
+    assert.deepEqual(routes, ['personalization','storage','backup','personalNews','inbox','contact','privacy','accessibility','report','guide']);
+    const sections = [...root.matchAll(/NativeSettingsSection\(NativeSettingsParityText.get\(uiLanguage, "([^"]+)"\)/g)].map(m=>m[1]);
+    assert.deepEqual(sections, ['backups','shared','contact','privacyAccessibility','help']);
+    assert.match(root,/NativeSettingsSection\(NativeSettingsHubStrings.get\(uiLanguage, "notifications"\)\)[\s\S]*?NativeSettingsNotifications\(uiLanguage\)/);
+    assert.match(root,/NativeSettingsSection\(NativeSettingsHubStrings.get\(uiLanguage, "app"\)\)[\s\S]*?NativeSettingsAppInfo\(uiLanguage\)/);
     assert.match(menu,/putString\("language", code\)/);
     assert.doesNotMatch(menu,/\.clear\(\)|remove\(/);
-    assert.match(menu,/color = MaterialTheme.colorScheme.surfaceContainer/);
+    assert.match(settings,/color = MaterialTheme.colorScheme.surfaceContainer/);
+});
+
+test('visual settings expand in place, announce state and retain all existing controls', () => {
+    const menu = settings.slice(settings.indexOf('private fun NativeSettingsScreen('), settings.indexOf('private fun NativeVisualSettingsScreen('));
+    assert.match(menu,/visualExpanded by rememberSaveable/);
+    assert.match(menu,/onClick = \{ visualExpanded = !visualExpanded \}/);
+    assert.match(menu,/stateDescription = NativeSettingsParityText.get\(uiLanguage, if \(visualExpanded\) "expanded" else "collapsed"\)/);
+    assert.match(menu,/if \(visualExpanded\) NativeVisualSettingsScreen\(uiLanguage, prefs\)/);
+    const visual = settings.slice(settings.indexOf('private fun NativeVisualSettingsScreen('), settings.indexOf('internal fun nativeMenuStyleText('));
+    for (const key of ['system','light','dark','contrast-light','contrast-dark']) assert.ok(visual.includes('"'+key+'"'));
+    assert.match(visual,/visual.copy\(textSize = it\)/);
+    assert.match(visual,/visual.copy\(lineSpacing = it\)/);
+    assert.match(visual,/visual.copy\(strongText = it\)/);
+    assert.match(visual,/applyVisual\(NativeVisualPreferences\(\)\)/);
+});
+
+test('going to shared items preserves the settings scroll and back context', () => {
+    assert.match(activity,/section == NativeDestinations.SETTINGS[\s\S]*?SaveableStateProvider\("settings"\) \{ secondary\(\) \}/);
+    assert.match(activity,/onOpenInbox = \{ inboxReturnSection = section; section = NativeDestinations.INBOX \}/);
+    assert.match(activity,/onBack = \{ section = inboxReturnSection \}/);
 });
 
 test('backup and personal sources use existing standalone screens without nested scrolling or back buttons', () => {
@@ -23,7 +48,8 @@ test('backup and personal sources use existing standalone screens without nested
     const scroll = settings.indexOf('Modifier.verticalScroll(');
     assert.ok(backup < feeds && feeds < commonBack && commonBack < scroll);
     assert.match(settings.slice(backup,feeds),/NativeReaderBackupScreen\(english, onRestored = \{\}, onBack = \{ settingsDetails = "" \}\)/);
-    assert.match(settings.slice(feeds,commonBack),/NativePersonalNewsScreen\(LocalNativeUiLanguage.current\) \{ settingsDetails = "notifications" \}/);
+    assert.match(settings.slice(feeds,commonBack),/NativePersonalNewsScreen\(LocalNativeUiLanguage.current\) \{ settingsDetails = personalNewsParent \}/);
+    assert.match(settings,/personalNewsParent = settingsDetails/);
     assert.match(read('NativeReaderBackupScreen.kt'),/BackHandler \{ if \(!working\) onBack\(\) \}/);
     assert.match(read('NativeTifloLector.kt'),/LaunchedEffect\(Unit\) \{\s*try \{\s*val current = withContext\(Dispatchers.IO\) \{\s*val books = store.list\(\)/);
 });
@@ -53,4 +79,12 @@ test('app information uses the installed package version, and every new label is
     assert.equal(translations.length,16);
     for (const [,key,values] of translations) assert.equal((values.match(/"[^"]*"/g)||[]).length,6,key);
     assert.match(hub,/listOf\("es", "en", "fr", "de", "it", "pt"\)/);
+});
+
+test('every new settings section and expansion label is available in all six languages', () => {
+    const labels = read('NativeSettingsParityText.kt');
+    const translations = [...labels.matchAll(/"([^"]+)" to listOf\(([^\n]+)\)/g)];
+    assert.equal(translations.length,9);
+    for (const [,key,values] of translations) assert.equal((values.match(/"[^"]*"/g)||[]).length,6,key);
+    assert.match(labels,/listOf\("es", "en", "fr", "de", "it", "pt"\)/);
 });

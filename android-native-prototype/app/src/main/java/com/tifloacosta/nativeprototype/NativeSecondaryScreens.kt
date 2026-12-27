@@ -186,11 +186,15 @@ fun NativeSecondaryScreen(
     }
     var status by remember(destination) { mutableStateOf("") }
     var settingsDetails by rememberSaveable(destination) { mutableStateOf("") }
+    var personalNewsParent by rememberSaveable(destination) { mutableStateOf("") }
     var supportRoute by rememberSaveable(destination) { mutableStateOf("") }
     fun openDetails(route: String) {
         if (route == "inbox") onOpenInbox()
         else if (route == "book" || route == "report") supportRoute = route
-        else settingsDetails = route
+        else {
+            if (route == "personalNews") personalNewsParent = settingsDetails
+            settingsDetails = route
+        }
     }
     fun closeSupport() { supportRoute = "" }
     val settingsRootScroll = rememberScrollState()
@@ -213,7 +217,7 @@ fun NativeSecondaryScreen(
     }
     if (destination == NativeDestinations.SETTINGS && settingsDetails == "personalNews") {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            NativePersonalNewsScreen(LocalNativeUiLanguage.current) { settingsDetails = "notifications" }
+            NativePersonalNewsScreen(LocalNativeUiLanguage.current) { settingsDetails = personalNewsParent }
         }
         return
     }
@@ -324,6 +328,7 @@ private fun NativeSettingsScreen(details: String, onDetails: (String) -> Unit) {
         context.getSharedPreferences("native-app-settings-v1", Context.MODE_PRIVATE)
     }
     var language by remember { mutableStateOf(prefs.getString("language", "") ?: "") }
+    var visualExpanded by rememberSaveable { mutableStateOf(false) }
     if (details.isNotEmpty()) {
         when (details) {
             "visual" -> NativeVisualSettingsScreen(uiLanguage, prefs)
@@ -348,34 +353,61 @@ private fun NativeSettingsScreen(details: String, onDetails: (String) -> Unit) {
             val code = NativeUiText.choices[selected].first
             language = code; prefs.edit().putString("language", code).apply()
         }
-        // A single accessible navigation row per independent destination.
+        // Match the iOS 1.8 settings hierarchy. Keep Android permissions,
+        // personal-feed alerts, local reader backups and other existing actions.
+        NativeSettingsSection {
+            OutlinedButton(
+                onClick = { visualExpanded = !visualExpanded },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
+                    stateDescription = NativeSettingsParityText.get(uiLanguage, if (visualExpanded) "expanded" else "collapsed")
+                }
+            ) { Text(nativeVisualText(uiLanguage, 0)) }
+            if (visualExpanded) NativeVisualSettingsScreen(uiLanguage, prefs)
+        }
+        NativeSettingsSection {
+            NativeHomeDestinationRow(nativeMenuStyleText(uiLanguage, 0)) { onDetails("personalization") }
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(nativeCacheText(uiLanguage, 0)) { onDetails("storage") }
+        }
+        NativeSettingsSection(NativeSettingsParityText.get(uiLanguage, "backups")) {
+            NativeHomeDestinationRow(NativeSettingsHubStrings.get(uiLanguage, "backup")) { onDetails("backup") }
+        }
+        NativeSettingsSection(NativeSettingsHubStrings.get(uiLanguage, "notifications")) {
+            NativeSettingsNotifications(uiLanguage) { onDetails("personalNews") }
+        }
+        NativeSettingsSection(NativeSettingsParityText.get(uiLanguage, "shared")) {
+            NativeHomeDestinationRow(NativeSettingsParityText.get(uiLanguage, "pending")) { onDetails("inbox") }
+        }
+        NativeSettingsSection(NativeSettingsParityText.get(uiLanguage, "contact")) {
+            NativeHomeDestinationRow(NativeSettingsParityText.get(uiLanguage, "openContact")) { onDetails("contact") }
+        }
+        NativeSettingsSection(NativeSettingsParityText.get(uiLanguage, "privacyAccessibility")) {
+            NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "privacy")) { onDetails("privacy") }
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "accessibility")) { onDetails("accessibility") }
+        }
+        NativeSettingsSection(NativeSettingsParityText.get(uiLanguage, "help")) {
+            NativeHomeDestinationRow(NativeSupportText.get(uiLanguage, "report")) { onDetails("report") }
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(NativeUsageGuideStrings.get(uiLanguage, "guide")) { onDetails("guide") }
+        }
+        NativeSettingsSection(NativeSettingsHubStrings.get(uiLanguage, "app")) {
+            NativeSettingsAppInfo(uiLanguage)
+        }
+    }
+}
+
+@Composable
+private fun NativeSettingsSection(title: String? = null, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (title != null) {
+            Text(title, style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+        }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer,
             shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-            Column {
-                NativeHomeDestinationRow(nativeVisualText(uiLanguage, 0)) { onDetails("visual") }
-                NativeHomeMenuDivider()
-                NativeHomeDestinationRow(nativeMenuStyleText(uiLanguage, 0)) { onDetails("personalization") }
-                NativeHomeMenuDivider()
-                NativeHomeDestinationRow(nativeCacheText(uiLanguage, 0)) { onDetails("storage") }
-                NativeHomeMenuDivider()
-                NativeHomeDestinationRow(NativeSettingsHubStrings.get(uiLanguage, "backup")) { onDetails("backup") }
-                NativeHomeMenuDivider()
-                NativeHomeDestinationRow(NativeSettingsHubStrings.get(uiLanguage, "notifications")) { onDetails("notifications") }
-                NativeHomeMenuDivider()
-                NativeHomeDestinationRow(NativeInboxText.get(uiLanguage, "title")) { onDetails("inbox") }
-                NativeHomeMenuDivider()
-                NativeHomeDestinationRow(NativeSupportText.get(uiLanguage, "contactTitle")) { onDetails("contact") }
-                NativeHomeMenuDivider()
-                NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "privacy")) { onDetails("privacy") }
-                NativeHomeMenuDivider()
-                NativeHomeDestinationRow(NativeUiText.get(uiLanguage, "accessibility")) { onDetails("accessibility") }
-                NativeHomeMenuDivider()
-                NativeHomeDestinationRow(NativeUsageGuideStrings.get(uiLanguage, "guide")) { onDetails("guide") }
-                NativeHomeMenuDivider()
-                NativeHomeDestinationRow(NativeSupportText.get(uiLanguage, "report")) { onDetails("report") }
-                NativeHomeMenuDivider()
-                NativeHomeDestinationRow(NativeSettingsHubStrings.get(uiLanguage, "app")) { onDetails("app") }
-            }
+            Column(modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
         }
     }
 }

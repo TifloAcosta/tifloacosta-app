@@ -76,15 +76,26 @@ test('home keeps the eleven existing destinations in iOS order', () => {
     assert.ok(next>previous,'Wrong or missing destination: '+destination);
     previous=next;
   }
-  assert.ok(home.includes('section = NativeDestinations.SEARCH'));
+  assert.match(home,/value = homeSearchText/);
+  assert.match(home,/KeyboardActions\(onSearch = \{ submitHomeSearch\(\) \}\)/);
+  assert.match(activity,/fun submitHomeSearch\(\) \{[\s\S]*?searchInitialText = term[\s\S]*?section = NativeDestinations.SEARCH/);
+  assert.ok(home.indexOf('section = NativeDestinations.GUIDE') < home.indexOf('section = PrototypeNavigation.NEWS'));
+  assert.ok(home.includes('section = NativeDestinations.GUIDE'));
 });
 
-test('native section navigation uses eleven stable clickable rows and one separate search action', () => {
+test('native section navigation uses eleven stable clickable rows, a separate guide and search action', () => {
   const component = read('NativeHomeDestinationRow.kt');
   const start = activity.indexOf('if (section == PrototypeNavigation.HOME) {\n                Text(');
   const home = activity.slice(start, activity.indexOf('            } else {\n                Row(', start));
-  assert.equal((home.match(/NativeHomeDestinationRow\(/g)||[]).length,11);
-  assert.equal((home.match(/NativeHomeMenuDivider\(/g)||[]).length,10);
+  const menuStart = home.indexOf('// The section menu is navigation');
+  assert.ok(menuStart > 0);
+  const introductory = home.slice(0,menuStart);
+  const menu = home.slice(menuStart);
+  assert.equal((menu.match(/NativeHomeDestinationRow\(/g)||[]).length,11);
+  assert.equal((menu.match(/NativeHomeMenuDivider\(/g)||[]).length,10);
+  assert.equal((introductory.match(/NativeHomeDestinationRow\(/g)||[]).length,1);
+  assert.match(introductory,/NativeHomeDestinationRow\(NativeUsageGuideStrings.get\(language, "guide"\)\)/);
+  assert.match(introductory,/NativeHomeAdjustableStrings.get\(language, "sections"\)/);
   assert.equal((home.match(/\bButton\(onClick/g)||[]).length,1);
   assert.match(home,/\.verticalScroll\(rememberScrollState\(\)\)/);
   assert.match(component,/\.clickable\(role = Role.Button, onClick = onClick\)/);

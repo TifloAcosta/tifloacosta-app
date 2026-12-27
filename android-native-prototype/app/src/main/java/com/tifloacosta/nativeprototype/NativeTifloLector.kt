@@ -1080,6 +1080,8 @@ private fun NativeReadingScreen(
     if (showTools) {
         NativeReaderDocumentActions(book, english, current?.text.orEmpty(),
             initialAudioExport = openExportOnStart,
+            navigationModes = availableModes,
+            navigationUnit = effectiveUnitType,
             onUnitChange = { next ->
                 unitType = next
                 if (presentationMode == NativeReaderPresentation.BRAILLE)

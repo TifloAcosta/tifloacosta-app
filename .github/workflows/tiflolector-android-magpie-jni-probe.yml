@@ -6,6 +6,7 @@ on:
       - '.github/workflows/tiflolector-android-magpie-jni-probe.yml'
       - 'android-native-prototype/neural-runtime-candidate/magpie/**'
       - 'android-native-prototype/neural-diagnostics/magpie/MagpieAndroidProbe.cpp'
+      - 'android-native-prototype/neural-diagnostics/magpie/ReaderNeuralMagpiePreparation.java'
       - 'android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype/ReaderNeuralMagpiePcm.kt'
   workflow_dispatch:
 permissions:
@@ -173,6 +174,27 @@ jobs:
         run: |
           set -euo pipefail
           python3 android-native-prototype/neural-diagnostics/magpie/prepare-magpie-models.py "$RUNNER_TEMP/magpie-assets" | tee "$RUNNER_TEMP/magpie-evidence/model-verification.txt"
+          # The isolated emulator will prepare its own tokenizer. Only pinned
+          # byte ranges and the verified TTS/codec input go to the test device.
+          python3 - <<'PY'
+          import hashlib,importlib.util,json,os,pathlib
+          root=pathlib.Path("android-native-prototype/neural-diagnostics/magpie")
+          spec=importlib.util.spec_from_file_location("prep",root/"prepare-magpie-models.py")
+          prep=importlib.util.module_from_spec(spec);spec.loader.exec_module(prep)
+          model=json.loads((root/"magpie-model-pins.json").read_text())["models"][0]
+          archive=next(a for a in model["artifacts"] if a["role"]=="tokenizer")
+          url=f"https://huggingface.co/{model['repo']}/resolve/{model['revision']}/{archive['filename']}"
+          output=pathlib.Path(os.environ["RUNNER_TEMP"])/"magpie-ranges"
+          output.mkdir()
+          combined=hashlib.sha256()
+          total=0
+          for i,r in enumerate(archive["ranges"]):
+              path=output/f"range-{i}.tar"
+              prep.fetch(url,path,r["end"]-r["start"]+1,(r["start"],r["end"]))
+              with path.open("rb") as f:
+                  while chunk:=f.read(1024*1024): combined.update(chunk);total+=len(chunk)
+          assert total==archive["size"] and combined.hexdigest()==archive["sha256"]
+          PY
       - name: Build temporary Android bridge instrumentation target
         if: matrix.abi == 'x86_64'
         shell: bash
@@ -224,6 +246,7 @@ jobs:
           done
           candidate="$GITHUB_WORKSPACE/android-native-prototype/neural-runtime-candidate/magpie"
           cp "$candidate/ReaderNeuralMagpieEngine.kt" "$candidate/ReaderNeuralMagpiePreviewBindings.kt" "$testdir/"
+          cp "$GITHUB_WORKSPACE/android-native-prototype/neural-diagnostics/magpie/ReaderNeuralMagpiePreparation.java" "$testdir/"
           cat > "$testdir/MagpieJniTest.kt" <<'KOTLIN'
           package com.tifloacosta.nativeprototype
 
@@ -285,8 +308,30 @@ jobs:
 
               @Test fun actualNativeSessionThroughReaderPreviewLeaseFixture() {
                   val m=fixture()
-                  val root=File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir,"magpie")
+                  val files=InstrumentationRegistry.getInstrumentation().targetContext.filesDir
+                  val privateRoot=File(files,"magpie")
+                  val input=File(files,"magpie-input")
+                  val model=File(input,ReaderNeuralMagpieAssets.tts.name).toPath()
+                  val codec=File(input,ReaderNeuralMagpieAssets.codec.name).toPath()
+                  val ranges=listOf(File(input,"range-0.tar").toPath(),File(input,"range-1.tar").toPath())
+                  val root=File(privateRoot,ReaderNeuralMagpiePreparation.VERSION)
+                  assertFalse(root.exists())
+                  assertEquals(ReaderNeuralMagpiePreparation.Outcome.CANCELLED,
+                      ReaderNeuralMagpiePreparation.prepare(privateRoot.toPath(),model,codec,ranges){
+                          privateRoot.list()?.any{it.startsWith(".magpie-stage-")}==true
+                      })
+                  assertFalse(root.exists())
+                  assertTrue(privateRoot.list()?.none{it.startsWith(".magpie-stage-")}==true)
+                  assertEquals(ReaderNeuralMagpiePreparation.Outcome.PREPARED,
+                      ReaderNeuralMagpiePreparation.prepare(privateRoot.toPath(),model,codec,ranges){false})
+                  assertEquals(ReaderNeuralMagpiePreparation.Outcome.ALREADY_PREPARED,
+                      ReaderNeuralMagpiePreparation.prepare(privateRoot.toPath(),model,codec,ranges){false})
                   val directories=mapOf(ttsID to File(root,"tts"),codecID to File(root,"codec"),tokenizerID to File(root,"tokenizer"))
+                  assertTrue(ReaderNeuralMagpieAssets.verify(ReaderNeuralMagpieAssets.Paths(
+                      File(directories.getValue(ttsID),ReaderNeuralMagpieAssets.tts.name),
+                      File(directories.getValue(codecID),ReaderNeuralMagpieAssets.codec.name),
+                      directories.getValue(tokenizerID))))
+                  Log.i("MAGPIE_JNI","MAGPIE_ANDROID_PREPARATION_12_OK")
                   val bindings=ReaderNeuralMagpiePreviewBindings.adapters(m,Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS.toSet(),true)
                   assertEquals(13,bindings.size)
                   var installed=false
@@ -349,22 +394,22 @@ jobs:
           app=org.tifloacosta.magpiejni
           adb install app/build/outputs/apk/debug/app-debug.apk
           adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          adb shell "run-as $app mkdir -p files/magpie/tts files/magpie/codec files/magpie/tokenizer"
+          adb shell "run-as $app mkdir -p files/magpie files/magpie-input"
           trap 'adb uninstall org.tifloacosta.magpiejni.test || true; adb uninstall org.tifloacosta.magpiejni || true' EXIT
           assets="$RUNNER_TEMP/magpie-assets"
           model=magpie_tts_multilingual_357m.v2607.f16.gguf
           codec=nemo_nano_codec_22khz_1.89kbps_21.5fps.decoder.f16.gguf
-          adb shell -T "run-as $app sh -c 'cat > files/magpie/tts/$model'" < "$assets/$model"
-          adb shell -T "run-as $app sh -c 'cat > files/magpie/codec/$codec'" < "$assets/$codec"
-          for file in "$assets"/tokenizer/*; do
+          adb shell -T "run-as $app sh -c 'cat > files/magpie-input/$model'" < "$assets/$model"
+          adb shell -T "run-as $app sh -c 'cat > files/magpie-input/$codec'" < "$assets/$codec"
+          for name in range-0.tar range-1.tar; do
+            file="$RUNNER_TEMP/magpie-ranges/$name"
             test -f "$file"
-            name="$(basename "$file")"
-            adb shell -T "run-as $app sh -c 'cat > files/magpie/tokenizer/$name'" < "$file"
+            adb shell -T "run-as $app sh -c 'cat > files/magpie-input/$name'" < "$file"
           done
           timeout 15m adb shell am instrument -w "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/magpie-evidence/jni-instrumentation.txt"
           grep -q 'OK (2 tests)' "$RUNNER_TEMP/magpie-evidence/jni-instrumentation.txt"
           adb logcat -d -s MAGPIE_JNI:I '*:S' | tee "$RUNNER_TEMP/magpie-evidence/jni-pcm.txt"
-          for marker in MAGPIE_JNI_13_CANDIDATE_ROUTES_OK MAGPIE_JNI_READER_WAV_OK MAGPIE_JNI_RECOVERY_OK MAGPIE_JNI_NATIVE_LEASE_CLOSE_OK; do
+          for marker in MAGPIE_ANDROID_PREPARATION_12_OK MAGPIE_JNI_13_CANDIDATE_ROUTES_OK MAGPIE_JNI_READER_WAV_OK MAGPIE_JNI_RECOVERY_OK MAGPIE_JNI_NATIVE_LEASE_CLOSE_OK; do
             grep -q "$marker" "$RUNNER_TEMP/magpie-evidence/jni-pcm.txt"
           done
           PROBE

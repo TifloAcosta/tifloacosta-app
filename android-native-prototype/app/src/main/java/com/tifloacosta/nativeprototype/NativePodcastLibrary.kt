@@ -27,23 +27,26 @@ internal class NativePodcastLibrary(context: Context) {
         }
     }
 
-    fun toggleFavoriteEpisode(title: String, url: String): Boolean {
-        val added = toggleFavorite(url)
+    fun toggleFavoriteEpisode(title: String, url: String): Boolean = synchronized(favoriteLock) {
+        val next = favorites().toMutableSet()
+        val added = next.add(url)
+        if (!added) next.remove(url)
         val existing = savedEpisodes().filterNot { it.url == url }.toMutableList()
         if (added) existing.add(0, NativeFollowedPodcast(title, url))
         val payload = JSONArray()
         existing.forEach { payload.put(JSONObject().put("title", it.title).put("url", it.url)) }
-        check(prefs.edit().putString("favorite-episodes", payload.toString()).commit()) {
+        check(prefs.edit().putStringSet("favorites", next)
+            .putString("favorite-episodes", payload.toString()).commit()) {
             "No se pudieron guardar los episodios favoritos."
         }
-        return added
+        added
     }
 
-    fun toggleFavorite(url: String): Boolean {
+    fun toggleFavorite(url: String): Boolean = synchronized(favoriteLock) {
         val next = favorites().toMutableSet()
         if (!next.add(url)) next.remove(url)
         check(prefs.edit().putStringSet("favorites", next).commit()) { "No se guardaron los favoritos." }
-        return url in next
+        url in next
     }
 
     fun subscriptions(): List<NativeFollowedPodcast> {
@@ -308,6 +311,7 @@ internal class NativePodcastLibrary(context: Context) {
     }
 
     companion object {
+        private val favoriteLock = Any()
         private val markerLock = Any()
         private val historyLock = Any()
         private val pendingLock = Any()

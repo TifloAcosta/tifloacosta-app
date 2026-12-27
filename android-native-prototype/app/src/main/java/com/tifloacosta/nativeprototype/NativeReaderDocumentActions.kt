@@ -50,6 +50,8 @@ fun NativeReaderDocumentActions(
     fragment: String,
     initialAudioExport: Boolean = false,
     onUnitChange: (Int) -> Unit = {},
+    navigationModes: List<Pair<Int, String>>? = null,
+    navigationUnit: Int? = null,
     onOcrCompleted: () -> Unit = {},
     onBack: () -> Unit
 ) {
@@ -109,9 +111,16 @@ fun NativeReaderDocumentActions(
             phononVoices.indexOf(prefs.getString("phonon.voice", "default")).coerceAtLeast(0)
         )
     }
-    var unit by remember(book.id) {
-        mutableIntStateOf(prefs.getInt("unit." + book.id, prefs.getInt("unit", 1))
-            .coerceIn(0, 2))
+    val presentationMode = remember(book.id) {
+        NativeReaderPresentation.fromStored(prefs.getInt(NativeReaderPresentation.PREFERENCE, 0))
+    }
+    val unitPreferenceKey = if (presentationMode == NativeReaderPresentation.BRAILLE)
+        NativeReaderPresentation.BRAILLE_UNIT else "unit." + book.id
+    val unitModes = navigationModes ?: NativeReaderTranslationStrings.navigationChoices(uiLanguage)
+        .mapIndexed { index, label -> index to label }
+    var unit by remember(book.id, unitPreferenceKey, navigationUnit) {
+        mutableIntStateOf(navigationUnit ?: prefs.getInt(unitPreferenceKey, prefs.getInt("unit", 1))
+            .coerceIn(0, 7))
     }
     var autoPlay by remember(book.id) {
         mutableIntStateOf(prefs.getInt("autoplay." + book.id, -1).coerceIn(-1, 1) + 1)
@@ -478,11 +487,13 @@ fun NativeReaderDocumentActions(
         if (book.tracks.isEmpty()) {
             ReaderAdjustableChoice(
                 NativeReaderTranslationStrings.get(uiLanguage, "unit"),
-                NativeReaderTranslationStrings.navigationChoices(uiLanguage), unit
-            ) {
-                unit = it
-                prefs.edit().putInt("unit." + book.id, it).apply()
-                onUnitChange(it)
+                unitModes.map { it.second },
+                unitModes.indexOfFirst { it.first == unit }.coerceAtLeast(0)
+            ) { choice ->
+                val chosen = unitModes[choice].first
+                unit = chosen
+                prefs.edit().putInt(unitPreferenceKey, chosen).apply()
+                onUnitChange(chosen)
             }
         }
         Text(NativeReaderTranslationStrings.get(uiLanguage, "voiceSettings"))

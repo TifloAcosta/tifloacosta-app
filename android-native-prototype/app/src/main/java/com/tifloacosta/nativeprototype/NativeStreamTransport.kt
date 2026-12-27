@@ -22,15 +22,29 @@ internal fun NativeStreamTransport() {
     val context = LocalContext.current
     val language = LocalNativeUiLanguage.current
     fun label(key: String) = NativePodcastStrings.get(language, key)
+    fun cinemaLabel(key: String) = NativeCinemaText.get(language, key)
+    var preview by remember(stream.cinemaSession) { mutableStateOf<Float?>(null) }
     Surface(tonalElevation = 3.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-            Text(stream.title, maxLines = 2, style = MaterialTheme.typography.titleSmall)
+            Text(stream.title, maxLines = 2, style = MaterialTheme.typography.titleSmall,
+                modifier = if (stream.cinema) Modifier.semantics { heading() } else Modifier)
+            if (stream.cinema) {
+                if (stream.preparing) Text(cinemaLabel("playbackLoading"), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                if (stream.failed) Text(cinemaPlaybackError(language, stream), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
             if (stream.duration > 0) {
-                val time = streamTime(stream.position) + " / " + streamTime(stream.duration)
+                val position = (preview?.toInt() ?: stream.position).coerceIn(0, stream.duration)
+                val time = if (stream.cinema) cinemaLabel("playbackPosition") + ": " + streamTime(position) +
+                    ". " + cinemaLabel("playbackDuration") + ": " + streamTime(stream.duration)
+                    else streamTime(stream.position) + " / " + streamTime(stream.duration)
                 if (stream.cinema && !stream.preparing && !stream.failed) {
                     Slider(
-                        value = stream.position.coerceIn(0, stream.duration).toFloat(),
-                        onValueChange = { NativeStreamPlaybackService.seek(context, it.toInt()) },
+                        value = position.toFloat(),
+                        onValueChange = { preview = it },
+                        onValueChangeFinished = {
+                            preview?.let { NativeStreamPlaybackService.seekCinema(context, stream.cinemaSession, it.toInt()) }
+                            preview = null
+                        },
                         valueRange = 0f..stream.duration.toFloat(),
                         modifier = Modifier.fillMaxWidth().semantics {
                             contentDescription = NativeMusicText.get(language, "position")
@@ -41,16 +55,29 @@ internal fun NativeStreamTransport() {
                     Text(time)
                 }
             }
-            val playLabel = label(if (stream.playing || stream.preparing) "pause" else "play")
-            val stopLabel = if (stream.cinema) NativeMusicText.get(language, "acoustClose") else NativeStreamLabels.stop(language)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            val playLabel = if (stream.cinema) cinemaLabel(when {
+                stream.playing || stream.preparing -> "playbackPause"
+                stream.failed -> "playbackRetry"
+                else -> "playbackResume"
+            }) else label(if (stream.playing || stream.preparing) "pause" else "play")
+            val stopLabel = if (stream.cinema) cinemaLabel("playbackStop") else NativeStreamLabels.stop(language)
+            if (stream.cinema) {
                 TextButton(onClick = { NativeStreamPlaybackService.toggle(context) },
-                    modifier = Modifier.semantics { contentDescription = playLabel }) {
-                    Text(playLabel)
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = playLabel }) { Text(playLabel) }
+                if (stream.duration > 0 && !stream.preparing && !stream.failed) {
+                    TextButton(onClick = { NativeStreamPlaybackService.jumpCinema(context, stream.cinemaSession, false) },
+                        modifier = Modifier.fillMaxWidth()) { Text(cinemaLabel("rewind")) }
+                    TextButton(onClick = { NativeStreamPlaybackService.jumpCinema(context, stream.cinemaSession, true) },
+                        modifier = Modifier.fillMaxWidth()) { Text(cinemaLabel("forward")) }
                 }
                 TextButton(onClick = { NativeStreamPlaybackService.stop(context) },
-                    modifier = Modifier.semantics { contentDescription = stopLabel }) {
-                    Text(stopLabel)
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = stopLabel }) { Text(stopLabel) }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { NativeStreamPlaybackService.toggle(context) },
+                        modifier = Modifier.semantics { contentDescription = playLabel }) { Text(playLabel) }
+                    TextButton(onClick = { NativeStreamPlaybackService.stop(context) },
+                        modifier = Modifier.semantics { contentDescription = stopLabel }) { Text(stopLabel) }
                 }
             }
         }

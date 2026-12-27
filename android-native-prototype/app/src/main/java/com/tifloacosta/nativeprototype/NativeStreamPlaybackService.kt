@@ -20,7 +20,8 @@ internal data class NativeStreamState(
     val queueSize: Int = 0, val shuffle: Boolean = false, val repeat: NativeMusicRepeat = NativeMusicRepeat.OFF,
     val musicAlbum: String = "", val musicArtist: String = "", val playlistId: String = "", val eqAvailable: Boolean = false, val onlineMusic: Boolean = false, val cinema: Boolean = false, val videoWidth: Int = 0, val videoHeight: Int = 0, val podcast: Boolean = false,
     val videoTracks: List<NativeVideoTrack> = emptyList(), val trackIndex: Int = -1,
-    val cueText: String = "", val driveFailure: NativeCinemaDrive.Failure? = null
+    val cueText: String = "", val driveFailure: NativeCinemaDrive.Failure? = null,
+    val cinemaSession: String = ""
 )
 
 /** Stream playback lives outside Compose. Explicit play is required after process death. */
@@ -41,6 +42,8 @@ class NativeStreamPlaybackService : Service() {
         private const val PAUSE = "stream.PAUSE"
         private const val PLAY = "stream.PLAY"
         private const val SEEK = "stream.SEEK"
+        private const val CINEMA_SEEK = "stream.CINEMA_SEEK"
+        private const val CINEMA_JUMP = "stream.CINEMA_JUMP"
         private const val MUSIC_JUMP = "stream.MUSIC_JUMP"
         private const val MUSIC_SLEEP = "stream.MUSIC_SLEEP"
         internal val musicSleepDeadline = MutableStateFlow(0L)
@@ -304,6 +307,16 @@ class NativeStreamPlaybackService : Service() {
         }
         internal fun toggle(context: Context) = send(context, TOGGLE)
         internal fun seek(context: Context, position: Int) = send(context, SEEK, position)
+        internal fun seekCinema(context: Context, session: String, position: Int) =
+            sendCinemaCommand(context, session, CINEMA_SEEK, position)
+        internal fun jumpCinema(context: Context, session: String, forward: Boolean) =
+            sendCinemaCommand(context, session, CINEMA_JUMP, if (forward) 1 else -1)
+        private fun sendCinemaCommand(context: Context, session: String, action: String, position: Int) {
+            val current = state.value
+            if (session.isBlank() || !current.cinema || current.cinemaSession != session) return
+            context.startService(Intent(context, NativeStreamPlaybackService::class.java)
+                .setAction(action).putExtra("cinemaSession", session).putExtra("position", position))
+        }
         internal fun stop(context: Context) = send(context, STOP)
         internal fun stopCinema(context: Context) {
             cinemaRequest.set(null)
@@ -407,6 +420,8 @@ class NativeStreamPlaybackService : Service() {
         }.getOrDefault(false)
     }
 
+    private val cinemaSeekQueue = NativeCinemaSeekQueue()
+    private val cinemaSeekTimeout = Runnable { if (cinemaSeekQueue.target != null) fail() }
     private var cinemaParts = emptyList<Pair<String,String>>()
     private var cinemaIndex = 0
     private var cinemaSource: NativeCinemaRangeSource? = null
@@ -519,7 +534,7 @@ class NativeStreamPlaybackService : Service() {
     private val ticker = object : Runnable {
         override fun run() {
             if (expireMusicSleep()) return
-            if (prepared) {
+            if (prepared && cinemaSeekQueue.target == null) {
                 val position = if (state.value.duration > 0) runCatching { player?.currentPosition ?: state.value.position }.getOrDefault(state.value.position).coerceIn(0, state.value.duration) else 0
                 state.value = state.value.copy(position = position)
                 if (SystemClock.elapsedRealtime() - lastSave >= 5000) persist()
@@ -597,7 +612,8 @@ class NativeStreamPlaybackService : Service() {
                 if (!playingPodcast) cancelPodcastSleep()
                 state.value = NativeStreamState(title = title, url = url, preparing = true,
                     position = if (intent.getBooleanExtra("onlineMusic", false)) 0 else prefs.getInt(key(if(intent.getBooleanExtra("publicCinema",false)) "cinema:"+url else url), 0).coerceAtLeast(0),
-                    onlineMusic = intent.getBooleanExtra("onlineMusic", false), cinema=intent.getBooleanExtra("publicCinema",false), podcast = playingPodcast)
+                    onlineMusic = intent.getBooleanExtra("onlineMusic", false), cinema=intent.getBooleanExtra("publicCinema",false), podcast = playingPodcast,
+                    cinemaSession = if (intent.getBooleanExtra("publicCinema",false)) java.util.UUID.randomUUID().toString() else "")
                 showForeground()
                 prepare()
             }
@@ -667,6 +683,8 @@ class NativeStreamPlaybackService : Service() {
             PLAY -> play()
             PAUSE -> pause()
             SEEK -> seek(intent.getIntExtra("position", 0))
+            CINEMA_SEEK -> if (matchesCinemaSession(intent)) seek(intent.getIntExtra("position", 0))
+            CINEMA_JUMP -> if (matchesCinemaSession(intent)) jumpStream(intent.getIntExtra("position", 1) > 0)
             MUSIC_JUMP -> if (state.value.musicId.isNotBlank()) jumpStream(intent.getIntExtra("position", 1) > 0)
             MUSIC_SLEEP -> if (state.value.musicId.isNotBlank()) scheduleMusicSleep(intent.getIntExtra("position", 0))
             PODCAST_SLEEP -> if (playingPodcast) schedulePodcastSleep(intent.getIntExtra("position", 0))
@@ -684,11 +702,15 @@ class NativeStreamPlaybackService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun matchesCinemaSession(intent: Intent): Boolean =
+        state.value.cinema && state.value.cinemaSession.isNotBlank() &&
+            state.value.cinemaSession == intent.getStringExtra("cinemaSession")
+
     private fun jumpStream(forward: Boolean) {
         val localMusic = state.value.musicId.isNotBlank()
         val seconds = if (playingPodcast) podcastJumpSeconds(this, forward) else if (localMusic) 15 else 30
         val delta = seconds * 1_000L * if (forward) 1 else -1
-        val position = if (localMusic && prepared)
+        val position = cinemaSeekQueue.target ?: if ((localMusic || state.value.cinema) && prepared)
             runCatching { player?.currentPosition ?: state.value.position }.getOrDefault(state.value.position)
             else state.value.position
         val target = (position + delta).coerceIn(0L, Int.MAX_VALUE.toLong())
@@ -748,6 +770,7 @@ class NativeStreamPlaybackService : Service() {
         val (title,url) = cinemaParts.getOrNull(cinemaIndex) ?: return
         if (localVideo == null) NativeCinemaSaved.allow(url)
         state.value = NativeStreamState(title=title.take(250),url=url,preparing=true,cinema=true,
+            cinemaSession=java.util.UUID.randomUUID().toString(),
             position=if(resume && url.startsWith("personal-document:")) prefs.getInt(key(url),0).coerceAtLeast(0) else if(resume && url.startsWith("personal-cinema:")) NativeCinemaPersonal.position(this,url.removePrefix("personal-cinema:")) else if(resume && localVideo == null) NativeCinemaSaved.resume(this,url,prefs.getInt(key("cinema:"+url),0).coerceAtLeast(0)) else 0)
         showForeground()
         if (driveRequest != null) prepareDrive() else prepare()
@@ -937,6 +960,19 @@ class NativeStreamPlaybackService : Service() {
                     if(player === source && state.value.cinema) state.value=state.value.copy(videoWidth=width.coerceAtLeast(0),videoHeight=height.coerceAtLeast(0))
                 }
             }
+            candidate.setOnSeekCompleteListener { source ->
+                if (source !== player || !state.value.cinema || cinemaSeekQueue.target == null) return@setOnSeekCompleteListener
+                handler.removeCallbacks(cinemaSeekTimeout)
+                val next = cinemaSeekQueue.complete()
+                if (next != null) issueCinemaSeek(next)
+                else {
+                    val current = state.value
+                    val position = runCatching { source.currentPosition }.getOrDefault(current.position).coerceIn(0, current.duration)
+                    state.value = current.copy(position = position, cueText = "")
+                    persist()
+                    updateSession()
+                }
+            }
             candidate.setOnPreparedListener {
                 if (player !== it) return@setOnPreparedListener
                 handler.removeCallbacks(preparationTimeout)
@@ -956,7 +992,12 @@ class NativeStreamPlaybackService : Service() {
                 }
                 if (state.value.musicId.isNotBlank()) applyEqualizer()
                 if (duration == 0 && state.value.musicId.isBlank() && !state.value.onlineMusic) prefs.edit().remove(key(if(state.value.cinema) "cinema:"+url else url)).apply()
-                if (position > 0 && runCatching { it.seekTo(position) }.isFailure) { fail(); return@setOnPreparedListener }
+                if (position > 0) {
+                    if (state.value.cinema) {
+                        seek(position)
+                        if (!prepared) return@setOnPreparedListener
+                    } else if (runCatching { it.seekTo(position) }.isFailure) { fail(); return@setOnPreparedListener }
+                }
                 if (pendingPlay && NativePlaybackOwner.arbiter.owns(lease)) {
                     // Keep the Pause action available even if preparation
                     // completed while waiting for transient focus to return.
@@ -1013,6 +1054,10 @@ class NativeStreamPlaybackService : Service() {
                             prepare()
                             return@setOnCompletionListener
                         }
+                    }
+                    if (state.value.cinema) {
+                        handler.removeCallbacks(cinemaSeekTimeout)
+                        cinemaSeekQueue.reset()
                     }
                     playingPodcastQueue = false
                     podcastUpcoming = emptyList()
@@ -1114,16 +1159,16 @@ class NativeStreamPlaybackService : Service() {
         handler.removeCallbacks(bufferingTimeout)
         if (prepared) {
             if (state.value.duration > 0) {
-                val position = runCatching { player?.currentPosition ?: state.value.position }.getOrDefault(state.value.position).coerceIn(0, state.value.duration)
+                val position = (cinemaSeekQueue.target ?: runCatching { player?.currentPosition ?: state.value.position }.getOrDefault(state.value.position)).coerceIn(0, state.value.duration)
                 runCatching { player?.pause() }
                 state.value = state.value.copy(position = position, playing = false)
                 persist()
             } else {
-                releasePlayer()
+                releasePlayer(keepLocalSource = state.value.cinema)
                 state.value = state.value.copy(position = 0, playing = false)
             }
         } else {
-            if (player != null) releasePlayer()
+            if (player != null) releasePlayer(keepLocalSource = state.value.cinema)
             state.value = state.value.copy(playing = false, preparing = false)
         }
         handler.removeCallbacks(ticker)
@@ -1139,11 +1184,25 @@ class NativeStreamPlaybackService : Service() {
     private fun seek(position: Int) {
         if (!prepared || state.value.duration <= 0) return
         val target = position.coerceIn(0, state.value.duration)
+        if (state.value.cinema) {
+            val launch = cinemaSeekQueue.request(target)
+            state.value = state.value.copy(position = target, cueText = "")
+            if (launch != null) issueCinemaSeek(launch)
+            updateSession()
+            return
+        }
         runCatching { player?.seekTo(target) ?: error("Player unavailable") }.onSuccess {
             state.value = state.value.copy(position = target, cueText = "")
             persist()
             updateSession()
         }.onFailure { fail() }
+    }
+
+    private fun issueCinemaSeek(target: Int) {
+        handler.removeCallbacks(cinemaSeekTimeout)
+        runCatching { player?.seekTo(target) ?: error("Player unavailable") }
+            .onSuccess { handler.postDelayed(cinemaSeekTimeout, 30_000L) }
+            .onFailure { fail() }
     }
 
     private fun applyEqualizer() {
@@ -1158,14 +1217,16 @@ class NativeStreamPlaybackService : Service() {
         state.value = state.value.copy(eqAvailable = success)
     }
 
-    private fun releasePlayer() {
+    private fun releasePlayer(keepLocalSource: Boolean = false) {
         runCatching { equalizer?.release() }
         equalizer = null
         cinemaSource?.close(); cinemaSource=null
-        localVideo = null
+        if (!keepLocalSource) localVideo = null
         if (state.value.cinema) state.value = state.value.copy(videoTracks = emptyList(), trackIndex = -1, cueText = "")
         val old = player
         player = null
+        handler.removeCallbacks(cinemaSeekTimeout)
+        cinemaSeekQueue.reset()
         musicVolumeDucked = false
         musicCompletedWhileWaiting = false
         prepared = false
@@ -1183,7 +1244,9 @@ class NativeStreamPlaybackService : Service() {
         handler.removeCallbacks(preparationTimeout)
         handler.removeCallbacks(bufferingTimeout)
         persist()
-        releasePlayer()
+        // Retain the already-authorized local document in memory for Retry.
+        // Explicit stop or replacement still clears it.
+        releasePlayer(keepLocalSource = state.value.cinema)
         NativePlaybackOwner.arbiter.release(lease)
         abandonFocus()
         state.value = state.value.copy(failed = true, preparing = false, playing = false, videoWidth = 0, videoHeight = 0, driveFailure = driveFailure)

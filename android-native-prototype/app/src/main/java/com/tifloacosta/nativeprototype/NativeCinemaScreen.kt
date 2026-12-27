@@ -8,6 +8,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -173,6 +177,13 @@ internal object NativeCinemaText {
         "allGenres" to listOf("Todos los géneros","All genres","Tous les genres","Alle Genres","Tutti i generi","Todos os géneros"),
         "season" to listOf("Temporada","Season","Saison","Staffel","Stagione","Temporada"),
         "part" to listOf("Parte","Part","Partie","Teil","Parte","Parte"),
+        "playbackLoading" to listOf("Cargando reproducción","Loading playback","Chargement de la lecture","Wiedergabe wird geladen","Caricamento riproduzione","A carregar reprodução"),
+        "playbackPosition" to listOf("Posición","Position","Position","Position","Posizione","Posição"),
+        "playbackDuration" to listOf("Duración","Duration","Durée","Dauer","Durata","Duração"),
+        "playbackPause" to listOf("Pausar reproducción","Pause playback","Mettre en pause","Wiedergabe pausieren","Metti in pausa","Pausar reprodução"),
+        "playbackResume" to listOf("Reanudar reproducción","Resume playback","Reprendre la lecture","Wiedergabe fortsetzen","Riprendi riproduzione","Retomar reprodução"),
+        "playbackRetry" to listOf("Reintentar reproducción","Retry playback","Réessayer la lecture","Wiedergabe erneut versuchen","Riprova riproduzione","Tentar reproduzir novamente"),
+        "playbackStop" to listOf("Detener reproducción","Stop playback","Arrêter la lecture","Wiedergabe stoppen","Ferma riproduzione","Parar reprodução"),
         "rewind" to listOf("Retroceder 30 segundos","Back 30 seconds","Reculer de 30 secondes","30 Sekunden zurück","Indietro di 30 secondi","Recuar 30 segundos"),
         "forward" to listOf("Avanzar 30 segundos","Forward 30 seconds","Avancer de 30 secondes","30 Sekunden vor","Avanti di 30 secondi","Avançar 30 segundos"),
         "externalTitle" to listOf("Abrir obra en plataforma original","Open title on original platform","Ouvrir sur la plateforme originale","Titel auf Originalplattform öffnen","Apri opera sulla piattaforma originale","Abrir obra na plataforma original"),
@@ -182,7 +193,7 @@ internal object NativeCinemaText {
     fun get(language: String, key: String) = rows.getValue(key)[languages.indexOf(language).takeIf { it >= 0 } ?: 0]
 }
 
-private fun cinemaPlaybackError(language:String,stream:NativeStreamState):String {
+internal fun cinemaPlaybackError(language:String,stream:NativeStreamState):String {
     val key = when(stream.driveFailure) {
         NativeCinemaDrive.Failure.LIMITED -> "driveLimited"
         NativeCinemaDrive.Failure.CONFIGURATION -> "driveConfiguration"
@@ -276,14 +287,10 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
         NativeAudiocinematecaScreen(language) { page = "source" }
         return
     }
-    if (page == "searchAccount") {
-        NativeAudiocinematecaScreen(language, initialQuery = globalQuery, initialCategory = globalKind,
-            initialAudioLanguage = globalLanguage) { page = "globalSearch" }
-        return
-    }
-    if (page == "globalSearch") {
+    if (page == "globalSearch" || page == "searchAccount") {
         NativeCinemaIndexScreen(NativeCinemaDirectory.searchable("allLanguages"), language,
             globalSearch = true, initialQuery = globalQuery, initialLanguage = globalLanguage, initialKind = globalKind,
+            accountSearchOpen = page == "searchAccount", onAccountBack = { page = "globalSearch" },
             onAccountSearch = { query, lang, kind ->
                 globalQuery = query; globalLanguage = lang; globalKind = kind; page = "searchAccount"
             }) { page = "home" }
@@ -480,7 +487,6 @@ private fun NativeCinemaLiveFolderScreen(source: NativeCinemaSource, language: S
                 if(stream.cinema) {
                     NativeCinemaVideoSurface(stream)
                     NativeStreamTransport()
-                    if(stream.failed) Text(cinemaPlaybackError(language,stream),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 }
             }
             items(folders,key={"folder:"+it.id}) { folder ->
@@ -510,7 +516,8 @@ private fun NativeCinemaLiveFolderScreen(source: NativeCinemaSource, language: S
 @Composable
 private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language: String, browseFolders: Boolean = false,
     globalSearch: Boolean = false, initialQuery: String = "", initialLanguage: String = "allLanguages",
-    initialKind: String = "allKinds", onAccountSearch: ((String, String, String) -> Unit)? = null, onBack: () -> Unit) {
+    initialKind: String = "allKinds", accountSearchOpen: Boolean = false, onAccountBack: () -> Unit = {},
+    onAccountSearch: ((String, String, String) -> Unit)? = null, onBack: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     fun t(key: String) = NativeCinemaText.get(language,key)
@@ -536,8 +543,10 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
         if (browseFolders) nativeCinemaFolderListing(hits, folderPath.map { it.id }) else NativeCinemaFolderListing(emptyList(), hits)
     }
     var count by remember { mutableIntStateOf(30) }
+    val listState = rememberLazyListState()
     fun backFromFolder() {
-        if (externalSearchOpen) externalSearchOpen = false
+        if (accountSearchOpen) onAccountBack()
+        else if (externalSearchOpen) externalSearchOpen = false
         else if (browseFolders && folderPath.isNotEmpty()) { folderPath = folderPath.dropLast(1); count = 30 } else onBack()
     }
     var status by remember { mutableStateOf("") }
@@ -614,16 +623,27 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
     }
     LaunchedEffect(browseFolders) { if (browseFolders) search(false) }
     BackHandler { backFromFolder() }
+    if (accountSearchOpen) {
+        // Keep this search's results, pagination and scroll in composition.
+        NativeAudiocinematecaScreen(language, initialQuery = query, initialCategory = searchKind,
+            initialAudioLanguage = searchLanguage, onBack = onAccountBack)
+        return
+    }
     if (externalSearchOpen) {
         NativeCinemaExternalSearchScreen(language, query, searchLanguage, searchKind, arteChecked) { externalSearchOpen = false }
         return
     }
     Scaffold { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp), state = listState,
+            verticalArrangement=Arrangement.spacedBy(8.dp)) {
             item {
                 TextButton(onClick={ backFromFolder() }) { Text(NativeUiText.get(language,"back")) }
                 Text(if(globalSearch) t("searchWorks") else sources.singleOrNull()?.name ?: "Universo Audesc",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics { heading() })
                 if(driveConfig==null && searchSources.any { it.id.startsWith("audesc-") }) Text(t("driveConfiguration"))
+                if (!browseFolders) OutlinedTextField(query, { if(query != it) { query=it; clearResults() } },
+                    label = { Text(t("titleQuery")) }, singleLine = true, enabled = job == null,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { search(false) }), modifier = Modifier.fillMaxWidth())
                 if (globalSearch) {
                     Text(t("searchScope"))
                     OutlinedButton(onClick = { languageMenu = true }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("adLanguage") + ": " + t(searchLanguage)) }
@@ -649,11 +669,6 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                 if(stream.cinema) {
                     NativeCinemaVideoSurface(stream)
                     NativeStreamTransport()
-                    if(stream.failed) Text(cinemaPlaybackError(language,stream),modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
-                    if(stream.duration>0) {
-                        TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position-30000).coerceAtLeast(0))}) {Text(t("rewind"))}
-                        TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position.toLong()+30000).coerceAtMost(stream.duration.toLong()).toInt())}) {Text(t("forward"))}
-                    }
                 }
                 if (browseFolders) {
                     Text(t("indexedFoldersInfo"))
@@ -662,7 +677,6 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                         TextButton(onClick={ backFromFolder() }) { Text(t("parentFolder")) }
                     }
                 } else {
-                    OutlinedTextField(query,{ if(query != it) { query=it; clearResults() } },label={ Text(t("titleQuery")) },singleLine=true,enabled=job==null,modifier=Modifier.fillMaxWidth())
                     Button(onClick={ search(false) },enabled=job==null && query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text(t(if(globalSearch) "searchWorks" else "searchCatalogue")) }
                     if(globalSearch && searchLanguage in setOf("allLanguages","spanish","spain","latino") && query.isNotBlank() && onAccountSearch != null) {
                         OutlinedButton(onClick={ onAccountSearch(query.trim(),searchLanguage,searchKind) },enabled=job==null,modifier=Modifier.fillMaxWidth()) { Text("Audiocinemateca: " + t("signInCatalogue")) }
@@ -717,6 +731,14 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                                 else NativeStreamPlaybackService.startCinemaParts(context, internationalParts(work,language),index)
                             } catch(_:Exception) { status = m("error") }
                         }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+                        if (!work.external) {
+                            val partTitle = internationalParts(work, language)[index].first
+                            val favoriteLabel = t(if (NativeCinemaSaved.key(url) in favoriteKeys) "removeFavorite" else "addFavorite") + ": " + partTitle
+                            OutlinedButton(onClick = {
+                                try { NativeCinemaSaved.togglePart(context, provider.id, partTitle, url) }
+                                catch (_: Exception) { status = m("error") }
+                            }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = favoriteLabel }) { Text(favoriteLabel) }
+                        }
                     }
                 }
             }
@@ -779,6 +801,8 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
     fun t(key: String) = NativeCinemaText.get(language,key)
     fun m(key: String) = NativeMusicText.get(language,key)
     val stream by NativeStreamPlaybackService.state.collectAsState()
+    val favoriteRevision by NativeCinemaSaved.revision.collectAsState()
+    val favoriteKeys = remember(favoriteRevision) { NativeCinemaSaved.entries(context, true).map { it.key }.toSet() }
     var sessionAccount by remember { mutableStateOf<Pair<String,String>?>(null) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -921,11 +945,6 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
                 if(stream.cinema) {
                     NativeCinemaVideoSurface(stream)
                     NativeStreamTransport()
-                    if(stream.failed) Text(cinemaPlaybackError(language,stream),modifier=Modifier.semantics {liveRegion=LiveRegionMode.Polite})
-                    if(stream.duration>0) {
-                        TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position-30000).coerceAtLeast(0))}) {Text(t("rewind"))}
-                        TextButton(onClick={NativeStreamPlaybackService.seek(context,(stream.position.toLong()+30000).coerceAtMost(stream.duration.toLong()).toInt())}) {Text(t("forward"))}
-                    }
                 }
                 if(status.isNotBlank()) Text(status,modifier=Modifier.semantics {liveRegion=LiveRegionMode.Polite})
             }
@@ -941,6 +960,13 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
                         }
                         catch(_:Exception){status=m("error")}
                     },modifier=Modifier.fillMaxWidth().semantics { contentDescription = NativePodcastStrings.get(language,"play")+": "+label }) {Text(NativePodcastStrings.get(language,"play")+": "+label)}
+                    val partTitle = selected!!.title + " · " + label
+                    val favoriteLabel = t(if (NativeCinemaSaved.key(part.url) in favoriteKeys) "removeFavorite" else "addFavorite") + ": " + partTitle
+                    OutlinedButton(onClick = {
+                        try { NativeCinemaSaved.togglePart(context, "audiocinemateca", partTitle, part.url) }
+                        catch (_: Exception) { status = m("error") }
+                    }, enabled = job == null && sessionAccount != null,
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = favoriteLabel }) { Text(favoriteLabel) }
                     OutlinedButton(onClick={pendingDownload=part},enabled=job==null && sessionAccount!=null,modifier=Modifier.fillMaxWidth()){Text(nativeCinemaPersonalText(language,21)+": "+label)}
                 }
             }
@@ -977,6 +1003,8 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     val stream by NativeStreamPlaybackService.state.collectAsState()
+    val favoriteRevision by NativeCinemaSaved.revision.collectAsState()
+    val favoriteKeys = remember(favoriteRevision) { NativeCinemaSaved.entries(context, true).map { it.key }.toSet() }
     fun t(key:String)=NativeCinemaText.get(language,key)
     fun m(key:String)=NativeMusicText.get(language,key)
     var works by remember { mutableStateOf(emptyList<NativeInternationalWork>()) }
@@ -1010,11 +1038,12 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
     }
     LaunchedEffect(source.id){load()}
     val filtered=remember(works,query){works.filter{NativeCinemaInternational.matches(it,query)}}
-    BackHandler{if(downloadProgress>=0)job?.cancel() else onBack()}
+    fun back() { if(downloadProgress>=0) job?.cancel() else onBack() }
+    BackHandler{back()}
     Scaffold{padding->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             item{
-                TextButton(onClick=onBack){Text(NativeUiText.get(language,"back"))}
+                TextButton(onClick={back()}){Text(NativeUiText.get(language,"back"))}
                 Text(source.name,style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})
                 if (source.id == "tape-territory") {
                     TapeTerritoryCredit(language)
@@ -1026,7 +1055,7 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
                 if(job!=null)TextButton(onClick={job?.cancel()}){Text(m("cancel"))}
                 if(status.isNotBlank())Text(status,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
                 if(job==null&&status.isBlank())Text(if(filtered.isEmpty())t("noWorks")else t("resultCount")+": "+filtered.size)
-                if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport();if(stream.failed) Text(cinemaPlaybackError(language,stream),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})}
+                if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport()}
             }
             items(filtered.take(count),key={it.id}){work->
                 Column(Modifier.fillMaxWidth()){
@@ -1042,6 +1071,14 @@ private fun NativeCinemaInternationalScreen(source:NativeCinemaSource,language:S
                             }catch(_:Exception){status=m("error")}
                         },modifier=Modifier.fillMaxWidth().semantics { contentDescription = actionLabel }){
                             Text(actionLabel)
+                        }
+                        if (!work.external) {
+                            val partTitle = internationalParts(work, language)[index].first
+                            val favoriteLabel = t(if (NativeCinemaSaved.key(url) in favoriteKeys) "removeFavorite" else "addFavorite") + ": " + partTitle
+                            OutlinedButton(onClick = {
+                                try { NativeCinemaSaved.togglePart(context, source.id, partTitle, url) }
+                                catch (_: Exception) { status = m("error") }
+                            }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = favoriteLabel }) { Text(favoriteLabel) }
                         }
                     }
                 }
@@ -1070,6 +1107,10 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
     var confirming by remember(favorites) { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
     var pendingRemoval by remember(favorites) { mutableStateOf<NativeCinemaSavedEntry?>(null) }
+    fun personalFavorites() = if (favorites) NativeCinemaPersonal.snapshot(context).items
+        .filter { it.favorite && NativeCinemaPersonal.file(context, it) != null } else emptyList()
+    var personalEntries by remember(favorites) { mutableStateOf(personalFavorites()) }
+    var pendingPersonalRemoval by remember(favorites) { mutableStateOf<NativeCinemaPersonalItem?>(null) }
     val column = listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
     val clearLabel = listOf("Vaciar historial de Multicines","Clear cinema history","Vider l’historique cinéma","Kinoverlauf löschen","Cancella cronologia cinema","Limpar histórico de cinema")[column]
     pendingRemoval?.let { entry ->
@@ -1093,6 +1134,32 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
                     }
                 }
             }) { Text(removeLabel) } }
+        )
+    }
+    pendingPersonalRemoval?.let { row ->
+        AlertDialog(
+            onDismissRequest = { pendingPersonalRemoval = null },
+            title = { Text(t("removeFavorite")) },
+            text = { Text(row.title) },
+            dismissButton = { TextButton(onClick = { pendingPersonalRemoval = null }) { Text(NativeMusicText.get(language,"cancel")) } },
+            confirmButton = { TextButton(onClick = {
+                pendingPersonalRemoval = null
+                if (!loading && !clearing) {
+                    clearing = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            personalEntries = withContext(Dispatchers.IO) {
+                                if (NativeCinemaPersonal.snapshot(context).items.any { it.id == row.id && it.favorite })
+                                    NativeCinemaPersonal.favorite(context, row.id)
+                                personalFavorites()
+                            }
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                        catch (_: Exception) { error = NativeMusicText.get(language,"error") }
+                        finally { clearing = false }
+                    }
+                }
+            }) { Text(t("removeFavorite")) } }
         )
     }
     if (confirming && !favorites) AlertDialog(
@@ -1129,7 +1196,8 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
         error = NativeMusicText.get(language, "loading")
         scope.launch {
             try {
-                for (provider in listOf("movies-for-the-blind", "tape-territory")) {
+                val providers = listOf("movies-for-the-blind", "tape-territory")
+                for (provider in if (entry.source in providers) listOf(entry.source) else providers) {
                     val works = try {
                         NativeCinemaInternational.load(provider)
                     } catch (e: kotlinx.coroutines.CancellationException) {
@@ -1161,10 +1229,25 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
                 TextButton(onClick=onBack){Text(NativeUiText.get(language,"back"))}
                 Text(t(if(favorites)"favorites" else "history"),style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})
                 if(!favorites && entries.isNotEmpty()) TextButton(enabled = !loading && !clearing, onClick = { confirming = true }) { Text(clearLabel) }
-                if(entries.isEmpty())Text(t("emptySaved"))
+                if(entries.isEmpty() && personalEntries.isEmpty())Text(t("emptySaved"))
                 if (stream.cinema && stream.url.startsWith("https://tapeterritory.com/")) TapeTerritoryCredit(language)
                 if(error.isNotBlank())Text(error,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
-                if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport();if(stream.failed)Text(cinemaPlaybackError(language,stream),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})}
+                if(stream.cinema){NativeCinemaVideoSurface(stream);NativeStreamTransport()}
+            }
+            if (favorites && personalEntries.isNotEmpty()) item {
+                Text(nativeCinemaPersonalText(language,0), style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() })
+            }
+            items(personalEntries, key = { "personal:" + it.id }) { row ->
+                Column {
+                    Text(row.title, modifier = Modifier.semantics { heading() })
+                    Button(enabled = !loading && !clearing, onClick = {
+                        try { NativeStreamPlaybackService.startPersonalCinema(context, row.id) }
+                        catch (_: Exception) { error = NativeMusicText.get(language,"error") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(t("resume") + ": " + row.title) }
+                    OutlinedButton(enabled = !loading && !clearing, onClick = { pendingPersonalRemoval = row },
+                        modifier = Modifier.fillMaxWidth()) { Text(t("removeFavorite") + ": " + row.title) }
+                }
             }
             items(entries,key={it.key}){entry->
                 Column{

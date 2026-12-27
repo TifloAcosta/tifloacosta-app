@@ -170,7 +170,9 @@ class NativeCinemaAccessibilityContractTest {
         assertTrue(transport.contains("contentDescription = playLabel"))
         assertTrue(transport.contains("contentDescription = stopLabel"))
         assertTrue(transport.contains("stateDescription = time"))
-        assertTrue(transport.contains("onValueChange = { NativeStreamPlaybackService.seek(context, it.toInt()) }"))
+        assertTrue(transport.contains("onValueChange = { preview = it }"))
+        assertTrue(transport.contains("onValueChangeFinished = {"))
+        assertTrue(transport.contains("NativeStreamPlaybackService.seekCinema(context, stream.cinemaSession, it.toInt())"))
         assertTrue(transport.contains("stream.cinema && !stream.preparing && !stream.failed"))
     }
 

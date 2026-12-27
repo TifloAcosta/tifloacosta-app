@@ -80,6 +80,25 @@ internal object NativeCinemaSaved {
         val id=driveKey(hit);val old=entries(context,true)
         save(context,true,if(old.any{it.key==id})old.filterNot{it.key==id}else listOf(NativeCinemaSavedEntry(id,hit.source,hit.name,0,0,System.currentTimeMillis(),hit))+old)
     }
+    /** Favourite a playable catalogue part without storing its URL, account,
+     * or credentials. Opening it always resolves the hash against the current
+     * authorized/provider catalogue, just like history. */
+    @Synchronized fun togglePart(context: Context, source: String, title: String, reference: String) {
+        require(source in setOf("audiocinemateca", "tape-territory", "movies-for-the-blind"))
+        require(title.isNotBlank())
+        require(if (source == "audiocinemateca") NativeAudiocinemateca.mediaUrl(reference) == reference
+            else runCatching {
+                val uri = java.net.URI(reference)
+                uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null &&
+                    uri.port == -1 && uri.fragment == null &&
+                    (source != "tape-territory" || uri.host == "tapeterritory.com")
+            }.getOrDefault(false))
+        val id = key(reference)
+        val old = entries(context, true)
+        save(context, true, if (old.any { it.key == id }) old.filterNot { it.key == id }
+            else listOf(NativeCinemaSavedEntry(id, source, title.take(250), 0, 0, System.currentTimeMillis())) + old)
+    }
+
     @Synchronized fun remove(context:Context,favorites:Boolean,id:String){
         if(!favorites) {
             suppressed.add(id)

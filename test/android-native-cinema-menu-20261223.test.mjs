@@ -30,7 +30,7 @@ test('one search queries the approved native catalogues with language filters an
   assert.match(source,/NativeStreamPlaybackService.startCinemaParts\(context, internationalParts\(work,language\),index\)/);
   assert.match(source,/NativeStreamPlaybackService.startPersonalCinema\(context,row.id\)/);
   assert.match(source,/onAccountSearch\(query.trim\(\),searchLanguage,searchKind\)/);
-  assert.match(source,/NativeAudiocinematecaScreen\(language, initialQuery = globalQuery, initialCategory = globalKind,/);
+  assert.match(source,/NativeAudiocinematecaScreen\(language, initialQuery = query, initialCategory = searchKind,/);
   assert.match(source,/if\(job!=null\) TextButton\(onClick=\{ job\?\.cancel\(\) \}\)/);
 });
 test('discovery offers the same official specialized directories, not unverified matches',()=>{

@@ -49,6 +49,21 @@ jobs:
           assert first_difference(b"abc",b"abd")==2
           assert first_difference(b"ab",b"abc")==2
           assert first_difference(b"",b"a")==0
+          # This is an in-memory observation of the exact pinned TAR ranges only.
+          # Never select an occurrence for staging or change the strict extractor.
+          def record_occurrence(raw,name,data,range_number,offset,known):
+              entries=raw.setdefault(name,[])
+              assert not entries or (name in known and len(entries)==1),f"Unexpected repeated member: {name!r}"
+              entries.append((range_number,offset,data))
+          test={}
+          record_occurrence(test,"config",b"old",0,512,{"config"})
+          record_occurrence(test,"config",b"new",1,1024,{"config"})
+          assert [entry[2] for entry in test["config"]]==[b"old",b"new"]
+          for key,allowed in (("config",{"config"}),("other",set())):
+              trial={key:[(0,0,b"existing")]*(2 if key=="config" else 1)}
+              try: record_occurrence(trial,key,b"unexpected",1,0,allowed)
+              except AssertionError: pass
+              else: raise AssertionError("Unexpected duplicate accepted by diagnostic")
           raw={}
           with tempfile.TemporaryDirectory() as d:
               work=pathlib.Path(d); parts=[]
@@ -62,7 +77,7 @@ jobs:
                   parts.append(p)
               assert total==archive["size"] and combined.hexdigest()==archive["sha256"]
               print(f"ARCHIVE_PIN_OK bytes={total} sha256={combined.hexdigest()}",flush=True)
-              for p,interval in zip(parts,archive["ranges"],strict=True):
+              for range_number,(p,interval) in enumerate(zip(parts,archive["ranges"],strict=True)):
                   stop=interval.get("stop_before"); reached=False
                   with tarfile.open(p,mode="r:") as t:
                       for member in t:
@@ -72,23 +87,28 @@ jobs:
                           name=prep.basename(parts_name[0])
                           if name==stop:
                               reached=True; break
-                          assert name in expected and name not in raw and member.isfile(),f"Unexpected archive entry: name={name!r} type={member.type!r} duplicate={name in raw} expected={name in expected}"
+                          assert name in expected and member.isfile(),f"Unexpected archive entry: name={name!r} type={member.type!r} expected={name in expected}"
                           assert 0<member.size<=p.stat().st_size,f"Invalid archive entry size: {name!r} {member.size}"
                           with t.extractfile(member) as f:
                               data=f.read(member.size+1)
                           assert len(data)==member.size,f"Truncated archive entry: {name!r}"
-                          raw[name]=data
+                          offset=interval["start"]+member.offset_data
+                          print(f"RAW_OCCURRENCE name={name} range={range_number} offset={offset} occurrence={len(raw.get(name,[]))+1} bytes={len(data)} sha256={identity(data)[1]}",flush=True)
+                          assert offset>=interval["start"] and offset+member.size-1<=interval["end"],f"Member outside pinned range: {name}"
+                          record_occurrence(raw,name,data,range_number,offset,known_raw)
                   assert not stop or reached,"Missing expected stop member"
               assert set(raw)==set(expected)
               mismatches=set()
-              for name,data in raw.items():
-                  pin=expected[name]; actual=identity(data)
-                  pinned=(pin["size"],pin["sha256"])
-                  if actual!=pinned:
-                      assert known_raw.get(name)==actual,f"Unexpected raw identity: {name}"
-                      mismatches.add(name)
-                  print(f"RAW_MEMBER name={name} bytes={actual[0]} sha256={actual[1]} matches={actual==pinned}",flush=True)
-              assert not mismatches or mismatches==set(known_raw),"Unexpected raw mismatch inventory"
+              assert len(raw["model_config.yaml"])==2,"Previously observed duplicate missing"
+              for name,entries in raw.items():
+                  pin=expected[name]; pinned=(pin["size"],pin["sha256"])
+                  first=identity(entries[0][2])
+                  assert first==known_raw.get(name,pinned),f"Unexpected first raw identity: {name}"
+                  if first!=pinned: mismatches.add(name)
+                  for number,(_,_,data) in enumerate(entries,1):
+                      actual=identity(data)
+                      print(f"RAW_MEMBER name={name} occurrence={number} bytes={actual[0]} sha256={actual[1]} matches={actual==pinned}",flush=True)
+              assert mismatches==set(known_raw),"Unexpected raw mismatch inventory"
               # Test the strict raw installer independently: never stage an altered member.
               raw_output=work/"raw-strict"
               try:
@@ -111,9 +131,16 @@ jobs:
                   assert not file.is_symlink() and file.is_file()
                   prep.verify_file(file,pin["size"],pin["sha256"])
                   data=file.read_bytes()
-                  first=first_difference(raw[name],data)
-                  assert (first is not None)==(name in mismatches)
-                  print(f"COMPARE name={name} same={first is None} first_diff={first} raw_bytes={len(raw[name])} prepared_bytes={len(data)} raw_crlf={raw[name].count(bytes((13,10)))} prepared_crlf={data.count(bytes((13,10)))}",flush=True)
-              print(f"MAGPIE_SAME_RUN_COMPARISON_OK raw_mismatch_count={len(mismatches)} official_pin_count=10",flush=True)
+                  matches=[]
+                  for number,(range_number,offset,raw_data) in enumerate(raw[name],1):
+                      first=first_difference(raw_data,data)
+                      if first is None: matches.append(number)
+                      print(f"COMPARE name={name} occurrence={number} range={range_number} offset={offset} same={first is None} first_diff={first} raw_bytes={len(raw_data)} prepared_bytes={len(data)} raw_crlf={raw_data.count(bytes((13,10)))} prepared_crlf={data.count(bytes((13,10)))}",flush=True)
+                  assert (1 not in matches)==(name in mismatches)
+                  print(f"PREPARED_ORIGIN name={name} matching_raw_occurrences={matches} total_raw_occurrences={len(raw[name])}",flush=True)
+              duplicates={name:len(entries) for name,entries in raw.items() if len(entries)>1}
+              print(f"MAGPIE_SAME_RUN_COMPARISON_OK raw_first_mismatch_count={len(mismatches)} duplicate_members={duplicates} official_pin_count=10",flush=True)
+              # Extra occurrences are observations, not newly accepted install pins.
+              # No claim of reproducible preparation is made if a prepared file has no raw match.
           print("Diagnostic only; no source, installer, license, runtime or distribution approval inferred.",flush=True)
           PY

@@ -41,6 +41,18 @@ class NativeStreamPlaybackService : Service() {
         private const val PAUSE = "stream.PAUSE"
         private const val PLAY = "stream.PLAY"
         private const val SEEK = "stream.SEEK"
+        private const val MUSIC_JUMP = "stream.MUSIC_JUMP"
+        private const val MUSIC_SLEEP = "stream.MUSIC_SLEEP"
+        internal val musicSleepDeadline = MutableStateFlow(0L)
+
+        internal fun jumpMusic(context: Context, forward: Boolean) =
+            send(context, MUSIC_JUMP, if (forward) 1 else -1)
+
+        internal fun setMusicSleep(context: Context, minutes: Int) {
+            require(minutes in listOf(0, 15, 30))
+            send(context, MUSIC_SLEEP, minutes)
+        }
+
         private const val PODCAST_SLEEP = "stream.PODCAST_SLEEP"
         internal val podcastSleepOptions = listOf(5, 10, 15, 30, 45, 60)
         internal val podcastSleepDeadline = MutableStateFlow(0L)
@@ -304,6 +316,32 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private val handler = Handler(Looper.getMainLooper())
+    private val musicSleepTask = Runnable { expireMusicSleep() }
+
+    private fun cancelMusicSleep() {
+        handler.removeCallbacks(musicSleepTask)
+        musicSleepDeadline.value = 0L
+    }
+
+    private fun scheduleMusicSleep(minutes: Int) {
+        cancelMusicSleep()
+        if (minutes !in listOf(15, 30)) return
+        val delayMillis = minutes * 60_000L
+        musicSleepDeadline.value = SystemClock.elapsedRealtime() + delayMillis
+        handler.postDelayed(musicSleepTask, delayMillis)
+    }
+
+    // Handler delays use uptime. Check elapsed time on every playback entry
+    // and tick as well, so sleeping or focus loss cannot extend the timer.
+    private fun expireMusicSleep(): Boolean {
+        val deadline = musicSleepDeadline.value
+        if (state.value.musicId.isBlank() || deadline == 0L ||
+            SystemClock.elapsedRealtime() < deadline) return false
+        cancelMusicSleep()
+        pause()
+        return true
+    }
+
     private val podcastSleepTask = Runnable {
         cancelPodcastSleep()
         if (playingPodcast) pause()
@@ -384,6 +422,21 @@ class NativeStreamPlaybackService : Service() {
     private var focusCallback: AudioManager.OnAudioFocusChangeListener? = null
     private var focusGeneration = 0L
     private val musicFocus = NativeMusicAudioFocusPolicy()
+    private var musicPreparationWakeLock: PowerManager.WakeLock? = null
+    private fun holdMusicPreparationWakeLock() {
+        runCatching {
+            val lock = musicPreparationWakeLock ?: getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:MusicPreparation")
+                .apply { setReferenceCounted(false) }.also { musicPreparationWakeLock = it }
+            lock.acquire(35_000L)
+        }
+    }
+
+    private fun releaseMusicPreparationWakeLock() {
+        runCatching { musicPreparationWakeLock?.let { if (it.isHeld) it.release() } }
+        musicPreparationWakeLock = null
+    }
+
     private var musicVolumeDucked = false
     private var musicCompletedWhileWaiting = false
     private var session: MediaSession? = null
@@ -410,10 +463,10 @@ class NativeStreamPlaybackService : Service() {
             AudioManager.AUDIOFOCUS_GAIN -> NativeMusicAudioFocusPolicy.Change.GAIN
             else -> return
         }
-        when (musicFocus.change(event, state.value.playing, NativePlaybackOwner.arbiter.owns(lease))) {
+        when (musicFocus.change(event, state.value.playing || pendingPlay, NativePlaybackOwner.arbiter.owns(lease))) {
             NativeMusicAudioFocusPolicy.Action.DUCK -> {
                 // Older Android and focus requests not handled by system ducking.
-                if (!setMusicDucked(true)) pause()
+                if (prepared && !setMusicDucked(true)) pause()
             }
             NativeMusicAudioFocusPolicy.Action.SUSPEND -> suspendMusicForFocus()
             NativeMusicAudioFocusPolicy.Action.RESTORE_VOLUME -> if (!setMusicDucked(false)) pause()
@@ -441,6 +494,12 @@ class NativeStreamPlaybackService : Service() {
     private fun suspendMusicForFocus() {
         // Keep the user's playback intent, prepared player, foreground service,
         // queue and audio-focus request. Explicit pause/stop still cancels all.
+        if (pendingPlay && !state.value.playing) {
+            // The replacement track has not started yet. Keep preparing it,
+            // but wait for GAIN before starting or changing its volume.
+            updateNotification()
+            return
+        }
         val current = player
         if (!prepared || current == null) { pause(); return }
         if (runCatching { current.pause() }.isFailure) { fail(); return }
@@ -459,6 +518,7 @@ class NativeStreamPlaybackService : Service() {
     }
     private val ticker = object : Runnable {
         override fun run() {
+            if (expireMusicSleep()) return
             if (prepared) {
                 val position = if (state.value.duration > 0) runCatching { player?.currentPosition ?: state.value.position }.getOrDefault(state.value.position).coerceIn(0, state.value.duration) else 0
                 state.value = state.value.copy(position = position)
@@ -501,6 +561,7 @@ class NativeStreamPlaybackService : Service() {
                     if(state.value.url.isBlank() && state.value.musicId.isBlank() && cinemaRequest.get()==null) { showForeground(); stop() }
                     return START_NOT_STICKY
                 }
+                cancelMusicSleep()
                 cancelMusicLoad(); pause(); releasePlayer(); musicQueue.clear(); musicTracks=emptyMap()
                 playingPodcastQueue = false
                 podcastUpcoming = emptyList()
@@ -518,6 +579,7 @@ class NativeStreamPlaybackService : Service() {
                 val url = intent.getStringExtra("url").orEmpty()
                 val title = intent.getStringExtra("title").orEmpty().take(250)
                 if (!MediaLogic.validWebUrl(url)) { stop(); return START_NOT_STICKY }
+                cancelMusicSleep()
                 cancelMusicLoad()
                 pause()
                 releasePlayer()
@@ -558,13 +620,19 @@ class NativeStreamPlaybackService : Service() {
                 driveRequest = null
                 cinemaAccount = null
                 cinemaParts = emptyList()
+                // The new local selection owns playback during database load.
+                // A timer belonging to the former podcast must not pause it.
+                playingPodcastQueue = false
+                podcastUpcoming = emptyList()
+                playingPodcast = false
+                cancelPodcastSleep()
                 playlistId = pending.playlist
                 musicCollection = pending.collection
                 musicQueue.clear()
                 musicTracks = emptyMap()
                 state.value = NativeStreamState(preparing = true, musicId = ids[index], playlistId = playlistId)
-                showForeground()
                 pendingPlay = true
+                showForeground()
                 NativePlaybackOwner.arbiter.claim(lease)
                 val generation = loadGeneration
                 musicLoad = ioScope.launch {
@@ -582,10 +650,10 @@ class NativeStreamPlaybackService : Service() {
                         val start = ids.take(index).count { it in map }
                         val resume = pending.resume
                         if (resume != null && musicQueue.restore(resume.queue, map.keys)) {
-                            openMusic(musicQueue.current, resume.position)
+                            openMusic(musicQueue.current, resume.position, keepPlaybackLease = true)
                         } else {
                             musicQueue.reset(valid, start)
-                            openMusic(musicQueue.current)
+                            openMusic(musicQueue.current, keepPlaybackLease = true)
                         }
                     }
                 }
@@ -599,6 +667,8 @@ class NativeStreamPlaybackService : Service() {
             PLAY -> play()
             PAUSE -> pause()
             SEEK -> seek(intent.getIntExtra("position", 0))
+            MUSIC_JUMP -> if (state.value.musicId.isNotBlank()) jumpStream(intent.getIntExtra("position", 1) > 0)
+            MUSIC_SLEEP -> if (state.value.musicId.isNotBlank()) scheduleMusicSleep(intent.getIntExtra("position", 0))
             PODCAST_SLEEP -> if (playingPodcast) schedulePodcastSleep(intent.getIntExtra("position", 0))
             PODCAST_MARKER -> if (playingPodcast && intent.getStringExtra("url") == state.value.url) {
                 seek(intent.getIntExtra("position", 0))
@@ -615,9 +685,13 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun jumpStream(forward: Boolean) {
-        val seconds = if (playingPodcast) podcastJumpSeconds(this, forward) else 30
+        val localMusic = state.value.musicId.isNotBlank()
+        val seconds = if (playingPodcast) podcastJumpSeconds(this, forward) else if (localMusic) 15 else 30
         val delta = seconds * 1_000L * if (forward) 1 else -1
-        val target = (state.value.position + delta).coerceIn(0L, Int.MAX_VALUE.toLong())
+        val position = if (localMusic && prepared)
+            runCatching { player?.currentPosition ?: state.value.position }.getOrDefault(state.value.position)
+            else state.value.position
+        val target = (position + delta).coerceIn(0L, Int.MAX_VALUE.toLong())
         seek(target.toInt())
     }
 
@@ -630,27 +704,39 @@ class NativeStreamPlaybackService : Service() {
         updateNotification()
     }
 
-    private fun openMusic(id: String?, resumePosition: Int = 0) {
+    private fun openMusic(id: String?, resumePosition: Int = 0, keepPlaybackLease: Boolean = false) {
         val track = musicTracks[id] ?: return
-        pause()
+        if (expireMusicSleep()) return
+        if (!keepPlaybackLease) pause() else {
+            // Already foreground and owner: do not abandon the service or
+            // focus in the gap between completed and replacement tracks.
+            handler.removeCallbacks(ticker)
+            handler.removeCallbacks(preparationTimeout)
+            handler.removeCallbacks(bufferingTimeout)
+        }
         playingPodcastQueue = false
         podcastUpcoming = emptyList()
         playingPodcast = false
         cancelPodcastSleep()
+        holdMusicPreparationWakeLock()
         releasePlayer()
         recorded = false
         state.value = NativeStreamState(title = track.title, url = track.uri, musicId = track.id,
             preparing = true, position = resumePosition, queueIndex = musicQueue.index, queueSize = musicQueue.size,
             shuffle = musicQueue.shuffle, repeat = musicQueue.repeat, playlistId = playlistId,
             musicAlbum = track.album, musicArtist = track.artist)
+        pendingPlay = true
         showForeground()
         prepare()
     }
 
     private fun moveMusic(forward: Boolean, completed: Boolean = false) {
         if (state.value.musicId.isBlank() || musicLoad != null) return
+        if (expireMusicSleep()) return
+        val retainLease = completed && state.value.playing && focusHeld && NativePlaybackOwner.arbiter.owns(lease)
         val id = if (forward) musicQueue.next(completed) else musicQueue.previous()
-        if (id != null) openMusic(id) else if (completed) {
+        if (id != null) openMusic(id, keepPlaybackLease = retainLease) else if (completed) {
+            cancelMusicSleep()
             pause(); releasePlayer()
             state.value = state.value.copy(position = 0, playing = false)
             persist()
@@ -807,6 +893,7 @@ class NativeStreamPlaybackService : Service() {
         val url = state.value.url
         if (url.isBlank()) return
         pendingPlay = true
+        if (state.value.musicId.isNotBlank()) holdMusicPreparationWakeLock()
         handler.removeCallbacks(preparationTimeout)
         handler.postDelayed(preparationTimeout, 30000)
         NativePlaybackOwner.arbiter.claim(lease)
@@ -870,8 +957,13 @@ class NativeStreamPlaybackService : Service() {
                 if (state.value.musicId.isNotBlank()) applyEqualizer()
                 if (duration == 0 && state.value.musicId.isBlank() && !state.value.onlineMusic) prefs.edit().remove(key(if(state.value.cinema) "cinema:"+url else url)).apply()
                 if (position > 0 && runCatching { it.seekTo(position) }.isFailure) { fail(); return@setOnPreparedListener }
-                if (pendingPlay && NativePlaybackOwner.arbiter.owns(lease)) play()
-                else updateNotification()
+                if (pendingPlay && NativePlaybackOwner.arbiter.owns(lease)) {
+                    // Keep the Pause action available even if preparation
+                    // completed while waiting for transient focus to return.
+                    if (musicFocus.waitingForGain) state.value = state.value.copy(playing = true)
+                    play()
+                } else updateNotification()
+                releaseMusicPreparationWakeLock()
             }
             candidate.setOnCompletionListener {
                 if (player === it) {
@@ -959,7 +1051,9 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun play() {
-        if (state.value.url.isBlank() || musicFocus.waitingForGain) return
+        if (expireMusicSleep()) return
+        if (state.value.url.isBlank()) return
+        if (musicFocus.waitingForGain) { updateNotification(); return }
         val deadline = podcastSleepDeadline.value
         if (playingPodcast && deadline != 0L && SystemClock.elapsedRealtime() >= deadline) {
             cancelPodcastSleep()
@@ -978,7 +1072,7 @@ class NativeStreamPlaybackService : Service() {
         }
         showForeground()
         if (!acquireFocus()) { fail(); return }
-        if (isMusicPlayback() && !setMusicDucked(false)) { fail(); return }
+        if (isMusicPlayback() && !setMusicDucked(musicFocus.ducked)) { fail(); return }
         NativePlaybackOwner.arbiter.claim(lease)
         pendingPlay = false
         try {
@@ -1011,6 +1105,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun pause() {
+        releaseMusicPreparationWakeLock()
         cancelDriveLoad()
         val cancelledInitialLoad = musicLoad != null && state.value.url.isBlank()
         cancelMusicLoad()
@@ -1078,7 +1173,9 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun fail(driveFailure: NativeCinemaDrive.Failure? = cinemaSource?.driveFailure) {
+        releaseMusicPreparationWakeLock()
         cancelDriveLoad()
+        cancelMusicSleep()
         // MediaPlayer may already be in Error; retain the last valid sampled position.
         podcastUpcoming = emptyList()
         pendingPlay = false
@@ -1094,6 +1191,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private fun stop() {
+        cancelMusicSleep()
         podcastUpcoming = emptyList()
         cancelPodcastSleep()
         pause()
@@ -1163,7 +1261,8 @@ class NativeStreamPlaybackService : Service() {
         updateSession()
         if (state.value.url.isNotBlank() || state.value.musicId.isNotBlank()) {
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
-            if (foreground && !state.value.playing && !state.value.preparing) {
+            val holdMusicForeground = isMusicPlayback() && (pendingPlay || musicFocus.waitingForGain)
+            if (foreground && !state.value.playing && !state.value.preparing && !holdMusicForeground) {
                 stopForeground(false)
                 foreground = false
             }
@@ -1171,6 +1270,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     override fun onDestroy() {
+        cancelMusicSleep()
         cancelPodcastSleep()
         pause()
         releasePlayer()

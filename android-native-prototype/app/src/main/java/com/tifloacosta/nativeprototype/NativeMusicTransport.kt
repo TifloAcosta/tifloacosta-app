@@ -5,6 +5,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import android.os.SystemClock
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
@@ -21,6 +24,7 @@ internal fun NativeMusicTransport(language: String) {
         val s = ms.coerceAtLeast(0) / 1000
         return String.format(Locale.ROOT, "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
     }
+    var showOptions by rememberSaveable { mutableStateOf(false) }
     var showEq by remember { mutableStateOf(false) }
     if (showEq) NativeMusicEqDialog(language, playback) { showEq = false }
     var seeking by remember(playback.musicId) { mutableStateOf<Float?>(null) }
@@ -36,29 +40,51 @@ internal fun NativeMusicTransport(language: String) {
         }
         OutlinedButton(onClick = { NativeStreamPlaybackService.previous(context) }, enabled = !playback.preparing && (playback.queueIndex > 1 || playback.repeat == NativeMusicRepeat.ALL), modifier = Modifier.fillMaxWidth()) { Text(t("previous")) }
         OutlinedButton(onClick = { NativeStreamPlaybackService.next(context) }, enabled = !playback.preparing && (playback.queueIndex < playback.queueSize || playback.repeat == NativeMusicRepeat.ALL), modifier = Modifier.fillMaxWidth()) { Text(t("next")) }
-        OutlinedButton(onClick = { NativeStreamPlaybackService.shuffle(context) }, enabled = !playback.preparing, modifier = Modifier.fillMaxWidth().semantics { selected = playback.shuffle }) { Text(t("shuffle")) }
-        OutlinedButton(onClick = { NativeStreamPlaybackService.repeat(context) }, enabled = !playback.preparing, modifier = Modifier.fillMaxWidth()) {
-            Text(t(when(playback.repeat) {
-                NativeMusicRepeat.OFF -> "repeatOff"
-                NativeMusicRepeat.ONE -> "repeatOne"
-                NativeMusicRepeat.ALL -> "repeatAll"
-            }))
+        OutlinedButton(onClick = { showOptions = !showOptions },
+            modifier = Modifier.fillMaxWidth().semantics {
+                stateDescription = t(if (showOptions) "expanded" else "collapsed")
+            }) { Text(t("options")) }
+        if (showOptions) {
+            OutlinedButton(onClick = { NativeStreamPlaybackService.jumpMusic(context, false) }, enabled = !playback.preparing && playback.duration > 0, modifier = Modifier.fillMaxWidth()) { Text(t("jumpBack")) }
+            OutlinedButton(onClick = { NativeStreamPlaybackService.jumpMusic(context, true) }, enabled = !playback.preparing && playback.duration > 0, modifier = Modifier.fillMaxWidth()) { Text(t("jumpForward")) }
+            OutlinedButton(onClick = { NativeStreamPlaybackService.shuffle(context) }, enabled = !playback.preparing, modifier = Modifier.fillMaxWidth().semantics { stateDescription = t(if (playback.shuffle) "active" else "inactive") }) { Text(t("shuffle")) }
+            OutlinedButton(onClick = { NativeStreamPlaybackService.repeat(context) }, enabled = !playback.preparing, modifier = Modifier.fillMaxWidth()) {
+                Text(t(when(playback.repeat) {
+                    NativeMusicRepeat.OFF -> "repeatOff"
+                    NativeMusicRepeat.ONE -> "repeatOne"
+                    NativeMusicRepeat.ALL -> "repeatAll"
+                }))
+            }
+            OutlinedButton(onClick = { NativeStreamPlaybackService.setMusicSleep(context, 15) }, enabled = !playback.preparing, modifier = Modifier.fillMaxWidth()) { Text(t("sleep15")) }
+            OutlinedButton(onClick = { NativeStreamPlaybackService.setMusicSleep(context, 30) }, enabled = !playback.preparing, modifier = Modifier.fillMaxWidth()) { Text(t("sleep30")) }
+            val deadline by NativeStreamPlaybackService.musicSleepDeadline.collectAsState()
+            if (deadline > 0L) {
+                var remaining by remember(deadline) { mutableStateOf((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L)) }
+                LaunchedEffect(deadline) {
+                    while (remaining > 0L) {
+                        delay(1000)
+                        remaining = (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+                    }
+                }
+                Text(t("sleepRemaining") + ": " + time(remaining.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()))
+                OutlinedButton(onClick = { NativeStreamPlaybackService.setMusicSleep(context, 0) }, modifier = Modifier.fillMaxWidth()) { Text(t("sleepCancel")) }
+            }
+            if (playback.duration > 0) {
+                val position = seeking ?: playback.position.toFloat()
+                Text(time(position.toInt()) + " / " + time(playback.duration))
+                Slider(value = position.coerceIn(0f, playback.duration.toFloat()),
+                    onValueChange = { seeking = it },
+                    onValueChangeFinished = {
+                        seeking?.let { NativeStreamPlaybackService.seek(context, it.toInt()) }
+                        seeking = null
+                    }, valueRange = 0f..playback.duration.toFloat(),
+                    modifier = Modifier.semantics {
+                        contentDescription = t("position")
+                        stateDescription = time(position.toInt()) + " / " + time(playback.duration)
+                    })
+            }
+            OutlinedButton(onClick = { showEq = true }, modifier = Modifier.fillMaxWidth()) { Text(t("eq")) }
         }
-        if (playback.duration > 0) {
-            val position = seeking ?: playback.position.toFloat()
-            Text(time(position.toInt()) + " / " + time(playback.duration))
-            Slider(value = position.coerceIn(0f, playback.duration.toFloat()),
-                onValueChange = { seeking = it },
-                onValueChangeFinished = {
-                    seeking?.let { NativeStreamPlaybackService.seek(context, it.toInt()) }
-                    seeking = null
-                }, valueRange = 0f..playback.duration.toFloat(),
-                modifier = Modifier.semantics {
-                    contentDescription = t("position")
-                    stateDescription = time(position.toInt()) + " / " + time(playback.duration)
-                })
-        }
-        OutlinedButton(onClick = { showEq = true }, modifier = Modifier.fillMaxWidth()) { Text(t("eq")) }
         OutlinedButton(onClick = { NativeStreamPlaybackService.stop(context) }, modifier = Modifier.fillMaxWidth()) { Text(t("stop")) }
     }
 }

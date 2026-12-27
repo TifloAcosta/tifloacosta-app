@@ -13,7 +13,7 @@ test('home can search immediately, with a different value from the shared downlo
     assert.match(home, /KeyboardActions\(onSearch = \{ submitHomeSearch\(\) \}\)/);
     assert.match(activity, /searchInitialText = term[\s\S]*?section = NativeDestinations.SEARCH/);
     assert.match(activity, /initialText = searchInitialText/);
-    assert.match(activity, /onDownload = \{ url -> initialSharedText = url/);
+    assert.match(activity, /onDownload = \{ url ->\s*newsScreenState\.removeState\("shared-downloads"\)\s*initialSharedText = url;/);
     assert.match(activity, /onSearch = \{ text -> searchInitialText = text/);
 });
 test('home guide is before the section list and both entries use the same accessible screen', () => {

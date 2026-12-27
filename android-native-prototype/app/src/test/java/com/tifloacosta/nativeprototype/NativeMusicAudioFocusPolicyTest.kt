@@ -67,4 +67,20 @@ class NativeMusicAudioFocusPolicyTest {
         assertEquals(Action.NONE, policy.change(Change.GAIN, false, true))
         assertFalse(policy.waitingForGain)
     }
+    @Test fun duckIntentSurvivesPlayerReplacementUntilFocusGain() {
+        assertEquals(Action.DUCK, policy.change(Change.CAN_DUCK, true, true))
+        assertTrue(policy.ducked)
+        // The service replaces its physical player but keeps the focus policy.
+        assertEquals(Action.NONE, policy.change(Change.CAN_DUCK, true, true))
+        assertTrue(policy.ducked)
+        assertEquals(Action.RESTORE_VOLUME, policy.change(Change.GAIN, true, true))
+        assertFalse(policy.ducked)
+    }
+
+    @Test fun explicitPauseClearsDuckIntentForNextTrack() {
+        assertEquals(Action.DUCK, policy.change(Change.CAN_DUCK, true, true))
+        policy.cancel()
+        assertFalse(policy.ducked)
+        assertEquals(Action.NONE, policy.change(Change.GAIN, false, true))
+    }
 }

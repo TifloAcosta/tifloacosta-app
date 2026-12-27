@@ -11,7 +11,8 @@ internal class NativeMusicAudioFocusPolicy {
 
     var waitingForGain = false
         private set
-    private var ducked = false
+    var ducked = false
+        private set
 
     fun change(change: Change, playbackRequested: Boolean, ownsPlayback: Boolean): Action {
         if (!ownsPlayback) {

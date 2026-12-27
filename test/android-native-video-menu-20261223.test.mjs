@@ -22,8 +22,8 @@ test('search, subscriptions and followed channels are distinct routes with no du
     assert.match(activity,/videoPage in setOf\("search", "subscriptions", "localChannels", "accountCollections"\)/);
     assert.match(activity,/NativeYouTubeSearch\(english, account, onSignIn, onPlayQueue = ::startVideoQueue,\s*mode = videoPage, onBack = \{ videoPage = "menu" \}/);
     assert.match(activity,/NativeYouTubeAccountCollections\(account, language, english, onSignIn, ::playVideo,\s*::startVideoQueue\) \{ videoPage = "menu" \}/);
-    assert.match(search,/if \(mode == "subscriptions"\) \{[\s\S]*?account\.loadSubscriptions\(more = true\)[\s\S]*?return@Column/);
-    assert.match(search,/if\(mode == "localChannels"\)[\s\S]*?localChannels\.entries[\s\S]*?if \(mode == "localChannels"\) return@Column[\s\S]*?val baseKinds/);
+    assert.match(search,/if \(mode == "subscriptions"\) \{[\s\S]*?account\.loadSubscriptions\(more = true\)[\s\S]*?return@LazyColumn/);
+    assert.match(search,/if \(mode == "localChannels"\) \{[\s\S]*?localChannels\.entries[\s\S]*?return@LazyColumn[\s\S]*?val baseKinds/);
     assert.doesNotMatch(search,/showAccountCollections|showLocalChannels/);
     assert.match(search,/TextButton\(onClick = onBack\)/);
     assert.match(search,/BackHandler\(enabled = viewedChannel != null\) \{ leaveChannel\(\) \}/);

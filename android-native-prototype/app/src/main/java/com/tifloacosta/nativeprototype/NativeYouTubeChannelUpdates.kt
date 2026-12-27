@@ -3,6 +3,7 @@ package com.tifloacosta.nativeprototype
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -36,33 +37,42 @@ internal fun mergeChannelUpdates(previous:List<CatalogItem>,incoming:List<Catalo
             runCatching{java.time.Instant.parse(it.newsDate)}.getOrDefault(java.time.Instant.MIN)
         }.thenBy{it.id}).take(500)
 
+internal class NativeYouTubeUpdatesVisit {
+    val checked = mutableStateOf(emptySet<String>())
+    val collected = mutableStateOf(emptyList<CatalogItem>())
+    val status = mutableStateOf("")
+    val listState = LazyListState()
+}
+
 @Composable
 internal fun NativeYouTubeChannelUpdates(language:String,english:Boolean,account:NativeYouTubeAccount,
-    onAuthorize:()->Unit,onBack:()->Unit,onPlay:(CatalogItem)->Unit,localOnly:Boolean=false){
+    onAuthorize:()->Unit,onBack:()->Unit,onPlay:(CatalogItem)->Unit,localOnly:Boolean=false,visit:NativeYouTubeUpdatesVisit){
     val scope=rememberCoroutineScope()
     val context=androidx.compose.ui.platform.LocalContext.current
     val localChannels=remember(context){NativeYouTubeLocalChannels.get(context)}
     val channels=if(localOnly)localChannels.entries else account.subscribedChannels
     fun available()=localOnly||account.authenticated
 
-    var checked by remember(localOnly,if(localOnly)true else account.authenticated){mutableStateOf(emptySet<String>())}
-    var collected by remember(localOnly,if(localOnly)true else account.authenticated){mutableStateOf(emptyList<CatalogItem>())}
+    var checked by visit.checked
+    var collected by visit.collected
     var busy by remember{mutableStateOf(false)}
-    var status by remember{mutableStateOf("")}
+    var status by visit.status
     var request by remember{mutableStateOf<kotlinx.coroutines.Job?>(null)}
     fun tr(key:Int)=channelUpdatesCopy(language,key)
-    LaunchedEffect(localOnly,account.authenticated){
+    LaunchedEffect(localOnly,account.authenticated,account.sessionGeneration){
         if(!available()){request?.cancel();request=null;checked=emptySet();collected=emptyList();status="";busy=false}
     }
     fun consult(refresh:Boolean=false){
         if(busy||(!localOnly&&account.subscriptionsBusy)||!available())return
+        val session=account.sessionGeneration
+        fun current()=available()&&(localOnly||account.sessionGeneration==session)
         busy=true
         status=tr(4)
         request=scope.launch{
             try{
                 if(!localOnly&&(refresh||account.subscribedChannels.isEmpty())){
                     account.loadSubscriptions()
-                    if(!account.authenticated)return@launch
+                    if(!current())return@launch
                     if(account.subscriptionMessage.isNotBlank()){
                         status=account.subscriptionMessage
                         return@launch
@@ -75,10 +85,10 @@ internal fun NativeYouTubeChannelUpdates(language:String,english:Boolean,account
                 if(batch.isEmpty()){status=if(collected.isEmpty())tr(7) else "";return@launch}
                 var failed=false
                 for((id,_) in batch){
-                    if(!available())break
+                    if(!current())return@launch
                     try{
                         val page=NativeYouTubeSearchRepository.search("",channelId=id)
-                        if(!available())break
+                        if(!current())return@launch
                         collected=mergeChannelUpdates(collected,page.videos)
                         checked=checked+id
                     }catch(e:CancellationException){throw e}
@@ -87,7 +97,7 @@ internal fun NativeYouTubeChannelUpdates(language:String,english:Boolean,account
                     delay(350)
                 }
                 status=if(failed)tr(10) else if(collected.isEmpty())tr(7) else ""
-            }finally{busy=false;request=null}
+            }catch(e:CancellationException){if(status==tr(4))status="";throw e}finally{busy=false;request=null}
         }
     }
     BackHandler{onBack()}
@@ -109,7 +119,7 @@ internal fun NativeYouTubeChannelUpdates(language:String,english:Boolean,account
             if(localOnly&&channels.isEmpty())Text(localChannelCopy(language,5))
             if(status.isNotBlank())Text(status,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
             if(!localOnly&&account.subscriptionMessage.isNotBlank()&&account.subscriptionMessage!=status)Text(account.subscriptionMessage)
-            LazyColumn(Modifier.weight(1f)){
+            LazyColumn(Modifier.weight(1f), state=visit.listState){
                 items(collected,key={it.id}){item->
                     NativeYouTubeListRow(item,english,account,onAuthorize,onPlay={onPlay(item)})
                 }

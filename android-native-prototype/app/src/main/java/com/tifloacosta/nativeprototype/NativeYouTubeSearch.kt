@@ -1,14 +1,20 @@
 package com.tifloacosta.nativeprototype
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -25,7 +31,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -207,55 +212,92 @@ private fun youtubeSearchError(language: String, error: Exception): String {
     }
 }
 
+/** In-memory state for a single visit to Videos. No queries or private account data
+ * are written to disk. A new menu destination or account session discards it. */
+internal class NativeYouTubeSearchVisit {
+    val input = mutableStateOf("")
+    val lastQuery = mutableStateOf("")
+    val lastFilter = mutableStateOf("all")
+    val page = mutableStateOf(YouTubeNativeSearchPage())
+    val results = mutableStateOf<List<CatalogItem>>(emptyList())
+    val status = mutableStateOf("")
+    val failed = mutableStateOf(false)
+    val failedMore = mutableStateOf(false)
+    val filter = mutableStateOf("all")
+    val categories = mutableStateOf(NativeYouTubeCategoryPage("US", emptyList()))
+    val categoryStatus = mutableStateOf("")
+    val viewedChannel = mutableStateOf<Pair<String, String>?>(null)
+    val viewingPlaylist = mutableStateOf(false)
+    val channelPage = mutableStateOf(YouTubeNativeSearchPage())
+    val channelResults = mutableStateOf<List<CatalogItem>>(emptyList())
+    val channelStatus = mutableStateOf("")
+    val channelFailed = mutableStateOf(false)
+    val channelFailedMore = mutableStateOf(false)
+    val rootListState = LazyListState()
+    val channelList = mutableStateOf(LazyListState())
+}
+
 @Composable
-fun NativeYouTubeSearch(
+internal fun NativeYouTubeSearch(
     english: Boolean,
     account: NativeYouTubeAccount,
     onAuthorize: () -> Unit,
     onPlayQueue: ((List<CatalogItem>,Int,Boolean)->Unit)? = null,
     mode: String,
     onBack: () -> Unit,
-    onPlay: (CatalogItem) -> Unit
+    onPlay: (CatalogItem) -> Unit,
+    visit: NativeYouTubeSearchVisit
 ) {
     val scope = rememberCoroutineScope()
     val uiLanguage = LocalNativeUiLanguage.current
     val accountContext = androidx.compose.ui.platform.LocalContext.current
-    val localChannels=remember(accountContext){NativeYouTubeLocalChannels.get(accountContext)}
-    var metadataBusy by remember{mutableStateOf(false)}
-    androidx.compose.runtime.LaunchedEffect(Unit){localChannels.prune()}
-    var localChannelError by remember{mutableStateOf(false)}
-    var confirmClearLocal by remember{mutableStateOf(false)}
+    val localChannels = remember(accountContext) { NativeYouTubeLocalChannels.get(accountContext) }
+    fun t(key: String) = NativeYouTubeSearchStrings.get(uiLanguage, key)
+    fun x(key: String) = youtubeExtraSearchCopy(uiLanguage, key)
+    var metadataBusy by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { localChannels.prune() }
+    var localChannelError by remember { mutableStateOf(false) }
+    var confirmClearLocal by remember { mutableStateOf(false) }
 
-    var input by remember { mutableStateOf("") }
-    var lastQuery by remember { mutableStateOf("") }
-    var page by remember { mutableStateOf(YouTubeNativeSearchPage()) }
-    var results by remember { mutableStateOf<List<CatalogItem>>(emptyList()) }
+    var input by visit.input
+    var lastQuery by visit.lastQuery
+    var lastFilter by visit.lastFilter
+    var page by visit.page
+    var results by visit.results
+    var status by visit.status
+    var failed by visit.failed
+    var failedMore by visit.failedMore
+    var filter by visit.filter
+    var categories by visit.categories
+    var categoryStatus by visit.categoryStatus
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf("video") }
-    var categories by remember { mutableStateOf(NativeYouTubeCategoryPage("US",emptyList())) }
     var categoryBusy by remember { mutableStateOf(false) }
-    var categoryStatus by remember { mutableStateOf("") }
-    fun loadCategories(){
-        if(busy||categoryBusy)return
-        categoryBusy=true;categoryStatus=""
-        scope.launch{
-            try{
-                categories=NativeYouTubeSearchRepository.categories(uiLanguage)
-                if(categories.items.isEmpty())categoryStatus=NativeYouTubeSearchStrings.get(uiLanguage,"unavailable")
-            }catch(e:kotlinx.coroutines.CancellationException){throw e}
-            catch(e:Exception){categoryStatus=youtubeSearchError(uiLanguage,e)}
-            finally{categoryBusy=false}
+    fun loadCategories() {
+        if (busy || categoryBusy) return
+        categoryBusy = true; categoryStatus = ""
+        scope.launch {
+            try {
+                categories = NativeYouTubeSearchRepository.categories(uiLanguage)
+                if (categories.items.isEmpty()) categoryStatus = t("unavailable")
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { categoryStatus = youtubeSearchError(uiLanguage, e) }
+            finally { categoryBusy = false }
         }
     }
-    var viewedChannel by remember { mutableStateOf<Pair<String, String>?>(null) }
-    var viewingPlaylist by remember { mutableStateOf(false) }
-    var channelPage by remember { mutableStateOf(YouTubeNativeSearchPage()) }
-    var channelResults by remember { mutableStateOf<List<CatalogItem>>(emptyList()) }
-    var channelStatus by remember { mutableStateOf("") }
+
+    var viewedChannel by visit.viewedChannel
+    var viewingPlaylist by visit.viewingPlaylist
+    var channelPage by visit.channelPage
+    var channelResults by visit.channelResults
+    var channelStatus by visit.channelStatus
+    var channelFailed by visit.channelFailed
+    var channelFailedMore by visit.channelFailedMore
+    var channelListState by visit.channelList
     var channelJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var channelGeneration by remember { mutableStateOf(0L) }
 
     fun leaveChannel() {
+        channelGeneration++
         channelJob?.cancel()
         channelJob = null
         viewedChannel = null
@@ -263,204 +305,237 @@ fun NativeYouTubeSearch(
         channelResults = emptyList()
         channelPage = YouTubeNativeSearchPage()
         channelStatus = ""
+        channelFailed = false; channelFailedMore = false
     }
 
-    fun searchChannel(channel: Pair<String, String>, more: Boolean = false, playlist:Boolean = false) {
+    fun searchChannel(channel: Pair<String, String>, more: Boolean = false, playlist: Boolean = false) {
         if (channelJob != null || (more && channelPage.nextPage.isBlank())) return
+        if (viewedChannel != channel || viewingPlaylist != playlist) {
+            channelResults = emptyList(); channelPage = YouTubeNativeSearchPage()
+            channelListState = LazyListState()
+        }
         viewedChannel = channel
         viewingPlaylist = playlist
-        channelStatus = NativeYouTubeSearchStrings.get(uiLanguage, "searching")
+        channelStatus = t("searching")
+        channelFailed = false
+        val generation = ++channelGeneration
         channelJob = scope.launch {
             try {
                 val next = NativeYouTubeSearchRepository.search("", if (more) channelPage.nextPage else "",
-                    channelId = if(playlist)null else channel.first, playlistId = if(playlist)channel.first else null)
+                    channelId = if (playlist) null else channel.first, playlistId = if (playlist) channel.first else null)
+                ensureActive()
+                if (generation != channelGeneration) return@launch
                 channelPage = next
                 val combined = if (more) channelResults + next.videos else next.videos
-                channelResults = if(playlist)combined else combined.distinctBy { it.id }
-                channelStatus = "${channelResults.size} " + NativeYouTubeSearchStrings.get(uiLanguage, "results")
+                channelResults = if (playlist) combined else combined.distinctBy { it.id }
+                channelStatus = "${channelResults.size} " + t("results")
             } catch (e: kotlinx.coroutines.CancellationException) {
+                if (generation == channelGeneration) channelStatus = "${channelResults.size} " + t("results")
                 throw e
             } catch (e: Exception) {
-                channelStatus = youtubeSearchError(uiLanguage,e)
-            } finally { if (viewedChannel == channel) channelJob = null }
+                if (generation == channelGeneration) {
+                    channelStatus = youtubeSearchError(uiLanguage, e)
+                    channelFailed = true; channelFailedMore = more
+                }
+            } finally { if (generation == channelGeneration) channelJob = null }
         }
     }
 
+    fun clearSearch() {
+        results = emptyList(); page = YouTubeNativeSearchPage()
+        lastQuery = ""; lastFilter = filter; status = ""; failed = false; failedMore = false
+    }
     fun search(more: Boolean) {
         val q = if (more) lastQuery else input.trim()
-        if ((q.length < 2 && !(filter.startsWith("category:") && q.isEmpty())) || busy || categoryBusy || (more && page.nextPage.isBlank())) return
-        busy = true
-        status = NativeYouTubeSearchStrings.get(uiLanguage, "searching")
+        val requestFilter = if (more) lastFilter else filter
+        if ((q.length < 2 && !(requestFilter.startsWith("category:") && q.isEmpty())) ||
+            busy || categoryBusy || (more && (page.nextPage.isBlank() || requestFilter != filter || q != input.trim()))) return
+        if (!more) clearSearch()
+        busy = true; failed = false
+        status = t("searching")
         scope.launch {
             try {
-                val next = NativeYouTubeSearchRepository.search(q, if (more) page.nextPage else "", filter)
-                lastQuery = q
+                val next = NativeYouTubeSearchRepository.search(q, if (more) page.nextPage else "", requestFilter)
+                ensureActive()
+                lastQuery = q; lastFilter = requestFilter
                 page = next
                 results = (if (more) results + next.videos else next.videos).distinctBy { it.category to it.id }
-                status = "${results.size} " + NativeYouTubeSearchStrings.get(uiLanguage, "results")
+                status = "${results.size} " + t("results")
             } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
+                status = "${results.size} " + t("results"); throw e
             } catch (e: Exception) {
-                status = youtubeSearchError(uiLanguage,e)
+                status = youtubeSearchError(uiLanguage, e)
+                failed = true; failedMore = more
             } finally { busy = false }
         }
     }
 
+    fun share(link: String) {
+        accountContext.startActivity(android.content.Intent.createChooser(
+            android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, link)
+            }, NativeYouTubeRowStrings.get(uiLanguage, "shareVideo")))
+    }
+    fun channelRowActions(item: CatalogItem): List<CustomAccessibilityAction> = buildList {
+        add(CustomAccessibilityAction(x("shareChannel")) { share(item.url); true })
+        if (item.category == "youtube-channel") add(CustomAccessibilityAction(
+            localChannelCopy(uiLanguage, if (localChannels.contains(item.id)) 2 else 1)) {
+            localChannelError = !localChannels.toggle(item.id to item.title); true
+        })
+    }
+
     BackHandler(enabled = viewedChannel != null) { leaveChannel() }
     viewedChannel?.let { channel ->
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TextButton(onClick = { leaveChannel() }) { Text(NativeUiText.get(uiLanguage, "back")) }
-            Text(channel.second, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            if(!viewingPlaylist) TextButton(onClick={localChannelError=!localChannels.toggle(channel)}){
-                Text(localChannelCopy(uiLanguage,if(localChannels.contains(channel.first))2 else 1))
+        LazyColumn(Modifier.fillMaxSize(), state = channelListState, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            item {
+                TextButton(onClick = { leaveChannel() }) { Text(NativeUiText.get(uiLanguage, "back")) }
+                Text(channel.second, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                if (!viewingPlaylist) TextButton(onClick = { localChannelError = !localChannels.toggle(channel) }) {
+                    Text(localChannelCopy(uiLanguage, if (localChannels.contains(channel.first)) 2 else 1))
+                }
+                if (localChannelError) Text(localVideoCopy(uiLanguage,5), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                TextButton(onClick = {
+                    nativeExternal(accountContext, "https://www.youtube.com/" + (if(viewingPlaylist)"playlist?list=" else "channel/") + channel.first)
+                }) { Text(if (viewingPlaylist) x("open") else t("openChannel")) }
+                if (channelStatus.isNotBlank()) Text(channelStatus, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                if (channelFailed) TextButton(enabled = channelJob == null, onClick = {
+                    searchChannel(channel, channelFailedMore, viewingPlaylist)
+                }) { Text(x("retry")) }
             }
-            if(localChannelError)Text(localVideoCopy(uiLanguage,5),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
-
-            TextButton(onClick = {
-                nativeExternal(accountContext, "https://www.youtube.com/" + (if(viewingPlaylist)"playlist?list=" else "channel/") + channel.first)
-            }) { Text(if(viewingPlaylist)youtubeExtraSearchCopy(uiLanguage,"open") else NativeYouTubeSearchStrings.get(uiLanguage, "openChannel")) }
-            if (channelStatus.isNotBlank()) Text(channelStatus, modifier = Modifier.semantics {
-                liveRegion = LiveRegionMode.Polite
-            })
-            LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
-                items(channelResults.size) { index ->
-                    val item=channelResults[index]
-                    NativeYouTubeListRow(item, english, account, onAuthorize, onPlay = {
-                        if(onPlayQueue!=null)onPlayQueue(channelResults.toList(),index,false) else onPlay(item)
-                    })
-                }
-                if (channelPage.nextPage.isNotBlank()) item {
-                    TextButton(enabled = channelJob == null, onClick = { searchChannel(channel, true, viewingPlaylist) }) {
-                        Text(NativeYouTubeSearchStrings.get(uiLanguage, "tenMore"))
-                    }
-                }
+            itemsIndexed(channelResults, key = { index, item -> "$index:${item.id}" }) { index, item ->
+                NativeYouTubeListRow(item, english, account, onAuthorize, onPlay = {
+                    if(onPlayQueue!=null)onPlayQueue(channelResults.toList(),index,false) else onPlay(item)
+                })
+            }
+            if (channelPage.nextPage.isNotBlank() && !channelFailed) item {
+                TextButton(enabled = channelJob == null, onClick = { searchChannel(channel, true, viewingPlaylist) }) { Text(t("tenMore")) }
             }
         }
         return
     }
 
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        TextButton(onClick = onBack) { Text(NativeUiText.get(uiLanguage, "back")) }
-        Text(when (mode) {
-            "subscriptions" -> NativeYouTubeSearchStrings.get(uiLanguage, "subscriptions")
-            "localChannels" -> localChannelCopy(uiLanguage, 0)
-            else -> nativeVideoMenuText(uiLanguage, 3)
-        }, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+    LazyColumn(Modifier.fillMaxSize(), state = visit.rootListState, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        item {
+            TextButton(onClick = onBack) { Text(NativeUiText.get(uiLanguage, "back")) }
+            Text(when (mode) {
+                "subscriptions" -> t("subscriptions")
+                "localChannels" -> localChannelCopy(uiLanguage, 0)
+                else -> nativeVideoMenuText(uiLanguage, 3)
+            }, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        }
         if (mode == "subscriptions") {
             if (account.authenticated) {
-                Button(enabled = !account.subscriptionsBusy,
-                    onClick = { scope.launch { account.loadSubscriptions() } }) {
-                    Text(NativeYouTubeSearchStrings.get(uiLanguage, "channels"))
+                item {
+                    Button(enabled = !account.subscriptionsBusy, onClick = { scope.launch { account.loadSubscriptions() } }) { Text(t("channels")) }
+                    if (account.subscriptionsBusy) Text(t("loading"))
+                    if (account.subscriptionMessage.isNotBlank()) Text(account.subscriptionMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
-                account.subscribedChannels.forEach { (id, title) ->
+                items(account.subscribedChannels.distinctBy { it.first }, key = { it.first }) { (id, title) ->
                     TextButton(onClick = { searchChannel(id to title) }) { Text(title) }
                 }
-                if (account.subscriptionsNextPageToken.isNotBlank()) {
-                    TextButton(enabled = !account.subscriptionsBusy,
-                        onClick = { scope.launch { account.loadSubscriptions(more = true) } }) {
-                        Text(NativeYouTubeSearchStrings.get(uiLanguage, "tenChannels"))
-                    }
+                if (account.subscriptionsNextPageToken.isNotBlank()) item {
+                    TextButton(enabled = !account.subscriptionsBusy, onClick = { scope.launch { account.loadSubscriptions(more = true) } }) { Text(t("tenChannels")) }
                 }
-                if (account.subscriptionsBusy) {
-                    Text(NativeYouTubeSearchStrings.get(uiLanguage, "loading"))
-                }
-                if (account.subscriptionMessage.isNotBlank()) Text(account.subscriptionMessage)
-            } else {
-                Button(onClick = onAuthorize) {
-                    Text(NativeYouTubeSearchStrings.get(uiLanguage, "signIn"))
+            } else item { Button(onClick = onAuthorize) { Text(t("signIn")) } }
+            return@LazyColumn
+        }
+        if (mode == "localChannels") {
+            item {
+                Text(localChannelCopy(uiLanguage,4))
+                if (localChannels.entries.isEmpty()) Text(localChannelCopy(uiLanguage,5))
+                else TextButton(onClick = { confirmClearLocal = true }) { Text(localVideoCopy(uiLanguage,6)) }
+                if (localChannelError) Text(localVideoCopy(uiLanguage,5), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            items(localChannels.entries, key = { it.first }) { channel ->
+                Column {
+                    if (localChannels.needsRefresh(channel.first)) TextButton(enabled = !metadataBusy, onClick = {
+                        metadataBusy = true
+                        scope.launch { try { localChannelError = !localChannels.refresh(channel.first) }
+                            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                            catch (_: Exception) { localChannelError = true } finally { metadataBusy = false } }
+                    }) { Text(NativeYouTubeMetadata.refreshCopy(uiLanguage)+": "+channel.second) }
+                    TextButton(onClick = { searchChannel(channel) }) { Text(channel.second) }
                 }
             }
-            return@Column
+            return@LazyColumn
         }
-        if(mode == "localChannels"){
-            Text(localChannelCopy(uiLanguage,4))
-            if(localChannels.entries.isEmpty())Text(localChannelCopy(uiLanguage,5))
-            else{
-                TextButton(onClick={confirmClearLocal=true}){Text(localVideoCopy(uiLanguage,6))}
-                LazyColumn(Modifier.heightIn(max=220.dp)){
-                    items(localChannels.entries,key={it.first}){channel->
-                        if(localChannels.needsRefresh(channel.first))TextButton(enabled=!metadataBusy,onClick={
-                            metadataBusy=true
-                            scope.launch{try{localChannelError=!localChannels.refresh(channel.first)}catch(e:kotlinx.coroutines.CancellationException){throw e}catch(e:Exception){localChannelError=true}finally{metadataBusy=false}}
-                        }){Text(NativeYouTubeMetadata.refreshCopy(uiLanguage)+": "+channel.second)}
-                        TextButton(onClick={searchChannel(channel)}){Text(channel.second)}
-                    }
-                }
+        item {
+            OutlinedTextField(input, { if (!busy && it.take(150) != input) { input = it.take(150); clearSearch() } },
+                modifier = Modifier.fillMaxWidth(), label = { Text(x("searchField")) },
+                singleLine = true, enabled = !busy,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { search(false) }))
+            val baseKinds = listOf("all", "video", "channel", "playlist", "short", "live", "captions", "upcoming")
+            val searchKinds = baseKinds + categories.items.map { "category:"+it.id+":"+categories.region }
+            val searchKindLabels = baseKinds.map { kind ->
+                when (kind) { "all" -> x("all"); "video", "channel" -> t(kind); else -> x(kind) }
+            } + categories.items.map { x("category")+": "+it.title }
+            ReaderCompactChoice(label = x("filter"), choices = searchKindLabels,
+                selected = searchKinds.indexOf(filter).coerceAtLeast(0), english = english, enabled = !busy && !categoryBusy) { index ->
+                val kind = searchKinds.getOrNull(index)
+                if (!busy && kind != null && kind != filter) { filter = kind; clearSearch() }
             }
-            if(localChannelError)Text(localVideoCopy(uiLanguage,5))
-        }
-        if(confirmClearLocal) androidx.compose.material3.AlertDialog(
-            onDismissRequest={confirmClearLocal=false},
-            title={Text(localChannelCopy(uiLanguage,6))},
-            confirmButton={TextButton(onClick={localChannelError=!localChannels.clear();confirmClearLocal=false}){Text(localVideoCopy(uiLanguage,6))}},
-            dismissButton={TextButton(onClick={confirmClearLocal=false}){Text(localVideoCopy(uiLanguage,8))}}
-        )
-        if (mode == "localChannels") return@Column
-        val baseKinds = listOf("video", "channel", "playlist", "short", "live", "captions", "all", "upcoming")
-        val searchKinds = baseKinds + categories.items.map { "category:"+it.id+":"+categories.region }
-        val searchKindLabels = baseKinds.map { kind ->
-            if (kind in setOf("video", "channel", "all")) NativeYouTubeSearchStrings.get(uiLanguage, kind)
-            else youtubeExtraSearchCopy(uiLanguage, kind)
-        } + categories.items.map { youtubeExtraSearchCopy(uiLanguage,"category")+": "+it.title }
-        ReaderCompactChoice(
-            label = youtubeExtraSearchCopy(uiLanguage, "filter"),
-            choices = searchKindLabels,
-            selected = searchKinds.indexOf(filter).coerceAtLeast(0),
-            english = english,
-            enabled = !busy && !categoryBusy
-        ) { index ->
-            val kind = searchKinds.getOrNull(index)
-            if (!busy && kind != null && kind != filter) {
-                filter = kind
-                results = emptyList()
-                page = YouTubeNativeSearchPage()
-                status = ""
+            if (categories.items.isEmpty()) TextButton(enabled = !busy && !categoryBusy, onClick = { loadCategories() }) { Text(x("loadCategories")) }
+            if (categoryBusy) Text(t("searching"))
+            if (categoryStatus.isNotBlank()) Text(categoryStatus, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Button(enabled = !busy && !categoryBusy && (input.trim().length >= 2 || filter.startsWith("category:") && input.isBlank()),
+                onClick = { search(false) }, modifier = Modifier.fillMaxWidth()) { Text(nativeVideoMenuText(uiLanguage, 3)) }
+            if (status.isNotEmpty()) Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            if (failed) {
+                TextButton(enabled = !busy && !categoryBusy, onClick = { search(failedMore) }) { Text(x("retry")) }
+                TextButton(enabled = input.trim().length >= 2, onClick = {
+                    val url = android.net.Uri.parse("https://www.youtube.com/results").buildUpon()
+                        .appendQueryParameter("search_query", input.trim()).build().toString()
+                    nativeExternal(accountContext, url)
+                }) { Text(x("direct")) }
             }
+            if (localChannelError) Text(localVideoCopy(uiLanguage,5), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
-        if(categories.items.isEmpty())TextButton(enabled=!busy&&!categoryBusy,onClick={loadCategories()}){
-            Text(youtubeExtraSearchCopy(uiLanguage,"loadCategories"))
+        if (results.isNotEmpty()) item {
+            Text(x("resultsHeading"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         }
-        if(categoryBusy)Text(NativeYouTubeSearchStrings.get(uiLanguage,"searching"))
-        if(categoryStatus.isNotBlank())Text(categoryStatus,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
-        OutlinedTextField(input, { input = it.take(150) }, modifier = Modifier.fillMaxWidth(),
-            label = { Text(NativeYouTubeSearchStrings.get(uiLanguage, "searchLabel")) },
-            singleLine = true)
-        Button(enabled = !busy && !categoryBusy && (input.trim().length >= 2 || filter.startsWith("category:") && input.isBlank()), onClick = { search(false) }) {
-            Text(NativeYouTubeSearchStrings.get(uiLanguage, "search"))
-        }
-        if (status.isNotEmpty()) Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        if (results.isNotEmpty()) {
-            LazyColumn(modifier = Modifier.heightIn(max = 240.dp)) {
-                items(results, key = { it.category+":"+it.id }) { item ->
-                    if (item.category == "youtube-channel") {
-                        TextButton(onClick = { searchChannel(item.id to item.title) }) { Text(item.title) }
-                    } else if(item.category=="youtube-playlist") {
-                        TextButton(onClick={searchChannel(item.id to item.title,playlist=true)}){Text(youtubeExtraSearchCopy(uiLanguage,"playlist")+": "+item.title)}
-                    } else NativeYouTubeListRow(item = item, english = english,
-                        account = account, onAuthorize = onAuthorize,
-                        onPlay = {
-                            val index=results.indexOf(item)
-                            if(onPlayQueue!=null && index>=0)onPlayQueue(results.toList(),index,false) else onPlay(item)
-                        })
+        val visibleResults = results.sortedBy { when (it.category) { "youtube-channel" -> 0; "youtube-playlist" -> 1; else -> 2 } }
+        items(visibleResults, key = { it.category+":"+it.id }) { item ->
+            if (item.category == "youtube-channel" || item.category == "youtube-playlist") {
+                val playlist = item.category == "youtube-playlist"
+                val rowActions = channelRowActions(item)
+                TextButton(onClick = { searchChannel(item.id to item.title, playlist = playlist) },
+                    modifier = Modifier.fillMaxWidth().semantics { customActions = rowActions }) {
+                    Text(item.title + ". " + x(if (playlist) "playlistRow" else "channelRow"))
                 }
-                if (page.nextPage.isNotBlank()) {
-                    item { TextButton(enabled = !busy, onClick = { search(true) }) {
-                        Text(NativeYouTubeSearchStrings.get(uiLanguage, "tenMore"))
-                    } }
-                }
-            }
+            } else NativeYouTubeListRow(item = item, english = english, account = account, onAuthorize = onAuthorize, onPlay = {
+                val videos = results.filter { it.category == "youtube" }
+                val index = videos.indexOf(item)
+                if (onPlayQueue != null && index >= 0) onPlayQueue(videos, index, false) else onPlay(item)
+            })
+        }
+        if (page.nextPage.isNotBlank() && !failed) item {
+            TextButton(enabled = !busy, onClick = { search(true) }) { Text(t("tenMore")) }
         }
     }
+    if (confirmClearLocal) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirmClearLocal = false }, title = { Text(localChannelCopy(uiLanguage,6)) },
+        confirmButton = { TextButton(onClick = { localChannelError = !localChannels.clear(); confirmClearLocal = false }) { Text(localVideoCopy(uiLanguage,6)) } },
+        dismissButton = { TextButton(onClick = { confirmClearLocal = false }) { Text(localVideoCopy(uiLanguage,8)) } })
 }
 
 internal fun youtubeExtraSearchCopy(language:String,key:String):String{
     val i=listOf("es","en","fr","de","it","pt").indexOf(language).coerceAtLeast(0)
     return when(key){
+        "all"->listOf("Todos","All","Tous","Alle","Tutti","Todos")
+        "searchField"->listOf("Buscar en todo YouTube","Search all YouTube","Rechercher dans tout YouTube","Ganz YouTube durchsuchen","Cerca in tutto YouTube","Pesquisar em todo o YouTube")
+        "retry"->listOf("Reintentar búsqueda","Retry search","Réessayer la recherche","Suche erneut versuchen","Riprova ricerca","Tentar pesquisa novamente")
+        "direct"->listOf("Buscar directamente en YouTube","Search directly on YouTube","Rechercher directement sur YouTube","Direkt auf YouTube suchen","Cerca direttamente su YouTube","Pesquisar diretamente no YouTube")
+        "resultsHeading"->listOf("Resultados de YouTube","YouTube results","Résultats YouTube","YouTube-Ergebnisse","Risultati YouTube","Resultados do YouTube")
+        "channelRow"->listOf("Canal de YouTube","YouTube channel","Chaîne YouTube","YouTube-Kanal","Canale YouTube","Canal do YouTube")
+        "playlistRow"->listOf("Lista de reproducción de YouTube","YouTube playlist","Playlist YouTube","YouTube-Wiedergabeliste","Playlist YouTube","Lista de reprodução do YouTube")
+        "shareChannel"->listOf("Compartir enlace","Share link","Partager le lien","Link teilen","Condividi link","Partilhar ligação")
+        "open"->listOf("Abrir lista en YouTube","Open playlist in YouTube","Ouvrir la playlist sur YouTube","Liste in YouTube öffnen","Apri playlist su YouTube","Abrir lista no YouTube")
         "filter"->listOf("Tipo de búsqueda","Search type","Type de recherche","Suchtyp","Tipo di ricerca","Tipo de pesquisa")
         "category"->listOf("Categoría","Category","Catégorie","Kategorie","Categoria","Categoria")
         "loadCategories"->listOf("Consultar categorías de YouTube","Load YouTube categories","Consulter les catégories YouTube","YouTube-Kategorien laden","Carica categorie YouTube","Consultar categorias do YouTube")
         "playlist"->listOf("Listas de reproducción","Playlists","Playlists","Wiedergabelisten","Playlist","Listas de reprodução")
-        "short"->listOf("Vídeos cortos","Short videos","Vidéos courtes","Kurze Videos","Video brevi","Vídeos curtos")
+        "short"->listOf("Vídeos cortos, menos de cuatro minutos","Short videos, under four minutes","Vidéos courtes, moins de quatre minutes","Kurze Videos, unter vier Minuten","Video brevi, meno di quattro minuti","Vídeos curtos, menos de quatro minutos")
         "live"->listOf("En directo","Live","En direct","Live","In diretta","Em direto")
         "upcoming"->listOf("Próximos directos","Upcoming live streams","Prochains directs","Bevorstehende Livestreams","Prossime dirette","Próximas transmissões em direto")
         "captions"->listOf("Con subtítulos","With captions","Avec sous-titres","Mit Untertiteln","Con sottotitoli","Com legendas")

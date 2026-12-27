@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -226,6 +227,11 @@ private fun PrototypeHome(
     var personalNewsOpen by rememberSaveable { mutableStateOf(false) }
     val newsScreenState = rememberSaveableStateHolder()
     var videoPage by rememberSaveable { mutableStateOf("menu") }
+    // The full-screen player temporarily removes the search UI. Keep only the
+    // current visit in memory; private subscription browsing is session-bound.
+    val videoSearchVisit = remember(section, videoPage, if (videoPage == "subscriptions") account.sessionGeneration else 0L) {
+        NativeYouTubeSearchVisit()
+    }
     LaunchedEffect(requestedReaderBookId) {
         if (requestedReaderBookId != null) section = PrototypeNavigation.READER
     }
@@ -297,6 +303,12 @@ private fun PrototypeHome(
     var resumeVideosOpen by rememberSaveable { mutableStateOf(false) }
     var channelUpdatesOpen by rememberSaveable { mutableStateOf(false) }
     var localChannelUpdates by rememberSaveable { mutableStateOf(false) }
+    val videoUpdatesVisit = remember(section, channelUpdatesOpen, localChannelUpdates,
+        if (localChannelUpdates) 0L else account.sessionGeneration) { NativeYouTubeUpdatesVisit() }
+    val savedVideoListState = remember(section, localVideosOpen) { LazyListState() }
+    val resumeVideoListState = remember(section, resumeVideosOpen, account.sessionGeneration) { LazyListState() }
+    val editorialVideoListState = remember(section, videoPage) { LazyListState() }
+
 
     var catalogRefresh by remember { mutableIntStateOf(0) }
     LaunchedEffect(catalogRefresh) {
@@ -362,7 +374,7 @@ private fun PrototypeHome(
             if(saved.entries.isEmpty()) Text(localVideoCopy(language,4))
             else TextButton(onClick={confirmClear=true}){Text(localVideoCopy(language,6))}
             if(error) Text(localVideoCopy(language,5),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
-            LazyColumn(Modifier.weight(1f)){
+            LazyColumn(Modifier.weight(1f), state = savedVideoListState){
                 itemsIndexed(saved.entries,key={_,entry->entry.id}){_,entry->
                     val item=CatalogItem(entry.id,entry.title,"","",emptyList(),"","https://www.youtube.com/watch?v="+entry.id)
                     if(!NativeYouTubeMetadata.current(entry.metadataAt))TextButton(enabled=!metadataBusy,onClick={
@@ -407,7 +419,7 @@ private fun PrototypeHome(
                     TextButton(onClick={confirmDisable=true}){Text(resumeCopy(language,6))}
                     if(history.entries.isEmpty())Text(resumeCopy(language,3))
                     else TextButton(onClick={confirmClear=true}){Text(localVideoCopy(language,6))}
-                    LazyColumn(Modifier.weight(1f)){
+                    LazyColumn(Modifier.weight(1f), state = resumeVideoListState){
                         itemsIndexed(history.entries,key={_,entry->entry.id}){_,entry->
                             if(!NativeYouTubeMetadata.current(entry.metadataAt))TextButton(enabled=!metadataBusy,onClick={
                                 metadataBusy=true
@@ -440,7 +452,7 @@ private fun PrototypeHome(
             onBack={channelUpdatesOpen=false},onPlay={item->
                 playingMediaItem=MediaItem(item.id,"video",item.title,"YouTube",
                     "https://www.youtube.com/",item.url,"",item.language,item.newsDate,item.summary)
-            },localOnly=localChannelUpdates)
+            },localOnly=localChannelUpdates,visit=videoUpdatesVisit)
         return
     }
 
@@ -484,7 +496,7 @@ private fun PrototypeHome(
                     }
                 } else key(videoPage) {
                     NativeYouTubeSearch(english, account, onSignIn, onPlayQueue = ::startVideoQueue,
-                        mode = videoPage, onBack = { videoPage = "menu" }, onPlay = ::playVideo)
+                        mode = videoPage, onBack = { videoPage = "menu" }, onPlay = ::playVideo, visit = videoSearchVisit)
                 }
             }
         }
@@ -758,7 +770,7 @@ private fun PrototypeHome(
                     "editorial" -> {
                         val contentFavorites=remember(context) { NativeContentFavorites(context.applicationContext) }
                         var favoriteRefs by remember { mutableStateOf(contentFavorites.list().toSet()) }
-                        LazyColumn(modifier = Modifier.weight(1f)) {
+                        LazyColumn(modifier = Modifier.weight(1f), state = editorialVideoListState) {
                             itemsIndexed(
                                 videoCatalog.take(visibleCount),
                                 key = { i, item -> "video-$i-${item.id}" }

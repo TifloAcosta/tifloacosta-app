@@ -45,6 +45,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
@@ -120,6 +123,8 @@ fun NativeYouTubePlayer(
     var view by remember(videoId) { mutableStateOf<WebView?>(null) }
     var state by remember(videoId) { mutableStateOf(YouTubeState()) }
     val resumeStore=remember(context){NativeYouTubeResume.get(context)}
+    val localLibrary = remember(context) { NativeYouTubeLocalLibrary.get(context) }
+    var localSaveError by remember(videoId) { mutableStateOf(false) }
     val resumeAllowed=resumeStore.enabled && !account.authenticated
     val savedPosition=remember(videoId,resumeAllowed){if(resumeAllowed && videoId!=null)resumeStore.get(videoId)?.seconds else null}
     var resumeOffered by remember(videoId,savedPosition){mutableStateOf(savedPosition!=null && !autoStart)}
@@ -379,11 +384,11 @@ fun NativeYouTubePlayer(
         )
         queuePosition?.let { (position,total) ->
             Text(youtubeQueueCopy(uiLanguage,0).replace("%1",position.toString()).replace("%2",total.toString()))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(enabled=onPreviousVideo!=null && !openingExternal,onClick={savePosition();onPreviousVideo?.invoke()}) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(enabled=onPreviousVideo!=null && !openingExternal,onClick={savePosition();onPreviousVideo?.invoke()}, modifier = Modifier.fillMaxWidth()) {
                     Text(youtubeQueueCopy(uiLanguage,1))
                 }
-                TextButton(enabled=onNextVideo!=null && !openingExternal,onClick={savePosition();onNextVideo?.invoke()}) {
+                TextButton(enabled=onNextVideo!=null && !openingExternal,onClick={savePosition();onNextVideo?.invoke()}, modifier = Modifier.fillMaxWidth()) {
                     Text(youtubeQueueCopy(uiLanguage,2))
                 }
             }
@@ -412,11 +417,12 @@ fun NativeYouTubePlayer(
                 modifier = Modifier.fillMaxWidth().height(250.dp)
             )
             if (!state.ready && state.error == 0) {
-                Text(NativeYouTubePlayerStrings.get(uiLanguage, "loading"))
+                Text(NativeYouTubePlayerStrings.get(uiLanguage, "loading"), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             if (state.error != 0) {
                 Text(
-                    NativeYouTubePlayerStrings.blockedMessage(uiLanguage, state.error)
+                    NativeYouTubePlayerStrings.blockedMessage(uiLanguage, state.error),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
             NativeVideoSubtitleControls(mediaKey=videoId,
@@ -429,17 +435,8 @@ fun NativeYouTubePlayer(
                     if(target>0){issue("yt.seekTo("+target+",true);");resumeOffered=false}
                 }){Text(resumeCopy(uiLanguage,5)+" "+timeText(savedPosition))}
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(enabled = enabled, onClick = {
-                    issue("yt.seekTo(Math.max(0,yt.getCurrentTime()-30),true);")
-                }) {
-                    Text(actions[1])
-                }
-                Button(enabled = enabled, onClick = {
-                    playPause()
-                }) {
-                    Text(NativeYouTubePlayerStrings.get(uiLanguage, if (state.playing) "pause" else "play"))
-                }
+            Button(enabled = enabled, onClick = { playPause() }, modifier = Modifier.fillMaxWidth()) {
+                Text(NativeYouTubePlayerStrings.get(uiLanguage, if (state.playing) "pause" else "play"))
             }
             state.muted?.let { muted ->
                 TextButton(enabled = enabled, onClick = {
@@ -456,23 +453,26 @@ fun NativeYouTubePlayer(
                 }
             }
             Button(enabled = enabled, onClick = {
+                issue("yt.seekTo(Math.max(0,yt.getCurrentTime()-30),true);")
+            }, modifier = Modifier.fillMaxWidth()) { Text(actions[1]) }
+            Button(enabled = enabled, onClick = {
                 issue("yt.seekTo(yt.getCurrentTime()+30,true);")
-            }) {
-                Text(actions[2])
-            }
-            if (state.length > 0) {
+            }, modifier = Modifier.fillMaxWidth()) { Text(actions[2]) }
+            if (state.length.isFinite() && state.length > 0) {
+                val displayedSeconds = if (seeking) seekValue * state.length else state.seconds
                 Slider(
                     value = (if (seeking) seekValue else
                         (state.seconds / state.length).toFloat()).coerceIn(0f, 1f),
                     enabled = enabled,
                     onValueChange = { seeking = true; seekValue = it },
                     onValueChangeFinished = {
-                        issue("yt.seekTo(" + (seekValue * state.length) + ",true);")
+                        if (enabled && state.length.isFinite() && state.length > 0)
+                            issue("yt.seekTo(" + (seekValue.coerceIn(0f,1f) * state.length) + ",true);")
                         seeking = false
                     },
                     modifier = Modifier.fillMaxWidth().semantics {
                         contentDescription = NativeYouTubePlayerStrings.get(uiLanguage, "position")
-                        stateDescription = timeText(state.seconds) + " / " + timeText(state.length)
+                        stateDescription = timeText(displayedSeconds) + " / " + timeText(state.length)
                     }
                 )
             }
@@ -491,7 +491,16 @@ fun NativeYouTubePlayer(
             )
         }
         if (videoId != null) {
-            OutlinedButton(onClick = { showComments = true }) { Text(nativeCommentCopy(uiLanguage, 0)) }
+            OutlinedButton(onClick = { showComments = true }, modifier = Modifier.fillMaxWidth()) { Text(nativeCommentCopy(uiLanguage, 0)) }
+            OutlinedButton(onClick = { localSaveError = !localLibrary.toggle(videoId, item.title) },
+                modifier = Modifier.fillMaxWidth()) {
+                Text(localVideoCopy(uiLanguage, if (localLibrary.contains(videoId)) 2 else 1))
+            }
+            if (localSaveError) Text(localVideoCopy(uiLanguage,5), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            OutlinedButton(onClick = { runAction(6) }, modifier = Modifier.fillMaxWidth()) {
+                Text(NativeYouTubeRowStrings.get(uiLanguage, "share"))
+            }
+            Text(videoInteractionCopy(uiLanguage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             if (!account.authenticated) {
                 Text(
                     NativeYouTubePlayerStrings.get(uiLanguage, "signInHelp")
@@ -584,4 +593,14 @@ private fun youtubeQueueCopy(language:String,key:Int):String {
         listOf("Vídeo anterior","Previous video","Vidéo précédente","Vorheriges Video","Video precedente","Vídeo anterior"),
         listOf("Siguiente vídeo","Next video","Vidéo suivante","Nächstes Video","Video successivo","Vídeo seguinte")
     )[key][i]
+}
+
+
+private fun videoInteractionCopy(language: String): String = when(language) {
+    "en" -> "YouTube interaction"
+    "fr" -> "Interaction avec YouTube"
+    "de" -> "Interaktion mit YouTube"
+    "it" -> "Interazione con YouTube"
+    "pt" -> "Interação com o YouTube"
+    else -> "Interacción con YouTube"
 }

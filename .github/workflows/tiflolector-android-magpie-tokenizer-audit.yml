@@ -67,6 +67,48 @@ jobs:
               try: record_occurrence(trial,key,b"unexpected",1,0,{"config"})
               except AssertionError: pass
               else: raise AssertionError("Unexpected member or limit accepted by diagnostic")
+          # Run 52088253099 independently compared all ten files with the official
+          # verified preparer. Pin the exact occurrence count, range and absolute
+          # data offset from its observed archive, never "first wins" or "last wins".
+          selections={
+              "05adc40366e149b69319acd4b28a4919_pt_br_prondict-v1.0.dict":(1,0,3072),
+              "339da71c54b046f98cbcf38ef6d4ff67_hindi_phoneme_merged_phoneme_dict.dict":(2,1,1462876160),
+              "41913ebaa70342058574da74293b7630_magpie_tts_multilingual_357m.nemo.speakers.json":(1,0,10907136),
+              "61d57a4ccb064d1e8e3d9f871c571932_heteronyms-052722":(1,0,10909184),
+              "74b3e832fe914a569fcd42b51d06b2f1_ipa_dict_nv23.05.txt":(1,0,10912768),
+              "7dbc31751f224f2486090d59dc95b9f7_es_ES_nv230301.dict":(1,0,10919936),
+              "c5e4ec2af5a14ce294f4b9edcc936535_de_nv230119.heteronym":(1,0,13152768),
+              "cf01ab5c48c84f3282ef7888263361e5_de_nv230119.dict":(1,0,13199360),
+              "dc7d60d6b15a4651b21c9ca2932b62c6_ipa_cmudict-0.7b_nv23.01.txt":(2,1,1459781120),
+              "model_config.yaml":(5,1,1470197760),
+          }
+          def select_exact(raw,expected,selections):
+              assert set(raw)==set(expected)==set(selections),"Unexpected selection inventory"
+              selected={}
+              for name,(count,range_number,offset) in selections.items():
+                  entries=raw[name]
+                  assert len(entries)==count,f"Unexpected occurrence count: {name}"
+                  hits=[data for r,o,data in entries if (r,o)==(range_number,offset)]
+                  assert len(hits)==1,f"Missing or ambiguous pinned occurrence: {name}"
+                  pin=expected[name]
+                  assert identity(hits[0])==(pin["size"],pin["sha256"]),f"Selected raw identity differs: {name}"
+                  selected[name]=hits[0]
+              return selected
+          fixture={"config":[(0,512,b"obsolete"),(1,1024,b"pinned")]}
+          fixture_pin={"config":{"size":6,"sha256":identity(b"pinned")[1]}}
+          fixture_selection={"config":(2,1,1024)}
+          assert select_exact(fixture,fixture_pin,fixture_selection)=={"config":b"pinned"}
+          for sample,selection in (
+              ({},fixture_selection),
+              (fixture,{"config":(1,1,1024)}),
+              (fixture,{"config":(2,0,512)}),
+              (fixture,{"config":(2,1,512)}),
+              ({"config":[(1,1024,b"pinned"),(1,1024,b"pinned")]},fixture_selection),
+              ({"config":[(0,512,b"obsolete"),(1,1024,b"tamper")]},fixture_selection),
+          ):
+              try: select_exact(sample,fixture_pin,selection)
+              except AssertionError: pass
+              else: raise AssertionError("Invalid pinned selection accepted")
           raw={}
           with tempfile.TemporaryDirectory() as d:
               work=pathlib.Path(d); parts=[]
@@ -141,6 +183,21 @@ jobs:
                       print(f"COMPARE name={name} occurrence={number} range={range_number} offset={offset} same={first is None} first_diff={first} raw_bytes={len(raw_data)} prepared_bytes={len(data)} raw_crlf={raw_data.count(bytes((13,10)))} prepared_crlf={data.count(bytes((13,10)))}",flush=True)
                   assert (1 not in matches)==(name in mismatches)
                   print(f"PREPARED_ORIGIN name={name} matching_raw_occurrences={matches} total_raw_occurrences={len(raw[name])}",flush=True)
+              # Exercise a separate diagnostic extraction using the exact locations.
+              # Verify the full selection before creating any files. Compare it with
+              # the independent official output and re-check every file after writing.
+              selected=select_exact(raw,expected,selections)
+              assert all(data==(prepared/name).read_bytes() for name,data in selected.items())
+              verified=work/"exact-occurrences"
+              verified.mkdir()
+              for name,data in selected.items():
+                  assert prep.basename(name)==name
+                  with (verified/name).open("xb") as target:
+                      target.write(data)
+                  pin=expected[name]
+                  prep.verify_file(verified/name,pin["size"],pin["sha256"])
+              assert {p.name for p in verified.iterdir()}==set(expected)
+              print("MAGPIE_EXACT_OCCURRENCE_EXTRACTION_OK 10/10; strict raw extractor unchanged; temporary diagnostics only.",flush=True)
               duplicates={name:len(entries) for name,entries in raw.items() if len(entries)>1}
               print(f"MAGPIE_SAME_RUN_COMPARISON_OK raw_first_mismatch_count={len(mismatches)} duplicate_members={duplicates} official_pin_count=10",flush=True)
               # Extra occurrences are observations, not newly accepted install pins.

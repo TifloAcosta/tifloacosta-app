@@ -2,6 +2,7 @@ package com.tifloacosta.nativeprototype
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -342,7 +343,18 @@ fun NativeReaderGeneralSettings(
             kotlin.math.abs(pausePeriodValues[it] - prefs.getInt("pause.period", 400))
         } ?: 2)
     }
-    var mode by remember { mutableIntStateOf(prefs.getInt("mode", 0).coerceIn(0, 1)) }
+    var presentationMode by remember {
+        mutableStateOf(NativeReaderPresentation.fromStored(
+            prefs.getInt(NativeReaderPresentation.PREFERENCE, 0)))
+    }
+    var brailleFocus by remember {
+        mutableStateOf(prefs.getBoolean(NativeReaderPresentation.BRAILLE_FOCUS, true))
+    }
+    var brailleUnit by remember {
+        mutableIntStateOf(prefs.getInt(NativeReaderPresentation.BRAILLE_UNIT,
+            prefs.getInt("unit", 1)).coerceIn(0, 7))
+    }
+    val brailleUnits = NativeReaderPlaybackStrings.modes(uiLanguage, hasChapters = true)
     var unit by remember { mutableIntStateOf(prefs.getInt("unit", 1).coerceIn(0, 2)) }
     var font by remember { mutableIntStateOf(prefs.getInt("font", 3).coerceIn(0, 13)) }
     var spacing by remember { mutableIntStateOf(prefs.getInt("spacing", 0).coerceIn(0, 2)) }
@@ -351,10 +363,17 @@ fun NativeReaderGeneralSettings(
     var pauseBookmark by remember { mutableStateOf(prefs.getBoolean("pause.bookmark",false)) }
     var voiceFilter by remember { mutableIntStateOf(0) }
     val groups = NativeReaderSettingsStrings.options(uiLanguage, "groups")
+    BackHandler(enabled = nested.isNotEmpty() || selectedGroup >= 0) {
+        if (nested.isNotEmpty()) nested = "" else selectedGroup = -1
+    }
 
     if (nested == "backup") {
-        NativeReaderBackupScreen(english, onRestored = onDataRestored,
-            onBack = { nested = "" })
+        NativeReaderBackupScreen(english, onRestored = {
+            presentationMode = NativeReaderPresentation.fromStored(prefs.getInt(NativeReaderPresentation.PREFERENCE, 0))
+            brailleFocus = prefs.getBoolean(NativeReaderPresentation.BRAILLE_FOCUS, true)
+            brailleUnit = prefs.getInt(NativeReaderPresentation.BRAILLE_UNIT, prefs.getInt("unit", 1)).coerceIn(0, 7)
+            onDataRestored()
+        }, onBack = { nested = "" })
         return
     }
     if (nested == "neural") {
@@ -401,27 +420,53 @@ fun NativeReaderGeneralSettings(
             Text(NativeReaderSettingsStrings.get(uiLanguage,
                 if (selectedGroup >= 0) "backSettings" else "backReader"))
         }
-        Text(if (selectedGroup >= 0) groups[selectedGroup]
-            else NativeReaderSettingsStrings.get(uiLanguage, "title"),
-            style = MaterialTheme.typography.headlineSmall)
+        // The reading-mode row names its own screen, as on iOS.
+        if (selectedGroup != 1) Text(
+            when {
+                selectedGroup < 0 -> NativeReaderSettingsStrings.get(uiLanguage, "title")
+                selectedGroup == 6 -> NativeReaderSettingsStrings.get(uiLanguage, "externalEngines")
+                else -> groups[selectedGroup]
+            },
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() })
         if (selectedGroup < 0) {
-        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-            Text(nativePauseBookmarkText(uiLanguage,0),modifier=Modifier.weight(1f))
-            androidx.compose.material3.Switch(checked=pauseBookmark,onCheckedChange={pauseBookmark=it;prefs.edit().putBoolean("pause.bookmark",it).apply()},modifier=Modifier.semantics{contentDescription=nativePauseBookmarkText(uiLanguage,0)})
-        }
-        Text(nativePauseBookmarkText(uiLanguage,1))
-        TextButton(
-            onClick = { nested = "licenses" },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(NativeReaderSettingsStrings.get(uiLanguage, "licenses")) }
-        groups.forEachIndexed { i, title ->
-            TextButton(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { selectedGroup = i }
-            ) { Text(title) }
-        }
+            NativeHomeDestinationRow(groups[1]) { selectedGroup = 1 }
+            NativeHomeMenuDivider()
+            if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                NativeHomeDestinationRow(ReaderNeuralCopy.text(0, uiLanguage)) { nested = "neural" }
+                NativeHomeMenuDivider()
+            }
+            NativeHomeDestinationRow(NativeReaderSettingsStrings.get(uiLanguage, "externalEngines")) {
+                selectedGroup = 6
+            }
+            NativeHomeMenuDivider()
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                Text(nativePauseBookmarkText(uiLanguage,0),modifier=Modifier.weight(1f))
+                androidx.compose.material3.Switch(checked=pauseBookmark,onCheckedChange={pauseBookmark=it;prefs.edit().putBoolean("pause.bookmark",it).apply()},modifier=Modifier.semantics{contentDescription=nativePauseBookmarkText(uiLanguage,0)})
+            }
+            Text(nativePauseBookmarkText(uiLanguage,1))
+            for (index in listOf(3, 4, 5)) {
+                NativeHomeMenuDivider()
+                NativeHomeDestinationRow(groups[index]) { selectedGroup = index }
+            }
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(NativeReaderSettingsStrings.get(uiLanguage, "licenses")) { nested = "licenses" }
         } else {
-            when (selectedGroup) {
+            if (selectedGroup == 1) {
+                ReaderAdjustableChoice(groups[1],
+                    NativeReaderSettingsStrings.options(uiLanguage, "presentationModes"),
+                    presentationMode.id) { chosen ->
+                    presentationMode = NativeReaderPresentation.fromStored(chosen)
+                    prefs.edit().putInt(NativeReaderPresentation.PREFERENCE, presentationMode.id).apply()
+                    if (presentationMode != NativeReaderPresentation.VOICE) speaker.stop()
+                }
+            }
+            val contentGroup = if (selectedGroup == 1) when (presentationMode) {
+                NativeReaderPresentation.VOICE -> 0
+                NativeReaderPresentation.VISUAL -> 2
+                NativeReaderPresentation.BRAILLE -> 7
+            } else selectedGroup
+            when (contentGroup) {
                 0 -> {
                     ReaderAdjustableChoice(
                         NativeReaderSettingsStrings.get(uiLanguage, "speechSpeed"),
@@ -475,17 +520,6 @@ fun NativeReaderGeneralSettings(
                             NativeReaderPlaybackService.send(context,NativeReaderPlaybackService.ACTION_VOICE,active.bookId)
                         }
                     }
-                    Button(onClick = { nested = "keys" }) {
-                        Text(NativeReaderSettingsStrings.get(uiLanguage, "externalEngines"))
-                    }
-                    if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-                        Button(onClick = { nested = "neural" }) {
-                            Text(ReaderNeuralCopy.text(0, uiLanguage))
-                        }
-                    }
-                    Button(onClick = { nested = "external" }) {
-                        Text(NativeReaderSettingsStrings.get(uiLanguage, "otherVoices"))
-                    }
                     Button(onClick = { nested = "pronunciation" }) {
                         Text(NativeReaderSettingsStrings.get(uiLanguage, "pronunciation"))
                     }
@@ -499,7 +533,6 @@ fun NativeReaderGeneralSettings(
                         } else context.startActivity(Intent(Settings.ACTION_SETTINGS))
                     }) { Text(NativeReaderSettingsStrings.get(uiLanguage, "androidVoices")) }
                 }
-                1 -> Text(NativeReaderSettingsStrings.get(uiLanguage, "readingHelp"))
                 2 -> {
                     ReaderAdjustableChoice(NativeReaderSettingsStrings.get(uiLanguage, "textSize"),
                         (14..40 step 2).map { "$it" }, font
@@ -520,6 +553,35 @@ fun NativeReaderGeneralSettings(
                     Button(onClick = { nested = "backup" },
                         modifier = Modifier.fillMaxWidth()) {
                         Text(NativeReaderSettingsStrings.get(uiLanguage, "backupOpen"))
+                    }
+                }
+                6 -> {
+                    NativeHomeDestinationRow(NativeReaderSettingsStrings.get(uiLanguage, "externalEngines")) { nested = "keys" }
+                    NativeHomeMenuDivider()
+                    NativeHomeDestinationRow(NativeReaderSettingsStrings.get(uiLanguage, "otherVoices")) { nested = "external" }
+                }
+                7 -> {
+                    val focusLabel = NativeReaderSettingsStrings.get(uiLanguage, "brailleInitialFocus")
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(focusLabel, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.Switch(checked = brailleFocus, onCheckedChange = {
+                            brailleFocus = it
+                            prefs.edit().putBoolean(NativeReaderPresentation.BRAILLE_FOCUS, it).apply()
+                        }, modifier = Modifier.semantics { contentDescription = focusLabel })
+                    }
+                    ReaderAdjustableChoice(
+                        NativeReaderSettingsStrings.get(uiLanguage, "brailleUnit"),
+                        brailleUnits.map { it.second },
+                        brailleUnits.indexOfFirst { it.first == brailleUnit }.coerceAtLeast(0)
+                    ) { chosen ->
+                        brailleUnit = brailleUnits[chosen].first
+                        prefs.edit().putInt(NativeReaderPresentation.BRAILLE_UNIT, brailleUnit).apply()
+                    }
+                    Text(NativeReaderSettingsStrings.get(uiLanguage, "brailleHelp"))
+                    TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
+                        Text(NativeReaderSettingsStrings.get(uiLanguage, "brailleAndroidSettings"))
                     }
                 }
             }

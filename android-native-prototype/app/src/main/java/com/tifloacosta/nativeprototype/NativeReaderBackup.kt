@@ -166,6 +166,9 @@ object NativeReaderBackup {
             "pause.comma" -> integer(0..2000)
             "pause.period" -> integer(0..3000)
             "mode", "bold" -> integer(0..1)
+            NativeReaderPresentation.PREFERENCE -> integer(0..2)
+            NativeReaderPresentation.BRAILLE_FOCUS -> value is Boolean
+            NativeReaderPresentation.BRAILLE_UNIT -> integer(0..7)
             "unit", "spacing", "talkback-library-details" -> integer(0..2)
             "font" -> integer(0..13)
             "pause.bookmark" -> value is Boolean

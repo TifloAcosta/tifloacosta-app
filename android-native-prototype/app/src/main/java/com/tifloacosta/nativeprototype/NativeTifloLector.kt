@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.AlertDialog
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +60,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -899,12 +903,23 @@ private fun NativeReadingScreen(
     // Do not replace the accessible text excerpt at each TTS utterance.
     var previewOffset by remember(book.id) { mutableIntStateOf(book.offset) }
     val titleFocusRequester = remember(book.id) { FocusRequester() }
-    var titleFocusedOnOpen by rememberSaveable(book.id) { mutableStateOf(false) }
+    val playbackFocusRequester = remember(book.id) { FocusRequester() }
+    val manualTextFocusRequester = remember(book.id) { FocusRequester() }
+    var openingFocusApplied by rememberSaveable(book.id) { mutableStateOf(false) }
     val documentPreferences = remember {
         context.getSharedPreferences("native-reader-preferences", 0)
     }
-    var unitType by rememberSaveable(book.id) {
-        mutableIntStateOf(documentPreferences.getInt("unit." + book.id,
+    val presentationMode = remember(book.id) {
+        NativeReaderPresentation.fromStored(documentPreferences.getInt(NativeReaderPresentation.PREFERENCE, 0))
+    }
+    val brailleFocusText = remember(book.id) {
+        documentPreferences.getBoolean(NativeReaderPresentation.BRAILLE_FOCUS, true)
+    }
+    val manualPresentation = presentationMode != NativeReaderPresentation.VOICE
+    val unitPreferenceKey = if (presentationMode == NativeReaderPresentation.BRAILLE)
+        NativeReaderPresentation.BRAILLE_UNIT else "unit." + book.id
+    var unitType by rememberSaveable(book.id, presentationMode.id) {
+        mutableIntStateOf(documentPreferences.getInt(unitPreferenceKey,
             documentPreferences.getInt("unit", 1)).coerceIn(0, 7))
     }
     var showAudio by rememberSaveable(book.id) { mutableStateOf(false) }
@@ -1048,13 +1063,6 @@ private fun NativeReadingScreen(
         }
     }
 
-    LaunchedEffect(book.id) {
-        if (!titleFocusedOnOpen) {
-            // Once per opening only; do not steal TalkBack focus on audio updates.
-            withFrameNanos { }
-            titleFocusedOnOpen = titleFocusRequester.requestFocus()
-        }
-    }
     // Never start speaking from a stored setting merely because a document opened.
     // Explicit "Play" in the library remains the only automatic-start request.
     LaunchedEffect(book.id, startOnOpen) {
@@ -1074,6 +1082,8 @@ private fun NativeReadingScreen(
             initialAudioExport = openExportOnStart,
             onUnitChange = { next ->
                 unitType = next
+                if (presentationMode == NativeReaderPresentation.BRAILLE)
+                    prefs.edit().putInt(unitPreferenceKey, next).apply()
                 if (active) send(NativeReaderPlaybackService.ACTION_UNIT, next)
             },
             onOcrCompleted = onOcrCompleted,
@@ -1082,6 +1092,20 @@ private fun NativeReadingScreen(
     }
 
     val detailOpen = showAudio || showVisual || jumping
+    val hasManualText = fullText.isNotEmpty()
+    val openingFocus = presentationMode.openingFocus(startOnOpen, playing, hasManualText, brailleFocusText)
+    LaunchedEffect(book.id, detailOpen, hasManualText) {
+        if (!openingFocusApplied && !detailOpen) {
+            // Apply once on actual document entry, not on audio updates or text movement.
+            withFrameNanos { }
+            val requester = when (openingFocus) {
+                NativeReaderPresentation.Focus.PLAYBACK -> playbackFocusRequester
+                NativeReaderPresentation.Focus.TEXT -> manualTextFocusRequester
+                else -> titleFocusRequester
+            }
+            openingFocusApplied = requester.requestFocus()
+        }
+    }
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .semantics { isTraversalGroup = true }.padding(16.dp),
@@ -1119,10 +1143,28 @@ private fun NativeReadingScreen(
         }) {
             Text(NativeReaderPlaybackStrings.get(uiLanguage, "back"))
         }
+        if (manualPresentation && hasManualText) {
+            NativeReaderManualText(
+                text = fullText,
+                position = previewOffset,
+                presentation = presentationMode,
+                language = uiLanguage,
+                textSize = textSize,
+                lineSpacing = lineSpacing,
+                boldText = boldText,
+                editablePosition = !playing,
+                focusRequester = manualTextFocusRequester,
+                onPosition = { next ->
+                    if (!playing && next != previewOffset) setOffset(next)
+                },
+                onPreviousUnit = { moveOneUnit(false) },
+                onNextUnit = { moveOneUnit(true) }
+            )
+        }
         Button(
             onClick = { toggleSpeech() },
             enabled = units.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().semantics {
+            modifier = Modifier.fillMaxWidth().focusRequester(playbackFocusRequester).semantics {
                 if(playing)customActions=listOf(
                     CustomAccessibilityAction(actions[2]){moveOneUnit(false);true},
                     CustomAccessibilityAction(actions[3]){moveOneUnit(true);true}
@@ -1160,7 +1202,7 @@ private fun NativeReadingScreen(
         ) { choice ->
             val chosen = availableModes[choice].first
             unitType = chosen
-            prefs.edit().putInt("unit." + book.id, chosen).apply()
+            prefs.edit().putInt(unitPreferenceKey, chosen).apply()
             // Changing navigation must not change the saved reading offset.
             if (active) send(NativeReaderPlaybackService.ACTION_UNIT,
                 chosen.takeIf { it in 0..2 } ?: 1)
@@ -1401,7 +1443,12 @@ private fun NativeReadingScreen(
             if (showMarks) {
                 if (visibleMarks.isEmpty() && pauseMark==null) Text(NativeReaderPlaybackStrings.get(uiLanguage, "noBookmarks"))
                 pauseMark?.let { mark ->
-                    OutlinedButton(onClick={setOffset(mark);if(!playing){if(active)send(NativeReaderPlaybackService.ACTION_PLAY)else startSpeech()}}){
+                    OutlinedButton(onClick={
+                        setOffset(mark)
+                        if (!playing && presentationMode.resumePauseBookmark()) {
+                            if (active) send(NativeReaderPlaybackService.ACTION_PLAY) else startSpeech()
+                        }
+                    }){
                         Text(nativePauseBookmarkText(uiLanguage,2)+", "+ReaderUnits.percent(mark,fullText.length)+"%")
                     }
                 }
@@ -1414,7 +1461,7 @@ private fun NativeReadingScreen(
             }
         }
 
-        if (!detailOpen && preview != null) {
+        if (!detailOpen && !manualPresentation && preview != null) {
             Text(
                 NativeReaderInlineStrings.get(uiLanguage, "readingText"),
                 style = MaterialTheme.typography.titleMedium,
@@ -1428,6 +1475,77 @@ private fun NativeReadingScreen(
             )
         }
 
+    }
+}
+
+/**
+ * Manual reading exposes actual text ahead of audio controls. Braille uses a
+ * native read-only Compose text field with a real selection/cursor; no synthetic
+ * braille events or unsupported device claims. Windows preserve absolute offsets
+ * and keep long books responsive instead of creating one enormous text node.
+ */
+@Composable
+private fun NativeReaderManualText(
+    text: String,
+    position: Int,
+    presentation: NativeReaderPresentation,
+    language: String,
+    textSize: Int,
+    lineSpacing: Int,
+    boldText: Int,
+    editablePosition: Boolean,
+    focusRequester: FocusRequester,
+    onPosition: (Int) -> Unit,
+    onPreviousUnit: () -> Unit,
+    onNextUnit: () -> Unit
+) {
+    val safePosition = NativeReaderPresentation.boundary(text, position)
+    val window = remember(text, safePosition) { NativeReaderPresentation.window(text, safePosition) }
+    val continuous = presentation.continuousText()
+    val visibleStart = if (continuous || safePosition == text.length) window.start else safePosition
+    val fragment = remember(text, visibleStart, window.end) { text.substring(visibleStart, window.end) }
+    val style = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = (14 + 2 * textSize).sp,
+        lineHeight = (18 + 2 * textSize + 5 * lineSpacing).sp,
+        fontWeight = if (boldText == 1) FontWeight.Bold else FontWeight.Normal
+    )
+    val label = NativeReaderInlineStrings.get(language, "readingText")
+    val actions = NativeReaderPlaybackStrings.actions(language)
+    val textModifier = Modifier.fillMaxWidth().focusRequester(focusRequester).semantics {
+        if (editablePosition) customActions = listOf(
+            CustomAccessibilityAction(actions[2]) { onPreviousUnit(); true },
+            CustomAccessibilityAction(actions[3]) { onNextUnit(); true }
+        )
+    }
+    if (continuous) {
+        val cursor = (safePosition - window.start).coerceIn(0, fragment.length)
+        OutlinedTextField(
+            value = TextFieldValue(fragment, TextRange(cursor)),
+            onValueChange = { changed ->
+                if (editablePosition && changed.text == fragment && changed.selection.end != cursor) {
+                    onPosition(NativeReaderPresentation.boundary(text, window.start + changed.selection.end))
+                }
+            },
+            modifier = textModifier,
+            label = { Text(label) },
+            readOnly = true,
+            textStyle = style,
+            minLines = 5,
+            maxLines = 12
+        )
+    } else {
+        Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        Text(fragment, style = style, modifier = textModifier.focusable())
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        TextButton(
+            enabled = editablePosition && window.start > 0,
+            onClick = { onPosition(NativeReaderPresentation.window(text, window.start - 1).start) }
+        ) { Text(NativeReaderSettingsStrings.get(language, "previousText")) }
+        TextButton(
+            enabled = editablePosition && window.end < text.length,
+            onClick = { onPosition(window.end) }
+        ) { Text(NativeReaderSettingsStrings.get(language, "nextText")) }
     }
 }
 

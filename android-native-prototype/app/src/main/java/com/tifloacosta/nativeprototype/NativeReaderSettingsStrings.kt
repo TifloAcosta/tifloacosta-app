@@ -59,7 +59,31 @@ internal object NativeReaderSettingsStrings {
             "Die Wiedergabe beginnt erst mit Wiedergabe. Beim Öffnen eines Buches wird nicht vorgelesen.", "Textgröße", "Zeilenabstand", "Normal|Bequem|Weit", "Fettdruck", "Aus|Ein", "Navigationseinheit", "Block|Absatz|Satz", "Sicherung und Wiederherstellung öffnen", "Unterstützte Formate: TXT, Markdown, HTML, XHTML, RTF, PDF mit lokalem lateinischem OCR, JPEG, PNG, WebP, BMP, HEIC, EPUB, DOCX, PPTX, PPSX, XLSX, ODT, ODS, ODP, ältere DOC, PPT, PPS, XLS, FB2, unverschlüsselte PalmDOC/MOBI/PRC/PDB, kompatible AZW/AZW3, ZIP, RAR, 7Z und DAISY, MP3, M4A, M4B, AAC, WAV, OGG, FLAC und OPUS, sofern Android sie unterstützt. DRM, Kindle-HUFF/CDIC, einige KF8-Layouts und Office-Bilder ohne OCR werden nicht unterstützt."
         )
     )
+    private val presentationKeys = listOf("presentationModes", "brailleInitialFocus",
+        "brailleUnit", "brailleHelp", "brailleAndroidSettings", "previousText", "nextText")
+    private val presentationCatalog = mapOf(
+        "es" to listOf("Voz|Visual|Braille", "Foco inicial en el texto",
+            "Unidad de navegación en braille", "Para utilizar una línea braille, conéctala y configúrala en TalkBack. El texto se ofrece en tramos consecutivos con posición de lectura.",
+            "Ajustes de accesibilidad de Android", "Tramo de texto anterior", "Tramo de texto siguiente"),
+        "en" to listOf("Voice|Visual|Braille", "Initial focus on text",
+            "Braille navigation unit", "Connect and configure your braille display in TalkBack. Text is offered in consecutive sections with a reading position.",
+            "Android accessibility settings", "Previous text section", "Next text section"),
+        "fr" to listOf("Voix|Visuel|Braille", "Focus initial sur le texte",
+            "Unité de navigation braille", "Connectez et configurez votre plage braille dans TalkBack. Le texte est proposé en sections consécutives avec une position de lecture.",
+            "Paramètres d’accessibilité Android", "Section de texte précédente", "Section de texte suivante"),
+        "de" to listOf("Stimme|Visuell|Braille", "Anfänglicher Fokus auf dem Text",
+            "Braille-Navigationseinheit", "Verbinde und konfiguriere deine Braillezeile in TalkBack. Der Text wird in aufeinanderfolgenden Abschnitten mit Leseposition angezeigt.",
+            "Android-Bedienungshilfen", "Vorheriger Textabschnitt", "Nächster Textabschnitt"),
+        "it" to listOf("Voce|Visivo|Braille", "Focus iniziale sul testo",
+            "Unità di navigazione braille", "Collega e configura il display braille in TalkBack. Il testo è offerto in sezioni consecutive con una posizione di lettura.",
+            "Impostazioni di accessibilità Android", "Sezione di testo precedente", "Sezione di testo successiva"),
+        "pt" to listOf("Voz|Visual|Braille", "Foco inicial no texto",
+            "Unidade de navegação braille", "Liga e configura a linha braille no TalkBack. O texto é disponibilizado em secções consecutivas com uma posição de leitura.",
+            "Definições de acessibilidade do Android", "Secção de texto anterior", "Secção de texto seguinte")
+    )
     fun get(language: String, key: String): String {
+        val presentationIndex = presentationKeys.indexOf(key)
+        if (presentationIndex >= 0) return (presentationCatalog[language] ?: presentationCatalog.getValue("es"))[presentationIndex]
         val index = keys.indexOf(key)
         if (index < 0) return key
         return (catalog[language] ?: catalog.getValue("es"))[index]

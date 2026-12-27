@@ -115,14 +115,17 @@ internal fun NativeUpdatesScreen(
     }
     fun favoriteLabel(entry: NativeUpdateEntry)=r(if((entry.kind to entry.item.id) in starred) "removeFavorite" else "addFavorite")
     fun toggleFavorite(entry: NativeUpdateEntry) {
-        favorites.toggle(entry.kind,entry.item.id)
+        val active=(entry.kind to entry.item.id) !in starred
+        notice=if(favorites.setFavorite(entry.kind,entry.item.id,active))
+            NativeFavoritesText.get(language,if(active) "added" else "removed")+": "+entry.item.title
+        else NativeFavoritesText.get(language,"error")
         reloadFavorites()
     }
     fun open(entry: NativeUpdateEntry) {
         if(job!=null || exportUrl.isNotEmpty()) return
         notice=""
         if(entry.kind=="resource") selectedResourceId=entry.item.id
-        else onOpenVideo(entry.item,entry.videoUrl)
+        else youtube(entry)
     }
 
     fun actions(entry: NativeUpdateEntry): List<Pair<String,()->Unit>> = buildList {
@@ -131,8 +134,8 @@ internal fun NativeUpdatesScreen(
             add(r("saveReader") to { saveReader(entry) })
             add(d("download") to { download(entry) })
         } else {
-            add(r("video") to { open(entry) })
-            add(t("youtube") to { youtube(entry) })
+            add(t("youtube") to { open(entry) })
+            add(r("video") to { onOpenVideo(entry.item,entry.videoUrl) })
         }
         add((if(entry.kind=="resource") o("share") else r("share")) to { share(entry) })
         add(favoriteLabel(entry) to { toggleFavorite(entry) })
@@ -183,7 +186,7 @@ internal fun NativeUpdatesScreen(
                 val updateStatus=when {
                     loading -> t("refreshing")
                     load.status.isNotBlank() -> t(if(load.lastUpdatedMillis!=null) "cached" else "failed")
-                    refreshed -> t("updated")
+                    refreshed && load.lastUpdatedMillis!=null -> t("updated")
                     else -> ""
                 }
                 if(updateStatus.isNotEmpty()) Text(updateStatus,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
@@ -207,3 +210,4 @@ internal fun NativeUpdatesScreen(
             confirmButton={TextButton(onClick={menuKey=""}) { Text(o("cancel")) }})
     }
 }
+

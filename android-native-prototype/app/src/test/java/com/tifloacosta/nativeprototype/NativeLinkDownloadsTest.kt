@@ -3,6 +3,7 @@ package com.tifloacosta.nativeprototype
 import org.junit.Assert.*
 import org.junit.Test
 import java.net.URI
+import java.io.File
 
 class NativeLinkDownloadsTest {
     private fun rejects(raw: String, reason: DownloadProblem) {
@@ -18,6 +19,7 @@ class NativeLinkDownloadsTest {
         assertEquals("0-test",NativeLinkLogic.query(drive.transfer)["resourcekey"])
         assertEquals("0-test",NativeLinkLogic.query(NativeLinkLogic.alternate(drive)!!)["resourcekey"])
         assertEquals("id_123",NativeLinkLogic.target("https://drive.google.com/open?id=id_123").driveId)
+        assertEquals(drive.transfer,NativeLinkLogic.target("https://www.drive.google.com/file/d/id_123/view?resourcekey=0-test").transfer)
         val docs=NativeLinkLogic.target("https://docs.google.com/document/d/doc_123/edit")
         assertEquals("https://docs.google.com/document/d/doc_123/export?format=pdf",docs.transfer.toString())
         assertTrue(docs.google)
@@ -64,4 +66,24 @@ class NativeLinkDownloadsTest {
             for(problem in DownloadProblem.entries)
                 assertTrue(NativeManagedDownloadText.get(language,problem.name).isNotBlank())
     }
+    @Test fun downloadKindLabelsDependOnValidatedTarget() {
+        assertEquals("https",NativeLinkLogic.typeKey(NativeLinkLogic.target("https://example.org/a.pdf")))
+        assertEquals("driveFile",NativeLinkLogic.typeKey(NativeLinkLogic.target("https://drive.google.com/file/d/file_1/view")))
+        assertEquals("googlePdf",NativeLinkLogic.typeKey(NativeLinkLogic.target("https://docs.google.com/document/d/doc_1/edit")))
+        for(language in listOf("es","en","pt","fr","it","de"))
+            for(key in listOf("https","driveFile","googlePdf","instructions","copyExplanation","deleteSucceededCount","deleteFailedCount"))
+                assertTrue(NativeManagedDownloadText.get(language,key).isNotBlank())
+    }
+
+    @Test fun librarySortsAlphabeticallyWithoutMergingIdenticalNames() {
+        val zero=NativeStoredDownload("0",File("/tmp/0/Zeta.pdf"))
+        val first=NativeStoredDownload("1",File("/tmp/1/Ábaco.pdf"))
+        val second=NativeStoredDownload("2",File("/tmp/2/Berta.pdf"))
+        val third=NativeStoredDownload("3",File("/tmp/3/Ábaco.pdf"))
+        val entries=listOf(zero,third,second,first)
+        val sorted=NativeLinkLogic.sortedDownloads(entries,"es")
+        assertEquals(listOf(first,third,second,zero),sorted)
+        assertEquals(entries.toSet(),sorted.toSet())
+    }
 }
+

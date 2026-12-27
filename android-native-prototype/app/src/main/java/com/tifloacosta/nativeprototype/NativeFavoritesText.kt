@@ -9,6 +9,7 @@ internal object NativeFavoritesText {
         "resource" to listOf("Recurso favorito","Favorite resource","Recurso favorito","Ressource favorite","Risorsa preferita","Favorisierte Ressource"),
         "news" to listOf("Noticia favorita","Favorite news article","Notícia favorita","Article favori","Notizia preferita","Favorisierte Nachricht"),
         "video" to listOf("Vídeo favorito","Favorite video","Vídeo favorito","Vidéo favorite","Video preferito","Favorisiertes Video"),
+        "open" to listOf("Abrir favorito","Open favorite","Abrir favorito","Ouvrir le favori","Apri preferito","Favorit öffnen"),
         "remove" to listOf("Quitar de favoritos","Remove from favorites","Retirar dos favoritos","Retirer des favoris","Rimuovi dai preferiti","Aus Favoriten entfernen"),
         "add" to listOf("Añadir a favoritos","Add to favorites","Adicionar aos favoritos","Ajouter aux favoris","Aggiungi ai preferiti","Zu Favoriten hinzufügen"),
         "removed" to listOf("Eliminado de Favoritos","Removed from favorites","Retirado dos favoritos","Retiré des favoris","Rimosso dai preferiti","Aus Favoriten entfernt"),
@@ -22,3 +23,4 @@ internal object NativeFavoritesText {
     init { require(rows.values.all { it.size==languages.size }) }
     fun get(language: String,key: String)=rows.getValue(key)[languages.indexOf(language).coerceAtLeast(0)]
 }
+

@@ -14,6 +14,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.text.Collator
 import java.util.Locale
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
@@ -35,6 +36,20 @@ internal sealed interface NativeTransferResult {
 internal object NativeLinkLogic {
     const val LIMIT = 100L * 1024 * 1024
     private fun fail(p: DownloadProblem): Nothing = throw DownloadException(p)
+
+    fun typeKey(target: NativeLinkTarget): String = when {
+        target.driveId != null -> "driveFile"
+        target.google -> "googlePdf"
+        else -> "https"
+    }
+
+    /** Alphabetical display only; never rename, merge or delete distinct downloads. */
+    fun sortedDownloads(entries: List<NativeStoredDownload>, language: String): List<NativeStoredDownload> {
+        val collator=Collator.getInstance(Locale.forLanguageTag(language))
+        return entries.sortedWith { a,b ->
+            collator.compare(a.file.name,b.file.name).takeIf { it!=0 } ?: a.id.compareTo(b.id)
+        }
+    }
     private fun decode(s: String) = URLDecoder.decode(s, "UTF-8")
     private fun encode(s: String) = URLEncoder.encode(s, "UTF-8")
     fun query(uri: URI): Map<String,String> = uri.rawQuery.orEmpty().split('&').filter { it.isNotBlank() }
@@ -57,7 +72,7 @@ internal object NativeLinkLogic {
         val h=host(uri)
         val path=uri.path.orEmpty()
         val q=query(uri)
-        if (h=="drive.google.com" || h=="drive.usercontent.google.com") {
+        if (h in setOf("drive.google.com","www.drive.google.com","drive.usercontent.google.com")) {
             if (path.contains("/folders/") || path.endsWith("/folders")) fail(DownloadProblem.FOLDER)
             val id=Regex("/file/d/([A-Za-z0-9_-]+)(?:/|$)").find(path)?.groupValues?.get(1)
                 ?: q["id"]
@@ -318,3 +333,4 @@ internal class NativeManagedDownloads(private val context: Context) {
         return true
     }
 }
+

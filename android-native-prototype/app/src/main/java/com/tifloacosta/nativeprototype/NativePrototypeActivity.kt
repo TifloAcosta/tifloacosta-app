@@ -242,6 +242,10 @@ private fun PrototypeHome(
     var inboxBookId by rememberSaveable { mutableStateOf<String?>(null) }
     var inboxActionSection by rememberSaveable { mutableStateOf<Int?>(null) }
     fun returnFromSection() {
+        if (section == NativeDestinations.DOWNLOADS && inboxActionSection == NativeDestinations.DOWNLOADS) {
+            newsScreenState.removeState("shared-downloads")
+            initialSharedText = ""
+        }
         if (section == inboxActionSection) { inboxActionSection = null; section = NativeDestinations.INBOX }
         else section = PrototypeNavigation.HOME
     }
@@ -527,7 +531,10 @@ private fun PrototypeHome(
             onBack = { section = inboxReturnSection },
             onReader = { book -> inboxBookId = book; inboxActionSection = PrototypeNavigation.READER; section = PrototypeNavigation.READER },
             onMusic = { inboxActionSection = PrototypeNavigation.MUSIC; section = PrototypeNavigation.MUSIC },
-            onDownload = { url -> initialSharedText = url; inboxActionSection = NativeDestinations.DOWNLOADS; section = NativeDestinations.DOWNLOADS },
+            onDownload = { url ->
+                newsScreenState.removeState("shared-downloads")
+                initialSharedText = url; inboxActionSection = NativeDestinations.DOWNLOADS; section = NativeDestinations.DOWNLOADS
+            },
             onSearch = { text -> searchInitialText = text; inboxActionSection = NativeDestinations.SEARCH; section = NativeDestinations.SEARCH })
         return
     }
@@ -550,7 +557,7 @@ private fun PrototypeHome(
     if (section == NativeDestinations.NEW_CONTENT) {
         newsScreenState.SaveableStateProvider("updates") {
             NativeUpdatesScreen(language, loaded, loading,
-                onRefresh = { catalogRefresh++ },
+                onRefresh = { loading = true; catalogRefresh++ },
                 onOpenVideo = { item, url ->
                     closeVideo()
                     playingMediaItem = MediaItem(item.id, "video", item.title, "YouTube",
@@ -562,10 +569,9 @@ private fun PrototypeHome(
     }
 
     if (section == NativeDestinations.DOWNLOADS) {
-        newsScreenState.SaveableStateProvider("downloads") {
-            key(initialSharedText) {
-                NativeDownloadsScreen(language, initialSharedText, onBack = { returnFromSection() })
-            }
+        val sharedDownload = inboxActionSection == NativeDestinations.DOWNLOADS
+        newsScreenState.SaveableStateProvider(if (sharedDownload) "shared-downloads" else "downloads") {
+            NativeDownloadsScreen(language, initialSharedText.takeIf { sharedDownload }.orEmpty(), onBack = { returnFromSection() })
         }
         return
     }
@@ -669,7 +675,14 @@ private fun PrototypeHome(
                             NativeHomeMenuDivider()
                             NativeHomeDestinationRow(NativeUiText.get(language, "newContent")) { section = NativeDestinations.NEW_CONTENT }
                             NativeHomeMenuDivider()
-                            NativeHomeDestinationRow(NativeUiText.get(language, "downloads")) { section = NativeDestinations.DOWNLOADS }
+                            NativeHomeDestinationRow(NativeManagedDownloadText.get(language, "fromLink")) {
+                                if (inboxActionSection == NativeDestinations.DOWNLOADS) {
+                                    newsScreenState.removeState("shared-downloads")
+                                    inboxActionSection = null
+                                }
+                                initialSharedText = ""
+                                section = NativeDestinations.DOWNLOADS
+                            }
                             NativeHomeMenuDivider()
                             NativeHomeDestinationRow(NativeUiText.get(language, "favorites")) { section = NativeDestinations.FAVORITES }
                             NativeHomeMenuDivider()
@@ -891,3 +904,4 @@ private fun PrototypeHome(
     }
 
 }
+

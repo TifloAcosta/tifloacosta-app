@@ -13,6 +13,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import java.net.URI
@@ -48,10 +54,11 @@ internal fun NativeDownloadsScreen(language: String, initialUrl: String, onBack:
     var confirmationCount by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf<NativeStoredDownload?>(null) }
     var deleting by remember { mutableStateOf<List<NativeStoredDownload>>(emptyList()) }
+    val downloadListState=rememberLazyListState()
     val busy=job!=null
     fun size(n: Long)=String.format(Locale.forLanguageTag(language),"%.1f MB",n/(1024.0*1024))
-    suspend fun reload() { entries=withContext(Dispatchers.IO) { store.list() } }
-    LaunchedEffect(Unit) { reload() }
+    suspend fun reload() { entries=withContext(Dispatchers.IO) { NativeLinkLogic.sortedDownloads(store.list(),language) } }
+    LaunchedEffect(language) { reload() }
     fun failure(e: Exception)=t((e as? DownloadException)?.problem?.name ?: "NETWORK")
     fun action(initial: String, canCancel: Boolean=true, block: suspend () -> Unit) {
         if(job!=null) return
@@ -123,7 +130,7 @@ internal fun NativeDownloadsScreen(language: String, initialUrl: String, onBack:
         action(t("importing"),canCancel=false) {
             try {
                 withContext(Dispatchers.IO) { NativeReaderStore(context.applicationContext).import(store.uri(entry)) }
-                status=t("imported")
+                status=t("imported")+": "+entry.file.name
             } catch(e: CancellationException) { throw e }
             catch(_: Exception) { status=t("importFailed") }
         }
@@ -146,7 +153,8 @@ internal fun NativeDownloadsScreen(language: String, initialUrl: String, onBack:
         deleting=emptyList()
         action(t("deleting"),canCancel=false) {
             val failed=withContext(Dispatchers.IO) { list.count { !runCatching { store.remove(it) }.getOrDefault(false) } }
-            reload(); status=t(if(failed==0) "deleted" else "deleteFailed")
+            reload()
+            status=t("deleteSucceededCount")+": "+(list.size-failed)+". "+t("deleteFailedCount")+": "+failed
         }
     }
     fun back() {
@@ -165,11 +173,15 @@ internal fun NativeDownloadsScreen(language: String, initialUrl: String, onBack:
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     if(cancellable) TextButton(onClick={job?.cancel()}) { Text(t("cancel")) }
                 }
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(),state=downloadListState,verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     item {
                         Text(t("fromLink"),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
+                        Text(t("instructions"))
                         OutlinedTextField(url, { change(it) }, enabled=!busy, modifier=Modifier.fillMaxWidth(),
-                            label={ Text(old("url")) })
+                            label={ Text(old("url")) }, singleLine=true,
+                            keyboardOptions=KeyboardOptions(capitalization=KeyboardCapitalization.None,
+                                autoCorrectEnabled=false,keyboardType=KeyboardType.Uri,imeAction=ImeAction.Go),
+                            keyboardActions=KeyboardActions(onGo={ if(!busy && url.isNotBlank()) analyze() }))
                         TextButton(enabled=!busy,onClick={
                             clipboard.getText()?.text?.let { change(it) }
                         }) { Text(t("paste")) }
@@ -177,6 +189,7 @@ internal fun NativeDownloadsScreen(language: String, initialUrl: String, onBack:
                     }
                     analysis?.let { a ->
                         item {
+                            Text(t("content")+": "+t(NativeLinkLogic.typeKey(a.target)))
                             if(a.problem==null || a.unverified) {
                                 Text(a.name)
                                 if(a.mime.isNotBlank()) Text(a.mime)
@@ -200,7 +213,6 @@ internal fun NativeDownloadsScreen(language: String, initialUrl: String, onBack:
                         HorizontalDivider()
                         Text(t("library"),style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
                         if(entries.isEmpty()) Text(t("emptyLibrary"))
-                        if(entries.isNotEmpty()) TextButton(enabled=!busy,onClick={deleting=entries.toList()}) { Text(t("deleteAll")) }
                     }
                     items(entries,key={it.id}) { entry ->
                         val actions=if(busy) emptyList() else buildList {
@@ -209,15 +221,19 @@ internal fun NativeDownloadsScreen(language: String, initialUrl: String, onBack:
                             add(CustomAccessibilityAction(t("delete")) { if(job!=null) false else { deleting=listOf(entry); true } })
                         }
                         Column(Modifier.fillMaxWidth().heightIn(min=48.dp)
-                            .combinedClickable(enabled=!busy,role=Role.Button,onClick={menu=entry},onLongClick={menu=entry})
+                            .combinedClickable(enabled=!busy,role=Role.Button,
+                                onClickLabel=t(if(supported(entry)) "import" else "actions"),
+                                onLongClickLabel=t("actions"),
+                                onClick={ if(supported(entry)) import(entry) else menu=entry },onLongClick={menu=entry})
                             .semantics(mergeDescendants=true) { customActions=actions }.padding(vertical=10.dp)) {
                             Text(entry.file.name,style=MaterialTheme.typography.titleMedium)
                             Text(size(entry.file.length()))
-                            Text(t("actions"))
                         }
                         HorizontalDivider()
                     }
                     item {
+                        if(entries.isNotEmpty()) TextButton(enabled=!busy,onClick={deleting=entries.toList()}) { Text(t("deleteAll")) }
+                        Text(t("copyExplanation"))
                         TextButton(enabled=!busy,onClick={
                             if(!runCatching { context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) }.isSuccess)
                                 status=t("NETWORK")
@@ -243,8 +259,9 @@ internal fun NativeDownloadsScreen(language: String, initialUrl: String, onBack:
         },confirmButton={TextButton(onClick={menu=null}) { Text(t("cancel")) }})
     }
     if(deleting.isNotEmpty()) AlertDialog(onDismissRequest={deleting=emptyList()},
-        title={Text(if(deleting.size==1) t("delete")+" "+deleting.first().file.name else t("deleteAll"))},
+        title={Text(if(deleting.size==1) t("delete")+" "+deleting.first().file.name else t("deleteAll")+" ("+deleting.size+")")},
         text={Text(t("deleteWarning"))},
         confirmButton={TextButton(onClick={remove(deleting)}) { Text(t("delete")) }},
         dismissButton={TextButton(onClick={deleting=emptyList()}) { Text(t("cancel")) }})
 }
+

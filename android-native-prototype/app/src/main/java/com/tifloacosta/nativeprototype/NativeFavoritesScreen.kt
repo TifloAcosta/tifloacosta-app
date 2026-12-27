@@ -111,12 +111,14 @@ internal fun NativeFavoritesScreen(language: String, load: CatalogLoad, loading:
                 }
                 items(entries,key={it.key}) { entry ->
                     val actions=buildList<CustomAccessibilityAction> {
+                        add(CustomAccessibilityAction(t("open")) { open(entry); true })
                         if(entry.kind=="video" && NativeFavoritesLogic.videoUrl(entry.item)!=null)
                             add(CustomAccessibilityAction(t("youtube")) { external(entry); true })
                         add(CustomAccessibilityAction(t("remove")) { remove(entry); true })
                     }
                     Column(Modifier.fillMaxWidth().heightIn(min=48.dp)
-                        .combinedClickable(role=Role.Button,onClick={open(entry)},onLongClick={menuKey=entry.key})
+                        .combinedClickable(role=Role.Button,onClickLabel=t("open"),onLongClickLabel=t("actions"),
+                            onClick={open(entry)},onLongClick={menuKey=entry.key})
                         .semantics(mergeDescendants=true) { customActions=actions }.padding(vertical=10.dp)) {
                         Text(entry.item.title,style=MaterialTheme.typography.titleMedium)
                         Text(t(entry.kind),style=MaterialTheme.typography.bodyMedium)
@@ -129,6 +131,7 @@ internal fun NativeFavoritesScreen(language: String, load: CatalogLoad, loading:
     entries.firstOrNull { it.key==menuKey }?.let { entry ->
         AlertDialog(onDismissRequest={menuKey=""},title={Text(entry.item.title)},text={
             Column {
+                TextButton(onClick={menuKey="";open(entry)}) { Text(t("open")) }
                 if(entry.kind=="video" && NativeFavoritesLogic.videoUrl(entry.item)!=null)
                     TextButton(onClick={menuKey="";external(entry)}) { Text(t("youtube")) }
                 TextButton(onClick={remove(entry)}) { Text(t("remove")) }
@@ -138,3 +141,4 @@ internal fun NativeFavoritesScreen(language: String, load: CatalogLoad, loading:
         }})
     }
 }
+

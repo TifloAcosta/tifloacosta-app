@@ -74,6 +74,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collect
 import kotlin.math.roundToInt
 
 /** Compact TifloLector home: Importar, Ajustes, Filtros y Mi biblioteca. */
@@ -408,6 +409,11 @@ fun NativeTifloLector(
             rate = rate,
             onRateChange = { rate = it; preferences.edit().putFloat("rate", it).apply() },
             onUpdate = ::save,
+            onBookmarkSaved = { saved ->
+                // The bookmark writer already committed the index; do not save a stale copy.
+                if (selectedBook?.id == saved.id) selectedBook = saved
+                library = library.map { if (it.id == saved.id) saved else it }
+            },
             onOcrCompleted = {
                 scope.launch {
                     val fresh = withContext(Dispatchers.IO) {
@@ -1054,6 +1060,7 @@ private fun NativeReadingScreen(
     rate: Float,
     onRateChange: (Float) -> Unit,
     onUpdate: (ReaderBook) -> Unit,
+    onBookmarkSaved: (ReaderBook) -> Unit,
     onOcrCompleted: () -> Unit,
     onDeleteRequest: () -> Unit,
     onBack: () -> Unit
@@ -1135,6 +1142,21 @@ private fun NativeReadingScreen(
     }
     var engineMessage by remember(book.id) { mutableStateOf("") }
     var bookmarkMessage by remember(book.id) { mutableStateOf("") }
+    var bookmarkPending by remember(book.id) { mutableStateOf(false) }
+    val feedbackView = LocalView.current
+    val store = remember { NativeReaderStore(context.applicationContext) }
+    val bookmarkScope = rememberCoroutineScope()
+    fun reportBookmark(outcome: NativeReaderFeedback.Outcome) {
+        bookmarkMessage = NativeReaderFeedback.bookmarkText(uiLanguage, outcome)
+        NativeReaderFeedback.confirmBookmark(feedbackView, prefs, outcome)
+    }
+    LaunchedEffect(book.id, uiLanguage, feedbackView) {
+        NativeReaderPlaybackService.bookmarkConfirmations.collect { confirmation ->
+            if (confirmation.bookId == book.id && confirmation.kind == "text") {
+                reportBookmark(confirmation.outcome)
+            }
+        }
+    }
     var navigationNotice by remember(book.id) { mutableStateOf("") }
     var geminiVoiceIndex by rememberSaveable(book.id) {
         mutableIntStateOf(
@@ -1220,22 +1242,40 @@ private fun NativeReadingScreen(
         if(target!=null && target!=here)setOffset(target)
     }
 
+    fun saveBookmark() {
+        if (bookmarkPending) return
+        bookmarkMessage = ""
+        val live = NativeReaderPlaybackService.snapshot.value
+        if (live.bookId == book.id && live.kind == "text") {
+            send(NativeReaderPlaybackService.ACTION_BOOKMARK)
+            return
+        }
+        val mark = offset.coerceIn(0, fullText.length)
+        bookmarkPending = true
+        bookmarkScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    store.saveExplicitBookmark(book.id, textMark = mark)
+                }
+                result.book?.let { saved -> onBookmarkSaved(saved) }
+                reportBookmark(result.outcome)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                reportBookmark(NativeReaderFeedback.Outcome.ERROR)
+            } finally {
+                bookmarkPending = false
+            }
+        }
+    }
+
     val actions = NativeReaderPlaybackStrings.actions(uiLanguage)
     fun execute(which: Int) {
         when (which) {
             0 -> toggleSpeech()
             1 -> if (active) send(NativeReaderPlaybackService.ACTION_STOP)
             2, 3 -> moveOneUnit(which == 3)
-            4 -> {
-                val mark = displayOffset.coerceIn(0, fullText.length)
-                if (mark in visibleMarks) {
-                    bookmarkMessage = NativeReaderInlineStrings.get(uiLanguage, "bookmarkExists")
-                } else {
-                    if (active) send(NativeReaderPlaybackService.ACTION_BOOKMARK)
-                    else onUpdate(book.copy(marks = book.marks + mark, offset = mark))
-                    bookmarkMessage = NativeReaderInlineStrings.get(uiLanguage, "bookmarkCreated")
-                }
-            }
+            4 -> saveBookmark()
             5 -> jumping = true
         }
     }
@@ -1622,16 +1662,7 @@ private fun NativeReadingScreen(
             }) {
                 Text(NativeReaderInlineStrings.get(uiLanguage, "go"))
             }
-            Button(onClick = {
-                val mark = displayOffset.coerceIn(0, fullText.length)
-                if (mark in visibleMarks) {
-                    bookmarkMessage = NativeReaderInlineStrings.get(uiLanguage, "bookmarkExists")
-                } else {
-                    if (active) send(NativeReaderPlaybackService.ACTION_BOOKMARK)
-                    else onUpdate(book.copy(marks = book.marks + mark, offset = mark))
-                    bookmarkMessage = NativeReaderInlineStrings.get(uiLanguage, "bookmarkCreated")
-                }
-            }) {
+            Button(onClick = ::saveBookmark) {
                 Text(NativeReaderPlaybackStrings.get(uiLanguage, "addBookmark"))
             }
             TextButton(onClick = { showMarks = true }) {

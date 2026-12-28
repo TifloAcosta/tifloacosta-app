@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.collect
 
 /** Playback belongs to a foreground service: leaving this screen does not stop audio. */
 @Composable
@@ -70,6 +72,16 @@ fun NativeReaderAudioScreen(
     var beforeDaisyJump by remember(book.id) { mutableStateOf<Pair<Int, Int>?>(null) }
     var sleepIndex by remember(book.id) { mutableIntStateOf(0) }
     val prefs = remember { context.getSharedPreferences("native-reader-preferences", 0) }
+    val feedbackView = LocalView.current
+    var bookmarkMessage by remember(book.id) { mutableStateOf("") }
+    LaunchedEffect(book.id, uiLanguage, feedbackView) {
+        NativeReaderPlaybackService.bookmarkConfirmations.collect { confirmation ->
+            if (confirmation.bookId == book.id && confirmation.kind == "audio") {
+                bookmarkMessage = NativeReaderFeedback.bookmarkText(uiLanguage, confirmation.outcome)
+                NativeReaderFeedback.confirmBookmark(feedbackView, prefs, confirmation.outcome)
+            }
+        }
+    }
     val chapterPoints = remember(book.id,book.daisyNavigation) {
         val headings=book.daisyNavigation.filter { it.kind=="heading" && it.segmentIndex in segments.indices }
         val level=headings.minOfOrNull { it.level }
@@ -99,7 +111,12 @@ fun NativeReaderAudioScreen(
         else if (active) command(NativeReaderPlaybackService.ACTION_PLAY)
         else start()
     }
-    fun bookmark() { if (active) command(NativeReaderPlaybackService.ACTION_BOOKMARK) }
+    fun bookmark() {
+        if (active) {
+            bookmarkMessage = ""
+            command(NativeReaderPlaybackService.ACTION_BOOKMARK)
+        }
+    }
     fun seekAudio(segment: Int, milliseconds: Int) {
         if (active) {
             if (segment != current) command(NativeReaderPlaybackService.ACTION_SEGMENT, segment)
@@ -384,6 +401,8 @@ fun NativeReaderAudioScreen(
                 }
             }
         }
+        if (bookmarkMessage.isNotEmpty())
+            Text(bookmarkMessage, modifier = NativeReaderFeedback.announcementModifier(prefs))
         if (active && state.error.isNotBlank()) Text(state.error)
         if (reading) Text(NativeReaderAudioStrings.get(uiLanguage, "lockScreen"))
     }

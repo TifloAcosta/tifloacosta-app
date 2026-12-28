@@ -42,6 +42,8 @@ data class ReaderBook(
     val pausedAudioMark: ReaderAudioMark? = null
 )
 
+internal data class ReaderBookmarkWrite(val book: ReaderBook?, val outcome: NativeReaderFeedback.Outcome)
+
 data class ReadingUnit(val start: Int, val end: Int, val text: String)
 
 /** Offset-based navigation, so a change of unit never loses the saved position. */
@@ -275,6 +277,36 @@ class NativeReaderStore(private val context: Context) {
             save(books)
             next
         }
+
+    /** An explicit text or audio bookmark, merged against the current on-disk list.
+     * Report success only after the index write finishes; never change the reading position. */
+    internal fun saveExplicitBookmark(id: String, textMark: Int? = null,
+        audioMark: ReaderAudioMark? = null): ReaderBookmarkWrite {
+        require((textMark != null) xor (audioMark != null))
+        var outcome = NativeReaderFeedback.Outcome.ERROR
+        val saved = changeBook(id) { latest ->
+            if (audioMark != null) {
+                require(latest.tracks.isNotEmpty())
+                val old = latest.audioMarks.ifEmpty {
+                    latest.marks.map { ReaderAudioMark(latest.trackIndex, it) }
+                }
+                val update = NativeReaderFeedback.appendBookmark(old, audioMark)
+                outcome = update.outcome
+                if (outcome == NativeReaderFeedback.Outcome.SAVED)
+                    latest.copy(audioMarks = update.marks)
+                else latest
+            } else {
+                require(latest.tracks.isEmpty())
+                val update = NativeReaderFeedback.appendBookmark(latest.marks,
+                    requireNotNull(textMark).coerceIn(0, latest.length))
+                outcome = update.outcome
+                if (outcome == NativeReaderFeedback.Outcome.SAVED)
+                    latest.copy(marks = update.marks)
+                else latest
+            }
+        } ?: return ReaderBookmarkWrite(null, NativeReaderFeedback.Outcome.ERROR)
+        return ReaderBookmarkWrite(saved, outcome)
+    }
 
     /** One atomic metadata write for all selected books, using the latest disk values. */
     @Synchronized fun changeSelectedBooks(ids: Set<String>, change: (ReaderBook) -> ReaderBook): Int =

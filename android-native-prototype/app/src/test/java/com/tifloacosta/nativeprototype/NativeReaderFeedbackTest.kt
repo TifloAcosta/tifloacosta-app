@@ -21,6 +21,38 @@ class NativeReaderFeedbackTest {
         assertEquals(NativeReaderFeedback.Outcome.ERROR, NativeReaderFeedback.importOutcome(4, 0))
     }
 
+    @Test fun bookmarkAppendPreservesOrderAndRejectsDuplicate() {
+        val existing = listOf(10, 4)
+        val saved = NativeReaderFeedback.appendBookmark(existing, 25)
+        assertEquals(NativeReaderFeedback.Outcome.SAVED, saved.outcome)
+        assertEquals(listOf(10, 4, 25), saved.marks)
+        assertEquals(listOf(10, 4), existing)
+        val duplicate = NativeReaderFeedback.appendBookmark(saved.marks, 4)
+        assertEquals(NativeReaderFeedback.Outcome.DUPLICATE, duplicate.outcome)
+        assertEquals(saved.marks, duplicate.marks)
+    }
+
+    @Test fun audioBookmarksDistinguishSectionAndPosition() {
+        val a = ReaderAudioMark(0, 1000)
+        val b = ReaderAudioMark(1, 1000)
+        val c = ReaderAudioMark(0, 1001)
+        val saved = NativeReaderFeedback.appendBookmark(listOf(a, b), c)
+        assertEquals(NativeReaderFeedback.Outcome.SAVED, saved.outcome)
+        assertEquals(listOf(a, b, c), saved.marks)
+        assertEquals(NativeReaderFeedback.Outcome.DUPLICATE,
+            NativeReaderFeedback.appendBookmark(saved.marks, b).outcome)
+    }
+
+    @Test fun bookmarkOutcomesHaveDistinctMessagesInEverySupportedLanguage() {
+        for (language in listOf("es", "en", "pt", "fr", "it", "de")) {
+            val messages = listOf(NativeReaderFeedback.Outcome.SAVED,
+                NativeReaderFeedback.Outcome.DUPLICATE, NativeReaderFeedback.Outcome.ERROR)
+                .map { NativeReaderFeedback.bookmarkText(language, it) }
+            assertTrue(messages.all { it.isNotBlank() })
+            assertEquals(3, messages.distinct().size)
+        }
+    }
+
     @Test fun feedbackPreferencesAcceptOnlyBooleanValues() {
         for (key in listOf("feedback.sounds", "feedback.spoken", "feedback.haptics")) {
             assertTrue(NativeReaderBackup.portablePreference(key, true, emptySet()))

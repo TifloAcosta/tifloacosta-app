@@ -27,6 +27,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import java.io.File
 import java.util.Locale
 import java.util.UUID
@@ -49,6 +50,10 @@ data class NativePlaybackSnapshot(
     val synchronizedText: String = "",
     val pausedTextOffset: Int? = null,
     val pausedAudioMark: ReaderAudioMark? = null
+)
+
+internal data class ReaderBookmarkConfirmation(
+    val bookId: String, val kind: String, val outcome: NativeReaderFeedback.Outcome
 )
 
 /** Single audio owner independent of Compose. Keeps DAISY and TTS alive on lock screen. */
@@ -79,6 +84,8 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         const val EXTRA_BOOK = "bookId"
         const val EXTRA_VALUE = "value"
         val snapshot = MutableStateFlow(NativePlaybackSnapshot())
+        // One-shot responses, never replay a confirmation when reopening a reader.
+        internal val bookmarkConfirmations = MutableSharedFlow<ReaderBookmarkConfirmation>(extraBufferCapacity = 16)
 
         fun start(context: Context, bookId: String, audio: Boolean, speedPercent: Int = 100,
             sleepMinutes: Int = 0, segmentIndex: Int = -1, positionMs: Int = -1) {
@@ -447,7 +454,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             ACTION_SLEEP -> {
                 setSleepTimer(intent.getIntExtra(EXTRA_VALUE, 0))
             }
-            ACTION_BOOKMARK -> bookmark()
+            ACTION_BOOKMARK -> bookmark(intent.getStringExtra(EXTRA_BOOK).orEmpty())
             ACTION_SEGMENT -> if (kind == "audio") openSegment(
                 intent.getIntExtra(EXTRA_VALUE, segmentIndex).coerceIn(
                     0, segments.lastIndex.coerceAtLeast(0)
@@ -1325,22 +1332,20 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun bookmark() {
+    private fun bookmark(requestedBookId: String) {
         val current = book ?: return
-        try {
-            book = store.changeBook(current.id) { latest ->
-                if (kind == "audio") {
-                    val old = latest.audioMarks.ifEmpty {
-                        latest.marks.map { ReaderAudioMark(latest.trackIndex, it) }
-                    }
-                    latest.copy(audioMarks =
-                        (old + ReaderAudioMark(segmentIndex, positionMs)).distinct())
-                } else latest.copy(marks = (latest.marks + textOffset).distinct())
-            } ?: current
-            publish()
-        } catch (e: Exception) {
-            publish("No se pudo guardar la marca: " + e.message.orEmpty())
+        if (current.id != requestedBookId) return
+        val result = try {
+            if (kind == "audio") {
+                sampleRecordedAudioPosition()
+                store.saveExplicitBookmark(current.id, audioMark = ReaderAudioMark(segmentIndex, positionMs))
+            } else store.saveExplicitBookmark(current.id, textMark = textOffset)
+        } catch (_: Exception) {
+            ReaderBookmarkWrite(null, NativeReaderFeedback.Outcome.ERROR)
         }
+        result.book?.let { book = it }
+        publish()
+        bookmarkConfirmations.tryEmit(ReaderBookmarkConfirmation(current.id, kind, result.outcome))
     }
 
     private fun savePhononCheckpoint() {

@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -68,6 +69,8 @@ internal object NativeInboxText {
 internal fun NativeSharedInboxScreen(language: String, request: String?, onBack: () -> Unit,
     onReader: (String?) -> Unit, onMusic: () -> Unit, onDownload: (String) -> Unit, onSearch: (String) -> Unit) {
     val context = LocalContext.current
+    val feedbackView = LocalView.current
+    val readerPreferences = remember(context) { context.getSharedPreferences("native-reader-preferences", 0) }
     val inbox = remember(context) { NativeSharedInbox(context.applicationContext) }
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf<List<NativeSharedItem>>(emptyList()) }
@@ -75,6 +78,7 @@ internal fun NativeSharedInboxScreen(language: String, request: String?, onBack:
     var confirm by remember { mutableStateOf<NativeSharedItem?>(null) }
     var audioBatch by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
+    var readerConfirmation by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var readFailed by remember { mutableStateOf(false) }
     fun t(key: String) = NativeInboxText.get(language, key)
@@ -87,6 +91,7 @@ internal fun NativeSharedInboxScreen(language: String, request: String?, onBack:
     }
     suspend fun importItems(batch: List<NativeSharedItem>, music: Boolean, automatic: Boolean) {
         if (batch.isEmpty()) return
+        readerConfirmation = false
         busy = true
         var failed = 0
         val books = mutableListOf<String>()
@@ -107,7 +112,9 @@ internal fun NativeSharedInboxScreen(language: String, request: String?, onBack:
                 catch (_: Exception) { failed++ }
             }
             reload()
+            readerConfirmation = !music
             status = t("done") + ": $count. " + t("failed") + ": $failed."
+            if (!music) NativeReaderFeedback.confirmImport(feedbackView, readerPreferences, batch.size, count)
             if (failed == 0 && count > 0 && NativeIncomingShares.capturing == 0 &&
                 (!automatic || entries.isEmpty()) && !readFailed) {
                 if (music) onMusic() else onReader(books.singleOrNull())
@@ -124,6 +131,7 @@ internal fun NativeSharedInboxScreen(language: String, request: String?, onBack:
     }
     fun act(block: suspend () -> Unit) {
         if (busy) return
+        readerConfirmation = false
         busy = true
         scope.launch {
             try { block() }
@@ -159,7 +167,9 @@ internal fun NativeSharedInboxScreen(language: String, request: String?, onBack:
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             TextButton(onClick = { NativeIncomingShares.clearFailures() }) { Text(t("dismiss")) }
         }
-        if (status.isNotEmpty()) Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (status.isNotEmpty()) Text(status, modifier =
+            if (readerConfirmation) NativeReaderFeedback.announcementModifier(readerPreferences)
+            else Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (readFailed) Text(t("readFailed"), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         else if (entries.isEmpty() && NativeIncomingShares.capturing == 0) Text(t("empty"))
         if (entries.count { it.audio } > 1)

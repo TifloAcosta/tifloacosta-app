@@ -469,6 +469,10 @@ fun NativeReaderGeneralSettings(
         NativePronunciationSettings(english, onBack = { nested = "" })
         return
     }
+    if (nested == "feedback") {
+        NativeReaderFeedbackSettings(uiLanguage, prefs, onBack = { nested = "" })
+        return
+    }
     if (nested == "quickMarks" || nested == "ocrGuide") {
         val quick = nested == "quickMarks"
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -538,6 +542,8 @@ fun NativeReaderGeneralSettings(
                 androidx.compose.material3.Switch(checked=pauseBookmark,onCheckedChange=null)
             }
             Text(nativePauseBookmarkText(uiLanguage,1))
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(nativeReaderFeedbackText(uiLanguage, 0)) { nested = "feedback" }
             NativeHomeMenuDivider()
             NativeHomeDestinationRow(nativeReaderExtraText(uiLanguage, 5)) { nested = "ocrGuide" }
             for (index in listOf(3, 4, 5)) {
@@ -789,5 +795,34 @@ internal fun NativeReaderCustomizableControls(language:String,controls:List<Nati
             },
             confirmButton={TextButton(onClick={showSettings=false}){Text(tr(7))}}
         )
+    }
+}
+
+
+/** One accessible switch per preference; no separate focusable switch child. */
+@Composable
+private fun NativeReaderFeedbackSettings(language: String, prefs: android.content.SharedPreferences, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = onBack) { Text(NativeReaderSettingsStrings.get(language, "backSettings")) }
+        Text(nativeReaderFeedbackText(language, 0), style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() })
+        Text(nativeReaderFeedbackText(language, 1), style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() })
+        listOf(NativeReaderFeedback.SOUNDS, NativeReaderFeedback.SPOKEN, NativeReaderFeedback.HAPTICS)
+            .forEachIndexed { index, key ->
+                var enabled by remember(key) { mutableStateOf(prefs.getBoolean(key, true)) }
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .toggleable(value = enabled, role = Role.Switch, onValueChange = {
+                            enabled = it
+                            prefs.edit().putBoolean(key, it).apply()
+                        }),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(nativeReaderFeedbackText(language, index + 2), modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(checked = enabled, onCheckedChange = null)
+                }
+            }
     }
 }

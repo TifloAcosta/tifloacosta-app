@@ -173,6 +173,7 @@ object NativeReaderBackup {
             "spacing", "talkback-library-details" -> integer(0..2)
             "font" -> integer(0..13)
             "pause.bookmark" -> value is Boolean
+            NativeReaderFeedback.SOUNDS, NativeReaderFeedback.SPOKEN, NativeReaderFeedback.HAPTICS -> value is Boolean
             "voice", "phonon.voice" -> voice()
             "gemini.voice" -> value is String && value in NativeGeminiSpeech.voices
             "phonon.language" -> value is String && value in setOf("en","es","fr","de","pt","it")

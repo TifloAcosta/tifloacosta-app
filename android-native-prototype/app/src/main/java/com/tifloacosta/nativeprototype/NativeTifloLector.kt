@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -123,6 +124,7 @@ fun NativeTifloLector(
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var order by rememberSaveable { mutableIntStateOf(0) }
     val preferences = remember { context.getSharedPreferences("native-reader-preferences", 0) }
+    val feedbackView = LocalView.current
     var talkBackDetail by rememberSaveable {
         mutableIntStateOf(preferences.getInt("talkback-library-details", 0).coerceIn(0, 2))
     }
@@ -231,6 +233,7 @@ fun NativeTifloLector(
                     }
                 }
                 sharedImportNotice = NativeReaderLegacyStrings.get(uiLanguage, "sharedDone", importedSharedBooks.size, sharedUris.size)
+                NativeReaderFeedback.confirmImport(feedbackView, preferences, sharedUris.size, importedSharedBooks.size)
                 // Opening a single shared document immediately avoids making TalkBack
                 // users find the just-imported book again. Multiple documents remain
                 // grouped in the library instead of opening an arbitrary last item.
@@ -353,6 +356,7 @@ fun NativeTifloLector(
                         failures.add(e.message ?: "No se pudo importar.")
                     }
                 }
+                NativeReaderFeedback.confirmImport(feedbackView, preferences, uris.size, imported)
             } finally {
                 fileImportJob = null
                 importStatus = ""
@@ -689,7 +693,8 @@ fun NativeTifloLector(
         item(key = "library-header") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = ::back, enabled = !bulkBusy) { Text(NativeReaderLibraryStrings.get(uiLanguage, if (selectionMode) "done" else "home")) }
-        if (sharedImportNotice.isNotBlank()) Text(sharedImportNotice)
+        if (sharedImportNotice.isNotBlank()) Text(sharedImportNotice,
+            modifier = NativeReaderFeedback.announcementModifier(preferences))
         NativeReaderConversionSummary(uiLanguage,conversion)
         Text("TifloLector", style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
@@ -847,7 +852,7 @@ fun NativeTifloLector(
         }
         item(key = "library-status") {
         if (importResult.isNotBlank()) Text(importResult,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            modifier = NativeReaderFeedback.announcementModifier(preferences))
         if (error.isNotBlank()) Text(error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
@@ -1358,7 +1363,7 @@ private fun NativeReadingScreen(
         }
         if(navigationNotice.isNotEmpty())Text(navigationNotice,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
         if (bookmarkMessage.isNotEmpty()) Text(bookmarkMessage,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            modifier = NativeReaderFeedback.announcementModifier(prefs))
         if (!neuralActive && !speaker.ready.value && readingEngine == 0) {
             Text(NativeReaderPlaybackStrings.get(uiLanguage, "initializing"))
         }
@@ -1599,7 +1604,7 @@ private fun NativeReadingScreen(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() })
             if (bookmarkMessage.isNotEmpty()) Text(bookmarkMessage,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                modifier = NativeReaderFeedback.announcementModifier(prefs))
             if (!showMarks) {
             Text(NativeReaderInlineStrings.get(uiLanguage, "goPosition"))
             Slider(

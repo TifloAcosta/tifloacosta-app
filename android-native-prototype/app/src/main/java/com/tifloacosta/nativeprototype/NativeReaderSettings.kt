@@ -394,6 +394,8 @@ fun NativeReaderGeneralSettings(
     val speaker = remember(voiceRefresh) { NativeReaderSpeaker(context.applicationContext) }
     DisposableEffect(speaker) { onDispose { speaker.close() } }
     var selectedGroup by remember { mutableIntStateOf(-1) }
+    val rootSettingsScroll = rememberScrollState()
+    val detailSettingsScroll = remember(selectedGroup) { androidx.compose.foundation.ScrollState(0) }
     var speed by remember { mutableIntStateOf(
         SPEEDS.indices.minByOrNull { kotlin.math.abs(SPEEDS[it] - prefs.getFloat("rate", 1f)) } ?: 2
     ) }
@@ -499,7 +501,7 @@ fun NativeReaderGeneralSettings(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(if (selectedGroup < 0) rootSettingsScroll else detailSettingsScroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = { if (selectedGroup >= 0) selectedGroup = -1 else onBack() }) {

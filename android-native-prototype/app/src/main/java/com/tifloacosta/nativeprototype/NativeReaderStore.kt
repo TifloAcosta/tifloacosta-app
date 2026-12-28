@@ -276,6 +276,14 @@ class NativeReaderStore(private val context: Context) {
             next
         }
 
+    /** One atomic metadata write for all selected books, using the latest disk values. */
+    @Synchronized fun changeSelectedBooks(ids: Set<String>, change: (ReaderBook) -> ReaderBook): Int =
+        synchronized(NativeReaderPersistence.lock) {
+            val updated = NativeReaderBulkSelection.transform(list(), ids, change)
+            save(updated)
+            ids.size
+        }
+
     /** Update readable OCR content while preserving marks, folders and originals. */
     @Synchronized fun replaceAccessibleText(id: String, text: String, notice: String = "") {
         if (!ids.matches(id)) throw IOException("Identificador de libro incorrecto.")

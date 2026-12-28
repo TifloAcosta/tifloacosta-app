@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -138,7 +139,12 @@ fun NativeTifloLector(
     var deleteBook by remember { mutableStateOf<ReaderBook?>(null) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedBookIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var confirmMultipleDeletion by remember { mutableStateOf(false) }
+    var pendingDeleteBooks by remember { mutableStateOf<List<ReaderBook>>(emptyList()) }
+    var pendingMoveBooks by remember { mutableStateOf<List<ReaderBook>>(emptyList()) }
+    var bulkFolderName by remember { mutableStateOf("") }
+    var pendingBulkShare by remember { mutableStateOf<NativeReaderBulkShare.Prepared?>(null) }
+    var bulkBusy by remember { mutableStateOf(false) }
+    var bulkNotice by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var importStatus by remember { mutableStateOf("") }
     var fileImportJob by remember { mutableStateOf<Job?>(null) }
@@ -359,6 +365,7 @@ fun NativeTifloLector(
         }
     }
     fun back() {
+        if (bulkBusy) return
         if (selectedBook != null) { selectedBook = null; selectedText = ""; playOnOpen = false; exportBookId = null; refresh() }
         else if (screen == "catalogs") screen = "import"
         else if (screen == "folders" || screen == "queue") screen = "home"
@@ -527,6 +534,74 @@ fun NativeTifloLector(
     val folders = folderNames
     val shown = NativeReaderBookFilters.apply(library, filter, order, folder = "",
         queueIds = queuedIds)
+    val visibleSelection = NativeReaderBulkSelection.visible(shown.take(visibleCount), selectedBookIds)
+
+    fun finishBulk(count: Int, label: String = readerBulkText(uiLanguage, 7)) {
+        selectedBookIds = emptySet()
+        selectionMode = false
+        bulkNotice = "$label: $count"
+        refresh()
+    }
+
+    fun bulkFailure(failure: Exception) {
+        bulkNotice = readerBulkText(uiLanguage, 11) + ": " + failure.message.orEmpty()
+        refresh()
+    }
+
+    fun favoriteSelection(favorite: Boolean) {
+        val targetIDs = visibleSelection.map { it.id }.toSet()
+        if (bulkBusy || targetIDs.isEmpty()) return
+        bulkBusy = true
+        bulkNotice = ""
+        scope.launch {
+            try {
+                val count = withContext(Dispatchers.IO) {
+                    store.changeSelectedBooks(targetIDs) { it.copy(favorite = favorite) }
+                }
+                finishBulk(count)
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { bulkFailure(e) }
+            finally { bulkBusy = false }
+        }
+    }
+
+    fun moveSelection(folder: String, create: Boolean) {
+        val targetIDs = pendingMoveBooks.map { it.id }.toSet()
+        if (bulkBusy || targetIDs.isEmpty()) return
+        pendingMoveBooks = emptyList()
+        bulkBusy = true
+        bulkNotice = ""
+        scope.launch {
+            try {
+                val count = withContext(Dispatchers.IO) {
+                    organization.moveSelectedBooks(targetIDs, folder, create, store)
+                }
+                finishBulk(count)
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { bulkFailure(e) }
+            finally { bulkBusy = false }
+        }
+    }
+
+    fun shareSelection() {
+        val targetIDs = visibleSelection.map { it.id }.toSet()
+        if (bulkBusy || targetIDs.isEmpty()) return
+        if (targetIDs.size > 200) { bulkNotice = readerBulkText(uiLanguage, 12); return }
+        bulkBusy = true
+        bulkNotice = ""
+        scope.launch {
+            try {
+                val prepared = withContext(Dispatchers.IO) {
+                    NativeReaderBulkShare.prepare(context, store, targetIDs)
+                }
+                if (prepared.fallbackCount > 0) pendingBulkShare = prepared
+                else NativeReaderBulkShare.present(context, prepared, readerBulkText(uiLanguage, 0))
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { bulkFailure(e) }
+            finally { bulkBusy = false }
+        }
+    }
+
     val actions = NativeReaderLegacyStrings.actions(uiLanguage)
 
     /**
@@ -613,7 +688,7 @@ fun NativeTifloLector(
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item(key = "library-header") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = ::back) { Text(NativeReaderLibraryStrings.get(uiLanguage, if (selectionMode) "done" else "home")) }
+        TextButton(onClick = ::back, enabled = !bulkBusy) { Text(NativeReaderLibraryStrings.get(uiLanguage, if (selectionMode) "done" else "home")) }
         if (sharedImportNotice.isNotBlank()) Text(sharedImportNotice)
         NativeReaderConversionSummary(uiLanguage,conversion)
         Text("TifloLector", style = MaterialTheme.typography.headlineSmall,
@@ -625,23 +700,39 @@ fun NativeTifloLector(
         Text(NativeReaderLibraryStrings.get(uiLanguage, "myLibrary"),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.semantics { heading() })
-        TextButton(onClick = {
-            selectionMode = !selectionMode
-            if (!selectionMode) selectedBookIds = emptySet()
-        }) {
-            Text(NativeReaderLibraryStrings.get(uiLanguage, if (selectionMode) "done" else "select"))
-        }
+        if (!selectionMode) TextButton(onClick = {
+            selectedBookIds = emptySet()
+            bulkNotice = ""
+            selectionMode = true
+        }) { Text(NativeReaderLibraryStrings.get(uiLanguage, "select")) }
+        if (bulkNotice.isNotBlank()) Text(bulkNotice,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (selectionMode) {
-            Text(NativeReaderLibraryStrings.get(uiLanguage, "selectedCount") + ": " + selectedBookIds.size,
+            val canOperate = visibleSelection.isNotEmpty() && !bulkBusy
+            Text(NativeReaderLibraryStrings.get(uiLanguage, "selectedCount") + ": " + visibleSelection.size,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            if (bulkBusy) Text(readerBulkText(uiLanguage, 8),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             TextButton(onClick = { selectedBookIds = selectedBookIds + shown.take(visibleCount).map { it.id } },
-                enabled = shown.isNotEmpty()) { Text(nativeReaderExtraText(uiLanguage, 1)) }
-            TextButton(onClick = { selectedBookIds = emptySet() }, enabled = selectedBookIds.isNotEmpty()) {
+                enabled = shown.isNotEmpty() && !bulkBusy) { Text(nativeReaderExtraText(uiLanguage, 1)) }
+            TextButton(onClick = { selectedBookIds = emptySet() }, enabled = selectedBookIds.isNotEmpty() && !bulkBusy) {
                 Text(nativeReaderExtraText(uiLanguage, 2))
             }
-            Button(onClick = { confirmMultipleDeletion = true },
-                enabled = selectedBookIds.isNotEmpty()) {
-                Text(NativeReaderLibraryStrings.get(uiLanguage, "delete"))
+            TextButton(onClick = ::shareSelection, enabled = canOperate) {
+                Text(readerBulkText(uiLanguage, 0))
+            }
+            TextButton(onClick = {
+                pendingMoveBooks = visibleSelection
+                bulkFolderName = ""
+            }, enabled = canOperate) { Text(readerBulkText(uiLanguage, 1)) }
+            TextButton(onClick = { favoriteSelection(true) }, enabled = canOperate) {
+                Text(readerBulkText(uiLanguage, 2))
+            }
+            TextButton(onClick = { favoriteSelection(false) }, enabled = canOperate) {
+                Text(readerBulkText(uiLanguage, 3))
+            }
+            Button(onClick = { pendingDeleteBooks = visibleSelection }, enabled = canOperate) {
+                Text(readerBulkText(uiLanguage, 4))
             }
         }
         if (loading) Text(NativeReaderLibraryStrings.get(uiLanguage, "loading"))
@@ -688,7 +779,7 @@ fun NativeTifloLector(
                     " " + NativeReaderLibraryStrings.get(uiLanguage, "percent")
             }
             if (selectionMode) {
-                OutlinedButton(onClick = {
+                OutlinedButton(enabled = !bulkBusy, onClick = {
                     selectedBookIds = if (book.id in selectedBookIds) selectedBookIds - book.id
                         else selectedBookIds + book.id
                 }, modifier = Modifier.fillMaxWidth().semantics {
@@ -727,7 +818,7 @@ fun NativeTifloLector(
             }
         }
         if (shown.size > visibleCount) item(key = "library-more") {
-            TextButton(onClick = { visibleCount += 10 }) {
+            TextButton(onClick = { visibleCount += 10 }, enabled = !bulkBusy) {
                 Text(NativeReaderLibraryStrings.get(uiLanguage, "more"))
             }
         }
@@ -838,38 +929,85 @@ fun NativeTifloLector(
             }) { Text(NativeReaderBookDialogStrings.get(uiLanguage, "move")) } },
             dismissButton = { TextButton(onClick = { moveBook = null }) { Text(NativeReaderBookDialogStrings.get(uiLanguage, "cancel")) } })
     }
-    if (confirmMultipleDeletion) {
-        AlertDialog(
-            onDismissRequest = { confirmMultipleDeletion = false },
-            title = { Text(NativeReaderBookDialogStrings.get(uiLanguage, "deleteMultiple")) },
-            text = { Text(NativeReaderBookDialogStrings.get(uiLanguage, "deleteMultipleBody", selectedBookIds.size)) },
-            confirmButton = { TextButton(onClick = {
-                val targetIDs = selectedBookIds
-                confirmMultipleDeletion = false
-                scope.launch {
-                    var failed = 0
-                    withContext(Dispatchers.IO) {
-                        val snapshot = store.list()
-                        for (book in snapshot.filter { it.id in targetIDs }) {
-                            try {
-                                if (NativeReaderPlaybackService.snapshot.value.bookId == book.id) {
-                                    NativeReaderPlaybackService.send(
-                                        context, NativeReaderPlaybackService.ACTION_STOP)
-                                }
-                                store.delete(book)
-                            } catch (_: Exception) { failed++ }
-                        }
-                        organization.pruneQueue(store.list())
+    if (pendingMoveBooks.isNotEmpty()) {
+        AlertDialog(onDismissRequest = { pendingMoveBooks = emptyList() },
+            title = { Text(readerBulkText(uiLanguage, 1) + ": " + pendingMoveBooks.size) },
+            text = {
+                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    TextButton(onClick = { moveSelection("", false) }) { Text(readerBulkText(uiLanguage, 5)) }
+                    folders.forEach { folder ->
+                        TextButton(onClick = { moveSelection(folder, false) }) { Text(folder) }
                     }
-                    selectedBookIds = emptySet()
-                    selectionMode = false
-                    refresh()
-                    if (failed > 0) error = NativeReaderBookDialogStrings.get(uiLanguage, "failedDelete", failed)
+                    TextField(value = bulkFolderName, onValueChange = { bulkFolderName = it.take(70) },
+                        label = { Text(NativeReaderBookDialogStrings.get(uiLanguage, "folder")) })
+                    TextButton(onClick = { moveSelection(bulkFolderName, true) },
+                        enabled = bulkFolderName.isNotBlank()) { Text(readerBulkText(uiLanguage, 6)) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { pendingMoveBooks = emptyList() }) {
+                Text(NativeReaderBookDialogStrings.get(uiLanguage, "cancel"))
+            } })
+    }
+    pendingBulkShare?.let { prepared ->
+        AlertDialog(onDismissRequest = { pendingBulkShare = null },
+            title = { Text(readerBulkText(uiLanguage, 0)) },
+            text = { Text(readerBulkText(uiLanguage, 9) + " (" + prepared.fallbackCount + ")") },
+            confirmButton = { TextButton(onClick = {
+                pendingBulkShare = null
+                try { NativeReaderBulkShare.present(context, prepared, readerBulkText(uiLanguage, 0)) }
+                catch (e: Exception) { bulkFailure(e) }
+            }) { Text(readerBulkText(uiLanguage, 10)) } },
+            dismissButton = { TextButton(onClick = { pendingBulkShare = null }) {
+                Text(NativeReaderBookDialogStrings.get(uiLanguage, "cancel"))
+            } })
+    }
+    if (pendingDeleteBooks.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { pendingDeleteBooks = emptyList() },
+            title = { Text(NativeReaderBookDialogStrings.get(uiLanguage, "deleteMultiple")) },
+            text = {
+                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    Text(NativeReaderBookDialogStrings.get(uiLanguage, "deleteMultipleBody", pendingDeleteBooks.size))
+                    pendingDeleteBooks.forEach { book -> Text(book.title) }
+                }
+            },
+            confirmButton = { TextButton(onClick = {
+                val targetIDs = pendingDeleteBooks.map { it.id }.toSet()
+                pendingDeleteBooks = emptyList()
+                if (!bulkBusy) {
+                    bulkBusy = true
+                    bulkNotice = ""
+                    scope.launch {
+                        try {
+                            val remaining = withContext(Dispatchers.IO) {
+                                for (book in store.list().filter { it.id in targetIDs }) {
+                                    try {
+                                        if (NativeReaderPlaybackService.snapshot.value.bookId == book.id)
+                                            NativeReaderPlaybackService.send(context, NativeReaderPlaybackService.ACTION_STOP)
+                                        store.delete(book)
+                                    } catch (e: CancellationException) { throw e }
+                                    catch (_: Exception) { /* Check all remaining IDs below. */ }
+                                }
+                                val latest = store.list()
+                                organization.pruneQueue(latest)
+                                latest.filter { it.id in targetIDs }.map { it.id }.toSet()
+                            }
+                            if (remaining.isEmpty()) finishBulk(targetIDs.size, readerBulkText(uiLanguage, 13))
+                            else {
+                                selectedBookIds = remaining
+                                bulkNotice = readerBulkText(uiLanguage, 13) + ": " + (targetIDs.size - remaining.size) +
+                                    ". " + NativeReaderBookDialogStrings.get(uiLanguage, "failedDelete", remaining.size)
+                                refresh()
+                            }
+                        } catch (e: CancellationException) { throw e }
+                        catch (e: Exception) { bulkFailure(e) }
+                        finally { bulkBusy = false }
+                    }
                 }
             }) { Text(NativeReaderBookDialogStrings.get(uiLanguage, "delete")) } },
-            dismissButton = { TextButton(onClick = {
-                confirmMultipleDeletion = false
-            }) { Text(NativeReaderBookDialogStrings.get(uiLanguage, "cancel")) } }
+            dismissButton = { TextButton(onClick = { pendingDeleteBooks = emptyList() }) {
+                Text(NativeReaderBookDialogStrings.get(uiLanguage, "cancel"))
+            } }
         )
     }
     deleteBook?.let { book ->

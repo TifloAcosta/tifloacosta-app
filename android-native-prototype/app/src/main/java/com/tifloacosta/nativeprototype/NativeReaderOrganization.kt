@@ -56,6 +56,30 @@ class NativeReaderOrganization(context: Context) {
         writeArray(foldersFile, readArray(foldersFile) + name)
         return name
     }
+    /** Move metadata only. An existing or newly created folder is validated before changing books. */
+    @Synchronized fun moveSelectedBooks(ids: Set<String>, requested: String, create: Boolean,
+        store: NativeReaderStore): Int {
+        val books = store.list()
+        // Fail early for stale selection, before creating a folder.
+        NativeReaderBulkSelection.transform(books, ids) { it }
+        val destination = when {
+            create -> createFolder(requested, books)
+            requested.isBlank() -> ""
+            else -> folders(books).firstOrNull { it.equals(requested, true) }
+                ?: throw IOException("No se encontró la carpeta.")
+        }
+        try {
+            return store.changeSelectedBooks(ids) { it.copy(folder = destination) }
+        } catch (failure: Exception) {
+            // A new empty folder can be safely undone; never move other books in rollback.
+            if (create) try {
+                if (store.list().none { it.folder.equals(destination, true) })
+                    writeArray(foldersFile, readArray(foldersFile).filterNot { it.equals(destination, true) })
+            } catch (cleanup: Exception) { failure.addSuppressed(cleanup) }
+            throw failure
+        }
+    }
+
     /** Name change is committed to book index before changing the directory list. */
     @Synchronized fun renameFolder(oldName: String, newName: String, store: NativeReaderStore) {
         val name = cleanedFolderName(newName)

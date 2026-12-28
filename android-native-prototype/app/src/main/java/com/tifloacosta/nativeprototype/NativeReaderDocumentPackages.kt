@@ -92,6 +92,10 @@ internal object NativeReaderDocumentPackages {
                 NativeReaderBatchDocumentExport.Format.FB2)) {
             require(text.count { it == '\n' || it == '\r' } <= 100_000)
         }
+        if (format in setOf(NativeReaderBatchDocumentExport.Format.DAISY2,
+                NativeReaderBatchDocumentExport.Format.DAISY3)) {
+            require(text.count { it == '\n' || it == '\r' } <= 30_000)
+        }
         return when (format) {
             NativeReaderBatchDocumentExport.Format.RTF -> encoded(rtf(safeTitle, text))
             NativeReaderBatchDocumentExport.Format.MARKDOWN -> encoded(markdown(text))
@@ -99,6 +103,8 @@ internal object NativeReaderDocumentPackages {
             NativeReaderBatchDocumentExport.Format.DOCX -> docx(safeTitle, text)
             NativeReaderBatchDocumentExport.Format.ODT -> odt(safeTitle, text)
             NativeReaderBatchDocumentExport.Format.FB2 -> encoded(fb2(safeTitle, text))
+            NativeReaderBatchDocumentExport.Format.DAISY2 -> daisy2(safeTitle, text)
+            NativeReaderBatchDocumentExport.Format.DAISY3 -> daisy3(safeTitle, text)
             else -> error("Not a packaged format")
         }
     }
@@ -186,6 +192,52 @@ internal object NativeReaderDocumentPackages {
             p.add("content.xml", XML + """<office:document-content xmlns:office="$OFFICE" xmlns:text="$TEXT" office:version="1.2"><office:body><office:text>$body</office:text></office:body></office:document-content>""")
             p.add("styles.xml", XML + """<office:document-styles xmlns:office="$OFFICE" office:version="1.2"><office:styles/><office:automatic-styles/><office:master-styles/></office:document-styles>""")
             p.add("meta.xml", XML + """<office:document-meta xmlns:office="$OFFICE" xmlns:dc="$DC" office:version="1.2"><office:meta><dc:title>${xml(title)}</dc:title></office:meta></office:document-meta>""")
+            p.finish()
+        }
+    }
+
+    // A flat text-only talking book: each nonblank source line has its own
+    // synchronization target; the title is the sole navigation entry because
+    // the source is extracted text, not an original structural representation.
+    private fun daisyParagraphs(text: String): List<String> = lines(text).filter { it.isNotBlank() }.also {
+        require(it.isNotEmpty())
+    }
+
+    private fun daisy2(title: String, text: String): Encoded {
+        val t = xml(title)
+        val uid = "urn:uuid:" + UUID.randomUUID()
+        val paragraphs = daisyParagraphs(text)
+        val nccMeta = linkedMapOf(
+            "dc:title" to t, "dc:format" to "Daisy 2.02", "dc:identifier" to uid,
+            "dc:publisher" to "TifloLector", "dc:date" to dateTime.take(10), "dc:language" to "und",
+            "ncc:charset" to "UTF-8", "ncc:multimediaType" to "textNcc", "ncc:totalTime" to "00:00:00",
+            "ncc:tocItems" to "1", "ncc:files" to "3", "ncc:pageFront" to "0", "ncc:pageNormal" to "0",
+            "ncc:pageSpecial" to "0", "ncc:depth" to "1"
+        ).entries.joinToString("") { """<meta name="${it.key}" content="${it.value}"/>""" }
+        val htmlDtd = """<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">"""
+        val smilDtd = """<!DOCTYPE smil PUBLIC "-//W3C//DTD SMIL 1.0//EN" "http://www.w3.org/TR/REC-smil/SMIL10.dtd">"""
+        val charset = """<meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>"""
+        val timing = paragraphs.mapIndexed { i, _ -> """<par id="s$i" endsync="last"><text id="t$i" src="book.xhtml#p$i"/></par>""" }.joinToString("")
+        val body = paragraphs.mapIndexed { i, p -> """<p id="p$i">${xml(p)}</p>""" }.joinToString("\n")
+        return PackageWriter().use { p ->
+            p.add("ncc.html", XML + htmlDtd + """<html xmlns="$XHTML"><head><title>$t</title>$charset$nccMeta</head><body><h1 id="start" class="title"><a href="book.smil#s0">$t</a></h1></body></html>""")
+            p.add("book.smil", XML + smilDtd + """<smil><head><meta name="dc:format" content="Daisy 2.02"/><meta name="dc:identifier" content="$uid"/><layout><region id="txtView"/></layout></head><body><seq dur="0.0s">$timing</seq></body></smil>""")
+            p.add("book.xhtml", XML + htmlDtd + """<html xmlns="$XHTML"><head><title>$t</title>$charset</head><body>$body</body></html>""")
+            p.finish()
+        }
+    }
+
+    private fun daisy3(title: String, text: String): Encoded {
+        val t = xml(title)
+        val uid = "urn:uuid:" + UUID.randomUUID()
+        val paragraphs = daisyParagraphs(text)
+        val timing = paragraphs.mapIndexed { i, _ -> """<par id="s$i"><text id="t$i" src="book.xml#p$i"/></par>""" }.joinToString("")
+        val body = paragraphs.mapIndexed { i, p -> """<p id="p$i" smilref="book.smil#s$i">${xml(p)}</p>""" }.joinToString("")
+        return PackageWriter().use { p ->
+            p.add("book.opf", XML + """<!DOCTYPE package PUBLIC "+//ISBN 0-9673008-1-9//DTD OEB 1.2 Package//EN" "http://www.daisy.org/z3986/2005/oebpkg12.dtd"><package xmlns="http://openebook.org/namespaces/oeb-package/1.0/" unique-identifier="uid"><metadata><dc-metadata xmlns:dc="$DC"><dc:Title>$t</dc:Title><dc:Identifier id="uid">$uid</dc:Identifier><dc:Language>und</dc:Language></dc-metadata><x-metadata><meta name="dtb:multimediaType" content="textNCX"/><meta name="dtb:multimediaContent" content="text"/><meta name="dtb:totalTime" content="00:00:00"/></x-metadata></metadata><manifest><item id="package" href="book.opf" media-type="text/xml"/><item id="book" href="book.xml" media-type="application/x-dtbook+xml"/><item id="nav" href="book.ncx" media-type="application/x-dtbncx+xml"/><item id="timing" href="book.smil" media-type="application/smil"/></manifest><spine><itemref idref="timing"/></spine></package>""")
+            p.add("book.ncx", XML + """<!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd"><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1" xml:lang="und"><head><meta name="dtb:uid" content="$uid"/><meta name="dtb:depth" content="1"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>$t</text></docTitle><navMap><navPoint id="nav0" playOrder="1"><navLabel><text>$t</text></navLabel><content src="book.smil#s0"/></navPoint></navMap></ncx>""")
+            p.add("book.smil", XML + """<!DOCTYPE smil PUBLIC "-//NISO//DTD dtbsmil 2005-1//EN" "http://www.daisy.org/z3986/2005/dtbsmil-2005-1.dtd"><smil xmlns="http://www.w3.org/2001/SMIL20/"><head><meta name="dtb:uid" content="$uid"/><meta name="dtb:totalElapsedTime" content="00:00:00"/></head><body><seq id="sequence">$timing</seq></body></smil>""")
+            p.add("book.xml", XML + """<!DOCTYPE dtbook PUBLIC "-//NISO//DTD dtbook 2005-3//EN" "http://www.daisy.org/z3986/2005/dtbook-2005-3.dtd"><dtbook xmlns="http://www.daisy.org/z3986/2005/dtbook/" version="2005-3" xml:lang="und"><head><meta name="dtb:uid" content="$uid"/><meta name="dc:Title" content="$t"/></head><book><bodymatter><level1>$body</level1></bodymatter></book></dtbook>""")
             p.finish()
         }
     }

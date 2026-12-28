@@ -12,7 +12,14 @@ internal object NativeReaderBatchDocumentExport {
     enum class Format(val extension: String, val label: String) {
         TXT("txt", "TXT"), HTML("html", "HTML"), RTF("rtf", "RTF"),
         DOCX("docx", "DOCX"), EPUB("epub", "EPUB"), MARKDOWN("md", "Markdown"),
-        ODT("odt", "ODT"), FB2("fb2", "FB2")
+        ODT("odt", "ODT"), FB2("fb2", "FB2"),
+        DAISY2("zip", "DAISY 2.02"), DAISY3("zip", "DAISY 3");
+
+        val archiveTag: String get() = when (this) {
+            DAISY2 -> "daisy2"
+            DAISY3 -> "daisy3"
+            else -> extension
+        }
     }
     data class Source(val id: String, val title: String, val read: () -> String)
     const val MAX_DOCUMENTS = 200

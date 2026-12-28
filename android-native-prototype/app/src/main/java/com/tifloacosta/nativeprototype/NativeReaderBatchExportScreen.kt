@@ -90,7 +90,10 @@ internal fun NativeReaderBatchExportScreen(
         Text(NativeReaderLibraryStrings.get(language, "selectedCount") + ": " + ids.size)
         Text(readerBatchExportText(language, 1))
         val formats = NativeReaderBatchDocumentExport.Format.entries
-        ReaderCompactChoice(readerBatchExportText(language, 2), formats.map { it.label }, formatIndex.coerceIn(formats.indices),
+        ReaderCompactChoice(readerBatchExportText(language, 2), formats.map {
+            if (it == NativeReaderBatchDocumentExport.Format.DAISY2 || it == NativeReaderBatchDocumentExport.Format.DAISY3)
+                it.label + " (" + readerBatchExportText(language, 8) + ")" else it.label
+        }, formatIndex.coerceIn(formats.indices),
             enabled = !blocked) { formatIndex = it }
         if (!busy && stagedName.isNotEmpty()) {
             TextButton(onClick = {
@@ -127,7 +130,7 @@ internal fun NativeReaderBatchExportScreen(
                             require(tmp.length() > 0L)
                         }
                         stagedName = requireNotNull(staging).name
-                        save.launch("TifloLector-${format.extension}.zip")
+                        save.launch("TifloLector-${format.archiveTag}.zip")
                     } catch (e: CancellationException) {
                         staging?.delete()
                         stagedName = ""
@@ -155,6 +158,7 @@ internal fun readerBatchExportText(language: String, key: Int): String {
         listOf("Archivo ZIP guardado correctamente.","ZIP saved successfully.","ZIP enregistré.","ZIP erfolgreich gespeichert.","ZIP salvato correttamente.","ZIP guardado com sucesso."),
         listOf("No se pudo completar la conversión o el guardado. Comprueba los documentos, el espacio y el destino. Los originales se conservan.","Conversion or saving failed. Check the documents, storage and destination. Originals are preserved.","Échec de la conversion ou de l’enregistrement. Vérifiez les documents, l’espace et la destination. Les originaux sont conservés.","Konvertierung oder Speicherung fehlgeschlagen. Prüfe Dokumente, Speicher und Ziel. Originale bleiben erhalten.","Conversione o salvataggio non riusciti. Controlla documenti, spazio e destinazione. Gli originali sono conservati.","Falha na conversão ou gravação. Verifique documentos, espaço e destino. Os originais são preservados."),
         listOf("Convertir y guardar ZIP","Convert and save ZIP","Convertir et enregistrer le ZIP","Konvertieren und ZIP speichern","Converti e salva ZIP","Converter e guardar ZIP"),
-        listOf("Selecciona como máximo 200 documentos con texto.","Select no more than 200 documents with text.","Sélectionnez au maximum 200 documents contenant du texte.","Wähle höchstens 200 Dokumente mit Text.","Seleziona al massimo 200 documenti con testo.","Selecione no máximo 200 documentos com texto.")
+        listOf("Selecciona como máximo 200 documentos con texto.","Select no more than 200 documents with text.","Sélectionnez au maximum 200 documents contenant du texte.","Wähle höchstens 200 Dokumente mit Text.","Seleziona al massimo 200 documenti con testo.","Selecione no máximo 200 documentos com texto."),
+        listOf("solo texto", "text only", "texte seul", "nur Text", "solo testo", "apenas texto")
     )[key][i]
 }

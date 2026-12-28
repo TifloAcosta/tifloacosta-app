@@ -549,6 +549,11 @@ class NativeReaderStore(private val context: Context) {
                 sourceFile, ext, File(stage, "members")
             ) { count -> if (count == 1 || count % 10 == 0) progress?.invoke(count, -1) }
             val plan = NativeReaderDaisy.plan(extracted)
+            // DAISY 3 text-only books use DTBook XML, not regular HTML.
+            // Leave all narrated/audio imports on their established path.
+            val dtbookText = if (plan.daisy && plan.audioPaths.isEmpty()) {
+                NativeReaderTextDaisy.read(extracted, NativeReaderDaisy.smilOrder(extracted), NativeReaderDaisy::resolve)
+            } else null
             val selected = mutableListOf<String>()
             var length = 0
             fun readable(path: String): Boolean {
@@ -568,7 +573,7 @@ class NativeReaderStore(private val context: Context) {
                     !base.startsWith("nav.") && !base.contains("cover")
             }
             // A limited number of actual book-text members, not raw SMIL metadata.
-            for ((path, file) in extracted.entries.sortedBy {
+            if (dtbookText == null) for ((path, file) in extracted.entries.sortedBy {
                 NativeReaderArchives.naturalKey(it.key)
             }) {
                 if (!readable(path) || file.length() > NativeReaderFormats.MAX_ARCHIVE_BYTES ||
@@ -585,7 +590,7 @@ class NativeReaderStore(private val context: Context) {
                     // Broken optional text should never destroy usable audiobook audio.
                 }
             }
-            val text = selected.joinToString("\n\n")
+            val text = dtbookText ?: selected.joinToString("\n\n")
             if (text.isBlank() && plan.audioPaths.isEmpty()) {
                 throw IOException("El comprimido no contiene una obra legible o audio compatible.")
             }

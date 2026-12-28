@@ -144,6 +144,7 @@ fun NativeTifloLector(
     var selectedBookIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingDeleteBooks by remember { mutableStateOf<List<ReaderBook>>(emptyList()) }
     var pendingMoveBooks by remember { mutableStateOf<List<ReaderBook>>(emptyList()) }
+    var batchConversionIds by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     var bulkFolderName by remember { mutableStateOf("") }
     var pendingBulkShare by remember { mutableStateOf<NativeReaderBulkShare.Prepared?>(null) }
     var bulkBusy by remember { mutableStateOf(false) }
@@ -445,6 +446,13 @@ fun NativeTifloLector(
             onBack = { screen = "home"; refresh() })
         return
     }
+    if (screen == "batchConversion") {
+        NativeReaderBatchExportScreen(store, batchConversionIds, uiLanguage) {
+            batchConversionIds = arrayListOf()
+            screen = "home"
+        }
+        return
+    }
     if (screen == "settings") {
         NativeReaderGeneralSettings(english, onDataRestored = { refresh() }) {
             screen = "home"
@@ -731,6 +739,16 @@ fun NativeTifloLector(
             }
             TextButton(onClick = ::shareSelection, enabled = canOperate) {
                 Text(readerBulkText(uiLanguage, 0))
+            }
+            if (visibleSelection.isNotEmpty() && visibleSelection.all { it.length > 0 }) {
+                TextButton(onClick = {
+                    batchConversionIds = ArrayList(visibleSelection.map { it.id })
+                    screen = "batchConversion"
+                }, enabled = canOperate && visibleSelection.size <= NativeReaderBatchDocumentExport.MAX_DOCUMENTS) {
+                    Text(readerBatchExportText(uiLanguage, 0))
+                }
+                if (visibleSelection.size > NativeReaderBatchDocumentExport.MAX_DOCUMENTS)
+                    Text(readerBatchExportText(uiLanguage, 7))
             }
             TextButton(onClick = {
                 pendingMoveBooks = visibleSelection

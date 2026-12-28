@@ -89,7 +89,8 @@ internal fun NativeReaderBatchExportScreen(
             modifier = Modifier.semantics { heading() })
         Text(NativeReaderLibraryStrings.get(language, "selectedCount") + ": " + ids.size)
         Text(readerBatchExportText(language, 1))
-        ReaderCompactChoice(readerBatchExportText(language, 2), listOf("TXT", "HTML"), formatIndex,
+        val formats = NativeReaderBatchDocumentExport.Format.entries
+        ReaderCompactChoice(readerBatchExportText(language, 2), formats.map { it.label }, formatIndex.coerceIn(formats.indices),
             enabled = !blocked) { formatIndex = it }
         if (!busy && stagedName.isNotEmpty()) {
             TextButton(onClick = {
@@ -102,7 +103,7 @@ internal fun NativeReaderBatchExportScreen(
             modifier = Modifier.fillMaxWidth(), onClick = {
                 busy = true
                 status = readerBatchExportText(language, 3)
-                val format = NativeReaderBatchDocumentExport.Format.entries[formatIndex.coerceIn(0, 1)]
+                val format = formats[formatIndex.coerceIn(formats.indices)]
                 scope.launch {
                     var staging: File? = null
                     try {

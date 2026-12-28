@@ -9,7 +9,11 @@ import java.util.zip.ZipOutputStream
 /** Exports the extracted text, not the original visual layout. The caller must
  * stage the archive privately and discard it if any source fails. */
 internal object NativeReaderBatchDocumentExport {
-    enum class Format(val extension: String) { TXT("txt"), HTML("html") }
+    enum class Format(val extension: String, val label: String) {
+        TXT("txt", "TXT"), HTML("html", "HTML"), RTF("rtf", "RTF"),
+        DOCX("docx", "DOCX"), EPUB("epub", "EPUB"), MARKDOWN("md", "Markdown"),
+        ODT("odt", "ODT"), FB2("fb2", "FB2")
+    }
     data class Source(val id: String, val title: String, val read: () -> String)
     const val MAX_DOCUMENTS = 200
     private const val MAX_CHARS_PER_DOCUMENT = 2_000_000
@@ -49,16 +53,18 @@ internal object NativeReaderBatchDocumentExport {
                 while (!names.add(Normalizer.normalize(filename, Normalizer.Form.NFC).lowercase(Locale.ROOT))) {
                     filename = "$stem (${suffix++}).${format.extension}"
                 }
-                val bytes = when (format) {
-                    Format.TXT -> text.toByteArray(Charsets.UTF_8)
+                val encoded = when (format) {
+                    Format.TXT -> text.toByteArray(Charsets.UTF_8).let { NativeReaderDocumentPackages.Encoded(it, it.size.toLong()) }
                     Format.HTML -> ("<!doctype html><html lang=\"$lang\"><head><meta charset=\"utf-8\">" +
                         "<title>${escape(source.title)}</title></head><body>" +
                         "<main style=\"white-space:pre-wrap\">${escape(text)}</main></body></html>").toByteArray(Charsets.UTF_8)
+                            .let { NativeReaderDocumentPackages.Encoded(it, it.size.toLong()) }
+                    else -> NativeReaderDocumentPackages.render(format, source.title, text)
                 }
-                total += bytes.size
+                total += encoded.uncompressedBytes
                 require(total <= MAX_TOTAL_BYTES)
                 zip.putNextEntry(ZipEntry(filename))
-                zip.write(bytes)
+                zip.write(encoded.bytes)
                 zip.closeEntry()
             }
         }

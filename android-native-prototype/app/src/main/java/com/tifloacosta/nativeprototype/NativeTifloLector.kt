@@ -1121,6 +1121,7 @@ private fun NativeReadingScreen(
     }
     var showAudio by rememberSaveable(book.id) { mutableStateOf(false) }
     var showPronunciation by rememberSaveable(book.id) { mutableStateOf(false) }
+    var profileEditVoice by rememberSaveable(book.id) { mutableStateOf<String?>(null) }
     var showTools by rememberSaveable(book.id) { mutableStateOf(openExportOnStart) }
     val dictionary = remember { NativePronunciationStore(context.applicationContext) }
     var sleepIndex by remember(book.id) { mutableIntStateOf(0) }
@@ -1144,6 +1145,8 @@ private fun NativeReadingScreen(
     var perBookRate by rememberSaveable(book.id) {
         mutableFloatStateOf(prefs.getFloat("speed." + book.id, rate))
     }
+    var followsVoiceSpeed by remember(book.id) { mutableStateOf(!prefs.contains("speed." + book.id)) }
+
     val phononReady = remember(book.id) {
         NativePhononReader.isAvailable(context.applicationContext)
     }
@@ -1157,6 +1160,14 @@ private fun NativeReadingScreen(
     var neuralActive by remember(book.id){mutableStateOf(neuralBookId!=null&&neuralReadingRequested(context,neuralBookId))}
     var readingEngine by rememberSaveable(book.id) {
         mutableIntStateOf(prefs.getInt("engine." + book.id, 0))
+    }
+    LaunchedEffect(book.id, voiceName, neuralActive, readingEngine, speaker.ready.value) {
+        followsVoiceSpeed = !prefs.contains("speed." + book.id)
+        if (followsVoiceSpeed) {
+            val profile = if (!neuralActive && readingEngine == 0) NativeReaderVoiceProfiles.read(
+                prefs.all, speaker.engineId(), speaker.profileVoiceName(voiceName).orEmpty()) else null
+            perBookRate = NativeReaderVoiceProfiles.rate(profile, null, prefs.getFloat("rate", rate))
+        }
     }
     var engineMessage by remember(book.id) { mutableStateOf("") }
     var bookmarkMessage by remember(book.id) { mutableStateOf("") }
@@ -1199,7 +1210,7 @@ private fun NativeReadingScreen(
         }
         engineMessage = ""
         NativeReaderPlaybackService.start(context, book.id, audio = false,
-            speedPercent = (perBookRate * 100f).toInt(),
+            speedPercent = 0, // The service resolves the saved book and voice preferences.
             sleepMinutes = sleepMinutes[sleepIndex])
     }
     fun toggleSpeech() {
@@ -1306,6 +1317,16 @@ private fun NativeReadingScreen(
 
     if(selectionOffset>=0){
         NativeReaderSelectionScreen(fullText,selectionOffset,uiLanguage,onClose={selectionOffset=-1})
+        return
+    }
+    profileEditVoice?.let { concreteVoice ->
+        NativeReaderVoiceProfileSettings(speaker, concreteVoice, prefs, uiLanguage) {
+            profileEditVoice = null
+            if (followsVoiceSpeed) {
+                val profile = NativeReaderVoiceProfiles.read(prefs.all,speaker.engineId(),concreteVoice)
+                perBookRate = NativeReaderVoiceProfiles.rate(profile,null,prefs.getFloat("rate",rate))
+            }
+        }
         return
     }
     if (showPronunciation) {
@@ -1521,18 +1542,29 @@ private fun NativeReadingScreen(
         },modifier=Modifier.fillMaxWidth(),enabled=fullText.isNotEmpty()){Text(nativeReaderSelectLabel(uiLanguage))}
                 },
                 NativeReaderLayoutControl("speed",NativeReaderPlaybackStrings.get(uiLanguage,"speed")) {
+        val speedOptions = NativeReaderVoiceProfiles.rates
+        fun rateLabel(value: Float): String = String.format(java.util.Locale.forLanguageTag(uiLanguage), "%.2f", value)
+        val preferred = if (!neuralActive && readingEngine == 0) NativeReaderVoiceProfiles.read(
+            prefs.all, speaker.engineId(), speaker.profileVoiceName(voiceName).orEmpty()) else null
+        val defaultRate = NativeReaderVoiceProfiles.rate(preferred, null, prefs.getFloat("rate",rate))
+        val choices = listOf(readerVoiceProfileText(uiLanguage,20) + " (" + rateLabel(defaultRate) + ")") +
+            speedOptions.map { rateLabel(it) }
         ReaderCompactChoice(
-            NativeReaderPlaybackStrings.get(uiLanguage, "speed"),
-            listOf("0,75", "0,9", NativeReaderInlineStrings.get(uiLanguage, "speedNormal"), "1,25", "1,5"),
-            listOf(.75f, .9f, 1f, 1.25f, 1.5f).indices.minByOrNull { index ->
-                kotlin.math.abs(listOf(.75f, .9f, 1f, 1.25f, 1.5f)[index] - perBookRate)
-            } ?: 2,
-            english
+            NativeReaderPlaybackStrings.get(uiLanguage, "speed"), choices,
+            if (followsVoiceSpeed) 0 else 1 + (speedOptions.indices.minByOrNull { index ->
+                kotlin.math.abs(speedOptions[index] - perBookRate)
+            } ?: 5), english
         ) { index ->
-            perBookRate = listOf(.75f, .9f, 1f, 1.25f, 1.5f)[index]
-            prefs.edit().putFloat("speed." + book.id, perBookRate).apply()
+            followsVoiceSpeed = index == 0
+            if (followsVoiceSpeed) {
+                prefs.edit().remove("speed." + book.id).apply()
+                perBookRate = defaultRate
+            } else {
+                perBookRate = speedOptions[index-1]
+                prefs.edit().putFloat("speed." + book.id, perBookRate).apply()
+            }
             if (active) send(NativeReaderPlaybackService.ACTION_SPEED,
-                (perBookRate * 100f).toInt())
+                ((if (followsVoiceSpeed) prefs.getFloat("rate",rate) else perBookRate) * 100f).toInt())
         }
                 },
                 NativeReaderLayoutControl("sleep",NativeReaderPlaybackStrings.get(uiLanguage,"sleep")) {
@@ -1621,6 +1653,12 @@ private fun NativeReadingScreen(
                     if (active) send(NativeReaderPlaybackService.ACTION_VOICE)
                 }
             )
+            if (readingEngine == 0) {
+                val concreteVoice = speaker.profileVoiceName(voiceName)
+                if (concreteVoice != null && NativeReaderVoiceProfiles.key(speaker.engineId(),concreteVoice) != null) {
+                    TextButton(onClick={ profileEditVoice=concreteVoice }) { Text(readerVoiceProfileText(uiLanguage,0)) }
+                }
+            }
             }
             TextButton(onClick = {
                 if (active) send(NativeReaderPlaybackService.ACTION_PAUSE_QUIET)

@@ -195,6 +195,9 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
     private var geminiNextOffset = 0
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var systemDefaultVoice: android.speech.tts.Voice? = null
+    private var systemVoiceProfile: NativeReaderVoiceProfiles.Profile? = null
+    private var systemSpeakingRate = 1f
     private val systemSpeechWindow = ReaderSystemSpeechWindow()
     private var systemNextOffset = 0
     private var systemSpeechGeneration = 0
@@ -379,6 +382,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                     }
                 })
                 tts?.language = Locale.getDefault()
+                systemDefaultVoice = tts?.voice
                 if (playing && kind == "text" && !geminiEnabled && !phononEnabled && !neuralEnabled) speakCurrent()
             } else if (kind == "text") {
                 publish("No se pudo inicializar el motor de voz de Android.")
@@ -442,6 +446,7 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
                 }
                 voiceId = prefs.getString("voice." + book?.id,
                     prefs.getString("voice", "")).orEmpty()
+                speed = prefs.getFloat("speed." + book?.id, prefs.getFloat("rate",1f))
                 // Changing a Phonon voice while a segment plays must stop the
                 // former synthesis before a new request begins at the same cursor.
                 if (phononEnabled) {
@@ -749,9 +754,19 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             return
         }
         val prefs = getSharedPreferences("native-reader-preferences", MODE_PRIVATE)
-        tts?.setSpeechRate(speed)
-        tts?.setPitch(prefs.getFloat("pitch", 1f).coerceIn(.6f, 1.6f))
-        tts?.voices?.firstOrNull { it.name == voiceId }?.let { tts?.voice = it }
+        val engine = tts ?: return
+        val selected = if (voiceId.isBlank()) systemDefaultVoice
+            else engine.voices?.firstOrNull { it.name == voiceId } ?: systemDefaultVoice
+        if (selected != null && engine.setVoice(selected) != TextToSpeech.SUCCESS) {
+            systemDefaultVoice?.let { engine.setVoice(it) }
+        }
+        // Key the profile to the voice actually selected by this engine.
+        systemVoiceProfile = NativeReaderVoiceProfiles.read(prefs.all, engine.defaultEngine.orEmpty(),
+            engine.voice?.name.orEmpty())
+        val explicitSpeed = book?.id?.let { id -> (prefs.all["speed.$id"] as? Float) }
+        systemSpeakingRate = NativeReaderVoiceProfiles.rate(systemVoiceProfile, explicitSpeed, speed)
+        engine.setSpeechRate(systemSpeakingRate)
+        engine.setPitch(systemVoiceProfile?.pitch ?: prefs.getFloat("pitch", 1f).coerceIn(.6f, 1.6f))
         systemRules = NativePronunciationStore(applicationContext).read()
         fillSystemLookahead()
         if (playing) publish()
@@ -762,6 +777,10 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         if (limit < text.length && limit > from &&
             Character.isHighSurrogate(text[limit - 1]) && Character.isLowSurrogate(text[limit])) {
             limit = if (limit-1 > from) limit-1 else (limit+1).coerceAtMost(text.length)
+        }
+        if (systemVoiceProfile != null) {
+            val boundary = NativeReaderVoiceProfiles.profileBoundary(text, from, limit)
+            if (boundary < limit) return boundary
         }
         val punctuation=(from until limit).firstOrNull { index ->
             text[index] in ",;:.!?" && (index+1==text.length || text[index+1].isWhitespace())
@@ -814,10 +833,15 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
             val id=UUID.randomUUID().toString()
             val mode=if(systemSpeechWindow.empty) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
             systemSpeechWindow.append(ReaderSystemSpeechWindow.Entry(id,end,mappedStart,output.length))
-            if(engine.speak(output,mode,null,id)!=TextToSpeech.SUCCESS) {
+            val params = systemVoiceProfile?.let { profile ->
+                android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, profile.volume) }
+            }
+            if(engine.speak(output,mode,params,id)!=TextToSpeech.SUCCESS) {
                 failSystemSpeech(id,"La síntesis de voz no pudo comenzar.");return
             }
-            val pause=when(text[end-1]) {
+            val pause = systemVoiceProfile?.let { profile ->
+                NativeReaderVoiceProfiles.pause(profile, NativeReaderVoiceProfiles.boundarySign(text, end))
+            } ?: when(text[end-1]) {
                 ',', ';', ':' -> prefs.getInt("pause.comma",200).coerceIn(0,2000).toLong()
                 '.', '!', '?' -> prefs.getInt("pause.period",400).coerceIn(0,3000).toLong()
                 else -> 0L
@@ -1411,7 +1435,9 @@ class NativeReaderPlaybackService : Service(), TextToSpeech.OnInitListener {
         session?.setPlaybackState(PlaybackState.Builder()
             .setActions(supported).setState(state,
                 (if (kind == "audio") positionMs else textOffset).toLong(),
-                if (playing) speed else 0f).build())
+                if (playing) {
+                    if (kind == "text" && !geminiEnabled && !phononEnabled && !neuralEnabled) systemSpeakingRate else speed
+                } else 0f).build())
         if (foreground || playing) showNotification(startForegroundNow = false)
     }
 

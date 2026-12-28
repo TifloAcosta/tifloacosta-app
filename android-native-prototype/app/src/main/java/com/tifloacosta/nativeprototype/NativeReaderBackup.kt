@@ -159,6 +159,7 @@ object NativeReaderBackup {
             (value.isEmpty() || value.split(',').let { ids ->
                 ids.distinct().size == ids.size && ids.all { it in nativeReaderLayoutDefaults }
             })
+        if (key.startsWith("voice.profile.")) return NativeReaderVoiceProfiles.portable(key, value)
         return when (key) {
             "layout.order", "layout.hidden" -> layout()
             "rate" -> rate(.6f..2f)

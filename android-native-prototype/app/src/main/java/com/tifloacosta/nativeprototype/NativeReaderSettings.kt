@@ -469,6 +469,17 @@ fun NativeReaderGeneralSettings(
         NativePronunciationSettings(english, onBack = { nested = "" })
         return
     }
+    if (nested == "voiceProfile") {
+        val concreteVoice = speaker.profileVoiceName(voice)
+        if (concreteVoice != null) NativeReaderVoiceProfileSettings(speaker, concreteVoice, prefs, uiLanguage) {
+            nested = ""
+        } else {
+            Column(Modifier.fillMaxSize().padding(16.dp)) {
+                TextButton(onClick = { nested = "" }) { Text(NativeReaderSettingsStrings.get(uiLanguage, "backSettings")) }
+            }
+        }
+        return
+    }
     if (nested == "feedback") {
         NativeReaderFeedbackSettings(uiLanguage, prefs, onBack = { nested = "" })
         return
@@ -614,6 +625,10 @@ fun NativeReaderGeneralSettings(
                             prefs.edit().putString("voice", chosen).apply()
                         }
                     )
+                    if (speaker.profileVoiceName(voice) != null &&
+                        NativeReaderVoiceProfiles.key(speaker.engineId(), speaker.profileVoiceName(voice).orEmpty()) != null) {
+                        NativeHomeDestinationRow(readerVoiceProfileText(uiLanguage, 0)) { nested = "voiceProfile" }
+                    }
                     ReaderNeuralVoiceSelectionControls(null){
                         val active=NativeReaderPlaybackService.snapshot.value
                         if(active.kind=="text"&&active.bookId.isNotBlank()){

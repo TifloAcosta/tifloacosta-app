@@ -39,3 +39,20 @@ test('HTTP errors expose status but not authorization secret', async () => {
     return true;
   });
 });
+
+
+test('Play submission sends every supplied release note, and never an undefined note', async () => {
+  const bodies = [];
+  const client = createPlayReleaseClient({
+    packageName: 'com.tifloacosta.app', accessToken: 'test',
+    fetchImpl: async (url, options) => {
+      bodies.push(JSON.parse(options.body));
+      return new Response('{}', { status: 200 });
+    }
+  });
+  const base = { versionName: '1.8.0', versionCode: 26, status: 'completed', priority: 2 };
+  await client.updateTrack('edit', 'production', { ...base, notes: { es: 'E', en: 'N', pt: 'P', fr: 'F', it: 'I', de: 'D' } });
+  await client.updateTrack('edit', 'production', { ...base, notes: { es: 'E', en: 'N' } });
+  assert.deepEqual(bodies[0].releases[0].releaseNotes.map(n => n.language), ['es-ES', 'en-US', 'pt-PT', 'fr-FR', 'it-IT', 'de-DE']);
+  assert.deepEqual(bodies[1].releases[0].releaseNotes, [{ language: 'es-ES', text: 'E' }, { language: 'en-US', text: 'N' }]);
+});

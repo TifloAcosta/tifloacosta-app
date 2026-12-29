@@ -80,3 +80,14 @@ test('Play commit failure prevents update notification', async () => {
   }), /commit failed/);
   assert.equal(svc.calls.includes('oneSignal'), false);
 });
+
+
+test('a failed signed-bundle validation cannot upload or commit a release', async () => {
+  const svc = services();
+  await assert.rejects(runRelease({
+    request: baseRequest({ status: 'completed' }), publish: true, play: svc.play,
+    oneSignal: svc.oneSignal, build: async () => { throw new Error('Bundle validation failed'); },
+    packageRelease: async () => { throw new Error('Must not package'); }, aabPath: 'release.aab'
+  }), /Bundle validation failed/);
+  assert.deepEqual(svc.calls, ['createEdit', 'listTracks', 'listBundles']);
+});

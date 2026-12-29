@@ -1,3 +1,4 @@
+import { toPlayReleaseNotes } from './release-request.mjs';
 import { createSign } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
@@ -109,14 +110,7 @@ export function createPlayReleaseClient({ packageName, accessToken, fetchImpl = 
             status,
             versionCodes: [String(versionCode)],
             inAppUpdatePriority: priority,
-            releaseNotes: [
-              { language: 'es-ES', text: notes.es },
-              { language: 'en-US', text: notes.en },
-              { language: 'pt-PT', text: notes.pt },
-              { language: 'fr-FR', text: notes.fr },
-              { language: 'it-IT', text: notes.it },
-              { language: 'de-DE', text: notes.de }
-            ]
+            releaseNotes: toPlayReleaseNotes(notes)
           }]
         }
       }

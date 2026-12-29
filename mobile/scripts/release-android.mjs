@@ -1,7 +1,7 @@
 import { readFile, writeFile, copyFile, mkdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseReleaseRequest, artifactNames } from './release-request.mjs';
+import { parseReleaseRequest, artifactNames, assertAndroid18ProductionScope } from './release-request.mjs';
 import { chooseNextVersionCode, collectVersionCodes, createGoogleAccessToken, createPlayReleaseClient } from './google-play-release.mjs';
 import { buildReleaseInfo, buildGithubSummary, buildPlayNotes } from './release-report.mjs';
 import { sendUpdateNotification } from './onesignal-release-notification.mjs';
@@ -101,7 +101,13 @@ async function cli() {
   const androidDir = `${mobileDir}android`;
   const releaseDir = `${mobileDir}release`;
   const outDir = `${releaseDir}/out`;
-  const request = parseReleaseRequest(JSON.parse(await readFile(`${releaseDir}/request.json`, 'utf8')));
+  const rawRequest = JSON.parse(await readFile(`${releaseDir}/request.json`, 'utf8'));
+  const protectedParityRelease = publish && process.env.GITHUB_REF_NAME === 'development/android-native-next';
+  assertAndroid18ProductionScope(rawRequest, { publish, ref: process.env.GITHUB_REF_NAME });
+  const request = parseReleaseRequest(rawRequest);
+  if (protectedParityRelease && !process.env.ORG_GRADLE_PROJECT_tifloShazamAar) {
+    throw new Error('Android 1.8 requires the recovered, pinned ShazamKit SDK');
+  }
   const state = JSON.parse(await readFile(`${releaseDir}/state.json`, 'utf8'));
 
   let play;
@@ -145,6 +151,18 @@ async function cli() {
       }
       releaseAab = `${androidDir}/app/build/outputs/bundle/release/app-release.aab`;
       run('jarsigner', ['-verify', releaseAab]);
+      if (protectedParityRelease) {
+        const validationScript = fileURLToPath(new URL('../../.github/scripts/check-android-parity-bundle.py', import.meta.url));
+        // Inspect the exact signed release AAB, not a previous debug bundle,
+        // before any upload to Play. Find only the release merged manifest.
+        run('bash', ['-c', [
+          'set -euo pipefail',
+          'root="$1/app/build"',
+          'mapfile -t manifests < <(find "$root/intermediates/merged_manifests/release" -type f -name AndroidManifest.xml)',
+          'test "${#manifests[@]}" = 1',
+          'python3 "$2" --aab "$root/outputs/bundle/release/app-release.aab" --manifest "${manifests[0]}" --mapping "$root/outputs/mapping/release/mapping.txt"'
+        ].join('\n'), '--', androidDir, validationScript]);
+      }
       // Fail closed if legal notices or native arm64 phonon runtime were lost
       // between the standalone reader and the real Play AAB.
       const listed = spawnSync('unzip', ['-Z1', releaseAab], { encoding: 'utf8' });

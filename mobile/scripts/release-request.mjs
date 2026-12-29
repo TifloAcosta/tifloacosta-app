@@ -3,6 +3,35 @@ import { readFile } from 'node:fs/promises';
 const RELEASE_STATUSES = new Set(['draft', 'completed', 'inProgress', 'halted']);
 const RELEASE_TRACKS = new Set(['internal', 'alpha', 'beta', 'production']);
 
+const PLAY_NOTE_LOCALES = {
+  es: 'es-ES', en: 'en-US', pt: 'pt-PT', fr: 'fr-FR', it: 'it-IT', de: 'de-DE'
+};
+
+export function toPlayReleaseNotes(notes = {}) {
+  return Object.entries(PLAY_NOTE_LOCALES)
+    .map(([key, language]) => ({ language, text: cleanText(notes?.[key]) }))
+    .filter(note => note.text);
+}
+
+// This is an explicit release-review gate, not evidence that the features
+// have passed. Only record acceptance after the remaining runtime, device
+// and upgrade checks have actually been completed and documented in #400.
+export function assertAndroid18ProductionScope(request, { publish = false, ref = '' } = {}) {
+  if (!publish || ref !== 'development/android-native-next') return;
+  if (request?.versionName !== '1.8.0' || request.track !== 'production' ||
+      request.status !== 'completed' || request.confirmProduction !== true) {
+    fail('Android parity branch may publish only the completed, confirmed 1.8.0 production release');
+  }
+  if (request.androidParityReview?.status !== 'accepted' ||
+      !/^https:\/\/github\.com\/TifloAcosta\/tifloacosta-app\/issues\/400#issuecomment-\d+$/.test(
+        request.androidParityReview?.evidenceUrl || '')) {
+    fail('Android 1.8 parity acceptance must be documented in issue #400 before publication');
+  }
+  if (toPlayReleaseNotes(request.notes).length !== Object.keys(PLAY_NOTE_LOCALES).length) {
+    fail('Android 1.8 requires release notes in all six supported languages');
+  }
+}
+
 function cleanText(value, max = 5000) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
@@ -19,10 +48,9 @@ export function parseReleaseRequest(value) {
   const status = cleanText(value.status, 32);
   const priority = Number(value.priority);
   const notifyUpdate = value.notifyUpdate === true;
-  const notes = {
-    es: cleanText(value.notes?.es),
-    en: cleanText(value.notes?.en)
-  };
+  const notes = Object.fromEntries(Object.keys(PLAY_NOTE_LOCALES)
+    .map(key => [key, cleanText(value.notes?.[key])])
+    .filter(([, value]) => value));
 
   if (!/^\d+\.\d+\.\d+$/.test(versionName)) fail('versionName must use x.y.z');
   if (!RELEASE_TRACKS.has(track)) fail('unsupported track');

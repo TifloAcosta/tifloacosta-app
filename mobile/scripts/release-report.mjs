@@ -1,3 +1,5 @@
+import { toPlayReleaseNotes } from './release-request.mjs';
+
 function status(value) {
   return value ? 'CORRECTO' : 'FALLO';
 }
@@ -40,7 +42,7 @@ export function buildGithubSummary(data = {}) {
 }
 
 export function buildPlayNotes(request = {}) {
-  const es = String(request?.notes?.es || '').trim();
-  const en = String(request?.notes?.en || '').trim();
-  return `<es-ES>\n${es}\n</es-ES>\n\n<en-US>\n${en}\n</en-US>\n`;
+  return toPlayReleaseNotes(request.notes)
+    .map(({ language, text }) => `<${language}>\n${text}\n</${language}>\n`)
+    .join('\n');
 }

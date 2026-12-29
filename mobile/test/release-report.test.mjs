@@ -31,3 +31,11 @@ test('Play notes contain Spanish and English blocks', () => {
   assert.match(text, /<es-ES>\nCambios\.\n<\/es-ES>/);
   assert.match(text, /<en-US>\nChanges\.\n<\/en-US>/);
 });
+
+
+test('Play notes report contains each supplied locale once', () => {
+  const text = buildPlayNotes({ notes: { es: 'E', en: 'N', pt: 'P', fr: 'F', it: 'I', de: 'D' } });
+  for (const [locale, content] of [['es-ES','E'],['en-US','N'],['pt-PT','P'],['fr-FR','F'],['it-IT','I'],['de-DE','D']]) {
+    assert.ok(text.includes('<' + locale + '>\n' + content + '\n</' + locale + '>'));
+  }
+});

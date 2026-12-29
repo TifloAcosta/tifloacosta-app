@@ -36,9 +36,10 @@ jobs:
           MANUAL_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
         run: |
           set -euo pipefail
-          node <<'NODE'
-          const fs = require('node:fs');
-          const request = require('./mobile/release/request.json');
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { assertAndroid18ProductionScope } from './mobile/scripts/release-request.mjs';
+          const request = JSON.parse(fs.readFileSync('./mobile/release/request.json', 'utf8'));
           const marker = fs.readFileSync('./mobile/release/prepare.once', 'utf8').trim();
           let mode = 'prepare';
 
@@ -56,7 +57,9 @@ jobs:
             throw new Error('Release marker must start with prepare or publish');
           }
 
-          fs.appendFileSync(process.env.GITHUB_ENV, `TIFLO_RELEASE_MODE=${mode}\n`);
+          assertAndroid18ProductionScope(request, { publish: mode === 'publish', ref: process.env.GITHUB_REF_NAME });
+          const protectedSdk = mode === 'publish' && process.env.GITHUB_REF_NAME === 'development/android-native-next';
+          fs.appendFileSync(process.env.GITHUB_ENV, `TIFLO_RELEASE_MODE=${mode}\nTIFLO_PROTECTED_ANDROID_SDK=${protectedSdk}\n`);
           console.log(`Android release mode: ${mode}`);
           NODE
 
@@ -68,11 +71,19 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
 
       - name: Setup Java
+        if: ${{ env.TIFLO_PROTECTED_ANDROID_SDK != 'true' }}
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
+
+      - name: Setup Java without caching protected SDK transforms
+        if: ${{ env.TIFLO_PROTECTED_ANDROID_SDK == 'true' }}
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
 
       - name: Install mobile dependencies
         working-directory: mobile
@@ -92,6 +103,15 @@ jobs:
       - name: Synchronize Android
         working-directory: mobile
         run: npx cap sync android
+
+      - name: Recover pinned ShazamKit SDK and test validation
+        if: ${{ env.TIFLO_PROTECTED_ANDROID_SDK == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SDK_TRANSFER_PASSWORD: ${{ secrets.TIFLO_PIXEL_SDK_TRANSFER_20261212 }}
+        run: |
+          python3 .github/scripts/test-check-android-parity-bundle.py
+          bash .github/scripts/recover-shazamkit-android.sh
 
       - name: Require release credentials
         shell: bash
@@ -196,3 +216,10 @@ jobs:
             mobile/release/out/*.apk
             mobile/release/out/*.txt
             mobile/release/state.next.json
+
+      - name: Remove protected SDK and derivative packages
+        if: ${{ always() && env.TIFLO_PROTECTED_ANDROID_SDK == 'true' }}
+        shell: bash
+        run: |
+          rm -rf -- "$RUNNER_TEMP/tiflo-shazam-sdk" mobile/android/app/build android-native-prototype/library/build
+          rm -f -- mobile/release/out/*.apk mobile/release/out/*.aab mobile/release/out/*.zip

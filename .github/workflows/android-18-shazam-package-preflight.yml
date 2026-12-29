@@ -1,0 +1,70 @@
+name: Android 1.8 official package preflight with ShazamKit (no upload)
+on:
+  push:
+    branches:
+      - development/android-native-next
+    paths:
+      - '.github/workflows/android-18-shazam-package-preflight.yml'
+      - '.github/scripts/recover-shazamkit-android.sh'
+      - '.github/scripts/check-android-parity-bundle.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ONESIGNAL_DISABLE_LOCATION: "true"
+      TIFLO_ANDROID_VERSION_NAME: "1.8-preflight"
+      # Local diagnostic only; Play chooses the actual next code at release.
+      TIFLO_ANDROID_VERSION_CODE: "10"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          # Do not cache Gradle transforms containing the private AAR.
+      - name: Test bundle validation rules
+        run: python3 .github/scripts/test-check-android-parity-bundle.py
+      - name: Prepare official package sources
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run sync:android
+      - name: Recover pinned ShazamKit SDK without exposing it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SDK_TRANSFER_PASSWORD: ${{ secrets.TIFLO_PIXEL_SDK_TRANSFER_20261212 }}
+        run: bash .github/scripts/recover-shazamkit-android.sh
+      - name: Build minified integrated release bundle only
+        working-directory: mobile/android
+        run: bash gradlew --no-daemon :app:bundleRelease
+      - name: Inspect release bundle and merged manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=mobile/android/app/build
+          mapfile -t manifests < <(find "$root/intermediates/merged_manifests/release" -type f -name AndroidManifest.xml)
+          test "${#manifests[@]}" = 1
+          python3 .github/scripts/check-android-parity-bundle.py \
+            --aab "$root/outputs/bundle/release/app-release.aab" \
+            --manifest "${manifests[0]}" \
+            --mapping "$root/outputs/mapping/release/mapping.txt"
+      - name: Remove protected SDK and derivative bundles
+        if: always()
+        run: |
+          rm -rf -- "$RUNNER_TEMP/tiflo-shazam-sdk" mobile/android/app/build android-native-prototype/library/build
+          # Runner is ephemeral; no AAB, APK, SDK, signing credential or
+          # Gradle dependency cache is retained as a workflow artifact.

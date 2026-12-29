@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   repository-regression:
-    if: github.ref == 'refs/heads/development/android-native-next'
+    if: github.ref == 'refs/heads/development/android-native-next' && !startsWith(github.event.head_commit.message, 'Prepare independent Pixel APK')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -35,7 +35,7 @@ jobs:
       - name: Repository regression tests
         run: npm test
   cinema-live-probe:
-    if: github.ref == 'refs/heads/development/android-native-next'
+    if: github.ref == 'refs/heads/development/android-native-next' && !startsWith(github.event.head_commit.message, 'Prepare independent Pixel APK')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -68,7 +68,7 @@ jobs:
           unset KS_PASSWORD TIFLO_ANDROID_DIAGNOSTIC_SIGNING
           node scripts/android-cinema-drive-probe.mjs
   verify:
-    if: github.ref == 'refs/heads/development/android-native-next'
+    if: github.ref == 'refs/heads/development/android-native-next' && !startsWith(github.event.head_commit.message, 'Prepare independent Pixel APK')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -286,5 +286,58 @@ jobs:
           path: |
             mobile/android/app/build/test-results/testDebugUnitTest/*.xml
             android-native-prototype/library/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  independent-pixel:
+    if: github.ref == 'refs/heads/development/android-native-next' && startsWith(github.event.head_commit.message, 'Prepare independent Pixel APK')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Validate independent packaging contract
+        run: node --test test/android-independent-pixel-apk.test.mjs
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Prepare integrated Android project
+        working-directory: mobile
+        run: npm run sync:android
+      - name: Compile independent Pixel APK without production-bound secrets
+        working-directory: mobile/android
+        env:
+          TIFLO_ANDROID_VERSION_NAME: 1.8-pruebas
+          TIFLO_ACOUSTID_CLIENT: ${{ vars.TIFLO_ACOUSTID_CLIENT }}
+        run: bash gradlew --no-daemon -PtifloIndependentTest=true :app:assembleDebug
+      - name: Verify install identity, manifest, native libraries and APK signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          python3 android-native-prototype/chromaprint/check-apk.py "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/independent-badging.txt"
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/independent-manifest.txt"
+          python3 scripts/verify-independent-pixel-apk.py "$RUNNER_TEMP/independent-badging.txt" "$RUNNER_TEMP/independent-manifest.txt"
+          mkdir -p "$RUNNER_TEMP/independent-pixel"
+          cp "$apk" "$RUNNER_TEMP/independent-pixel/TifloAcosta-Pruebas.apk"
+          (cd "$RUNNER_TEMP/independent-pixel" && sha256sum TifloAcosta-Pruebas.apk > TifloAcosta-Pruebas.apk.sha256)
+      - name: Upload verified independent Pixel APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tifloacosta-pruebas-pixel
+          path: ${{ runner.temp }}/independent-pixel/*
           if-no-files-found: error
           retention-days: 7

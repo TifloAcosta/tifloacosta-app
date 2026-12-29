@@ -15,6 +15,9 @@ public final class TifloAcostaApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        // A separate validation build starts clean and must not register with
+        // production push or attempt legacy-data migration.
+        if ("com.tifloacosta.app.pruebas".equals(getPackageName())) return;
         OneSignal.setConsentRequired(true);
         OneSignal.initWithContext(this, ONESIGNAL_APP_ID);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {

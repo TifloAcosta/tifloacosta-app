@@ -134,8 +134,14 @@ class NativePrototypeActivity : ComponentActivity() {
                                     onRequestedSectionHandled = { requestedSection = null },
                                     inboxRequest = NativeIncomingShares.request,
                                     onSignIn = {
-                                        val url = youTubeAccount.startAuthorization()
-                                        startActivity(Intent(Intent.ACTION_VIEW, url))
+                                        if (packageName == "com.tifloacosta.app.pruebas") {
+                                            android.widget.Toast.makeText(this@NativePrototypeActivity,
+                                                "Inicio de sesión de YouTube no disponible en esta versión de pruebas.",
+                                                android.widget.Toast.LENGTH_LONG).show()
+                                        } else {
+                                            val url = youTubeAccount.startAuthorization()
+                                            startActivity(Intent(Intent.ACTION_VIEW, url))
+                                        }
                                     }
                                 )
                             }
@@ -349,6 +355,7 @@ private fun PrototypeHome(
     }
 
     val title = if (context.packageName == "com.tifloacosta.app") "TifloAcosta"
+        else if (context.packageName == "com.tifloacosta.app.pruebas") "TifloAcosta Pruebas"
         else NativeHomeAdjustableStrings.get(language, "trial")
     val first = NativeUiText.get(language, "news")
     val second = NativeUiText.get(language, "resources")

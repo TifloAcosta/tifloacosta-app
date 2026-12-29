@@ -1,0 +1,152 @@
+name: Multicines - respaldo del programador
+
+on:
+  schedule:
+    # Preserve the 00/06/12/18 UTC slots; give the primary Worker a head start.
+    - cron: '12 */6 * * *'
+    - cron: '37 */6 * * *'
+  workflow_dispatch: # Manual executions are an isolated, non-publishing probe.
+
+permissions: {}
+
+concurrency:
+  group: cinema-catalog-schedule-backup
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    if: github.repository == 'TifloAcosta/tifloacosta-app' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check existing catalog run and dispatch only if necessary
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timedelta, timezone
+          from urllib.error import HTTPError
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+
+          REPO = 'TifloAcosta/tifloacosta-app'
+          BRANCH = 'development/next-public-1.6-500200-20261121'
+          WORKFLOW = 433943308
+          EXPECTED_PATH = '.github/workflows/cinema-central-index-publication.yml'
+          PREFIX = f'/repos/{REPO}/actions'
+          GATE_STEP = 'Verify explicit publication request or authorized schedule slot'
+
+          def utc_stamp(value):
+              return value.isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+
+          def parse_stamp(value):
+              return datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+          def get_slot(now):
+              return now.replace(hour=(now.hour // 6) * 6, minute=0, second=0, microsecond=0)
+
+          def decide(now, runs, get_jobs, probe=False):
+              slot = get_slot(now)
+              age = now - slot
+              if not probe and not timedelta(minutes=10) <= age < timedelta(hours=1):
+                  return 'outside-window', None
+              if probe and age < timedelta(hours=1):
+                  return 'probe-near-slot', None
+              # No overlap with a queued/running original workflow, including an older slot.
+              for run in runs:
+                  if run['status'] != 'completed':
+                      return 'existing-active', run['id']
+              if probe:
+                  return 'probe', None
+              for run in runs:
+                  if (parse_stamp(run['created_at']) < slot or
+                      run.get('conclusion') != 'success'):
+                      continue
+                  for job in get_jobs(run['id']):
+                      if (job['name'] == 'publish' and job['conclusion'] == 'success' and
+                          any(step['name'] == GATE_STEP and step['conclusion'] == 'success'
+                              for step in job.get('steps', []))):
+                          # A successful gate plus publish job also covers the original
+                          # workflow's explicit no-op when the published pair is already fresh.
+                          return 'existing-success', run['id']
+              return 'scheduled', None
+
+          def api(path, query=None, payload=None):
+              url = 'https://api.github.com' + PREFIX + path
+              if query:
+                  url += '?' + urlencode(query)
+              method = 'POST' if payload is not None else 'GET'
+              req = Request(url, method=method,
+                            data=json.dumps(payload).encode() if payload is not None else None,
+                            headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                                     'Accept': 'application/vnd.github+json',
+                                     'Content-Type': 'application/json',
+                                     'X-GitHub-Api-Version': '2022-11-28'})
+              try:
+                  with urlopen(req, timeout=30) as reply:
+                      body = reply.read()
+                      return json.loads(body) if body else None
+              except HTTPError as exc:
+                  # Never emit request headers, tokens or server response bodies.
+                  raise RuntimeError(f'GitHub {method} {path}: HTTP {exc.code}') from None
+
+          def complete_list(result, key):
+              entries = result[key]
+              if not isinstance(entries, list) or result['total_count'] != len(entries):
+                  raise RuntimeError(f'Incomplete {key}; refusing to dispatch')
+              return entries
+
+          def list_runs(now):
+              # The original workflow has a 30-minute job limit. Check a full day
+              # to include any earlier queued/in-progress runs as well.
+              result = api(f'/workflows/{WORKFLOW}/runs', {
+                  'branch': BRANCH,
+                  'created': '>=' + (now - timedelta(days=1)).isoformat(timespec='seconds').replace('+00:00', 'Z'),
+                  'per_page': 100})
+              runs = complete_list(result, 'workflow_runs')
+              if any(run['workflow_id'] != WORKFLOW or
+                     run['head_branch'] != BRANCH for run in runs):
+                  raise RuntimeError('Unexpected workflow selection; refusing to dispatch')
+              return runs
+
+          def list_jobs(run_id):
+              return complete_list(api(f'/runs/{int(run_id)}/jobs', {'per_page': 100}), 'jobs')
+
+          def main():
+              if os.environ.get('GITHUB_REPOSITORY') != REPO or os.environ.get('GITHUB_REF') != 'refs/heads/main':
+                  raise RuntimeError('Unexpected execution context')
+              event = os.environ.get('GITHUB_EVENT_NAME')
+              if event not in ('schedule', 'workflow_dispatch'):
+                  raise RuntimeError('Unexpected event')
+              probe = event == 'workflow_dispatch'
+              now = datetime.now(timezone.utc)
+              target = api(f'/workflows/{WORKFLOW}')
+              if (target['id'] != WORKFLOW or target['path'] != EXPECTED_PATH or
+                  target['state'] != 'active'):
+                  raise RuntimeError('Original workflow is unavailable; refusing to dispatch')
+              runs = list_runs(now)
+              mode, run_id = decide(now, runs, list_jobs, probe)
+              print(json.dumps({'slot': utc_stamp(get_slot(now)), 'decision': mode,
+                                'existing_run_id': run_id}), flush=True)
+              if mode not in ('probe', 'scheduled'):
+                  return
+              # Recheck the time window before POST; never send an expired slot.
+              fresh_now = datetime.now(timezone.utc)
+              if mode == 'scheduled' and (get_slot(fresh_now) != get_slot(now) or
+                  fresh_now - get_slot(now) >= timedelta(hours=1)):
+                  print('Slot expired while checking; no dispatch')
+                  return
+              inputs = {'mode': mode}
+              if mode == 'scheduled':
+                  inputs['slot'] = utc_stamp(get_slot(now))
+              api(f'/workflows/{WORKFLOW}/dispatches', payload={'ref': BRANCH, 'inputs': inputs})
+              print(json.dumps({'dispatch_accepted': True, 'mode': mode}), flush=True)
+
+          if __name__ == '__main__':
+              main()
+          PY

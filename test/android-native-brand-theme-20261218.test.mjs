@@ -103,3 +103,18 @@ test('native section navigation uses eleven stable clickable rows, a separate gu
   assert.match(component,/Text\(label, modifier = Modifier.weight\(1f\)/);
   assert.match(component,/Canvas\(Modifier.size\(12.dp\)\)/);
 });
+
+test('decorative destination markers retain the fixed institutional red in both themes, like iOS', () => {
+  const component = read('NativeHomeDestinationRow.kt');
+  const iosPalette = readFileSync(new URL('../ios-app-native/Sources/TifloVisual.swift', import.meta.url), 'utf8');
+  const iosHome = readFileSync(new URL('../ios-app-native/Sources/NativeScreens.swift', import.meta.url), 'utf8');
+  assert.match(iosPalette,/static let brandRed = Color\(red: 166\.0 \/ 255\.0, green: 27\.0 \/ 255\.0, blue: 27\.0 \/ 255\.0\)/);
+  assert.ok((iosHome.match(/\.fill\(TifloVisual\.brandRed\)/g)||[]).length >= 2);
+  assert.match(theme,/internal val nativeBrandDecoration = Color\(0xFFA61B1B\)/);
+  assert.match(component,/Box\(Modifier\.width\(4\.dp\)\.height\(28\.dp\)\.background\(nativeBrandDecoration, RoundedCornerShape\(2\.dp\)\)\)/);
+  assert.doesNotMatch(component,/\.background\(colors\.primary, RoundedCornerShape\(2\.dp\)\)/);
+  // Do not lower functional action contrast to make a decorative marker red.
+  assert.equal(palette('regularDark').action,'FF9D9D');
+  assert.match(component,/style = MaterialTheme\.typography\.bodyLarge, color = colors\.onSurface/);
+  assert.match(component,/\.clickable\(role = Role\.Button, onClick = onClick\)/);
+});

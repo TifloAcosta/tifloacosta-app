@@ -35,7 +35,7 @@ internal fun NativeHomeDestinationRow(label: String, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.width(4.dp).height(28.dp).background(colors.primary, RoundedCornerShape(2.dp)))
+        Box(Modifier.width(4.dp).height(28.dp).background(nativeBrandDecoration, RoundedCornerShape(2.dp)))
         Text(label, modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
         Canvas(Modifier.size(12.dp)) {

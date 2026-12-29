@@ -21,6 +21,10 @@ private data class BrandPalette(
     val border: Color
 )
 
+// The iOS home/guide markers use the fixed brand ink in every appearance.
+// It is decorative only: functional text/actions continue using the adaptive
+// action tint and contrast palette below.
+internal val nativeBrandDecoration = Color(0xFFA61B1B)
 private val brandDeep = Color(0xFF7F1414)
 private val regularLight = BrandPalette(
     canvas = Color(0xFFFFFFFF),

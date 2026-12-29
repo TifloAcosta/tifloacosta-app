@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T11:05:58.884Z",
+  "generatedAt": "2026-12-29T18:04:19.534Z",
   "resources": [
     {
       "kind": "resource",
@@ -9422,24 +9422,6 @@
         "android",
         "apps-accesibles",
         "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "accessible-android-c7212b7483a817bb:en",
-      "sourceId": "accessible-android-c7212b7483a817bb",
-      "lang": "en",
-      "title": "CyanBridge",
-      "summary": "CyanBridge is a free, open-source app for camera smart glasses. It describes what is in front of you, reads text aloud and warns about obstacles,…",
-      "body": "Published 19 December 2026 by CyanBridge\n\nCyanBridge is a free, open-source app for camera smart glasses. It describes what is in front of you, reads text aloud and warns about obstacles, using AI that can run on your phone with no internet, so your photos and questions stay on the phone. It works with HeyCyan-family camera glasses (also sold as EyeVue, TuneBuds and other names), with Ray-Ban Meta and Oakley Meta through Meta’s Wearables Device Access Toolkit (Developer Mode or invite-only early access), and with Mentra Live and Even Realities G2. Offline plugins include a hands-free translator, live captions and meeting notes. Source code: https://github.com/FerSaiyan/Alternative-HeyCyan-App-and-SDK . Disclosure: I am the developer.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nTested with TalkBack. During setup the app asks \"I'm blind or have low vision\" and, if you say yes (or when a screen reader is turned on), switches to Accessible mode: large buttons labelled \"Describe what is in front of me\" and \"Ask by voice\", spoken answers, \"Repeat out loud\", and a list of your last 30 answers. All buttons have labels. Walking Aid gives obstacle warnings with clock-face directions. Answers can be wrong, so keep using your cane, guide dog or O&M skills. Known gaps: some advanced settings screens are dense; please report anything unlabeled to suporte_tech@cyanbridgelabs.com or on GitHub.\n\nLast Tested App version and Android version:\n\n2.6.1 Android 16\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
-      "sourceName": "Accessible Android",
-      "originalUrl": "https://accessibleandroid.com/app/cyanbridge/",
-      "publishedAt": "2026-12-19T11:21:02.000Z",
-      "categories": [
-        "android",
-        "apps-accesibles",
-        "tecnologia-accesibilidad",
-        "gafas-inteligentes"
       ]
     }
   ]

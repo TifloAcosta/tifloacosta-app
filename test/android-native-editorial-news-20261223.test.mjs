@@ -27,6 +27,11 @@ test('reading activity is private, bounded, and records only explicit opens',()=
  assert.match(screen,/historyConfirm/);
  assert.doesNotMatch(store,/put\("body"/);
 });
-test('cinema selected semantics is not assignment to selected film',()=>{
- assert.match(read('NativeCinemaScreen.kt'),/semantics \{ this.selected = current == option \}/);
+test('cinema filters use shared selection semantics without assigning the selected film',()=>{
+ const cinema=read('NativeCinemaScreen.kt'), choice=read('NativeReaderSettings.kt');
+ assert.match(cinema,/ReaderCompactChoice\(t\("genre"\), genreOptions\.map/);
+ assert.match(cinema,/ReaderCompactChoice\(t\("contentKind"\), categories\.map/);
+ assert.match(choice,/semantics \{ this\.selected = index == current \}/);
+ assert.match(choice,/stateDescription=choices\[current\]/);
+ assert.match(choice,/setProgress \{ requested -> when/);
 });

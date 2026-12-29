@@ -13,7 +13,7 @@ internal object NativeReaderBatchDocumentExport {
         TXT("txt", "TXT"), HTML("html", "HTML"), RTF("rtf", "RTF"),
         DOCX("docx", "DOCX"), EPUB("epub", "EPUB"), MARKDOWN("md", "Markdown"),
         ODT("odt", "ODT"), FB2("fb2", "FB2"),
-        DAISY2("zip", "DAISY 2.02"), DAISY3("zip", "DAISY 3");
+        DAISY2("zip", "DAISY 2.02"), DAISY3("zip", "DAISY 3"), PDF("pdf", "PDF");
 
         val archiveTag: String get() = when (this) {
             DAISY2 -> "daisy2"
@@ -45,7 +45,8 @@ internal object NativeReaderBatchDocumentExport {
         }
     }
 
-    fun write(output: OutputStream, sources: List<Source>, format: Format, language: String) {
+    fun write(output: OutputStream, sources: List<Source>, format: Format, language: String,
+              pdfRenderer: ((String, String) -> NativeReaderDocumentPackages.Encoded)? = null) {
         require(sources.size in 1..MAX_DOCUMENTS && sources.map { it.id }.distinct().size == sources.size)
         val lang = language.takeIf { it in listOf("es","en","fr","de","it","pt") } ?: "es"
         val names = mutableSetOf<String>()
@@ -66,6 +67,7 @@ internal object NativeReaderBatchDocumentExport {
                         "<title>${escape(source.title)}</title></head><body>" +
                         "<main style=\"white-space:pre-wrap\">${escape(text)}</main></body></html>").toByteArray(Charsets.UTF_8)
                             .let { NativeReaderDocumentPackages.Encoded(it, it.size.toLong()) }
+                    Format.PDF -> requireNotNull(pdfRenderer)(source.title, text)
                     else -> NativeReaderDocumentPackages.render(format, source.title, text)
                 }
                 total += encoded.uncompressedBytes

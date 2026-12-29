@@ -23,7 +23,7 @@ test('all result types, field first, search keyboard, stable pagination and expl
   assert.match(search,/appendQueryParameter\("search_query", input.trim\(\)\)/);
 });
 test('player has stacked primary controls, correct time preview and local watch later action',()=>{
-  assert.match(player,/Button\(enabled = enabled, onClick = \{ playPause\(\) \}, modifier = Modifier.fillMaxWidth\(\)\)/);
+  assert.match(player,/Button\(enabled = enabled \|\| \(state.playing && restartPending!=null && state.ready && state.error==0 && !openingExternal\),\s*onClick = \{ playPause\(\) \}, modifier = Modifier.fillMaxWidth\(\)\)/);
   assert.match(player,/val displayedSeconds = if \(seeking\)/);
   assert.match(player,/stateDescription = timeText\(displayedSeconds\)/);
   assert.match(player,/localLibrary.toggle\(videoId, item.title\)/);

@@ -134,6 +134,9 @@ fun NativeYouTubePlayer(
     var observedPlayback by remember(videoId){mutableStateOf(false)}
     var lastWrite by remember(videoId){mutableStateOf(0L)}
     var lastGood by remember(videoId){mutableStateOf<YouTubeState?>(null)}
+    var restartGeneration by remember(videoId){mutableStateOf(0L)}
+    var restartPending by remember(videoId){mutableStateOf<NativeVideoRestartPolicy.Request?>(null)}
+    var restartMessage by remember(videoId){mutableStateOf<Int?>(null)}
     var observedSession by remember(videoId){mutableStateOf(account.sessionGeneration)}
     var observedConsent by remember(videoId){mutableStateOf(resumeStore.consentGeneration)}
     fun canRecordNow()=resumeStore.enabled && !account.authenticated &&
@@ -177,7 +180,7 @@ fun NativeYouTubePlayer(
 
     fun savePosition() {
         val valid=lastGood
-        if(canRecordNow() && observedPlayback && videoId!=null && valid!=null)
+        if(restartPending==null && canRecordNow() && observedPlayback && videoId!=null && valid!=null)
             resumeStore.remember(videoId,item.title,valid.seconds,valid.length)
     }
 
@@ -197,12 +200,19 @@ fun NativeYouTubePlayer(
 
     LaunchedEffect(videoId) {
         while (isActive) {
+            val now=android.os.SystemClock.elapsedRealtime()
+            if(restartPending?.let { now>=it.deadline }==true){
+                restartPending=null
+                restartGeneration++
+                restartMessage=3
+            }
+            val sampledRestartGeneration=restartGeneration
             val sampledSession=account.sessionGeneration
             val sampledConsent=resumeStore.consentGeneration
             view?.evaluateJavascript(
                 "(typeof nativeSnapshot === 'function' ? nativeSnapshot() : '{}')"
             ) { raw ->
-                if(disposed)return@evaluateJavascript
+                if(disposed || sampledRestartGeneration != restartGeneration)return@evaluateJavascript
                 try {
                     val jsonText = JSONTokener(raw).nextValue() as? String ?: "{}"
                     val json = JSONObject(jsonText)
@@ -216,6 +226,33 @@ fun NativeYouTubePlayer(
                         muted = if(json.isNull("muted")) null else json.optBoolean("muted")
                     )
                     reconcileConsent()
+                    restartPending?.let { request ->
+                        // Suppress progress writes and queue transitions until a
+                        // fresh player sample acknowledges the exact seek.
+                        if((state.playing || json.optInt("state",-1)==3) && (yielded || openingExternal || !request.wasPlaying)){
+                            view?.evaluateJavascript("if(window.ready && window.yt){yt.pauseVideo();}",null)
+                        }
+                        when(NativeVideoRestartPolicy.outcome(request,sampledRestartGeneration,
+                            android.os.SystemClock.elapsedRealtime(),account.sessionGeneration,resumeStore.consentGeneration,
+                            state.ready,state.error,json.optInt("state",-99),
+                            json.optDouble("position",Double.NaN),json.optDouble("duration",Double.NaN))){
+                            NativeVideoRestartPolicy.Outcome.CONFIRMED -> {
+                                val cleared=videoId!=null && canRecordNow() &&
+                                    resumeStore.remove(videoId)
+                                if(cleared)resumeOffered=false
+                                restartMessage=if(cleared)2 else 4
+                                restartPending=null
+                                restartGeneration++
+                            }
+                            NativeVideoRestartPolicy.Outcome.FAILED -> {
+                                restartPending=null
+                                restartGeneration++
+                                restartMessage=3
+                            }
+                            else -> Unit
+                        }
+                        return@evaluateJavascript
+                    }
                     if (state.ready && state.error==0 && autoStart && !autoStartIssued && !yielded && !openingExternal) {
                         autoStartIssued=true
                         NativePlaybackOwner.arbiter.claim(videoLease)
@@ -265,8 +302,25 @@ fun NativeYouTubePlayer(
         )
     }
 
+    fun restartFromBeginning() {
+        if(videoId==null || !resumeStore.enabled || account.authenticated || resumeStore.get(videoId)==null ||
+            !state.ready || state.error!=0 || openingExternal || restartPending!=null || view==null)return
+        restartGeneration++
+        val now=android.os.SystemClock.elapsedRealtime()
+        restartPending=NativeVideoRestartPolicy.Request(restartGeneration,now+NativeVideoRestartPolicy.TIMEOUT_MS,
+            account.sessionGeneration,resumeStore.consentGeneration,state.playing)
+        autoStartIssued=true
+        restartMessage=1
+        lastGood=null
+        observedPlayback=false
+        lastWrite=0L
+        seeking=false
+        issue("yt.seekTo(0,true);")
+        if(!state.playing)issue("yt.pauseVideo();")
+    }
+
     fun playPause() {
-        if(!state.ready || state.error != 0 || openingExternal)return
+        if(!state.ready || state.error != 0 || openingExternal || (restartPending!=null && !state.playing))return
         if (state.playing) issue("yt.pauseVideo();") else {
             yielded = false
             NativePlaybackOwner.arbiter.claim(videoLease)
@@ -276,6 +330,11 @@ fun NativeYouTubePlayer(
     fun openExternal() {
         val link = videoId?.let { "https://www.youtube.com/watch?v="+it } ?: item.openUrl
         if(link.isBlank() || openingExternal)return
+        if(restartPending!=null){
+            restartPending=null
+            restartGeneration++
+            restartMessage=3
+        }
         savePosition()
         yielded = true
         openingExternal = true
@@ -305,8 +364,8 @@ fun NativeYouTubePlayer(
     val runAction: (Int) -> Unit = { which ->
         when (which) {
             0 -> playPause()
-            1 -> issue("yt.seekTo(Math.max(0,yt.getCurrentTime()-30),true);")
-            2 -> issue("yt.seekTo(yt.getCurrentTime()+30,true);")
+            1 -> if(restartPending==null)issue("yt.seekTo(Math.max(0,yt.getCurrentTime()-30),true);")
+            2 -> if(restartPending==null)issue("yt.seekTo(yt.getCurrentTime()+30,true);")
             3, 4, 5 -> {
                 if (!account.authenticated) onAuthorize()
                 else if (videoId != null) {
@@ -428,14 +487,24 @@ fun NativeYouTubePlayer(
             NativeVideoSubtitleControls(mediaKey=videoId,
                 positionMs=(state.seconds.coerceAtLeast(0.0)*1000).toLong(),
                 playing=state.playing && !yielded,language=uiLanguage)
-            val enabled = state.ready && state.error == 0
+            val enabled = state.ready && state.error == 0 && !openingExternal && restartPending==null
             if(resumeAllowed && resumeOffered && savedPosition!=null){
                 TextButton(enabled=enabled && state.length.isFinite() && state.length>0,onClick={
                     val target=savedPosition.coerceIn(0.0,state.length)
                     if(target>0){issue("yt.seekTo("+target+",true);");resumeOffered=false}
                 }){Text(resumeCopy(uiLanguage,5)+" "+timeText(savedPosition))}
             }
-            Button(enabled = enabled, onClick = { playPause() }, modifier = Modifier.fillMaxWidth()) {
+            if(resumeAllowed && videoId!=null && resumeStore.get(videoId)!=null){
+                TextButton(enabled=enabled, onClick={restartFromBeginning()}, modifier=Modifier.fillMaxWidth()){
+                    Text(NativeVideoRestartCopy.get(uiLanguage, 0))
+                }
+            }
+            restartMessage?.let { message ->
+                Text(NativeVideoRestartCopy.get(uiLanguage, message),
+                    modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+            }
+            Button(enabled = enabled || (state.playing && restartPending!=null && state.ready && state.error==0 && !openingExternal),
+                onClick = { playPause() }, modifier = Modifier.fillMaxWidth()) {
                 Text(NativeYouTubePlayerStrings.get(uiLanguage, if (state.playing) "pause" else "play"))
             }
             state.muted?.let { muted ->

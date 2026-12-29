@@ -1252,7 +1252,8 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
             items(entries,key={it.key}){entry->
                 Column{
                     Text(entry.title,modifier=Modifier.semantics{heading()})
-                    Text(NativeCinemaDirectory.sources.firstOrNull{it.id==entry.source}?.name ?: t("title"))
+                    Text(if (entry.source == NativeCinemaPersonalHistory.SOURCE) nativeCinemaPersonalText(language,0)
+                        else NativeCinemaDirectory.sources.firstOrNull{it.id==entry.source}?.name ?: t("title"))
                     if(entry.duration>0)Text((entry.position.toLong()*100/entry.duration).toString()+" %")
                     val hit=entry.drive
                     if(hit!=null)Button(enabled = !loading && !clearing, onClick={
@@ -1266,7 +1267,15 @@ private fun NativeCinemaSavedScreen(language:String,favorites:Boolean,onBack:()-
                     else Button(
                         enabled = !loading && !clearing,
                         onClick = {
-                            if (entry.source == "audiocinemateca") accountKey = entry.key
+                            if (entry.source == NativeCinemaPersonalHistory.SOURCE) {
+                                try {
+                                    val owned = NativeCinemaPersonal.snapshot(context).items.map { it.id }
+                                    val id = NativeCinemaPersonalHistory.findId(entry.key,owned,NativeCinemaSaved::key)
+                                        ?: error("missing personal item")
+                                    NativeStreamPlaybackService.startPersonalCinema(context,id)
+                                    error = ""
+                                } catch (_: Exception) { error = t("unavailablePlayback") }
+                            } else if (entry.source == "audiocinemateca") accountKey = entry.key
                             else resumeInternational(entry)
                         },
                         modifier = Modifier.fillMaxWidth().semantics { contentDescription = t("resume") + ": " + entry.title }

@@ -108,6 +108,13 @@ internal fun NativeMusicEqDialog(language: String, playback: NativeStreamState, 
                 choices.indexOfFirst { it.second == profile }.coerceAtLeast(0)) { index ->
                 choices.getOrNull(index)?.let { profile = it.second }
             }
+            val presetIndex = NativeMusicPresets.matchingIndex(values)
+            val presetLabels = NativeMusicPresets.labels(language)
+            ReaderCompactChoice(NativeMusicPresets.label(language),
+                if (presetIndex == NativeMusicPresets.presets.size) presetLabels else presetLabels.dropLast(1),
+                presetIndex) { index ->
+                NativeMusicPresets.presets.getOrNull(index)?.let { values = it.gains }
+            }
             listOf("bass", "low", "mid", "high", "air").forEachIndexed { index, label ->
                 val value = values[index]
                 Text(t(label) + ": " + value + " dB")

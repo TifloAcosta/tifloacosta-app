@@ -70,6 +70,7 @@ internal object NativeCinemaSaved {
         val id=key(reference)
         if(id in suppressed)return
         val source=drive?.source ?: when {
+            NativeCinemaPersonalHistory.isReference(reference) -> NativeCinemaPersonalHistory.SOURCE
             reference.startsWith("https://audiocinemateca.com/")->"audiocinemateca"
             else->"external"
         }

@@ -768,10 +768,10 @@ class NativeStreamPlaybackService : Service() {
 
     private fun openCinemaPart(resume: Boolean) {
         val (title,url) = cinemaParts.getOrNull(cinemaIndex) ?: return
-        if (localVideo == null) NativeCinemaSaved.allow(url)
+        if (localVideo == null || NativeCinemaPersonalHistory.isReference(url)) NativeCinemaSaved.allow(url)
         state.value = NativeStreamState(title=title.take(250),url=url,preparing=true,cinema=true,
             cinemaSession=java.util.UUID.randomUUID().toString(),
-            position=if(resume && url.startsWith("personal-document:")) prefs.getInt(key(url),0).coerceAtLeast(0) else if(resume && url.startsWith("personal-cinema:")) NativeCinemaPersonal.position(this,url.removePrefix("personal-cinema:")) else if(resume && localVideo == null) NativeCinemaSaved.resume(this,url,prefs.getInt(key("cinema:"+url),0).coerceAtLeast(0)) else 0)
+            position=if(resume && url.startsWith("personal-document:")) prefs.getInt(key(url),0).coerceAtLeast(0) else if(resume && NativeCinemaPersonalHistory.isReference(url)) NativeCinemaSaved.resume(this,url,NativeCinemaPersonal.position(this,url.removePrefix("personal-cinema:"))) else if(resume && localVideo == null) NativeCinemaSaved.resume(this,url,prefs.getInt(key("cinema:"+url),0).coerceAtLeast(0)) else 0)
         showForeground()
         if (driveRequest != null) prepareDrive() else prepare()
     }
@@ -812,7 +812,10 @@ class NativeStreamPlaybackService : Service() {
             return
         }
         if(current.cinema && current.url.startsWith("personal-cinema:")) {
-            if(current.duration>0) NativeCinemaPersonal.savePosition(this,current.url.removePrefix("personal-cinema:"),current.position)
+            if(current.duration>0) {
+                NativeCinemaPersonal.savePosition(this,current.url.removePrefix("personal-cinema:"),current.position)
+                NativeCinemaSaved.record(applicationContext,current.url,current.title,current.position,current.duration,null)
+            }
             lastSave=SystemClock.elapsedRealtime()
             return
         }

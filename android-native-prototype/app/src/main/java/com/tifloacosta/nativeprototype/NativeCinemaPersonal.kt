@@ -81,7 +81,10 @@ internal object NativeCinemaPersonal {
             val owned=file(c,item)
             if(owned==null){failed++;continue}
             try{save(c,s.copy(items=s.items.filterNot{it.id==id}))}catch(_:Exception){failed++;continue}
-            if(owned.delete()){count++;bytes+=item.size;prefs(c).edit().remove("position:$id").apply()}
+            if(owned.delete()){
+                count++;bytes+=item.size;prefs(c).edit().remove("position:$id").apply()
+                NativeCinemaSaved.remove(c,false,NativeCinemaSaved.key(NativeCinemaPersonalHistory.reference(id)))
+            }
             else{runCatching{save(c,s)};failed++}
         }
         return Triple(count,bytes,failed)

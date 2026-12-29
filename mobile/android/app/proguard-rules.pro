@@ -38,3 +38,13 @@
 
 # JNA resolves Chromaprint C symbols by the Java interface method names.
 -keep interface com.tifloacosta.nativeprototype.NativeChromaprint$Api { *; }
+
+# Kuromoji resolves IPADIC resources relative to its class package.
+-keepnames class com.atilika.kuromoji.ipadic.**
+-keep class com.atilika.kuromoji.ipadic.Tokenizer$Builder { *; }
+# Magpie's JNI resolves the callback method by the exact Java name/signature.
+-keep class com.tifloacosta.nativeprototype.ReaderNeuralMagpieNative { *; }
+-keep interface com.tifloacosta.nativeprototype.ReaderNeuralMagpieNative$Cancellation { *; }
+-keepclassmembers class * implements com.tifloacosta.nativeprototype.ReaderNeuralMagpieNative$Cancellation {
+    public boolean isCancelled();
+}

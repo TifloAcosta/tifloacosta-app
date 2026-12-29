@@ -37,11 +37,26 @@ if (inputPath) {
         }
     }
     dependencies {
-        if (releaseInput) releaseCompileOnly zipTree(aar).matching { include 'classes.jar' }
+        if (releaseInput) {
+            releaseCompileOnly zipTree(aar).matching { include 'classes.jar' }
+            releaseCompileOnly files(new File(input,'kuromoji-core.jar'),new File(input,'kuromoji-ipadic.jar'))
+        }
         else if (isLibrary) debugCompileOnly zipTree(aar).matching { include 'classes.jar' }
         else debugImplementation files(aar)
     }
     if (releaseInput) {
+        // Pin both Java runtime inputs again at the actual build boundary.
+        ['kuromoji-core.jar':'9dec317cab2879474d39bffea4f3f481288d87952c9b5e19d6897b0d5e0d3613',
+         'kuromoji-ipadic.jar':'24909fd751c0b439f7af5131b080eb65bc85062f0c4977ca4a71c76abe74e0b6'].each { name, expected ->
+            def jar = new File(input,name)
+            if (!jar.isFile()) throw new GradleException('Missing pinned Japanese tokenizer: '+name)
+            def digest=java.security.MessageDigest.getInstance('SHA-256')
+            jar.withInputStream { stream ->
+                byte[] buffer = new byte[65536]
+                for (int n; (n=stream.read(buffer)) != -1;) digest.update(buffer,0,n)
+            }
+            if (digest.digest().encodeHex().toString()!=expected) throw new GradleException('Unverified Japanese tokenizer: '+name)
+        }
         // Explicit source allowlist excludes the debug approval provider and
         // standalone probe/instrumentation classes. Never compile them in release.
         def candidateRoot = new File(project.projectDir,'../neural-runtime-candidate')
@@ -56,7 +71,10 @@ if (inputPath) {
             }
             from(new File(candidateRoot,'kitten')) { include 'ReaderNeuralKittenEngine.kt', 'ReaderNeuralKittenPreviewBindings.kt' }
             from(new File(candidateRoot,'supertonic')) { include 'ReaderNeuralSupertonicEngine.kt', 'ReaderNeuralSupertonicPreviewBindings.kt' }
-            from(new File(candidateRoot,'release')) { include 'ReaderNeuralAndroid18RuntimeRegistry.kt' }
+            from(new File(candidateRoot,'magpie')) { include 'ReaderNeuralMagpieEngine.kt', 'ReaderNeuralMagpiePreviewBindings.kt' }
+            from(new File(candidateRoot,'release')) {
+                include 'ReaderNeuralAndroid18RuntimeRegistry.kt', 'ReaderNeuralAndroid18JapaneseTokenizer.kt'
+            }
             into(generated)
         }
         android.sourceSets.release.java.srcDir(generated)

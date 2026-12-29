@@ -163,17 +163,21 @@ if (!independentTest) {
 def tifloShazamAar = providers.gradleProperty('tifloShazamAar').orNull
 if (tifloShazamAar) dependencies.add('implementation', files(rootProject.file(tifloShazamAar)))
 
-// Candidate SDK is packaged only in explicitly requested debug builds.
-def neuralInput = providers.gradleProperty('tifloNeuralCandidateDir').orNull
+// Package the pinned SDK only in the explicit matching candidate mode.
+def neuralDebugInput = providers.gradleProperty('tifloNeuralCandidateDir').orNull
+def neuralReleaseInput = providers.gradleProperty('tifloNeuralReleaseCandidateDir').orNull
+if (neuralDebugInput && neuralReleaseInput) throw new GradleException('Neural candidate modes are mutually exclusive')
+if (neuralReleaseInput && independentTest) throw new GradleException('No release candidate in independent test package')
+def neuralInput = neuralReleaseInput ?: neuralDebugInput
 if (neuralInput) {
     def candidate = rootProject.file(neuralInput).canonicalFile
     def sdk = new File(candidate,'sherpa.aar')
     if (!sdk.isFile()) throw new GradleException('Missing verified candidate SDK')
-    android.sourceSets.debug.assets.srcDir(new File(candidate,'notices'))
-    dependencies.add('debugImplementation', files(sdk))
+    android.sourceSets.getByName(neuralReleaseInput ? 'release' : 'debug').assets.srcDir(new File(candidate,'notices'))
+    dependencies.add(neuralReleaseInput ? 'releaseImplementation' : 'debugImplementation', files(sdk))
     androidComponents {
         beforeVariants(selector().all()) { variant ->
-            if (variant.buildType != 'debug') variant.enable=false
+            if (variant.buildType != (neuralReleaseInput ? 'release' : 'debug')) variant.enable=false
         }
     }
 }

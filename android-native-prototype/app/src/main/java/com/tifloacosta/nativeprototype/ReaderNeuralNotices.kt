@@ -17,7 +17,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun ReaderNeuralNotices(language:String) {
     val context=LocalContext.current
-    val names=remember { listOf("g2p-license","g2p-licenses","g2p-notice","hclust-cpp-license","kaldi-decoder-license","kaldi-hmm-gmm-license","kaldi-native-fbank-license","kaldi-native-io-license","kaldifst-license","kissfft-bsd-license","kissfft-copying-license","kissfft-unlicense-license","kokoro-license","kokoro-original-readme","kokoro-original-voices","onnxruntime-license","onnxruntime-third-party-notices","openfst-license","sherpa-license","simple-sentencepiece-license","utf8proc-license").filter { name ->
+    val names=remember { listOf("g2p-license","g2p-licenses","g2p-notice","hclust-cpp-license","kaldi-decoder-license","kaldi-hmm-gmm-license","kaldi-native-fbank-license","kaldi-native-io-license","kaldifst-license","kissfft-bsd-license","kissfft-copying-license","kissfft-unlicense-license","kokoro-license","kokoro-original-readme","kokoro-original-voices","onnxruntime-license","onnxruntime-third-party-notices","openfst-license","sherpa-license","simple-sentencepiece-license","utf8proc-license","supertonic-openrail-m","kitten-model-card","KittenML-Attribution").filter { name ->
         runCatching { context.assets.open(name+".txt").use{} }.isSuccess
     } }
     if(names.isEmpty())return

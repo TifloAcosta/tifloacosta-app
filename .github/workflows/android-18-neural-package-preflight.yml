@@ -1,0 +1,71 @@
+name: Android 1.8 integrated neural package candidate (no publication)
+on:
+  push:
+    branches:
+      - development/android-native-next
+    paths:
+      - '.github/workflows/android-18-neural-package-preflight.yml'
+      - '.github/scripts/check-android-neural18-candidate.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ONESIGNAL_DISABLE_LOCATION: "true"
+      TIFLO_ANDROID_VERSION_NAME: "1.8-neural-candidate"
+      TIFLO_ANDROID_VERSION_CODE: "10"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare official app
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run sync:android
+          node --test test/release-six-language-notes.test.mjs
+      - name: Prepare pinned neural SDK and notices only
+        run: |
+          set -euo pipefail
+          candidate="$RUNNER_TEMP/neural18"
+          bash android-native-prototype/neural-runtime-candidate/prepare.sh "$candidate"
+          python3 android-native-prototype/neural-runtime-candidate/prepare-release-notices.py "$candidate"
+          echo "ORG_GRADLE_PROJECT_tifloNeuralReleaseCandidateDir=$candidate" >> "$GITHUB_ENV"
+      - name: Recover ShazamKit for same integrated bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SDK_TRANSFER_PASSWORD: ${{ secrets.TIFLO_PIXEL_SDK_TRANSFER_20261212 }}
+        run: bash .github/scripts/recover-shazamkit-android.sh
+      - name: Build minified integrated release candidate
+        working-directory: mobile/android
+        run: bash gradlew --no-daemon :app:bundleRelease
+      - name: Inspect exact release bundle
+        run: |
+          set -euo pipefail
+          root=mobile/android/app/build
+          mapfile -t manifests < <(find "$root/intermediates/merged_manifests/release" -type f -name AndroidManifest.xml)
+          test "${#manifests[@]}" = 1
+          python3 .github/scripts/check-android-parity-bundle.py \
+            --aab "$root/outputs/bundle/release/app-release.aab" \
+            --manifest "${manifests[0]}" --mapping "$root/outputs/mapping/release/mapping.txt"
+          python3 .github/scripts/check-android-neural18-candidate.py \
+            "$root/outputs/bundle/release/app-release.aab" "$root/outputs/mapping/release/mapping.txt"
+      - name: Remove protected SDK and candidate bundles
+        if: always()
+        run: |
+          rm -rf -- "$RUNNER_TEMP/neural18" "$RUNNER_TEMP/tiflo-shazam-sdk" mobile/android/app/build android-native-prototype/library/build

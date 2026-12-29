@@ -1,5 +1,10 @@
-// Opt-in development candidate only. No release variant is permitted with this flag.
-def inputPath = providers.gradleProperty('tifloNeuralCandidateDir').orNull
+// Debug development provider and release packaging candidate are mutually exclusive.
+def debugInput = providers.gradleProperty('tifloNeuralCandidateDir').orNull
+def releaseInput = providers.gradleProperty('tifloNeuralReleaseCandidateDir').orNull
+if (debugInput && releaseInput) throw new GradleException('Neural candidate modes are mutually exclusive')
+if (releaseInput && project.name != 'tifloacosta-native')
+    throw new GradleException('Release candidate is restricted to the integrated native library')
+def inputPath = releaseInput ?: debugInput
 if (inputPath) {
     def input = rootProject.file(inputPath).canonicalFile
     def aar = new File(input,'sherpa.aar')
@@ -18,19 +23,43 @@ if (inputPath) {
     android {
         defaultConfig {
             externalNativeBuild {
-                cmake { arguments "-DTIFLO_NEURAL_CANDIDATE_DIR=" + input.absolutePath }
+                cmake { arguments "-DTIFLO_NEURAL_CANDIDATE_DIR=" + input.absolutePath,
+                    "-DTIFLO_NEURAL_RELEASE_CANDIDATE=" + (releaseInput ? 'ON' : 'OFF') }
             }
         }
-        // Add only the packaged debug provider; common registry is unique.
-        sourceSets.debug.java.srcDir(new File(project.projectDir,'../neural-runtime-candidate/src/main/java'))
+        if (!releaseInput) {
+            sourceSets.debug.java.srcDir(new File(project.projectDir,'../neural-runtime-candidate/src/main/java'))
+        }
     }
     androidComponents {
         beforeVariants(selector().all()) { variant ->
-            if (variant.buildType != 'debug') variant.enable=false
+            if (variant.buildType != (releaseInput ? 'release' : 'debug')) variant.enable=false
         }
     }
     dependencies {
-        if (isLibrary) debugCompileOnly zipTree(aar).matching { include 'classes.jar' }
+        if (releaseInput) releaseCompileOnly zipTree(aar).matching { include 'classes.jar' }
+        else if (isLibrary) debugCompileOnly zipTree(aar).matching { include 'classes.jar' }
         else debugImplementation files(aar)
+    }
+    if (releaseInput) {
+        // Explicit source allowlist excludes the debug approval provider and
+        // standalone probe/instrumentation classes. Never compile them in release.
+        def candidateRoot = new File(project.projectDir,'../neural-runtime-candidate')
+        def commonRoot = new File(candidateRoot,'src/main/java/com/tifloacosta/nativeprototype')
+        def generated = layout.buildDirectory.dir('generated/neural18-release-java')
+        def sync = tasks.register('stageNeural18ReleaseSources', Sync) {
+            from(commonRoot) {
+                include 'ReaderNeuralKokoroPackageSpec.kt', 'ReaderNeuralKokoroPreviewBindings.kt',
+                    'ReaderNeuralKokoroEngine.kt', 'ReaderNeuralKokoroInventory.kt',
+                    'ReaderNeuralKokoroChineseFrontend.kt', 'ReaderNeuralKokoroJapaneseFrontend.kt',
+                    'ReaderNeuralKokoroLatinFrontend.kt', 'ReaderNeuralNativeG2P.kt'
+            }
+            from(new File(candidateRoot,'kitten')) { include 'ReaderNeuralKittenEngine.kt', 'ReaderNeuralKittenPreviewBindings.kt' }
+            from(new File(candidateRoot,'supertonic')) { include 'ReaderNeuralSupertonicEngine.kt', 'ReaderNeuralSupertonicPreviewBindings.kt' }
+            from(new File(candidateRoot,'release')) { include 'ReaderNeuralAndroid18RuntimeRegistry.kt' }
+            into(generated)
+        }
+        android.sourceSets.release.java.srcDir(generated)
+        tasks.matching { it.name == 'preReleaseBuild' || it.name == 'compileReleaseKotlin' }.configureEach { dependsOn(sync) }
     }
 }

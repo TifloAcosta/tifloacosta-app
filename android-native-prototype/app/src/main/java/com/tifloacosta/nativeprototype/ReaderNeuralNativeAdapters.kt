@@ -6,6 +6,19 @@ internal object ReaderNeuralNativeAdapters {
     interface DevelopmentProvider {
         fun adapters():List<ReaderNeuralRuntimeOwner.Adapter<ReaderNeuralVoiceInstaller.ReadingAccess,Any>>
     }
-    fun production():List<ReaderNeuralRuntimeOwner.Adapter<ReaderNeuralVoiceInstaller.ReadingAccess,Any>> =
-        (ReaderNeuralApprovedManifest.bundledDevelopmentProvider() as? DevelopmentProvider)?.adapters().orEmpty()
+    interface PublicRuntimeProvider {
+        fun adapters(manifest:ReaderNeuralApprovedManifest.Compiled):List<ReaderNeuralRuntimeOwner.Adapter<ReaderNeuralVoiceInstaller.ReadingAccess,Any>>
+    }
+    private fun bundledPublicRuntime():PublicRuntimeProvider? = try {
+        Class.forName("com.tifloacosta.nativeprototype.ReaderNeuralAndroid18RuntimeRegistry",
+            false,ReaderNeuralNativeAdapters::class.java.classLoader)
+            .getDeclaredConstructor().newInstance() as? PublicRuntimeProvider
+    } catch(_:ReflectiveOperationException){null} catch(_:SecurityException){null} catch(_:LinkageError){null}
+    fun production():List<ReaderNeuralRuntimeOwner.Adapter<ReaderNeuralVoiceInstaller.ReadingAccess,Any>> {
+        val development=ReaderNeuralApprovedManifest.bundledDevelopmentProvider() as? DevelopmentProvider
+        if(development!=null)return development.adapters()
+        val manifest=ReaderNeuralApprovedManifest.production()
+        if(manifest.voices.isEmpty())return emptyList()
+        return bundledPublicRuntime()?.adapters(manifest).orEmpty()
+    }
 }

@@ -83,7 +83,7 @@ internal object NativeReaderDocumentPackages {
         override fun close() { zip.close() }
     }
 
-    fun render(format: NativeReaderBatchDocumentExport.Format, title: String, text: String): Encoded {
+    fun render(format: NativeReaderBatchDocumentExport.Format, title: String, text: String, sourceFormat: String = "txt"): Encoded {
         val safeTitle = title.ifBlank { "Document" }
         // Each paragraph becomes markup. Bound pathological sources before
         // allocating lists or expanding a document full of line separators.
@@ -98,10 +98,10 @@ internal object NativeReaderDocumentPackages {
         }
         return when (format) {
             NativeReaderBatchDocumentExport.Format.RTF -> encoded(rtf(safeTitle, text))
-            NativeReaderBatchDocumentExport.Format.MARKDOWN -> encoded(markdown(text))
-            NativeReaderBatchDocumentExport.Format.EPUB -> epub(safeTitle, text)
-            NativeReaderBatchDocumentExport.Format.DOCX -> docx(safeTitle, text)
-            NativeReaderBatchDocumentExport.Format.ODT -> odt(safeTitle, text)
+            NativeReaderBatchDocumentExport.Format.MARKDOWN -> encoded(markdown(text, sourceFormat))
+            NativeReaderBatchDocumentExport.Format.EPUB -> epub(safeTitle, text, sourceFormat)
+            NativeReaderBatchDocumentExport.Format.DOCX -> docx(safeTitle, text, sourceFormat)
+            NativeReaderBatchDocumentExport.Format.ODT -> odt(safeTitle, text, sourceFormat)
             NativeReaderBatchDocumentExport.Format.FB2 -> encoded(fb2(safeTitle, text))
             NativeReaderBatchDocumentExport.Format.DAISY2 -> daisy2(safeTitle, text)
             NativeReaderBatchDocumentExport.Format.DAISY3 -> daisy3(safeTitle, text)
@@ -126,42 +126,66 @@ internal object NativeReaderDocumentPackages {
         append('}')
     }
 
-    private fun markdown(text: String): String = buildString {
+    private fun markdown(text: String, sourceFormat: String): String = buildString {
         // Escape markup rather than turning extracted content into active HTML or links.
-        for (c in text) when (c) {
+        fun literal(value: String) {
+            for (c in value) when (c) {
             '&' -> append("&amp;")
             '<' -> append("&lt;")
             '>' -> append("&gt;")
             '\\', '`', '*', '_', '{', '}', '[', ']', '(', ')', '#', '+', '-', '.', '!', '|', '~', '=' ->
                 append('\\').append(c)
             else -> append(c)
+            }
+        }
+        val structured = if (NativeReaderDocumentStructure.supports(sourceFormat))
+            NativeReaderDocumentStructure.lines(text, sourceFormat) else emptyList()
+        if (structured.none { it.level != null }) literal(text) else {
+            structured.forEachIndexed { index, line ->
+                if (index > 0) append('\n')
+                line.level?.let { append("#".repeat(it)).append(' ') }
+                literal(line.text)
+            }
         }
     }
 
-    private fun epub(title: String, text: String): Encoded {
+    private fun epub(title: String, text: String, sourceFormat: String): Encoded {
         val t = xml(title)
         val uuid = "urn:uuid:" + UUID.randomUUID()
-        val body = lines(text).joinToString("\n") { if (it.isEmpty()) "<p><br/></p>" else "<p>${xml(it)}</p>" }
+        val structure = NativeReaderDocumentStructure.lines(text, sourceFormat)
+        val body = NativeReaderDocumentStructure.html(structure)
+        val navigation = structure.mapIndexedNotNull { index, line ->
+            line.level?.let { """<li><a href="text.xhtml#heading-$index">${xml(line.text)}</a></li>""" }
+        }.joinToString("").let { headings ->
+            val first = structure.indexOfFirst { it.level != null }
+            val intro = first < 0 || structure.take(first).any { it.text.isNotBlank() }
+            (if (intro) """<li><a href="text.xhtml">$t</a></li>""" else "") + headings
+        }
         return PackageWriter("application/epub+zip").use { p ->
             p.add("META-INF/container.xml", XML + """<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="EPUB/package.opf" media-type="application/oebps-package+xml"/></rootfiles></container>""")
             p.add("EPUB/package.opf", XML + """<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id"><metadata xmlns:dc="$DC"><dc:identifier id="book-id">$uuid</dc:identifier><dc:title>$t</dc:title><dc:language>und</dc:language><meta property="dcterms:modified">$dateTime</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="text" href="text.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="text"/></spine></package>""")
-            p.add("EPUB/nav.xhtml", XML + """<html xmlns="$XHTML" xmlns:epub="$EPUB_NS" xml:lang="und" lang="und"><head><title>$t</title></head><body><nav epub:type="toc" id="toc"><h1>$t</h1><ol><li><a href="text.xhtml">$t</a></li></ol></nav></body></html>""")
+            p.add("EPUB/nav.xhtml", XML + """<html xmlns="$XHTML" xmlns:epub="$EPUB_NS" xml:lang="und" lang="und"><head><title>$t</title></head><body><nav epub:type="toc" id="toc"><h1>$t</h1><ol>$navigation</ol></nav></body></html>""")
             p.add("EPUB/text.xhtml", XML + """<html xmlns="$XHTML" xml:lang="und" lang="und"><head><title>$t</title><style>p { white-space: pre-wrap; }</style></head><body>$body</body></html>""")
             p.finish()
         }
     }
 
-    private fun docx(title: String, text: String): Encoded {
+    private fun docx(title: String, text: String, sourceFormat: String): Encoded {
         val t = xml(title)
-        val body = lines(text).joinToString("") { line ->
-            val runs = line.split('\t').joinToString("<w:tab/>") { """<w:t xml:space="preserve">${xml(it)}</w:t>""" }
-            "<w:p><w:r>$runs</w:r></w:p>"
+        val structure = NativeReaderDocumentStructure.lines(text, sourceFormat)
+        val body = structure.joinToString("") { line ->
+            val runs = line.text.split('\t').joinToString("<w:tab/>") { """<w:t xml:space="preserve">${xml(it)}</w:t>""" }
+            val props = line.level?.let { """<w:pPr><w:pStyle w:val="Heading$it"/><w:outlineLvl w:val="${it-1}"/></w:pPr>""" }.orEmpty()
+            "<w:p>$props<w:r>$runs</w:r></w:p>"
         }
         return PackageWriter().use { p ->
-            p.add("[Content_Types].xml", XML + """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>""")
+            p.add("[Content_Types].xml", XML + """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>""")
             p.add("_rels/.rels", XML + """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>""")
             p.add("docProps/core.xml", XML + """<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="$DC"><dc:title>$t</dc:title></cp:coreProperties>""")
             p.add("word/document.xml", XML + """<w:document xmlns:w="$W"><w:body>$body</w:body></w:document>""")
+            p.add("word/_rels/document.xml.rels", XML + """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>""")
+            val styles=(1..6).joinToString("") { level -> """<w:style w:type="paragraph" w:styleId="Heading$level"><w:name w:val="heading $level"/><w:pPr><w:outlineLvl w:val="${level-1}"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>""" }
+            p.add("word/styles.xml", XML + """<w:styles xmlns:w="$W">$styles</w:styles>""")
             p.finish()
         }
     }
@@ -184,9 +208,12 @@ internal object NativeReaderDocumentPackages {
             }
         }
     }
-    private fun odt(title: String, text: String): Encoded {
+    private fun odt(title: String, text: String, sourceFormat: String): Encoded {
         val mime = "application/vnd.oasis.opendocument.text"
-        val body = lines(text).joinToString("") { "<text:p>${odtText(it)}</text:p>" }
+        val body = NativeReaderDocumentStructure.lines(text, sourceFormat).joinToString("") { line ->
+            val content = odtText(line.text)
+            line.level?.let { """<text:h text:outline-level="$it">$content</text:h>""" } ?: "<text:p>$content</text:p>"
+        }
         return PackageWriter(mime).use { p ->
             p.add("META-INF/manifest.xml", XML + """<manifest:manifest xmlns:manifest="$MANIFEST" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:media-type="$mime" manifest:version="1.2"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="meta.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/></manifest:manifest>""")
             p.add("content.xml", XML + """<office:document-content xmlns:office="$OFFICE" xmlns:text="$TEXT" office:version="1.2"><office:body><office:text>$body</office:text></office:body></office:document-content>""")

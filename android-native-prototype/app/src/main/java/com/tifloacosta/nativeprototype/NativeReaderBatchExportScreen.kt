@@ -119,7 +119,7 @@ internal fun NativeReaderBatchExportScreen(
                             val sources = ids.map { id ->
                                 val book = books[id] ?: throw IOException("Document unavailable")
                                 require(book.length > 0)
-                                NativeReaderBatchDocumentExport.Source(id, book.title) { store.read(book) }
+                                NativeReaderBatchDocumentExport.Source(id, book.title, book.format) { store.read(book) }
                             }
                             // Remove only aged temporary archives created by this feature.
                             val now = System.currentTimeMillis()
@@ -131,8 +131,8 @@ internal fun NativeReaderBatchExportScreen(
                             require(tmp.createNewFile())
                             staging = tmp
                             tmp.outputStream().use {
-                                NativeReaderBatchDocumentExport.write(it, sources, format, language) { title, text ->
-                                    NativeReaderTaggedPdf.render(context, title, text)
+                                NativeReaderBatchDocumentExport.write(it, sources, format, language) { title, text, sourceFormat ->
+                                    NativeReaderTaggedPdf.render(context, title, text, sourceFormat)
                                 }
                             }
                             require(tmp.length() > 0L)

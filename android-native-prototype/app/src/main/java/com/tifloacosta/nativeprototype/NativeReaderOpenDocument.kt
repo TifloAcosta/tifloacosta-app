@@ -20,10 +20,10 @@ object NativeReaderOpenDocument {
         factory.isExpandEntityReferences = false
         return factory.newDocumentBuilder().parse(ByteArrayInputStream(bytes))
     }
-    private fun all(root: Node, local: String): List<Element> {
+    private fun all(root: Node, vararg local: String): List<Element> {
         val list = mutableListOf<Element>()
         fun walk(current: Node) {
-            if (current is Element && current.localName == local) list.add(current)
+            if (current is Element && current.localName in local) list.add(current)
             val children = current.childNodes
             for (i in 0 until children.length) walk(children.item(i))
         }
@@ -57,10 +57,16 @@ object NativeReaderOpenDocument {
         val lines = mutableListOf<String>()
         when (format) {
             "odt" -> {
-                val paragraphs = all(body.documentElement, "p") + all(body.documentElement, "h")
-                paragraphs.forEach { p ->
+                // Traverse once: collecting paragraphs and headings separately
+                // moves every heading to the end and breaks reading order.
+                all(body.documentElement, "p", "h").forEach { p ->
                     val value = text(p)
-                    if (value.isNotBlank()) lines.add(value)
+                    if (value.isNotBlank()) {
+                        val level = if (p.localName == "h")
+                            p.getAttributeNS("urn:oasis:names:tc:opendocument:xmlns:text:1.0", "outline-level")
+                                .toIntOrNull()?.takeIf { it in 1..6 } else null
+                        lines.add(if (level == null) value else "#".repeat(level) + " " + value)
+                    }
                 }
             }
             "ods" -> {

@@ -22,7 +22,7 @@ import java.io.ByteArrayOutputStream
 import java.text.Bidi
 
 /** Text-only, tagged PDF with real embedded Unicode text. Does not recreate
- * headings, images, links, or original layout; does not claim PDF/UA conformance. */
+ * original images, links, or layout; does not claim PDF/UA conformance. */
 internal object NativeReaderTaggedPdf {
     private const val FONT = "com/tom_roush/pdfbox/resources/ttf/LiberationSans-Regular.ttf"
     private const val SIZE = 12f
@@ -33,7 +33,7 @@ internal object NativeReaderTaggedPdf {
 
     class UnsupportedText : IllegalArgumentException("Text requires unsupported font or bidirectional layout")
 
-    fun render(context: Context, title: String, text: String): NativeReaderDocumentPackages.Encoded {
+    fun render(context: Context, title: String, text: String, sourceFormat: String = "txt"): NativeReaderDocumentPackages.Encoded {
         require(text.isNotBlank())
         PDFBoxResourceLoader.init(context.applicationContext)
         PDDocument().use { document ->
@@ -84,7 +84,9 @@ internal object NativeReaderTaggedPdf {
             }
 
             try {
-                for (paragraph in NativeReaderPdfLayout.paragraphs(text)) {
+                for (lineInfo in NativeReaderDocumentStructure.lines(NativeReaderPdfLayout.paragraphs(text), sourceFormat)) {
+                    val paragraph = lineInfo.text
+                    val tag = lineInfo.level?.let { "H$it" } ?: "P"
                     if (paragraph.isBlank()) {
                         if (page == null || y < MARGIN) startPage()
                         y -= LEADING
@@ -93,7 +95,7 @@ internal object NativeReaderTaggedPdf {
                     val chars = paragraph.toCharArray()
                     if (Bidi.requiresBidi(chars, 0, chars.size)) throw UnsupportedText()
                     val lines = NativeReaderPdfLayout.wrap(paragraph, PDRectangle.A4.width - 2 * MARGIN, ::width)
-                    val element = PDStructureElement("P", structure)
+                    val element = PDStructureElement(tag, structure)
                     structure.appendKid(element)
                     var line = 0
                     while (line < lines.size) {
@@ -107,7 +109,7 @@ internal object NativeReaderTaggedPdf {
                             setMCID(mcid)
                         })
                         val props = COSDictionary().apply { setInt(COSName.MCID, mcid) }
-                        content.beginMarkedContent(COSName.getPDFName("P"), PDPropertyList.create(props))
+                        content.beginMarkedContent(COSName.getPDFName(tag), PDPropertyList.create(props))
                         while (line < lines.size && y >= MARGIN) {
                             content.beginText()
                             content.setFont(font, SIZE)

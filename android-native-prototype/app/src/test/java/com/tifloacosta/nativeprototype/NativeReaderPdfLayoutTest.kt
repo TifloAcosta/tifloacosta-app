@@ -40,9 +40,10 @@ class NativeReaderPdfLayoutTest {
         val payload = "%PDF-test".toByteArray()
         NativeReaderBatchDocumentExport.write(out,
             listOf(NativeReaderBatchDocumentExport.Source("a", "Café") { "Línea" }),
-            NativeReaderBatchDocumentExport.Format.PDF, "es") { title, text ->
+            NativeReaderBatchDocumentExport.Format.PDF, "es") { title, text, sourceFormat ->
             assertEquals("Café", title)
             assertEquals("Línea", text)
+            assertEquals("txt", sourceFormat)
             NativeReaderDocumentPackages.Encoded(payload, payload.size.toLong())
         }
         ZipInputStream(ByteArrayInputStream(out.toByteArray())).use {

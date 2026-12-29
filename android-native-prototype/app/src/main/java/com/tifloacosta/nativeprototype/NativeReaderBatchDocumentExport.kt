@@ -21,7 +21,7 @@ internal object NativeReaderBatchDocumentExport {
             else -> extension
         }
     }
-    data class Source(val id: String, val title: String, val read: () -> String)
+    data class Source(val id: String, val title: String, val sourceFormat: String = "txt", val read: () -> String)
     const val MAX_DOCUMENTS = 200
     private const val MAX_CHARS_PER_DOCUMENT = 2_000_000
     private const val MAX_TOTAL_BYTES = 100L * 1024 * 1024
@@ -46,7 +46,7 @@ internal object NativeReaderBatchDocumentExport {
     }
 
     fun write(output: OutputStream, sources: List<Source>, format: Format, language: String,
-              pdfRenderer: ((String, String) -> NativeReaderDocumentPackages.Encoded)? = null) {
+              pdfRenderer: ((String, String, String) -> NativeReaderDocumentPackages.Encoded)? = null) {
         require(sources.size in 1..MAX_DOCUMENTS && sources.map { it.id }.distinct().size == sources.size)
         val lang = language.takeIf { it in listOf("es","en","fr","de","it","pt") } ?: "es"
         val names = mutableSetOf<String>()
@@ -63,12 +63,17 @@ internal object NativeReaderBatchDocumentExport {
                 }
                 val encoded = when (format) {
                     Format.TXT -> text.toByteArray(Charsets.UTF_8).let { NativeReaderDocumentPackages.Encoded(it, it.size.toLong()) }
-                    Format.HTML -> ("<!doctype html><html lang=\"$lang\"><head><meta charset=\"utf-8\">" +
-                        "<title>${escape(source.title)}</title></head><body>" +
-                        "<main style=\"white-space:pre-wrap\">${escape(text)}</main></body></html>").toByteArray(Charsets.UTF_8)
+                    Format.HTML -> {
+                        val lines = if (NativeReaderDocumentStructure.supports(source.sourceFormat))
+                            NativeReaderDocumentStructure.lines(text, source.sourceFormat) else emptyList()
+                        val body = if (lines.any { it.level != null }) NativeReaderDocumentStructure.html(lines) else escape(text)
+                        ("<!doctype html><html lang=\"$lang\"><head><meta charset=\"utf-8\">" +
+                            "<title>${escape(source.title)}</title></head><body>" +
+                            "<main style=\"white-space:pre-wrap\">$body</main></body></html>").toByteArray(Charsets.UTF_8)
                             .let { NativeReaderDocumentPackages.Encoded(it, it.size.toLong()) }
-                    Format.PDF -> requireNotNull(pdfRenderer)(source.title, text)
-                    else -> NativeReaderDocumentPackages.render(format, source.title, text)
+                    }
+                    Format.PDF -> requireNotNull(pdfRenderer)(source.title, text, source.sourceFormat)
+                    else -> NativeReaderDocumentPackages.render(format, source.title, text, source.sourceFormat)
                 }
                 total += encoded.uncompressedBytes
                 require(total <= MAX_TOTAL_BYTES)

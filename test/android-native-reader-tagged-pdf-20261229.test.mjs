@@ -8,14 +8,14 @@ test('PDF is offered through the existing accessible selector and private archiv
  assert.match(engine,/PDF\("pdf", "PDF"\)/);
  assert.match(engine,/Format\.PDF -> requireNotNull\(pdfRenderer\)/);
  assert.match(ui,/ReaderCompactChoice[\s\S]*Format\.PDF/);
- assert.match(ui,/NativeReaderTaggedPdf\.render\(context, title, text\)/);
+ assert.match(ui,/NativeReaderTaggedPdf\.render\(context, title, text, sourceFormat\)/);
  assert.match(ui,/staging\?\.delete\(\)/);
 });
 test('PDF uses embedded text with a document structure and per-page parent-tree mappings',()=>{
  const pdf=read('NativeReaderTaggedPdf.kt');
  assert.match(pdf,/PDType0Font\.load/);
  assert.match(pdf,/PDStructureElement\("Document", root\)/);
- assert.match(pdf,/PDStructureElement\("P", structure\)/);
+ assert.match(pdf,/PDStructureElement\(tag, structure\)/);
  assert.match(pdf,/setStructParents/);
  assert.match(pdf,/setMCID/);
  assert.match(pdf,/setParentTree/);

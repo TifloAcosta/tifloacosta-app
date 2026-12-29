@@ -182,6 +182,7 @@ class NativeStreamPlaybackService : Service() {
             val collection: String = if (playlist.isBlank()) "library" else "playlist:$playlist"
         )
         internal val musicResumeRevision = MutableStateFlow(0)
+        internal val musicHistoryRevision = MutableStateFlow(0)
         private const val MUSIC_QUEUE_KEY = "local-music-resume-queue"
 
         private fun musicCollectionPrefix(collection: String): String = "music-collection-" + NativeCinemaSaved.key(collection) + "-"
@@ -421,6 +422,7 @@ class NativeStreamPlaybackService : Service() {
     }
 
     private val cinemaSeekQueue = NativeCinemaSeekQueue()
+    private var cinemaSeekOrigin = 0
     private val cinemaSeekTimeout = Runnable { if (cinemaSeekQueue.target != null) fail() }
     private var cinemaParts = emptyList<Pair<String,String>>()
     private var cinemaIndex = 0
@@ -806,6 +808,7 @@ class NativeStreamPlaybackService : Service() {
     private fun persist() {
         if (state.value.url.startsWith("local-video:")) return
         val current = state.value
+        if (current.cinema && cinemaSeekQueue.target != null) return
         if(current.cinema && current.url.startsWith("personal-document:")) {
             if(current.duration>0)prefs.edit().putInt(key(current.url),current.position).apply()
             lastSave=SystemClock.elapsedRealtime()
@@ -1134,7 +1137,10 @@ class NativeStreamPlaybackService : Service() {
             if (id.isNotBlank() && !recorded) {
                 persist()
                 recorded = true
-                ioScope.launch { runCatching { NativeMusicStore(applicationContext).use { it.recordPlayback(id) } } }
+                ioScope.launch {
+                    val result = runCatching { NativeMusicStore(applicationContext).use { it.recordPlayback(id) } }
+                    if (result.isSuccess) withContext(Dispatchers.Main) { musicHistoryRevision.value++ }
+                }
             }
             state.value = state.value.copy(playing = true, failed = false, driveFailure = null, preparing = false)
             handler.removeCallbacks(ticker)
@@ -1188,6 +1194,7 @@ class NativeStreamPlaybackService : Service() {
         if (!prepared || state.value.duration <= 0) return
         val target = position.coerceIn(0, state.value.duration)
         if (state.value.cinema) {
+            if (cinemaSeekQueue.target == null) cinemaSeekOrigin = state.value.position
             val launch = cinemaSeekQueue.request(target)
             state.value = state.value.copy(position = target, cueText = "")
             if (launch != null) issueCinemaSeek(launch)
@@ -1246,6 +1253,9 @@ class NativeStreamPlaybackService : Service() {
         handler.removeCallbacks(ticker)
         handler.removeCallbacks(preparationTimeout)
         handler.removeCallbacks(bufferingTimeout)
+        if (state.value.cinema && cinemaSeekQueue.target != null) {
+            state.value = state.value.copy(position = cinemaSeekOrigin)
+        }
         persist()
         // Retain the already-authorized local document in memory for Retry.
         // Explicit stop or replacement still clears it.

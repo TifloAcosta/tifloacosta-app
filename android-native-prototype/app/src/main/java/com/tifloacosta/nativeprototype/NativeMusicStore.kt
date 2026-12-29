@@ -221,6 +221,11 @@ internal class NativeMusicStore(context: Context) : SQLiteOpenHelper(
         } finally { db.endTransaction() }
     }
 
+    fun playCounts(): Map<String, Long> =
+        readableDatabase.query("history", arrayOf("track_id","play_count"), null, null, null, null, "played_at DESC, track_id").use { cursor ->
+            buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getLong(1).coerceAtLeast(0L)) }
+        }
+
     fun recentTrackIds(): List<String> =
         readableDatabase.query("history", arrayOf("track_id"), null, null, null, null, "played_at DESC, track_id").use { cursor ->
             buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }

@@ -69,6 +69,10 @@ internal fun NativeStreamTransport() {
                         modifier = Modifier.fillMaxWidth()) { Text(cinemaLabel("rewind")) }
                     TextButton(onClick = { NativeStreamPlaybackService.jumpCinema(context, stream.cinemaSession, true) },
                         modifier = Modifier.fillMaxWidth()) { Text(cinemaLabel("forward")) }
+                    TextButton(onClick = {
+                        preview = null
+                        NativeStreamPlaybackService.seekCinema(context, stream.cinemaSession, 0)
+                    }, modifier = Modifier.fillMaxWidth()) { Text(nativeCinemaRestartLabel(language)) }
                 }
                 TextButton(onClick = { NativeStreamPlaybackService.stop(context) },
                     modifier = Modifier.fillMaxWidth().semantics { contentDescription = stopLabel }) { Text(stopLabel) }
@@ -82,6 +86,15 @@ internal fun NativeStreamTransport() {
             }
         }
     }
+}
+
+internal fun nativeCinemaRestartLabel(language: String): String = when(language) {
+    "en" -> "Go to the beginning"
+    "fr" -> "Revenir au début"
+    "de" -> "Zum Anfang"
+    "it" -> "Torna all’inizio"
+    "pt" -> "Voltar ao início"
+    else -> "Volver al principio"
 }
 
 internal object NativeStreamLabels {

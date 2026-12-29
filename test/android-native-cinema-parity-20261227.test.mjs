@@ -33,7 +33,11 @@ test('returning from account search or external search retains the in-memory res
   assert.match(index,/if \(accountSearchOpen\) \{[\s\S]*?NativeAudiocinematecaScreen\(language, initialQuery = query, initialCategory = searchKind/);
   assert.match(index,/LazyColumn\([\s\S]*?state = listState/);
   assert.match(index,/OutlinedTextField\(query,[\s\S]*?keyboardActions = KeyboardActions\(onSearch = \{ search\(false\) \}\)/);
-  assert.ok(index.indexOf('OutlinedTextField(query,')<index.indexOf('t("adLanguage") + ": " + t(searchLanguage)'));
+  const languageFilter = index.indexOf('ReaderCompactChoice(t("adLanguage"), NativeCinemaDirectory.searchLanguages.map');
+  const kindFilter = index.indexOf('ReaderCompactChoice(t("contentKind"), NativeCinemaSearchRules.kinds.map');
+  assert.ok(languageFilter > index.indexOf('OutlinedTextField(query,') && kindFilter > languageFilter);
+  assert.match(index,/searchLanguages.indexOf\(searchLanguage\)[\s\S]*?enabled = job == null/);
+  assert.match(index,/kinds.indexOf\(searchKind\)[\s\S]*?enabled = job == null/);
 });
 test('playable provider parts can be favorited without storing or trusting a media URL',()=>{
   const saved=readFileSync(path+'NativeCinemaSaved.kt','utf8');

@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -240,7 +239,6 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
     var selectedSource by rememberSaveable { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var discoveryLanguage by rememberSaveable { mutableStateOf("allLanguages") }
-    var discoveryMenu by remember { mutableStateOf(false) }
     var globalQuery by rememberSaveable { mutableStateOf("") }
     var globalLanguage by rememberSaveable { mutableStateOf("allLanguages") }
     var globalKind by rememberSaveable { mutableStateOf("allKinds") }
@@ -335,22 +333,11 @@ internal fun NativeCinemaScreen(language: String, onBack: () -> Unit) {
                 "discovery" -> {
                     item {
                         Text(t("discoveryInfo"))
-                        OutlinedButton(onClick = { discoveryMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(t("adLanguage") + ": " + t(discoveryLanguage))
+                        val languages = listOf("allLanguages") + NativeCinemaDirectory.languages
+                        ReaderCompactChoice(t("adLanguage"), languages.map { t(it) },
+                            languages.indexOf(discoveryLanguage).coerceAtLeast(0)) { index ->
+                            languages.getOrNull(index)?.let { discoveryLanguage = it }
                         }
-                        if (discoveryMenu) AlertDialog(
-                            onDismissRequest = { discoveryMenu = false },
-                            title = { Text(t("adLanguage")) },
-                            text = {
-                                Column(Modifier.heightIn(max = 360.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                                    (listOf("allLanguages") + NativeCinemaDirectory.languages).forEach { lang ->
-                                        TextButton(onClick = { discoveryLanguage = lang; discoveryMenu = false },
-                                            modifier = Modifier.fillMaxWidth().semantics { selected = discoveryLanguage == lang }) { Text(t(lang)) }
-                                    }
-                                }
-                            },
-                            confirmButton = { TextButton(onClick = { discoveryMenu = false }) { Text(NativeMusicText.get(language,"cancel")) } }
-                        )
                     }
                     val directories = NativeCinemaDirectory.discovery.filter { discoveryLanguage == "allLanguages" || it.first == discoveryLanguage }
                     if (directories.isEmpty()) item { Text(t("noDiscovery")) }
@@ -525,8 +512,6 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
     var query by rememberSaveable(sources.joinToString { it.id }) { mutableStateOf(initialQuery) }
     var searchLanguage by rememberSaveable { mutableStateOf(initialLanguage) }
     var searchKind by rememberSaveable { mutableStateOf(initialKind) }
-    var languageMenu by remember { mutableStateOf(false) }
-    var kindMenu by remember { mutableStateOf(false) }
     var externalSearchOpen by rememberSaveable { mutableStateOf(false) }
     var arteChecked by remember { mutableStateOf(false) }
     var kindPartial by remember { mutableStateOf(false) }
@@ -646,24 +631,22 @@ private fun NativeCinemaIndexScreen(sources: List<NativeCinemaSource>, language:
                     keyboardActions = KeyboardActions(onSearch = { search(false) }), modifier = Modifier.fillMaxWidth())
                 if (globalSearch) {
                     Text(t("searchScope"))
-                    OutlinedButton(onClick = { languageMenu = true }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("adLanguage") + ": " + t(searchLanguage)) }
-                    if (languageMenu) AlertDialog(onDismissRequest = { languageMenu = false }, title = { Text(t("adLanguage")) },
-                        text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                            NativeCinemaDirectory.searchLanguages.forEach { lang ->
-                                TextButton(onClick = {
-                                    searchLanguage = lang; languageMenu = false
-                                    clearResults()
-                                }, modifier = Modifier.fillMaxWidth().semantics { selected = searchLanguage == lang }) { Text(t(lang)) }
-                            }
-                        } }, confirmButton = { TextButton(onClick = { languageMenu = false }) { Text(m("cancel")) } })
-                    OutlinedButton(onClick = { kindMenu = true }, enabled = job == null, modifier = Modifier.fillMaxWidth()) { Text(t("contentKind") + ": " + t(searchKind)) }
-                    if (kindMenu) AlertDialog(onDismissRequest = { kindMenu = false }, title = { Text(t("contentKind")) },
-                        text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                            NativeCinemaSearchRules.kinds.forEach { kind ->
-                                TextButton(onClick = { searchKind = kind; kindMenu = false; clearResults() },
-                                    modifier = Modifier.fillMaxWidth().semantics { selected = searchKind == kind }) { Text(t(kind)) }
-                            }
-                        } }, confirmButton = { TextButton(onClick = { kindMenu = false }) { Text(m("cancel")) } })
+                    ReaderCompactChoice(t("adLanguage"), NativeCinemaDirectory.searchLanguages.map { t(it) },
+                        NativeCinemaDirectory.searchLanguages.indexOf(searchLanguage).coerceAtLeast(0), enabled = job == null) { index ->
+                        val next = NativeCinemaDirectory.searchLanguages.getOrNull(index)
+                        if (job == null && next != null && next != searchLanguage) {
+                            searchLanguage = next
+                            clearResults()
+                        }
+                    }
+                    ReaderCompactChoice(t("contentKind"), NativeCinemaSearchRules.kinds.map { t(it) },
+                        NativeCinemaSearchRules.kinds.indexOf(searchKind).coerceAtLeast(0), enabled = job == null) { index ->
+                        val next = NativeCinemaSearchRules.kinds.getOrNull(index)
+                        if (job == null && next != null && next != searchKind) {
+                            searchKind = next
+                            clearResults()
+                        }
+                    }
                     if (searchLanguage != "allLanguages" || searchKind != "allKinds") Text(t("localUnfiltered"))
                 }
                 if(stream.cinema) {
@@ -797,7 +780,6 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
     var category by rememberSaveable { mutableStateOf(initialCategory.takeUnless { it == "allKinds" }.orEmpty()) }
     var audioLanguage by rememberSaveable { mutableStateOf(initialAudioLanguage) }
     var genre by remember { mutableStateOf("") }
-    var filterMenu by remember { mutableStateOf("") }
     fun t(key: String) = NativeCinemaText.get(language,key)
     fun m(key: String) = NativeMusicText.get(language,key)
     val stream by NativeStreamPlaybackService.state.collectAsState()
@@ -901,31 +883,23 @@ private fun NativeAudiocinematecaScreen(language: String, resumeKey: String? = n
                     OutlinedTextField(query,{query=it},label={Text(t("titleQuery"))},singleLine=true,modifier=Modifier.fillMaxWidth())
                     val categories = listOf("","peliculas","series","documentales","cortometrajes")
                     val genres = remember(works,category,audioLanguage) { works.orEmpty().filter { (category.isBlank() || it.category==category) && NativeCinemaSearchRules.audioLanguageMatches(audioLanguage,it.language) }.map{it.genre}.filter{it.isNotBlank()}.distinct().sorted() }
-                    OutlinedButton(onClick={filterMenu="category"},modifier=Modifier.fillMaxWidth()) {Text(t(category.ifBlank{"allKinds"}))}
-                    OutlinedButton(onClick={filterMenu="audioLanguage"},modifier=Modifier.fillMaxWidth()) {Text(t("adLanguage")+": "+t(audioLanguage))}
-                    OutlinedButton(onClick={filterMenu="genre"},modifier=Modifier.fillMaxWidth()) {Text(t("genre")+": "+genre.ifBlank{t("allGenres")})}
-                    if(filterMenu.isNotBlank()) AlertDialog(onDismissRequest={filterMenu=""},title={Text(when(filterMenu) { "category" -> t("allKinds"); "audioLanguage" -> t("adLanguage"); else -> t("genre") })},text={
-                        Column(Modifier.heightIn(max=360.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                            val options = when(filterMenu) {
-                                "category" -> categories
-                                "audioLanguage" -> listOf("allLanguages","spanish","spain","latino")
-                                else -> listOf("")+genres
-                            }
-                            options.forEach { option ->
-                                val current = when(filterMenu) { "category" -> category; "audioLanguage" -> audioLanguage; else -> genre }
-                                TextButton(onClick={
-                                    when(filterMenu) {
-                                        "category" -> { category=option; genre="" }
-                                        "audioLanguage" -> { audioLanguage=option; genre="" }
-                                        else -> genre=option
-                                    }
-                                    filterMenu=""
-                                },modifier=Modifier.fillMaxWidth().semantics { this.selected = current == option }) {
-                                    Text(when(filterMenu) { "category" -> t(option.ifBlank{"allKinds"}); "audioLanguage" -> t(option); else -> option.ifBlank{t("allGenres")} })
-                                }
-                            }
-                        }
-                    },confirmButton={TextButton(onClick={filterMenu=""}){Text(m("cancel"))}})
+                    val audioLanguages = listOf("allLanguages","spanish","spain","latino")
+                    val genreOptions = listOf("") + genres
+                    ReaderCompactChoice(t("contentKind"), categories.map { t(it.ifBlank { "allKinds" }) },
+                        categories.indexOf(category).coerceAtLeast(0), enabled = job == null) { index ->
+                        val next = categories.getOrNull(index)
+                        if (job == null && next != null && next != category) { category = next; genre = "" }
+                    }
+                    ReaderCompactChoice(t("adLanguage"), audioLanguages.map { t(it) },
+                        audioLanguages.indexOf(audioLanguage).coerceAtLeast(0), enabled = job == null) { index ->
+                        val next = audioLanguages.getOrNull(index)
+                        if (job == null && next != null && next != audioLanguage) { audioLanguage = next; genre = "" }
+                    }
+                    ReaderCompactChoice(t("genre"), genreOptions.map { it.ifBlank { t("allGenres") } },
+                        genreOptions.indexOf(genre).coerceAtLeast(0), enabled = job == null) { index ->
+                        val next = genreOptions.getOrNull(index)
+                        if (job == null && next != null) genre = next
+                    }
                     TextButton(onClick={
                         try {
                             NativeStreamPlaybackService.stopCinema(context)

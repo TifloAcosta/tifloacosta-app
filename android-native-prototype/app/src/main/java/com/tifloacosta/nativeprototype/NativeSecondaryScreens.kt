@@ -211,6 +211,12 @@ fun NativeSecondaryScreen(
         // TifloLector reloads its library from disk on the next entry.
         return
     }
+    if (destination == NativeDestinations.SETTINGS && settingsDetails == "appSettingsBackup") {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            NativeAppSettingsBackupScreen(onBack = { settingsDetails = "" })
+        }
+        return
+    }
     if (destination == NativeDestinations.SETTINGS && settingsDetails == "guide") {
         NativeUsageGuideScreen(onBack = { settingsDetails = "" })
         return
@@ -371,6 +377,8 @@ private fun NativeSettingsScreen(details: String, onDetails: (String) -> Unit) {
         }
         NativeSettingsSection(NativeSettingsParityText.get(uiLanguage, "backups")) {
             NativeHomeDestinationRow(NativeSettingsHubStrings.get(uiLanguage, "backup")) { onDetails("backup") }
+            NativeHomeMenuDivider()
+            NativeHomeDestinationRow(nativeAppBackupText(uiLanguage, 0)) { onDetails("appSettingsBackup") }
         }
         NativeSettingsSection(NativeSettingsHubStrings.get(uiLanguage, "notifications")) {
             NativeSettingsNotifications(uiLanguage) { onDetails("personalNews") }

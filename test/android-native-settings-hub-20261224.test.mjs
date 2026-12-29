@@ -11,7 +11,7 @@ test('settings root follows iOS section order while retaining Android-only contr
     const menu = settings.slice(settings.indexOf('private fun NativeSettingsScreen('), settings.indexOf('private fun NativeVisualSettingsScreen('));
     const root = menu.slice(menu.indexOf('// Match the iOS 1.8 settings hierarchy'));
     const routes = [...root.matchAll(/onDetails\("([^"]+)"\)/g)].map(m=>m[1]);
-    assert.deepEqual(routes, ['personalization','storage','backup','personalNews','inbox','contact','privacy','accessibility','report','guide']);
+    assert.deepEqual(routes, ['personalization','storage','backup','appSettingsBackup','personalNews','inbox','contact','privacy','accessibility','report','guide']);
     const sections = [...root.matchAll(/NativeSettingsSection\(NativeSettingsParityText.get\(uiLanguage, "([^"]+)"\)/g)].map(m=>m[1]);
     assert.deepEqual(sections, ['backups','shared','contact','privacyAccessibility','help']);
     assert.match(root,/NativeSettingsSection\(NativeSettingsHubStrings.get\(uiLanguage, "notifications"\)\)[\s\S]*?NativeSettingsNotifications\(uiLanguage\)/);
@@ -46,7 +46,9 @@ test('backup and personal sources use existing standalone screens without nested
     const feeds = settings.indexOf('settingsDetails == "personalNews"');
     const commonBack = settings.indexOf('BackHandler(enabled = destination == NativeDestinations.SETTINGS');
     const scroll = settings.indexOf('Modifier.verticalScroll(');
-    assert.ok(backup < feeds && feeds < commonBack && commonBack < scroll);
+    const generalBackup = settings.indexOf('settingsDetails == "appSettingsBackup"');
+    assert.ok(backup < generalBackup && generalBackup < feeds && feeds < commonBack && commonBack < scroll);
+    assert.match(settings.slice(generalBackup,feeds),/NativeAppSettingsBackupScreen\(onBack = \{ settingsDetails = "" \}\)/);
     assert.match(settings.slice(backup,feeds),/NativeReaderBackupScreen\(english, onRestored = \{\}, onBack = \{ settingsDetails = "" \}\)/);
     assert.match(settings.slice(feeds,commonBack),/NativePersonalNewsScreen\(LocalNativeUiLanguage.current\) \{ settingsDetails = personalNewsParent \}/);
     assert.match(settings,/personalNewsParent = settingsDetails/);

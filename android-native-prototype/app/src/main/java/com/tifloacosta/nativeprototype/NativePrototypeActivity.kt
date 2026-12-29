@@ -214,6 +214,8 @@ private fun PrototypeHome(
     var loading by remember { mutableStateOf(true) }
     var mediaLoad by remember { mutableStateOf(MediaLoad()) }
     var mediaLoading by remember { mutableStateOf(true) }
+    var mediaRefresh by remember { mutableIntStateOf(0) }
+    var mediaActionNotice by remember { mutableStateOf("") }
     var section by rememberSaveable { mutableIntStateOf(PrototypeNavigation.HOME) }
     var homeSearchText by rememberSaveable { mutableStateOf("") }
     var searchInitialText by rememberSaveable { mutableStateOf("") }
@@ -308,6 +310,9 @@ private fun PrototypeHome(
     val savedVideoListState = remember(section, localVideosOpen) { LazyListState() }
     val resumeVideoListState = remember(section, resumeVideosOpen, account.sessionGeneration) { LazyListState() }
     val editorialVideoListState = remember(section, videoPage) { LazyListState() }
+    val accountCollectionsVisit = remember(section, videoPage, account.sessionGeneration, account.authenticated) {
+        NativeYouTubeAccountCollectionVisit()
+    }
 
 
     var catalogRefresh by remember { mutableIntStateOf(0) }
@@ -316,9 +321,10 @@ private fun PrototypeHome(
         loaded = CatalogRepository.load(context)
         loading = false
     }
-    LaunchedEffect(Unit) {
-        mediaLoad = MediaRepository.load(context)
-        mediaLoading = false
+    LaunchedEffect(mediaRefresh) {
+        mediaLoading = true
+        try { mediaLoad = MediaRepository.load(context) }
+        finally { mediaLoading = false }
     }
 
     // Editorial material stays in its source language; changing the app
@@ -330,6 +336,10 @@ private fun PrototypeHome(
         MediaLogic.sources(mediaLoad.items, mediaIndex)
     val mediaSource = mediaSourceChoices.getOrNull(mediaSourceIndex)?.takeIf { mediaSourceIndex > 0 }
     val filteredMedia = MediaLogic.select(mediaLoad.items, mediaIndex, mediaSource, mediaLanguageIndex)
+    val mediaListState = remember(section, mediaIndex, mediaSourceIndex, mediaLanguageIndex) { LazyListState() }
+    LaunchedEffect(mediaSourceChoices) {
+        if (mediaSourceIndex !in mediaSourceChoices.indices) mediaSourceIndex = 0
+    }
     val mediaLanguages = listOf("allLanguages", "spanish", "english").map {
         NativeNewsResourcesStrings.get(language, it)
     }
@@ -490,9 +500,9 @@ private fun PrototypeHome(
         Scaffold { inner ->
             Column(Modifier.fillMaxSize().padding(inner).consumeWindowInsets(inner).padding(horizontal = 16.dp)) {
                 if (videoPage == "accountCollections") {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Column(Modifier.verticalScroll(accountCollectionsVisit.outerScroll)) {
                         NativeYouTubeAccountCollections(account, language, english, onSignIn, ::playVideo,
-                            ::startVideoQueue) { videoPage = "menu" }
+                            ::startVideoQueue, visit = accountCollectionsVisit) { videoPage = "menu" }
                     }
                 } else key(videoPage) {
                     NativeYouTubeSearch(english, account, onSignIn, onPlayQueue = ::startVideoQueue,
@@ -744,9 +754,9 @@ private fun PrototypeHome(
                 OutlinedButton(onClick = { personalNewsOpen = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(NativePersonalNewsText.get(language, "title"))
                 }
-                AdjustableSelector(
+                ReaderCompactChoice(
                     label = NativeNewsResourcesStrings.get(language, "contentType"),
-                    choices = mediaChoices, selected = mediaIndex, english = english
+                    choices = mediaChoices, selected = mediaIndex.coerceIn(mediaChoices.indices)
                 ) {
                     if (mediaIndex != it) {
                         mediaIndex = it
@@ -755,14 +765,14 @@ private fun PrototypeHome(
                     }
                 }
 
-                    AdjustableSelector(
-                        label = NativeNewsResourcesStrings.get(language, "source"),
-                        choices = mediaSourceChoices, selected = mediaSourceIndex, english = english
-                    ) { mediaSourceIndex = it; visibleCount = 10 }
-                    AdjustableSelector(
-                        label = NativeNewsResourcesStrings.get(language, "language"),
-                        choices = mediaLanguages, selected = mediaLanguageIndex, english = english
-                    ) { mediaLanguageIndex = it; visibleCount = 10 }
+                ReaderCompactChoice(
+                    label = NativeNewsResourcesStrings.get(language, "source"),
+                    choices = mediaSourceChoices, selected = mediaSourceIndex.coerceIn(mediaSourceChoices.indices)
+                ) { mediaSourceIndex = it; visibleCount = 10 }
+                ReaderCompactChoice(
+                    label = NativeNewsResourcesStrings.get(language, "language"),
+                    choices = mediaLanguages, selected = mediaLanguageIndex.coerceIn(mediaLanguages.indices)
+                ) { mediaLanguageIndex = it; visibleCount = 10 }
             }
 
             if (section == PrototypeNavigation.VIDEOS) {
@@ -830,10 +840,14 @@ private fun PrototypeHome(
                         onUpdates = { local -> localChannelUpdates = local; channelUpdatesOpen = true })
                 }
             } else if (section == PrototypeNavigation.NEWS && mediaIndex != 0) {
+                if (mediaActionNotice.isNotBlank()) Text(mediaActionNotice, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 if (mediaLoading) {
-                    Text(NativeNewsResourcesStrings.get(language, "mediaLoading"))
+                    Text(NativeNewsResourcesStrings.get(language, "mediaLoading"), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 } else {
-                    if (mediaLoad.status.isNotEmpty()) Text(mediaLoad.status)
+                    if (mediaLoad.status.isNotEmpty()) {
+                        Text(mediaLoad.status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        TextButton(onClick = { mediaRefresh++ }) { Text(NativeHomeAdjustableStrings.get(language,"refreshCatalog")) }
+                    }
                     if (filteredMedia.isEmpty()) {
                         Text(NativeNewsResourcesStrings.get(language, "noMedia"))
                     } else {
@@ -842,7 +856,7 @@ private fun PrototypeHome(
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(vertical = 8.dp).semantics { heading() }
                         )
-                        LazyColumn(modifier = Modifier.weight(1f)) {
+                        LazyColumn(modifier = Modifier.weight(1f), state = mediaListState) {
                             itemsIndexed(
                                 items = filteredMedia.take(visibleCount),
                                 key = { i, item -> "media-$i-${item.id}" }
@@ -850,8 +864,11 @@ private fun PrototypeHome(
                                 OutlinedButton(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                                     onClick = {
-                                        if (item.type == "video") playingMediaItem = item
-                                        else selectedMediaItem = item
+                                        mediaActionNotice = ""
+                                        if (item.type == "video") {
+                                            closeVideo()
+                                            playingMediaItem = item
+                                        } else selectedMediaItem = item
                                     }
                                 ) {
                                     Text(item.title)
@@ -884,10 +901,17 @@ private fun PrototypeHome(
                             ". " + NativeNewsResourcesStrings.get(language, "sourcePrefix") + item.sourceName
                     )
                     if (item.summary.isNotBlank()) Text(item.summary)
+                    if (mediaActionNotice.isNotBlank()) Text(mediaActionNotice, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     if (item.type == "audio" && MediaLogic.validWebUrl(item.directMediaUrl)) {
                         TextButton(onClick = {
-                            NativeStreamPlaybackService.start(context, NativeEpisode(item.title, item.directMediaUrl))
-                            selectedMediaItem = null
+                            val episode = NativeEpisode(item.title, item.directMediaUrl)
+                            try {
+                                NativePodcastLibrary(context).saveEpisodeDetails(episode)
+                                NativeStreamPlaybackService.start(context, episode, podcast = true)
+                                selectedMediaItem = null
+                            } catch (_: Exception) {
+                                mediaActionNotice = NativePodcastStrings.get(language,"playError")
+                            }
                         }) { Text(NativePodcastStrings.get(language, "play")) }
                     }
                 }
@@ -895,7 +919,7 @@ private fun PrototypeHome(
             confirmButton = {
                 if (item.openUrl.isNotEmpty()) {
                     TextButton(onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.openUrl)))
+                        if (!nativeExternal(context, item.openUrl)) mediaActionNotice = NativeMusicText.get(language,"error")
                     }) {
                         Text(
                             if (item.type == "audio") {

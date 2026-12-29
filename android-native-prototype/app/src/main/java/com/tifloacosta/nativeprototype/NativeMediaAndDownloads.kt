@@ -898,11 +898,12 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
             status = if(episodes.isEmpty()) label("feedError") else label("savedList")
         } finally { editorialLoading = false }
     }
-    fun playEpisode(episode: NativeEpisode,collection: List<NativeEpisode> = emptyList()) {
+    fun playEpisode(episode: NativeEpisode,collection: List<NativeEpisode> = emptyList(),localOnly: Boolean = false) {
         runCatching {
             library.saveEpisodeDetails(episode)
             NativeStreamPlaybackService.start(context, episode, podcast = true,
-                podcastUpcoming = if(continuous) NativePodcastNavigation.upcoming(episode,collection) else emptyList())
+                podcastUpcoming = if(continuous && !localOnly) NativePodcastNavigation.upcoming(episode,collection) else emptyList(),
+                podcastLocalOnly = localOnly)
         }.onFailure { libraryNotice = label("playError") }
     }
     fun sharePodcastUrl(url: String) {
@@ -1291,7 +1292,7 @@ fun NativePodcastScreen(english: Boolean, media: List<MediaItem>) {
                 if (record.status == DownloadManager.STATUS_SUCCESSFUL) {
                     TextButton(onClick = {
                         // Do not knowingly fetch a missing local copy from this screen.
-                        if (runCatching { downloads.localUri(episode.url) }.getOrNull() != null) playEpisode(episode)
+                        if (runCatching { downloads.localUri(episode.url) }.getOrNull() != null) playEpisode(episode, localOnly = true)
                         else libraryNotice = label("downloadError")
                     }) { Text(label("playEpisode") + episode.title) }
                 } else {

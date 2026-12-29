@@ -2,7 +2,9 @@ package com.tifloacosta.nativeprototype
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,30 +16,54 @@ import kotlinx.coroutines.*
 
 private data class PlaylistEdit(val operation:String,val playlistID:String?=null,val itemID:String?=null,val name:String="")
 
+/** In-memory visit only. The owner recreates it when the account/session or route changes. */
+internal class NativeYouTubeAccountCollectionVisit {
+    val kind=mutableStateOf("")
+    val playlistID=mutableStateOf<String?>(null)
+    val title=mutableStateOf("")
+    val results=mutableStateOf<List<CatalogItem>>(emptyList())
+    val token=mutableStateOf("")
+    val loaded=mutableStateOf(false)
+    val failed=mutableStateOf(false)
+    val parentResults=mutableStateOf<List<CatalogItem>>(emptyList())
+    val parentToken=mutableStateOf("")
+    val parentLoaded=mutableStateOf(false)
+    val mutationNotice=mutableStateOf("")
+    val refreshRequired=mutableStateOf(false)
+    val outerScroll=ScrollState(0)
+    val listState=mutableStateOf(LazyListState())
+    val parentListState=mutableStateOf(LazyListState())
+}
+
+
 @Composable
 internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,language:String,english:Boolean,
     onAuthorize:()->Unit,onPlay:(CatalogItem)->Unit,
-    onPlayQueue:((List<CatalogItem>,Int,Boolean)->Unit)?=null,onBack:()->Unit){
+    onPlayQueue:((List<CatalogItem>,Int,Boolean)->Unit)?=null,
+    visit:NativeYouTubeAccountCollectionVisit,onBack:()->Unit){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     val generation=account.sessionGeneration
-    var kind by remember(generation){mutableStateOf("")}
-    var playlistID by remember(generation){mutableStateOf<String?>(null)}
-    var title by remember(generation){mutableStateOf("")}
-    var results by remember(generation){mutableStateOf<List<CatalogItem>>(emptyList())}
-    var token by remember(generation){mutableStateOf("")}
+    var kind by visit.kind
+    var playlistID by visit.playlistID
+    var title by visit.title
+    var results by visit.results
+    var token by visit.token
     var busy by remember(generation){mutableStateOf(false)}
-    var loaded by remember(generation){mutableStateOf(false)}
-    var failed by remember(generation){mutableStateOf(false)}
+    var loaded by visit.loaded
+    var failed by visit.failed
     var job by remember(generation){mutableStateOf<Job?>(null)}
     var requestID by remember(generation){mutableLongStateOf(0L)}
-    var parentResults by remember(generation){mutableStateOf<List<CatalogItem>>(emptyList())}
-    var parentToken by remember(generation){mutableStateOf("")}
-    var parentLoaded by remember(generation){mutableStateOf(false)}
+    var parentResults by visit.parentResults
+    var parentToken by visit.parentToken
+    var parentLoaded by visit.parentLoaded
     var edit by remember(generation){mutableStateOf<PlaylistEdit?>(null)}
     var draft by remember(generation){mutableStateOf("")}
-    var mutationNotice by remember(generation){mutableStateOf("")}
-    var refreshRequired by remember(generation){mutableStateOf(false)}
+    var mutationNotice by visit.mutationNotice
+    var refreshRequired by visit.refreshRequired
+    var listState by visit.listState
+    var parentListState by visit.parentListState
+    var mutationInFlight by remember(generation){mutableStateOf(false)}
     fun tr(key:Int)=youtubeAccountCollectionCopy(language,key)
     fun mt(key:Int)=youtubePlaylistEditCopy(language,key)
     fun propose(value:PlaylistEdit){if(!busy && !refreshRequired && account.authenticated){draft=if(value.operation=="rename")value.name else "";edit=value}}
@@ -48,17 +74,17 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
     }
     fun choose(next:String,label:String,id:String?=null){
         if(next=="playlist-items" && kind=="playlists"){
-            parentResults=results;parentToken=token;parentLoaded=loaded
+            parentResults=results;parentToken=token;parentLoaded=loaded;parentListState=listState
         }
-        reset();kind=next;title=label;playlistID=id
+        reset();kind=next;title=label;playlistID=id;listState=LazyListState()
     }
     fun back(){
         if(kind=="playlist-items"){
             choose("playlists",tr(1))
-            results=parentResults;token=parentToken;loaded=parentLoaded
-            parentResults=emptyList();parentToken="";parentLoaded=false
+            results=parentResults;token=parentToken;loaded=parentLoaded;listState=parentListState
+            parentResults=emptyList();parentToken="";parentLoaded=false;parentListState=LazyListState()
         }
-        else if(kind.isNotBlank()){reset();kind="";playlistID=null;title="";parentResults=emptyList();parentToken="";parentLoaded=false}
+        else if(kind.isNotBlank()){reset();kind="";playlistID=null;title="";parentResults=emptyList();parentToken="";parentLoaded=false;listState=LazyListState();parentListState=LazyListState()}
         else onBack()
     }
     fun load(more:Boolean){
@@ -88,7 +114,7 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
         if(value.operation=="add" && video.isEmpty())return
         if(value.operation in setOf("create","rename") && draft.trim().isEmpty())return
         val name=draft.trim()
-        edit=null;busy=true;mutationNotice=""
+        edit=null;busy=true;mutationNotice="";mutationInFlight=true
         val current=++requestID
         fun isCurrent()=generation==account.sessionGeneration && current==requestID
         job=scope.launch{
@@ -101,12 +127,19 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
             catch(_:Exception){if(isCurrent())mutationNotice=mt(8)}
             finally{if(isCurrent()){
                 // A failed response may still mean that YouTube committed the write.
-                results=emptyList();token="";loaded=false;failed=false;busy=false;job=null;refreshRequired=true
+                results=emptyList();token="";loaded=false;failed=false;busy=false;job=null;refreshRequired=true;mutationInFlight=false
             }}
         }
     }
 
-    DisposableEffect(generation){onDispose{requestID++;job?.cancel()}}
+    DisposableEffect(visit,generation){onDispose{
+        if(mutationInFlight){
+            // A cancelled response can still have committed on the server.
+            results=emptyList();token="";loaded=false;failed=false;refreshRequired=true
+            mutationNotice=mt(8)
+        }
+        requestID++;job?.cancel()
+    }}
     BackHandler{if(!busy)back()}
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
         TextButton(enabled=!busy,onClick={back()}){Text(NativeUiText.get(language,"back"))}
@@ -136,7 +169,7 @@ internal fun NativeYouTubeAccountCollections(account:NativeYouTubeAccount,langua
                 if(busy)CircularProgressIndicator()
                 if(failed)Text(tr(7),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
                 if(loaded && results.isEmpty())Text(tr(6))
-                LazyColumn(Modifier.heightIn(max=320.dp)){
+                LazyColumn(Modifier.heightIn(max=320.dp), state=listState){
                     items(results.size){index->
                         val item=results[index]
                         if(item.category=="youtube-playlist"){

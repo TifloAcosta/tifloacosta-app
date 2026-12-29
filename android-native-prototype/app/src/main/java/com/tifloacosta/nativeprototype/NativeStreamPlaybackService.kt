@@ -286,8 +286,10 @@ class NativeStreamPlaybackService : Service() {
         internal fun start(
             context: Context, episode: NativeEpisode, onlineMusic: Boolean = false,
             podcastQueue: Boolean = false, podcast: Boolean = false,
-            podcastUpcoming: List<NativeEpisode> = emptyList()
+            podcastUpcoming: List<NativeEpisode> = emptyList(),
+            podcastLocalOnly: Boolean = false
         ) {
+            require(!podcastLocalOnly || (podcast && !podcastQueue && !onlineMusic && podcastUpcoming.isEmpty()))
             if (!MediaLogic.validWebUrl(episode.url)) return
             val forthcoming = if(podcast && !podcastQueue && podcastContinuous(context))
                 podcastUpcoming.filter { it.url != episode.url && MediaLogic.validWebUrl(it.url) }.distinctBy { it.url }.take(100)
@@ -300,6 +302,7 @@ class NativeStreamPlaybackService : Service() {
                 ContextCompat.startForegroundService(context, Intent(context, NativeStreamPlaybackService::class.java)
                     .setAction(START).putExtra("title", episode.title).putExtra("url", episode.url)
                     .putExtra("onlineMusic", onlineMusic).putExtra("podcastQueue", podcastQueue).putExtra("podcast", podcast)
+                    .putExtra("podcastLocalOnly", podcastLocalOnly)
                     .putExtra("podcastCollectionToken",request?.token))
             } catch(e: Exception) {
                 if(request != null) podcastCollectionRequest.compareAndSet(request,null)
@@ -432,6 +435,7 @@ class NativeStreamPlaybackService : Service() {
     private var playingPodcastQueue = false
     private var podcastUpcoming = emptyList<NativeEpisode>()
     private var playingPodcast = false
+    private var podcastLocalOnly = false
     private var appliedPodcastSpeed = 1f
     private val podcastLibrary by lazy { NativePodcastLibrary(applicationContext) }
     private var focusHeld = false
@@ -607,6 +611,7 @@ class NativeStreamPlaybackService : Service() {
                 musicTracks = emptyMap()
                 playingPodcastQueue = intent.getBooleanExtra("podcastQueue", false)
                 playingPodcast = playingPodcastQueue || intent.getBooleanExtra("podcast", false)
+                podcastLocalOnly = playingPodcast && !playingPodcastQueue && intent.getBooleanExtra("podcastLocalOnly", false)
                 val request = podcastCollectionRequest.get()
                 podcastUpcoming = if(playingPodcast && !playingPodcastQueue && request != null &&
                     request.token == intent.getStringExtra("podcastCollectionToken") &&
@@ -952,8 +957,11 @@ class NativeStreamPlaybackService : Service() {
             } else if (state.value.musicId.isNotBlank()) candidate.setDataSource(applicationContext, Uri.parse(url))
             else {
                 val local = if (playingPodcast) NativePodcastDownloads(applicationContext).localUri(url) else null
-                if (local != null) candidate.setDataSource(applicationContext, local)
-                else candidate.setDataSource(url)
+                when (NativePodcastPlaybackSource.choose(local != null, playingPodcast && podcastLocalOnly)) {
+                    NativePodcastPlaybackSource.Choice.LOCAL -> candidate.setDataSource(applicationContext, requireNotNull(local))
+                    NativePodcastPlaybackSource.Choice.NETWORK -> candidate.setDataSource(url)
+                    NativePodcastPlaybackSource.Choice.UNAVAILABLE -> error("download unavailable")
+                }
             }
             if(state.value.cinema) {
                 candidate.setOnTimedTextListener { source, cue ->

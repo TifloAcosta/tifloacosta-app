@@ -16,7 +16,8 @@ internal object ReaderNeuralApprovedManifest {
     private val token=Regex("[A-Za-z0-9][A-Za-z0-9_.:+-]{0,255}")
     private fun canonical(p:Package):String? {
         if(ReaderNeuralModelVerifier.requiredBytes(p.files.map{it.artifact})==null)return null
-        if(p.files.any{!ReaderNeuralTransferPolicy.validSource(it.source)||it.source.length>4096||
+        if(p.files.any{!ReaderNeuralTransferPolicy.validSource(it.source)||
+            !ReaderNeuralMagpieRange.validPin(it.source,it.artifact.name,it.artifact.bytes,it.artifact.sha256)||it.source.length>4096||
             it.source.any{c->c.code !in 33..126}||!token.matches(it.license)||!hash.matches(it.licenseEvidence)})return null
         return buildString {
             append("tiflo-neural-package-v1\n")

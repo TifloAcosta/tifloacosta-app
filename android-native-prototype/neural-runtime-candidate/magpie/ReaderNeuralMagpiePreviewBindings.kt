@@ -1,12 +1,11 @@
 package com.tifloacosta.nativeprototype
 
 import java.io.File
-import java.net.URI
 
 /** Isolated preview bindings. No registered provider calls these functions.
  * No distribution permission or license assent is inferred from exact file pins.
- * The current Android installer cannot prepare the tokenizer from its raw TAR;
- * an independently reviewed source/installer solution is still mandatory.
+ * Tokenizer data must come from the exact pinned archive member mapping.
+ * This does not register these preview adapters or approve public reading.
  */
 internal object ReaderNeuralMagpiePreviewBindings {
     data class Packages(val tts:String,val codec:String,val tokenizer:String) {
@@ -25,8 +24,7 @@ internal object ReaderNeuralMagpiePreviewBindings {
                     pin!=null && actual.version==id && actual.artifact.bytes==pin.bytes &&
                         actual.artifact.sha256==pin.sha256 &&
                         (if(pin.source!=null)actual.source==pin.source
-                        else ReaderNeuralTransferPolicy.validSource(actual.source) &&
-                            URI(actual.source).path.substringAfterLast('/')==pin.name)
+                        else ReaderNeuralMagpieRange.member(actual.source,pin.name,pin.bytes,pin.sha256)!=null)
                 }
         }.keys.singleOrNull()
     }

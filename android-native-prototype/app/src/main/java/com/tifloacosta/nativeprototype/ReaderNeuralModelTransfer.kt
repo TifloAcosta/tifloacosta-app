@@ -31,8 +31,10 @@ internal object ReaderNeuralModelTransfer {
         progress:(Long,Long)->Unit,connect:(String)->HttpsURLConnection):Result {
         // Match preview transport: do not use an application-wide cookie store.
         if (CookieHandler.getDefault() != null || !ReaderNeuralTransferPolicy.validSource(source) ||
+            !ReaderNeuralMagpieRange.validPin(source,artifact.name,artifact.bytes,artifact.sha256) ||
             ReaderNeuralModelVerifier.requiredBytes(listOf(artifact)) == null ||
             !Files.isDirectory(stage.toPath(), LinkOption.NOFOLLOW_LINKS)) return Result.RestartRequired
+        val member = ReaderNeuralMagpieRange.member(source,artifact.name,artifact.bytes,artifact.sha256)
         val file = File(stage, artifact.name)
         val offset = resume?.offset ?: 0L
         if (resume != null && (offset <= 0 || offset >= artifact.bytes ||
@@ -66,10 +68,12 @@ internal object ReaderNeuralModelTransfer {
                 connection.connectTimeout = 15000
                 connection.readTimeout = 15000
                 connection.setRequestProperty("Accept-Encoding", "identity")
-                if (resume != null) {
+                if (member != null) {
+                    connection.setRequestProperty("Range", "bytes=${member.start+offset}-${member.end}")
+                } else if (resume != null) {
                     connection.setRequestProperty("Range", "bytes=$offset-")
-                    connection.setRequestProperty("If-Range", resume.etag)
                 }
+                if (resume != null) connection.setRequestProperty("If-Range", resume.etag)
                 status = connection.responseCode
                 if (connection.url.toExternalForm() != current) return Result.RestartRequired
                 if (status !in 300..399) break
@@ -84,9 +88,12 @@ internal object ReaderNeuralModelTransfer {
             val rawLength = connection.getHeaderField("Content-Length")
             val length = rawLength?.toLongOrNull()
             if (rawLength != null && length == null) return Result.RestartRequired
-            val accepted = ReaderNeuralTransferPolicy.accept(artifact.bytes, resume, status, length,
-                connection.getHeaderField("Content-Range"), connection.getHeaderField("ETag"),
-                connection.getHeaderField("Content-Encoding")) ?: return Result.RestartRequired
+            val contentRange=connection.getHeaderField("Content-Range")
+            val responseTag=connection.getHeaderField("ETag")
+            val encoding=connection.getHeaderField("Content-Encoding")
+            val accepted = (if(member!=null) ReaderNeuralMagpieRange.accept(member,resume,status,length,contentRange,responseTag,encoding)
+                else ReaderNeuralTransferPolicy.accept(artifact.bytes,resume,status,length,contentRange,responseTag,encoding))
+                ?: return Result.RestartRequired
             tag = accepted.strongETag
             if (resume == null && !file.createNewFile()) return Result.RestartRequired
             val writer = RandomAccessFile(file, "rw")

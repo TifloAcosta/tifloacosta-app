@@ -18,6 +18,22 @@ internal object ReaderNeuralModelVerifier {
     private val liteRTSpeechNames = setOf(
         "kokoro_int8_fp16.litertlm", "kokoro_int8_gpu_fp16.litertlm", "phonon_int8.litertlm"
     )
+    // Exact names needed by the reviewed iOS 1.8 scope; not a download or runtime approval.
+    // Generic GGUF, ZIP/TAR, dictionary, YAML and NPZ names remain ineligible.
+    private val nativeSpeechDataNames = setOf(
+        "05adc40366e149b69319acd4b28a4919_pt_br_prondict-v1.0.dict",
+        "41913ebaa70342058574da74293b7630_magpie_tts_multilingual_357m.nemo.speakers.json",
+        "61d57a4ccb064d1e8e3d9f871c571932_heteronyms-052722",
+        "74b3e832fe914a569fcd42b51d06b2f1_ipa_dict_nv23.05.txt",
+        "7dbc31751f224f2486090d59dc95b9f7_es_ES_nv230301.dict",
+        "c5e4ec2af5a14ce294f4b9edcc936535_de_nv230119.heteronym",
+        "cf01ab5c48c84f3282ef7888263361e5_de_nv230119.dict",
+        "dc7d60d6b15a4651b21c9ca2932b62c6_ipa_cmudict-0.7b_nv23.01.txt",
+        "339da71c54b046f98cbcf38ef6d4ff67_hindi_phoneme_merged_phoneme_dict.dict",
+        "model_config.yaml",
+        "magpie_tts_multilingual_357m.v2607.f16.gguf",
+        "nemo_nano_codec_22khz_1.89kbps_21.5fps.decoder.f16.gguf",
+        "voices.npz")
     private val hash = Regex("[a-f0-9]{64}")
 
     fun requiredBytes(artifacts: List<Artifact>): Long? {
@@ -25,7 +41,7 @@ internal object ReaderNeuralModelVerifier {
         val names = mutableSetOf<String>()
         var total = 0L
         for (a in artifacts) {
-            if ((!filename.matches(a.name) && a.name !in liteRTSpeechNames) || !names.add(a.name.lowercase(Locale.ROOT)) ||
+            if ((!filename.matches(a.name) && a.name !in liteRTSpeechNames && a.name !in nativeSpeechDataNames) || !names.add(a.name.lowercase(Locale.ROOT)) ||
                 a.bytes <= 0 || !hash.matches(a.sha256) || a.bytes > Long.MAX_VALUE - total) return null
             total += a.bytes
         }

@@ -115,4 +115,67 @@ class ReaderNeuralModelTransferTest {
         } finally {root.deleteRecursively()}
     }
 
+
+    private val magpiePin=ReaderNeuralModelVerifier.Artifact(
+        "41913ebaa70342058574da74293b7630_magpie_tts_multilingual_357m.nemo.speakers.json",
+        68,"36cdcf01ebc0afb506660ac71f2d0a211236374ad5c872d7d8d985a3f9f6ccaf")
+
+    @Test fun archiveMemberRequestsExactRangeAcrossRedirectAndResume() {
+        val origin=ReaderNeuralMagpieRange.SOURCE
+        val cdn="https://us.aws.cdn.hf.co/xet-bridge-us/fixed/item?signature=opaque"
+        val root=Files.createTempDirectory("neural-magpie-range").toFile()
+        try {
+            val redirect=Response(origin,302,mapOf("Location" to cdn),byteArrayOf(99))
+            val first=Response(cdn,206,mapOf("Content-Range" to "bytes 10907136-10907203/1470208000",
+                "Content-Length" to "68","ETag" to etag),ByteArray(40){1})
+            val calls=mutableListOf<String>()
+            val interrupted=ReaderNeuralModelTransfer.transferWith(origin,magpiePin,root,null,{false},{_,_->}){
+                calls.add(it)
+                if(it==origin)redirect else first
+            } as ReaderNeuralModelTransfer.Result.Interrupted
+            assertEquals(listOf(origin,cdn),calls)
+            assertFalse(redirect.read)
+            assertEquals("bytes=10907136-10907203",redirect.getRequestProperty("Range"))
+            assertEquals("bytes=10907136-10907203",first.getRequestProperty("Range"))
+            assertNull(first.getRequestProperty("If-Range"))
+            assertEquals(40L,interrupted.resume!!.offset)
+            assertEquals(40L,File(root,magpiePin.name).length())
+            val bad=Response(origin,206,mapOf("Content-Range" to "bytes 10907176-10907203/1470208000",
+                "Content-Length" to "28","ETag" to "\"changed\""),ByteArray(28))
+            assertEquals(ReaderNeuralModelTransfer.Result.RestartRequired,
+                ReaderNeuralModelTransfer.transferWith(origin,magpiePin,root,interrupted.resume,{false},{_,_->}){bad})
+            assertFalse(bad.read)
+            assertEquals(40L,File(root,magpiePin.name).length())
+            val redirect2=Response(origin,302,mapOf("Location" to cdn),byteArrayOf(99))
+            val rest=Response(cdn,206,mapOf("Content-Range" to "bytes 10907176-10907203/1470208000",
+                "Content-Length" to "28","ETag" to etag),ByteArray(28){1})
+            assertEquals(ReaderNeuralModelTransfer.Result.Complete,
+                ReaderNeuralModelTransfer.transferWith(origin,magpiePin,root,interrupted.resume,{false},{_,_->}){
+                    if(it==origin)redirect2 else rest
+                })
+            assertEquals("bytes=10907176-10907203",rest.getRequestProperty("Range"))
+            assertEquals(etag,rest.getRequestProperty("If-Range"))
+            assertNull(rest.getRequestProperty("Cookie")); assertNull(rest.getRequestProperty("Authorization"))
+            assertEquals(68L,File(root,magpiePin.name).length())
+            assertFalse(ReaderNeuralModelVerifier.verify(root,listOf(magpiePin)))
+        } finally {root.deleteRecursively()}
+    }
+
+    @Test fun unknownArchivePinOrSubstitutedSourceFailsBeforeNetworking() {
+        val root=Files.createTempDirectory("neural-magpie-invalid").toFile()
+        try {
+            for ((source,pin) in listOf(
+                ReaderNeuralMagpieRange.SOURCE to magpiePin.copy(sha256="0".repeat(64)),
+                ReaderNeuralMagpieRange.SOURCE to artifact,
+                "https://example.invalid/archive.nemo" to magpiePin)) {
+                var calls=0
+                val result=ReaderNeuralModelTransfer.transferWith(source,pin,root,null,{false},{_,_->}){
+                    calls++;error("Unapproved range request")
+                }
+                assertEquals(ReaderNeuralModelTransfer.Result.RestartRequired,result)
+                assertEquals(0,calls)
+                assertTrue(root.list()!!.isEmpty())
+            }
+        }finally{root.deleteRecursively()}
+    }
 }

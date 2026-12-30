@@ -21,8 +21,13 @@ def snap():
     raw=adb('exec-out','cat','/sdcard/fgs-demo-ui.xml')
     (out/'last-ui.xml').write_text(raw)
     return ET.fromstring(raw)
+def label(x):
+    # Some Android system buttons repeat the same text as contentDescription,
+    # for example notification action "Cancel". Preserve one unique label.
+    values=[x.get('text','').strip(),x.get('content-desc','').strip()]
+    return ' '.join(dict.fromkeys(v for v in values if v))
 def labels(root):
-    return [(x,(x.get('text','')+' '+x.get('content-desc','')).strip()) for x in root.iter('node') if (x.get('text') or x.get('content-desc')) and x.get('enabled')!='false']
+    return [(x,label(x)) for x in root.iter('node') if label(x) and x.get('enabled')!='false']
 def tap_node(x):
     bounds=re.findall(r'\d+',x.get('bounds',''))
     assert len(bounds)==4
@@ -108,7 +113,9 @@ try:
     tap(r'^Import$|^Importar$',seconds=55)
     tap(r'^Files$|^Archivos$')
     # Android document picker. Select the local file from Downloads.
-    item=r'TifloAcosta[- ]export[- ]demonstration'
+    # The Android 15 DocumentsUI also exposes "Preview the file ..." in
+    # a neighboring control. Match the actual file row, never its preview.
+    item=r'^TifloAcosta[- ]export[- ]demonstration(?:\.txt)?(?:$|[., ])'
     if not tap(item,seconds=8,required=False):
         tap(r'Open from|Show roots|Abrir desde|Mostrar raíces|Navigate up',seconds=15)
         tap(r'^Downloads$|^Descargas$',seconds=15)
@@ -119,7 +126,12 @@ try:
     except Exception: picker_still_open=False
     if picker_still_open:
         tap(r'^Open$|^Abrir$|^Select$|^Seleccionar$',seconds=8)
-    tap(item,seconds=40,scroll=True)
+    # Record the book selection and conversion workflow itself, not just
+    # Generate. Ensure the actual imported library item is present first.
+    book=find(item,seconds=40,scroll=True)
+    rec=subprocess.Popen(['adb','shell','screenrecord','--bit-rate','5000000','--time-limit','180','/sdcard/fgs26-proof.mp4'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    time.sleep(2)
+    tap_node(book)
     # In the menu presentation a book tap opens a menu; in the adjustable
     # presentation a tap opens the book directly.
     tap(r'^Open$|^Abrir$',seconds=4,required=False)
@@ -130,8 +142,6 @@ try:
     screenshot('before-generate.png')
     # The exact UI and visible finger indicators are recorded. No video
     # manipulation, no mock or test-only app service.
-    rec=subprocess.Popen(['adb','shell','screenrecord','--bit-rate','5000000','--time-limit','140','/sdcard/fgs26-proof.mp4'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    time.sleep(2)
     tap_node(gen)
     end=time.monotonic()+18
     running=None
@@ -154,12 +164,12 @@ try:
     screenshot('background-notification.png')
     if not active_service(): raise RuntimeError('Foreground service ended before notification proof')
     # Show that the user may stop the running task from the visible notification.
-    if not tap(r'^Cancel$|^Cancelar$',seconds=3,required=False):
+    if not tap(r'^Cancel(?: Cancel)?$|^Cancelar(?: Cancelar)?$',seconds=3,required=False):
         bounds=list(map(int,re.findall(r'\d+',notification.get('bounds',''))))
         if len(bounds)!=4: raise RuntimeError('No valid notification bounds')
         a,b,c,d=bounds
         shell('input','swipe',(a+c)//2,(b+d)//2,(a+c)//2,min(height-80,(b+d)//2+int(height*.28)),500)
-        tap(r'^Cancel$|^Cancelar$',seconds=10)
+        tap(r'^Cancel(?: Cancel)?$|^Cancelar(?: Cancelar)?$',seconds=10)
     end=time.monotonic()+10
     while time.monotonic()<end and active_service(): time.sleep(.5)
     if active_service(): raise RuntimeError('Cancel did not stop foreground service')

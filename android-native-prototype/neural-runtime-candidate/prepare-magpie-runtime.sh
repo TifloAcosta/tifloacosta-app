@@ -47,7 +47,13 @@ with (source/"CMakeLists.txt").open("a") as out:
     out.write('target_link_options(tiflo_magpie_jni PRIVATE -Wl,--no-undefined -Wl,-z,max-page-size=16384)\n')
     out.write('set_target_properties(tiflo_magpie_jni PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/jni-out")\n')
 PY
-for abi in arm64-v8a x86_64; do
+# Release builds keep both ABIs. The isolated emulator test needs x86_64 only.
+case "${2:-both}" in
+    both) abis=(arm64-v8a x86_64) ;;
+    x86_64) abis=(x86_64) ;;
+    *) echo "Unsupported Magpie build scope" >&2; exit 2 ;;
+esac
+for abi in "${abis[@]}"; do
     build="$out/magpie-build-$abi"
     cmake -S "$source" -B "$build" -G Ninja \
       -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \

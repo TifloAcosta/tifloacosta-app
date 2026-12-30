@@ -1,0 +1,83 @@
+name: Android 1.8 real neural reading and export diagnostic (no publication)
+on:
+  push:
+    branches:
+      - development/android-native-next
+    paths:
+      - '.github/workflows/android-18-neural-flow-evidence.yml'
+      - 'android-native-prototype/neural-diagnostics/android18-flow/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emulator-flow:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Prepare the exact integrated x86_64 runtime and notices
+        run: |
+          set -euo pipefail
+          candidate="$RUNNER_TEMP/neural18-flow-candidate"
+          mkdir -p "$RUNNER_TEMP/neural18-flow-evidence"
+          bash android-native-prototype/neural-runtime-candidate/prepare.sh "$candidate"
+          python3 android-native-prototype/neural-runtime-candidate/prepare-release-notices.py "$candidate"
+          command -v pdftotext >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y poppler-utils; }
+          python3 android-native-prototype/neural-runtime-candidate/prepare-japanese-magpie-notices.py "$candidate"
+          bash android-native-prototype/neural-runtime-candidate/prepare-magpie-runtime.sh "$candidate" x86_64
+          echo "ORG_GRADLE_PROJECT_tifloNeuralReleaseCandidateDir=$candidate" >> "$GITHUB_ENV"
+      - name: Compile isolated Android instrumentation app from the actual integrated sources
+        run: |
+          set -euo pipefail
+          test -z "${ORG_GRADLE_PROJECT_tifloNeuralAndroid18PublicReviewDir:-}"
+          test -z "${ANDROID_KEYSTORE_PATH:-}"
+          test -z "${TIFLO_ANDROID_CINEMA_DRIVE_KEY:-}"
+          python3 android-native-prototype/neural-diagnostics/android18-flow/prepare-project.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/neural18-flow-project"
+          cd "$RUNNER_TEMP/neural18-flow-project"
+          gradle --no-daemon :tifloacosta-native:assembleRelease :tifloacosta-native:assembleReleaseAndroidTest
+          mapfile -t app < <(find native/library/build/outputs/apk/release -name '*.apk' -type f)
+          mapfile -t testapk < <(find native/library/build/outputs/apk/androidTest/release -name '*.apk' -type f)
+          test "${#app[@]}" = 1
+          test "${#testapk[@]}" = 1
+          echo "NEURAL18_FLOW_APP=${app[0]}" >> "$GITHUB_ENV"
+          echo "NEURAL18_FLOW_TEST=${testapk[0]}" >> "$GITHUB_ENV"
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Real model installation, offline local preview, reading, WAV and DAISY
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096 -partition-size 8192
+          disable-animations: true
+          script: bash android-native-prototype/neural-diagnostics/android18-flow/run-emulator.sh
+      - name: Retain diagnostic text evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neural18-flow-diagnostic-text
+          path: ${{ runner.temp }}/neural18-flow-evidence/*.txt
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Remove private diagnostic APKs, native inputs and model data
+        if: always()
+        run: |
+          rm -rf -- "$RUNNER_TEMP/neural18-flow-project" "$RUNNER_TEMP/neural18-flow-candidate"

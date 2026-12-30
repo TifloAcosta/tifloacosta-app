@@ -1,0 +1,117 @@
+package com.tifloacosta.nativeprototype
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.os.Build
+import android.util.Log
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
+
+/** Only in the isolated instrumentation APK. Fixture review digests cannot
+ * become an application's production approval provider or be uploaded.
+ */
+class Android18FlowTest {
+    private val context get()=InstrumentationRegistry.getInstrumentation().targetContext
+    private val root get()=File(context.noBackupFilesDir,"android18-flow-diagnostic").also{
+        check(it.exists()||it.mkdir())
+    }
+    private val representatives=listOf("kokoro:ef_dora","kitten-pico-es:elena:es","supertonic3:F1:es","magpie:0:es")
+    private fun fixtureDigest(value:String)=MessageDigest.getInstance("SHA-256")
+        .digest(("INSTRUMENTATION ONLY, NOT REVIEW: "+value).toByteArray())
+        .joinToString(""){ "%02x".format(it.toInt() and 255) }
+    private fun manifest():ReaderNeuralApprovedManifest.Compiled {
+        assertEquals("org.tifloacosta.neural18diagnostic",context.packageName)
+        assertTrue(Build.VERSION.SDK_INT>=28&&android.os.Process.is64Bit())
+        // Actual application has no approvals; only the instrumented fixture
+        // is passed directly to the factory/registry to exercise exact routes.
+        assertTrue(ReaderNeuralApprovedManifest.production().voices.isEmpty())
+        assertTrue(ReaderNeuralNativeAdapters.production().isEmpty())
+        val records=ReaderNeuralAndroid18Scope.engines.associateWith{engine->
+            ReaderNeuralAndroid18PublicApprovalFactory.Engine(
+                fixtureDigest(engine+"runtime"),fixtureDigest(engine+"reading"),
+                fixtureDigest(engine+"distribution"),
+                if(engine=="magpie") (0..2).map{fixtureDigest(engine+"license"+it)} else emptyList())
+        }
+        val compiled=checkNotNull(ReaderNeuralApprovedManifest.compilePublic18(
+            ReaderNeuralAndroid18PublicApprovalFactory.approvals(records)))
+        assertEquals(86,compiled.voices.size)
+        assertTrue(ReaderNeuralAndroid18Scope.exactIDs(compiled.voices.keys))
+        return compiled
+    }
+    private fun installer(m:ReaderNeuralApprovedManifest.Compiled,allowNetwork:Boolean)=
+        ReaderNeuralVoiceInstaller.fixture(root,m.voices,m.packages,transport=
+            ReaderNeuralInstallCoordinator.Transfer{p,d,r,s,g->
+                check(allowNetwork){"Network/transfer attempted during offline validation"}
+                ReaderNeuralModelTransfer.transfer(p.source,p.artifact,d,r,s,g)
+            })
+    @Test fun downloadExactPackages() {
+        val m=manifest()
+        val routes=ReaderNeuralAndroid18RuntimeRegistry().adapters(m)
+        assertEquals(86,routes.size)
+        assertEquals(m.voices.keys,routes.map{it.runtime.choice.voice}.toSet())
+        assertTrue(routes.all{it.runtime.offline && it.runtime.uses==ReaderNeuralReadingGate.Use.entries.toSet()})
+        val install=installer(m,true)
+        for(voice in representatives){
+            val result=install.install(voice,{ReaderNeuralInstallCoordinator.Stop.CONTINUE}){_,_->}
+            assertEquals("Install "+voice,ReaderNeuralVoiceInstaller.Outcome.INSTALLED,result)
+            val lease=checkNotNull(install.acquireForReading(voice))
+            install.release(lease)
+            Log.i("NEURAL18_FLOW","EXACT_INSTALL_OK "+voice)
+        }
+    }
+    @Test fun readPreviewAndExportOffline()=runBlocking {
+        assertNull((context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).activeNetwork)
+        val m=manifest()
+        val install=installer(m,false)
+        val routes=ReaderNeuralAndroid18RuntimeRegistry().adapters(m)
+        assertEquals(86,routes.size)
+        val owner=ReaderNeuralRuntimeOwner(m.voices.mapValues{it.value.toSet()},routes,
+            {c->install.acquireForReading(c.voice,c.packages)?.let{install.release(it);true}?:false},
+            {c->install.acquireReadingAccess(c.voice,c.packages)},{install.releaseReadingAccess(it)})
+        for(voice in representatives){
+            val c=routes.single{it.runtime.choice.voice==voice}.runtime.choice
+            val preview=checkNotNull(ReaderNeuralLocalPreview().render(owner,c){false})
+            assertNotNull(ReaderNeuralAudioContract.validate(preview.wav))
+            assertFalse(owner.hasSession)
+            Log.i("NEURAL18_FLOW","OFFLINE_PREVIEW_OK "+voice+" duration="+preview.duration)
+            val stored=ReaderNeuralSelection.Stored.Neural(c)
+            val read=owner.start(stored,ReaderNeuralReadingGate.Use.READING) as ReaderNeuralRuntimeOwner.Start.Started
+            try {
+                for(part in listOf("Hola, esta es una prueba.","Seguimos con la lectura.")){
+                    assertNotNull(ReaderNeuralAudioContract.validate(owner.render(read.id,part){false}))
+                }
+            } finally { assertTrue(owner.close(read.id)) }
+            Log.i("NEURAL18_FLOW","OFFLINE_READING_OK "+voice)
+            for(format in listOf(ReaderNeuralExport.Format.WAV,ReaderNeuralExport.Format.DAISY)){
+                val use=if(format==ReaderNeuralExport.Format.DAISY)ReaderNeuralReadingGate.Use.DAISY else ReaderNeuralReadingGate.Use.AUDIO
+                val opened=owner.start(stored,use) as ReaderNeuralRuntimeOwner.Start.Started
+                var output:File?=null
+                try {
+                    val file=ReaderNeuralExport.generate(context,"Hola, esta es una prueba.","Diagnóstico",voice,format,opened.limit,{_,_->}){
+                        owner.render(opened.id,it){false}
+                    }
+                    output=file
+                    assertTrue(file.length()>44)
+                    if(format==ReaderNeuralExport.Format.WAV) {
+                        assertNotNull(ReaderNeuralAudioContract.validate(file.readBytes()))
+                    }else ZipFile(file).use{zip->
+                        for(name in listOf("book.opf","book.xml","book.ncx","sync.smil","audio0001.mp3"))
+                            assertTrue("Missing DAISY entry "+name,(zip.getEntry(name)?.size?:0)>0)
+                    }
+                } finally {
+                    try{assertTrue(owner.close(opened.id))}finally{output?.delete()}
+                }
+                Log.i("NEURAL18_FLOW","OFFLINE_"+format.name+"_OK "+voice)
+            }
+            assertFalse(owner.hasSession)
+        }
+        assertTrue(ReaderNeuralApprovedManifest.production().voices.isEmpty())
+        Log.i("NEURAL18_FLOW","OFFLINE_FLOW_COMPLETE_4")
+        Unit
+    }
+}

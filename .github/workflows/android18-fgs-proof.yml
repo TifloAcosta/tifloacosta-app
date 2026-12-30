@@ -33,10 +33,28 @@ jobs:
           files=("$RUNNER_TEMP/fgs26-package/"*.apk)
           test "${#files[@]}" -eq 4
           expected="$(cat "$RUNNER_TEMP/fgs26-package/certificate.txt")"
+          # The verified code-26 universal APK used V3.0 for older Android
+          # and V3.2 hybrid for API 37+. The metadata can name one of those
+          # certificates; verify the precise signer on the test device API.
+          classical='a7aafa700db6f9a325b111ff7e8fccdf3797a2e336e4fe33a9ff31f840e3dda0'
+          hybrid='86d163f0b98c5569354fe8ca3c35d31dff33a8b1020e93f2b2391683d2897e66'
+          pqc='bcdb4fc24bafe1943ac35d4fcadee2f396d6935313245d3c9a882b467f737b74'
+          printf 'Google API signing certificate: %s\n' "$expected"
+          case "$expected" in "$classical"|"$hybrid"|"$pqc") ;; *) echo 'Unrecognized Google Play signing certificate; refusing install'; exit 1 ;; esac
           for part in "${files[@]}"; do
-            result="$("$tools/apksigner" verify --print-certs "$part")"
-            actual="$(printf '%s\n' "$result" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]')"
-            test -n "$expected" && test "$expected" = "$actual"
+            echo "Verifying $(basename "$part") for API ${{ matrix.api }}"
+            if ! result="$("$tools/apksigner" verify --min-sdk-version ${{ matrix.api }} --max-sdk-version ${{ matrix.api }} --print-certs "$part" 2>&1)"; then
+              printf '%s\n' "$result"
+              exit 1
+            fi
+            printf '%s\n' "$result" | grep -i 'certificate SHA-256 digest' || true
+            # apksigner 37 can spell the signer either V3.0 Signer or
+            # Signer #1. Exclude Source Stamp and compare the pinned
+            # actual application signing digest, never just a source stamp.
+            if ! printf '%s\n' "$result" | grep -Ei '^(V3\.0 Signer:|Signer #[0-9]+) certificate SHA-256 digest:' | grep -Fqi "$classical"; then
+              echo 'Application signing digest does not match verified Play code 26; refusing install'
+              exit 1
+            fi
           done
           "$tools/aapt" dump badging "$RUNNER_TEMP/fgs26-package/base.apk" | grep -F "package: name='com.tifloacosta.app' versionCode='26' versionName='1.8.0'"
       - name: Enable KVM

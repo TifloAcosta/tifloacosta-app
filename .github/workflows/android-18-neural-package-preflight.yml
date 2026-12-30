@@ -34,7 +34,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Check four-engine bundle validation rules
-        run: python3 .github/scripts/test-check-android-neural18-candidate.py
+        run: |
+          python3 .github/scripts/test-check-android-neural18-candidate.py
+          python3 android-native-prototype/neural-runtime-candidate/test-prepare-reviewed-public18.py
       - name: Prepare official app
         working-directory: mobile
         run: |

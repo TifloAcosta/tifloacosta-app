@@ -1,6 +1,8 @@
 // Debug development provider and release packaging candidate are mutually exclusive.
 def debugInput = providers.gradleProperty('tifloNeuralCandidateDir').orNull
 def releaseInput = providers.gradleProperty('tifloNeuralReleaseCandidateDir').orNull
+def publicReview = providers.gradleProperty('tifloNeuralAndroid18PublicReviewDir').orNull
+if (publicReview && !releaseInput) throw new GradleException('Android public review requires the integrated release candidate')
 if (debugInput && releaseInput) throw new GradleException('Neural candidate modes are mutually exclusive')
 if (releaseInput && project.name != 'tifloacosta-native')
     throw new GradleException('Release candidate is restricted to the integrated native library')
@@ -62,7 +64,21 @@ if (inputPath) {
         def candidateRoot = new File(project.projectDir,'../neural-runtime-candidate')
         def commonRoot = new File(candidateRoot,'src/main/java/com/tifloacosta/nativeprototype')
         def generated = layout.buildDirectory.dir('generated/neural18-release-java')
+        // A public build must explicitly supply the independent reviewed records.
+        // Generate only from verified evidence bytes; do not stage stale records.
+        def reviewSource = layout.buildDirectory.file('generated/neural18-reviewed/ReaderNeuralAndroid18PublicApprovalRegistry.kt')
+        def preparePublic = publicReview ? tasks.register('prepareNeural18PublicReview', Exec) {
+            def reviewDir = rootProject.file(publicReview).canonicalFile
+            def catalog = new File(project.projectDir,'../app/src/main/assets/reader-neural-voice-catalog.json')
+            commandLine 'python3', new File(candidateRoot,'prepare-reviewed-public18.py').absolutePath,
+                reviewDir.absolutePath, catalog.absolutePath, reviewSource.get().asFile.absolutePath
+            outputs.upToDateWhen { false }
+        } : null
         def sync = tasks.register('stageNeural18ReleaseSources', Sync) {
+            if (preparePublic) {
+                dependsOn(preparePublic)
+                from(reviewSource)
+            }
             from(commonRoot) {
                 include 'ReaderNeuralKokoroPackageSpec.kt', 'ReaderNeuralKokoroPreviewBindings.kt',
                     'ReaderNeuralKokoroEngine.kt', 'ReaderNeuralKokoroInventory.kt',
@@ -73,7 +89,7 @@ if (inputPath) {
             from(new File(candidateRoot,'supertonic')) { include 'ReaderNeuralSupertonicEngine.kt', 'ReaderNeuralSupertonicPreviewBindings.kt' }
             from(new File(candidateRoot,'magpie')) { include 'ReaderNeuralMagpieEngine.kt', 'ReaderNeuralMagpiePreviewBindings.kt' }
             from(new File(candidateRoot,'release')) {
-                include 'ReaderNeuralAndroid18RuntimeRegistry.kt', 'ReaderNeuralAndroid18JapaneseTokenizer.kt'
+                include 'ReaderNeuralAndroid18RuntimeRegistry.kt', 'ReaderNeuralAndroid18JapaneseTokenizer.kt', 'ReaderNeuralAndroid18PublicApprovalFactory.kt'
             }
             into(generated)
         }

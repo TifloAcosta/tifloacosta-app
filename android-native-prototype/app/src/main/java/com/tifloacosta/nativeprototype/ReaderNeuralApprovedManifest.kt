@@ -11,7 +11,7 @@ internal object ReaderNeuralApprovedManifest {
     data class Package(val files:List<DataFile>)
     data class Approval(val voice:String,val packages:List<Package>,val runtimeEvidence:String,
         val readingEvidence:String,val distributionEvidence:String,val offline:Boolean,val noAdditionalCost:Boolean)
-    data class Compiled(val voices:Map<String,List<String>>,val packages:Map<String,List<ReaderNeuralCheckpoint.Pin>>)
+    data class Compiled(val voices:Map<String,List<String>>,val packages:Map<String,List<ReaderNeuralCheckpoint.Pin>>,val public18:Boolean=false)
     private val hash=Regex("[a-f0-9]{64}")
     private val token=Regex("[A-Za-z0-9][A-Za-z0-9_.:+-]{0,255}")
     private fun canonical(p:Package):String? {
@@ -61,6 +61,22 @@ internal object ReaderNeuralApprovedManifest {
             false,ReaderNeuralApprovedManifest::class.java.classLoader)
             .getDeclaredConstructor().newInstance() as? DevelopmentProvider
     } catch(_:ReflectiveOperationException){null} catch(_:LinkageError){null} catch(_:SecurityException){null}
-    fun production():Compiled = compile(bundledDevelopmentProvider()?.developmentApprovals().orEmpty())
-        ?: Compiled(emptyMap(),emptyMap())
+    // Separate provider is generated only from explicitly reviewed Android public
+    // evidence. iOS evidence, debug records and catalog metadata do not authorize it.
+    interface PublicProvider { fun publicApprovals():List<Approval> }
+    private fun bundledPublicProvider():PublicProvider? = try {
+        Class.forName("com.tifloacosta.nativeprototype.ReaderNeuralAndroid18PublicApprovalRegistry",
+            false,ReaderNeuralApprovedManifest::class.java.classLoader)
+            .getDeclaredConstructor().newInstance() as? PublicProvider
+    } catch(_:ReflectiveOperationException){null} catch(_:LinkageError){null} catch(_:SecurityException){null}
+    internal fun compilePublic18(approvals:List<Approval>):Compiled? {
+        if(!ReaderNeuralAndroid18Scope.exactIDs(approvals.map{it.voice}))return null
+        return compile(approvals)?.copy(public18=true)
+    }
+    fun production():Compiled {
+        val empty=Compiled(emptyMap(),emptyMap())
+        val public=bundledPublicProvider()
+        if(public!=null) return compilePublic18(public.publicApprovals()) ?: empty
+        return compile(bundledDevelopmentProvider()?.developmentApprovals().orEmpty()) ?: empty
+    }
 }

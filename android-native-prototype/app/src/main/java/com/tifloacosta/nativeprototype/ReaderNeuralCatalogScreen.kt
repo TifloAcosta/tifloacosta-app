@@ -183,7 +183,10 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
         onDispose { lifecycle.removeObserver(observer); preview.stop();if(Build.VERSION.SDK_INT>=26)installer?.pauseOnExit() }
     }
     val catalog = remember {
-        runCatching { context.assets.open("reader-neural-voice-catalog.json").use { ReaderNeuralCatalog.decode(it.readBytes()) } }.getOrNull()
+        runCatching {
+            val inventory = context.assets.open("reader-neural-voice-catalog.json").use { ReaderNeuralCatalog.decode(it.readBytes()) }
+            if (ReaderNeuralNativeAdapters.public18RuntimeBundled()) inventory.forAndroid18() else inventory
+        }.getOrNull()
     }
     var selectedEngineId by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf("") }

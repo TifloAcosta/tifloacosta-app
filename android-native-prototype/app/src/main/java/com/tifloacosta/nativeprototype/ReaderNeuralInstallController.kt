@@ -36,7 +36,11 @@ internal class ReaderNeuralInstallController private constructor(context:Context
     private val worker=Executors.newSingleThreadExecutor()
     private val localDispatcher=worker.asCoroutineDispatcher()
     private val main=Handler(Looper.getMainLooper())
-    private val approved=ReaderNeuralApprovedManifest.production().voices.keys.toSet()
+    private val approved=ReaderNeuralApprovedManifest.production().let { manifest ->
+        if(!manifest.public18)manifest.voices.keys.toSet()
+        else ReaderNeuralNativeAdapters.production().map { it.runtime.choice.voice }.toSet()
+            .intersect(manifest.voices.keys)
+    }
     private val root=File(context.noBackupFilesDir,"reader-neural-models-v1")
     private var service:ReaderNeuralVoiceInstaller?=null // worker only
     private var localRuntime:ReaderNeuralRuntimeOwner<ReaderNeuralVoiceInstaller.ReadingAccess,Any>?=null

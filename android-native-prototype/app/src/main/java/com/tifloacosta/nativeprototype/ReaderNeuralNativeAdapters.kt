@@ -14,9 +14,10 @@ internal object ReaderNeuralNativeAdapters {
             false,ReaderNeuralNativeAdapters::class.java.classLoader)
             .getDeclaredConstructor().newInstance() as? PublicRuntimeProvider
     } catch(_:ReflectiveOperationException){null} catch(_:SecurityException){null} catch(_:LinkageError){null}
+    fun public18RuntimeBundled():Boolean = bundledPublicRuntime()!=null
     fun production():List<ReaderNeuralRuntimeOwner.Adapter<ReaderNeuralVoiceInstaller.ReadingAccess,Any>> {
         val development=ReaderNeuralApprovedManifest.bundledDevelopmentProvider() as? DevelopmentProvider
-        if(development!=null)return development.adapters()
+        if(!public18RuntimeBundled()&&development!=null)return development.adapters()
         val manifest=ReaderNeuralApprovedManifest.production()
         if(manifest.voices.isEmpty())return emptyList()
         return bundledPublicRuntime()?.adapters(manifest).orEmpty()

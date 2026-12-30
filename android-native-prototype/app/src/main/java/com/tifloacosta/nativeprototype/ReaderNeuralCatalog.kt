@@ -130,6 +130,20 @@ internal class ReaderNeuralCatalog private constructor(
             return catalog
         }
     }
+    /** Candidate inventory uses the exact iOS 1.8 identities, never research-only entries. */
+    fun forAndroid18(): ReaderNeuralCatalog {
+        val retained = voices.filter { it.id in ReaderNeuralAndroid18Scope.voiceIDs }
+        require(ReaderNeuralAndroid18Scope.exactIDs(retained.map { it.id }) &&
+            retained.all(ReaderNeuralAndroid18Scope::accepts))
+        val keptEngines = engines.filter { it.id in ReaderNeuralAndroid18Scope.engines }.map { engine ->
+            engine.copy(locales = engine.locales.filter { locale ->
+                retained.any { it.engine == engine.id && it.locale == locale }
+            })
+        }
+        require(keptEngines.map { it.id }.toSet() == ReaderNeuralAndroid18Scope.engines)
+        // The evaluation WAVs are not public distribution/preview authorization.
+        return ReaderNeuralCatalog(keptEngines, retained.map { it.copy(preview = null) }, trustedHosts)
+    }
     fun filtered(locale: String?): List<Voice> {
         if (locale.isNullOrEmpty()) return voices.toList()
         if (!localePattern.matches(locale)) return emptyList()

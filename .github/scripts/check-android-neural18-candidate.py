@@ -103,6 +103,9 @@ def main(path, mapping, candidate):
         development = b"Lcom/tifloacosta/nativeprototype/ReaderNeuralCandidateRegistry;"
         require(any(public in data for data in dex), "Integrated runtime registry missing")
         require(not any(development in data for data in dex), "Debug-only approval provider in release")
+        reviewed = b"Lcom/tifloacosta/nativeprototype/ReaderNeuralAndroid18PublicApprovalRegistry;"
+        # A diagnostic bundle must not acquire even a reviewed public provider.
+        require(not any(reviewed in data for data in dex), "Public approval provider in diagnostic package")
     print(f"Four-engine candidate: four ABIs for Sherpa, two 64-bit ABIs for Magpie, exact IPADIC resources, {len(NOTICES)} notice texts and three original agreements; debug approval provider absent.")
     print("DIAGNOSTIC ONLY: no public neural approvals, no model data, no upload.")
 

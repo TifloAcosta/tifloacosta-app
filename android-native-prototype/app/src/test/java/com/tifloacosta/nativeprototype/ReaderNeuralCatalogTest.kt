@@ -18,6 +18,34 @@ class ReaderNeuralCatalogTest {
         assertTrue(catalog.filtered("ar").any { it.providerLocale == "ar-MSA" })
         assertTrue(catalog.filtered("ar-MSA").isEmpty())
     }
+    @Test fun android18ScopeMatchesPublicIosIdentities() {
+        val scoped=catalog.forAndroid18()
+        assertEquals(86,scoped.voices.size)
+        assertEquals(mapOf("kokoro" to 50,"supertonic3" to 19,"kitten-pico-es" to 4,"magpie" to 13),
+            scoped.voices.groupingBy { it.engine }.eachCount())
+        assertTrue(ReaderNeuralAndroid18Scope.exactIDs(scoped.voices.map { it.id }))
+        assertTrue(scoped.voices.all(ReaderNeuralAndroid18Scope::accepts))
+        assertTrue(scoped.voices.none { it.engine=="kokoro" && it.locale=="hi" })
+        assertTrue(scoped.voices.any { it.engine=="magpie" && it.locale=="hi" })
+        assertTrue(scoped.voices.all { it.preview==null })
+        assertEquals(102,catalog.voices.size)
+        val root=JSONObject(raw.toString(Charsets.UTF_8))
+        val voice=root.getJSONArray("voices").getJSONObject(0)
+        voice.put("providerVoice","incorrect")
+        assertTrue(runCatching { ReaderNeuralCatalog.decode(root.toString().toByteArray()).forAndroid18() }.isFailure)
+    }
+    @Test fun noFullRuntimeUsesWithoutExactPublicReview() {
+        val ids=ReaderNeuralAndroid18Scope.voiceIDs
+        val choice=ReaderNeuralReadingGate.Choice("kokoro:af_alloy",setOf("package"))
+        val preview=ReaderNeuralReadingGate.Runtime(choice,setOf(ReaderNeuralReadingGate.Use.PREVIEW),true)
+        val bindings=ids.associateWith { listOf("package") }
+        val manifest=ReaderNeuralApprovedManifest.Compiled(bindings,emptyMap())
+        assertEquals(preview.uses,ReaderNeuralAndroid18Scope.uses(manifest,preview))
+        assertEquals(preview.uses,ReaderNeuralAndroid18Scope.uses(manifest.copy(voices=bindings-choice.voice,public18=true),preview))
+        assertEquals(preview.uses,ReaderNeuralAndroid18Scope.uses(manifest.copy(public18=true),preview.copy(choice=choice.copy(packages=setOf("other")))))
+        assertEquals(ReaderNeuralReadingGate.Use.entries.toSet(),ReaderNeuralAndroid18Scope.uses(manifest.copy(public18=true),preview))
+        assertNull(ReaderNeuralApprovedManifest.compilePublic18(emptyList()))
+    }
     @Test fun compatibilityAndBlockedActions() {
         val e = catalog.engines.first()
         assertEquals(ReaderNeuralCatalog.Compatibility.IncompatibleRoute(28), catalog.compatibility(e, 24))

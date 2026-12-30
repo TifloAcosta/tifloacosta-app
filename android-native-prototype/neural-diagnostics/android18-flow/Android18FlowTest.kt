@@ -64,6 +64,45 @@ class Android18FlowTest {
             Log.i("NEURAL18_FLOW","EXACT_INSTALL_OK "+voice)
         }
     }
+    /** A separate coverage run: all exact voices, shared packages, real native
+     * synthesis of the selector's language-specific phrase. The prior four-engine
+     * full book/WAV/DAISY diagnostic is retained, not repeated in this mode. */
+    @Test fun downloadEveryCatalogVoice() {
+        val m=manifest()
+        val install=installer(m,true)
+        for(voice in m.voices.keys.sorted()){
+            val result=install.install(voice,{ReaderNeuralInstallCoordinator.Stop.CONTINUE}){_,_->}
+            assertEquals("Install "+voice,ReaderNeuralVoiceInstaller.Outcome.INSTALLED,result)
+            val lease=checkNotNull(install.acquireForReading(voice)){"Exact package lease: "+voice}
+            install.release(lease)
+            Log.i("NEURAL18_FLOW","CATALOG_INSTALL_OK "+voice)
+        }
+        Log.i("NEURAL18_FLOW","CATALOG_INSTALL_COMPLETE_86")
+    }
+
+    @Test fun previewEveryCatalogVoiceOffline() {
+        assertNull((context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).activeNetwork)
+        val m=manifest()
+        val install=installer(m,false)
+        val routes=ReaderNeuralAndroid18RuntimeRegistry().adapters(m)
+        assertEquals(86,routes.size)
+        assertEquals(m.voices.keys,routes.map{it.runtime.choice.voice}.toSet())
+        val owner=ReaderNeuralRuntimeOwner(m.voices.mapValues{it.value.toSet()},routes,
+            {c->install.acquireForReading(c.voice,c.packages)?.let{install.release(it);true}?:false},
+            {c->install.acquireReadingAccess(c.voice,c.packages)},{install.releaseReadingAccess(it)})
+        for(voice in m.voices.keys.sorted()){
+            val choice=routes.single{it.runtime.choice.voice==voice}.runtime.choice
+            val preview=checkNotNull(ReaderNeuralLocalPreview().render(owner,choice){false}){
+                "Offline native preview failed: "+voice
+            }
+            assertNotNull("WAV contract: "+voice,ReaderNeuralAudioContract.validate(preview.wav))
+            assertFalse("Session not released: "+voice,owner.hasSession)
+            Log.i("NEURAL18_FLOW","CATALOG_PREVIEW_OK "+voice+" duration="+preview.duration)
+        }
+        assertTrue(ReaderNeuralApprovedManifest.production().voices.isEmpty())
+        Log.i("NEURAL18_FLOW","CATALOG_PREVIEW_COMPLETE_86")
+    }
+
     @Test fun readPreviewAndExportOffline()=runBlocking {
         assertNull((context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).activeNetwork)
         val m=manifest()
@@ -115,3 +154,4 @@ class Android18FlowTest {
         Unit
     }
 }
+

@@ -7,6 +7,12 @@ on:
       - '.github/workflows/android-18-neural-flow-evidence.yml'
       - 'android-native-prototype/neural-diagnostics/android18-flow/**'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Diagnostic scope (catalog avoids repeating the representative full-flow run)"
+        type: choice
+        options: [catalog, representatives]
+        default: catalog
 
 permissions:
   contents: read
@@ -15,7 +21,7 @@ jobs:
   emulator-flow:
     if: github.ref == 'refs/heads/development/android-native-next'
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 145
     steps:
       - uses: actions/checkout@v5
         with:
@@ -59,7 +65,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Real model installation, offline local preview, reading, WAV and DAISY
+      - name: Exact catalog installation and offline synthesis (or four-engine full flow)
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -68,7 +74,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096 -partition-size 8192
           disable-animations: true
-          script: bash android-native-prototype/neural-diagnostics/android18-flow/run-emulator.sh
+          script: bash android-native-prototype/neural-diagnostics/android18-flow/run-emulator.sh "${{ inputs.mode || 'catalog' }}"
       - name: Retain diagnostic text evidence only
         if: always()
         uses: actions/upload-artifact@v4
@@ -81,3 +87,4 @@ jobs:
         if: always()
         run: |
           rm -rf -- "$RUNNER_TEMP/neural18-flow-project" "$RUNNER_TEMP/neural18-flow-candidate"
+

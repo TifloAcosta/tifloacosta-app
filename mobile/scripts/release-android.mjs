@@ -1,7 +1,8 @@
 import { readFile, writeFile, copyFile, mkdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseReleaseRequest, artifactNames, assertAndroid18ProductionScope, assertAndroid18InternalScope } from './release-request.mjs';
+import { parseReleaseRequest, artifactNames, assertAndroid18ProductionScope, assertAndroid18InternalScope, toPlayReleaseNotes } from './release-request.mjs';
 import { chooseNextVersionCode, collectVersionCodes, createGoogleAccessToken, createPlayReleaseClient } from './google-play-release.mjs';
 import { buildReleaseInfo, buildGithubSummary, buildPlayNotes } from './release-report.mjs';
 import { sendUpdateNotification } from './onesignal-release-notification.mjs';
@@ -18,11 +19,12 @@ export async function runRelease({
   ownerInternal = false
 } = {}) {
   if (!request) throw new Error('Release request is required');
+  const draftOnly = ownerInternal && request.status === 'draft';
   if (ownerInternal && (!publish || request.versionName !== '1.8.0' || request.track !== 'internal' ||
-      request.status !== 'completed' || request.notifyUpdate !== false)) {
+      !['completed', 'draft'].includes(request.status) || request.notifyUpdate !== false)) {
     throw new Error('Internal 1.8 candidate may only publish to the existing internal track, without notification');
   }
-  if (publish && request.status !== 'completed') {
+  if (publish && request.status !== 'completed' && !draftOnly) {
     throw new Error('Publishing requires request status completed');
   }
   if (publish && !play) throw new Error('Google Play release client is required for publishing');
@@ -32,6 +34,7 @@ export async function runRelease({
 
   let editId = '';
   let playCodes = [];
+  let existingInternal = [];
   if (publish) {
     const edit = await play.createEdit();
     editId = String(edit?.id || '').trim();
@@ -44,6 +47,13 @@ export async function runRelease({
     if (ownerInternal && (tracksResult?.tracks || []).some(track => track.track === 'internal' &&
         (track.releases || []).some(release => release.name === request.versionName))) {
       throw new Error('Android 1.8 is already on the internal track; inspect the existing release instead of uploading again');
+    }
+    if (draftOnly) {
+      existingInternal = (tracksResult?.tracks || []).find(track => track.track === 'internal')?.releases || [];
+      if (existingInternal.length !== 1 || existingInternal[0].status !== 'completed' ||
+          !Array.isArray(existingInternal[0].versionCodes) || existingInternal[0].versionCodes.length < 1) {
+        throw new Error('Draft staging requires the previously serving internal release; stop on unexpected track state');
+      }
     }
     playCodes = collectVersionCodes({
       tracks: tracksResult?.tracks || [],
@@ -84,7 +94,12 @@ export async function runRelease({
   if (ownerInternal && Number(uploaded?.versionCode) !== versionCode) {
     throw new Error('Internal Google Play uploaded version code does not match the verified signed candidate');
   }
-  await playStep('update ' + request.track + ' track', () => play.updateTrack(editId, request.track, {
+  if (draftOnly) {
+    const draft = { name: request.versionName, status: 'draft', versionCodes: [String(versionCode)],
+      inAppUpdatePriority: request.priority, releaseNotes: toPlayReleaseNotes(request.notes) };
+    await playStep('stage internal draft preserving current serving release',
+      () => play.updateTrackReleases(editId, 'internal', [...existingInternal, draft]));
+  } else await playStep('update ' + request.track + ' track', () => play.updateTrack(editId, request.track, {
     versionName: request.versionName,
     versionCode,
     status: request.status,
@@ -99,6 +114,7 @@ export async function runRelease({
     await oneSignal({ versionName: request.versionName });
   }
 
+  if (draftOnly) return { ...identity, published: false, staged: true, ...packaged };
   return { ...identity, published: true, ...packaged };
 }
 
@@ -262,20 +278,27 @@ async function cli() {
       if (process.env.GITHUB_STEP_SUMMARY) {
         await writeFile(process.env.GITHUB_STEP_SUMMARY, `${buildGithubSummary(reportData)}\n`, { flag: 'a' });
       }
-      if (protectedParityRelease) return { artifact: `${outDir}/INFORMACION-COMPILACION.txt` };
+      if (protectedParityRelease) {
+        const sha256 = createHash('sha256').update(await readFile(aabSource)).digest('hex');
+        await writeFile(`${outDir}/INFORMACION-COMPILACION.txt`, `Signed AAB SHA-256: ${sha256}\n`, { flag: 'a' });
+        return { artifact: `${outDir}/INFORMACION-COMPILACION.txt`, sha256 };
+      }
       run('zip', ['-j', `${outDir}/${names.zip}`, aabTarget, apkTarget, `${outDir}/INFORMACION-COMPILACION.txt`, `${outDir}/notas-google-play.txt`]);
       return { artifact: `${outDir}/${names.zip}` };
     },
     aabPath: () => releaseAab
   });
 
-  if (publish) {
+  if (result.staged) {
+    await writeFile(`${outDir}/PLAY-DRAFT.txt`, `Internal draft only: ${result.versionName} code ${result.versionCode}; published=false; SHA-256=${result.sha256}\n`, 'utf8');
+  }
+  if (result.published) {
     await writeFile(`${releaseDir}/state.next.json`, JSON.stringify({
       lastSuccessfulVersionCode: result.versionCode,
       lastSuccessfulVersionName: result.versionName
     }, null, 2) + '\n', 'utf8');
   }
-  console.log(`Android release prepared: ${result.versionName} code ${result.versionCode}; published=${result.published}`);
+  console.log(`Android release prepared: ${result.versionName} code ${result.versionCode}; published=${result.published}; staged=${result.staged === true}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

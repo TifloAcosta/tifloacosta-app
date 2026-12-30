@@ -150,3 +150,42 @@ test('mismatched internal upload code stops before updating track', async () => 
     build:async()=>{},packageRelease:async()=>({}),aabPath:'release.aab'}), /does not match/);
   assert.equal(svc.calls.includes('updateTrack'),false);
 });
+
+test('foreground-service declaration draft preserves serving internal version and never publishes or notifies', async () => {
+  const svc = services();
+  const previous = { name:'1.3.8', status:'completed', versionCodes:['10'] };
+  svc.play.listTracks = async () => { svc.calls.push('listTracks'); return { tracks:[{track:'internal', releases:[previous]}] }; };
+  svc.play.updateTrackReleases = async (_edit, track, releases) => {
+    svc.calls.push('updateTrackReleases');
+    assert.equal(track,'internal');
+    assert.deepEqual(releases[0],previous);
+    assert.equal(releases.length,2);
+    assert.equal(releases[1].status,'draft');
+    assert.deepEqual(releases[1].versionCodes,['11']);
+  };
+  const out = await runRelease({ request:internalRequest({status:'draft'}), ownerInternal:true, publish:true,
+    play:svc.play, oneSignal:svc.oneSignal, build:async()=>{}, packageRelease:async()=>({}),aabPath:'signed.aab' });
+  assert.equal(out.published,false);
+  assert.equal(out.staged,true);
+  assert.deepEqual(svc.calls,['createEdit','listTracks','listBundles','uploadBundle','updateTrackReleases','validateEdit','commitEdit']);
+});
+
+test('foreground-service declaration draft does not overwrite unknown or existing drafts', async () => {
+  for (const releases of [[], [{name:'other',status:'draft',versionCodes:['10']}], [{name:'1.8.0',status:'draft',versionCodes:['11']}]]) {
+    const svc=services();
+    svc.play.listTracks=async()=>({tracks:[{track:'internal',releases}]});
+    await assert.rejects(runRelease({request:internalRequest({status:'draft'}),ownerInternal:true,publish:true,
+      play:svc.play,build:async()=>{throw Error('must not build')},packageRelease:async()=>({}),aabPath:'signed.aab'}),/unexpected track state|already on the internal track/);
+    assert.equal(svc.calls.includes('uploadBundle'),false);
+  }
+});
+
+test('draft still refuses to commit on failed policy validation', async () => {
+  const svc=services();
+  svc.play.listTracks=async()=>({tracks:[{track:'internal',releases:[{name:'1.3.8',status:'completed',versionCodes:['10']}]}]});
+  svc.play.updateTrackReleases=async()=>{};
+  svc.play.validateEdit=async()=>{throw Error('Foreground Service permissions must be declared')};
+  await assert.rejects(runRelease({request:internalRequest({status:'draft'}),ownerInternal:true,publish:true,
+    play:svc.play,build:async()=>{},packageRelease:async()=>({}),aabPath:'signed.aab'}),/Foreground Service/);
+  assert.equal(svc.calls.includes('commitEdit'),false);
+});

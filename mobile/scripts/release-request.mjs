@@ -35,10 +35,13 @@ export function assertAndroid18ProductionScope(request, { publish = false, ref =
 // A separate explicit internal-channel release is not production acceptance.
 // It exists solely to validate the official Play-installed application and upgrade.
 export function assertAndroid18InternalScope(request, { publish = false, ref = '', marker = '' } = {}) {
-  const validMarker = /^internal 1\.8\.0 - existing-single-tester - authorized 2026-12-30$/.test(marker);
+  const expectedMarker = request?.status === 'draft'
+    ? 'internal 1.8.0 - draft only for foreground service declaration - no rollout 2026-12-30'
+    : 'internal 1.8.0 - existing-single-tester - authorized 2026-12-30';
+  const validMarker = marker === expectedMarker;
   if (!publish || ref !== 'development/android-native-next' || !validMarker ||
       request?.versionName !== '1.8.0' || request.track !== 'internal' ||
-      request.status !== 'completed' || request.confirmProduction !== false ||
+      !['completed', 'draft'].includes(request.status) || request.confirmProduction !== false ||
       request.notifyUpdate !== false) {
     fail('Android 1.8 internal candidate requires explicit internal-only authorization; no production or notification');
   }

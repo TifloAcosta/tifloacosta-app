@@ -101,6 +101,14 @@ test('official Android 1.8 internal candidate is separately restricted and canno
       evidenceUrl: 'https://github.com/TifloAcosta/tifloacosta-app/issues/400#issuecomment-1',
       authorizationUrl: 'https://github.com/TifloAcosta/tifloacosta-app/issues/400#issuecomment-2' } });
   assert.doesNotThrow(() => assertAndroid18InternalScope(reviewed, options));
+  const draftOptions = { ...options, marker:'internal 1.8.0 - draft only for foreground service declaration - no rollout 2026-12-30' };
+  const draft = { ...reviewed, status:'draft' };
+  assert.doesNotThrow(() => assertAndroid18InternalScope(draft,draftOptions));
+  assert.throws(() => assertAndroid18InternalScope(reviewed,draftOptions),/internal/);
+  assert.throws(() => assertAndroid18InternalScope({...draft,track:'production'},draftOptions),/internal/);
+  assert.throws(() => assertAndroid18InternalScope({...draft,notifyUpdate:true},draftOptions),/internal/);
+  assert.throws(() => assertAndroid18InternalScope({...draft,confirmProduction:true},draftOptions),/internal/);
+
   assert.throws(() => assertAndroid18ProductionScope(reviewed, parityOptions), /production/);
   for (const overrides of [{ track: 'production' },{ track: 'alpha' },{ confirmProduction: true },
       { notifyUpdate: true },{ status: 'draft' },{ versionName: '1.4.2' }]) {

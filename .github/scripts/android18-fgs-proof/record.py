@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Actual screen recording of the Play-signed application in a clean emulator.
+"""Actual screen recording of Google's private testing splits of Play code 26 in a clean emulator.
 No mocked UI, synthetic screenshots, injected app state, user accounts or books.
 Video is retained only after the actual foreground service and notification
 are observed. Failure retains diagnostic UI separately, not a purported proof.
@@ -88,12 +88,24 @@ try:
     # Use a simple remote filename so adb shell quoting is not ambiguous.
     adb('push',p,'/sdcard/Download/TifloAcosta-export-demonstration.txt')
     shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file:///sdcard/Download/TifloAcosta-export-demonstration.txt',check=False)
-    adb('install','-r',temp/'fgs26-package/play26.apk',timeout=160)
+    # Google-generated, signed local testing splits from the same Play bundle.
+    # No app or Play-protection settings are changed.
+    parts=[temp/'fgs26-package'/name for name in ('base.apk','config.x86_64.apk','config.xxhdpi.apk','config.en.apk')]
+    assert all(part.is_file() for part in parts)
+    adb('install-multiple','-r',*parts,timeout=160)
     installed=shell('dumpsys','package',package)
     assert re.search(r'versionCode=26\b',installed) and 'versionName=1.8.0' in installed
     shell('pm','grant',package,'android.permission.POST_NOTIFICATIONS')
-    shell('am','start','-n',activity,'--es','tifloacosta-open-section','reader')
-    tap(r'^Import$|^Importar$',seconds=50)
+    shell('input','keyevent','KEYCODE_WAKEUP')
+    shell('wm','dismiss-keyguard',check=False)
+    shell('am','start','-W','-n',activity,'--es','tifloacosta-open-section','reader',timeout=45)
+    # A slow fresh emulator may show a Pixel Launcher ANR. Dismiss only
+    # that system launcher dialog, then try the real app launch once.
+    launcher=find(r"Pixel Launcher isn't responding",seconds=5,required=False)
+    if launcher is not None:
+        tap(r'^Close app$',seconds=10)
+        shell('am','start','-W','-n',activity,'--es','tifloacosta-open-section','reader',timeout=45)
+    tap(r'^Import$|^Importar$',seconds=55)
     tap(r'^Files$|^Archivos$')
     # Android document picker. Select the local file from Downloads.
     item=r'TifloAcosta[- ]export[- ]demonstration'
@@ -129,7 +141,10 @@ try:
         time.sleep(.3)
     if not running: raise RuntimeError('No real foreground conversion service observed after Generate')
     screenshot('generation-active.png')
-    shell('input','keyevent','KEYCODE_HOME')
+    # Moving to the ordinary device settings screen proves foreground-service
+    # behavior while a different application is in front, avoiding a cold
+    # Pixel Launcher ANR. The notification remains user-accessible.
+    shell('am','start','-a','android.settings.SETTINGS')
     time.sleep(.8)
     running=active_service()
     if not running: raise RuntimeError('Conversion ended before leaving app; no background proof')
@@ -154,7 +169,7 @@ try:
     adb('pull','/sdcard/fgs26-proof.mp4',out/'demo.mp4',timeout=120)
     video=out/'demo.mp4'
     if video.stat().st_size<100000: raise RuntimeError('Screen recording is too short or empty')
-    (out/'verified.txt').write_text(f'Actual installed Google Play signed TifloAcosta 1.8.0 code 26, Android API {api}. User-visible Generate, active service outside app, notification and Cancel, service stopped. Synthetic test document.\n')
+    (out/'verified.txt').write_text(f'Actual installed Google Play signed private testing splits of TifloAcosta 1.8.0 code 26, Android API {api}. User-visible Generate, active service outside app, notification and Cancel, service stopped. Synthetic test document.\n')
     print((out/'verified.txt').read_text())
 except BaseException:
     try:screenshot('failure.png')

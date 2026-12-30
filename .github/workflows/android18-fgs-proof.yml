@@ -24,13 +24,21 @@ jobs:
       - name: Download existing official Play-signed APK, no upload or build
         env:
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-        run: node .github/scripts/android18-fgs-proof/download.mjs
+        run: node .github/scripts/android18-fgs-proof/download.mjs ${{ matrix.api }}
       - name: Verify APK signature and identity
         run: |
           set -euo pipefail
           tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
-          "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/fgs26-package/play26.apk"
-          "$tools/aapt" dump badging "$RUNNER_TEMP/fgs26-package/play26.apk" | grep -F "package: name='com.tifloacosta.app' versionCode='26' versionName='1.8.0'"
+          shopt -s nullglob
+          files=("$RUNNER_TEMP/fgs26-package/"*.apk)
+          test "${#files[@]}" -eq 4
+          expected="$(cat "$RUNNER_TEMP/fgs26-package/certificate.txt")"
+          for part in "${files[@]}"; do
+            result="$("$tools/apksigner" verify --print-certs "$part")"
+            actual="$(printf '%s\n' "$result" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]')"
+            test -n "$expected" && test "$expected" = "$actual"
+          done
+          "$tools/aapt" dump badging "$RUNNER_TEMP/fgs26-package/base.apk" | grep -F "package: name='com.tifloacosta.app' versionCode='26' versionName='1.8.0'"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

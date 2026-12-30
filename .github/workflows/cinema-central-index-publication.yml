@@ -55,7 +55,11 @@ jobs:
           import {validSlot,shouldRefresh} from './scripts/cinema-index-schedule.mjs';
           if(process.env.REQUEST_MODE==='scheduled'){
             const slot=process.env.REQUEST_SLOT;
-            if(!validSlot(slot,Date.now()))throw Error('Invalid or expired UTC schedule slot');
+            // A delayed backup may recover any still-current six-hour slot. The
+            // dedicated Worker retains its original one-hour acceptance window.
+            const slotTime=Date.parse(slot), now=Date.now();
+            if(!validSlot(slot,slotTime)||!Number.isFinite(now)||slotTime>now||now-slotTime>=6*3600000)
+              throw Error('Invalid or expired UTC schedule slot');
             const proceed=await shouldRefresh(Date.parse(slot));
             await appendFile(process.env.GITHUB_OUTPUT,'proceed='+proceed+'\n');
             console.log(JSON.stringify({scheduled:true,proceed}));

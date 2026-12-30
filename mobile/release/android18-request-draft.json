@@ -1,0 +1,16 @@
+{
+  "versionName": "1.8.0",
+  "track": "production",
+  "status": "draft",
+  "confirmProduction": false,
+  "priority": 2,
+  "notifyUpdate": false,
+  "notes": {
+    "es": "Nueva navegación accesible con TalkBack y más posibilidades de personalización. TifloLector incorpora 86 voces neuronales de descarga opcional, lectura sin conexión y exportación de audio y DAISY. Mejoras en Mi Música, Multicines, Actualidad, Podcasts y Vídeos. Identificación musical con ShazamKit.",
+    "en": "New TalkBack-accessible navigation and more customization options. TifloLector adds 86 optionally downloadable neural voices, offline reading, and audio and DAISY export. Improvements to My Music, Multicines, News, Podcasts and Videos. Music recognition with ShazamKit.",
+    "pt": "Nova navegação acessível com TalkBack e mais opções de personalização. O TifloLector inclui 86 vozes neuronais de transferência opcional, leitura offline e exportação de áudio e DAISY. Melhorias em A Minha Música, Multicines, Atualidade, Podcasts e Vídeos. Reconhecimento musical com ShazamKit.",
+    "fr": "Nouvelle navigation accessible avec TalkBack et davantage d’options de personnalisation. TifloLector propose 86 voix neuronales à télécharger au choix, la lecture hors ligne et l’export audio et DAISY. Améliorations de Ma musique, Multicines, Actualité, Podcasts et Vidéos. Reconnaissance musicale avec ShazamKit.",
+    "it": "Nuova navigazione accessibile con TalkBack e più opzioni di personalizzazione. TifloLector offre 86 voci neurali scaricabili facoltativamente, lettura offline ed esportazione audio e DAISY. Miglioramenti a La mia musica, Multicines, Attualità, Podcast e Video. Riconoscimento musicale con ShazamKit.",
+    "de": "Neue TalkBack-gerechte Navigation und mehr Anpassungsmöglichkeiten. TifloLector bietet 86 optional herunterladbare neuronale Stimmen, Offline-Lesen sowie Audio- und DAISY-Export. Verbesserungen bei Meine Musik, Multicines, Nachrichten, Podcasts und Videos. Musikerkennung mit ShazamKit."
+  }
+}

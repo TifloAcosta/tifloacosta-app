@@ -33,7 +33,10 @@ def verify_public_dex(dex, hashes):
             "Integrated runtime registry missing")
     require(any(b"Lcom/tifloacosta/nativeprototype/ReaderNeuralAndroid18PublicApprovalRegistry;" in d for d in dex),
             "Independent reviewed public approval registry missing")
-    require(not any(b"Lcom/tifloacosta/nativeprototype/ReaderNeuralCandidateRegistry;" in d for d in dex),
+    require(not any(marker in d for d in dex for marker in (
+                    b"Lcom/tifloacosta/nativeprototype/ReaderNeuralCandidateRegistry;",
+                    b"Lcom/tifloacosta/nativeprototype/ReaderNeuralAndroid18OwnerQARegistry;",
+                    b"TIFLO_ANDROID18_OWNER_QA_NO_PUBLIC_APPROVAL")),
             "Diagnostic provider in public release")
     for marker in candidate_check.CONSENT_MARKERS:
         require(any(marker in d for d in dex), "Supertonic assent marker missing")

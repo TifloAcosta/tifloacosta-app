@@ -1,0 +1,115 @@
+name: Android 1.8 private owner Pixel QA (encrypted, no publication)
+on:
+  push:
+    branches:
+      - development/android-native-next
+    paths:
+      - '.github/workflows/android-18-owner-pixel-qa.yml'
+      - '.github/scripts/android18-owner/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-18-owner-pixel-qa
+  cancel-in-progress: false
+
+jobs:
+  owner-apk:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      ONESIGNAL_DISABLE_LOCATION: "true"
+      TIFLO_ANDROID_VERSION_NAME: "1.8-owner-qa"
+      TIFLO_ANDROID_VERSION_CODE: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Validate owner isolation and artifact verifier
+        run: python3 .github/scripts/android18-owner/test-owner-qa.py
+      - name: Create disposable independent project
+        run: |
+          set -euo pipefail
+          # Never request, expose or reuse Play, ShazamKit, cinema or signing credentials.
+          for name in ORG_GRADLE_PROJECT_tifloShazamAar ORG_GRADLE_PROJECT_tifloShazamEndpoint \
+            ORG_GRADLE_PROJECT_tifloShazamCloudProject TIFLO_ANDROID_CINEMA_DRIVE_KEY \
+            TIFLO_ANDROID_DIAGNOSTIC_KEYSTORE_PATH ANDROID_KEYSTORE_PATH \
+            ORG_GRADLE_PROJECT_tifloNeuralAndroid18PublicReviewDir; do
+            test -z "${!name:-}"
+          done
+          work="$RUNNER_TEMP/owner18-worktree"
+          git worktree add --detach "$work" "$GITHUB_SHA"
+          cd "$work/mobile"
+          npm ci
+          npm run sync:android
+          python3 "$GITHUB_WORKSPACE/.github/scripts/android18-owner/stage-owner-qa.py" "$work"
+      - name: Prepare the four pinned ARM64 runtime inputs, no model weights
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/owner18-worktree"
+          candidate="$RUNNER_TEMP/owner18-runtime"
+          bash android-native-prototype/neural-runtime-candidate/prepare.sh "$candidate"
+          python3 android-native-prototype/neural-runtime-candidate/prepare-release-notices.py "$candidate"
+          command -v pdftotext >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y poppler-utils; }
+          python3 android-native-prototype/neural-runtime-candidate/prepare-japanese-magpie-notices.py "$candidate"
+          bash android-native-prototype/neural-runtime-candidate/prepare-magpie-runtime.sh "$candidate" arm64-v8a
+          echo "ORG_GRADLE_PROJECT_tifloNeuralReleaseCandidateDir=$candidate" >> "$GITHUB_ENV"
+      - name: Build minified independent debug app for 64-bit Pixel
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/owner18-worktree/mobile/android"
+          bash gradlew --no-daemon -PtifloIndependentTest=true :tifloacosta-native:testDebugUnitTest \
+            --tests com.tifloacosta.nativeprototype.ReaderNeuralAndroid18OwnerQAPackageTest
+          bash gradlew --no-daemon -PtifloIndependentTest=true :app:assembleDebug
+      - name: Verify the exact APK and encrypt only for private handoff
+        run: |
+          set -euo pipefail
+          umask 077
+          apk="$RUNNER_TEMP/owner18-worktree/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+          tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/owner18-signature.txt"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/owner18-badging.txt"
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/owner18-manifest.txt"
+          python3 .github/scripts/android18-owner/verify-owner-qa.py "$apk" "$RUNNER_TEMP/owner18-runtime" \
+            "$RUNNER_TEMP/owner18-badging.txt" "$RUNNER_TEMP/owner18-manifest.txt"
+          out="$RUNNER_TEMP/owner18-encrypted"
+          mkdir -m 700 "$out"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$apk" -outform DER \
+            -out "$out/TifloAcosta-Pruebas-1.8.apk.cms" .github/scripts/android18-owner/recipient.pem
+          {
+            echo "DIAGNOSTICO PRIVADO. No es una version publica ni una actualizacion de la app instalada."
+            echo "Package: com.tifloacosta.app.pruebas18"
+            echo "Version: 1.8-owner-qa (ARM64)"
+            echo "Commit: $GITHUB_SHA"
+            echo "Run: $GITHUB_RUN_ID"
+            printf 'APK SHA-256: '; sha256sum "$apk" | cut -d' ' -f1
+            printf 'Signed APK certificate: '; awk '/certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/owner18-signature.txt"
+            printf 'Encrypted artifact SHA-256: '; sha256sum "$out/TifloAcosta-Pruebas-1.8.apk.cms" | cut -d' ' -f1
+            echo "Four pinned neural engines; actual Pixel and TalkBack validation pending."
+            echo "ShazamKit, production Drive credentials and production account/push integration excluded deliberately."
+          } > "$out/INFORMACION.txt"
+      - name: Retain encrypted APK and provenance only
+        uses: actions/upload-artifact@v4
+        with:
+          name: tifloacosta-1.8-owner-encrypted
+          path: ${{ runner.temp }}/owner18-encrypted/*
+          retention-days: 7
+          if-no-files-found: error
+      - name: Remove disposable build and runtime
+        if: always()
+        run: |
+          git worktree remove --force "$RUNNER_TEMP/owner18-worktree" || true
+          rm -rf "$RUNNER_TEMP/owner18-worktree" "$RUNNER_TEMP/owner18-runtime" "$RUNNER_TEMP/owner18-encrypted"

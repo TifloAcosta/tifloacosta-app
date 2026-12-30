@@ -26,6 +26,11 @@ class PublicDexTest(unittest.TestCase):
     def test_debug_provider_refused(self):
         with self.assertRaisesRegex(ValueError,"Diagnostic"):
             mod.verify_public_dex(self.dex+[self.debug],self.hashes)
+    def test_owner_qa_provider_refused(self):
+        for marker in (b"Lcom/tifloacosta/nativeprototype/ReaderNeuralAndroid18OwnerQARegistry;",
+                       b"TIFLO_ANDROID18_OWNER_QA_NO_PUBLIC_APPROVAL"):
+            with self.assertRaisesRegex(ValueError,"Diagnostic"):
+                mod.verify_public_dex(self.dex+[marker],self.hashes)
     def test_missing_engine_review(self):
         with self.assertRaisesRegex(ValueError,"evidence"):
             mod.verify_public_dex(self.dex[:-1],self.hashes)

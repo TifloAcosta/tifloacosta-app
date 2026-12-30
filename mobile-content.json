@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T11:20:52.727Z",
+  "generatedAt": "2026-12-30T16:11:05.275Z",
   "resources": [
     {
       "kind": "resource",
@@ -8658,6 +8658,233 @@
   "news": [
     {
       "kind": "news",
+      "id": "9to5mac-ce75f3dda6c30a86:en",
+      "sourceId": "9to5mac-ce75f3dda6c30a86",
+      "lang": "en",
+      "title": "iOS 27 adds new Messages app setting I instantly started using",
+      "summary": "iOS 27 brought several new features to the Messages app, including a setting that’s long been a popular request: the ability to customize or turn off the audio button. Here’s how to use it. more…",
+      "body": "iOS 27 brought several new features to the Messages app, including a setting that’s long been a popular request: the ability to customize or turn off the audio button. Here’s how to use it.\n\nWith iOS 27, Apple fixed a lot of bugs and also granted many feature requests from over the years.\n\nSiri AI is the biggest example of that, offering a big upgrade over the old Siri. But smaller changes in apps like Calendar , Mail , and Messages reflect this focus on wish fulfillment.\n\nIn Messages, there’s a new setting that I instantly starting using. It lets you turn off the audio button that normally lives on the right side of the text input field.\n\nThe audio button has been conveniently accessible there for years, but I never use it. I don’t think I’ve ever sent an audio message. Sometimes I use dictation, but that’s always available from the bottom-right of the keyboard.\n\nSince I never need that button, the only time it gets pressed is by accident. And as I suspect a lot of users have encountered— including Justin Bieber —it’s very easy to hit by accident.\n\nThankfully, iOS 27 has the fix. To disable the audio button, follow these steps:\n\nEven if you turn the audio button off, you can still send audio messages by hitting the + button to open your iMessage apps then selecting ‘Audio.’\n\nIf you prefer to keep the button active, you can alternately now select ‘Record Audio’ or ‘Start Dictation’ as its function. That way the button will always stay set to your preference instead of dynamically changing like it did before.\n\nWill you disable the audio button in Messages? Let us know in the comments.",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/30/ios-27-adds-new-messages-app-setting-i-instantly-started-using/",
+      "publishedAt": "2026-12-30T15:45:10.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "techcrunch-cfb3886a8b49e6b9:en",
+      "sourceId": "techcrunch-cfb3886a8b49e6b9",
+      "lang": "en",
+      "title": "How to get the AI pop-ups in your Google Docs to go away",
+      "summary": "Here's what you need to do to get those pesky \"write with Gemini\" pop-ups to go away.",
+      "body": "It happened to me: I opened a Google Doc to write an article, and I was immediately confronted with a text box inviting me to “write with Gemini.” I looked for some button to swipe away the garish AI display, but I could not find it. It made me mad.\n\nNow, instead of writing the article I’m supposed to be working on, I am writing about how to get the AI pop-ups off your Google Docs screen. You’re welcome.\n\nThe first fix is pretty straightforward:\n\nThat’s one annoying AI pop-up out of your way, but while you’re at it, why not turn off some other potentially bothersome AI features that are embedded across the Google ecosystem? As Benjamin Franklin once said , “An ounce of prevention is worth a pound of cure.” He was talking about fire safety. I am talking about product design.\n\nInstead of turning off each individual AI feature like a game of Whac-A-Mole, we can disable “smart features” across our Google workspace via Gmail. Yes, for some reason this menu — which applies to other apps across the platform — exists specifically within the Gmail app.\n\nGoogle is always testing new features, so before the next time we update this article, you might encounter some other pesky AI features that you don’t need. If you want to get proactive about keeping your Google products (sort of) AI-free, or if the above fixes aren’t cutting it, you might want to try a browser extension.\n\nIn the Google Chrome web browser, you can download an extension called Bye Bye Gemini , which uses CSS to hide AI elements in products like Google Search, Gmail, YouTube, Drive, Docs, Sheets, Meet, Maps, and more. The app is free, but you can upgrade to the pro version to toggle specific features within these apps on and off.",
+      "sourceName": "TechCrunch",
+      "originalUrl": "https://techcrunch.com/2026/12/30/how-to-turn-off-ai-in-your-google-docs/",
+      "publishedAt": "2026-12-30T15:27:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-73fe5628d055a22e:en",
+      "sourceId": "9to5mac-73fe5628d055a22e",
+      "lang": "en",
+      "title": "iOS 27.4 hints at button change on future iPhone models",
+      "summary": "iOS 27.4 is currently available in beta, and leaker pdfu has discovered that it hints at a button change coming to future iPhone models. more…",
+      "body": "iOS 27.4 is currently available in beta, and leaker pdfu has discovered that it hints at a button change coming to future iPhone models.\n\nLast year a leak suggested that Apple would simplify the Camera Control button on the iPhone 18 series. Specifically, it said the current touch-sensitive features would be dropped, making Camera Control a more straightforward point-and-shoot button.\n\nWhen iPhone 18 Pro launched this fall, however, Camera Control worked the same as always. Apple now downplays the touch-sensitive features in its marketing and in iOS, but they’re still available.\n\nHowever, a new iOS 27.4 leak uncovered by pdfu suggests that the original rumor could still prove true. Here’s his post :\n\nThese changes in iOS 27.4 align well with what was previously predicted. And despite iPhone 18 Pro supporting all touch-sensitive Camera Control features, the timing of iOS 27.4 suggests that the base iPhone 18 and/or iPhone 18e might not.\n\nApple is rumored to have three new iPhone models launching early in 2027: iPhone 18, iPhone 18e, and iPhone Air 2. And just yesterday, another leak suggested that iPhone 18e might gain Camera Control. No ‘e’ model has previously offered the button.\n\nBased on other reporting about Apple’s cost-cutting measures for iPhone 18 and 18e, it would make a lot of sense for a simplified Camera Control to ship with those models. And iOS 27.4 is expected to launch publicly in late January or early February, shortly before the rumored debut of new iPhone hardware.\n\nDo you ever use Camera Control’s touch-sensitive features? If so, what for? Let us know in the comments.",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/30/ios-27-4-hints-at-button-change-on-future-iphone-models/",
+      "publishedAt": "2026-12-30T15:20:41.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-c6319f40d4f70994:en",
+      "sourceId": "the-verge-c6319f40d4f70994",
+      "lang": "en",
+      "title": "Google’s Gemini AI code breach is being investigated by the FBI",
+      "summary": "The FBI is reportedly investigating the cyberattack against Google that enabled hackers to steal code from two recently released Gemini AI models. Citing \"a person familiar with the matter,\" the Financial Times reports that Google is working with the agency to resolve the incident, though the extent of what was stolen from the Gemini 4 […]",
+      "body": "The FBI is reportedly investigating the cyberattack against Google that enabled hackers to steal code from two recently released Gemini AI models. Citing \"a person familiar with the matter,\" the Financial Times reports that Google is working with the agency to resolve the incident, though the extent of what was stolen from the Gemini 4 Hydrogen and Carbon models remains unconfirmed.\n\nIn the absence of detailed information on what was stolen, speculation has spread on X and Reddit that the hack could be as serious as the theft of Gemini model weights. Weights, the numerical parameters that determine how AI models achieve their outputs, would …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/tech/1063534/google-gemini-hydrogen-carbon-ai-code-theft-fbi",
+      "publishedAt": "2026-12-30T14:28:47.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-49bf3d56a314852b:en",
+      "sourceId": "the-verge-49bf3d56a314852b",
+      "lang": "en",
+      "title": "SwitchBot’s new AI Art Frame made me rethink color E Ink",
+      "summary": "Ihave never been a big fan of color E Ink displays. I love artwork and photographs with rich, vibrant colors, and E Ink's muted palette has never appealed to me. But after spending some time with SwitchBot's second-generation Art Frame, I'm slowly coming around. Not only was I struck by how much some of the […]",
+      "body": "Ihave never been a big fan of color E Ink displays. I love artwork and photographs with rich, vibrant colors, and E Ink's muted palette has never appealed to me. But after spending some time with SwitchBot's second-generation Art Frame , I'm slowly coming around.\n\nNot only was I struck by how much some of the artwork resembled actual prints, but I also had more fun than I expected experimenting with the display. I even enjoyed using some of SwitchBot's gimmicky AI tools to turn my own doodles into artwork, which I was happy to put on display. Despite its shortcomings, the Art Frame 2 is a surprisingly versatile way to bring more art into your …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/tech/1056125/switchbot-e-ink-ai-art-frame-2-hands-on",
+      "publishedAt": "2026-12-30T14:00:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "ars-technica-fa6fe7ab49b7b2d1:en",
+      "sourceId": "ars-technica-fa6fe7ab49b7b2d1",
+      "lang": "en",
+      "title": "Customers paid the price for smart gadget companies’ growing pains in 2026",
+      "summary": "Op-ed: A fridge should keep food cold, even without the latest software.",
+      "body": "Smart device owners have never had it easy. As early adopters of newly connected devices, they sometimes feel like a testing ground, forced to navigate cybersecurity risks , software bugs, inconsistent support, and high prices. In 2026, some of the missteps smart gadget companies made remind us that people can't—and shouldn't—have to navigate these obstacles alone.\n\nPart of the challenge is that devices like connected refrigerators and glasses are still nascent compared to some other consumer technologies. Vendors are continuously figuring out how to sustain these products and their businesses. Facing industry-wide hurdles, like managing and scaling infrastructure, keeping proprietary software up to date, and generating revenue, some of these companies forced customers to bear the brunt of their own growing pains.\n\nSometimes software updates bring smart gadget owners exciting new features or improve functionality. It’s understandable that updates can, on occasion, introduce bugs or flaws. These are certainly forgivable when the manufacturer addresses them promptly and effectively, with a clear explanation for customers. But when an update bricks devices, we’re left wondering if choosing a dumb version would be wiser.\n\nRead full article\n\nComments",
+      "sourceName": "Ars Technica",
+      "originalUrl": "https://arstechnica.com/gadgets/2026/12/smart-gadget-vendors-made-dumb-devices-feel-smart-in-2026/",
+      "publishedAt": "2026-12-30T13:00:27.000Z",
+      "categories": [
+        "tecnologia-general",
+        "programas-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-9ee2a70234febf8e:en",
+      "sourceId": "9to5mac-9ee2a70234febf8e",
+      "lang": "en",
+      "title": "iOS 27 adds an all-new app to your iPhone’s Home Screen",
+      "summary": "Apple released iOS 27 to everyone in September, including a ton of new Siri and Apple Intelligence features. One of the biggest changes here is the addition of an all-new Siri app. This marks the first time that Siri has been offered as a standalone app for iPhone users, once you opt in to Siri AI… more…",
+      "body": "Apple released iOS 27 to everyone in September, including a ton of new Siri and Apple Intelligence features. One of the biggest changes here is the addition of an all-new Siri app. This marks the first time that Siri has been offered as a standalone app for iPhone users, once you opt in to Siri AI…\n\nAfter you update to iOS 27 and enable Siri AI, you’ll see the new Siri icon appear on your iPhone’s Home Screen. This app is also coming to the Mac with macOS 27, Vision Pro with visionOS 27, iPad with iPadOS 27, and Apple Watch with watchOS 27.\n\nThe Siri app in iOS 27 lets you revisit all your conversations with Siri and easily start new ones. The Siri app syncs with iCloud, so you can continue conversations across all of your Apple devices. It features a chat-style interface with a stream of your previous conversations. You can also upload photos and files to the Siri app for analysis.\n\nThe Siri app ties into the new Siri AI and Apple Intelligence capabilities introduced in iOS 27. This includes access to broad world knowledge, personal context of everything on your iPhone, and much more. Siri AI can also recognize what’s on your screen and answer questions about it.\n\nWith access to that personal context, Siri AI can reference things like your messages, emails, photos, and more to answer your specific questions.\n\nThe Siri app, however, won’t be coming to all iPhone models. It will be available on devices that support Apple Intelligence, which covers the iPhone 15 Pro and newer:\n\nApple has recently added several new iPhone apps by default, including Image Playground as part of iOS 18.2 in December 2024. Last year’s iOS 26 update added the new Preview and Games apps for iPhone users.\n\nI’ve come to enjoy the Siri app as a way to quickly ask trivia and world knowledge questions, basic AI interactions, and view the history of my Siri interactions. It’s not nearly as full featured as the ChatGPT or Claude apps, but it’s a nice way for those basic, one-off conversations.\n\nWhat do you think of the new Siri app in iOS 27? Have you updated yet? Let us know down in the comments.\n\nFollow Chance : Threads , Bluesky , Instagram , and Mastodon .",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/30/ios-27-adds-an-all-new-app-to-your-iphones-home-screen/",
+      "publishedAt": "2026-12-30T12:15:00.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general",
+        "apps-accesibles",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "cti-once-cfb57f96da5fb158:es",
+      "sourceId": "cti-once-cfb57f96da5fb158",
+      "lang": "es",
+      "title": "Modos-ON ¡Ya disponible el informe de accesibilidad del videojuego Marvel: Lobezno para PlayStation 5!",
+      "summary": "Desde el Centro de Tiflotecnología e Innovación de la ONCE (CTI) se ha realizado un análisis detallado evaluando sus distintos apartados y su impacto en la experiencia de juego.",
+      "body": "Desde el Centro de Tiflotecnología e Innovación de la ONCE (CTI) se ha realizado un análisis detallado evaluando sus distintos apartados y su impacto en la experiencia de juego.\n\nEn el siguiente enlace encontrarás todo lo relacionado con la accesibilidad de este título:\n\nInforme evaluación Marvel: Lobezno para PlayStation 5",
+      "sourceName": "CTI de la ONCE",
+      "originalUrl": "https://cti.once.es/noticias/ya-disponible-el-informe-de-accesibilidad-del-videojuego-marvel-lobezno-para-playstation-5",
+      "publishedAt": "2026-12-30T12:00:00.000Z",
+      "categories": [
+        "tecnologia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-b7935c48e64fe15c:en",
+      "sourceId": "the-verge-b7935c48e64fe15c",
+      "lang": "en",
+      "title": "The year AI hacked it all",
+      "summary": "2026 was the year of fibermaxxing, Robert Pattinson's omnipresence, and the Knicks' historic championship run. It was also, undoubtedly, the year of AI security disasters - and the people trying to stop them. Starting in April, AI cybersecurity hiccups came fast and furious, with a new headline or disclosure every month, if not every week […]",
+      "body": "2026 was the year of fibermaxxing, Robert Pattinson's omnipresence, and the Knicks' historic championship run. It was also, undoubtedly, the year of AI security disasters - and the people trying to stop them.\n\nStarting in April, AI cybersecurity hiccups came fast and furious, with a new headline or disclosure every month, if not every week or even few days. Anthropic carefully rolled out a model that found vulnerabilities in \"every major operating system and web browser,\" only to see it fall into the hands of unauthorized users, then - a couple of months later - get briefly pulled offline due to national security concerns. Immediately after, …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1061417/ai-security-hugging-face-openai-anthropic",
+      "publishedAt": "2026-12-30T12:00:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "applevis-apps-ed7c29fec0446e6b:en",
+      "sourceId": "applevis-apps-ed7c29fec0446e6b",
+      "lang": "en",
+      "title": "Strain Zero: Pandemic Sim",
+      "summary": "You are strain zero. One patient, somewhere on the planet. Evolve your disease and reach the whole world before humanity finds a cure. INFECT THE WORLD The real map of Earth: 82 countries or groups of countries, each with its own population, wealth and climate. Planes and ships carry the disease from one continent to the next. Every infected country turns red; as its people fall, its cities go dark one by one, until the whole planet is black. EVOLVE YOUR STRAIN Transmission, symptoms, abilities: 48 mutations across three branches, synergies to complete, rare mutations drawn at random and spontaneous mutations to pick from three cards. Show yourself too early and the world wakes up. Before each game, pick up to two strain perks, unlocked with your stars. RACE THE CURE Once the global alert sounds, the labs get to work. See which countries drive the research, slow them down, harden your strain, and finish before the cure is rolled out. DILEMMAS AND A WORLD THAT FIGHTS BACK An infected star goes on a world tour, a festival draws huge crowds: let it happen or stay in the shadows? More than 40 world events, closed borders, airports and seaports, wars, heatwaves, market crashes. SIX AGENTS Bacterium, virus, fungus, parasite, prion and nano-swarm: each one plays differently. Three difficulty levels, stars to earn, agents to unlock. EARTH OR AN INVENTED WORLD After your first win, play on planets generated for every game: brand-new continents, countries, climates and wealth. World traits (ice age, megacities, age of distrust…) that change your whole strategy. A CHALLENGE EVERY DAY The same world for everyone, with a theme for each day of the week (Cure Monday, Race Friday, Brutal Saturday…). Beat the ghost strain, keep your streak, share your result or send a game code to a friend. EIGHT SCENARIOS Far North, The Island, Vaccinated World, The Silence, Cold War… Hand-crafted games with three goals each and vials to earn. OR SAVE HUMANITY In Cure mode, switch sides: test, close, fund research and keep people’s trust, before the death toll passes the threshold. • Buy once: every future update included for life. No ads, no in-app purchases, no account • Plays offline • In 14 languages: English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Turkish, Russian, Japanese, Korean and Chinese",
+      "body": "You are strain zero. One patient, somewhere on the planet. Evolve your disease and reach the whole world before humanity finds a cure.\n\nINFECT THE WORLD The real map of Earth: 82 countries or groups of countries, each with its own population, wealth and climate. Planes and ships carry the disease from one continent to the next. Every infected country turns red; as its people fall, its cities go dark one by one, until the whole planet is black.\n\nEVOLVE YOUR STRAIN Transmission, symptoms, abilities: 48 mutations across three branches, synergies to complete, rare mutations drawn at random and spontaneous mutations to pick from three cards. Show yourself too early and the world wakes up. Before each game, pick up to two strain perks, unlocked with your stars.\n\nRACE THE CURE Once the global alert sounds, the labs get to work. See which countries drive the research, slow them down, harden your strain, and finish before the cure is rolled out.\n\nDILEMMAS AND A WORLD THAT FIGHTS BACK An infected star goes on a world tour, a festival draws huge crowds: let it happen or stay in the shadows? More than 40 world events, closed borders, airports and seaports, wars, heatwaves, market crashes.\n\nSIX AGENTS Bacterium, virus, fungus, parasite, prion and nano-swarm: each one plays differently. Three difficulty levels, stars to earn, agents to unlock.\n\nEARTH OR AN INVENTED WORLD After your first win, play on planets generated for every game: brand-new continents, countries, climates and wealth. World traits (ice age, megacities, age of distrust…) that change your whole strategy.\n\nA CHALLENGE EVERY DAY The same world for everyone, with a theme for each day of the week (Cure Monday, Race Friday, Brutal Saturday…). Beat the ghost strain, keep your streak, share your result or send a game code to a friend.\n\nEIGHT SCENARIOS Far North, The Island, Vaccinated World, The Silence, Cold War… Hand-crafted games with three goals each and vials to earn.\n\nOR SAVE HUMANITY In Cure mode, switch sides: test, close, fund research and keep people’s trust, before the death toll passes the threshold.\n\n• Buy once: every future update included for life. No ads, no in-app purchases, no account • Plays offline • In 14 languages: English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Turkish, Russian, Japanese, Korean and Chinese",
+      "sourceName": "AppleVis Apps",
+      "originalUrl": "https://www.applevis.com/apps/ios/games/strain-zero-pandemic-sim",
+      "publishedAt": "2026-12-30T11:52:11.000Z",
+      "categories": [
+        "apple",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "applevis-apps-9fab9b5ae48b9316:en",
+      "sourceId": "applevis-apps-9fab9b5ae48b9316",
+      "lang": "en",
+      "title": "Watchmode",
+      "summary": "Someone mentions a film. You want to watch it tonight. Twenty minutes later you're still hopping between apps trying to work out who actually has it. That's the part Watchmode fixes. Search once, and we'll tell you exactly where anything is streaming: which of your services already includes it, where it's free with ads, and what it costs to rent if it isn't. Netflix, Hulu, Prime Video, Max, Disney+, Apple TV+ and 180 more — all in one place, with the services you already pay for shown first. Then it keeps going. RECOMMENDATIONS THAT ACTUALLY KNOW YOU Rate a handful of things you've loved, and a few you couldn't stand. Watchmode learns fast. Ask it for a movie, a series, or tell it to surprise you — and say whether you want something everyone's talking about, a hidden gem, or a proper deep cut. Every suggestion is already filtered to services you can watch on tonight. No trailers for things you'd have to subscribe to. A SHOW TRACKER THAT KEEPS UP Six shows on the go and no idea where you left off in any of them? Watchmode remembers, episode by episode. Up Next tells you what's ready right now, one tap marks a whole season watched, and you'll get a nudge when a new episode or season finally lands. A WATCHLIST THAT WORKS WHILE YOU FORGET ABOUT IT Add anything you like the look of — the film from the trailer, the series three people have now told you to watch, the one you'll get around to eventually. Then forget about it. When something on your list finally lands on a service you already pay for, Watchmode tells you. No checking. No missing it the month it quietly arrives. And make lists for whatever you want: date night, October horror, the films you're mildly embarrassed to admit you've never seen. SEE WHAT YOUR FRIENDS ARE WATCHING Follow your friends and their ratings show up right on the film you're considering. It's the difference between a stranger's four stars and your mate who's never once steered you wrong. Already have a viewing history? Bring it with you from Trakt.tv, IMDb, Letterboxd or TV Time. SEARCH EVERY SERVICE AT ONCE This is the bit people don't expect. Search across every streaming service in one go, then filter it down properly: by service, genre, cast, director, release year, runtime, language, even by critic score or user rating. Hide everything you've already seen. Sort for the genuinely great stuff. Save a search you'll want again — \"horror on my services, 7.5 and up\" — and re-run it whenever. Want the best-reviewed documentaries on Prime? The highest-rated thrillers you can watch free tonight? That's a few taps. AND WHEN IT'S NOT AVAILABLE HERE Watchmode works in 30 countries — the USA, Canada, Great Britain, Australia, Ireland, New Zealand, Germany, France, Spain, Italy, the Netherlands, Belgium, Austria, Switzerland, Denmark, Sweden, Norway, Finland, Iceland, Poland, Portugal, Brazil, Mexico, Argentina, Colombia, India, Japan, South Korea, Singapore and South Africa. If something isn't streaming where you are, we'll show you where it is. Free to use. Works with the subscriptions you've already got. Got a problem or an idea? A real person reads every email: support@watchmode.com Watchmode isn't affiliated with any streaming service. All logos and trademarks belong to their respective owners.",
+      "body": "Someone mentions a film. You want to watch it tonight. Twenty minutes later you're still hopping between apps trying to work out who actually has it.\n\nThat's the part Watchmode fixes.\n\nSearch once, and we'll tell you exactly where anything is streaming: which of your services already includes it, where it's free with ads, and what it costs to rent if it isn't. Netflix, Hulu, Prime Video, Max, Disney+, Apple TV+ and 180 more — all in one place, with the services you already pay for shown first.\n\nThen it keeps going.\n\nRECOMMENDATIONS THAT ACTUALLY KNOW YOU\n\nRate a handful of things you've loved, and a few you couldn't stand. Watchmode learns fast. Ask it for a movie, a series, or tell it to surprise you — and say whether you want something everyone's talking about, a hidden gem, or a proper deep cut.\n\nEvery suggestion is already filtered to services you can watch on tonight. No trailers for things you'd have to subscribe to.\n\nA SHOW TRACKER THAT KEEPS UP\n\nSix shows on the go and no idea where you left off in any of them? Watchmode remembers, episode by episode. Up Next tells you what's ready right now, one tap marks a whole season watched, and you'll get a nudge when a new episode or season finally lands.\n\nA WATCHLIST THAT WORKS WHILE YOU FORGET ABOUT IT\n\nAdd anything you like the look of — the film from the trailer, the series three people have now told you to watch, the one you'll get around to eventually. Then forget about it.\n\nWhen something on your list finally lands on a service you already pay for, Watchmode tells you. No checking. No missing it the month it quietly arrives.\n\nAnd make lists for whatever you want: date night, October horror, the films you're mildly embarrassed to admit you've never seen.\n\nSEE WHAT YOUR FRIENDS ARE WATCHING\n\nFollow your friends and their ratings show up right on the film you're considering. It's the difference between a stranger's four stars and your mate who's never once steered you wrong.\n\nAlready have a viewing history? Bring it with you from Trakt.tv, IMDb, Letterboxd or TV Time.\n\nSEARCH EVERY SERVICE AT ONCE\n\nThis is the bit people don't expect. Search across every streaming service in one go, then filter it down properly: by service, genre, cast, director, release year, runtime, language, even by critic score or user rating.\n\nHide everything you've already seen. Sort for the genuinely great stuff. Save a search you'll want again — \"horror on my services, 7.5 and up\" — and re-run it whenever.\n\nWant the best-reviewed documentaries on Prime? The highest-rated thrillers you can watch free tonight? That's a few taps.\n\nAND WHEN IT'S NOT AVAILABLE HERE\n\nWatchmode works in 30 countries — the USA, Canada, Great Britain, Australia, Ireland, New Zealand, Germany, France, Spain, Italy, the Netherlands, Belgium, Austria, Switzerland, Denmark, Sweden, Norway, Finland, Iceland, Poland, Portugal, Brazil, Mexico, Argentina, Colombia, India, Japan, South Korea, Singapore and South Africa. If something isn't streaming where you are, we'll show you where it is.\n\nFree to use. Works with the subscriptions you've already got.\n\nGot a problem or an idea? A real person reads every email: [email protected]\n\nWatchmode isn't affiliated with any streaming service. All logos and trademarks belong to their respective owners.",
+      "sourceName": "AppleVis Apps",
+      "originalUrl": "https://www.applevis.com/apps/ios/entertainment/watchmode",
+      "publishedAt": "2026-12-30T10:56:26.000Z",
+      "categories": [
+        "apple",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "conticgo-6cb9777f1f78f1d9:es",
+      "sourceId": "conticgo-6cb9777f1f78f1d9",
+      "lang": "es",
+      "title": "Evaluación de nuestro trabajo y del contenido de nuestra plataforma en 2026",
+      "summary": "Un año más finaliza y desde la asociación os pedimos colaboración para hacer la evaluación del trabajo desarrollado. Agradecemos que contestéis a esta encuesta, si utilizáis los servicios on line de apoyo tecnológico, solo sobre los videos, cursos on line y cuando os atendemos de manera telefónica o através de las salas. Acceso a […] La entrada Evaluación de nuestro trabajo y del contenido de nuestra plataforma en 2026 se publicó primero en Conticgo .",
+      "body": "Un año más finaliza y desde la asociación os pedimos colaboración para hacer la evaluación del trabajo desarrollado.\n\nAgradecemos que contestéis a esta encuesta, si utilizáis los servicios on line de apoyo tecnológico, solo sobre los videos, cursos on line y cuando os atendemos de manera telefónica o através de las salas. Acceso a la misma en https://forms.gle/Xh6wU7qsPhiZVW7R8\n\nHemos creado este espacio para que nos comentéis qué pensáis de las actividades formativas, de los materiales formativos y de información que os ofrecemos desde la plataforma Conticgo. Si utilizas nuestros servicios es muy importante para nosotros que hagas la valoración de los mismos, esto nos ayuda a poder mantener nuestros servicios de apoyo, mantener la contratación del personal que da soporte, etc, ya que las entidades que confían en nosotros y colaboran con nosotros, quieren ver los resultados de las acciones en la vida de las personas.\n\nMás abajo podrás acceder a un cuadro de diálogo y puedes escribir si las actividades formativas, los recursos multimedia disponibles, etc, son de tu interés, y cuán importantes son para tí.\n\nTambién puedes enviarnos un audio al whatsapp 684680306 .",
+      "sourceName": "Conticgo",
+      "originalUrl": "https://conticgo.net/evaluacion-de-nuestro-trabajo-y-del-contenido-de-nuestra-plataforma-en-2026/",
+      "publishedAt": "2026-12-30T10:42:04.000Z",
+      "categories": [
+        "tecnologia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "accessible-android-a33cfb59bea985dd:en",
+      "sourceId": "accessible-android-a33cfb59bea985dd",
+      "lang": "en",
+      "title": "Reshu PDF Reader",
+      "summary": "Reshu PDF Reader is a free Android app from SR Studio for reading PDF documents aloud. It is built for people who use TalkBack, with…",
+      "body": "Published 30 December 2026 by SR Studio\n\nReshu PDF Reader is a free Android app from SR Studio for reading PDF documents aloud. It is built for people who use TalkBack, with clearly labeled controls for navigating and listening to documents. Import a PDF, play or pause reading, move between pages, adjust the reading speed, and return to your saved position. It supports text-based PDFs and includes OCR for scanned pages, so image-only documents can be read too. Choose the app language and reading voice in settings. Reshu is free to download with no ads and no in-app purchases, and it is distributed directly as an APK, not through Google Play.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nBuilt and tested with TalkBack on Android 6.0 and later. Every control has a spoken label, and the app reads PDF text aloud using the text-to-speech engine installed on the phone. Tested with text-based PDFs and with scanned pages through on-device OCR. Reading order and OCR can be wrong on complex or low-quality scans, and the available voices depend on what is installed on the phone.\n\nLast Tested App version and Android version:\n\n0.4.0. Android 16\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
+      "sourceName": "Accessible Android",
+      "originalUrl": "https://accessibleandroid.com/app/reshu-pdf-reader/",
+      "publishedAt": "2026-12-30T09:30:45.000Z",
+      "categories": [
+        "android",
+        "apps-accesibles",
+        "tecnologia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "conticgo-b45592b3a8a4d803:es",
+      "sourceId": "conticgo-b45592b3a8a4d803",
+      "lang": "es",
+      "title": "EchoVision V1 son las nuevas gafas inteligentes con IA diseñadas para personas ciegas y con baja visión",
+      "summary": "La inteligencia artificial continúa ampliando las posibilidades de la tiflotecnología. En esta ocasión, la empresa AGIGA ha desarrollado EchoVision V1, unas gafas inteligentes diseñadas específicamente para personas ciegas y con baja visión. A diferencia de otros dispositivos comerciales que incorporan funciones de accesibilidad, EchoVision nace con un objetivo concreto: facilitar el acceso a la información […] La entrada EchoVision V1 son las nuevas gafas inteligentes con IA diseñadas para personas ciegas y con baja visión se publicó primero en Conticgo .",
+      "body": "La inteligencia artificial continúa ampliando las posibilidades de la tiflotecnología. En esta ocasión, la empresa AGIGA ha desarrollado EchoVision V1, unas gafas inteligentes diseñadas específicamente para personas ciegas y con baja visión.\n\nA diferencia de otros dispositivos comerciales que incorporan funciones de accesibilidad, EchoVision nace con un objetivo concreto: facilitar el acceso a la información visual del entorno mediante inteligencia artificial y respuestas de voz.\n\nSu cámara integrada captura imágenes y permite que el sistema las analice para ofrecer descripciones habladas. De esta manera, el usuario puede obtener información sobre objetos, personas, documentos y diferentes elementos que tiene delante.\n\nLa versión V1 es el modelo de producción actual y comenzó a enviarse a sus primeros compradores en octubre de 2026.\n\nLas gafas cuentan con diferentes herramientas de inteligencia artificial que permiten realizar consultas sobre el entorno.\n\nEntre sus principales funcionalidades encontramos:\n\nEchoVision puede analizar lo que capta su cámara y describirlo mediante voz.\n\nEl usuario puede preguntar qué tiene delante, identificar determinados objetos o solicitar información sobre una escena.\n\nAdemás, dispone de un modo denominado Live AI, que permite mantener una interacción continuada con el sistema para recibir descripciones del entorno y formular preguntas.\n\nOtra de sus funciones principales es la lectura de textos.\n\nEl dispositivo incorpora un modo específico llamado Reading Mode, diseñado para leer documentos con mayor precisión.\n\nEsta herramienta puede utilizarse para acceder a información impresa como:\n\nCartas y menús.\n\nLibros y documentos.\n\nEtiquetas de productos.\n\nInformación nutricional.\n\nFechas de caducidad.\n\nInstrucciones y otros textos cotidianos.\n\nAdemás, el sistema ofrece indicaciones habladas para ayudar al usuario a colocar correctamente el documento antes de realizar la captura.\n\nUna vez leído el contenido, también es posible formular preguntas sobre la información obtenida.\n\nUna de las características más interesantes es su integración con servicios de asistencia visual.\n\nEchoVision permite realizar videollamadas a través de dos plataformas:\n\nBe My Eyes: conecta a personas ciegas o con baja visión con voluntarios que ofrecen asistencia visual.\n\nAira: permite contactar con profesionales que prestan asistencia visual de forma remota.\n\nDurante estas llamadas, los voluntarios o agentes pueden ver lo que captura la cámara de las gafas y ayudar al usuario mediante comunicación por voz.\n\nEsta integración combina las posibilidades de la inteligencia artificial con la asistencia humana.\n\nLa nueva versión introduce varias mejoras respecto al modelo Pioneer, la primera generación del dispositivo.\n\nEntre los cambios más destacados encontramos:\n\nMayor autonomía: incorpora una batería de 235 mAh, frente a los 160 mAh de la versión anterior. AGIGA anuncia un incremento del 50 % en la capacidad de la batería.\n\nCámara mejorada: mantiene una resolución de 13 megapíxeles, pero incorpora una lente optimizada para la lectura.\n\nBisagras rediseñadas: ofrecen una apertura y cierre más firmes y suaves.\n\nEstuche de carga: permite recargar las gafas y ampliar su autonomía durante el uso.\n\nAdemás, el dispositivo incorpora altavoces estéreo de oído abierto, controles físicos y una superficie táctil para manejar sus funciones.\n\nSí. Esta es una de las limitaciones importantes que conviene conocer.\n\nLas funciones avanzadas de inteligencia artificial necesitan conexión a Internet. Para utilizarlas fuera de casa, las gafas deben conectarse a una red Wi-Fi o al punto de acceso móvil del teléfono.\n\nSin conexión, siguen permitiendo escuchar música y realizar llamadas mediante Bluetooth, además de tomar fotografías y grabar vídeos. Sin embargo, no es posible utilizar sus principales funciones de inteligencia artificial.\n\nAGIGA ha anunciado que está desarrollando una función de reconocimiento óptico de caracteres (OCR) sin conexión para futuras actualizaciones.\n\nEchoVision V1 está disponible comercialmente, aunque su distribución todavía presenta limitaciones geográficas.\n\nActualmente, la empresa realiza envíos a Estados Unidos y Canadá. Por tanto, todavía no se comercializa oficialmente en España.\n\nEl precio anunciado es de 599 dólares, con lentes graduadas disponibles mediante opciones adicionales.\n\nEn cuanto a los idiomas, existe otra limitación importante: las instrucciones, los comandos de voz y las respuestas habladas funcionan actualmente en inglés.\n\nNo obstante, el modo de lectura permite traducir textos a aproximadamente 45 idiomas, entre ellos el español.\n\nLa aplicación complementaria es compatible con dispositivos iOS, Android y los teléfonos BlindShell Classic 2 y 3.\n\nAunque EchoVision ofrece herramientas interesantes para obtener información sobre el entorno, es importante aclarar que no sustituye al bastón blanco ni al perro guía.\n\nLas propias recomendaciones del fabricante indican que debe utilizarse como una herramienta complementaria a las técnicas de orientación y movilidad.\n\nLa inteligencia artificial puede cometer errores y ofrecer descripciones inexactas. Por eso, no debe utilizarse como sistema principal para detectar peligros o desplazarse de manera autónoma.\n\nTampoco es un dispositivo de ampliación visual: no incorpora pantalla ni permite aumentar o modificar visualmente las imágenes.\n\nEchoVision V1 representa una propuesta interesante dentro del desarrollo de gafas inteligentes para personas con discapacidad visual.\n\nSu combinación de lectura de documentos, descripción del entorno, consultas mediante voz y conexión con servicios de asistencia humana permite reunir diferentes herramientas en un mismo dispositivo.\n\nAdemás, AGIGA destaca que las personas ciegas y con baja visión han participado en el desarrollo del producto, aportando experiencias y sugerencias que han influido en aspectos como los controles, el diseño y las respuestas auditivas.\n\nSin embargo, todavía existen limitaciones relacionadas con la conexión a Internet, los idiomas disponibles y su distribución geográfica.\n\nSu evolución será interesante para comprobar hasta qué punto este tipo de dispositivos pueden convertirse en herramientas habituales de apoyo a la autonomía personal.\n\nSi te ha gustado esta noticia no te pierdas las últimas novedades en tiflotectnología en nuestro apartado de noticias y redes sociales .\n\nFuentes: Características del producto , Evaluación independiente .",
+      "sourceName": "Conticgo",
+      "originalUrl": "https://conticgo.net/echovision-v1-gafas-inteligentes-ia/",
+      "publishedAt": "2026-12-30T08:00:24.000Z",
+      "categories": [
+        "tecnologia-accesibilidad",
+        "gafas-inteligentes",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "engadget-27b50389ec89c605:en",
       "sourceId": "engadget-27b50389ec89c605",
       "lang": "en",
@@ -8725,21 +8952,6 @@
     },
     {
       "kind": "news",
-      "id": "the-verge-e3f70fe0c1cb0001:en",
-      "sourceId": "the-verge-e3f70fe0c1cb0001",
-      "lang": "en",
-      "title": "Trump’s strikes on Cuba put key energy shipping routes at risk",
-      "summary": "The Trump administration's attacks on Cuban military facilities this week suddenly thrust the security of major oil and gas shipping lanes into question. The US is the world's biggest exporter of liquefied natural gas (LNG) used for electricity and heating, and nearly all of it leaves from the Gulf Coast and passes near Cuba. The […]",
-      "body": "The Trump administration's attacks on Cuban military facilities this week suddenly thrust the security of major oil and gas shipping lanes into question. The US is the world's biggest exporter of liquefied natural gas (LNG) used for electricity and heating, and nearly all of it leaves from the Gulf Coast and passes near Cuba.\n\nThe White House has tried to frame its strikes on Cuba as necessary for \"securing the Western Hemisphere\" - including the Straits of Florida and Yucat&aacute;n Channel through which 94 percent of LNG pass, according to a map it posted on X Monday.\n\nBut the safety of those shipping routes didn't become a tangible concern until …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/news/1063453/cuba-us-strikes-energy-gas-shipping-costs",
-      "publishedAt": "2026-12-29T23:24:45.000Z",
-      "categories": [
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "techcrunch-bf985fb22ce409b1:en",
       "sourceId": "techcrunch-bf985fb22ce409b1",
       "lang": "en",
@@ -8752,39 +8964,6 @@
       "categories": [
         "tecnologia-general",
         "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-c20d3ecc130dc4b2:en",
-      "sourceId": "9to5mac-c20d3ecc130dc4b2",
-      "lang": "en",
-      "title": "Bizarre AirPods Pro 3 bug may be stealing your iPhone storage",
-      "summary": "A bizarre firmware bug affecting some AirPods Pro 3 appears to be filling up iPhone storage with repeated downloads of an update that can’t be installed. more…",
-      "body": "A bizarre firmware bug affecting some AirPods Pro 3 appears to be filling up iPhone storage with repeated downloads of an update that can’t be installed.\n\nAs MacRumors reports, the issue appears to stem from a bug in Apple’s firmware catalog. When an affected iPhone checks for an update, the catalog tells it that new firmware is available. Your iPhone then downloads and unpacks it, but the file turns out to contain the already-installed 9B47 firmware, so the AirPods reject it. The next time the phone checks, the cycle starts again. Apple first released the 9B47 firmware for AirPods Pro last month.\n\nEach unpacked copy is about 18MB. iOS does remove the files over time, but one developer says cleanup pauses while the AirPods are connected and often fails when it runs. Thus, the copies accumulate faster than they’re deleted, taking up the iPhone’s System Data.\n\nIn a post on the Apple Developer Forums , that user says the problem returned even after a clean iPhone restore:\n\nI erased the iPhone again and restored it to the latest public release, iOS 27.3.1 (24C101), without restoring a backup. The problem came back right away. 23 minutes after the restore finished, the phone downloaded the A3064 catalog, and three seconds later uarpd logged the first “Asset DENIED due to firmware version”. Within 45 minutes iOS generated a uarpd disk-writes report (1,073 MB in 2,659 seconds). Three hours later there were already 42 copies in uarpd/assets.\n\nReddit user u/Familiar_Jaguar4489 lost 3.44GB of space in 11 minutes in one test and 2.79GB in an hour in another. MacRumors says it reproduced the repeated installation attempts on the iOS 27.4 beta and saw available storage drop by 300MB after one reconnect.\n\nIn an update today, the user said Apple Support had escalated the case, but the problem is still ongoing. Unpairing your AirPods in Settings → Bluetooth can stop the cycle and may free up space, but reconnecting them can start it again, as the user explains:\n\nMy phone right now: Bluetooth has been off since yesterday and System Data dropped from 48.6 GB to around 34 GB. The pile is slowly being pruned. But I still cannot use my AirPods normally, because reconnecting starts the staging again. The catalog was checked again today and it is still broken. The fix is literally editing two numbers on a server.\n\nIf your System Data exploded after getting AirPods Pro 3, check your storage now and drop your model and System Data size in the comments. Keeping Bluetooth off and not using them is still the only thing that stops it according to my various tests.\n\nYou can view your System Data in Settings → General → iPhone Storage, and watch what happens when you connect your AirPods Pro 3.\n\nFollow Chance : Threads , X , and Instagram",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/29/airpods-pro-3-storage-bug-iphone/",
-      "publishedAt": "2026-12-29T23:11:35.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-865c1db1cfc3fee9:en",
-      "sourceId": "9to5mac-865c1db1cfc3fee9",
-      "lang": "en",
-      "title": "You can now control your self-hosted Hermes Agent from your iPhone",
-      "summary": "Following a public beta on TestFlight that kicked off in late October, Nous Research has officially launched its Hermes Mobile app on the App Store, letting users control their self-hosted Hermes Agent directly from an iPhone or iPad. Here are the details. more…",
-      "body": "Following a public beta on TestFlight that kicked off in late October, Nous Research has officially launched its Hermes Mobile app on the App Store, letting users control their self-hosted Hermes Agent directly from an iPhone or iPad. Here are the details.\n\nIf you’re unfamiliar with Hermes Agent , it is an open-source AI agent created by Nous Research that can run locally on your own hardware or on a remote server, with features such as persistent memory and self-improving, reusable skills.\n\nHermes Agent essentially competes with OpenClaw, with Nous Research highlighting its ability to automatically turn completed tasks into reusable skills and refine those skills over time.\n\nIn practice, this can reduce repetitive prompting, since the agent can reuse and update workflows saved from previous sessions.\n\nWhile Hermes Agent has been available on macOS, Linux, and Windows, users could already access it from their phones through a browser, messaging integrations like Telegram, or third-party clients.\n\nWith the recently released official Hermes Mobile app , users can now get a similar experience to that of platforms like Claude Code, OpenAI’s Codex, and OpenClaw, allowing them to monitor ongoing tasks, approve tool calls, and pick up desktop sessions right from their phone.\n\nHermes Mobile is free to download and requires iOS 26 or iPadOS 26 or later. It is worth noting that in the US, buying Hermes Cloud plans or in-app top-up credits can cost up to 60% more than buying them directly from Nous Research.\n\nTo learn more about Hermes Agent, follow this link .",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/29/you-can-now-control-your-self-hosted-hermes-agent-from-your-iphone/",
-      "publishedAt": "2026-12-29T23:05:08.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "apps-accesibles"
       ]
     },
     {
@@ -8805,22 +8984,6 @@
     },
     {
       "kind": "news",
-      "id": "the-verge-8e6c7dce6ae26e93:en",
-      "sourceId": "the-verge-8e6c7dce6ae26e93",
-      "lang": "en",
-      "title": "Meta’s AI chief called humans ‘stupid’ and predicted a post-AI society where humans don’t work",
-      "summary": "Alexandr Wang, Meta's 29-year-old AI chief, told a room of startup founders at a private event this year that the AI his company and others are developing would \"obviously\" outrun their capabilities at some point, reports The New York Times. In a recording obtained by the paper, he said, \"We're such retards. Humans are so […]",
-      "body": "Alexandr Wang, Meta's 29-year-old AI chief, told a room of startup founders at a private event this year that the AI his company and others are developing would \"obviously\" outrun their capabilities at some point, reports The New York Times . In a recording obtained by the paper, he said, \"We're such retards. Humans are so stupid. AI is definitely going to be better at building businesses than humans.\"\n\nThe quotes have a different tone from the way Meta and Mark Zuckerberg have preferred to portray its AI goals in public . Recently, Zuckerberg wrote about entrepreneurship , for example , saying in his manifesto that \"everyone will have powerful …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1063402/meta-ai-alexandr-wang-recording",
-      "publishedAt": "2026-12-29T22:44:41.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "applevis-apps-afc77fb0197ebd20:en",
       "sourceId": "applevis-apps-afc77fb0197ebd20",
       "lang": "en",
@@ -8833,37 +8996,6 @@
       "categories": [
         "apple",
         "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-1fb4325b5d7347e0:en",
-      "sourceId": "9to5mac-1fb4325b5d7347e0",
-      "lang": "en",
-      "title": "WhatsApp testing easier way to find recent photos, videos and links on iPhone",
-      "summary": "Select users on WhatsApp’s TestFlight beta can now access a new hub that centralizes recently received photos, videos, and links across all of their conversations. Here are the details. more…",
-      "body": "Select users on WhatsApp’s TestFlight beta can now access a new hub that centralizes recently received photos, videos, and links across all of their conversations. Here are the details.\n\nAs spotted by WABetaInfo , WhatsApp is working on a new media hub that users will be able to access from the app’s Settings tab.\n\nCurrently, if users want to browse media, links, and documents shared in a specific chat, they can access them from the contact or group info screen. Alternatively, they can head to Settings > Storage and data > Free up storage, which can double as a centralized place to browse media across chats, even though its main purpose is to help users free up space.\n\nWith this new test, WhatsApp is adding a dedicated “Media shared with you” hub that brings together recently received media and links from all chats and groups, except for disappearing chats.\n\nHere’s WABetaInfo :\n\nUsers can find a new section in the app settings where they can open the hub. Here, WhatsApp shows a preview of the hub with the number of new media files and a button to open the full hub. The preview also displays the most recent media files users received. As a result, users can easily notice there is something new from the preview without opening the hub. On Android, some users can also open the media hub from the overflow menu in the Chats tab. However, WhatsApp does not offer another entry point to open the hub on iOS, so users need to open it from the app settings.\n\nThe report notes that media users send won’t appear in the hub, and that the hub limits media and links to recently received content. This means that depending on how long ago something was sent to you, it may not appear in the hub. However, the report does not specify a cutoff.\n\nAccording to WABetaInfo , the feature is rolling out to some users running WhatsApp beta for iOS 26.49.10.72, with more beta testers expected to gain access over the coming weeks.\n\nAs is customary with beta features, WhatsApp has yet to announce when it will be available to everyone.\n\nTo read WABetaInfo ‘s full report, follow this link .",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/29/whatsapp-testing-easier-way-to-find-recent-photos-videos-and-links-on-iphone/",
-      "publishedAt": "2026-12-29T21:16:50.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "techcrunch-0a78a4f1a9b2274d:en",
-      "sourceId": "techcrunch-0a78a4f1a9b2274d",
-      "lang": "en",
-      "title": "XPeng CEO says humanoid robots could become more profitable than its cars",
-      "summary": "XPeng founder and CEO He Xiaopeng told TechCrunch that he expects the company’s humanoid robotics business to generate more profit than its automotive business within three to four years.",
-      "body": "Chinese electric vehicle maker XPeng is betting that humanoid robots will be bigger than its car business — and sooner than some might expect.\n\nXPeng founder and CEO He Xiaopeng told TechCrunch in an exclusive interview that he expects the company’s humanoid robotics business to generate more profit than its automotive business within three to four years.\n\nIt’s an ambitious aim for the automaker as it enters the humanoid robotics market, a nascent industry that has become increasingly crowded with startups and larger companies, including Chinese rivals, that are already producing robots. XPeng plans to begin mass production of its IRON humanoid robot in January 2027.\n\nXPeng’s push into robotics isn’t a recent pivot. The company began investing in the field in 2018 and has developed several generations of robots, including quadruped and bipedal machines, He said. Over the past three to four years, XPeng has developed its autonomous driving technology alongside its physical AI architecture, which is shared by its vehicles and humanoid robots, the CEO told TechCrunch.\n\nWhile its experience in autonomous driving will give it an edge in humanoid robotics, the founder expects that relationship to reverse in the next few years as humanoid robotics advances. The two share underlying technologies, including vision-language-action (VLA) systems and computing infrastructure, although the data needed to train them differs, according to He.\n\n“Actually, 75% of the auto technologies can be used in humanoid robots,” including capabilities in navigation, obstacle avoidance, and AI computing, He told TechCrunch.\n\nHumanoid robots require a broader range of capabilities than cars, from walking and handling objects to interacting with people. Advances in robotics could eventually find their way back into XPeng’s vehicles, He added.\n\nWhen asked about XPeng’s in-house AI chips , He said the company develops chips tailored to the computing needs of vehicles and humanoid robots, an approach intended to speed up development and improve performance.\n\nXPeng aims to begin mass production of IRON in January. Nearly two years ago, the CEO identified 2027 as a realistic production target because he expected the motion control systems and software of the company’s humanoid robots to be sufficiently safe and reliable by then.\n\n“[Humanoid robots] will be our third growth driver,” He told TechCrunch, adding that cars remain the company’s core business, followed by international expansion.\n\nThe CEO said XPeng’s approach differs from that of peers such as Unitree, AgiBot, and Tesla because the company develops AI, data systems, hardware, and software together.\n\nXPeng is also designing IRON to perform everyday tasks without remote control or preprogrammed instructions, with a softer, more humanlike body intended for interactions with people in commercial settings.\n\nBut achieving that level of autonomy remains challenging. He said the company will need to keep improving the robot’s software, motion control, and training data even after manufacturing begins.\n\n“A lot of people, when they see humanoid robots, they ignore one thing: the difficulty of hardware is more complicated than cars,” He said. “I think it’s quite different from the automotive industry. With cars, deliveries can typically begin as soon as eight weeks after mass production starts, but that is not the case with robots.”\n\nXPeng plans to target business customers before expanding into the consumer market. The company is in talks with potential customers interested in using IRON for tasks such as greeting visitors, assisting shoppers, and providing information in clothing stores, pharmacies, and museums.\n\nThe company is also looking beyond China. He said overseas distributors visited the firm’s Guangzhou headquarters last month and have expressed interest in deploying the robots. XPeng is working to meet regulatory and certification requirements in different markets. XPeng aims to equip IRON with support for 30 to 40 languages by the first quarter of 2027, with multilingual interactions available without an internet connection.\n\nHe also addressed concerns that humanoid robots could replace human workers, saying he has wrestled with the issue himself. He expects many jobs to disappear over the next 20 years and believes robots could take on more routine work. That would allow people to work fewer hours and spend more time with their families. But at the same time, government regulations could play a role as the technology advances.",
-      "sourceName": "TechCrunch",
-      "originalUrl": "https://techcrunch.com/2026/12/29/xpeng-ceo-says-humanoid-robots-could-become-more-profitable-than-its-cars/",
-      "publishedAt": "2026-12-29T20:15:00.000Z",
-      "categories": [
-        "tecnologia-general"
       ]
     },
     {
@@ -8900,22 +9032,6 @@
         "apple",
         "tecnologia-accesibilidad",
         "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-e92081bbb17decfc:en",
-      "sourceId": "the-verge-e92081bbb17decfc",
-      "lang": "en",
-      "title": "PlayStation has been training AI on your personal data for months",
-      "summary": "Sony may have been using personal data it automatically collects from PlayStation accounts to train its AI systems for the last few months despite informing users of the change only last week. According to a notification sent to PlayStation owners (including Verge editor Tom Warren) as of December 26th, Sony's updated privacy policy allows it […]",
-      "body": "Sony may have been using personal data it automatically collects from PlayStation accounts to train its AI systems for the last few months despite informing users of the change only last week. According to a notification sent to PlayStation owners (including Verge editor Tom Warren) as of December 26th, Sony's updated privacy policy allows it to use personal information to develop and train \"artificial intelligence and machine learning models,\" with the changes effective from September 29th, 2026.\n\nHere's the full notification that was emailed out to PlayStation users:\n\nWe want to let you know that we are updating our user Privacy Policy, e …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/games/1063188/sony-playstation-policy-update-ai-training",
-      "publishedAt": "2026-12-29T13:57:14.000Z",
-      "categories": [
-        "tecnologia-general",
-        "ia-accesibilidad"
       ]
     },
     {
@@ -9223,22 +9339,6 @@
     },
     {
       "kind": "news",
-      "id": "applevis-apps-37d7b9e3860c682a:en",
-      "sourceId": "applevis-apps-37d7b9e3860c682a",
-      "lang": "en",
-      "title": "The Bigr Show",
-      "summary": "Welcome to The Bigr Show, the game show where you decide which is bigger, faster, taller, heavier, or older! Your host, Max Bigley, puts two contenders head to head: a cheetah or a race car? The Eiffel Tower or a redwood? Pick the winner, then watch the answer revealed with the real numbers side by side. 5,821 FACT-CHECKED QUESTIONS Nine categories: Animals & Nature, Places & Structures, Space, Sports, Machines & Speed, Earth & Geography, History & Inventions, Food & Drink, and Big Numbers. Every fact is checked against published sources. Questions start easy and get closer as the round goes on. BIG NUMBERS Which number is bigger: LEGO bricks to fill the Great Pyramid, or bricks in the Empire State Building? Giraffes stacked to the top of the Eiffel Tower, or keys on a piano? Hundreds of mind-bending counts, each worked out from verified facts. A REAL GAME SHOW HOST Max Bigley introduces every question in a fully recorded voice, with music and sound effects, and captions that are always on. PLAY YOUR WAY - Daily Challenge: the same ten questions for everyone in the world, once a day, with Game Center leaderboards. - Solo: ten questions, streak bonuses, and a final score. Add a clock if you like, or take all the time you need. - Pass and Play: two to four players share one iPhone or iPad. Everyone picks in secret, then all is revealed. - Play Nearby: up to eight players, each on their own device in the same room. The host's device runs the show. FREE, WITH AN OPTIONAL TIP JAR Everything is free: all nine categories, every mode, and every accessibility feature. No ads, no subscriptions, nothing to unlock. If you enjoy the show, an optional tip jar helps a small, independent studio keep adding questions. BUILT FOR EVERYONE - Full VoiceOver support. Max finishes speaking before VoiceOver continues, so nobody talks over anyone. Missed a question? Double-tap with two fingers (the magic tap) and Max reads it again. - Dynamic Type up to the largest accessibility sizes. - Works with Voice Control, Switch Control, Reduce Motion, and Increase Contrast. - Every accessibility feature is free. - Designed for iPhone, iPhone Duo (folded or open), and iPad. PRIVATE BY DESIGN No ads and no tracking. Game Center is optional. Nearby games connect directly over your local network.",
-      "body": "Welcome to The Bigr Show, the game show where you decide which is bigger, faster, taller, heavier, or older!\n\nYour host, Max Bigley, puts two contenders head to head: a cheetah or a race car? The Eiffel Tower or a redwood? Pick the winner, then watch the answer revealed with the real numbers side by side.\n\n5,821 FACT-CHECKED QUESTIONS Nine categories: Animals & Nature, Places & Structures, Space, Sports, Machines & Speed, Earth & Geography, History & Inventions, Food & Drink, and Big Numbers. Every fact is checked against published sources. Questions start easy and get closer as the round goes on.\n\nBIG NUMBERS Which number is bigger: LEGO bricks to fill the Great Pyramid, or bricks in the Empire State Building? Giraffes stacked to the top of the Eiffel Tower, or keys on a piano? Hundreds of mind-bending counts, each worked out from verified facts.\n\nA REAL GAME SHOW HOST Max Bigley introduces every question in a fully recorded voice, with music and sound effects, and captions that are always on.\n\nPLAY YOUR WAY - Daily Challenge: the same ten questions for everyone in the world, once a day, with Game Center leaderboards. - Solo: ten questions, streak bonuses, and a final score. Add a clock if you like, or take all the time you need. - Pass and Play: two to four players share one iPhone or iPad. Everyone picks in secret, then all is revealed. - Play Nearby: up to eight players, each on their own device in the same room. The host's device runs the show.\n\nFREE, WITH AN OPTIONAL TIP JAR Everything is free: all nine categories, every mode, and every accessibility feature. No ads, no subscriptions, nothing to unlock. If you enjoy the show, an optional tip jar helps a small, independent studio keep adding questions.\n\nBUILT FOR EVERYONE - Full VoiceOver support. Max finishes speaking before VoiceOver continues, so nobody talks over anyone. Missed a question? Double-tap with two fingers (the magic tap) and Max reads it again. - Dynamic Type up to the largest accessibility sizes. - Works with Voice Control, Switch Control, Reduce Motion, and Increase Contrast. - Every accessibility feature is free. - Designed for iPhone, iPhone Duo (folded or open), and iPad.\n\nPRIVATE BY DESIGN No ads and no tracking. Game Center is optional. Nearby games connect directly over your local network.",
-      "sourceName": "AppleVis Apps",
-      "originalUrl": "https://www.applevis.com/apps/ios/games/bigr-show",
-      "publishedAt": "2026-12-26T03:17:30.000Z",
-      "categories": [
-        "apple",
-        "apps-accesibles"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "accessible-android-cd625a85ea3cc113:en",
       "sourceId": "accessible-android-cd625a85ea3cc113",
       "lang": "en",
@@ -9252,38 +9352,6 @@
         "android",
         "apps-accesibles",
         "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "ars-technica-ffafa47a559d70a1:en",
-      "sourceId": "ars-technica-ffafa47a559d70a1",
-      "lang": "en",
-      "title": "The best tech of 2026 wasn't the stuff companies wanted me to buy",
-      "summary": "Cheap hardware, custom firmware, and the enduring joy of doing it yourself.",
-      "body": "It's easy to look back on this year in tech and be frustrated. Hobbyists and PC enthusiasts are being priced out of their own hobbies in a market that seems more concerned with meeting the demands of enterprise customers . Most of the new products I see offer interesting capabilities, but often not at a price I'm willing to pay.\n\nEven when the price is right, that new functionality often feels like a novelty more than something that improves my life. Microsoft's Surface Laptop Ultra was an amazing piece of kit, but at $4,300 for the unit I tested, who can afford it? It's been sitting in my house for months, and I've never felt compelled to pull it out other than for additional article fodder. It's not that it's a bad product—far from it. It just doesn't offer enough advantages over my existing hardware.\n\nIn 2026, the juice just isn't worth the financial squeeze.\n\nRead full article\n\nComments",
-      "sourceName": "Ars Technica",
-      "originalUrl": "https://arstechnica.com/gadgets/2026/12/what-2026-taught-me-about-doing-more-with-less/",
-      "publishedAt": "2026-12-24T13:00:41.000Z",
-      "categories": [
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "applevis-apps-c7913d7fb98f0a6a:en",
-      "sourceId": "applevis-apps-c7913d7fb98f0a6a",
-      "lang": "en",
-      "title": "StoryGraph: Reading Tracker",
-      "summary": "Import your Goodreads data: We will import all of your currently-reading, read, to-read, and did-not-finish shelves. Any custom shelves will be mapped to a custom tag on The StoryGraph. Simple tracking and insightful stats: Easily track and learn about your reading habits with our wide range of charts and graphs. See how your reading develops over time and use that to help you pick better books. Get smart personalized recommendations: Our machine learning AI is like your trusted go-to friend for book recommendations. It'll understand your reading preferences and find the best books for you. Discover books by mood: In the mood for something adventurous, funny, and fast-paced? What about a darker, slower, more emotional read? Mix and match our comprehensive set of filters to choose your next perfect book. Read with friends: Add live reactions to specific parts of the book without fear of spoilers. Comments are locked for other participants until they reach that point in their reading. Don't have people to read with? We’ve got machine learning-powered suggestions for great reading buddies. Reading Challenges: Want to read one book from every country in the world? Or how about read a book per week across a range of genres? Our reading challenges feature help you set up personal goals or join in with others. Custom Tags: Enhance your book tracking and discovery by making use of our custom tags feature. You can search and filter books by your tags and share curated lists with friends. Content Warnings: When you review a book, you can let us know if there's any content within it that might be triggering for others. Then, when searching for your next read, all of this information is at your disposal. Features: • Import your Goodreads account • Sync with Kobo • Reading charts and graphs • Streaks • Favorites • Buddy reads • Readalongs • Book Clubs • Personalized machine learning recommendations • Follow your friends to see what they're reading • Annual reading, page, and listening goals • Search/browse books by mood, pace, and more • Custom tags • Lists to share with your friends or the public • Create your own reading challenge or join in with others • Dark Mode • Barcode Scanner • Giveaways • Browse similar books • Find similar users • Half and quarter star ratings • Built-in DNF (Did Not Finish) functionality (including tracking pages read) • Progress updates with built-in reading journal • Author-approved and user-submitted content warnings Want to support an independent, Goodreads alternative? Consider upgrading to Plus! • Keep the platform ad-free: You'll help The StoryGraph stay independent! • Custom Charts: Create your own pie and bar charts. • Extra Stats Filters: Filter down your stats to a custom time period, or view stats for your fiction or nonfiction reads, your custom tags, any particular mood or genre, and more. • Custom Wrap-Up Graphics: Pick any custom date range and instantly generate shareable graphics for your reading. • Compare Stats: Compare any two stats segments of your StoryGraph library, whether that's a particular year against a custom time period, your To-Read Pile against your owned books, or a combination of several other options. You can also compare any stats segment with any segment from any other user — mix and match however you like. • Exclusive Charts: When comparing your reading across two different years, see exclusive year-on-year charts on the number of books read and their genres. • Shape the roadmap: You get to vote and comment on upcoming features as well as submit official requests for new ones • Priority Support: Your support tickets and requests for book information updates will be handled first Privacy Policy: https://app.thestorygraph.com/privacy Terms of Service: https://app.thestorygraph.com/terms-of-service",
-      "body": "Import your Goodreads data: We will import all of your currently-reading, read, to-read, and did-not-finish shelves. Any custom shelves will be mapped to a custom tag on The StoryGraph.\n\nSimple tracking and insightful stats: Easily track and learn about your reading habits with our wide range of charts and graphs. See how your reading develops over time and use that to help you pick better books.\n\nGet smart personalized recommendations: Our machine learning AI is like your trusted go-to friend for book recommendations. It'll understand your reading preferences and find the best books for you.\n\nDiscover books by mood: In the mood for something adventurous, funny, and fast-paced? What about a darker, slower, more emotional read? Mix and match our comprehensive set of filters to choose your next perfect book.\n\nRead with friends: Add live reactions to specific parts of the book without fear of spoilers. Comments are locked for other participants until they reach that point in their reading. Don't have people to read with? We’ve got machine learning-powered suggestions for great reading buddies.\n\nReading Challenges: Want to read one book from every country in the world? Or how about read a book per week across a range of genres? Our reading challenges feature help you set up personal goals or join in with others.\n\nCustom Tags: Enhance your book tracking and discovery by making use of our custom tags feature. You can search and filter books by your tags and share curated lists with friends.\n\nContent Warnings: When you review a book, you can let us know if there's any content within it that might be triggering for others. Then, when searching for your next read, all of this information is at your disposal.\n\nFeatures: • Import your Goodreads account • Sync with Kobo • Reading charts and graphs • Streaks • Favorites • Buddy reads • Readalongs • Book Clubs • Personalized machine learning recommendations • Follow your friends to see what they're reading • Annual reading, page, and listening goals • Search/browse books by mood, pace, and more • Custom tags • Lists to share with your friends or the public • Create your own reading challenge or join in with others • Dark Mode • Barcode Scanner • Giveaways • Browse similar books • Find similar users • Half and quarter star ratings • Built-in DNF (Did Not Finish) functionality (including tracking pages read) • Progress updates with built-in reading journal • Author-approved and user-submitted content warnings\n\nWant to support an independent, Goodreads alternative? Consider upgrading to Plus!\n\n• Keep the platform ad-free: You'll help The StoryGraph stay independent! • Custom Charts: Create your own pie and bar charts. • Extra Stats Filters: Filter down your stats to a custom time period, or view stats for your fiction or nonfiction reads, your custom tags, any particular mood or genre, and more. • Custom Wrap-Up Graphics: Pick any custom date range and instantly generate shareable graphics for your reading. • Compare Stats: Compare any two stats segments of your StoryGraph library, whether that's a particular year against a custom time period, your To-Read Pile against your owned books, or a combination of several other options. You can also compare any stats segment with any segment from any other user — mix and match however you like. • Exclusive Charts: When comparing your reading across two different years, see exclusive year-on-year charts on the number of books read and their genres. • Shape the roadmap: You get to vote and comment on upcoming features as well as submit official requests for new ones • Priority Support: Your support tickets and requests for book information updates will be handled first\n\nPrivacy Policy: https://app.thestorygraph.com/privacy Terms of Service: https://app.thestorygraph.com/terms-of-service",
-      "sourceName": "AppleVis Apps",
-      "originalUrl": "https://www.applevis.com/apps/ios/books/storygraph-reading-tracker",
-      "publishedAt": "2026-12-24T11:35:56.000Z",
-      "categories": [
-        "apple",
-        "apps-accesibles",
-        "ia-accesibilidad"
       ]
     },
     {

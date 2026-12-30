@@ -1,5 +1,344 @@
 [
   {
+    "id": "9to5mac-ce75f3dda6c30a86",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/30/ios-27-adds-new-messages-app-setting-i-instantly-started-using/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-30T15:45:10.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "iOS 27 adds new Messages app setting I instantly started using",
+        "summary": "iOS 27 brought several new features to the Messages app, including a setting that’s long been a popular request: the ability to customize or turn off the audio button. Here’s how to use it. more…",
+        "body": "iOS 27 brought several new features to the Messages app, including a setting that’s long been a popular request: the ability to customize or turn off the audio button. Here’s how to use it.\n\nWith iOS 27, Apple fixed a lot of bugs and also granted many feature requests from over the years.\n\nSiri AI is the biggest example of that, offering a big upgrade over the old Siri. But smaller changes in apps like Calendar , Mail , and Messages reflect this focus on wish fulfillment.\n\nIn Messages, there’s a new setting that I instantly starting using. It lets you turn off the audio button that normally lives on the right side of the text input field.\n\nThe audio button has been conveniently accessible there for years, but I never use it. I don’t think I’ve ever sent an audio message. Sometimes I use dictation, but that’s always available from the bottom-right of the keyboard.\n\nSince I never need that button, the only time it gets pressed is by accident. And as I suspect a lot of users have encountered— including Justin Bieber —it’s very easy to hit by accident.\n\nThankfully, iOS 27 has the fix. To disable the audio button, follow these steps:\n\nEven if you turn the audio button off, you can still send audio messages by hitting the + button to open your iMessage apps then selecting ‘Audio.’\n\nIf you prefer to keep the button active, you can alternately now select ‘Record Audio’ or ‘Start Dictation’ as its function. That way the button will always stay set to your preference instead of dynamically changing like it did before.\n\nWill you disable the audio button in Messages? Let us know in the comments."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "techcrunch-cfb3886a8b49e6b9",
+    "type": "news",
+    "sourceId": "techcrunch",
+    "sourceName": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com/",
+    "originalUrl": "https://techcrunch.com/2026/12/30/how-to-turn-off-ai-in-your-google-docs/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-30T15:27:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "How to get the AI pop-ups in your Google Docs to go away",
+        "summary": "Here's what you need to do to get those pesky \"write with Gemini\" pop-ups to go away.",
+        "body": "It happened to me: I opened a Google Doc to write an article, and I was immediately confronted with a text box inviting me to “write with Gemini.” I looked for some button to swipe away the garish AI display, but I could not find it. It made me mad.\n\nNow, instead of writing the article I’m supposed to be working on, I am writing about how to get the AI pop-ups off your Google Docs screen. You’re welcome.\n\nThe first fix is pretty straightforward:\n\nThat’s one annoying AI pop-up out of your way, but while you’re at it, why not turn off some other potentially bothersome AI features that are embedded across the Google ecosystem? As Benjamin Franklin once said , “An ounce of prevention is worth a pound of cure.” He was talking about fire safety. I am talking about product design.\n\nInstead of turning off each individual AI feature like a game of Whac-A-Mole, we can disable “smart features” across our Google workspace via Gmail. Yes, for some reason this menu — which applies to other apps across the platform — exists specifically within the Gmail app.\n\nGoogle is always testing new features, so before the next time we update this article, you might encounter some other pesky AI features that you don’t need. If you want to get proactive about keeping your Google products (sort of) AI-free, or if the above fixes aren’t cutting it, you might want to try a browser extension.\n\nIn the Google Chrome web browser, you can download an extension called Bye Bye Gemini , which uses CSS to hide AI elements in products like Google Search, Gmail, YouTube, Drive, Docs, Sheets, Meet, Maps, and more. The app is free, but you can upgrade to the pro version to toggle specific features within these apps on and off."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-73fe5628d055a22e",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/30/ios-27-4-hints-at-button-change-on-future-iphone-models/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-30T15:20:41.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "iOS 27.4 hints at button change on future iPhone models",
+        "summary": "iOS 27.4 is currently available in beta, and leaker pdfu has discovered that it hints at a button change coming to future iPhone models. more…",
+        "body": "iOS 27.4 is currently available in beta, and leaker pdfu has discovered that it hints at a button change coming to future iPhone models.\n\nLast year a leak suggested that Apple would simplify the Camera Control button on the iPhone 18 series. Specifically, it said the current touch-sensitive features would be dropped, making Camera Control a more straightforward point-and-shoot button.\n\nWhen iPhone 18 Pro launched this fall, however, Camera Control worked the same as always. Apple now downplays the touch-sensitive features in its marketing and in iOS, but they’re still available.\n\nHowever, a new iOS 27.4 leak uncovered by pdfu suggests that the original rumor could still prove true. Here’s his post :\n\nThese changes in iOS 27.4 align well with what was previously predicted. And despite iPhone 18 Pro supporting all touch-sensitive Camera Control features, the timing of iOS 27.4 suggests that the base iPhone 18 and/or iPhone 18e might not.\n\nApple is rumored to have three new iPhone models launching early in 2027: iPhone 18, iPhone 18e, and iPhone Air 2. And just yesterday, another leak suggested that iPhone 18e might gain Camera Control. No ‘e’ model has previously offered the button.\n\nBased on other reporting about Apple’s cost-cutting measures for iPhone 18 and 18e, it would make a lot of sense for a simplified Camera Control to ship with those models. And iOS 27.4 is expected to launch publicly in late January or early February, shortly before the rumored debut of new iPhone hardware.\n\nDo you ever use Camera Control’s touch-sensitive features? If so, what for? Let us know in the comments."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-c6319f40d4f70994",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/tech/1063534/google-gemini-hydrogen-carbon-ai-code-theft-fbi",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-30T14:28:47.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Google’s Gemini AI code breach is being investigated by the FBI",
+        "summary": "The FBI is reportedly investigating the cyberattack against Google that enabled hackers to steal code from two recently released Gemini AI models. Citing \"a person familiar with the matter,\" the Financial Times reports that Google is working with the agency to resolve the incident, though the extent of what was stolen from the Gemini 4 […]",
+        "body": "The FBI is reportedly investigating the cyberattack against Google that enabled hackers to steal code from two recently released Gemini AI models. Citing \"a person familiar with the matter,\" the Financial Times reports that Google is working with the agency to resolve the incident, though the extent of what was stolen from the Gemini 4 Hydrogen and Carbon models remains unconfirmed.\n\nIn the absence of detailed information on what was stolen, speculation has spread on X and Reddit that the hack could be as serious as the theft of Gemini model weights. Weights, the numerical parameters that determine how AI models achieve their outputs, would …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-49bf3d56a314852b",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/tech/1056125/switchbot-e-ink-ai-art-frame-2-hands-on",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-30T14:00:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "SwitchBot’s new AI Art Frame made me rethink color E Ink",
+        "summary": "Ihave never been a big fan of color E Ink displays. I love artwork and photographs with rich, vibrant colors, and E Ink's muted palette has never appealed to me. But after spending some time with SwitchBot's second-generation Art Frame, I'm slowly coming around. Not only was I struck by how much some of the […]",
+        "body": "Ihave never been a big fan of color E Ink displays. I love artwork and photographs with rich, vibrant colors, and E Ink's muted palette has never appealed to me. But after spending some time with SwitchBot's second-generation Art Frame , I'm slowly coming around.\n\nNot only was I struck by how much some of the artwork resembled actual prints, but I also had more fun than I expected experimenting with the display. I even enjoyed using some of SwitchBot's gimmicky AI tools to turn my own doodles into artwork, which I was happy to put on display. Despite its shortcomings, the Art Frame 2 is a surprisingly versatile way to bring more art into your …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "ars-technica-fa6fe7ab49b7b2d1",
+    "type": "news",
+    "sourceId": "ars-technica",
+    "sourceName": "Ars Technica",
+    "sourceUrl": "https://arstechnica.com/",
+    "originalUrl": "https://arstechnica.com/gadgets/2026/12/smart-gadget-vendors-made-dumb-devices-feel-smart-in-2026/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-30T13:00:27.000Z",
+    "categories": [
+      "tecnologia-general",
+      "programas-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Customers paid the price for smart gadget companies’ growing pains in 2026",
+        "summary": "Op-ed: A fridge should keep food cold, even without the latest software.",
+        "body": "Smart device owners have never had it easy. As early adopters of newly connected devices, they sometimes feel like a testing ground, forced to navigate cybersecurity risks , software bugs, inconsistent support, and high prices. In 2026, some of the missteps smart gadget companies made remind us that people can't—and shouldn't—have to navigate these obstacles alone.\n\nPart of the challenge is that devices like connected refrigerators and glasses are still nascent compared to some other consumer technologies. Vendors are continuously figuring out how to sustain these products and their businesses. Facing industry-wide hurdles, like managing and scaling infrastructure, keeping proprietary software up to date, and generating revenue, some of these companies forced customers to bear the brunt of their own growing pains.\n\nSometimes software updates bring smart gadget owners exciting new features or improve functionality. It’s understandable that updates can, on occasion, introduce bugs or flaws. These are certainly forgivable when the manufacturer addresses them promptly and effectively, with a clear explanation for customers. But when an update bricks devices, we’re left wondering if choosing a dumb version would be wiser.\n\nRead full article\n\nComments"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-9ee2a70234febf8e",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2026/12/30/ios-27-adds-an-all-new-app-to-your-iphones-home-screen/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-30T12:15:00.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "apps-accesibles",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "iOS 27 adds an all-new app to your iPhone’s Home Screen",
+        "summary": "Apple released iOS 27 to everyone in September, including a ton of new Siri and Apple Intelligence features. One of the biggest changes here is the addition of an all-new Siri app. This marks the first time that Siri has been offered as a standalone app for iPhone users, once you opt in to Siri AI… more…",
+        "body": "Apple released iOS 27 to everyone in September, including a ton of new Siri and Apple Intelligence features. One of the biggest changes here is the addition of an all-new Siri app. This marks the first time that Siri has been offered as a standalone app for iPhone users, once you opt in to Siri AI…\n\nAfter you update to iOS 27 and enable Siri AI, you’ll see the new Siri icon appear on your iPhone’s Home Screen. This app is also coming to the Mac with macOS 27, Vision Pro with visionOS 27, iPad with iPadOS 27, and Apple Watch with watchOS 27.\n\nThe Siri app in iOS 27 lets you revisit all your conversations with Siri and easily start new ones. The Siri app syncs with iCloud, so you can continue conversations across all of your Apple devices. It features a chat-style interface with a stream of your previous conversations. You can also upload photos and files to the Siri app for analysis.\n\nThe Siri app ties into the new Siri AI and Apple Intelligence capabilities introduced in iOS 27. This includes access to broad world knowledge, personal context of everything on your iPhone, and much more. Siri AI can also recognize what’s on your screen and answer questions about it.\n\nWith access to that personal context, Siri AI can reference things like your messages, emails, photos, and more to answer your specific questions.\n\nThe Siri app, however, won’t be coming to all iPhone models. It will be available on devices that support Apple Intelligence, which covers the iPhone 15 Pro and newer:\n\nApple has recently added several new iPhone apps by default, including Image Playground as part of iOS 18.2 in December 2024. Last year’s iOS 26 update added the new Preview and Games apps for iPhone users.\n\nI’ve come to enjoy the Siri app as a way to quickly ask trivia and world knowledge questions, basic AI interactions, and view the history of my Siri interactions. It’s not nearly as full featured as the ChatGPT or Claude apps, but it’s a nice way for those basic, one-off conversations.\n\nWhat do you think of the new Siri app in iOS 27? Have you updated yet? Let us know down in the comments.\n\nFollow Chance : Threads , Bluesky , Instagram , and Mastodon ."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "cti-once-cfb57f96da5fb158",
+    "type": "news",
+    "sourceId": "cti-once",
+    "sourceName": "CTI de la ONCE",
+    "sourceUrl": "https://cti.once.es/",
+    "originalUrl": "https://cti.once.es/noticias/ya-disponible-el-informe-de-accesibilidad-del-videojuego-marvel-lobezno-para-playstation-5",
+    "originalLanguage": "es",
+    "publishedAt": "2026-12-30T12:00:00.000Z",
+    "categories": [
+      "tecnologia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "Modos-ON ¡Ya disponible el informe de accesibilidad del videojuego Marvel: Lobezno para PlayStation 5!",
+        "summary": "Desde el Centro de Tiflotecnología e Innovación de la ONCE (CTI) se ha realizado un análisis detallado evaluando sus distintos apartados y su impacto en la experiencia de juego.",
+        "body": "Desde el Centro de Tiflotecnología e Innovación de la ONCE (CTI) se ha realizado un análisis detallado evaluando sus distintos apartados y su impacto en la experiencia de juego.\n\nEn el siguiente enlace encontrarás todo lo relacionado con la accesibilidad de este título:\n\nInforme evaluación Marvel: Lobezno para PlayStation 5"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-b7935c48e64fe15c",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1061417/ai-security-hugging-face-openai-anthropic",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-30T12:00:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "The year AI hacked it all",
+        "summary": "2026 was the year of fibermaxxing, Robert Pattinson's omnipresence, and the Knicks' historic championship run. It was also, undoubtedly, the year of AI security disasters - and the people trying to stop them. Starting in April, AI cybersecurity hiccups came fast and furious, with a new headline or disclosure every month, if not every week […]",
+        "body": "2026 was the year of fibermaxxing, Robert Pattinson's omnipresence, and the Knicks' historic championship run. It was also, undoubtedly, the year of AI security disasters - and the people trying to stop them.\n\nStarting in April, AI cybersecurity hiccups came fast and furious, with a new headline or disclosure every month, if not every week or even few days. Anthropic carefully rolled out a model that found vulnerabilities in \"every major operating system and web browser,\" only to see it fall into the hands of unauthorized users, then - a couple of months later - get briefly pulled offline due to national security concerns. Immediately after, …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "applevis-apps-ed7c29fec0446e6b",
+    "type": "news",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/games/strain-zero-pandemic-sim",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-30T11:52:11.000Z",
+    "categories": [
+      "apple",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Strain Zero: Pandemic Sim",
+        "summary": "You are strain zero. One patient, somewhere on the planet. Evolve your disease and reach the whole world before humanity finds a cure. INFECT THE WORLD The real map of Earth: 82 countries or groups of countries, each with its own population, wealth and climate. Planes and ships carry the disease from one continent to the next. Every infected country turns red; as its people fall, its cities go dark one by one, until the whole planet is black. EVOLVE YOUR STRAIN Transmission, symptoms, abilities: 48 mutations across three branches, synergies to complete, rare mutations drawn at random and spontaneous mutations to pick from three cards. Show yourself too early and the world wakes up. Before each game, pick up to two strain perks, unlocked with your stars. RACE THE CURE Once the global alert sounds, the labs get to work. See which countries drive the research, slow them down, harden your strain, and finish before the cure is rolled out. DILEMMAS AND A WORLD THAT FIGHTS BACK An infected star goes on a world tour, a festival draws huge crowds: let it happen or stay in the shadows? More than 40 world events, closed borders, airports and seaports, wars, heatwaves, market crashes. SIX AGENTS Bacterium, virus, fungus, parasite, prion and nano-swarm: each one plays differently. Three difficulty levels, stars to earn, agents to unlock. EARTH OR AN INVENTED WORLD After your first win, play on planets generated for every game: brand-new continents, countries, climates and wealth. World traits (ice age, megacities, age of distrust…) that change your whole strategy. A CHALLENGE EVERY DAY The same world for everyone, with a theme for each day of the week (Cure Monday, Race Friday, Brutal Saturday…). Beat the ghost strain, keep your streak, share your result or send a game code to a friend. EIGHT SCENARIOS Far North, The Island, Vaccinated World, The Silence, Cold War… Hand-crafted games with three goals each and vials to earn. OR SAVE HUMANITY In Cure mode, switch sides: test, close, fund research and keep people’s trust, before the death toll passes the threshold. • Buy once: every future update included for life. No ads, no in-app purchases, no account • Plays offline • In 14 languages: English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Turkish, Russian, Japanese, Korean and Chinese",
+        "body": "You are strain zero. One patient, somewhere on the planet. Evolve your disease and reach the whole world before humanity finds a cure.\n\nINFECT THE WORLD The real map of Earth: 82 countries or groups of countries, each with its own population, wealth and climate. Planes and ships carry the disease from one continent to the next. Every infected country turns red; as its people fall, its cities go dark one by one, until the whole planet is black.\n\nEVOLVE YOUR STRAIN Transmission, symptoms, abilities: 48 mutations across three branches, synergies to complete, rare mutations drawn at random and spontaneous mutations to pick from three cards. Show yourself too early and the world wakes up. Before each game, pick up to two strain perks, unlocked with your stars.\n\nRACE THE CURE Once the global alert sounds, the labs get to work. See which countries drive the research, slow them down, harden your strain, and finish before the cure is rolled out.\n\nDILEMMAS AND A WORLD THAT FIGHTS BACK An infected star goes on a world tour, a festival draws huge crowds: let it happen or stay in the shadows? More than 40 world events, closed borders, airports and seaports, wars, heatwaves, market crashes.\n\nSIX AGENTS Bacterium, virus, fungus, parasite, prion and nano-swarm: each one plays differently. Three difficulty levels, stars to earn, agents to unlock.\n\nEARTH OR AN INVENTED WORLD After your first win, play on planets generated for every game: brand-new continents, countries, climates and wealth. World traits (ice age, megacities, age of distrust…) that change your whole strategy.\n\nA CHALLENGE EVERY DAY The same world for everyone, with a theme for each day of the week (Cure Monday, Race Friday, Brutal Saturday…). Beat the ghost strain, keep your streak, share your result or send a game code to a friend.\n\nEIGHT SCENARIOS Far North, The Island, Vaccinated World, The Silence, Cold War… Hand-crafted games with three goals each and vials to earn.\n\nOR SAVE HUMANITY In Cure mode, switch sides: test, close, fund research and keep people’s trust, before the death toll passes the threshold.\n\n• Buy once: every future update included for life. No ads, no in-app purchases, no account • Plays offline • In 14 languages: English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Turkish, Russian, Japanese, Korean and Chinese"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "applevis-apps-9fab9b5ae48b9316",
+    "type": "news",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/entertainment/watchmode",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-30T10:56:26.000Z",
+    "categories": [
+      "apple",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Watchmode",
+        "summary": "Someone mentions a film. You want to watch it tonight. Twenty minutes later you're still hopping between apps trying to work out who actually has it. That's the part Watchmode fixes. Search once, and we'll tell you exactly where anything is streaming: which of your services already includes it, where it's free with ads, and what it costs to rent if it isn't. Netflix, Hulu, Prime Video, Max, Disney+, Apple TV+ and 180 more — all in one place, with the services you already pay for shown first. Then it keeps going. RECOMMENDATIONS THAT ACTUALLY KNOW YOU Rate a handful of things you've loved, and a few you couldn't stand. Watchmode learns fast. Ask it for a movie, a series, or tell it to surprise you — and say whether you want something everyone's talking about, a hidden gem, or a proper deep cut. Every suggestion is already filtered to services you can watch on tonight. No trailers for things you'd have to subscribe to. A SHOW TRACKER THAT KEEPS UP Six shows on the go and no idea where you left off in any of them? Watchmode remembers, episode by episode. Up Next tells you what's ready right now, one tap marks a whole season watched, and you'll get a nudge when a new episode or season finally lands. A WATCHLIST THAT WORKS WHILE YOU FORGET ABOUT IT Add anything you like the look of — the film from the trailer, the series three people have now told you to watch, the one you'll get around to eventually. Then forget about it. When something on your list finally lands on a service you already pay for, Watchmode tells you. No checking. No missing it the month it quietly arrives. And make lists for whatever you want: date night, October horror, the films you're mildly embarrassed to admit you've never seen. SEE WHAT YOUR FRIENDS ARE WATCHING Follow your friends and their ratings show up right on the film you're considering. It's the difference between a stranger's four stars and your mate who's never once steered you wrong. Already have a viewing history? Bring it with you from Trakt.tv, IMDb, Letterboxd or TV Time. SEARCH EVERY SERVICE AT ONCE This is the bit people don't expect. Search across every streaming service in one go, then filter it down properly: by service, genre, cast, director, release year, runtime, language, even by critic score or user rating. Hide everything you've already seen. Sort for the genuinely great stuff. Save a search you'll want again — \"horror on my services, 7.5 and up\" — and re-run it whenever. Want the best-reviewed documentaries on Prime? The highest-rated thrillers you can watch free tonight? That's a few taps. AND WHEN IT'S NOT AVAILABLE HERE Watchmode works in 30 countries — the USA, Canada, Great Britain, Australia, Ireland, New Zealand, Germany, France, Spain, Italy, the Netherlands, Belgium, Austria, Switzerland, Denmark, Sweden, Norway, Finland, Iceland, Poland, Portugal, Brazil, Mexico, Argentina, Colombia, India, Japan, South Korea, Singapore and South Africa. If something isn't streaming where you are, we'll show you where it is. Free to use. Works with the subscriptions you've already got. Got a problem or an idea? A real person reads every email: support@watchmode.com Watchmode isn't affiliated with any streaming service. All logos and trademarks belong to their respective owners.",
+        "body": "Someone mentions a film. You want to watch it tonight. Twenty minutes later you're still hopping between apps trying to work out who actually has it.\n\nThat's the part Watchmode fixes.\n\nSearch once, and we'll tell you exactly where anything is streaming: which of your services already includes it, where it's free with ads, and what it costs to rent if it isn't. Netflix, Hulu, Prime Video, Max, Disney+, Apple TV+ and 180 more — all in one place, with the services you already pay for shown first.\n\nThen it keeps going.\n\nRECOMMENDATIONS THAT ACTUALLY KNOW YOU\n\nRate a handful of things you've loved, and a few you couldn't stand. Watchmode learns fast. Ask it for a movie, a series, or tell it to surprise you — and say whether you want something everyone's talking about, a hidden gem, or a proper deep cut.\n\nEvery suggestion is already filtered to services you can watch on tonight. No trailers for things you'd have to subscribe to.\n\nA SHOW TRACKER THAT KEEPS UP\n\nSix shows on the go and no idea where you left off in any of them? Watchmode remembers, episode by episode. Up Next tells you what's ready right now, one tap marks a whole season watched, and you'll get a nudge when a new episode or season finally lands.\n\nA WATCHLIST THAT WORKS WHILE YOU FORGET ABOUT IT\n\nAdd anything you like the look of — the film from the trailer, the series three people have now told you to watch, the one you'll get around to eventually. Then forget about it.\n\nWhen something on your list finally lands on a service you already pay for, Watchmode tells you. No checking. No missing it the month it quietly arrives.\n\nAnd make lists for whatever you want: date night, October horror, the films you're mildly embarrassed to admit you've never seen.\n\nSEE WHAT YOUR FRIENDS ARE WATCHING\n\nFollow your friends and their ratings show up right on the film you're considering. It's the difference between a stranger's four stars and your mate who's never once steered you wrong.\n\nAlready have a viewing history? Bring it with you from Trakt.tv, IMDb, Letterboxd or TV Time.\n\nSEARCH EVERY SERVICE AT ONCE\n\nThis is the bit people don't expect. Search across every streaming service in one go, then filter it down properly: by service, genre, cast, director, release year, runtime, language, even by critic score or user rating.\n\nHide everything you've already seen. Sort for the genuinely great stuff. Save a search you'll want again — \"horror on my services, 7.5 and up\" — and re-run it whenever.\n\nWant the best-reviewed documentaries on Prime? The highest-rated thrillers you can watch free tonight? That's a few taps.\n\nAND WHEN IT'S NOT AVAILABLE HERE\n\nWatchmode works in 30 countries — the USA, Canada, Great Britain, Australia, Ireland, New Zealand, Germany, France, Spain, Italy, the Netherlands, Belgium, Austria, Switzerland, Denmark, Sweden, Norway, Finland, Iceland, Poland, Portugal, Brazil, Mexico, Argentina, Colombia, India, Japan, South Korea, Singapore and South Africa. If something isn't streaming where you are, we'll show you where it is.\n\nFree to use. Works with the subscriptions you've already got.\n\nGot a problem or an idea? A real person reads every email: [email protected]\n\nWatchmode isn't affiliated with any streaming service. All logos and trademarks belong to their respective owners."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "conticgo-6cb9777f1f78f1d9",
+    "type": "news",
+    "sourceId": "conticgo",
+    "sourceName": "Conticgo",
+    "sourceUrl": "https://conticgo.net/",
+    "originalUrl": "https://conticgo.net/evaluacion-de-nuestro-trabajo-y-del-contenido-de-nuestra-plataforma-en-2026/",
+    "originalLanguage": "es",
+    "publishedAt": "2026-12-30T10:42:04.000Z",
+    "categories": [
+      "tecnologia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "Evaluación de nuestro trabajo y del contenido de nuestra plataforma en 2026",
+        "summary": "Un año más finaliza y desde la asociación os pedimos colaboración para hacer la evaluación del trabajo desarrollado. Agradecemos que contestéis a esta encuesta, si utilizáis los servicios on line de apoyo tecnológico, solo sobre los videos, cursos on line y cuando os atendemos de manera telefónica o através de las salas. Acceso a […] La entrada Evaluación de nuestro trabajo y del contenido de nuestra plataforma en 2026 se publicó primero en Conticgo .",
+        "body": "Un año más finaliza y desde la asociación os pedimos colaboración para hacer la evaluación del trabajo desarrollado.\n\nAgradecemos que contestéis a esta encuesta, si utilizáis los servicios on line de apoyo tecnológico, solo sobre los videos, cursos on line y cuando os atendemos de manera telefónica o através de las salas. Acceso a la misma en https://forms.gle/Xh6wU7qsPhiZVW7R8\n\nHemos creado este espacio para que nos comentéis qué pensáis de las actividades formativas, de los materiales formativos y de información que os ofrecemos desde la plataforma Conticgo. Si utilizas nuestros servicios es muy importante para nosotros que hagas la valoración de los mismos, esto nos ayuda a poder mantener nuestros servicios de apoyo, mantener la contratación del personal que da soporte, etc, ya que las entidades que confían en nosotros y colaboran con nosotros, quieren ver los resultados de las acciones en la vida de las personas.\n\nMás abajo podrás acceder a un cuadro de diálogo y puedes escribir si las actividades formativas, los recursos multimedia disponibles, etc, son de tu interés, y cuán importantes son para tí.\n\nTambién puedes enviarnos un audio al whatsapp 684680306 ."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "accessible-android-a33cfb59bea985dd",
+    "type": "news",
+    "sourceId": "accessible-android",
+    "sourceName": "Accessible Android",
+    "sourceUrl": "https://accessibleandroid.com/",
+    "originalUrl": "https://accessibleandroid.com/app/reshu-pdf-reader/",
+    "originalLanguage": "en",
+    "publishedAt": "2026-12-30T09:30:45.000Z",
+    "categories": [
+      "android",
+      "apps-accesibles",
+      "tecnologia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Reshu PDF Reader",
+        "summary": "Reshu PDF Reader is a free Android app from SR Studio for reading PDF documents aloud. It is built for people who use TalkBack, with…",
+        "body": "Published 30 December 2026 by SR Studio\n\nReshu PDF Reader is a free Android app from SR Studio for reading PDF documents aloud. It is built for people who use TalkBack, with clearly labeled controls for navigating and listening to documents. Import a PDF, play or pause reading, move between pages, adjust the reading speed, and return to your saved position. It supports text-based PDFs and includes OCR for scanned pages, so image-only documents can be read too. Choose the app language and reading voice in settings. Reshu is free to download with no ads and no in-app purchases, and it is distributed directly as an APK, not through Google Play.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nBuilt and tested with TalkBack on Android 6.0 and later. Every control has a spoken label, and the app reads PDF text aloud using the text-to-speech engine installed on the phone. Tested with text-based PDFs and with scanned pages through on-device OCR. Reading order and OCR can be wrong on complex or low-quality scans, and the available voices depend on what is installed on the phone.\n\nLast Tested App version and Android version:\n\n0.4.0. Android 16\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "conticgo-b45592b3a8a4d803",
+    "type": "news",
+    "sourceId": "conticgo",
+    "sourceName": "Conticgo",
+    "sourceUrl": "https://conticgo.net/",
+    "originalUrl": "https://conticgo.net/echovision-v1-gafas-inteligentes-ia/",
+    "originalLanguage": "es",
+    "publishedAt": "2026-12-30T08:00:24.000Z",
+    "categories": [
+      "tecnologia-accesibilidad",
+      "gafas-inteligentes",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "es": {
+        "title": "EchoVision V1 son las nuevas gafas inteligentes con IA diseñadas para personas ciegas y con baja visión",
+        "summary": "La inteligencia artificial continúa ampliando las posibilidades de la tiflotecnología. En esta ocasión, la empresa AGIGA ha desarrollado EchoVision V1, unas gafas inteligentes diseñadas específicamente para personas ciegas y con baja visión. A diferencia de otros dispositivos comerciales que incorporan funciones de accesibilidad, EchoVision nace con un objetivo concreto: facilitar el acceso a la información […] La entrada EchoVision V1 son las nuevas gafas inteligentes con IA diseñadas para personas ciegas y con baja visión se publicó primero en Conticgo .",
+        "body": "La inteligencia artificial continúa ampliando las posibilidades de la tiflotecnología. En esta ocasión, la empresa AGIGA ha desarrollado EchoVision V1, unas gafas inteligentes diseñadas específicamente para personas ciegas y con baja visión.\n\nA diferencia de otros dispositivos comerciales que incorporan funciones de accesibilidad, EchoVision nace con un objetivo concreto: facilitar el acceso a la información visual del entorno mediante inteligencia artificial y respuestas de voz.\n\nSu cámara integrada captura imágenes y permite que el sistema las analice para ofrecer descripciones habladas. De esta manera, el usuario puede obtener información sobre objetos, personas, documentos y diferentes elementos que tiene delante.\n\nLa versión V1 es el modelo de producción actual y comenzó a enviarse a sus primeros compradores en octubre de 2026.\n\nLas gafas cuentan con diferentes herramientas de inteligencia artificial que permiten realizar consultas sobre el entorno.\n\nEntre sus principales funcionalidades encontramos:\n\nEchoVision puede analizar lo que capta su cámara y describirlo mediante voz.\n\nEl usuario puede preguntar qué tiene delante, identificar determinados objetos o solicitar información sobre una escena.\n\nAdemás, dispone de un modo denominado Live AI, que permite mantener una interacción continuada con el sistema para recibir descripciones del entorno y formular preguntas.\n\nOtra de sus funciones principales es la lectura de textos.\n\nEl dispositivo incorpora un modo específico llamado Reading Mode, diseñado para leer documentos con mayor precisión.\n\nEsta herramienta puede utilizarse para acceder a información impresa como:\n\nCartas y menús.\n\nLibros y documentos.\n\nEtiquetas de productos.\n\nInformación nutricional.\n\nFechas de caducidad.\n\nInstrucciones y otros textos cotidianos.\n\nAdemás, el sistema ofrece indicaciones habladas para ayudar al usuario a colocar correctamente el documento antes de realizar la captura.\n\nUna vez leído el contenido, también es posible formular preguntas sobre la información obtenida.\n\nUna de las características más interesantes es su integración con servicios de asistencia visual.\n\nEchoVision permite realizar videollamadas a través de dos plataformas:\n\nBe My Eyes: conecta a personas ciegas o con baja visión con voluntarios que ofrecen asistencia visual.\n\nAira: permite contactar con profesionales que prestan asistencia visual de forma remota.\n\nDurante estas llamadas, los voluntarios o agentes pueden ver lo que captura la cámara de las gafas y ayudar al usuario mediante comunicación por voz.\n\nEsta integración combina las posibilidades de la inteligencia artificial con la asistencia humana.\n\nLa nueva versión introduce varias mejoras respecto al modelo Pioneer, la primera generación del dispositivo.\n\nEntre los cambios más destacados encontramos:\n\nMayor autonomía: incorpora una batería de 235 mAh, frente a los 160 mAh de la versión anterior. AGIGA anuncia un incremento del 50 % en la capacidad de la batería.\n\nCámara mejorada: mantiene una resolución de 13 megapíxeles, pero incorpora una lente optimizada para la lectura.\n\nBisagras rediseñadas: ofrecen una apertura y cierre más firmes y suaves.\n\nEstuche de carga: permite recargar las gafas y ampliar su autonomía durante el uso.\n\nAdemás, el dispositivo incorpora altavoces estéreo de oído abierto, controles físicos y una superficie táctil para manejar sus funciones.\n\nSí. Esta es una de las limitaciones importantes que conviene conocer.\n\nLas funciones avanzadas de inteligencia artificial necesitan conexión a Internet. Para utilizarlas fuera de casa, las gafas deben conectarse a una red Wi-Fi o al punto de acceso móvil del teléfono.\n\nSin conexión, siguen permitiendo escuchar música y realizar llamadas mediante Bluetooth, además de tomar fotografías y grabar vídeos. Sin embargo, no es posible utilizar sus principales funciones de inteligencia artificial.\n\nAGIGA ha anunciado que está desarrollando una función de reconocimiento óptico de caracteres (OCR) sin conexión para futuras actualizaciones.\n\nEchoVision V1 está disponible comercialmente, aunque su distribución todavía presenta limitaciones geográficas.\n\nActualmente, la empresa realiza envíos a Estados Unidos y Canadá. Por tanto, todavía no se comercializa oficialmente en España.\n\nEl precio anunciado es de 599 dólares, con lentes graduadas disponibles mediante opciones adicionales.\n\nEn cuanto a los idiomas, existe otra limitación importante: las instrucciones, los comandos de voz y las respuestas habladas funcionan actualmente en inglés.\n\nNo obstante, el modo de lectura permite traducir textos a aproximadamente 45 idiomas, entre ellos el español.\n\nLa aplicación complementaria es compatible con dispositivos iOS, Android y los teléfonos BlindShell Classic 2 y 3.\n\nAunque EchoVision ofrece herramientas interesantes para obtener información sobre el entorno, es importante aclarar que no sustituye al bastón blanco ni al perro guía.\n\nLas propias recomendaciones del fabricante indican que debe utilizarse como una herramienta complementaria a las técnicas de orientación y movilidad.\n\nLa inteligencia artificial puede cometer errores y ofrecer descripciones inexactas. Por eso, no debe utilizarse como sistema principal para detectar peligros o desplazarse de manera autónoma.\n\nTampoco es un dispositivo de ampliación visual: no incorpora pantalla ni permite aumentar o modificar visualmente las imágenes.\n\nEchoVision V1 representa una propuesta interesante dentro del desarrollo de gafas inteligentes para personas con discapacidad visual.\n\nSu combinación de lectura de documentos, descripción del entorno, consultas mediante voz y conexión con servicios de asistencia humana permite reunir diferentes herramientas en un mismo dispositivo.\n\nAdemás, AGIGA destaca que las personas ciegas y con baja visión han participado en el desarrollo del producto, aportando experiencias y sugerencias que han influido en aspectos como los controles, el diseño y las respuestas auditivas.\n\nSin embargo, todavía existen limitaciones relacionadas con la conexión a Internet, los idiomas disponibles y su distribución geográfica.\n\nSu evolución será interesante para comprobar hasta qué punto este tipo de dispositivos pueden convertirse en herramientas habituales de apoyo a la autonomía personal.\n\nSi te ha gustado esta noticia no te pierdas las últimas novedades en tiflotectnología en nuestro apartado de noticias y redes sociales .\n\nFuentes: Características del producto , Evaluación independiente ."
+      }
+    },
+    "media": null
+  },
+  {
     "id": "engadget-27b50389ec89c605",
     "type": "news",
     "sourceId": "engadget",
@@ -99,29 +438,6 @@
     "media": null
   },
   {
-    "id": "the-verge-e3f70fe0c1cb0001",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/news/1063453/cuba-us-strikes-energy-gas-shipping-costs",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-29T23:24:45.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Trump’s strikes on Cuba put key energy shipping routes at risk",
-        "summary": "The Trump administration's attacks on Cuban military facilities this week suddenly thrust the security of major oil and gas shipping lanes into question. The US is the world's biggest exporter of liquefied natural gas (LNG) used for electricity and heating, and nearly all of it leaves from the Gulf Coast and passes near Cuba. The […]",
-        "body": "The Trump administration's attacks on Cuban military facilities this week suddenly thrust the security of major oil and gas shipping lanes into question. The US is the world's biggest exporter of liquefied natural gas (LNG) used for electricity and heating, and nearly all of it leaves from the Gulf Coast and passes near Cuba.\n\nThe White House has tried to frame its strikes on Cuba as necessary for \"securing the Western Hemisphere\" - including the Straits of Florida and Yucat&aacute;n Channel through which 94 percent of LNG pass, according to a map it posted on X Monday.\n\nBut the safety of those shipping routes didn't become a tangible concern until …\n\nRead the full story at The Verge."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "techcrunch-bf985fb22ce409b1",
     "type": "news",
     "sourceId": "techcrunch",
@@ -141,55 +457,6 @@
         "title": "We dug, we pestered, we published: our favorite scoops of 2026",
         "summary": "Below is a list of some of our favorites that covered cybersecurity and defense, AI, EVs and autonomous vehicles, venture capital, and climate tech.",
         "body": "Here at TechCrunch, we’re obsessed with the business of tech and with finding the original and interesting stories that give readers insight into this world. That means writing about founders and startups, as well as former upstarts that have turned into giants (ahem, Meta). Original reporting takes all kinds of forms —narrative features, stories that reveal an emerging trend, or articles that introduce readers to unknown or even secretive business leaders.\n\nAnd then there are scoops and investigations, the kind of reporting that involves a bit more digging into documents, filing public records requests, and verifying information from sources who are fearful of sharing their names publicly.\n\nBelow is a list of some of our favorites, spanning cybersecurity and defense, AI, EVs and autonomous vehicles, venture capital, and climate tech. Yes, we’re good at sniffing out venture deals, but that’s hardly all we do. Consider this an amuse-bouche.\n\nOur reporters and editors broke plenty of other scoops this year, big and small, and we can’t wait to do it again in 2027. See you next year!\n\nIncredible reporting from security reporter Lorenzo Franceschi-Bicchierai about how the boss of a U.S. maker of phone and computer hacking tools called Trenchant was caught selling the company’s prized exploits to a Russian broker in exchange for crypto and luxury goods.\n\nFranceschi-Bicchierai followed the story from the beginning and broke much of it through sourcing within the secretive world of exploit development — including how the boss, Peter Williams, allegedly tried to pin the blame on a colleague, who later got an alert from Apple saying his phone had been hacked. Williams was sentenced to more than seven years in prison for the theft of the company’s trade secrets.\n\nTechCrunch reporter Rebecca Bellan spoke to numerous sources for this deal scoop about semiconductor startup Positron. After verifying information from sources, TechCrunch reported that the startup had secured $230 million in a Series B funding round that pushed its valuation to $1 billion. The round was co-led by Arena Private Wealth, Jump Trading, and Unless, with strategic investment from Qatar Investment Authority (QIA), Qatar’s sovereign wealth fund, which has been increasingly focused on building out AI infrastructure.\n\nIn a sign of the AI boom times, the startup would end up raising another $875 million about six months later at a $5 billion post-money valuation.\n\nHundreds of documents reviewed by TechCrunch revealed yet another of the many connections convicted sex offender Jeffrey Epstein had to Silicon Valley startups, power brokers, and high-profile people. One of those people was David Stern, a mysterious businessman and close advisor to former Prince Andrew.\n\nReporting from Sean O’Kane showed how Stern often pitched Epstein on investing in EV startups like Faraday Future and Lucid, according to emails released as part of the Department of Justice’s latest disclosure of three million documents related to Epstein.\n\nTechCrunch reporter Rebecca Bellan learned about an impending lawsuit against OpenAI from a woman who alleged the company’s technology had accelerated her ex-boyfriend’s harassment of her.\n\nShe claimed in her lawsuit, which TechCrunch was first to report on, that OpenAI ignored three separate warnings that he posed a threat to others, including an internal flag classifying his account activity as involving mass-casualty weapons.\n\nThe case was brought by Edelson PC, the firm behind the wrongful-death suits involving teenager Adam Raine, who died by suicide after months of conversations with ChatGPT, and Jonathan Gavalas, whose family alleges Google’s Gemini fueled his delusions and potential mass-casualty event before his death.\n\nNo, they’re not moonlighting as Waymo drivers. Cops, firefighters, and other first responders are effectively commandeering errant and obstructive autonomous Waymo vehicles and moving them out of their way.\n\nThis reporting from Sean O’Kane highlighted how the rollout of these autonomous taxis as regularly getting in the way of emergency services with regular frequency. O’Kane identified at least half a dozen instances where Waymos were manually driven out of the way — including in one case by a police officer to allow an ambulance to respond to a mass shooting — while also reporting on the plight and frustrations of local authorities trying to hold the company accountable.\n\nA post on X from Scott Stevenson, co-founder and CEO of the legal AI startup Spellbook, struck a nerve within the AI community. And it sent reporter Marina Temkin looking for answers.\n\n“The reason many AI startups are crushing revenue records is because they are using a dishonest metric. The biggest funds in the world are supporting this and misleading journalists for PR coverage,” he wrote.\n\nTechCrunch spoke with over a dozen founders, investors, and startup finance professionals to assess whether inflation of ARR, or annual recurring revenue, is as pervasive as Stevenson suggested. The answer: yes. Sources, many of whom spoke on the condition of anonymity, confirmed that startups commonly fudge ARR in public declarations, and that investors are often aware of the exaggerations.\n\nTechCrunch has a record of rooting out new and interesting startups, often before the founders are ready to talk publicly about them. Tim De Chant’s scoop on Sadi Thermal Machines is a good example. And in this case, there was a high-profile founder involved.\n\nSources and publicly available filings helped De Chant confirm, and report, that former Tesla executive Drew Baglino had quietly founded a heat pump startup. It was the second company Baglino had founded in the two years since he left Tesla.\n\nPublic records and interviews with sources helped editor Kirsten Korosec uncover more details about Uber’s efforts to shape the rules that govern robotaxis, actions that put it in direct conflict with its business partner, Waymo.\n\nThe article centered on Uber’s opposition to a proposed bill that would allow autonomous vehicles to operate in Washington, D.C., but the company’s tactics stretch far beyond the Beltway. Interviews with company and industry sources, as well as public documents and emails, show that Uber lobbied for a system that would require robotaxis to operate on a ride-hailing network that also uses human drivers.\n\nIvan Mehta and Marina Temkin teamed up on this deal scoop about Nous Research, the startup behind the open-source Hermes agent.\n\nThe pair reported that the startup had finalized a new round of funding at a $1.5 billion valuation led by Robot Ventures, with significant participation from USV and other prominent investors.\n\nNearly three months later, Nous Research confirmed it had raised $90 million at that $1.5 billion valuation.\n\nTumult erupted at web giant Automattic, the company behind WordPress and owner of Tumblr, after its board voted to put the company’s founder and long-time chief executive Matt Mullenweg on a leave of absence . Mere hours later, Mullenwag used his controlling vote at the company to oust the very board that tried to oust him, with several other members departing of their own accord. Through sourcing and reporting, Sarah Perez exclusively broke much of the news about the twists and turns of the saga . Why, exactly, the board tried to remove Mullenweg from his post remains a mystery.\n\nAfter a bit of digging, reporter Jagmeet Singh confirmed and reported that Flipkart, the Walmart-owned Indian e-commerce giant, was preparing to challenge India’s food-delivery duopoly of Zomato and Swiggy.\n\nFlipkart was testing its food-delivery service internally and had expanded the trial from a few hundred employees to upward of 8,000, according to sources Singh spoke to. It also deployed a dedicated fleet of riders through its logistics arm, Ekart, separate from the riders who handle its quick-commerce deliveries, in preparation for a public launch.\n\nSecurity researchers found that several banks across the United States were sharing the Social Security numbers of bank account applicants with third-party companies, like advertising giants Reddit and X. In some cases, the person’s sensitive data was transmitted in real time, before the person even completed the application.\n\nTechCrunch verified the researchers’ findings at one major bank, finding that it was sharing Social Security numbers. Only one bank removed the data-sharing code, saying that it was “not standard bank practice to share this information.” The story underscored that this data sharing is commonplace among banks. This is in part because there is no comprehensive federal consumer privacy law that protects people across the United States.\n\nAfter receiving a few tips from readers, editor Kirsten Korosec looked into why Bird was suddenly pulling its scooters out of certain U.S. markets. It wasn’t just a retreat from a few markets; the pullback was related to an impending acquisition by Bolt, TechCrunch learned and verified through interviews with sources, publicly available documents, and information gleaned from public records requests.\n\nThe acquisition has had an outsized effect on Bird’s European operations, leaving dozens of employees out of work.\n\nEditor Sarah Perez was all over Allstate’s lengthy tech outage , which disrupted the insurance giant’s operations for more than a week. She learned from sources as well as a video from an internal company event that the outage was the result of a deliberate decision to shut down the company’s systems, a move executives deemed “necessary.” At the time, they wouldn’t tell employees why.\n\nWeeks later, the company finally admitted in an SEC filing why it necessary: It had experienced a cyberattack."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-c20d3ecc130dc4b2",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/29/airpods-pro-3-storage-bug-iphone/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-29T23:11:35.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Bizarre AirPods Pro 3 bug may be stealing your iPhone storage",
-        "summary": "A bizarre firmware bug affecting some AirPods Pro 3 appears to be filling up iPhone storage with repeated downloads of an update that can’t be installed. more…",
-        "body": "A bizarre firmware bug affecting some AirPods Pro 3 appears to be filling up iPhone storage with repeated downloads of an update that can’t be installed.\n\nAs MacRumors reports, the issue appears to stem from a bug in Apple’s firmware catalog. When an affected iPhone checks for an update, the catalog tells it that new firmware is available. Your iPhone then downloads and unpacks it, but the file turns out to contain the already-installed 9B47 firmware, so the AirPods reject it. The next time the phone checks, the cycle starts again. Apple first released the 9B47 firmware for AirPods Pro last month.\n\nEach unpacked copy is about 18MB. iOS does remove the files over time, but one developer says cleanup pauses while the AirPods are connected and often fails when it runs. Thus, the copies accumulate faster than they’re deleted, taking up the iPhone’s System Data.\n\nIn a post on the Apple Developer Forums , that user says the problem returned even after a clean iPhone restore:\n\nI erased the iPhone again and restored it to the latest public release, iOS 27.3.1 (24C101), without restoring a backup. The problem came back right away. 23 minutes after the restore finished, the phone downloaded the A3064 catalog, and three seconds later uarpd logged the first “Asset DENIED due to firmware version”. Within 45 minutes iOS generated a uarpd disk-writes report (1,073 MB in 2,659 seconds). Three hours later there were already 42 copies in uarpd/assets.\n\nReddit user u/Familiar_Jaguar4489 lost 3.44GB of space in 11 minutes in one test and 2.79GB in an hour in another. MacRumors says it reproduced the repeated installation attempts on the iOS 27.4 beta and saw available storage drop by 300MB after one reconnect.\n\nIn an update today, the user said Apple Support had escalated the case, but the problem is still ongoing. Unpairing your AirPods in Settings → Bluetooth can stop the cycle and may free up space, but reconnecting them can start it again, as the user explains:\n\nMy phone right now: Bluetooth has been off since yesterday and System Data dropped from 48.6 GB to around 34 GB. The pile is slowly being pruned. But I still cannot use my AirPods normally, because reconnecting starts the staging again. The catalog was checked again today and it is still broken. The fix is literally editing two numbers on a server.\n\nIf your System Data exploded after getting AirPods Pro 3, check your storage now and drop your model and System Data size in the comments. Keeping Bluetooth off and not using them is still the only thing that stops it according to my various tests.\n\nYou can view your System Data in Settings → General → iPhone Storage, and watch what happens when you connect your AirPods Pro 3.\n\nFollow Chance : Threads , X , and Instagram"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-865c1db1cfc3fee9",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/29/you-can-now-control-your-self-hosted-hermes-agent-from-your-iphone/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-29T23:05:08.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general",
-      "apps-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "You can now control your self-hosted Hermes Agent from your iPhone",
-        "summary": "Following a public beta on TestFlight that kicked off in late October, Nous Research has officially launched its Hermes Mobile app on the App Store, letting users control their self-hosted Hermes Agent directly from an iPhone or iPad. Here are the details. more…",
-        "body": "Following a public beta on TestFlight that kicked off in late October, Nous Research has officially launched its Hermes Mobile app on the App Store, letting users control their self-hosted Hermes Agent directly from an iPhone or iPad. Here are the details.\n\nIf you’re unfamiliar with Hermes Agent , it is an open-source AI agent created by Nous Research that can run locally on your own hardware or on a remote server, with features such as persistent memory and self-improving, reusable skills.\n\nHermes Agent essentially competes with OpenClaw, with Nous Research highlighting its ability to automatically turn completed tasks into reusable skills and refine those skills over time.\n\nIn practice, this can reduce repetitive prompting, since the agent can reuse and update workflows saved from previous sessions.\n\nWhile Hermes Agent has been available on macOS, Linux, and Windows, users could already access it from their phones through a browser, messaging integrations like Telegram, or third-party clients.\n\nWith the recently released official Hermes Mobile app , users can now get a similar experience to that of platforms like Claude Code, OpenAI’s Codex, and OpenClaw, allowing them to monitor ongoing tasks, approve tool calls, and pick up desktop sessions right from their phone.\n\nHermes Mobile is free to download and requires iOS 26 or iPadOS 26 or later. It is worth noting that in the US, buying Hermes Cloud plans or in-app top-up credits can cost up to 60% more than buying them directly from Nous Research.\n\nTo learn more about Hermes Agent, follow this link ."
       }
     },
     "media": null
@@ -219,30 +486,6 @@
     "media": null
   },
   {
-    "id": "the-verge-8e6c7dce6ae26e93",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1063402/meta-ai-alexandr-wang-recording",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-29T22:44:41.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Meta’s AI chief called humans ‘stupid’ and predicted a post-AI society where humans don’t work",
-        "summary": "Alexandr Wang, Meta's 29-year-old AI chief, told a room of startup founders at a private event this year that the AI his company and others are developing would \"obviously\" outrun their capabilities at some point, reports The New York Times. In a recording obtained by the paper, he said, \"We're such retards. Humans are so […]",
-        "body": "Alexandr Wang, Meta's 29-year-old AI chief, told a room of startup founders at a private event this year that the AI his company and others are developing would \"obviously\" outrun their capabilities at some point, reports The New York Times . In a recording obtained by the paper, he said, \"We're such retards. Humans are so stupid. AI is definitely going to be better at building businesses than humans.\"\n\nThe quotes have a different tone from the way Meta and Mark Zuckerberg have preferred to portray its AI goals in public . Recently, Zuckerberg wrote about entrepreneurship , for example , saying in his manifesto that \"everyone will have powerful …\n\nRead the full story at The Verge."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "applevis-apps-afc77fb0197ebd20",
     "type": "news",
     "sourceId": "applevis-apps",
@@ -262,53 +505,6 @@
         "title": "Unicorn Grove",
         "summary": "Unicorn Grove is a calm logic puzzle with a magical woodland twist. Place one unicorn in every row, every column and every colored region, and no two unicorns may touch, not even at the corners. Every puzzle has exactly one answer, and you can always reason your way to it: no guessing needed. SOLVE AT YOUR OWN PACE • Easy, Medium and Hard puzzles, from cozy 6×6 grids to tricky 10×10 boards • New puzzles keep coming after the first 40 of each difficulty • A fresh Daily Puzzle every day, with a calendar, streaks and keepsakes • Gentle hints that point the way, explain why, and show you step by step • Solving Tips that teach clever tricks on a real board, then let you try • Tap a space to mark it, double-tap to place a unicorn, drag to mark several A GROVE THAT GROWS • Every solve grows your meadow: flowers, bridges, picnic spots and new friends who move in • Six magical places to fill, by day and by night • Silly clay celebrations when you finish a puzzle, and golden ones for perfect solves • Collect every celebration, achievement and keepsake MADE TO BE COMFORTABLE • Clay unicorns with their own faces and little touches • Ten region colors chosen never to look alike, plus optional region symbols • Works with VoiceOver, larger text and Reduce Motion • Soft sounds you can turn off • No ads, no accounts, plays offline, and collects none of your data THE GROVE PASS Unicorn Grove is free to download. Easy puzzles 1–41, Medium and Hard puzzles 1–20, and today's Daily Puzzle are always free. The Grove Pass opens every puzzle in every difficulty and every past Daily Puzzle. Everything you earn stays yours. • Grove Pass Monthly: $1.99 a month. Payment is charged to your Apple Account when you confirm. It renews automatically each month unless you cancel it at least 24 hours before it renews. Manage or cancel it in your Apple Account settings. • Grove Pass Forever: $9.99 once. Everything stays unlocked. • Both can be shared with your family through Family Sharing. Prices are in US dollars and may differ in other countries. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ Privacy Policy: https://sites.google.com/view/unicorngrove/privacy",
         "body": "Unicorn Grove is a calm logic puzzle with a magical woodland twist. Place one unicorn in every row, every column and every colored region, and no two unicorns may touch, not even at the corners. Every puzzle has exactly one answer, and you can always reason your way to it: no guessing needed.\n\nSOLVE AT YOUR OWN PACE • Easy, Medium and Hard puzzles, from cozy 6×6 grids to tricky 10×10 boards • New puzzles keep coming after the first 40 of each difficulty • A fresh Daily Puzzle every day, with a calendar, streaks and keepsakes • Gentle hints that point the way, explain why, and show you step by step • Solving Tips that teach clever tricks on a real board, then let you try • Tap a space to mark it, double-tap to place a unicorn, drag to mark several\n\nA GROVE THAT GROWS • Every solve grows your meadow: flowers, bridges, picnic spots and new friends who move in • Six magical places to fill, by day and by night • Silly clay celebrations when you finish a puzzle, and golden ones for perfect solves • Collect every celebration, achievement and keepsake\n\nMADE TO BE COMFORTABLE • Clay unicorns with their own faces and little touches • Ten region colors chosen never to look alike, plus optional region symbols • Works with VoiceOver, larger text and Reduce Motion • Soft sounds you can turn off • No ads, no accounts, plays offline, and collects none of your data\n\nTHE GROVE PASS Unicorn Grove is free to download. Easy puzzles 1–41, Medium and Hard puzzles 1–20, and today's Daily Puzzle are always free. The Grove Pass opens every puzzle in every difficulty and every past Daily Puzzle. Everything you earn stays yours. • Grove Pass Monthly: $1.99 a month. Payment is charged to your Apple Account when you confirm. It renews automatically each month unless you cancel it at least 24 hours before it renews. Manage or cancel it in your Apple Account settings. • Grove Pass Forever: $9.99 once. Everything stays unlocked. • Both can be shared with your family through Family Sharing. Prices are in US dollars and may differ in other countries.\n\nTerms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ Privacy Policy: https://sites.google.com/view/unicorngrove/privacy"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-1fb4325b5d7347e0",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/29/whatsapp-testing-easier-way-to-find-recent-photos-videos-and-links-on-iphone/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-29T21:16:50.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "WhatsApp testing easier way to find recent photos, videos and links on iPhone",
-        "summary": "Select users on WhatsApp’s TestFlight beta can now access a new hub that centralizes recently received photos, videos, and links across all of their conversations. Here are the details. more…",
-        "body": "Select users on WhatsApp’s TestFlight beta can now access a new hub that centralizes recently received photos, videos, and links across all of their conversations. Here are the details.\n\nAs spotted by WABetaInfo , WhatsApp is working on a new media hub that users will be able to access from the app’s Settings tab.\n\nCurrently, if users want to browse media, links, and documents shared in a specific chat, they can access them from the contact or group info screen. Alternatively, they can head to Settings > Storage and data > Free up storage, which can double as a centralized place to browse media across chats, even though its main purpose is to help users free up space.\n\nWith this new test, WhatsApp is adding a dedicated “Media shared with you” hub that brings together recently received media and links from all chats and groups, except for disappearing chats.\n\nHere’s WABetaInfo :\n\nUsers can find a new section in the app settings where they can open the hub. Here, WhatsApp shows a preview of the hub with the number of new media files and a button to open the full hub. The preview also displays the most recent media files users received. As a result, users can easily notice there is something new from the preview without opening the hub. On Android, some users can also open the media hub from the overflow menu in the Chats tab. However, WhatsApp does not offer another entry point to open the hub on iOS, so users need to open it from the app settings.\n\nThe report notes that media users send won’t appear in the hub, and that the hub limits media and links to recently received content. This means that depending on how long ago something was sent to you, it may not appear in the hub. However, the report does not specify a cutoff.\n\nAccording to WABetaInfo , the feature is rolling out to some users running WhatsApp beta for iOS 26.49.10.72, with more beta testers expected to gain access over the coming weeks.\n\nAs is customary with beta features, WhatsApp has yet to announce when it will be available to everyone.\n\nTo read WABetaInfo ‘s full report, follow this link ."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "techcrunch-0a78a4f1a9b2274d",
-    "type": "news",
-    "sourceId": "techcrunch",
-    "sourceName": "TechCrunch",
-    "sourceUrl": "https://techcrunch.com/",
-    "originalUrl": "https://techcrunch.com/2026/12/29/xpeng-ceo-says-humanoid-robots-could-become-more-profitable-than-its-cars/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-29T20:15:00.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "XPeng CEO says humanoid robots could become more profitable than its cars",
-        "summary": "XPeng founder and CEO He Xiaopeng told TechCrunch that he expects the company’s humanoid robotics business to generate more profit than its automotive business within three to four years.",
-        "body": "Chinese electric vehicle maker XPeng is betting that humanoid robots will be bigger than its car business — and sooner than some might expect.\n\nXPeng founder and CEO He Xiaopeng told TechCrunch in an exclusive interview that he expects the company’s humanoid robotics business to generate more profit than its automotive business within three to four years.\n\nIt’s an ambitious aim for the automaker as it enters the humanoid robotics market, a nascent industry that has become increasingly crowded with startups and larger companies, including Chinese rivals, that are already producing robots. XPeng plans to begin mass production of its IRON humanoid robot in January 2027.\n\nXPeng’s push into robotics isn’t a recent pivot. The company began investing in the field in 2018 and has developed several generations of robots, including quadruped and bipedal machines, He said. Over the past three to four years, XPeng has developed its autonomous driving technology alongside its physical AI architecture, which is shared by its vehicles and humanoid robots, the CEO told TechCrunch.\n\nWhile its experience in autonomous driving will give it an edge in humanoid robotics, the founder expects that relationship to reverse in the next few years as humanoid robotics advances. The two share underlying technologies, including vision-language-action (VLA) systems and computing infrastructure, although the data needed to train them differs, according to He.\n\n“Actually, 75% of the auto technologies can be used in humanoid robots,” including capabilities in navigation, obstacle avoidance, and AI computing, He told TechCrunch.\n\nHumanoid robots require a broader range of capabilities than cars, from walking and handling objects to interacting with people. Advances in robotics could eventually find their way back into XPeng’s vehicles, He added.\n\nWhen asked about XPeng’s in-house AI chips , He said the company develops chips tailored to the computing needs of vehicles and humanoid robots, an approach intended to speed up development and improve performance.\n\nXPeng aims to begin mass production of IRON in January. Nearly two years ago, the CEO identified 2027 as a realistic production target because he expected the motion control systems and software of the company’s humanoid robots to be sufficiently safe and reliable by then.\n\n“[Humanoid robots] will be our third growth driver,” He told TechCrunch, adding that cars remain the company’s core business, followed by international expansion.\n\nThe CEO said XPeng’s approach differs from that of peers such as Unitree, AgiBot, and Tesla because the company develops AI, data systems, hardware, and software together.\n\nXPeng is also designing IRON to perform everyday tasks without remote control or preprogrammed instructions, with a softer, more humanlike body intended for interactions with people in commercial settings.\n\nBut achieving that level of autonomy remains challenging. He said the company will need to keep improving the robot’s software, motion control, and training data even after manufacturing begins.\n\n“A lot of people, when they see humanoid robots, they ignore one thing: the difficulty of hardware is more complicated than cars,” He said. “I think it’s quite different from the automotive industry. With cars, deliveries can typically begin as soon as eight weeks after mass production starts, but that is not the case with robots.”\n\nXPeng plans to target business customers before expanding into the consumer market. The company is in talks with potential customers interested in using IRON for tasks such as greeting visitors, assisting shoppers, and providing information in clothing stores, pharmacies, and museums.\n\nThe company is also looking beyond China. He said overseas distributors visited the firm’s Guangzhou headquarters last month and have expressed interest in deploying the robots. XPeng is working to meet regulatory and certification requirements in different markets. XPeng aims to equip IRON with support for 30 to 40 languages by the first quarter of 2027, with multilingual interactions available without an internet connection.\n\nHe also addressed concerns that humanoid robots could replace human workers, saying he has wrestled with the issue himself. He expects many jobs to disappear over the next 20 years and believes robots could take on more routine work. That would allow people to work fewer hours and spend more time with their families. But at the same time, government regulations could play a role as the technology advances."
       }
     },
     "media": null
@@ -361,30 +557,6 @@
         "title": "Announcing AnonyMouse's App Pick of the Month for December 2026: Six-Shooter Poker",
         "summary": "Welcome to the December 2026 installment of AnonyMouse's App Pick of the Month, where each month I highlight a new or noteworthy app. This month's pick is Six-Shooter Poker , a rather unique card game that puts an entirely different spin on traditional poker. Well, I managed to go one whole month without picking a game! After venturing into the world of Mac accessibility last month, I'm back to my old ways. What can I say? I'm a sucker for a good poker game, but this isn't your ordinary game of poker. Throw in a little bit of the Wild West, some strategy, a few outlaws, and a whole lot of unpredictability, and you've got something quite different. So, saddle up, my friends. We're heading to the Wild West! About Six-Shooter Poker Developed by Anton Koskvoetskii, Six-Shooter Poker is a turn-based roguelike card game that takes the familiar concept of poker and turns it into a Wild West showdown. Rather than being dealt a traditional poker hand, you select six cards from a dozen possibilities and load them into your revolver. You and your opponents then fire cards onto a communal table, where everyone contributes to the poker hands being formed. Here's where things get interesting. The cards on the table don't necessarily belong to anyone. You might spend several turns working toward a particular combination, only to have one of your opponents swoop in and claim it. Of course, there's nothing stopping you from returning the favor! Smaller poker combinations, such as pairs and three of a kind, require you to spend a turn claiming them. More powerful combinations, beginning with a straight, take effect as soon as they're completed. Do you take what's available now, or do you risk waiting for something better? Sometimes, the very card you play could give your opponent exactly what they need. It's this little twist on traditional poker that makes the concept so appealing to me. Your adventure takes you through four different regions, from Dirty Joe's Saloon to the ghost town of Perdition. Along the way, you'll encounter colorful characters, unexpected events, increasingly challenging opponents, and bosses that stand between you and your next destination. There are also plenty of ways to develop your own playing style. Special abilities, card enhancements, and perks allow you to experiment with different strategies. And just when you think you've figured things out, a new location can introduce a different set of rules. One particularly nice addition is the checkpoint system, which gives you the opportunity to begin future adventures farther along the trail after defeating a region's boss. Of course, what makes this game particularly noteworthy for our community is the introduction of full VoiceOver support in version 1.3. Six-Shooter Poker was originally released in November, so it was especially nice to see accessibility introduced so early in the game's development. Something that immediately struck me about Six-Shooter Poker was how naturally the game lends itself to playing with VoiceOver. Despite having quite a few gameplay mechanics to wrap your head around, I found the layout and controls to be surprisingly intuitive. It's nice when I can spend more time figuring out my next move rather than figuring out how to interact with the game itself. And then there's the music and sound effects! Those of you who have followed my App Picks over the years know how much I appreciate good audio in a game. I'm a big believer that sound can make a world of difference in how much I enjoy a game, and Six-Shooter Poker certainly doesn't disappoint in that department. The music and sound effects do a wonderful job of bringing the Wild West atmosphere to life. It's always a big plus for me when a developer puts this much thought into the audio experience. Combine that with intuitive and accessible controls, and you've already won me over. There is one little accessibility tip worth passing along. In the comments on the AppleVis app entry, a community member asked how to select multiple cards when using the special ability called Fan the Hammer. Another member explained that VoiceOver users should use the Actions rotor to select the two cards rather than attempting to double-tap the cylinder. Once both cards have been selected, activate the Fan button. A big thank you to the community member for sharing that helpful tip and posting the game on AppleVis. And, of course, a thank you to Anton for making the game accessible to our community. Why I'm Picking Six-Shooter Poker This Month As much as I enjoy a traditional game of poker, I'm always intrigued when someone takes a familiar game and finds a creative way to reinvent it. That's precisely what appeals to me about Six-Shooter Poker. It takes something many of us already understand and gives us an entirely new way to enjoy it. Knowing your poker hands is certainly helpful, but there's considerably more to the game than simply knowing that a flush beats a straight. The combination of strategy, adventure, and unpredictability gives the game a great deal of replay potential. There are different paths to explore, different abilities to experiment with, and plenty of opportunities to try a different approach when things don't quite go according to plan. Something else I really appreciate is the developer's approach to monetization. The game is free, there are no advertisements, and the optional in-app purchases are for cosmetic items or supporting the developer. You earn your in-game gold by playing, not by opening your wallet. How refreshing is that? Six-Shooter Poker can also be played offline, and it offers Game Center achievements, a leaderboard, and iCloud synchronization. For me, Six-Shooter Poker is another wonderful example of how much variety we're beginning to see in accessible mainstream gaming. I love seeing developers take chances on unusual ideas and, even better, make those experiences available to blind and low-vision players. If you enjoy poker, strategy games, roguelikes, or simply something a little out of the ordinary, Six-Shooter Poker is one I'd encourage you to check out. Download the App Six-Shooter Poker is free to download, with optional in-app purchases. It is designed for the iPhone and requires iOS 17.0 or later. Download Six-Shooter Poker from the App Store Read the Six-Shooter Poker app entry and join the discussion on AppleVis Now It's Your Turn Have you had a chance to try Six-Shooter Poker? Are you a sucker for poker games like I am? What do you think of this rather unusual take on the classic card game? Perhaps you've already discovered a favorite strategy or have some tips for those of us just beginning our adventures in the Wild West. As always, I'd love to hear your thoughts and experiences in the comments below! And with this being my final App Pick of the Month for 2026, I'd like to thank everyone who has followed along, shared their thoughts, and introduced me to so many wonderful apps throughout the year. I'm looking forward to seeing what new and exciting accessible apps come our way in 2027. Until then, happy holidays, my friends, and may the cards be in your favor!",
         "body": "Welcome to the December 2026 installment of AnonyMouse's App Pick of the Month, where each month I highlight a new or noteworthy app. This month's pick is Six-Shooter Poker , a rather unique card game that puts an entirely different spin on traditional poker.\n\nWell, I managed to go one whole month without picking a game! After venturing into the world of Mac accessibility last month, I'm back to my old ways. What can I say? I'm a sucker for a good poker game, but this isn't your ordinary game of poker. Throw in a little bit of the Wild West, some strategy, a few outlaws, and a whole lot of unpredictability, and you've got something quite different.\n\nSo, saddle up, my friends. We're heading to the Wild West!\n\nDeveloped by Anton Koskvoetskii, Six-Shooter Poker is a turn-based roguelike card game that takes the familiar concept of poker and turns it into a Wild West showdown.\n\nRather than being dealt a traditional poker hand, you select six cards from a dozen possibilities and load them into your revolver. You and your opponents then fire cards onto a communal table, where everyone contributes to the poker hands being formed.\n\nHere's where things get interesting. The cards on the table don't necessarily belong to anyone. You might spend several turns working toward a particular combination, only to have one of your opponents swoop in and claim it. Of course, there's nothing stopping you from returning the favor!\n\nSmaller poker combinations, such as pairs and three of a kind, require you to spend a turn claiming them. More powerful combinations, beginning with a straight, take effect as soon as they're completed.\n\nDo you take what's available now, or do you risk waiting for something better? Sometimes, the very card you play could give your opponent exactly what they need. It's this little twist on traditional poker that makes the concept so appealing to me.\n\nYour adventure takes you through four different regions, from Dirty Joe's Saloon to the ghost town of Perdition. Along the way, you'll encounter colorful characters, unexpected events, increasingly challenging opponents, and bosses that stand between you and your next destination.\n\nThere are also plenty of ways to develop your own playing style. Special abilities, card enhancements, and perks allow you to experiment with different strategies. And just when you think you've figured things out, a new location can introduce a different set of rules.\n\nOne particularly nice addition is the checkpoint system, which gives you the opportunity to begin future adventures farther along the trail after defeating a region's boss.\n\nOf course, what makes this game particularly noteworthy for our community is the introduction of full VoiceOver support in version 1.3.\n\nSix-Shooter Poker was originally released in November, so it was especially nice to see accessibility introduced so early in the game's development.\n\nSomething that immediately struck me about Six-Shooter Poker was how naturally the game lends itself to playing with VoiceOver. Despite having quite a few gameplay mechanics to wrap your head around, I found the layout and controls to be surprisingly intuitive. It's nice when I can spend more time figuring out my next move rather than figuring out how to interact with the game itself.\n\nAnd then there's the music and sound effects! Those of you who have followed my App Picks over the years know how much I appreciate good audio in a game. I'm a big believer that sound can make a world of difference in how much I enjoy a game, and Six-Shooter Poker certainly doesn't disappoint in that department. The music and sound effects do a wonderful job of bringing the Wild West atmosphere to life. It's always a big plus for me when a developer puts this much thought into the audio experience. Combine that with intuitive and accessible controls, and you've already won me over.\n\nThere is one little accessibility tip worth passing along. In the comments on the AppleVis app entry, a community member asked how to select multiple cards when using the special ability called Fan the Hammer. Another member explained that VoiceOver users should use the Actions rotor to select the two cards rather than attempting to double-tap the cylinder. Once both cards have been selected, activate the Fan button.\n\nA big thank you to the community member for sharing that helpful tip and posting the game on AppleVis. And, of course, a thank you to Anton for making the game accessible to our community.\n\nAs much as I enjoy a traditional game of poker, I'm always intrigued when someone takes a familiar game and finds a creative way to reinvent it. That's precisely what appeals to me about Six-Shooter Poker. It takes something many of us already understand and gives us an entirely new way to enjoy it. Knowing your poker hands is certainly helpful, but there's considerably more to the game than simply knowing that a flush beats a straight.\n\nThe combination of strategy, adventure, and unpredictability gives the game a great deal of replay potential. There are different paths to explore, different abilities to experiment with, and plenty of opportunities to try a different approach when things don't quite go according to plan.\n\nSomething else I really appreciate is the developer's approach to monetization. The game is free, there are no advertisements, and the optional in-app purchases are for cosmetic items or supporting the developer. You earn your in-game gold by playing, not by opening your wallet. How refreshing is that?\n\nSix-Shooter Poker can also be played offline, and it offers Game Center achievements, a leaderboard, and iCloud synchronization.\n\nFor me, Six-Shooter Poker is another wonderful example of how much variety we're beginning to see in accessible mainstream gaming. I love seeing developers take chances on unusual ideas and, even better, make those experiences available to blind and low-vision players.\n\nIf you enjoy poker, strategy games, roguelikes, or simply something a little out of the ordinary, Six-Shooter Poker is one I'd encourage you to check out.\n\nSix-Shooter Poker is free to download, with optional in-app purchases. It is designed for the iPhone and requires iOS 17.0 or later.\n\nHave you had a chance to try Six-Shooter Poker? Are you a sucker for poker games like I am? What do you think of this rather unusual take on the classic card game? Perhaps you've already discovered a favorite strategy or have some tips for those of us just beginning our adventures in the Wild West.\n\nAs always, I'd love to hear your thoughts and experiences in the comments below!\n\nAnd with this being my final App Pick of the Month for 2026, I'd like to thank everyone who has followed along, shared their thoughts, and introduced me to so many wonderful apps throughout the year. I'm looking forward to seeing what new and exciting accessible apps come our way in 2027.\n\nUntil then, happy holidays, my friends, and may the cards be in your favor!"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-e92081bbb17decfc",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/games/1063188/sony-playstation-policy-update-ai-training",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-29T13:57:14.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "PlayStation has been training AI on your personal data for months",
-        "summary": "Sony may have been using personal data it automatically collects from PlayStation accounts to train its AI systems for the last few months despite informing users of the change only last week. According to a notification sent to PlayStation owners (including Verge editor Tom Warren) as of December 26th, Sony's updated privacy policy allows it […]",
-        "body": "Sony may have been using personal data it automatically collects from PlayStation accounts to train its AI systems for the last few months despite informing users of the change only last week. According to a notification sent to PlayStation owners (including Verge editor Tom Warren) as of December 26th, Sony's updated privacy policy allows it to use personal information to develop and train \"artificial intelligence and machine learning models,\" with the changes effective from September 29th, 2026.\n\nHere's the full notification that was emailed out to PlayStation users:\n\nWe want to let you know that we are updating our user Privacy Policy, e …\n\nRead the full story at The Verge."
       }
     },
     "media": null
@@ -837,30 +1009,6 @@
     "media": null
   },
   {
-    "id": "applevis-apps-37d7b9e3860c682a",
-    "type": "news",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/games/bigr-show",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-26T03:17:30.000Z",
-    "categories": [
-      "apple",
-      "apps-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "The Bigr Show",
-        "summary": "Welcome to The Bigr Show, the game show where you decide which is bigger, faster, taller, heavier, or older! Your host, Max Bigley, puts two contenders head to head: a cheetah or a race car? The Eiffel Tower or a redwood? Pick the winner, then watch the answer revealed with the real numbers side by side. 5,821 FACT-CHECKED QUESTIONS Nine categories: Animals & Nature, Places & Structures, Space, Sports, Machines & Speed, Earth & Geography, History & Inventions, Food & Drink, and Big Numbers. Every fact is checked against published sources. Questions start easy and get closer as the round goes on. BIG NUMBERS Which number is bigger: LEGO bricks to fill the Great Pyramid, or bricks in the Empire State Building? Giraffes stacked to the top of the Eiffel Tower, or keys on a piano? Hundreds of mind-bending counts, each worked out from verified facts. A REAL GAME SHOW HOST Max Bigley introduces every question in a fully recorded voice, with music and sound effects, and captions that are always on. PLAY YOUR WAY - Daily Challenge: the same ten questions for everyone in the world, once a day, with Game Center leaderboards. - Solo: ten questions, streak bonuses, and a final score. Add a clock if you like, or take all the time you need. - Pass and Play: two to four players share one iPhone or iPad. Everyone picks in secret, then all is revealed. - Play Nearby: up to eight players, each on their own device in the same room. The host's device runs the show. FREE, WITH AN OPTIONAL TIP JAR Everything is free: all nine categories, every mode, and every accessibility feature. No ads, no subscriptions, nothing to unlock. If you enjoy the show, an optional tip jar helps a small, independent studio keep adding questions. BUILT FOR EVERYONE - Full VoiceOver support. Max finishes speaking before VoiceOver continues, so nobody talks over anyone. Missed a question? Double-tap with two fingers (the magic tap) and Max reads it again. - Dynamic Type up to the largest accessibility sizes. - Works with Voice Control, Switch Control, Reduce Motion, and Increase Contrast. - Every accessibility feature is free. - Designed for iPhone, iPhone Duo (folded or open), and iPad. PRIVATE BY DESIGN No ads and no tracking. Game Center is optional. Nearby games connect directly over your local network.",
-        "body": "Welcome to The Bigr Show, the game show where you decide which is bigger, faster, taller, heavier, or older!\n\nYour host, Max Bigley, puts two contenders head to head: a cheetah or a race car? The Eiffel Tower or a redwood? Pick the winner, then watch the answer revealed with the real numbers side by side.\n\n5,821 FACT-CHECKED QUESTIONS Nine categories: Animals & Nature, Places & Structures, Space, Sports, Machines & Speed, Earth & Geography, History & Inventions, Food & Drink, and Big Numbers. Every fact is checked against published sources. Questions start easy and get closer as the round goes on.\n\nBIG NUMBERS Which number is bigger: LEGO bricks to fill the Great Pyramid, or bricks in the Empire State Building? Giraffes stacked to the top of the Eiffel Tower, or keys on a piano? Hundreds of mind-bending counts, each worked out from verified facts.\n\nA REAL GAME SHOW HOST Max Bigley introduces every question in a fully recorded voice, with music and sound effects, and captions that are always on.\n\nPLAY YOUR WAY - Daily Challenge: the same ten questions for everyone in the world, once a day, with Game Center leaderboards. - Solo: ten questions, streak bonuses, and a final score. Add a clock if you like, or take all the time you need. - Pass and Play: two to four players share one iPhone or iPad. Everyone picks in secret, then all is revealed. - Play Nearby: up to eight players, each on their own device in the same room. The host's device runs the show.\n\nFREE, WITH AN OPTIONAL TIP JAR Everything is free: all nine categories, every mode, and every accessibility feature. No ads, no subscriptions, nothing to unlock. If you enjoy the show, an optional tip jar helps a small, independent studio keep adding questions.\n\nBUILT FOR EVERYONE - Full VoiceOver support. Max finishes speaking before VoiceOver continues, so nobody talks over anyone. Missed a question? Double-tap with two fingers (the magic tap) and Max reads it again. - Dynamic Type up to the largest accessibility sizes. - Works with Voice Control, Switch Control, Reduce Motion, and Increase Contrast. - Every accessibility feature is free. - Designed for iPhone, iPhone Duo (folded or open), and iPad.\n\nPRIVATE BY DESIGN No ads and no tracking. Game Center is optional. Nearby games connect directly over your local network."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "accessible-android-cd625a85ea3cc113",
     "type": "news",
     "sourceId": "accessible-android",
@@ -881,54 +1029,6 @@
         "title": "BounceBack",
         "summary": "BounceBack is an open-source Android app that allows users to switch screen readers quickly and easily. When a different screen reader is selected in automatic…",
         "body": "Published 25 December 2026 by KaYatLi\n\nBounceBack is an open-source Android app that allows users to switch screen readers quickly and easily. When a different screen reader is selected in automatic mode, BounceBack turns off the current screen reader and activates the new one immediately. This is particularly useful when one screen reader works better than another in a specific app. BounceBack can also help users recover from a loss of speech through its built-in self-voicing and speech recovery features.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nThe app is designed for blind and low-vision users, so a lot of attention has been put into the UI. Due to how Google's accessibility services work, the app will need additional permissions through a one time computer setup via ADB. I've tried to make the process not so daunting and as painless as possible through the setup screens. It's an open source project so testing, bug reports, suggestions, and translation assistance would be appreciated.\n\nLast Tested App version and Android version:\n\nApp version: 1.0, Android 17\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "ars-technica-ffafa47a559d70a1",
-    "type": "news",
-    "sourceId": "ars-technica",
-    "sourceName": "Ars Technica",
-    "sourceUrl": "https://arstechnica.com/",
-    "originalUrl": "https://arstechnica.com/gadgets/2026/12/what-2026-taught-me-about-doing-more-with-less/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-24T13:00:41.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "The best tech of 2026 wasn't the stuff companies wanted me to buy",
-        "summary": "Cheap hardware, custom firmware, and the enduring joy of doing it yourself.",
-        "body": "It's easy to look back on this year in tech and be frustrated. Hobbyists and PC enthusiasts are being priced out of their own hobbies in a market that seems more concerned with meeting the demands of enterprise customers . Most of the new products I see offer interesting capabilities, but often not at a price I'm willing to pay.\n\nEven when the price is right, that new functionality often feels like a novelty more than something that improves my life. Microsoft's Surface Laptop Ultra was an amazing piece of kit, but at $4,300 for the unit I tested, who can afford it? It's been sitting in my house for months, and I've never felt compelled to pull it out other than for additional article fodder. It's not that it's a bad product—far from it. It just doesn't offer enough advantages over my existing hardware.\n\nIn 2026, the juice just isn't worth the financial squeeze.\n\nRead full article\n\nComments"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "applevis-apps-c7913d7fb98f0a6a",
-    "type": "news",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/books/storygraph-reading-tracker",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-24T11:35:56.000Z",
-    "categories": [
-      "apple",
-      "apps-accesibles",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "StoryGraph: Reading Tracker",
-        "summary": "Import your Goodreads data: We will import all of your currently-reading, read, to-read, and did-not-finish shelves. Any custom shelves will be mapped to a custom tag on The StoryGraph. Simple tracking and insightful stats: Easily track and learn about your reading habits with our wide range of charts and graphs. See how your reading develops over time and use that to help you pick better books. Get smart personalized recommendations: Our machine learning AI is like your trusted go-to friend for book recommendations. It'll understand your reading preferences and find the best books for you. Discover books by mood: In the mood for something adventurous, funny, and fast-paced? What about a darker, slower, more emotional read? Mix and match our comprehensive set of filters to choose your next perfect book. Read with friends: Add live reactions to specific parts of the book without fear of spoilers. Comments are locked for other participants until they reach that point in their reading. Don't have people to read with? We’ve got machine learning-powered suggestions for great reading buddies. Reading Challenges: Want to read one book from every country in the world? Or how about read a book per week across a range of genres? Our reading challenges feature help you set up personal goals or join in with others. Custom Tags: Enhance your book tracking and discovery by making use of our custom tags feature. You can search and filter books by your tags and share curated lists with friends. Content Warnings: When you review a book, you can let us know if there's any content within it that might be triggering for others. Then, when searching for your next read, all of this information is at your disposal. Features: • Import your Goodreads account • Sync with Kobo • Reading charts and graphs • Streaks • Favorites • Buddy reads • Readalongs • Book Clubs • Personalized machine learning recommendations • Follow your friends to see what they're reading • Annual reading, page, and listening goals • Search/browse books by mood, pace, and more • Custom tags • Lists to share with your friends or the public • Create your own reading challenge or join in with others • Dark Mode • Barcode Scanner • Giveaways • Browse similar books • Find similar users • Half and quarter star ratings • Built-in DNF (Did Not Finish) functionality (including tracking pages read) • Progress updates with built-in reading journal • Author-approved and user-submitted content warnings Want to support an independent, Goodreads alternative? Consider upgrading to Plus! • Keep the platform ad-free: You'll help The StoryGraph stay independent! • Custom Charts: Create your own pie and bar charts. • Extra Stats Filters: Filter down your stats to a custom time period, or view stats for your fiction or nonfiction reads, your custom tags, any particular mood or genre, and more. • Custom Wrap-Up Graphics: Pick any custom date range and instantly generate shareable graphics for your reading. • Compare Stats: Compare any two stats segments of your StoryGraph library, whether that's a particular year against a custom time period, your To-Read Pile against your owned books, or a combination of several other options. You can also compare any stats segment with any segment from any other user — mix and match however you like. • Exclusive Charts: When comparing your reading across two different years, see exclusive year-on-year charts on the number of books read and their genres. • Shape the roadmap: You get to vote and comment on upcoming features as well as submit official requests for new ones • Priority Support: Your support tickets and requests for book information updates will be handled first Privacy Policy: https://app.thestorygraph.com/privacy Terms of Service: https://app.thestorygraph.com/terms-of-service",
-        "body": "Import your Goodreads data: We will import all of your currently-reading, read, to-read, and did-not-finish shelves. Any custom shelves will be mapped to a custom tag on The StoryGraph.\n\nSimple tracking and insightful stats: Easily track and learn about your reading habits with our wide range of charts and graphs. See how your reading develops over time and use that to help you pick better books.\n\nGet smart personalized recommendations: Our machine learning AI is like your trusted go-to friend for book recommendations. It'll understand your reading preferences and find the best books for you.\n\nDiscover books by mood: In the mood for something adventurous, funny, and fast-paced? What about a darker, slower, more emotional read? Mix and match our comprehensive set of filters to choose your next perfect book.\n\nRead with friends: Add live reactions to specific parts of the book without fear of spoilers. Comments are locked for other participants until they reach that point in their reading. Don't have people to read with? We’ve got machine learning-powered suggestions for great reading buddies.\n\nReading Challenges: Want to read one book from every country in the world? Or how about read a book per week across a range of genres? Our reading challenges feature help you set up personal goals or join in with others.\n\nCustom Tags: Enhance your book tracking and discovery by making use of our custom tags feature. You can search and filter books by your tags and share curated lists with friends.\n\nContent Warnings: When you review a book, you can let us know if there's any content within it that might be triggering for others. Then, when searching for your next read, all of this information is at your disposal.\n\nFeatures: • Import your Goodreads account • Sync with Kobo • Reading charts and graphs • Streaks • Favorites • Buddy reads • Readalongs • Book Clubs • Personalized machine learning recommendations • Follow your friends to see what they're reading • Annual reading, page, and listening goals • Search/browse books by mood, pace, and more • Custom tags • Lists to share with your friends or the public • Create your own reading challenge or join in with others • Dark Mode • Barcode Scanner • Giveaways • Browse similar books • Find similar users • Half and quarter star ratings • Built-in DNF (Did Not Finish) functionality (including tracking pages read) • Progress updates with built-in reading journal • Author-approved and user-submitted content warnings\n\nWant to support an independent, Goodreads alternative? Consider upgrading to Plus!\n\n• Keep the platform ad-free: You'll help The StoryGraph stay independent! • Custom Charts: Create your own pie and bar charts. • Extra Stats Filters: Filter down your stats to a custom time period, or view stats for your fiction or nonfiction reads, your custom tags, any particular mood or genre, and more. • Custom Wrap-Up Graphics: Pick any custom date range and instantly generate shareable graphics for your reading. • Compare Stats: Compare any two stats segments of your StoryGraph library, whether that's a particular year against a custom time period, your To-Read Pile against your owned books, or a combination of several other options. You can also compare any stats segment with any segment from any other user — mix and match however you like. • Exclusive Charts: When comparing your reading across two different years, see exclusive year-on-year charts on the number of books read and their genres. • Shape the roadmap: You get to vote and comment on upcoming features as well as submit official requests for new ones • Priority Support: Your support tickets and requests for book information updates will be handled first\n\nPrivacy Policy: https://app.thestorygraph.com/privacy Terms of Service: https://app.thestorygraph.com/terms-of-service"
       }
     },
     "media": null
@@ -1293,29 +1393,6 @@
     "media": null
   },
   {
-    "id": "conticgo-6c48d1355a77ab67",
-    "type": "news",
-    "sourceId": "conticgo",
-    "sourceName": "Conticgo",
-    "sourceUrl": "https://conticgo.net/",
-    "originalUrl": "https://conticgo.net/queremos-conocer-tu-opinion-sobre-el-apoyo-y-asesoramiento-tecnologico-de-conticgo/",
-    "originalLanguage": "es",
-    "publishedAt": "2026-12-18T11:12:02.000Z",
-    "categories": [
-      "tecnologia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "es": {
-        "title": "Queremos conocer tu opinión sobre el apoyo y asesoramiento tecnológico de Conticgo",
-        "summary": "Desde Conticgo queremos conocer tu opinión sobre los servicios de apoyo tecnológico online que ofrecemos. ACCEDER A LA ENCUESTA Esta encuesta está dirigida a las personas que hacen uso de los vídeos y cursos online, así como de la atención telefónica de Iván y Andrés para resolver dudas y recibir asesoramiento tecnológico. Si utilizas estos […] La entrada Queremos conocer tu opinión sobre el apoyo y asesoramiento tecnológico de Conticgo se publicó primero en Conticgo .",
-        "body": "Desde Conticgo queremos conocer tu opinión sobre los servicios de apoyo tecnológico online que ofrecemos.\n\nACCEDER A LA ENCUESTA\n\nEsta encuesta está dirigida a las personas que hacen uso de los vídeos y cursos online , así como de la atención telefónica de Iván y Andrés para resolver dudas y recibir asesoramiento tecnológico.\n\nSi utilizas estos servicios, te agradeceríamos que dedicaras unos minutos a completar esta encuesta centrada exclusivamente en estos servicios online y telefónicos.\n\nTu participación nos ayudará a valorar estos recursos y seguir mejorando el apoyo que ofrecemos.\n\nACCEDER A LA ENCUESTA\n\n¡Muchas gracias por tu colaboración!"
-      }
-    },
-    "media": null
-  },
-  {
     "id": "cti-once-a8e021eaed14476c",
     "type": "news",
     "sourceId": "cti-once",
@@ -1385,31 +1462,6 @@
         "title": "Ya disponible la primera candidata a liberación de NVDA 2026.3.3",
         "summary": "Tal y como ha anunciado NV Access mediante esta publicación, la rc 1 de NVDA 2026.3.3 ya se encuentra disponible para descarga y pruebas. Se recomienda a todos los usuarios descargar esta versión y proporcionar comentarios por los canales de la comunidad, o por el sistema de informe de fallos de NV Access. A menos … Continuar leyendo \"Ya disponible la primera candidata a liberación de NVDA 2026.3.3\" La entrada Ya disponible la primera candidata a liberación de NVDA 2026.3.3 se publicó primero en NVDA en español .",
         "body": "Tal y como ha anunciado NV Access mediante esta publicación , la rc 1 de NVDA 2026.3.3 ya se encuentra disponible para descarga y pruebas. Se recomienda a todos los usuarios descargar esta versión y proporcionar comentarios por los canales de la comunidad, o por el sistema de informe de fallos de NV Access . A menos que se detecten fallos críticos de última hora, esta versión será idéntica a la versión final de NVDA 2026.3. Esta versión no es apta para entornos de producción. Al instalar esta rc te unirás al canal beta, y sólo recibirás avisos de actualización de compilaciones beta y candidatas a liberación (rc). El canal beta/rc siempre te mantendrá al día con la versión más reciente de NVDA. La última rc de un ciclo de liberación es idéntica a la última versión estable. Para regresar al canal de versiones estables, instala a mano la última versión estable.\n\nEsta versión contiene un parche que corrige diversos fallos. Si un complemento ha registrado una configuración no válida, NVDA ya no se reiniciará indefinidamente. NVDA vuelve a funcionar en sistemas sin soporte AVX, algo que impedía su instalación y actualización. Para instalar esta rc, puedes configurar el canal «rc y beta» en el complemento Selector del canal de actualización y buscar actualizaciones desde el menú Ayuda de NVDA, o actualizar desde una beta anterior. Y como siempre, también puedes descargar manualmente el instalador de NVDA 2026.3.3 rc 1 . Su suma de comprobación SHA256, que te permitirá garantizar la integridad del archivo descargado, es b738817d4e7010f8785f688a56792756fe1cbfe7915cc42d8d75ce7fd6940c4f. ¡Feliz martes!\n\nLa entrada Ya disponible la primera candidata a liberación de NVDA 2026.3.3 se publicó primero en NVDA en español ."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "conticgo-cb3c8c287fb798da",
-    "type": "news",
-    "sourceId": "conticgo",
-    "sourceName": "Conticgo",
-    "sourceUrl": "https://conticgo.net/",
-    "originalUrl": "https://conticgo.net/ava-gafas-inteligentes-para-personas-ciegas-y-con-baja-vision/",
-    "originalLanguage": "es",
-    "publishedAt": "2026-12-15T07:00:29.000Z",
-    "categories": [
-      "tecnologia-accesibilidad",
-      "gafas-inteligentes",
-      "proyectos-prototipos"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "es": {
-        "title": "AVA: gafas inteligentes para personas ciegas y con baja visión",
-        "summary": "La tecnología de asistencia está avanzando hacia soluciones cada vez más personalizadas. Un ejemplo es Adaptive Vision Assistant (AVA), un proyecto de investigación impulsado por la Universidad de Michigan (Estados Unidos) que busca desarrollar un sistema portátil capaz de ayudar a las personas ciegas y con baja visión a desplazarse de forma más autónoma y […] La entrada AVA: gafas inteligentes para personas ciegas y con baja visión se publicó primero en Conticgo .",
-        "body": "La tecnología de asistencia está avanzando hacia soluciones cada vez más personalizadas. Un ejemplo es Adaptive Vision Assistant (AVA) , un proyecto de investigación impulsado por la Universidad de Michigan (Estados Unidos) que busca desarrollar un sistema portátil capaz de ayudar a las personas ciegas y con baja visión a desplazarse de forma más autónoma y segura.\n\nLa iniciativa cuenta con financiación de los Institutos Nacionales de Salud de Estados Unidos (NIH, por sus siglas en inglés) y reúne a especialistas en ingeniería biomédica, informática, tecnología y rehabilitación visual de diferentes instituciones universitarias.\n\nSu principal particularidad es que no pretende ofrecer las mismas indicaciones a todos los usuarios. El sistema está diseñado para adaptarse a las preferencias de cada persona, combinando diferentes formas de transmitir información, como las señales sonoras y las vibraciones.\n\nAVA es un sistema de asistencia visual portátil que combina unas gafas inteligentes con una aplicación para teléfonos móviles.\n\nLas gafas, denominadas AVA.glass, incorporan una cámara que recoge información del entorno en tiempo real. Estos datos se utilizan para alimentar diferentes herramientas de asistencia, mientras que el teléfono móvil proporciona buena parte de la capacidad de procesamiento, los sensores y la conectividad necesarios.\n\nLa aplicación AVA.app funciona como centro de control y asistente inteligente. Su objetivo es integrar información procedente de distintas aplicaciones y activar automáticamente las herramientas necesarias según la tarea que esté realizando el usuario.\n\nDe esta manera, se busca evitar que una persona tenga que manipular constantemente el teléfono, abrir diferentes aplicaciones o interrumpir su desplazamiento para consultar información.\n\nAdemás, trasladar únicamente los componentes necesarios a las gafas permite simplificar el dispositivo, reducir sus costes potenciales y evitar algunos de los inconvenientes asociados a las gafas inteligentes más complejas.\n\nUno de los aspectos más interesantes de AVA es su sistema de comunicación multimodal.\n\nEl dispositivo contempla dos canales principales de información:\n\nLa combinación de ambos sistemas pretende que cada usuario pueda elegir la modalidad que le resulte más cómoda y eficaz.\n\nPor ejemplo, una persona podría preferir recibir indicaciones direccionales mediante vibraciones para no tener que escuchar constantemente mensajes de voz, mientras que otra podría necesitar explicaciones auditivas más detalladas.\n\nEsta personalización responde a un problema habitual en las tecnologías de asistencia: algunos dispositivos terminan abandonándose porque no se adaptan suficientemente a las necesidades, preferencias o hábitos de quienes los utilizan.\n\nEl proyecto también contempla incorporar herramientas de inteligencia artificial y visión artificial para mejorar la información que recibe el usuario.\n\nSegún explica el grupo de investigación de James Weiland, entre las funciones que están desarrollando se encuentran:\n\nEntre los modelos de inteligencia artificial que el equipo está explorando se encuentran Depth Anything y SegFormer, utilizados en tareas de interpretación visual y segmentación de imágenes.\n\nOtro aspecto destacable es que el equipo busca ejecutar las funciones de procesamiento directamente en el dispositivo, reduciendo la dependencia de servicios externos para determinadas operaciones.\n\nEs importante señalar que estas capacidades forman parte del desarrollo del sistema y no deben interpretarse como funciones comerciales plenamente disponibles ni como una garantía de detección de todos los obstáculos.\n\nAVA no se está diseñando exclusivamente desde un laboratorio. La participación de personas con discapacidad visual constituye una parte importante del proyecto.\n\nUno de los colaboradores es John Kusku, profesor y deportista paralímpico estadounidense que tiene una enfermedad degenerativa de la retina.\n\nSu experiencia personal ha permitido al equipo investigador conocer mejor las dificultades que pueden aparecer al utilizar dispositivos de asistencia y la importancia de que las indicaciones sean intuitivas, personalizables y poco intrusivas.\n\nLa Universidad de Michigan también ha trabajado con especialistas de Western Michigan University, entre ellos profesionales del ámbito de la ceguera y la baja visión.\n\nEn la fase descrita por el equipo en abril de 2026, el proyecto contemplaba realizar pruebas en entornos domésticos. Los participantes podrían llevarse el dispositivo a casa durante varias semanas después de recibir formación y configurar sus preferencias en una visita inicial.\n\nEl objetivo es estudiar cómo se comporta la tecnología en situaciones cotidianas y utilizar las opiniones de los participantes para seguir mejorando su diseño.\n\nAunque AVA representa una línea de investigación interesante, todavía es necesario distinguir entre un prototipo tecnológico y un producto disponible para el público.\n\nLa Universidad de Michigan explica que el desarrollo de las primeras gafas experimentales comenzó en el verano de 2024 y que las pruebas con personas se iniciaron aproximadamente un año después.\n\nPosteriormente, el sistema también apareció entre las demostraciones de investigación presentadas por la universidad en UIST 2026, una conferencia internacional dedicada a las interfaces de usuario y la tecnología interactiva.\n\nPor el momento, no se ha anunciado una fecha de comercialización ni un precio de venta.\n\nPor tanto, todavía habrá que esperar para conocer sus resultados en condiciones reales de uso, su eficacia en diferentes entornos y las posibilidades de que llegue a convertirse en una herramienta accesible para las personas con discapacidad visual.\n\nEl desarrollo de AVA refleja una tendencia importante dentro de la tiflotecnología: avanzar hacia dispositivos que no se limiten a proporcionar información sobre el entorno, sino que también tengan en cuenta cómo prefiere recibirla cada persona.\n\nLa combinación de inteligencia artificial, cámaras, aplicaciones móviles y retroalimentación háptica puede abrir nuevas posibilidades para mejorar la orientación y la movilidad.\n\nSin embargo, la utilidad de estas soluciones no dependerá únicamente de su capacidad tecnológica. También será fundamental comprobar su fiabilidad, facilidad de uso, comodidad, autonomía y adaptación a las necesidades reales de las personas ciegas y con baja visión.\n\nEn definitiva, AVA es un proyecto que merece la pena seguir de cerca, especialmente por su apuesta por una tecnología de asistencia más personalizada y centrada en el usuario.\n\nSi te ha gustado esta noticia no te pierdas las últimas novedades en tiflotectnología en nuestro apartado de noticias y redes sociales .\n\nFuentes consultadas: Universidad de Michigan , James Weiland Research Group , Michigan Engineering , Michigan Robotics"
       }
     },
     "media": null
@@ -2315,31 +2367,6 @@
     "media": null
   },
   {
-    "id": "accessible-android-65e6860f9912741b",
-    "type": "news",
-    "sourceId": "accessible-android",
-    "sourceName": "Accessible Android",
-    "sourceUrl": "https://accessibleandroid.com/",
-    "originalUrl": "https://accessibleandroid.com/app/twangle-guitar-tuner/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-11-17T13:18:58.000Z",
-    "categories": [
-      "android",
-      "apps-accesibles",
-      "tecnologia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Twangle: Guitar Tuner",
-        "summary": "Twangle is a free tuner for guitar, bass, ukulele, violin, viola, cello, mandolin and banjo, with a chromatic mode for any other instrument or your…",
-        "body": "Published 17 November 2026 by Klaboukes\n\nTwangle is a free tuner for guitar, bass, ukulele, violin, viola, cello, mandolin and banjo, with a chromatic mode for any other instrument or your voice. Play a string and it tells you the note and how far off it is, in cents.\n\nBesides tuning it has a metronome with tap tempo and a speed trainer, chord charts, scales, a capo helper and ear training. Every feature is free: no ads, no purchases, no account. Twangle has no internet permission at all, so the sound from the microphone is analysed on the phone and never recorded or sent anywhere. It is available in 36 languages.\n\nI’m the developer. The code is written with Claude, an AI by Anthropic, to my design, and I test every version myself on real phones.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nTwangle was made to work fully with TalkBack, and I’d like blind and low-vision players to tell me whether it does. Tuner: TalkBack reads the result in words, for example “E 2, 12 cents flat, tighten” or “F sharp 2, in tune”. To avoid constant chatter it waits 0.4 seconds before saying a new note, and it doesn’t announce small changes in cents. The tuner ignores TalkBack’s own voice, so speech doesn’t trigger a false reading. String buttons are labelled (“A 2, selected”); hold one to hear its note and tune by ear. The strum check tells you how many strings are in tune (“4 of 6 in tune”). Vibration guide: on by default while TalkBack is running (Settings, While tuning, Vibration guide). While the tuner hears a string, one tap means tighten and two taps mean loosen. The taps come faster as you get closer, and one long buzz means in tune. The taps make no sound, so they don’t disturb the tuner. More at https://klaboukes.github.io/help.html#without-looking Other tools: chord charts and scales are read string by string (“A 2 string, fret 3, finger 3, C”). The metronome’s tempo is an adjustable slider, and it can vibrate on the beat. Ear training answers are buttons with names. The metronome and the practice tools work without microphone permission. Low vision: there is a high-contrast look (pure black and white, thicker lines, at least 7:1 contrast), turned on automatically when the phone’s high-contrast text is on. Every screen works with text at twice the normal size. Known issue: in the Chords screen, the selected chord root is shown with a grey fill and a thicker edge rather than full contrast. I’m sighted. Every screen’s TalkBack labels are checked by automated tests, and I tested it with TalkBack myself on on a Samsung Galaxy S26 (Android 17) and a Xiaomi 12X (Android 13).. I’d really value answers to two questions: while you tune, what works best for you: speech, vibration, or sounds such as ticks (with earbuds)? And for low-vision players: what does the high-contrast look lack?\n\nLast Tested App version and Android version:\n\nTwangle 2.2.0, on a Samsung Galaxy S26 (Android 17) and a Xiaomi 12X (Android 13).\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "freedom-scientific-blog-5370e82ce08eeb0f",
     "type": "news",
     "sourceId": "freedom-scientific-blog",
@@ -2712,30 +2739,6 @@
         "title": "In-Process 16th October 2026",
         "summary": "We’ve got a bumper edition for you this week, with new content for just about everyone! Accessibility Testing with NVDA NV Access Survey New Help Options for NVDA Users Help for Low Vision Users Free Sample Accessibility Testing with NVDA NVDA 2026.3 Beta 5 Accessibility Testing with NVDA NV Access is very pleased to announce… Read More",
         "body": "We’ve got a bumper edition for you this week, with new content for just about everyone!\n\nNV Access is very pleased to announce the release of a new training package. Accessibility Testing with NVDA is designed for people using NVDA to test apps and websites for accessibility.\n\nThis Accessibility Testing with NVDA package includes: A training module with over 60 topics in nine sections Getting Started Setting up NVDA Reading information Visual Options Keyboard navigation Navigating content with NVDA Working with elements Testing with a screen reader Reporting Issues A printable NVDA Reference Sheet, with the commands most useful for accessibility testing A printable guide to writing accessible content on a single, printable sheet for easy consultation A list of NV Access and external resources and links to further your knowledge A WCAG 2.2 Reference with tips on testing many of the criteria with NVDA A JPG Badge you can proudly display in your email, or on your website or elsewhere to indicate your support\n\nThe purchase price of the module is A$250 (+GST for Australian buyers). Not only do you get a wealth of accessibility testing information, the cost of this package also supports the work of NV Access and helps continue our ability to provide the NVDA screen reading software free of charge.\n\nPlease note that this package is useable by both sighted and screen reader users. It is aimed at professionals wanting to test websites, documents and programs for accessibility. If you would like to learn to use NVDA from scratch as a blind or low vision screen reader user, please first consider “ Basic Training for NVDA ” or the “ NVDA Productivity Bundle “.\n\nThe Accessibility Testing with NVDA module is designed to teach you to incorporate NVDA into your accessibility testing workflow. It is not intended to replace dedicated accessibility testing tools which can give specific information about testing criteria and compliance etc. If you would like more formal training specifically in web accessibility, we recommend Learn.Intopia.digital . Intopia provided feedback on the web accessibility components of this material.\n\nPlease head to Accessibility Testing with NVDA to read more and purchase the new package.\n\nCover image of “Accessibility Testing with NVDA”\n\nThe NVDA Satisfaction Survey 2026 is open, but only until early next week.\n\nWe are always interested in understanding the satisfaction of our NVDA users, what is important to you & what we can do more effectively. The survey is anonymous & we encourage you to leave comments in your response.\n\nWe’re interested in hearing from as many people as possible, so please feel free to pass this on to others.\n\nThe survey is short, only three questions – we deliberately do that in order to make it less onerous to fill out. The rating is a simple, and industry standard metric (a “net promoter score”) we can use to benchmark broadly how well we are doing compared to previous years. We leave room for you to add your own thoughts, so you can give feedback on that one specific point on your mind. If you want a response, please do include your email address as we don’t otherwise collect contact details.\n\nWe do sometimes get questions like “It would be great if NVDA had feature X” and it’s frustrating to not be able to reply, especially when NVDA does in fact have feature X, but we have no way to reach the person to share that with them. We have also been asked “Why don’t you ask more questions about X, Y, or Z?” – which is a great question. This survey is designed to collect feedback on everything overall, and we try to keep it fairly consistent from year to year. We do conduct specific surveys from time to time, both more formally, and occasionally just a simple question on Mastodon asking, “What do you think about …”. We like to think we are approachable and easy to get in contact with, so do please always reach out if there is something you’d like to give feedback on or to ask.\n\nPlease do head over to https://www.nvaccess.org/survey2026 and fill out the survey if you haven’t already.\n\nWe are always looking for ways to help users and make more information available, and easy to find. For many years, the navbar of the NV Access website has had a “Get Help” option. This has linked to a single page of really useful information for NVDA users , including the training material, user groups, how to report an issue or get extra voices, and an FAQ. Now, we have expanded it to a menu. The first item lets you get help for “NVDA Users” and is the original “Get Help” item.\n\nThere are also several new options, which are covered below:\n\nWith the release of the magnifier in NVDA 2026.2, it seemed a good time to collate some of the features and settings in NVDA which can be useful for low vision users. The way low vision users will have NVDA setup may be different to how a totally blind user who does not use the screen may have it setup. This “ Get Help for Low Vision Users ” page includes information about: The magnifier: including a demo video, list of keystrokes, and link to the comparison with Windows Magnifier we did here in In-Process. Visual Highlighter: How to turn it on and just what the different colours mean. How to reduce speech: Turning on or off individual elements, or adjusting the speech mode overall. Working on the Web: Tips for navigating web pages, and copying information from the web. Other Windows Settings: Suggestions for other Windows settings which can be useful for low vision users.\n\nTo go with the brand-new Accessibility Testing with NVDA package , we have made a free sample of the material available. This extensive sample is full of web accessibility tips and tricks with the world’s favourite free screen reader, and is still only a small taste of the full product.\n\nDo check out the Accessibility Testing with NVDA sample page in the new revamped “Get Help” menu. If you find it useful, you will find even more in the full Accessibility Testing with NVDA package , plus you will be supporting us to keep NVDA available for free to everyone who can use it.\n\nOnce again, our thanks to Intopia.Digital for their ongoing support of NV Access.\n\nFinally, this week, we’re now up to Beta 5 of NVDA 2026.3 . Last In-Process we were up to Beta 2, so here’s what’s been in the latest three updates:\n\nChanges introduced in Beta 5: Updates to translations Added bug fix for NVDA failing to start on Windows versions older than Windows 10 1903\n\nChanges introduced in Beta 4: Updates to translations Added bug fix for lag in the Add-on Store when searching using Chinese characters Minor documentation changes\n\nChanges introduced in Beta 3: Updates to translations Reverted bug fix to terminals, meaning NVDA may freeze again when substantial amounts of text are dumped to the screen. This is due to the bug fix not working correctly Prevented Magnifier crash recovery from flashing to reduce seizure risk\n\nThat’s all for this week. It’s not often the latest beta gets bumped to the SIXTH article in the blog! That by no means reflects on its value though – Please do try NVDA 2026.3 Beta 5 if you haven’t already. If you do any web accessibility work, please do check out the new Accessibility Testing with NVDA Package . It will be around release time for NVDA 2026.3 by next edition, so we’ll have more on the new version. And we’ll also cover a bit more for our low vision users as well."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "cti-once-c10668e67914dda3",
-    "type": "news",
-    "sourceId": "cti-once",
-    "sourceName": "CTI de la ONCE",
-    "sourceUrl": "https://cti.once.es/",
-    "originalUrl": "https://cti.once.es/noticias/evaluaciones-de-app-actualizadas-o-incorporadas-en-el-clubonce-en-el-mes-de-septiembre-6",
-    "originalLanguage": "es",
-    "publishedAt": "2026-10-14T12:00:00.000Z",
-    "categories": [
-      "tecnologia-accesibilidad",
-      "apps-accesibles"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "es": {
-        "title": "Evaluaciones de APP Evaluaciones de APP actualizadas o incorporadas en el ClubONCE en el mes de septiembre.",
-        "summary": "A lo largo del pasado mes de septiembre se han evaluado las siguientes APP:",
-        "body": "A lo largo del pasado mes de septiembre se han evaluado las siguientes APP:\n\nAndroid\n\niOS\n\nEn esta ocasión se han evaluado Apps categorizadas en: ayudas para la discapacidad visual, acceso a la información, utilidades y entretenimiento.\n\nSi tiene problemas para abrir los enlaces, copie las url que se muestran a continuación en su navegador:\n\nAndroid\n\niOS\n\nRecordamos a las personas afiliadas que estén interesados en estos informes, que pueden suscribirse a Valoraciones Accesibilidad de APP, de esta manera recibirán un correo cada vez que se publique una nueva aplicación, permitiéndoles disponer de la información puntualmente.\n\nEsta información y los documentos completos de evaluación de cada una de estas aplicaciones están disponibles en el apartado de Valoraciones de accesibilidad de aplicaciones para móviles o accediendo con el navegador a la ruta ClubONCE / Servicios / Autonomía Personal y Tecnología / Tiflotecnología / Valoraciones de accesibilidad de aplicaciones móviles."
       }
     },
     "media": null

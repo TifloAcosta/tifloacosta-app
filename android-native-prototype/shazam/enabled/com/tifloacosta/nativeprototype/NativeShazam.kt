@@ -41,7 +41,7 @@ internal object NativeShazam {
     fun available(context: Context) = endpoint(context) != null &&
         (context.getString(R.string.tiflo_shazam_project).toLongOrNull() ?: 0) > 0
 
-    suspend fun identify(context: Context, language: String, matching: suspend () -> Unit): String? =
+    suspend fun identify(context: Context, language: String, matching: suspend () -> Unit): NativeShazamMatch? =
         withTimeout(45000) {
             val generator = when (val result = ShazamKit.createSignatureGenerator(AudioSampleRateInHz.SAMPLE_RATE_48000)) {
                 is ShazamKitResult.Success -> result.data
@@ -57,7 +57,7 @@ internal object NativeShazam {
             }
             when (val result = session.match(generator.generateSignature())) {
                 is MatchResult.Match -> result.matchedMediaItems.firstNotNullOfOrNull { item ->
-                    listOfNotNull(item.title, item.artist).filter(String::isNotBlank).joinToString(" — ").ifBlank { null }
+                    NativeShazamMatch.create(item.title, item.artist, item.appleMusicID, item.appleMusicURL?.toExternalForm())
                 }
                 is MatchResult.NoMatch -> null
                 is MatchResult.Error -> error("ShazamKit matching failed")

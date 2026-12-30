@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/android-18-neural-package-preflight.yml'
       - '.github/scripts/check-android-neural18-candidate.py'
+      - 'android-native-prototype/shazam/**'
+      - 'android-native-prototype/app/src/main/java/com/tifloacosta/nativeprototype/NativeShazam*.kt'
   workflow_dispatch:
 
 permissions:

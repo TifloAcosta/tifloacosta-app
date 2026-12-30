@@ -1,0 +1,73 @@
+name: Android 1.8 Play foreground-service real video evidence (no build)
+on:
+  push:
+    branches: [development/android-native-next]
+    paths: ['.github/workflows/android18-fgs-proof.yml', '.github/scripts/android18-fgs-proof/**']
+permissions:
+  contents: read
+jobs:
+  proof:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Download existing official Play-signed APK, no upload or build
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node .github/scripts/android18-fgs-proof/download.mjs
+      - name: Verify APK signature and identity
+        run: |
+          set -euo pipefail
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/fgs26-package/play26.apk"
+          "$tools/aapt" dump badging "$RUNNER_TEMP/fgs26-package/play26.apk" | grep -F "package: name='com.tifloacosta.app' versionCode='26' versionName='1.8.0'"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Record actual export and background notification
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096 -partition-size 8192
+          disable-animations: true
+          script: python3 .github/scripts/android18-fgs-proof/record.py ${{ matrix.api }}
+      - name: Retain verified video only
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android18-fgs-api-${{ matrix.api }}-verified
+          path: |
+            ${{ runner.temp }}/fgs-proof-${{ matrix.api }}/demo.mp4
+            ${{ runner.temp }}/fgs-proof-${{ matrix.api }}/verified.txt
+            ${{ runner.temp }}/fgs-proof-${{ matrix.api }}/foreground-service.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain diagnostic screenshots on failure (not video evidence)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android18-fgs-api-${{ matrix.api }}-diagnostic
+          path: |
+            ${{ runner.temp }}/fgs-proof-${{ matrix.api }}/*.png
+            ${{ runner.temp }}/fgs-proof-${{ matrix.api }}/last-ui.xml
+            ${{ runner.temp }}/fgs-proof-${{ matrix.api }}/foreground-service.txt
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Remove protected Play-derived packages
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/fgs26-package"

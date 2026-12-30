@@ -5,7 +5,16 @@ on:
     # Preserve the 00/06/12/18 UTC slots; give the primary Worker a head start.
     - cron: '12 */6 * * *'
     - cron: '37 */6 * * *'
-  workflow_dispatch: # Manual executions are an isolated, non-publishing probe.
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Probe (read-only) or explicitly requested recovery of current slot'
+        type: choice
+        options:
+          - probe
+          - recover
+        default: probe
+        required: true
 
 permissions: {}
 
@@ -22,6 +31,7 @@ jobs:
       actions: write
     env:
       GH_TOKEN: ${{ github.token }}
+      MANUAL_MODE: ${{ inputs.mode }}
     steps:
       - name: Check existing catalog run and dispatch only if necessary
         shell: bash
@@ -50,10 +60,14 @@ jobs:
           def get_slot(now):
               return now.replace(hour=(now.hour // 6) * 6, minute=0, second=0, microsecond=0)
 
-          def decide(now, runs, get_jobs, probe=False):
+          def decide(now, runs, get_jobs, probe=False, recovery=False):
               slot = get_slot(now)
               age = now - slot
-              if not probe and not timedelta(minutes=10) <= age < timedelta(hours=1):
+              # GitHub may execute minutes early or several hours late. Select the
+              # actual current slot and never allow a previous slot to be replayed.
+              # The 2-minute grace gives the primary Worker a head start; explicit
+              # recovery can start immediately. Publication rechecks freshness.
+              if not probe and not timedelta(minutes=0 if recovery else 2) <= age < timedelta(hours=6):
                   return 'outside-window', None
               if probe and age < timedelta(hours=1):
                   return 'probe-near-slot', None
@@ -123,14 +137,18 @@ jobs:
               event = os.environ.get('GITHUB_EVENT_NAME')
               if event not in ('schedule', 'workflow_dispatch'):
                   raise RuntimeError('Unexpected event')
-              probe = event == 'workflow_dispatch'
+              manual_mode = os.environ.get('MANUAL_MODE', '') if event == 'workflow_dispatch' else ''
+              if event == 'workflow_dispatch' and manual_mode not in ('probe', 'recover'):
+                  raise RuntimeError('Invalid manual mode')
+              probe = event == 'workflow_dispatch' and manual_mode == 'probe'
+              recovery = event == 'workflow_dispatch' and manual_mode == 'recover'
               now = datetime.now(timezone.utc)
               target = api(f'/workflows/{WORKFLOW}')
               if (target['id'] != WORKFLOW or target['path'] != EXPECTED_PATH or
                   target['state'] != 'active'):
                   raise RuntimeError('Original workflow is unavailable; refusing to dispatch')
               runs = list_runs(now)
-              mode, run_id = decide(now, runs, list_jobs, probe)
+              mode, run_id = decide(now, runs, list_jobs, probe, recovery)
               print(json.dumps({'slot': utc_stamp(get_slot(now)), 'decision': mode,
                                 'existing_run_id': run_id}), flush=True)
               if mode not in ('probe', 'scheduled'):
@@ -138,7 +156,7 @@ jobs:
               # Recheck the time window before POST; never send an expired slot.
               fresh_now = datetime.now(timezone.utc)
               if mode == 'scheduled' and (get_slot(fresh_now) != get_slot(now) or
-                  fresh_now - get_slot(now) >= timedelta(hours=1)):
+                  fresh_now - get_slot(now) >= timedelta(hours=6)):
                   print('Slot expired while checking; no dispatch')
                   return
               inputs = {'mode': mode}

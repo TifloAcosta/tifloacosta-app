@@ -95,6 +95,7 @@ internal object ReaderNeuralAndroid18Scope {
     val voiceIDs: Set<String> get() = identities.keys
     val engines: Set<String> get() = identities.values.map { it[0] }.toSet()
     fun exactIDs(ids: Collection<String>): Boolean = ids.size == identities.size && ids.toSet() == voiceIDs
+    fun localeForVoice(id:String):String? = identities[id]?.get(2)
     fun accepts(voice: ReaderNeuralCatalog.Voice): Boolean =
         identities[voice.id] == listOf(voice.engine,voice.providerVoice,voice.locale,voice.providerLocale)
     fun uses(manifest: ReaderNeuralApprovedManifest.Compiled, runtime: ReaderNeuralReadingGate.Runtime): Set<ReaderNeuralReadingGate.Use> {

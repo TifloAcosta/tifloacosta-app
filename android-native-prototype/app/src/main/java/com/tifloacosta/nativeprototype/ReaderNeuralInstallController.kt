@@ -36,11 +36,20 @@ internal class ReaderNeuralInstallController private constructor(context:Context
     private val worker=Executors.newSingleThreadExecutor()
     private val localDispatcher=worker.asCoroutineDispatcher()
     private val main=Handler(Looper.getMainLooper())
-    private val approved=ReaderNeuralApprovedManifest.production().let { manifest ->
+    private val approvedManifest=ReaderNeuralApprovedManifest.production()
+    private val runtimeBindings=ReaderNeuralNativeAdapters.production()
+    private val approved=approvedManifest.let { manifest ->
         if(!manifest.public18)manifest.voices.keys.toSet()
-        else ReaderNeuralNativeAdapters.production().map { it.runtime.choice.voice }.toSet()
-            .intersect(manifest.voices.keys)
+        else runtimeBindings.map { it.runtime.choice.voice }.toSet().intersect(manifest.voices.keys)
     }
+    private val previewable=runtimeBindings.filter { adapter ->
+        val route=adapter.runtime
+        route.offline && ReaderNeuralReadingGate.Use.PREVIEW in route.uses &&
+            approvedManifest.voices[route.choice.voice]?.toSet()==route.choice.packages &&
+            route.choice.packages.isNotEmpty() &&
+            ReaderNeuralPreviewText.forVoice(route.choice.voice)!=null
+    }.groupBy { it.runtime.choice.voice }.filterValues { it.size==1 }.keys
+    private val previewOperation=ReaderNeuralLocalPreview()
     private val root=File(context.noBackupFilesDir,"reader-neural-models-v1")
     private var service:ReaderNeuralVoiceInstaller?=null // worker only
     private var localRuntime:ReaderNeuralRuntimeOwner<ReaderNeuralVoiceInstaller.ReadingAccess,Any>?=null
@@ -51,11 +60,10 @@ internal class ReaderNeuralInstallController private constructor(context:Context
         return ReaderNeuralVoiceInstaller.production(root)?.also{service=it}
     }
     private fun runtime():ReaderNeuralRuntimeOwner<ReaderNeuralVoiceInstaller.ReadingAccess,Any>? {
-        localRuntime?.let{return it}
+        localRuntime?.let{return it.takeIf{owner->previewOperation.recover(owner)}}
         val s=ensureService()?:return null
-        val manifest=ReaderNeuralApprovedManifest.production()
         val owner=ReaderNeuralRuntimeOwner(
-            manifest.voices.mapValues{it.value.toSet()},ReaderNeuralNativeAdapters.production(),
+            approvedManifest.voices.mapValues{it.value.toSet()},runtimeBindings,
             {choice->s.acquireForReading(choice.voice,choice.packages)?.let{s.release(it);true}?:false},
             {choice->s.acquireReadingAccess(choice.voice,choice.packages)},{s.releaseReadingAccess(it)})
         localRuntime=owner
@@ -65,6 +73,20 @@ internal class ReaderNeuralInstallController private constructor(context:Context
     // session UUID (including cleanupRequired), even if its screen disappears.
     fun localChoices(use:ReaderNeuralReadingGate.Use,done:(List<ReaderNeuralReadingGate.Choice>)->Unit){
         worker.execute{val result=runCatching{runtime()?.choices(use).orEmpty()}.getOrDefault(emptyList());main.post{done(result)}}
+    }
+    fun canPreview(voice:String):Boolean = voice in approved && voice in previewable
+    /** One exact installed voice, independent of global or book preferences.
+     * Synthesis and full lease cleanup stay on the same worker as reading. */
+    fun previewLocal(voice:String,cancelled:AtomicBoolean,done:(ReaderNeuralLocalPreview.Audio?)->Unit){
+        worker.execute{
+            val audio=runCatching {
+                if(cancelled.get()||!canPreview(voice))return@runCatching null
+                val packages=approvedManifest.voices[voice]?.toSet()?.takeIf{it.isNotEmpty()}?:return@runCatching null
+                val owner=runtime()?:return@runCatching null
+                previewOperation.render(owner,ReaderNeuralReadingGate.Choice(voice,packages),cancelled::get)
+            }.getOrNull()
+            main.post{done(audio?.takeUnless{cancelled.get()})}
+        }
     }
     fun saveLocalChoice(book:UUID?,stored:ReaderNeuralSelection.Stored,done:(Boolean)->Unit){
         worker.execute{

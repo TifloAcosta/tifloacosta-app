@@ -44,18 +44,19 @@ import javax.net.ssl.HttpsURLConnection
 
 internal object ReaderNeuralCopy {
     private val values = mapOf(
-        "es" to listOf("Catálogo de voces neuronales", "Catálogo en evaluación. Ninguna voz nueva está habilitada para leer o descargar.", "Idioma y variante", "Todos los idiomas", "Sin muestra autorizada", "Escuchar muestra generada por IA", "Detener muestra", "Volver", "No se pudo cargar el catálogo.", "Ruta no compatible con este sistema", "Compatibilidad pendiente de validar", "Tamaño de referencia", "Paquete completo", "Archivos de diagnóstico", "Modelo y voces; faltan componentes", "Solo modelo principal", "Tamaño pendiente de confirmar", "Preparando muestra", "Reproduciendo muestra", "No se pudo reproducir la muestra", "Voces registradas"),
-        "en" to listOf("Neural voice catalog", "Catalog under evaluation. No new voice is enabled for reading or downloading.", "Language and variant", "All languages", "No approved sample", "Listen to AI-generated sample", "Stop sample", "Back", "Could not load catalog.", "Runtime route not compatible with this system", "Compatibility awaiting validation", "Reference size", "Complete bundle", "Diagnostic assets", "Model and voices; other components excluded", "Main model only", "Size awaiting confirmation", "Preparing sample", "Playing sample", "Could not play sample", "Registered voices"),
-        "pt" to listOf("Catálogo de vozes neurais", "Catálogo em avaliação. Nenhuma voz nova está disponível para leitura ou download.", "Idioma e variante", "Todos os idiomas", "Sem amostra autorizada", "Ouvir amostra gerada por IA", "Parar amostra", "Voltar", "Não foi possível carregar o catálogo.", "Runtime incompatível com este sistema", "Compatibilidade por validar", "Tamanho de referência", "Pacote completo", "Ficheiros de diagnóstico", "Modelo e vozes; faltam componentes", "Apenas modelo principal", "Tamanho por confirmar", "A preparar amostra", "A reproduzir amostra", "Não foi possível reproduzir a amostra", "Vozes registadas"),
-        "fr" to listOf("Catalogue de voix neuronales", "Catalogue en cours d’évaluation. Aucune nouvelle voix n’est disponible pour la lecture ou le téléchargement.", "Langue et variante", "Toutes les langues", "Aucun extrait autorisé", "Écouter un extrait généré par IA", "Arrêter l’extrait", "Retour", "Impossible de charger le catalogue.", "Moteur incompatible avec ce système", "Compatibilité à valider", "Taille de référence", "Ensemble complet", "Fichiers de diagnostic", "Modèle et voix ; autres composants exclus", "Modèle principal uniquement", "Taille à confirmer", "Préparation de l’extrait", "Lecture de l’extrait", "Impossible de lire l’extrait", "Voix répertoriées"),
-        "de" to listOf("Katalog neuronaler Stimmen", "Katalog in Prüfung. Keine neue Stimme ist zum Lesen oder Herunterladen verfügbar.", "Sprache und Variante", "Alle Sprachen", "Keine freigegebene Hörprobe", "KI-generierte Hörprobe anhören", "Hörprobe stoppen", "Zurück", "Katalog konnte nicht geladen werden.", "Laufzeit nicht mit diesem System kompatibel", "Kompatibilität noch zu prüfen", "Referenzgröße", "Vollständiges Paket", "Diagnosedateien", "Modell und Stimmen; weitere Komponenten fehlen", "Nur Hauptmodell", "Größe noch zu bestätigen", "Hörprobe wird vorbereitet", "Hörprobe wird abgespielt", "Hörprobe konnte nicht abgespielt werden", "Erfasste Stimmen"),
-        "it" to listOf("Catalogo di voci neurali", "Catalogo in valutazione. Nessuna nuova voce è disponibile per lettura o download.", "Lingua e variante", "Tutte le lingue", "Nessun campione autorizzato", "Ascolta campione generato dall’IA", "Interrompi campione", "Indietro", "Impossibile caricare il catalogo.", "Motore non compatibile con questo sistema", "Compatibilità da convalidare", "Dimensione di riferimento", "Pacchetto completo", "File diagnostici", "Modello e voci; mancano altri componenti", "Solo modello principale", "Dimensione da confermare", "Preparazione del campione", "Riproduzione del campione", "Impossibile riprodurre il campione", "Voci registrate")
+        "es" to listOf("Catálogo de voces neuronales", "Catálogo en evaluación. Ninguna voz nueva está habilitada para leer o descargar.", "Idioma y variante", "Todos los idiomas", "Sin muestra autorizada", "Escuchar muestra generada por IA", "Detener muestra", "Volver", "No se pudo cargar el catálogo.", "Ruta no compatible con este sistema", "Compatibilidad pendiente de validar", "Tamaño de referencia", "Paquete completo", "Archivos de diagnóstico", "Modelo y voces; faltan componentes", "Solo modelo principal", "Tamaño pendiente de confirmar", "Preparando muestra", "Reproduciendo muestra", "No se pudo reproducir la muestra", "Voces registradas", "Escuchar muestra local", "Instala esta voz para escuchar una muestra sin conexión", "Motor disponible en este dispositivo"),
+        "en" to listOf("Neural voice catalog", "Catalog under evaluation. No new voice is enabled for reading or downloading.", "Language and variant", "All languages", "No approved sample", "Listen to AI-generated sample", "Stop sample", "Back", "Could not load catalog.", "Runtime route not compatible with this system", "Compatibility awaiting validation", "Reference size", "Complete bundle", "Diagnostic assets", "Model and voices; other components excluded", "Main model only", "Size awaiting confirmation", "Preparing sample", "Playing sample", "Could not play sample", "Registered voices", "Listen to local sample", "Install this voice to listen to a sample offline", "Engine available on this device"),
+        "pt" to listOf("Catálogo de vozes neurais", "Catálogo em avaliação. Nenhuma voz nova está disponível para leitura ou download.", "Idioma e variante", "Todos os idiomas", "Sem amostra autorizada", "Ouvir amostra gerada por IA", "Parar amostra", "Voltar", "Não foi possível carregar o catálogo.", "Runtime incompatível com este sistema", "Compatibilidade por validar", "Tamanho de referência", "Pacote completo", "Ficheiros de diagnóstico", "Modelo e vozes; faltam componentes", "Apenas modelo principal", "Tamanho por confirmar", "A preparar amostra", "A reproduzir amostra", "Não foi possível reproduzir a amostra", "Vozes registadas", "Ouvir amostra local", "Instala esta voz para ouvir uma amostra sem ligação", "Motor disponível neste dispositivo"),
+        "fr" to listOf("Catalogue de voix neuronales", "Catalogue en cours d’évaluation. Aucune nouvelle voix n’est disponible pour la lecture ou le téléchargement.", "Langue et variante", "Toutes les langues", "Aucun extrait autorisé", "Écouter un extrait généré par IA", "Arrêter l’extrait", "Retour", "Impossible de charger le catalogue.", "Moteur incompatible avec ce système", "Compatibilité à valider", "Taille de référence", "Ensemble complet", "Fichiers de diagnostic", "Modèle et voix ; autres composants exclus", "Modèle principal uniquement", "Taille à confirmer", "Préparation de l’extrait", "Lecture de l’extrait", "Impossible de lire l’extrait", "Voix répertoriées", "Écouter un extrait local", "Installer cette voix pour écouter un extrait hors connexion", "Moteur disponible sur cet appareil"),
+        "de" to listOf("Katalog neuronaler Stimmen", "Katalog in Prüfung. Keine neue Stimme ist zum Lesen oder Herunterladen verfügbar.", "Sprache und Variante", "Alle Sprachen", "Keine freigegebene Hörprobe", "KI-generierte Hörprobe anhören", "Hörprobe stoppen", "Zurück", "Katalog konnte nicht geladen werden.", "Laufzeit nicht mit diesem System kompatibel", "Kompatibilität noch zu prüfen", "Referenzgröße", "Vollständiges Paket", "Diagnosedateien", "Modell und Stimmen; weitere Komponenten fehlen", "Nur Hauptmodell", "Größe noch zu bestätigen", "Hörprobe wird vorbereitet", "Hörprobe wird abgespielt", "Hörprobe konnte nicht abgespielt werden", "Erfasste Stimmen", "Lokale Hörprobe anhören", "Diese Stimme installieren, um eine Hörprobe offline anzuhören", "Sprachmodul auf diesem Gerät verfügbar"),
+        "it" to listOf("Catalogo di voci neurali", "Catalogo in valutazione. Nessuna nuova voce è disponibile per lettura o download.", "Lingua e variante", "Tutte le lingue", "Nessun campione autorizzato", "Ascolta campione generato dall’IA", "Interrompi campione", "Indietro", "Impossibile caricare il catalogo.", "Motore non compatibile con questo sistema", "Compatibilità da convalidare", "Dimensione di riferimento", "Pacchetto completo", "File diagnostici", "Modello e voci; mancano altri componenti", "Solo modello principale", "Dimensione da confermare", "Preparazione del campione", "Riproduzione del campione", "Impossibile riprodurre il campione", "Voci registrate", "Ascolta campione locale", "Installa questa voce per ascoltare un campione offline", "Motore disponibile su questo dispositivo")
     )
     fun text(index: Int, language: String) = (values[language] ?: values.getValue("es"))[index]
 }
 
-// Internal diagnostic playback: download only a short, licensed, pinned audio sample.
-// No model or executable download, no synthesis, no document data in requests.
+// Shared short-clip player. The research branch may play only pinned diagnostic
+// samples; public 1.8 uses an exact installed voice's locally synthesized sample.
+// No document data participates in either path.
 private class ReaderNeuralPreviewPlayer(private val context: Context, private val scope: CoroutineScope) {
     var status by mutableStateOf<Int?>(null)
         private set
@@ -63,6 +64,7 @@ private class ReaderNeuralPreviewPlayer(private val context: Context, private va
         private set
     private var generation = 0L
     private var job: Job? = null
+    private var localCancellation: java.util.concurrent.atomic.AtomicBoolean? = null
     private var player: MediaPlayer? = null
     private var file: File? = null
     private var focus: AudioManager.OnAudioFocusChangeListener? = null
@@ -73,6 +75,7 @@ private class ReaderNeuralPreviewPlayer(private val context: Context, private va
     fun stop() {
         generation++
         job?.cancel(); job = null
+        localCancellation?.set(true); localCancellation = null
         player?.release(); player = null
         file?.delete(); file = null
         focus?.let { manager.abandonAudioFocus(it) }; focus = null
@@ -120,38 +123,7 @@ private class ReaderNeuralPreviewPlayer(private val context: Context, private va
                 }
                 ensureActive()
                 if (generation != current) return@launch
-                val local = File.createTempFile("reader-preview-", ".audio", context.cacheDir)
-                file = local
-                local.writeBytes(bytes)
-                val p = MediaPlayer()
-                player = p
-                p.setAudioAttributes(attributes)
-                p.setDataSource(local.absolutePath)
-                p.setOnErrorListener { _, _, _ ->
-                    if (generation == current) { stop(); status = 19 }
-                    true
-                }
-                p.setOnCompletionListener { if (generation == current) stop() }
-                p.setOnPreparedListener {
-                    if (generation != current) return@setOnPreparedListener
-                    val duration = p.duration / 1000.0
-                    if (duration <= 0 || duration > ReaderNeuralCatalog.MAX_PREVIEW_SECONDS ||
-                        kotlin.math.abs(duration - sample.durationSeconds) > maxOf(0.25, sample.durationSeconds * 0.1)) {
-                        stop(); status = 19
-                        return@setOnPreparedListener
-                    }
-                    // Legacy focus API also works on the actual app minimum API 24/25.
-                    val request = AudioManager.OnAudioFocusChangeListener { change ->
-                        if (generation == current && change != AudioManager.AUDIOFOCUS_GAIN) stop()
-                    }
-                    focus = request
-                    if (manager.requestAudioFocus(request, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                        stop(); status = 19
-                    } else {
-                        runCatching { p.start() }.onSuccess { status = 18 }.onFailure { stop(); status = 19 }
-                    }
-                }
-                p.prepareAsync()
+                playBytes(bytes,sample.durationSeconds,current)
             } catch (e: TimeoutCancellationException) {
                 if (generation == current) { stop(); status = 19 }
             } catch (e: CancellationException) {
@@ -161,6 +133,60 @@ private class ReaderNeuralPreviewPlayer(private val context: Context, private va
             }
         }
     }
+    @androidx.annotation.RequiresApi(26)
+    fun playLocal(voice:ReaderNeuralCatalog.Voice,installer:ReaderNeuralInstallController,before:()->Unit) {
+        if(!installer.canPreview(voice.id))return
+        stop()
+        before()
+        val current=generation
+        val cancellation=java.util.concurrent.atomic.AtomicBoolean(false)
+        localCancellation=cancellation
+        activeVoice=voice.id;status=17
+        installer.previewLocal(voice.id,cancellation){ clip ->
+            if(generation==current&&!cancellation.get()){
+                if(clip==null){stop();status=19}
+                else try{playBytes(clip.wav,clip.duration,current)}catch(_:Exception){stop();status=19}
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun playBytes(bytes:ByteArray,expectedDuration:Double,current:Long) {
+        if(generation!=current)return
+        val local = File.createTempFile("reader-preview-", ".audio", context.cacheDir)
+        file = local
+        local.writeBytes(bytes)
+        val p = MediaPlayer()
+        player = p
+        p.setAudioAttributes(attributes)
+        p.setDataSource(local.absolutePath)
+        p.setOnErrorListener { _, _, _ ->
+            if (generation == current) { stop(); status = 19 }
+            true
+        }
+        p.setOnCompletionListener { if (generation == current) stop() }
+        p.setOnPreparedListener {
+            if (generation != current) return@setOnPreparedListener
+            val duration = p.duration / 1000.0
+            if (duration <= 0 || duration > ReaderNeuralCatalog.MAX_PREVIEW_SECONDS ||
+                kotlin.math.abs(duration - expectedDuration) > maxOf(0.25, expectedDuration * 0.1)) {
+                stop(); status = 19
+                return@setOnPreparedListener
+            }
+            // Legacy focus API also works on the actual app minimum API 24/25.
+            val request = AudioManager.OnAudioFocusChangeListener { change ->
+                if (generation == current && change != AudioManager.AUDIOFOCUS_GAIN) stop()
+            }
+            focus = request
+            if (manager.requestAudioFocus(request, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                stop(); status = 19
+            } else {
+                runCatching { p.start() }.onSuccess { status = 18 }.onFailure { stop(); status = 19 }
+            }
+        }
+        p.prepareAsync()
+    }
+
 }
 
 @Composable
@@ -235,7 +261,7 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
                 if (ReaderNeuralInstallPresentation.supportsInstaller(Build.VERSION.SDK_INT)) {
                     if(installer?.hasApprovals()!=true)ReaderNeuralInstallControls(ReaderNeuralInstallPresentation.State(ReaderNeuralInstallPresentation.Phase.BLOCKED), language) { _ -> }
                     else maintenance?.let{summary->
-                        ReaderNeuralStorageControls(summary,language,selectedInstallVoice==null && !maintenanceBusy,maintenanceMessage){expected->installer?.cleanupUnused(expected)}
+                        ReaderNeuralStorageControls(summary,language,selectedInstallVoice==null && !maintenanceBusy,maintenanceMessage){expected->preview.stop();installer?.cleanupUnused(expected)}
                     }
                 } else {
                     Text(ReaderNeuralInstallPresentation.legacyMessage(language))
@@ -243,7 +269,11 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
             } else if (catalog != null) {
                 if (installer?.hasApprovals() != true) Text(tr(1))
                 Text(sizeLabel(activeEngine))
-                Text(if (catalog.compatibility(activeEngine,Build.VERSION.SDK_INT) is ReaderNeuralCatalog.Compatibility.IncompatibleRoute) tr(9) else tr(10))
+                Text(when {
+                    engineVoices.any { installer?.approved(it.id)==true } -> tr(23)
+                    catalog.compatibility(activeEngine,Build.VERSION.SDK_INT) is ReaderNeuralCatalog.Compatibility.IncompatibleRoute -> tr(9)
+                    else -> tr(10)
+                })
             }
         }
         if (catalog == null) item("error") { Text(tr(8)) }
@@ -280,11 +310,22 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
                 val name = voice.providerVoice + ", " + label(voice.locale)
                 Column {
                     Text(name)
-                    if(Build.VERSION.SDK_INT>=26 && installer?.approved(voice.id)==true) {
-                        val state=installStates[voice.id]
-                        if(state!=null)ReaderNeuralInstallControls(state,language,!maintenanceBusy && (selectedInstallVoice==null || selectedInstallVoice==voice.id)) { action->installer?.perform(voice.id,action) }
+                    val state=installStates[voice.id]
+                    if(Build.VERSION.SDK_INT>=26 && installer!=null && installer.approved(voice.id) && state!=null) {
+                        ReaderNeuralInstallControls(state,language,!maintenanceBusy && (selectedInstallVoice==null || selectedInstallVoice==voice.id)) { action->
+                            preview.stop();installer.perform(voice.id,action)
+                        }
                     }
-                    if (catalog.approvedPreview(voice) == null) Text(tr(4))
+                    if(Build.VERSION.SDK_INT>=26 && installer!=null && installer.canPreview(voice.id)) {
+                        if(state?.phase==ReaderNeuralInstallPresentation.Phase.INSTALLED) {
+                            OutlinedButton(modifier=Modifier.fillMaxWidth(),
+                                enabled=preview.activeVoice==voice.id || (!maintenanceBusy && selectedInstallVoice==null),
+                                onClick={
+                                    if(preview.activeVoice==voice.id)preview.stop()
+                                    else preview.playLocal(voice,installer,onBeforePreview)
+                                }){ Text(tr(if(preview.activeVoice==voice.id)6 else 21) + ": " + name) }
+                        } else Text(tr(22))
+                    } else if (catalog.approvedPreview(voice) == null) Text(tr(4))
                     else OutlinedButton(modifier = Modifier.fillMaxWidth(),onClick = {
                         if (preview.activeVoice == voice.id) preview.stop()
                         else preview.play(catalog,voice,onBeforePreview)

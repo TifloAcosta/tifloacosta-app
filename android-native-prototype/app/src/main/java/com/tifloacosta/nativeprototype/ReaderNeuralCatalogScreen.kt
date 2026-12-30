@@ -197,6 +197,7 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
     val preview = remember { ReaderNeuralPreviewPlayer(context.applicationContext,scope) }
     val installer=remember { if(Build.VERSION.SDK_INT>=26) ReaderNeuralInstallController.get(context) else null }
     val installStates by (installer?.states ?: remember { kotlinx.coroutines.flow.MutableStateFlow<Map<String,ReaderNeuralInstallPresentation.State>>(emptyMap()) }).collectAsState()
+    val supertonicTerms by (installer?.supertonicTerms ?: remember { kotlinx.coroutines.flow.MutableStateFlow(ReaderNeuralSupertonicTermsPolicy.State(null,false)) }).collectAsState()
     val selectedInstallVoice by (installer?.selectedVoice ?: remember { kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }).collectAsState()
     val maintenance by (installer?.maintenance ?: remember { kotlinx.coroutines.flow.MutableStateFlow<ReaderNeuralRemovalOwner.Summary?>(null) }).collectAsState()
     val maintenanceBusy by (installer?.maintenanceBusy ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
@@ -269,6 +270,8 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
             } else if (catalog != null) {
                 if (installer?.hasApprovals() != true) Text(tr(1))
                 Text(sizeLabel(activeEngine))
+                if(activeEngine.id=="supertonic3" && installer!=null && engineVoices.any{installer.approved(it.id)})
+                    ReaderNeuralSupertonicTermsPanel(language,supertonicTerms,installer::acceptSupertonicTerms)
                 Text(when {
                     engineVoices.any { installer?.approved(it.id)==true } -> tr(23)
                     catalog.compatibility(activeEngine,Build.VERSION.SDK_INT) is ReaderNeuralCatalog.Compatibility.IncompatibleRoute -> tr(9)
@@ -312,7 +315,8 @@ internal fun ReaderNeuralCatalogScreen(onBack: () -> Unit, onBeforePreview: () -
                     Text(name)
                     val state=installStates[voice.id]
                     if(Build.VERSION.SDK_INT>=26 && installer!=null && installer.approved(voice.id) && state!=null) {
-                        ReaderNeuralInstallControls(state,language,!maintenanceBusy && (selectedInstallVoice==null || selectedInstallVoice==voice.id)) { action->
+                        val allowedActions=state.actions.filter{ReaderNeuralSupertonicTermsPolicy.permitsAction(voice.id,it,supertonicTerms)}
+                        ReaderNeuralInstallControls(state,language,!maintenanceBusy && (selectedInstallVoice==null || selectedInstallVoice==voice.id),allowedActions=allowedActions) { action->
                             preview.stop();installer.perform(voice.id,action)
                         }
                     }
@@ -365,6 +369,7 @@ private fun ReaderNeuralStorageControls(summary:ReaderNeuralRemovalOwner.Summary
 internal fun ReaderNeuralInstallControls(state: ReaderNeuralInstallPresentation.State,
                                          language: String,
                                          actionsEnabled:Boolean=true,
+                                         allowedActions:List<ReaderNeuralInstallPresentation.Action> = state.actions,
                                          onAction: (ReaderNeuralInstallPresentation.Action) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
@@ -377,14 +382,14 @@ internal fun ReaderNeuralInstallControls(state: ReaderNeuralInstallPresentation.
             if (state.phase != ReaderNeuralInstallPresentation.Phase.DOWNLOADING) liveRegion = LiveRegionMode.Polite
         })
         ReaderNeuralInstallPresentation.storageText(state.storage,language)?.let { Text(it) }
-        if (actionsEnabled && state.actions.isNotEmpty()) {
+        if (actionsEnabled && allowedActions.isNotEmpty()) {
             OutlinedButton(onClick={ expanded = true },modifier=Modifier.fillMaxWidth()) { Text(tr(15)) }
             DropdownMenu(expanded=expanded,onDismissRequest={ expanded=false }) {
-                state.actions.forEach { action ->
+                allowedActions.forEach { action ->
                     DropdownMenuItem(text={ Text(tr(9+action.ordinal)) },onClick={
                         expanded=false
                         if (action == ReaderNeuralInstallPresentation.Action.REMOVE) confirmRemove=true
-                        else if (action in state.actions) onAction(action)
+                        else if (action in allowedActions) onAction(action)
                     })
                 }
             }

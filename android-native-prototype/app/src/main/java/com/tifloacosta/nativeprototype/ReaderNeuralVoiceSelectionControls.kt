@@ -60,7 +60,8 @@ internal fun ReaderNeuralVoiceSelectionControls(book:UUID?,onChanged:()->Unit){
         }
     }
     val states by (owner?.states ?: remember{ kotlinx.coroutines.flow.MutableStateFlow<Map<String,ReaderNeuralInstallPresentation.State>>(emptyMap()) }).collectAsState()
-    LaunchedEffect(book,states){
+    val terms by (owner?.supertonicTerms ?: remember{ kotlinx.coroutines.flow.MutableStateFlow(ReaderNeuralSupertonicTermsPolicy.State(null,false)) }).collectAsState()
+    LaunchedEffect(book,states,terms){
         owner?.localChoices(ReaderNeuralReadingGate.Use.READING){choices=it;storedSelection=store.stored(book);effective=store.effective(book)}
     }
     if(choices.isNotEmpty()||effective is ReaderNeuralSelection.Stored.Neural||effective==ReaderNeuralSelection.Stored.Invalid){

@@ -49,6 +49,38 @@ internal class ReaderNeuralInstallController private constructor(context:Context
             route.choice.packages.isNotEmpty() &&
             ReaderNeuralPreviewText.forVoice(route.choice.voice)!=null
     }.groupBy { it.runtime.choice.voice }.filterValues { it.size==1 }.keys
+    // Device-local assent, tied to the precise, verified bundled agreement.
+    // Never infer assent from an installed voice, preview or restored selection.
+    private val termsData=MutableStateFlow(ReaderNeuralSupertonicTermsPolicy.State(null,false,loading=true))
+    val supertonicTerms=termsData.asStateFlow()
+    private val termsReceipt=android.util.AtomicFile(File(appContext.noBackupFilesDir,"reader-supertonic-license-receipt"))
+    private fun loadSupertonicTerms():ReaderNeuralSupertonicTermsPolicy.State {
+        val bytes=runCatching{appContext.assets.open("supertonic-openrail-m.txt").use{it.readBytes()}}.getOrNull()
+        val receipt=runCatching{termsReceipt.openRead().use{it.readBytes().toString(Charsets.UTF_8)}}.getOrNull()
+        return ReaderNeuralSupertonicTermsPolicy.review(bytes,receipt)
+    }
+    init { worker.execute{termsData.value=loadSupertonicTerms()} }
+    fun acceptSupertonicTerms(done:(Boolean)->Unit) {
+        worker.execute{
+            val ok=runCatching{
+                if(approved.none(ReaderNeuralSupertonicTermsPolicy::requires))return@runCatching false
+                val current=loadSupertonicTerms()
+                if(!current.available)return@runCatching false
+                if(!current.acknowledged){
+                    val stream=termsReceipt.startWrite()
+                    try{stream.write(ReaderNeuralSupertonicSpec.licenseSHA256.toByteArray(Charsets.UTF_8));termsReceipt.finishWrite(stream)}
+                    catch(e:Exception){termsReceipt.failWrite(stream);throw e}
+                }
+                termsData.value=loadSupertonicTerms()
+                termsData.value.acknowledged
+            }.getOrDefault(false)
+            if(!ok)termsData.value=loadSupertonicTerms()
+            main.post{done(ok)}
+        }
+    }
+    private fun useAllowed(voice:String)=ReaderNeuralSupertonicTermsPolicy.permits(voice,termsData.value)
+    private fun installActionAllowed(voice:String,action:ReaderNeuralInstallPresentation.Action)=
+        ReaderNeuralSupertonicTermsPolicy.permitsAction(voice,action,termsData.value)
     private val previewOperation=ReaderNeuralLocalPreview()
     private val root=File(context.noBackupFilesDir,"reader-neural-models-v1")
     private var service:ReaderNeuralVoiceInstaller?=null // worker only
@@ -64,8 +96,8 @@ internal class ReaderNeuralInstallController private constructor(context:Context
         val s=ensureService()?:return null
         val owner=ReaderNeuralRuntimeOwner(
             approvedManifest.voices.mapValues{it.value.toSet()},runtimeBindings,
-            {choice->s.acquireForReading(choice.voice,choice.packages)?.let{s.release(it);true}?:false},
-            {choice->s.acquireReadingAccess(choice.voice,choice.packages)},{s.releaseReadingAccess(it)})
+            {choice->useAllowed(choice.voice) && (s.acquireForReading(choice.voice,choice.packages)?.let{s.release(it);true}?:false)},
+            {choice->if(useAllowed(choice.voice))s.acquireReadingAccess(choice.voice,choice.packages) else null},{s.releaseReadingAccess(it)})
         localRuntime=owner
         return owner
     }
@@ -74,7 +106,7 @@ internal class ReaderNeuralInstallController private constructor(context:Context
     fun localChoices(use:ReaderNeuralReadingGate.Use,done:(List<ReaderNeuralReadingGate.Choice>)->Unit){
         worker.execute{val result=runCatching{runtime()?.choices(use).orEmpty()}.getOrDefault(emptyList());main.post{done(result)}}
     }
-    fun canPreview(voice:String):Boolean = voice in approved && voice in previewable
+    fun canPreview(voice:String):Boolean = voice in approved && voice in previewable && useAllowed(voice)
     /** One exact installed voice, independent of global or book preferences.
      * Synthesis and full lease cleanup stay on the same worker as reading. */
     fun previewLocal(voice:String,cancelled:AtomicBoolean,done:(ReaderNeuralLocalPreview.Audio?)->Unit){
@@ -240,7 +272,7 @@ internal class ReaderNeuralInstallController private constructor(context:Context
         }
     }
     fun perform(voice:String,action:ReaderNeuralInstallPresentation.Action){
-        if(maintenanceWorking.value || !approved(voice))return
+        if(maintenanceWorking.value || !approved(voice) || !installActionAllowed(voice,action))return
         val current=data.value[voice]?:return
         if(action !in current.actions)return
         if(selected!=null && selected!=voice)return
@@ -295,7 +327,8 @@ internal class ReaderNeuralInstallController private constructor(context:Context
         worker.execute {
             var last=-1
             val result=runCatching {
-                if(localRuntime?.hasSession==true)ReaderNeuralVoiceInstaller.Outcome.RESTART_REQUIRED
+                if(!installActionAllowed(voice,action))ReaderNeuralVoiceInstaller.Outcome.NOT_APPROVED
+                else if(localRuntime?.hasSession==true)ReaderNeuralVoiceInstaller.Outcome.RESTART_REQUIRED
                 else service?.install(voice,{control.get()}){n,t->
                     val percent=if(t>0 && n in 0..t)((n.toDouble()/t)*100).toInt() else -1
                     if(percent!=last){last=percent;main.post{

@@ -115,3 +115,38 @@ test('1.8 rejects an unsigned or partially unsigned AAB even when jarsigner exit
   assert.throws(() => assertVerifiedAndroidBundleSignature({ status: 0, stdout: 'jar verified.\nThis jar contains unsigned entries.' }), /signed/);
   assert.throws(() => assertVerifiedAndroidBundleSignature({ status: 1, stdout: 'jar verified.' }), /signed/);
 });
+
+function internalRequest(overrides = {}) {
+  return baseRequest({ versionName: '1.8.0', track: 'internal', status: 'completed', notifyUpdate: false, ...overrides });
+}
+test('official internal 1.8 candidate uploads exclusively to internal and does not send notifications', async () => {
+  const svc = services();
+  svc.play.updateTrack = async (_edit, track, release) => {
+    svc.calls.push('updateTrack'); assert.equal(track, 'internal'); assert.equal(release.versionCode, 11);
+  };
+  const result = await runRelease({ request: internalRequest(), ownerInternal: true, publish: true, play: svc.play,
+    oneSignal: svc.oneSignal, build: async () => {}, packageRelease: async () => ({}), aabPath: 'release.aab' });
+  assert.equal(result.published, true);
+  assert.deepEqual(svc.calls, ['createEdit','listTracks','listBundles','uploadBundle','updateTrack','validateEdit','commitEdit']);
+});
+test('internal 1.8 flag rejects other tracks and notify before creating a Play edit', async () => {
+  for (const override of [{ track:'production' },{ track:'alpha' },{ notifyUpdate:true }]) {
+    const svc = services();
+    await assert.rejects(runRelease({ request: internalRequest(override), ownerInternal:true, publish:true, play:svc.play,
+      build:async()=>{}, packageRelease:async()=>({}), aabPath:'release.aab' }), /internal track/);
+    assert.deepEqual(svc.calls, []);
+  }
+});
+test('internal retry does not upload an already released 1.8 again', async () => {
+  const svc = services();
+  svc.play.listTracks = async () => ({ tracks:[{track:'internal', releases:[{name:'1.8.0', versionCodes:['11']}]}] });
+  await assert.rejects(runRelease({request:internalRequest(), ownerInternal:true, publish:true, play:svc.play,
+    build:async()=>{throw Error('must not build')},packageRelease:async()=>({}),aabPath:'release.aab'}), /already on the internal track/);
+  assert.equal(svc.calls.includes('uploadBundle'),false);
+});
+test('mismatched internal upload code stops before updating track', async () => {
+  const svc = services(); svc.play.uploadBundle = async () => ({ versionCode:99 });
+  await assert.rejects(runRelease({request:internalRequest(),ownerInternal:true,publish:true,play:svc.play,
+    build:async()=>{},packageRelease:async()=>({}),aabPath:'release.aab'}), /does not match/);
+  assert.equal(svc.calls.includes('updateTrack'),false);
+});

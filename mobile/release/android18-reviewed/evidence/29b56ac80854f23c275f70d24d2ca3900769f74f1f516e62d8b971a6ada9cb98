@@ -1,0 +1,5 @@
+Android 1.8 — Kokoro and G2P reading and exports
+Technical release evidence review, 30 December 2026.
+
+Representative Dora completed actual model installation, offline preview, consecutive reading fragments, WAV and DAISY; verified artifacts and cleanup. 52717843583 SUCCESS, artifact 18228013305 SHA256 17c4b843d14a58b1634c5b22cbb66c57af7646281ded170dbe7fbfb796152734; verified read/preview/WAV/DAISY per #400 comment 8217038806.
+Owner reported general physical offline reading and audio or DAISY export functionality, not necessarily every engine or both formats. https://github.com/TifloAcosta/tifloacosta-app/issues/400#issuecomment-8231519081.

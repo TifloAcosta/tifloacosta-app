@@ -8,6 +8,12 @@ on:
         required: true
         default: false
         type: boolean
+  workflow_call:
+    inputs:
+      internalCandidate:
+        description: 'Restricted one-tester official Play verification; never production'
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -34,16 +40,22 @@ jobs:
         shell: bash
         env:
           MANUAL_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+          INTERNAL_CANDIDATE: ${{ inputs.internalCandidate == true }}
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          import { assertAndroid18ProductionScope } from './mobile/scripts/release-request.mjs';
-          const request = JSON.parse(fs.readFileSync('./mobile/release/request.json', 'utf8'));
-          const marker = fs.readFileSync('./mobile/release/prepare.once', 'utf8').trim();
+          import { assertAndroid18ProductionScope, assertAndroid18InternalScope } from './mobile/scripts/release-request.mjs';
+          const internal = process.env.INTERNAL_CANDIDATE === 'true';
+          const request = JSON.parse(fs.readFileSync(internal ? './mobile/release/android18-internal-request.json' : './mobile/release/request.json', 'utf8'));
+          const marker = fs.readFileSync(internal ? './mobile/release/android18-internal.once' : './mobile/release/prepare.once', 'utf8').trim();
           let mode = 'prepare';
 
-          if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
+          if (internal) {
+            if (process.env.GITHUB_EVENT_NAME !== 'push') throw new Error('Internal candidate must be triggered by its explicit push marker');
+            assertAndroid18InternalScope(request, { publish: true, ref: process.env.GITHUB_REF_NAME, marker });
+            mode = 'publish';
+          } else if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
             mode = process.env.MANUAL_PUBLISH === 'true' ? 'publish' : 'prepare';
           } else if (marker.startsWith('publish ')) {
             const expected = `publish ${request.versionName} ${request.track}`;
@@ -57,9 +69,9 @@ jobs:
             throw new Error('Release marker must start with prepare or publish');
           }
 
-          assertAndroid18ProductionScope(request, { publish: mode === 'publish', ref: process.env.GITHUB_REF_NAME });
+          if (!internal) assertAndroid18ProductionScope(request, { publish: mode === 'publish', ref: process.env.GITHUB_REF_NAME });
           const protectedSdk = mode === 'publish' && process.env.GITHUB_REF_NAME === 'development/android-native-next';
-          fs.appendFileSync(process.env.GITHUB_ENV, `TIFLO_RELEASE_MODE=${mode}\nTIFLO_PROTECTED_ANDROID_SDK=${protectedSdk}\n`);
+          fs.appendFileSync(process.env.GITHUB_ENV, `TIFLO_RELEASE_MODE=${mode}\nTIFLO_PROTECTED_ANDROID_SDK=${protectedSdk}\nTIFLO_ANDROID18_INTERNAL=${internal}\n`);
           console.log(`Android release mode: ${mode}`);
           NODE
 
@@ -152,7 +164,7 @@ jobs:
               echo "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is required for publishing."
               exit 1
             fi
-            notify="$(node -e "const r=require('./mobile/release/request.json'); process.stdout.write(String(r.notifyUpdate===true))")"
+            notify="$(node -e "const r=require(process.env.TIFLO_ANDROID18_INTERNAL==='true'?'./mobile/release/android18-internal-request.json':'./mobile/release/request.json'); process.stdout.write(String(r.notifyUpdate===true))")"
             if [ "$notify" = "true" ] && [ -z "${ONESIGNAL_REST_API_KEY:-}" ]; then
               echo "ONESIGNAL_REST_API_KEY is required because this release requests an update notification."
               exit 1
@@ -215,7 +227,11 @@ jobs:
             test -n "$TIFLO_ANDROID_CINEMA_ROOT_LATINO"
             test -n "$TIFLO_ACOUSTID_CLIENT"
           fi
-          node scripts/release-android.mjs --publish
+          if [[ "$TIFLO_ANDROID18_INTERNAL" == 'true' ]]; then
+            node scripts/release-android.mjs --publish --internal-candidate
+          else
+            node scripts/release-android.mjs --publish
+          fi
 
       - name: Upload Play submission report
         if: ${{ env.TIFLO_RELEASE_MODE == 'publish' && github.ref_name == 'development/android-native-next' }}

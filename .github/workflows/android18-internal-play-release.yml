@@ -1,0 +1,19 @@
+name: Android 1.8 official Play internal candidate
+on:
+  push:
+    branches:
+      - development/android-native-next
+    paths:
+      - 'mobile/release/android18-internal.once'
+permissions:
+  contents: read
+concurrency:
+  group: tifloacosta-android18-internal-play
+  cancel-in-progress: false
+jobs:
+  internal:
+    if: github.ref == 'refs/heads/development/android-native-next'
+    uses: ./.github/workflows/release-mobile-android.yml
+    with:
+      internalCandidate: true
+    secrets: inherit

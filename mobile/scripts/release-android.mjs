@@ -1,7 +1,7 @@
 import { readFile, writeFile, copyFile, mkdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseReleaseRequest, artifactNames, assertAndroid18ProductionScope } from './release-request.mjs';
+import { parseReleaseRequest, artifactNames, assertAndroid18ProductionScope, assertAndroid18InternalScope } from './release-request.mjs';
 import { chooseNextVersionCode, collectVersionCodes, createGoogleAccessToken, createPlayReleaseClient } from './google-play-release.mjs';
 import { buildReleaseInfo, buildGithubSummary, buildPlayNotes } from './release-report.mjs';
 import { sendUpdateNotification } from './onesignal-release-notification.mjs';
@@ -14,9 +14,14 @@ export async function runRelease({
   oneSignal,
   build,
   packageRelease,
-  aabPath = ''
+  aabPath = '',
+  ownerInternal = false
 } = {}) {
   if (!request) throw new Error('Release request is required');
+  if (ownerInternal && (!publish || request.versionName !== '1.8.0' || request.track !== 'internal' ||
+      request.status !== 'completed' || request.notifyUpdate !== false)) {
+    throw new Error('Internal 1.8 candidate may only publish to the existing internal track, without notification');
+  }
   if (publish && request.status !== 'completed') {
     throw new Error('Publishing requires request status completed');
   }
@@ -36,6 +41,10 @@ export async function runRelease({
       play.listTracks(editId),
       play.listBundles(editId)
     ]);
+    if (ownerInternal && (tracksResult?.tracks || []).some(track => track.track === 'internal' &&
+        (track.releases || []).some(release => release.name === request.versionName))) {
+      throw new Error('Android 1.8 is already on the internal track; inspect the existing release instead of uploading again');
+    }
     playCodes = collectVersionCodes({
       tracks: tracksResult?.tracks || [],
       bundles: bundlesResult?.bundles || []
@@ -71,7 +80,10 @@ export async function runRelease({
     }
   }
 
-  await playStep('upload signed bundle', () => play.uploadBundle(editId, resolvedAabPath));
+  const uploaded = await playStep('upload signed bundle', () => play.uploadBundle(editId, resolvedAabPath));
+  if (ownerInternal && Number(uploaded?.versionCode) !== versionCode) {
+    throw new Error('Internal Google Play uploaded version code does not match the verified signed candidate');
+  }
   await playStep('update ' + request.track + ' track', () => play.updateTrack(editId, request.track, {
     versionName: request.versionName,
     versionCode,
@@ -124,9 +136,16 @@ async function cli() {
   const androidDir = `${mobileDir}android`;
   const releaseDir = `${mobileDir}release`;
   const outDir = `${releaseDir}/out`;
-  const rawRequest = JSON.parse(await readFile(`${releaseDir}/request.json`, 'utf8'));
+  const ownerInternal = process.argv.includes('--internal-candidate');
+  const requestFile = ownerInternal ? 'android18-internal-request.json' : 'request.json';
+  const rawRequest = JSON.parse(await readFile(`${releaseDir}/${requestFile}`, 'utf8'));
   const protectedParityRelease = publish && process.env.GITHUB_REF_NAME === 'development/android-native-next';
-  assertAndroid18ProductionScope(rawRequest, { publish, ref: process.env.GITHUB_REF_NAME });
+  if (ownerInternal) {
+    const marker = (await readFile(`${releaseDir}/android18-internal.once`, 'utf8')).trim();
+    assertAndroid18InternalScope(rawRequest, { publish, ref: process.env.GITHUB_REF_NAME, marker });
+  } else {
+    assertAndroid18ProductionScope(rawRequest, { publish, ref: process.env.GITHUB_REF_NAME });
+  }
   const request = parseReleaseRequest(rawRequest);
   const neural = protectedParityRelease ? android18ReleaseInputs(process.env) : null;
   const catalog = fileURLToPath(new URL('../../android-native-prototype/app/src/main/assets/reader-neural-voice-catalog.json', import.meta.url));
@@ -151,6 +170,7 @@ async function cli() {
     request,
     state,
     publish,
+    ownerInternal,
     play,
     oneSignal: async ({ versionName }) => {
       const apiKey = String(process.env.ONESIGNAL_REST_API_KEY || '').trim();

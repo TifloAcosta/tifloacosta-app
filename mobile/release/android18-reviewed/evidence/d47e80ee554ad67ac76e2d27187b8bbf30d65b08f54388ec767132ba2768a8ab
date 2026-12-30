@@ -1,0 +1,13 @@
+Android 1.8 — Kokoro and G2P source license and distribution
+Technical release evidence review, 30 December 2026.
+
+Kokoro 82M original model card pin f3ff3571791e39611d31c381e3a41a3af07b4987 and conversion pin 57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2: Apache-2.0. Original card, voice source and CC BY training-data credits Koniwa and SIWIS preserved; INT8 conversion identified by source package and license. Exact Northlight multilingual G2P pin 2df88f5dbfbafc2dc6f23ea126a779578096bcea has Apache-2.0 license, notices and third-party provenance; upstream declares WikiPron evaluation-only. The full Apache text permits redistribution subject to preservation of notices and modifications disclosure. The app downloads already-converted immutable artifacts and does not redistribute recordings or training datasets. Sherpa and G2P native dependencies preserve their staged notices.
+Sources: https://huggingface.co/hexgrad/Kokoro-82M/tree/f3ff3571791e39611d31c381e3a41a3af07b4987 ; https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/tree/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2 ; https://huggingface.co/northlight-ai/gpl-free-multilingual-g2p-onnx/tree/2df88f5dbfbafc2dc6f23ea126a779578096bcea .
+kokoro-license.txt: 11358 bytes; SHA256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+kokoro-original-readme.txt: 6348 bytes; SHA256 91dcabced89db6f109b8786642f50402d3ee87450e8189589b6f85520e7f4d78
+kokoro-original-voices.txt: 7625 bytes; SHA256 ec7e4941ad7e194af61e3455928528a9ff5360c7c505e412efab27d6a69ea106
+g2p-license.txt: 10636 bytes; SHA256 c453c7b25c9128700edbf46d323dcd6945cafdc2f74e24bf006171627dd5ebf7
+g2p-notice.txt: 18739 bytes; SHA256 08223cff9d4e9f3ff798a34e4068df715d1ff834886f38cf5480b3b669a228cd
+g2p-licenses.txt: 18703 bytes; SHA256 29f09288751f1e3ace00eeca649a73fbfbe96b7911a8378c6904a5e9acc5aeca
+
+Exact pinned sources are downloaded directly by the app only at the user's request, verified by size and SHA256, and used offline. No model weights or raw SDK are redistributed in the AAB; native runtime, full applicable notices and model cards are bundled. Evidence https://github.com/TifloAcosta/tifloacosta-app/actions/runs/52819163874, commit dafbffe63476db831e918cef32b0c3af221618b4, job 163500187342 (SUCCESS).. Existing app routes preserve API compatibility; Magpie is restricted to 64-bit. This is a technical review of the declared upstream permissions for these specific packages and the application's implementation of their conditions, not an independent counsel opinion or a blanket warranty for all territories, downstream uses, datasets or future versions.

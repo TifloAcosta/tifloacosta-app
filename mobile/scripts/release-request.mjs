@@ -32,6 +32,27 @@ export function assertAndroid18ProductionScope(request, { publish = false, ref =
   }
 }
 
+// A separate explicit internal-channel release is not production acceptance.
+// It exists solely to validate the official Play-installed application and upgrade.
+export function assertAndroid18InternalScope(request, { publish = false, ref = '', marker = '' } = {}) {
+  const validMarker = /^internal 1\.8\.0 - existing-single-tester - authorized 2026-12-30$/.test(marker);
+  if (!publish || ref !== 'development/android-native-next' || !validMarker ||
+      request?.versionName !== '1.8.0' || request.track !== 'internal' ||
+      request.status !== 'completed' || request.confirmProduction !== false ||
+      request.notifyUpdate !== false) {
+    fail('Android 1.8 internal candidate requires explicit internal-only authorization; no production or notification');
+  }
+  const review = request.android18InternalReview;
+  const evidence = /^https:\/\/github\.com\/TifloAcosta\/tifloacosta-app\/issues\/400#issuecomment-\d+$/;
+  if (review?.status !== 'existing-single-tester-verified' || review.testerCount !== 1 ||
+      !evidence.test(review.evidenceUrl || '') || !evidence.test(review.authorizationUrl || '')) {
+    fail('Android 1.8 internal candidate requires verified existing restricted tester channel and owner authorization');
+  }
+  if (toPlayReleaseNotes(request.notes).length !== Object.keys(PLAY_NOTE_LOCALES).length) {
+    fail('Android 1.8 internal candidate requires release notes in all six supported languages');
+  }
+}
+
 function cleanText(value, max = 5000) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }

@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "version": "1.8",
+  "scope": "google-play-public-18-86",
+  "audience": "GOOGLE_PLAY",
+  "packagingCommit": "dafbffe63476db831e918cef32b0c3af221618b4",
+  "packagingRun": 52819163874,
+  "catalogSHA256": "5fcd7b28b5249801fb22c931e7962061925bda2cf91007cd9d63e76a25c87c52",
+  "scopeReviews": {
+    "retainedNativeLinkage": {
+      "status": "reviewed-public",
+      "evidenceSHA256": "e90e00a9f3b4f8c5f811b58cb646c6c2bd62b8e47dd15cc1c6ce497baa9fd2da"
+    },
+    "retainedLicenseNotices": {
+      "status": "reviewed-public",
+      "evidenceSHA256": "a4210e9995163720e95008c82f8a8dcf663a49a283ae2dd6a556a700c68cb77a"
+    },
+    "excludedEngineAbsence": {
+      "status": "reviewed-public",
+      "evidenceSHA256": "5e3e62a95c234b92616467146333a57d1832e1f9ac75c0167f6487c114f3fd1b"
+    },
+    "retainedRuntimeScope": {
+      "status": "reviewed-public",
+      "evidenceSHA256": "8c382f5ef6abc58be3e71acbb588a0841cbc63e7845046137b692192fdc5bc64"
+    },
+    "publicDistributionRights": {
+      "status": "reviewed-public",
+      "evidenceSHA256": "fed21cf2846addf3a1002e66a54ce5e2b11c390e8434ed9d19dd0bedfb35c46a"
+    },
+    "manualReleaseAuthorization": {
+      "status": "reviewed-public",
+      "evidenceSHA256": "9fc66419e5be4fd9361d6a889dcac7ce79e789ebe2588a0d598e1e81f19bc18f"
+    },
+    "physicalAndroidPlayback": {
+      "status": "reviewed-public",
+      "evidenceSHA256": "2870a46d3c432240f0f3947cf98cd50bb11c59be806b13701cdc3b2ee75340dd"
+    },
+    "talkBackAndExports": {
+      "status": "reviewed-public",
+      "evidenceSHA256": "4a96791c375fdf71d99daaa6bd30e20966eb5c98113985564a82e127a6d3d054"
+    }
+  },
+  "engines": {
+    "kokoro": {
+      "status": "reviewed-public",
+      "runtimeEvidence": "13102221714318a955d98973a1081174a008fc501f72bb841e2261573cc03ef0",
+      "readingEvidence": "29b56ac80854f23c275f70d24d2ca3900769f74f1f516e62d8b971a6ada9cb98",
+      "distributionEvidence": "d47e80ee554ad67ac76e2d27187b8bbf30d65b08f54388ec767132ba2768a8ab",
+      "additionalPackageLicenses": []
+    },
+    "kitten-pico-es": {
+      "status": "reviewed-public",
+      "runtimeEvidence": "4e3d65696268a903529b61cfdf5f76f066d96a057b558840a4847f889b85bce3",
+      "readingEvidence": "9bfeeda5e50379d27a087209b232df14caed4f1a6a06700ed25c2aa892039db1",
+      "distributionEvidence": "d02cac96ae60fdf2aaef1b8621a22624c699c00c70613f097907d1a213c358db",
+      "additionalPackageLicenses": []
+    },
+    "supertonic3": {
+      "status": "reviewed-public",
+      "runtimeEvidence": "1b290161a50119f8b7152372c1e9165b741bf8834cda7fda287fbf6610fb0907",
+      "readingEvidence": "178baf7cbd87f6f255ec9958f4430f0184c8fa8ea55c57f83b671bd3c9051dab",
+      "distributionEvidence": "6b6cc4f792a92770889f0bd417cfbb2fbf3c204146ff0285b752606935abfe14",
+      "additionalPackageLicenses": []
+    },
+    "magpie": {
+      "status": "reviewed-public",
+      "runtimeEvidence": "7d2e8ac27331cf97df97a1aea5eedee2ebf2f274927529ea44e570f400c95622",
+      "readingEvidence": "66a588946b0c400d92c194b24167200979c1f4d623b06c66972db15eeda90868",
+      "distributionEvidence": "a9517bcfa0189f90b73fff32a022531f6de1284df993f5835e9853b6f8096d34",
+      "additionalPackageLicenses": [
+        {
+          "license": "NVIDIA-Open-Model-License",
+          "evidenceSHA256": "6397c241da1fd21427a3a3b7ae38f9ef1b926953f156fb3e6a87af2e5c993e41"
+        },
+        {
+          "license": "NVIDIA-Open-Model-License",
+          "evidenceSHA256": "a4148f48342f8ee73c2d27701ec7343fbb84e6f7f6897a85635901ee478ae69e"
+        },
+        {
+          "license": "NVIDIA-Open-Model-License",
+          "evidenceSHA256": "99a95979a0e095224bb3e39e65cf0040741b0e6282739c041c12b9f2eed55eef"
+        }
+      ]
+    }
+  }
+}

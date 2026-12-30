@@ -15,8 +15,8 @@ ENGINES = {"kokoro", "kitten-pico-es", "supertonic3", "magpie"}
 SCOPES = {"retainedNativeLinkage", "retainedLicenseNotices", "excludedEngineAbsence",
           "retainedRuntimeScope", "publicDistributionRights", "manualReleaseAuthorization",
           "physicalAndroidPlayback", "talkBackAndExports"}
-CANDIDATE_COMMIT = "25d6b56df6e25173f85785315842b474bf3e0381"
-CANDIDATE_RUN = 52803305045
+CANDIDATE_COMMIT = "dafbffe63476db831e918cef32b0c3af221618b4"
+CANDIDATE_RUN = 52819163874
 
 def require(condition, message):
     if not condition:

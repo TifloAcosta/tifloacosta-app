@@ -1,0 +1,5 @@
+Android 1.8 — native linkage retained
+Technical release evidence review, 30 December 2026.
+
+https://github.com/TifloAcosta/tifloacosta-app/actions/runs/52819163874, commit dafbffe63476db831e918cef32b0c3af221618b4, job 163500187342 (SUCCESS).
+Log reports successful minified bundle, four ABIs for Sherpa and two 64-bit ABIs for Magpie, G2P/Magpie JNI symbols, exact IPADIC resources and native dependency/alignment checks. QA APK ARM64 also contains libsherpa-onnx-c-api.so, libsherpa-onnx-cxx-api.so, libsherpa-onnx-jni.so, libtiflo_magpie_jni.so and libtiflo_neural_g2p.so. No certification of devices not tested.

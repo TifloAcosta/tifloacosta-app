@@ -1,0 +1,4 @@
+Android 1.8 — physical device playback
+Technical release evidence review, 30 December 2026.
+
+Owner was asked whether on the Pixel, with TalkBack, navigation, reading with neural voices offline and an audio or DAISY export were working. His explicit response: “Sí, esas funciones funcionan correctamente.” https://github.com/TifloAcosta/tifloacosta-app/issues/400#issuecomment-8231519081. Device build: 52808431163, private ARM64 APK com.tifloacosta.app.pruebas18, SHA256 99560a0989e4f5b8002557465da22f3f5708f2157a2882d737ed94d1d6d6130a. Scope: real owner-reported physical Android acceptance of those activities, not a claim that every voice, both export formats separately, every device, official-package upgrade or ShazamKit were physically verified. The private app deliberately does not contain ShazamKit. The signed official package must be verified via Play internal testing before promotion.

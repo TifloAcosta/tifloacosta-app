@@ -1,0 +1,13 @@
+Android 1.8 — Kitten Pico ES source license and distribution
+Technical release evidence review, 30 December 2026.
+
+Original KittenML pin a5632deac7d92f6178db814d933eba746a97f2dc model card declares Apache-2.0 and CPU inference; four Spanish voice assets, model and vocabulary fetched directly. App extracts exact selected matrix locally and adjusts output amplitude only when necessary; attribution explicitly describes these operations. Full Apache-2.0 text and G2P license/notice/provenance retained.
+Source: https://huggingface.co/KittenML/kitten-tts-2-pico/tree/a5632deac7d92f6178db814d933eba746a97f2dc .
+kitten-model-card.txt: 3439 bytes; SHA256 ebb56326d2bfd9dd89b9cf7e11e966fc39b4714d5c3a716c7512cba29c788a56
+KittenML-Attribution.txt: 752 bytes; SHA256 2e4ea048dd77fabce570b1f39297223b5f452671982ca4726e55e651166f1954
+g2p-license.txt: 10636 bytes; SHA256 c453c7b25c9128700edbf46d323dcd6945cafdc2f74e24bf006171627dd5ebf7
+g2p-notice.txt: 18739 bytes; SHA256 08223cff9d4e9f3ff798a34e4068df715d1ff834886f38cf5480b3b669a228cd
+g2p-licenses.txt: 18703 bytes; SHA256 29f09288751f1e3ace00eeca649a73fbfbe96b7911a8378c6904a5e9acc5aeca
+kokoro-license.txt: 11358 bytes; SHA256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+
+Exact pinned sources are downloaded directly by the app only at the user's request, verified by size and SHA256, and used offline. No model weights or raw SDK are redistributed in the AAB; native runtime, full applicable notices and model cards are bundled. Evidence https://github.com/TifloAcosta/tifloacosta-app/actions/runs/52819163874, commit dafbffe63476db831e918cef32b0c3af221618b4, job 163500187342 (SUCCESS).. Existing app routes preserve API compatibility; Magpie is restricted to 64-bit. This is a technical review of the declared upstream permissions for these specific packages and the application's implementation of their conditions, not an independent counsel opinion or a blanket warranty for all territories, downstream uses, datasets or future versions.

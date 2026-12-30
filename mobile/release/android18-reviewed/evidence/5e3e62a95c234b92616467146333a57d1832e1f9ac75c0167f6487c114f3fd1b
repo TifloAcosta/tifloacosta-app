@@ -1,0 +1,5 @@
+Android 1.8 — excluded catalog engine activation absent
+Technical release evidence review, 30 December 2026.
+
+https://github.com/TifloAcosta/tifloacosta-app/actions/runs/52819163874, commit dafbffe63476db831e918cef32b0c3af221618b4, job 163500187342 (SUCCESS).
+ReaderNeuralAndroid18Scope exact identities and four-engine factory/runtime registry restrict new public catalog to Kokoro, Kitten Pico ES, Supertonic 3 and Magpie. Existing research inventory is not public approval. Owner QA unit tests require exact 86, unrelated engines/voices are not activated and no downloaded model weights are bundled. Candidate contains no debug approval provider; signed release checker separately rejects QA/debug markers. This scope refers to excluded new neural engine activation, not deletion of legacy licensed libraries previously part of the application.

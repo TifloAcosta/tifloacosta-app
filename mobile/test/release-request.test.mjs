@@ -92,3 +92,24 @@ test('parity review format is required as well as all six notes (synthetic test 
   assert.throws(() => assertAndroid18ProductionScope({ ...reviewed, notes: { es: 'x', en: 'y' } }, parityOptions), /six/);
   assert.throws(() => assertAndroid18ProductionScope({ ...reviewed, androidParityReview: { ...review, evidenceUrl: 'https://example.com' } }, parityOptions), /acceptance/);
 });
+
+test('official Android 1.8 internal candidate is separately restricted and cannot authorize production', async () => {
+  const { assertAndroid18InternalScope } = await import('../scripts/release-request.mjs');
+  const options = { ...parityOptions, marker: 'internal 1.8.0 - existing-single-tester - authorized 2026-12-30' };
+  const reviewed = parityRequest({ track: 'internal', confirmProduction: false,
+    android18InternalReview: { status: 'existing-single-tester-verified', testerCount: 1,
+      evidenceUrl: 'https://github.com/TifloAcosta/tifloacosta-app/issues/400#issuecomment-1',
+      authorizationUrl: 'https://github.com/TifloAcosta/tifloacosta-app/issues/400#issuecomment-2' } });
+  assert.doesNotThrow(() => assertAndroid18InternalScope(reviewed, options));
+  assert.throws(() => assertAndroid18ProductionScope(reviewed, parityOptions), /production/);
+  for (const overrides of [{ track: 'production' },{ track: 'alpha' },{ confirmProduction: true },
+      { notifyUpdate: true },{ status: 'draft' },{ versionName: '1.4.2' }]) {
+    assert.throws(() => assertAndroid18InternalScope({ ...reviewed, ...overrides }, options), /internal/);
+  }
+  assert.throws(() => assertAndroid18InternalScope(reviewed, { ...options, ref: 'main' }), /internal/);
+  assert.throws(() => assertAndroid18InternalScope(reviewed, { ...options, marker: 'prepare 1.8' }), /internal/);
+  assert.throws(() => assertAndroid18InternalScope(reviewed, { ...options, publish: false }), /internal/);
+  assert.throws(() => assertAndroid18InternalScope({ ...reviewed, android18InternalReview: { ...reviewed.android18InternalReview, testerCount: 2 } }, options), /restricted/);
+  assert.throws(() => assertAndroid18InternalScope({ ...reviewed, android18InternalReview: { ...reviewed.android18InternalReview, evidenceUrl: 'https://example.com' } }, options), /restricted/);
+  assert.throws(() => assertAndroid18InternalScope({ ...reviewed, notes: { es: 'x', en: 'y' } }, options), /six/);
+});

@@ -1,0 +1,10 @@
+Android 1.8 — Magpie source archive tokenizer
+Technical release evidence review, 30 December 2026.
+
+Ten exact range members of original NVIDIA TTS .nemo archive at TTS revision 19806879b16d3f2ccf28fb112b1bcd16a3c7923e. ReaderNeuralMagpieRange validates archive size, range, individual file sizes and hashes; no independently hosted derivative archive. TTS card and original 2025 agreement cover upstream model package; separate dictionary source and CMUdict notices retained.
+magpie-tts-model-card.txt: 31738 bytes; SHA256 a819e61bcc4b1f39372e0085b7b90ef128eb8eb764cca2dc39f63895384eb1fa
+nvidia-open-model-license-2025.pdf: 79005 bytes; SHA256 4d2fb590aa9b30c47f2058bff17291df7fa2aa0c1bd775a20703da9bb267cfab
+nemo-dictionary-source-license.txt: 11436 bytes; SHA256 81a3f5e40acc803e1d5f6e325b193e3af9276f906ae525162bf99ce8a4b235b0
+cmudict-license.txt: 1754 bytes; SHA256 bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a
+cmudict-attribution.txt: 1412 bytes; SHA256 00c34e7564f1f6a68de02e12c123d801471da92bc3091f7d89b605f238bf8554
+Exact pinned sources are downloaded directly by the app only at the user's request, verified by size and SHA256, and used offline. No model weights or raw SDK are redistributed in the AAB; native runtime, full applicable notices and model cards are bundled. Evidence https://github.com/TifloAcosta/tifloacosta-app/actions/runs/52819163874, commit dafbffe63476db831e918cef32b0c3af221618b4, job 163500187342 (SUCCESS).. Existing app routes preserve API compatibility; Magpie is restricted to 64-bit. This is a technical review of the declared upstream permissions for these specific packages and the application's implementation of their conditions, not an independent counsel opinion or a blanket warranty for all territories, downstream uses, datasets or future versions.

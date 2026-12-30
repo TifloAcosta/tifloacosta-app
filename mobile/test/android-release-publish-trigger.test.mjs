@@ -46,3 +46,16 @@ test('protected 1.8 release verifies independent review, prepares four engines a
   assert.match(script, /protectedParityRelease \? \['bundleRelease'\] : \['assembleDebug', 'bundleRelease'\]/);
   assert.match(script, /run\('python3', \[neuralChecker, releaseAab,/);
 });
+
+test('official internal candidate uses a distinct restricted push trigger and still checks signed reviewed bundle', async () => {
+  const internal = await read('.github/workflows/android18-internal-play-release.yml');
+  const release = await read('.github/workflows/release-mobile-android.yml');
+  assert.match(internal, /branches:\s*\n\s*- development\/android-native-next/);
+  assert.match(internal, /mobile\/release\/android18-internal\.once/);
+  assert.match(internal, /uses: \.\/\.github\/workflows\/release-mobile-android\.yml/);
+  assert.match(internal, /internalCandidate: true/);
+  assert.match(release, /assertAndroid18InternalScope\(request, \{ publish: true/);
+  assert.match(release, /if \(!internal\) assertAndroid18ProductionScope/);
+  assert.match(release, /node scripts\/release-android\.mjs --publish --internal-candidate/);
+  assert.match(release, /check-android-neural18-public\.py --review-only/);
+});

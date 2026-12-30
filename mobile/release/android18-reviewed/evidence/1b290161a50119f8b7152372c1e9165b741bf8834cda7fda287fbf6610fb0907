@@ -1,0 +1,6 @@
+Android 1.8 — Supertonic 3 runtime
+Technical release evidence review, 30 December 2026.
+
+19 exact variants in the 86-voice scope. 52725136713 attempt 2 installed all 86 and previewed first 46; remaining 40 (8 Kokoro Mandarin, 13 Magpie, 19 Supertonic) in 52770016756 SUCCESS after the specific Mandarin correction 2ed20aff534211d17e15e26dbd988c2e25eb23e7; artifact 18252685999 SHA256 bb0b27efd61006b51b887f54ff57d80674859c59e76d54b0758bd20b237822c1. The first run ended failure on pending Mandarin, not an all-pass run. Evidence reconciled in docs/android-18-neural-distribution-review-20261230.md.
+https://github.com/TifloAcosta/tifloacosta-app/actions/runs/52819163874, commit dafbffe63476db831e918cef32b0c3af221618b4, job 163500187342 (SUCCESS).
+This is actual emulator install and offline sample synthesis evidence; native packaging and owner Pixel evidence are separate. No all-voice physical sustained-read assertion.

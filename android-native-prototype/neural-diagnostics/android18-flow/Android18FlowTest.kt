@@ -67,20 +67,58 @@ class Android18FlowTest {
     /** A separate coverage run: all exact voices, shared packages, real native
      * synthesis of the selector's language-specific phrase. The prior four-engine
      * full book/WAV/DAISY diagnostic is retained, not repeated in this mode. */
-    @Test fun downloadEveryCatalogVoice() {
+    // Previous run 52725136713 (attempt 2, archive 18232367180, commit
+    // 49e33194f4c5a530673c4dd172d2278f99cbb878) installed all 86 and
+    // previewed exactly the first 46 sorted IDs before the Mandarin failure.
+    // Pin both partitions to the recorded evidence; fail closed if the catalog changes.
+    private fun catalogSelection(m:ReaderNeuralApprovedManifest.Compiled,resume:Boolean):List<String> {
+        val all=m.voices.keys.sorted()
+        if(!resume)return all
+        fun digest(ids:List<String>)=MessageDigest.getInstance("SHA-256")
+            .digest(ids.joinToString("\n").toByteArray(Charsets.UTF_8))
+            .joinToString(""){ "%02x".format(it.toInt() and 255) }
+        assertEquals(86,all.size)
+        assertEquals("dc23fa3e6f2973c5bf766d9b433701891794fe2330bc63e21261cf383eba1ddd",digest(all.take(46)))
+        val pending=all.drop(46)
+        assertEquals(40,pending.size)
+        assertEquals("kokoro:zf_xiaobei",pending.first())
+        assertEquals("17a85a68bf32ef2295f055e6ca6978af77d7a420b099b2882cf3cb5c581b40c0",digest(pending))
+        return pending
+    }
+
+    private fun checkMandarinPreviewPhonemes() {
+        val p=ReaderNeuralKokoroChineseFrontend
+        for((syllable,ipa) in mapOf("yī" to "i→","yīn" to "i→n","yíng" to "i↗ŋ",
+            "yǐn" to "i↓n","yìng" to "i↘ŋ","yǎng" to "ja↓ŋ","yuè" to "ɥe↘",
+            "yǔ" to "y↓","nǐ" to "ni↓","jūn" to "tɕy→n")) {
+            assertEquals(syllable,ipa,p.syllableToIPA(syllable))
+        }
+        val text=checkNotNull(ReaderNeuralPreviewText.forVoice("kokoro:zf_xiaobei"))
+        assertEquals("ʈʂɤ↘ ʂɨ↘ i→ twa↘n y↓ i→n ʂɨ↘ tʰi→ŋ. ʈʂu↘ ni↗n ɥe↘ tu↗ y↗ kʰwai↘.",
+            p.phonemes(text,p.createPlatformConverter()){false})
+        Log.i("NEURAL18_FLOW","MANDARIN_PREVIEW_PHONEMES_OK")
+    }
+
+    @Test fun downloadEveryCatalogVoice()=downloadCatalogVoices(false)
+    @Test fun downloadRemainingCatalogVoices()=downloadCatalogVoices(true)
+    private fun downloadCatalogVoices(resume:Boolean) {
         val m=manifest()
+        val selected=catalogSelection(m,resume)
+        checkMandarinPreviewPhonemes()
         val install=installer(m,true)
-        for(voice in m.voices.keys.sorted()){
+        for(voice in selected){
             val result=install.install(voice,{ReaderNeuralInstallCoordinator.Stop.CONTINUE}){_,_->}
             assertEquals("Install "+voice,ReaderNeuralVoiceInstaller.Outcome.INSTALLED,result)
             val lease=checkNotNull(install.acquireForReading(voice)){"Exact package lease: "+voice}
             install.release(lease)
             Log.i("NEURAL18_FLOW","CATALOG_INSTALL_OK "+voice)
         }
-        Log.i("NEURAL18_FLOW","CATALOG_INSTALL_COMPLETE_86")
+        Log.i("NEURAL18_FLOW","CATALOG_INSTALL_COMPLETE_"+selected.size)
     }
 
-    @Test fun previewEveryCatalogVoiceOffline() {
+    @Test fun previewEveryCatalogVoiceOffline()=previewCatalogVoicesOffline(false)
+    @Test fun previewRemainingCatalogVoicesOffline()=previewCatalogVoicesOffline(true)
+    private fun previewCatalogVoicesOffline(resume:Boolean) {
         assertNull((context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).activeNetwork)
         val m=manifest()
         val install=installer(m,false)
@@ -90,17 +128,25 @@ class Android18FlowTest {
         val owner=ReaderNeuralRuntimeOwner(m.voices.mapValues{it.value.toSet()},routes,
             {c->install.acquireForReading(c.voice,c.packages)?.let{install.release(it);true}?:false},
             {c->install.acquireReadingAccess(c.voice,c.packages)},{install.releaseReadingAccess(it)})
-        for(voice in m.voices.keys.sorted()){
+        val selected=catalogSelection(m,resume)
+        val failures=mutableListOf<String>()
+        for(voice in selected){
             val choice=routes.single{it.runtime.choice.voice==voice}.runtime.choice
-            val preview=checkNotNull(ReaderNeuralLocalPreview().render(owner,choice){false}){
-                "Offline native preview failed: "+voice
-            }
-            assertNotNull("WAV contract: "+voice,ReaderNeuralAudioContract.validate(preview.wav))
+            val preview=ReaderNeuralLocalPreview().render(owner,choice){false}
+            // Fail fast if an exclusive session is still leased; never attempt
+            // another voice with an unreleased native resource. For ordinary
+            // preview failures, retain evidence and continue the other voices.
             assertFalse("Session not released: "+voice,owner.hasSession)
-            Log.i("NEURAL18_FLOW","CATALOG_PREVIEW_OK "+voice+" duration="+preview.duration)
+            if(preview==null || ReaderNeuralAudioContract.validate(preview.wav)==null){
+                failures.add(voice)
+                Log.e("NEURAL18_FLOW","CATALOG_PREVIEW_FAILED "+voice)
+            }else{
+                Log.i("NEURAL18_FLOW","CATALOG_PREVIEW_OK "+voice+" duration="+preview.duration)
+            }
         }
         assertTrue(ReaderNeuralApprovedManifest.production().voices.isEmpty())
-        Log.i("NEURAL18_FLOW","CATALOG_PREVIEW_COMPLETE_86")
+        assertTrue("Offline native previews failed: "+failures.joinToString(),failures.isEmpty())
+        Log.i("NEURAL18_FLOW","CATALOG_PREVIEW_COMPLETE_"+selected.size)
     }
 
     @Test fun readPreviewAndExportOffline()=runBlocking {

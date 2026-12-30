@@ -9,10 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Diagnostic scope (catalog avoids repeating the representative full-flow run)"
+        description: "Diagnostic scope (catalog-resume tests only the 40 voices remaining from run 52725136713)"
         type: choice
-        options: [catalog, representatives]
-        default: catalog
+        options: [catalog-resume, catalog, representatives]
+        default: catalog-resume
 
 permissions:
   contents: read
@@ -74,7 +74,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096 -partition-size 8192
           disable-animations: true
-          script: bash android-native-prototype/neural-diagnostics/android18-flow/run-emulator.sh "${{ inputs.mode || 'catalog' }}"
+          script: bash android-native-prototype/neural-diagnostics/android18-flow/run-emulator.sh "${{ inputs.mode || 'catalog-resume' }}"
       - name: Retain diagnostic text evidence only
         if: always()
         uses: actions/upload-artifact@v4

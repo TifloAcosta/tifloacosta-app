@@ -100,7 +100,10 @@ internal object ReaderNeuralKokoroChineseFrontend {
         if(normalized.startsWith("y")) {
             val rest=normalized.drop(1)
             normalized=when {
-                rest=="i" || rest.isEmpty() -> "i"
+                // Pinyin y is only an orthographic onset for i, in and ing.
+                // Prefixing another i breaks yīn (音) and yíng (赢).
+                rest.isEmpty() -> "i"
+                rest in setOf("i","in","ing") -> rest
                 rest=="u" || rest=="ü" -> "ü"
                 rest in setOf("uan","ue","un") -> "ü"+rest.drop(1)
                 else -> "i"+rest

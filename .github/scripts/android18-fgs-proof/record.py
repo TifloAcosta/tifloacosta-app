@@ -14,7 +14,12 @@ package='com.tifloacosta.app'
 activity=package+'/com.tifloacosta.nativeprototype.NativePrototypeActivity'
 doc='TifloAcosta export demonstration'
 def adb(*args,timeout=35,check=True):
-    return subprocess.run(['adb',*map(str,args)],check=check,timeout=timeout,stdout=subprocess.PIPE,stderr=subprocess.STDOUT).stdout.decode(errors='replace')
+    result=subprocess.run(['adb',*map(str,args)],check=False,timeout=timeout,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    output=result.stdout.decode(errors='replace')
+    if check and result.returncode:
+        print('ADB error:',output.strip(),flush=True)
+        result.check_returncode()
+    return output
 def shell(*args,**kw): return adb('shell',*args,**kw)
 def snap():
     shell('uiautomator','dump','/sdcard/fgs-demo-ui.xml',timeout=30)
@@ -87,12 +92,8 @@ try:
     # Deliberately generated neutral test document, not a user's private file.
     para=('This is an instructional demonstration of the accessible TifloLector application. '
           'A reader may convert a document to spoken audio, continue with another task, and cancel the conversion from the notification. ')
-    p=temp/'TifloAcosta export demonstration.txt'
-    p.write_text('\n\n'.join(f'Paragraph {i}. {para}' for i in range(1,151)),encoding='utf-8')
-    shell('mkdir','-p','/sdcard/Download')
-    # Use a simple remote filename so adb shell quoting is not ambiguous.
-    adb('push',p,'/sdcard/Download/TifloAcosta-export-demonstration.txt')
-    shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file:///sdcard/Download/TifloAcosta-export-demonstration.txt',check=False)
+    p=temp/'TifloAcosta-export-demonstration.txt'
+    p.write_text('\n\n'.join(f'Paragraph {i}. {para}' for i in range(1,301)),encoding='utf-8')
     # Google-generated, signed local testing splits from the same Play bundle.
     # No app or Play-protection settings are changed.
     parts=[temp/'fgs26-package'/name for name in ('base.apk','config.x86_64.apk','config.xxhdpi.apk','config.en.apk')]
@@ -103,6 +104,21 @@ try:
     shell('pm','grant',package,'android.permission.POST_NOTIFICATIONS')
     shell('input','keyevent','KEYCODE_WAKEUP')
     shell('wm','dismiss-keyguard',check=False)
+    # External storage may not have mounted when the emulator runner first
+    # sees sys.boot_completed. Wait after installation/unlock and retry the
+    # real push, including ADB's error output, rather than assuming mkdir worked.
+    destination='/sdcard/Download/TifloAcosta-export-demonstration.txt'
+    deadline=time.monotonic()+75
+    while True:
+        try:
+            shell('mkdir','-p','/sdcard/Download')
+            print(adb('push',p,destination),flush=True)
+            shell('test','-s',destination)
+            break
+        except (subprocess.CalledProcessError,subprocess.TimeoutExpired):
+            if time.monotonic()>=deadline: raise
+            time.sleep(3)
+    shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+destination,check=False)
     shell('am','start','-W','-n',activity,'--es','tifloacosta-open-section','reader',timeout=45)
     # A slow fresh emulator may show a Pixel Launcher ANR. Dismiss only
     # that system launcher dialog, then try the real app launch once.

@@ -16,7 +16,8 @@ export function buildReleaseInfo(data = {}) {
     `Pruebas: ${status(checks.tests)}`,
     `Firma: ${checks.signing ? 'CORRECTA' : 'FALLO'}`,
     `AAB: ${status(checks.aab)}`,
-    `APK: ${status(checks.apk)}`,
+    `APK: ${checks.apk === null ? 'NO GENERADA (publicación AAB)' : status(checks.apk)}`,
+    ...(checks.neural18 === true ? ['Voces neuronales: CORRECTO'] : []),
     `OneSignal: ${status(checks.oneSignal)}`,
     ''
   ].join('\n');
@@ -34,7 +35,8 @@ export function buildGithubSummary(data = {}) {
     `- Pruebas: ${status(checks.tests)}`,
     `- Firma: ${checks.signing ? 'CORRECTA' : 'FALLO'}`,
     `- AAB: ${status(checks.aab)}`,
-    `- APK: ${status(checks.apk)}`,
+    `- APK: ${checks.apk === null ? 'NO GENERADA (publicación AAB)' : status(checks.apk)}`,
+    ...(checks.neural18 === true ? ['- Voces neuronales: CORRECTO'] : []),
     `- OneSignal: ${status(checks.oneSignal)}`,
     data.artifact ? `- Paquete: ${data.artifact}` : '',
     ''

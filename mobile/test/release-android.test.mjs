@@ -91,3 +91,27 @@ test('a failed signed-bundle validation cannot upload or commit a release', asyn
   }), /Bundle validation failed/);
   assert.deepEqual(svc.calls, ['createEdit', 'listTracks', 'listBundles']);
 });
+
+test('1.8 publication requires reviewed neural runtime inputs before opening a Play edit', async () => {
+  const { android18ReleaseInputs } = await import('../scripts/release-android.mjs');
+  const required = {
+    ORG_GRADLE_PROJECT_tifloShazamAar: '/tmp/approved-shazam.aar',
+    ORG_GRADLE_PROJECT_tifloNeuralReleaseCandidateDir: '/tmp/neural18',
+    ORG_GRADLE_PROJECT_tifloNeuralAndroid18PublicReviewDir: '/tmp/review'
+  };
+  for (const key of Object.keys(required)) {
+    const env = { ...required }; delete env[key];
+    assert.throws(() => android18ReleaseInputs(env), /requires/i);
+  }
+  assert.throws(() => android18ReleaseInputs({ ...required, ORG_GRADLE_PROJECT_tifloNeuralCandidateDir: '/tmp/debug' }), /diagnostic/i);
+  assert.throws(() => android18ReleaseInputs({ ...required, ORG_GRADLE_PROJECT_tifloIndependentTest: 'true' }), /diagnostic/i);
+  assert.deepEqual(android18ReleaseInputs(required), { candidate: '/tmp/neural18', review: '/tmp/review' });
+});
+
+test('1.8 rejects an unsigned or partially unsigned AAB even when jarsigner exits zero', async () => {
+  const { assertVerifiedAndroidBundleSignature } = await import('../scripts/release-android.mjs');
+  assert.doesNotThrow(() => assertVerifiedAndroidBundleSignature({ status: 0, stdout: '\njar verified.\n\nWarning: self-signed certificate' }));
+  assert.throws(() => assertVerifiedAndroidBundleSignature({ status: 0, stdout: 'jar is unsigned.' }), /signed/);
+  assert.throws(() => assertVerifiedAndroidBundleSignature({ status: 0, stdout: 'jar verified.\nThis jar contains unsigned entries.' }), /signed/);
+  assert.throws(() => assertVerifiedAndroidBundleSignature({ status: 1, stdout: 'jar verified.' }), /signed/);
+});

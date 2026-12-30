@@ -32,3 +32,17 @@ test('manual publish=false always stays in prepare mode even when a publish mark
   assert.match(workflow, /GITHUB_EVENT_NAME === 'workflow_dispatch'/);
   assert.match(workflow, /MANUAL_PUBLISH === 'true' \? 'publish' : 'prepare'/);
 });
+
+test('protected 1.8 release verifies independent review, prepares four engines and never uploads raw derivatives', async () => {
+  const workflow = await read('.github/workflows/release-mobile-android.yml');
+  const review = workflow.indexOf('check-android-neural18-public.py --review-only');
+  const prepare = workflow.indexOf('Prepare the verified four-engine Android 1.8 public runtime');
+  const publish = workflow.indexOf('node scripts/release-android.mjs --publish');
+  assert.ok(review > 0 && prepare > review && publish > prepare);
+  for (const token of ['tifloNeuralAndroid18PublicReviewDir', 'tifloNeuralReleaseCandidateDir',
+    'prepare-release-notices.py', 'prepare-japanese-magpie-notices.py', 'prepare-magpie-runtime.sh',
+    'tifloacosta-android-play-report', '"$RUNNER_TEMP/neural18-public"']) assert.ok(workflow.includes(token));
+  const script = await read('mobile/scripts/release-android.mjs');
+  assert.match(script, /protectedParityRelease \? \['bundleRelease'\] : \['assembleDebug', 'bundleRelease'\]/);
+  assert.match(script, /run\('python3', \[neuralChecker, releaseAab,/);
+});

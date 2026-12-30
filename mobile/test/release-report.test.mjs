@@ -39,3 +39,12 @@ test('Play notes report contains each supplied locale once', () => {
     assert.ok(text.includes('<' + locale + '>\n' + content + '\n</' + locale + '>'));
   }
 });
+
+test('protected Play publication reports a verified AAB without claiming a debug APK', () => {
+  const report = { ...data, checks: { ...data.checks, apk: null, neural18: true } };
+  for (const output of [buildReleaseInfo(report), buildGithubSummary(report)]) {
+    assert.match(output, /APK: NO GENERADA/);
+    assert.match(output, /Voces neuronales: CORRECTO/);
+    assert.doesNotMatch(output, /APK: CORRECTO/);
+  }
+});

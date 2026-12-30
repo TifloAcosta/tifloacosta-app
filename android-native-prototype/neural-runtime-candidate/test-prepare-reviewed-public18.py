@@ -45,6 +45,11 @@ class ReviewTest(unittest.TestCase):
         self.review["audience"]="APP_STORE"
         with self.assertRaises(ValueError):self.run_review()
         self.assertFalse(self.target.exists())
+    def test_reject_stale_packaging_review(self):
+        self.review["packagingCommit"]="031a7d3eaf7a8b64ce33989ffb47c5749a802273"
+        self.review["packagingRun"]=52625506314
+        with self.assertRaises(ValueError):self.run_review()
+        self.assertFalse(self.target.exists())
     def test_missing_engine(self):
         del self.review["engines"]["magpie"]
         with self.assertRaises(ValueError):self.run_review()

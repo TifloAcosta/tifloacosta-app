@@ -95,6 +95,29 @@ function run(command, args, options = {}) {
   if (result.status !== 0) throw new Error(`${command} failed with exit code ${result.status ?? 'unknown'}`);
 }
 
+// Production requires the integrated runtime AND independently reviewed inputs.
+// This check runs before acquiring Play credentials or creating a Play edit.
+export function android18ReleaseInputs(env) {
+  const shazam = env.ORG_GRADLE_PROJECT_tifloShazamAar;
+  const candidate = env.ORG_GRADLE_PROJECT_tifloNeuralReleaseCandidateDir;
+  const review = env.ORG_GRADLE_PROJECT_tifloNeuralAndroid18PublicReviewDir;
+  if (![shazam, candidate, review].every(value => typeof value === 'string' && value.trim())) {
+    throw new Error('Android 1.8 requires the pinned ShazamKit SDK, all four neural engines and independent public review evidence');
+  }
+  if (env.ORG_GRADLE_PROJECT_tifloNeuralCandidateDir ||
+      env.ORG_GRADLE_PROJECT_tifloIndependentTest === 'true') {
+    throw new Error('Android 1.8 must not publish a diagnostic or independent test build');
+  }
+  return { candidate, review };
+}
+
+export function assertVerifiedAndroidBundleSignature(result) {
+  if (result?.status !== 0 || !/^\s*jar verified\.\s*$/m.test(result.stdout || '') ||
+      /jar is unsigned|unsigned entries/i.test(result.stdout || '')) {
+    throw new Error('Android 1.8 requires a genuinely signed, verified AAB');
+  }
+}
+
 async function cli() {
   const publish = process.argv.includes('--publish');
   const mobileDir = fileURLToPath(new URL('../', import.meta.url));
@@ -105,8 +128,12 @@ async function cli() {
   const protectedParityRelease = publish && process.env.GITHUB_REF_NAME === 'development/android-native-next';
   assertAndroid18ProductionScope(rawRequest, { publish, ref: process.env.GITHUB_REF_NAME });
   const request = parseReleaseRequest(rawRequest);
-  if (protectedParityRelease && !process.env.ORG_GRADLE_PROJECT_tifloShazamAar) {
-    throw new Error('Android 1.8 requires the recovered, pinned ShazamKit SDK');
+  const neural = protectedParityRelease ? android18ReleaseInputs(process.env) : null;
+  const catalog = fileURLToPath(new URL('../../android-native-prototype/app/src/main/assets/reader-neural-voice-catalog.json', import.meta.url));
+  const neuralChecker = fileURLToPath(new URL('../../.github/scripts/check-android-neural18-public.py', import.meta.url));
+  if (neural) {
+    // Fail before even authenticating against Play if any evidence is absent.
+    run('python3', [neuralChecker, '--review-only', neural.review, catalog]);
   }
   const state = JSON.parse(await readFile(`${releaseDir}/state.json`, 'utf8'));
 
@@ -143,14 +170,20 @@ async function cli() {
       // Build the debug APK and signed release AAB in separate Gradle invocations.
       // Packaging both variants together has failed intermittently on CI runners,
       // while the validation workflow builds both sequentially successfully.
-      for (const task of ['assembleDebug', 'bundleRelease']) {
+      for (const task of protectedParityRelease ? ['bundleRelease'] : ['assembleDebug', 'bundleRelease']) {
         run('./gradlew', ['--no-daemon', task, '--stacktrace'], {
           cwd: androidDir,
           env: androidBuildEnv
         });
       }
       releaseAab = `${androidDir}/app/build/outputs/bundle/release/app-release.aab`;
-      run('jarsigner', ['-verify', releaseAab]);
+      if (protectedParityRelease) {
+        const signature = spawnSync('jarsigner', ['-J-Duser.language=en', '-J-Duser.country=US',
+          '-verify', releaseAab], { encoding: 'utf8' });
+        assertVerifiedAndroidBundleSignature(signature);
+      } else {
+        run('jarsigner', ['-verify', releaseAab]);
+      }
       if (protectedParityRelease) {
         const validationScript = fileURLToPath(new URL('../../.github/scripts/check-android-parity-bundle.py', import.meta.url));
         // Inspect the exact signed release AAB, not a previous debug bundle,
@@ -162,6 +195,8 @@ async function cli() {
           'test "${#manifests[@]}" = 1',
           'python3 "$2" --aab "$root/outputs/bundle/release/app-release.aab" --manifest "${manifests[0]}" --mapping "$root/outputs/mapping/release/mapping.txt"'
         ].join('\n'), '--', androidDir, validationScript]);
+        run('python3', [neuralChecker, releaseAab,
+          `${androidDir}/app/build/outputs/mapping/release/mapping.txt`, neural.candidate, neural.review, catalog]);
       }
       // Fail closed if legal notices or native arm64 phonon runtime were lost
       // between the standalone reader and the real Play AAB.
@@ -185,10 +220,14 @@ async function cli() {
       const apkSource = `${androidDir}/app/build/outputs/apk/debug/app-debug.apk`;
       const aabTarget = `${outDir}/${names.aab}`;
       const apkTarget = `${outDir}/${names.apk}`;
-      await copyFile(aabSource, aabTarget);
-      await copyFile(apkSource, apkTarget);
+      if (!protectedParityRelease) {
+        await copyFile(aabSource, aabTarget);
+        await copyFile(apkSource, apkTarget);
+      }
 
-      const checks = { tests: true, signing: true, aab: true, apk: true, oneSignal: true };
+      const checks = { tests: true, signing: true, aab: true,
+        apk: protectedParityRelease ? null : true, oneSignal: true,
+        ...(protectedParityRelease ? { neural18: true } : {}) };
       const reportData = {
         versionName,
         versionCode,
@@ -196,13 +235,14 @@ async function cli() {
         status: request.status,
         commit: process.env.GITHUB_SHA || '',
         checks,
-        artifact: names.zip
+        artifact: protectedParityRelease ? '' : names.zip
       };
       await writeFile(`${outDir}/INFORMACION-COMPILACION.txt`, buildReleaseInfo(reportData), 'utf8');
       await writeFile(`${outDir}/notas-google-play.txt`, buildPlayNotes(request), 'utf8');
       if (process.env.GITHUB_STEP_SUMMARY) {
         await writeFile(process.env.GITHUB_STEP_SUMMARY, `${buildGithubSummary(reportData)}\n`, { flag: 'a' });
       }
+      if (protectedParityRelease) return { artifact: `${outDir}/INFORMACION-COMPILACION.txt` };
       run('zip', ['-j', `${outDir}/${names.zip}`, aabTarget, apkTarget, `${outDir}/INFORMACION-COMPILACION.txt`, `${outDir}/notas-google-play.txt`]);
       return { artifact: `${outDir}/${names.zip}` };
     },

@@ -63,6 +63,17 @@ jobs:
           console.log(`Android release mode: ${mode}`);
           NODE
 
+      - name: Verify independent Android 1.8 public review before preparing a release
+        if: ${{ env.TIFLO_PROTECTED_ANDROID_SDK == 'true' }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/test-check-android-neural18-public.py
+          python3 android-native-prototype/neural-runtime-candidate/test-prepare-reviewed-public18.py
+          review="$GITHUB_WORKSPACE/mobile/release/android18-reviewed"
+          python3 .github/scripts/check-android-neural18-public.py --review-only "$review" \
+            android-native-prototype/app/src/main/assets/reader-neural-voice-catalog.json
+          echo "ORG_GRADLE_PROJECT_tifloNeuralAndroid18PublicReviewDir=$review" >> "$GITHUB_ENV"
+
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
@@ -112,6 +123,18 @@ jobs:
         run: |
           python3 .github/scripts/test-check-android-parity-bundle.py
           bash .github/scripts/recover-shazamkit-android.sh
+
+      - name: Prepare the verified four-engine Android 1.8 public runtime
+        if: ${{ env.TIFLO_PROTECTED_ANDROID_SDK == 'true' }}
+        run: |
+          set -euo pipefail
+          candidate="$RUNNER_TEMP/neural18-public"
+          bash android-native-prototype/neural-runtime-candidate/prepare.sh "$candidate"
+          python3 android-native-prototype/neural-runtime-candidate/prepare-release-notices.py "$candidate"
+          command -v pdftotext >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y poppler-utils; }
+          python3 android-native-prototype/neural-runtime-candidate/prepare-japanese-magpie-notices.py "$candidate"
+          bash android-native-prototype/neural-runtime-candidate/prepare-magpie-runtime.sh "$candidate"
+          echo "ORG_GRADLE_PROJECT_tifloNeuralReleaseCandidateDir=$candidate" >> "$GITHUB_ENV"
 
       - name: Require release credentials
         shell: bash
@@ -221,5 +244,5 @@ jobs:
         if: ${{ always() && env.TIFLO_PROTECTED_ANDROID_SDK == 'true' }}
         shell: bash
         run: |
-          rm -rf -- "$RUNNER_TEMP/tiflo-shazam-sdk" mobile/android/app/build android-native-prototype/library/build
+          rm -rf -- "$RUNNER_TEMP/tiflo-shazam-sdk" "$RUNNER_TEMP/neural18-public" mobile/android/app/build android-native-prototype/library/build
           rm -f -- mobile/release/out/*.apk mobile/release/out/*.aab mobile/release/out/*.zip

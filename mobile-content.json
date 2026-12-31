@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T02:46:15.304Z",
+  "generatedAt": "2026-12-31T06:29:00.240Z",
   "resources": [
     {
       "kind": "resource",
@@ -9562,22 +9562,6 @@
         "nvda",
         "windows",
         "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "nvaccess-in-process-444fa2fb6dd171e3:en",
-      "sourceId": "nvaccess-in-process-444fa2fb6dd171e3",
-      "lang": "en",
-      "title": "In-Process 21st December 2026",
-      "summary": "Welcome to the last In-Process for the year! For the newsletter subscribers reading this and waiting on the release information about NVDA 2026.3.3, we’ve got that first – I thought I’d save many of you getting two emails back-to-back since the release and the blog are out on the same day. I’ve also included the… Read More",
-      "body": "Welcome to the last In-Process for the year! For the newsletter subscribers reading this and waiting on the release information about NVDA 2026.3.3, we’ve got that first – I thought I’d save many of you getting two emails back-to-back since the release and the blog are out on the same day. I’ve also included the full release announcement since it’s short. Also, this edition:\n\nNV Access is pleased to announce that version 2026.3.3 of NVDA, the free screen reader for Microsoft Windows, is now available for download. We encourage all users to upgrade to this version.\n\nHighlights This is a patch release to fix some bugs.\n\nIf an add-on has registered an invalid config, NVDA won’t be restarted indefinitely. Fixed NVDA failing to start on systems without AVX support, which prevented installation and updates.\n\nImportant Note:\n\nPlease note, after updating any software, it is a good idea to restart the computer. Restart by going to the Shutdown dialog, selecting “restart” and pressing ENTER. Updating software can change files which are in use. This can lead to instability and strange behaviour which is resolved by rebooting. This is the first thing to try if you do notice anything odd after updating.\n\nLinks\n\nDownload NVDA 2026.3.3 SHA256 sum: 30825468ff67afa161c7be0ba28560faa5a93a16a99f7e374a0f966612aeeb8e\n\nWhat’s new in NVDA 2026.3.3\n\nWhile downloading NVDA, please consider becoming a monthly donor . Contributions like yours help NV Access continue our important work.\n\nWe also have a range of training material in the NV Access Shop to help you increase your skills with NVDA. Start with the popular Basic Training for NVDA in electronic text , audio and braille . Save with the NVDA Productivity Bundle . This includes Basic Training, all our Microsoft Office training, and telephone support.\n\nClose-up photograph of NVDA logo in notification area.\n\nAs we come to the end of another exciting, but busy year, most of the NV Access team are taking leave at different times over the next month or so. As we generally do at this time of year, we’d like to ask for your patience if you need to contact us, but also thank our wonderfully supportive community, and highlight the various ways they can help you, as well as the resources we have available.\n\nLet’s have a look at some of these: The NVDA User Guide , which lists all the commands and features of NVDA Particularly the Quick Start guide , to get you going Our help page for Low Vision Users Our Corporate and Government page , with lots of information organisations ask for The official NVDA training material (paid, but low-cost) If you’ve previously purchased training material, you can find the latest versions of anything you’ve purchased at the download page in your account NVDA Telephone support , available right throughout the year. Purchase support in half hour blocks, or get three hours support PLUS all our training modules, with the NVDA Productivity Bundle The official NVDA users email list , an amazingly supportive community Archives of our very own In-Process blog Social Media . We’ve noticed Mastodon is most popular with users, but RBlind.com , the NVDA group on Facebook , Discord and others have good followings too. On mastodon particularly, be sure to use the #NVDA hashtag If you’ve found a bug and would like to report it, our GitHub issue tracker is the place to be\n\nWe anticipate being back on deck and caught up by around mid-January. If you do write directly to us in the meantime, please be patient and we will get back to you.\n\nNV Access and World Services for the Blind have once again released a podcast discussing all the new features of NVDA 2026.3. We call this “Access Point” and you can find this latest episode on our ‘Access Point” page . Note that this was recorded before today’s point release. The current version of NVDA is now NVDA 2026.3.3 .\n\nWhen navigating a document in Browse mode, such as when reading this post on the web, you can use NVDA’s “Find” feature to search for text. Press NVDA+control+f to open the dialog, type the text to search for, then press enter .\n\nNew in NVDA 2026.3 is the ability to recall search terms from the “Find History”. When the Keep search history browse mode setting is enabled, this field is a combo box that also offers the terms you have recently searched for. Press the down arrow to move through these recently used search terms to perform a new search for that text. The search history will remember up to 20 previously searched terms. These are cleared (and not retained when NVDA restarts). This option is enabled by default.\n\nThat’s all for 2026! We thanked many people last fortnight, but once again, thank you to EVERYONE for all you have done for the community this year. For our Christian friends, have a wonderful Christmas, and to everyone, we look forward to catching up in 2027, and may it be a wonderful year for everyone!",
-      "sourceName": "NV Access",
-      "originalUrl": "https://www.nvaccess.org/post/in-process-21st-december-2026/",
-      "publishedAt": "2026-12-21T04:05:20.000Z",
-      "categories": [
-        "windows",
-        "nvda"
       ]
     }
   ]

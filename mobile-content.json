@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T11:02:48.610Z",
+  "generatedAt": "2026-12-31T14:55:28.734Z",
   "resources": [
     {
       "kind": "resource",
@@ -9472,39 +9472,6 @@
         "apps-accesibles",
         "programas-accesibles",
         "sordoceguera"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "accessible-android-ea84b917036466d2:en",
-      "sourceId": "accessible-android-ea84b917036466d2",
-      "lang": "en",
-      "title": "Phonon",
-      "summary": "Phonon is a text-to-speech engine for Android that uses Gradium Phonon to provide offline speech for TalkBack and other Android apps. It is developed by…",
-      "body": "Published 21 December 2026 by Kareen Kiwan\n\nPhonon is a text-to-speech engine for Android that uses Gradium Phonon to provide offline speech for TalkBack and other Android apps. It is developed by Andre Louis with development assistance from OpenAI Codex.\n\nPhonon includes 107 offline voices in English, French, German, Spanish, and Portuguese, including English character voices. Additional language packs can also be downloaded.\n\nInstallation\n\nDownload the APK from the Phonon GitHub Releases page , install it on your device, and follow Android’s installer prompts.\n\nPhonon requires a 64-bit ARM Android device running Android 9 or later.\n\nSetting Up System Speech\n\nOpen Phonon and go to the text-to-speech settings to select Phonon as your preferred engine.\n\nIn the Phonon app, select a language and a voice, then tap Use this voice for system speech. You can preview other voices without changing your selected system voice.\n\nApps that request a specific Phonon voice can still use that voice independently of your system speech selection.\n\nLanguage Packs\n\nIn addition to the five bundled languages, Phonon offers downloadable language packs for Arabic, Dutch, Finnish, Hindi, Italian, Japanese, Korean, Norwegian Bokmal, Polish, and Swedish.\n\nTo download or remove language packs, open Manage languages. You can check the size of each pack, select individual languages or use Select all, and then choose Download selected or Remove selected.\n\nPhonon announces when downloads are completed. Downloads continue after closing the dialog as long as the app is running. You can reopen the dialog to check download progress, cancel downloads, or remove installed packs.\n\nThe five bundled languages cannot be removed. Downloaded voices also work offline. If a downloaded system voice is unavailable before the first unlock or has been removed, Phonon uses a bundled voice instead.\n\nImported Voices\n\nPhonon allows you to import compatible voice files in the .safetensors format.\n\nOpen Manage imported voices, choose Add voice, and select a compatible file. You can use Preview voice before saving the imported voice. The preview uses English until you select a language.\n\nEnter a name for the voice and select one of the languages already supported by Phonon.\n\nImporting a voice does not automatically set it as the system voice. To do so, select Use this voice for system speech. Removing the selected system voice restores automatic voice selection.\n\nDeleting an imported voice from Phonon does not delete the original file from your device. You can also use Change language to correct the language assigned to an imported voice without changing the selected system voice.\n\nSpeech Settings\n\nThe built-in preview sample changes according to the selected language. Changing languages does not erase any text you have entered. You can tap Reset Sample to restore the default sample text for the current language.\n\nTurn on Play when voice changes to hear a sample whenever you select a different voice.\n\nPause length: You can choose Shorter, Longer, or Default to adjust the length of sustained pauses in previews and system speech. This does not change punctuation or speaking rate.\n\nVolume boost: This option is disabled by default. After the first device unlock, it can make speech louder while softening loud peaks. It is recommended to start with a comfortable system volume.\n\nWord highlighting (experimental): You can enable this option to follow the text word by word in reading apps that support Android word highlighting. Use normal speed and pitch and leave Pause length set to Default.\n\nWord start times are estimates. Phonon will continue reading without highlighting if these settings are changed or if the reading app sends a very long passage in a single request. Word highlighting is disabled by default.\n\nPrivacy and Updates\n\nVoice setup and speech processing take place entirely on your device. Phonon does not send your speech text or audio anywhere.\n\nThe Check for updates option contacts GitHub and offers to download a signed APK when an update is available.\n\nHelp and Feedback\n\nThe Help option is located in the top bar of the app. The About section includes links to Gradium and Andre’s software catalogue.\n\nWhen reporting a problem, include your phone model and Android version. If you experience speech delays or dropouts, mention the voice, approximate speaking rate, and whether the problem occurs while swiping, navigating by character, or reading a passage.\n\nLicensing\n\nPhonon uses Gradium Phonon and the xn-ptts runtime. The packaged multilingual model is available for non-commercial use under the CC BY-NC 4.0 license. Notices for the model, voice catalogue, runtime, and Sonic are included in the APK.\n\nThe Android application code is licensed under the MIT license.\n\nFree or paid:\n\nAccessibility and User Comments:\n\nAlthough this is not the only app that runs Phonon TTS on Android, it is the most frequently updated among the apps I know. The engine is responsive, and the UI is simple.\n\nThe voice quality is good, but the English pronunciation is not quite there yet. You can expect some odd pronunciations, particularly with numbers. I have only tested the English and Arabic voices, and I found the Arabic pronunciation to be quite good. This surprised me, as Phonon only recently added support for Arabic.\n\nI have also imported voices I cloned and have been able to use them without any issues. Note that voice cloning is not done through the app. It requires using Gradium's online voice cloning service, which requires an account.\n\nAs for battery consumption, Phonon consumes more battery power than traditional TTS engines.\n\nLast Tested App version and Android version:\n\nApp version: 2.0.7, Android 17\n\nNo accessibility ratings yet. Be the first to rate this app.\n\nPlease use this rating only for accessibility. For feedback about the app’s features, price, overall quality, or your general experience, use the comments section below.\n\nPlease log in to rate this app’s accessibility.",
-      "sourceName": "Accessible Android",
-      "originalUrl": "https://accessibleandroid.com/app/phonon/",
-      "publishedAt": "2026-12-21T13:33:30.000Z",
-      "categories": [
-        "android",
-        "apps-accesibles",
-        "tecnologia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "cti-once-932dc3ba2b8d04d5:es",
-      "sourceId": "cti-once-932dc3ba2b8d04d5",
-      "lang": "es",
-      "title": "Evaluaciones de APP Evaluaciones de APP actualizadas o incorporadas en el ClubONCE en el mes de noviembre",
-      "summary": "A lo largo del pasado mes de noviembre se han evaluado las siguientes APP:",
-      "body": "A lo largo del pasado mes de noviembre se han evaluado las siguientes APP:\n\nAndroid\n\niOS\n\nEn esta ocasión se han evaluado Apps categorizadas en: utilidades, ayudas a la discapacidad, redes sociales, finanzas, consumo y transporte.\n\nSi tiene problemas para abrir los enlaces, copie las url que se muestran a continuación en su navegador:\n\nAndroid\n\niOS\n\nRecordamos a las personas afiliadas que estén interesados en estos informes, que pueden suscribirse a Valoraciones Accesibilidad de APP, de esta manera recibirán un correo cada vez que se publique una nueva aplicación, permitiéndoles disponer de la información puntualmente.\n\nEsta información y los documentos completos de evaluación de cada una de estas aplicaciones están disponibles en el apartado de Valoraciones de accesibilidad de aplicaciones para móviles o accediendo con el navegador a la ruta ClubONCE / Servicios / Autonomía Personal y Tecnología / Tiflotecnología / Valoraciones de accesibilidad de aplicaciones móviles.",
-      "sourceName": "CTI de la ONCE",
-      "originalUrl": "https://cti.once.es/noticias/evaluaciones-de-app-actualizadas-o-incorporadas-en-el-clubonce-en-el-mes-de-noviembre-6",
-      "publishedAt": "2026-12-21T12:00:00.000Z",
-      "categories": [
-        "tecnologia-accesibilidad",
-        "apps-accesibles"
       ]
     }
   ]

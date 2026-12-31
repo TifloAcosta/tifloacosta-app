@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T00:08:01.255Z",
+  "generatedAt": "2026-12-31T02:46:15.304Z",
   "resources": [
     {
       "kind": "resource",
@@ -8658,6 +8658,23 @@
   "news": [
     {
       "kind": "news",
+      "id": "9to5mac-ce4fc179072ea201:en",
+      "sourceId": "9to5mac-ce4fc179072ea201",
+      "lang": "en",
+      "title": "Where iMessage stands as the NSA pushes for post-quantum encryption",
+      "summary": "The NSA and four other US agencies have named the cryptographic algorithms they want companies to phase out faster in light of recent AI advances. So what does this mean for Apple? The company uses one of the technologies to verify which device sent an iMessage. more…",
+      "body": "The NSA and four other US agencies have named the cryptographic algorithms they want companies to phase out faster in light of recent AI advances. So what does this mean for Apple? The company uses one of the technologies to verify which device sent an iMessage.\n\nEarlier this month, Apple and seven other tech companies backed a US push to speed up the switch to post-quantum cryptography.\n\nAt the time, the US government said discoveries by American AI labs didn’t pose “an immediate and widespread threat” to the cryptography in question.\n\n“Our assessment has not changed,” the agencies say today.\n\nThe agencies call for immediate action on the Digital Signature Algorithm (DSA), deprecated Diffie-Hellman groups, and pairing-based elliptic curve cryptography.\n\nSeparately, they urge companies to move quickly away from certain elliptic curves, including P-256 and Ed25519.\n\nApple added post-quantum encryption to iMessage with iOS 17.4 in 2024. Apple calls the upgrade PQ3, and its technical explanation describes two uses for P-256.\n\niMessage combines P-256 with post-quantum cryptography to set up the encryption keys that keep your messages private. It uses both again to periodically refresh those keys as you chat.\n\nYour iPhone also signs each iMessage using a traditional algorithm called ECDSA and a P-256 key protected by the Secure Enclave.\n\nThat signature lets your friend’s iPhone verify that the message came from a device associated with your phone number or email address.\n\nAs Apple explained at the time, someone could save encrypted messages today and try to read them years later. Impersonating the sender would have to happen during the conversation, however.\n\nThe National Institute of Standards and Technology now recommends moving away from P-256 . After December 31, 2027, NIST will no longer approve ECDSA with P-256 alone for new signatures.\n\nToday’s statement offers no evidence that anyone has compromised iMessage or can decrypt past conversations protected by PQ3.\n\nYou can read more here .\n\nDo more with your Apple products\n\nAirPods 5 | Apple’s newest wireless headphones\n\nApple AirTag 2 | Add Find My tracking to keys, bags, bikes, more\n\nAirPods Pro 3 | Apple’s best wireless headphones\n\nWireless CarPlay Adapter | No more plugging in required\n\nBeats USB-A to USB-C Cable | The official CarPlay cable",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2026/12/30/imessage-security-nsa-ai-warning/",
+      "publishedAt": "2026-12-30T22:56:06.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "accessible-android-e1794f97de540186:en",
       "sourceId": "accessible-android-e1794f97de540186",
       "lang": "en",
@@ -8766,22 +8783,6 @@
       "originalUrl": "https://techcrunch.com/2026/12/30/the-worst-hacks-breaches-and-cyberattacks-of-2026/",
       "publishedAt": "2026-12-30T17:05:00.000Z",
       "categories": [
-        "tecnologia-general"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "9to5mac-4b6ce52637f930ba:en",
-      "sourceId": "9to5mac-4b6ce52637f930ba",
-      "lang": "en",
-      "title": "Apple Photos in iOS 27 has four hidden features that are easy to miss",
-      "summary": "Apple Photos introduced many new features in iOS 27, including four that are especially easy to miss. Here’s what’s new. more…",
-      "body": "Apple Photos introduced many new features in iOS 27, including four that are especially easy to miss. Here’s what’s new.\n\nPhotographers have wanted the Photos app to support star ratings for years. And with iOS 27, Apple finally granted their wish .\n\nBut if you just open Photos on your iPhone and look for star ratings there, you won’t find them. That’s because Apple keeps the feature off by default, so you need to enable it first in Settings.\n\nIf you want to use star ratings to organize your photos and videos, go to Settings ⇾ Apps ⇾ Photos ⇾ View Options then toggle on ‘Show Star Ratings Controls.’ Once enabled, you’ll see the star rating icon in the top-right corner when viewing a photo, and can easily filter your library by each rating.\n\nHave you ever wished you could save a frame from a video as a separate photo? Now you can thanks to a hidden iOS 27 feature.\n\nBefore iOS 27 you could screenshot a video frame to get a photo version, but the resolution was poor and you usually needed to crop it. Now there’s a way to get a full-resolution capture with minimal effort.\n\nWhen you’re watching a video in the Photos app, pause it then tap the three-dot icon in the top-right corner. There you’ll find a new option: Save Video Frame as Photo. Hit the button and a high-resolution photo will be saved to your library instantly—no screenshotting or cropping required.\n\nShared Albums in Apple Photos are my family’s favorite way to share photos and videos with each other. And in iOS 27, the feature got a variety of overdue upgrades .\n\nYou can now share full-resolution photos, react with any emoji, save images with ease, and Android and Windows users can add their own photos via the web.\n\nBut you won’t get any of these options right away. That’s because Apple requires that you upgrade all older Shared Albums to the new iOS 27 version. So if you’re missing the latest changes in any particular album, make sure it’s been upgraded first. Just note that any participants not yet on iOS 27 will have limited access to upgraded albums.\n\nKeywords are another easy-to-miss iOS 27 addition. Though long available on the Mac, Apple Photos now fully supports adding and editing keywords on iPhone and iPad too.\n\nWhen viewing a photo or video, swipe up and scroll to the bottom to see a new ‘Add Keywords’ button.\n\nSimilar to star ratings, keywords provide a unique new option for organizing your Photos library. And with libraries only growing over time, it’s a welcome addition.\n\nWhich of these Apple Photos changes were brand new to you? Let us know in the comments.",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/30/apple-photos-in-ios-27-has-four-hidden-features-that-are-easy-to-miss/",
-      "publishedAt": "2026-12-30T16:51:19.000Z",
-      "categories": [
-        "apple",
         "tecnologia-general"
       ]
     },

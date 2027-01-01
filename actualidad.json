@@ -1,5 +1,174 @@
 [
   {
+    "id": "the-verge-6e500707faea3a53",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/ai-artificial-intelligence/1063985/anthropic-claude-chat-location-data-sift",
+    "originalLanguage": "en",
+    "publishedAt": "2027-01-01T16:56:47.000Z",
+    "categories": [
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Anthropic says it ‘unintentionally’ sent chat and location data to a third party",
+        "summary": "Anthropic said it \"unintentionally\" sent Claude chat titles and location data to the third-party fraud prevention platform, Sift, for more than two years. In an update on Friday, Anthropic wrote that \"Sift doesn't need all this data, and we shouldn't have sent it,\" as reported earlier by Axios and Business Insider. Sift's website says it […]",
+        "body": "Anthropic said it \"unintentionally\" sent Claude chat titles and location data to the third-party fraud prevention platform, Sift, for more than two years. In an update on Friday , Anthropic wrote that \"Sift doesn't need all this data, and we shouldn't have sent it,\" as reported earlier by Axios and Business Insider . Sift's website says it collects information about how users interact with a platform.\n\nThe admission comes just days after Anthropic removed a \"Umber Finch\" module from the Claude desktop app that gathered information about users' devices in the background. As reported by Axios , Anthropic recently removed a tool called \"Glistening …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "engadget-0d80ff2f86388d5a",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2361670/plaud-users-recordings-transcriptions-and-ai-summaries-were-accessed-in-cybersecurity-incident/",
+    "originalLanguage": "en",
+    "publishedAt": "2027-01-01T16:50:29.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Plaud users' recordings, transcriptions and AI summaries were accessed in a recent breach",
+        "summary": "The breach was discovered on December 15.",
+        "body": "The AI notetaking company said it is notifying affected customers by email.\n\nAI notetaking company Plaud has disclosed a recent cybersecurity incident in which it says an unauthorized actor accessed \"certain recordings, transcriptions, and AI summaries belonging to a subset of our customers.\" The incident was discovered on December 15 and affected \"a limited portion\" of Plaud's AWS cloud storage, according to a security notice published on its website. The company says it is working with law enforcement and independent cybersecurity experts, and that the unauthorized access has been remediated.\n\nPlaud users who were affected by the incident have been notified by email, according to the company. \"The information affected varies by individual,\" the company wrote in its notice. \"To date, we have no evidence that the affected data has been misused in any way.\" Plaud hasn't yet provided customers with information on the specific files of theirs that were accessed but says it is \"working to determine what file-specific information we can provide securely.\"\n\nFor affected personal and team workspaces, Plaud says it is giving those users 90 days of membership for free \"as a gesture of goodwill.\" Users can find more information about the breach here . Plaud says it will update the page as it learns more about the incident."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-de19902bf0be1d71",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2027/01/01/security-bite-apple-threat-landscape-review-december/",
+    "originalLanguage": "en",
+    "publishedAt": "2027-01-01T15:35:55.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Security Bite: Apple threat landscape review (December)",
+        "summary": "9to5Mac Security Bite is exclusively brought to you by Mosyle, the only Apple Unified Platform . Making Apple devices work-ready and enterprise-safe is all we do. Our unique integrated approach to management and security combines state-of-the-art Apple-specific security solutions for fully automated Hardening & Compliance, Next Generation EDR, AI-powered Zero Trust, and exclusive Privilege Management with the most powerful and modern Apple MDM on the market. The result is a totally automated Apple Unified Platform currently trusted by over 45,000 organizations to make millions of Apple devices work-ready with no effort and at an affordable cost. Request your EXTENDED TRIAL today and understand why Mosyle is everything you need to work with Apple . December is usually when news goes into hibernation. However, much like November, this was anything but. We saw Apple’s Full Disk Access changes finally ship to the masses, an iPhone zero-day used in the wild, an exploit kit going after hundreds of millions of iPhones, and another new Mac stealer signed with a real Apple Developer ID. Here’s a look back at the top stories that closed out 2026… more…",
+        "body": "9to5Mac Security Bite is exclusively brought to you by Mosyle, the only Apple Unified Platform . Making Apple devices work-ready and enterprise-safe is all we do. Our unique integrated approach to management and security combines state-of-the-art Apple-specific security solutions for fully automated Hardening & Compliance, Next Generation EDR, AI-powered Zero Trust, and exclusive Privilege Management with the most powerful and modern Apple MDM on the market. The result is a totally automated Apple Unified Platform currently trusted by over 45,000 organizations to make millions of Apple devices work-ready with no effort and at an affordable cost. Request your EXTENDED TRIAL today and understand why Mosyle is everything you need to work with Apple .\n\nDecember is usually when news goes into hibernation. However, much like November, this was anything but. We saw Apple’s Full Disk Access changes finally ship to the masses, an iPhone zero-day used in the wild, an exploit kit going after hundreds of millions of iPhones, and another new Mac stealer signed with a real Apple Developer ID.\n\nHere’s a look back at the top stories that closed out 2026…\n\nApple’s Full Disk Access overhaul , which I’ve been talking about since October, finally went out to everyone with macOS 27.3 on December 14. Users can now assign specific folders to an app instead of giving it full rein to the entire drive, among other small changes. There’s also a new blue indicator in the menu bar that will glow whenever one app is controlling another. It’s the less popular part of these changes, and I wouldn’t be too surprise is Apple relocates this icon or even removes it entirely.\n\nThe iPhone had two security-related stories in December.\n\nThe first was a targeted attack. On December 21, iOS 27.3.1 released and with it patch for a flaw in how iPhones handle backups, one Apple says “may have been exploited in an extremely sophisticated attack” against specific targeted individuals. Maddie Stone of OpenAI and Bill Marczak of Citizen Lab are credited for its discovery. As with most findings from Citizen Lab, it usually means spyware aimed at journalists and activists. Most are unaffected by this.\n\nThe second deserves more worry and attention. A WebKit vulnerability that Apple fixed in iOS 27.3 now has public exploit code, and it took about 14 hours from the code being posted for a working kit to show up on live websites. Researchers are calling it d0wnp0ur . It’s a driveby style of attack, so there’s nothing for the users to download or install. An iPhone on an older version of iOS 27 just has to load the malicious webpage.\n\nOn the Mac side of things, ClickFix basically closed out the year the same way it started it. A form of infostealer malware dubbed RPG Stealer surfaced on December 29 courtesy of Jamf Threat Labs, and it gets in through, surprise surprise, a command pasted into Terminal.\n\nI say “old tricks” here because the malware’s loader, which is small first-stage program that gets onto the Mac and then pulls down the real malware, was signed with a valid Apple Developer ID. It’s notable but not anything unheard of. Malware will often pose as legitimate with a real Developer ID to circumvent XProtect protections and open without warnings.\n\nMoonlock’s 2026 report found about 12 percent of the malicious Mac samples on VirusTotal this year were signed with abused Apple Developer IDs.\n\nThis will be a very interesting year to say the least. AI agents are forcing Apple to rethink how macOS handles permissions, while walking that [very] fine line of staying open enough for power users. ClickFix I suspect will continue evolving and getting on machines in new ways not seen yet. And stealers will continue to seek out and establish persistence.\n\nI recently recorded a 2026 recap of all the major happenings in Apple security and privacy. Check out that episode of the Security Bite Podcast here .\n\nSecurity Bite is 9to5Mac’s weekly deep dive into the world of Apple security. Each week, Arin Waichulis unpacks new threats, privacy concerns, vulnerabilities, and more, shaping an ecosystem of over 2 billion devices. Every other week on the Security Bite Podcast , he sits down with experts in the field to break down the most pressing topics."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-ab19563ae006563c",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2027/01/01/plaud-discloses-data-breach-says-recordings-transcriptions-and-ai-summaries-were-accessed/",
+    "originalLanguage": "en",
+    "publishedAt": "2027-01-01T15:31:51.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Plaud discloses data breach, says recordings, transcriptions, and AI summaries were accessed",
+        "summary": "AI note-taking company Plaud is alerting users about a cybersecurity incident that affected a subset of its customer workspaces. Here are the details. more…",
+        "body": "AI note-taking company Plaud is alerting users about a cybersecurity incident that affected a subset of its customer workspaces. Here are the details.\n\nPlaud is emailing customers about a data breach involving “potential unauthorized activity in a limited portion of [its] AWS cloud storage.”\n\nHere’s Plaud:\n\nOn December 15, 2026, we discovered potential unauthorized activity in a limited portion of our AWS cloud storage. Upon detection, we promptly launched an investigation, shut down the unauthorized access, notified law enforcement and hired independent cybersecurity experts. We have also been working diligently to implement additional security measures to further protect our systems and customer data.\n\nAnd\n\nOn December 31, 2026, we determined that certain files belonging to a subset of our customer workspaces were affected by this incident. Based on our investigation to date, we are aware that certain recordings, transcriptions, and AI summaries belonging to a subset of our customers were accessed by the unauthorized actor. The information affected varies by individual. To date, we have no evidence that the affected data has been misused in any way.\n\nThe company is emailing both affected and unaffected customers with details about what happened. For unaffected accounts, the email confirms that their workspace was not affected and that no action is needed. Plaud also advises customers to be cautious of unexpected emails, calls, or messages about the incident.\n\nPlaud has also published an incident response page with ⁠answers to frequently asked questions about the breach and guidance for customers. From there, users can sign in for additional information, although Plaud says this does not currently show which specific files were affected.\n\nFinally, the company says it is working with independent cybersecurity experts to provide file-specific information to every affected customer, and expects to make those details available through the Plaud app in the near future. It is also offering affected customers 90 days of membership at no cost, either as Pro access for Starter users or an extension of their existing Pro, Unlimited, or Team plan.\n\nTo read Plaud’s full notice, follow this link ."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-707cd35cd22c0a7b",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/policy/1062472/state-tech-ai-laws-2027",
+    "originalLanguage": "en",
+    "publishedAt": "2027-01-01T13:00:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Meet the new tech laws of 2027",
+        "summary": "As of today, AI and social media users in many states are living under new rules meant to limit online mental health hazards, rising energy costs, undisclosed AI deepfakes, and more. The laws include bans on algorithmic social media feeds for kids, demands for transparency for frontier AI model companies, and restrictions on how AI […]",
+        "body": "As of today, AI and social media users in many states are living under new rules meant to limit online mental health hazards, rising energy costs, undisclosed AI deepfakes, and more. The laws include bans on algorithmic social media feeds for kids, demands for transparency for frontier AI model companies, and restrictions on how AI chatbots can interact with kids. New York's new social media rules for algorithmic feeds kick in on January 25th, but the rest of those on this list took effect January 1st. The rules change how the internet works in some states - and across the nation, they'll provide data points for evaluating their effects.\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "ars-technica-f773859c99b74455",
+    "type": "news",
+    "sourceId": "ars-technica",
+    "sourceName": "Ars Technica",
+    "sourceUrl": "https://arstechnica.com/",
+    "originalUrl": "https://arstechnica.com/ai/2027/01/physical-ais-big-year-came-with-flashing-warning-signs-for-robotmaxxing/",
+    "originalLanguage": "en",
+    "publishedAt": "2027-01-01T12:00:59.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Physical AI’s big year came with warning signs of a possible slowdown",
+        "summary": "Physical AI trends to watch are remaking work, war, and robotics supply chains.",
+        "body": "From carrying out wartime missions in Ukraine to sorting and delivering Amazon packages in suburban neighborhoods, robots and drones became far more commonplace through unprecedented deployments in 2026—and that does not even account for the relentless hype surrounding the small numbers of humanoid robots joining more time-tested robots in warehouses and factories.\n\nMany of these robots and drones have become increasingly autonomous, relying on AI models to sense and respond to real-world conditions while handling a growing array of tasks on land, sea, and air. Such physical AI systems can take the form of robotic arms on factory floors, wheeled robots navigating crowded warehouses or sidewalks, self-driving robotaxis and trucks on the roads, and delivery drones hovering over neighborhoods.\n\nPhysical AI has also taken the form of drone boats or submersibles traversing the world’s oceans and shipping chokepoints, wheeled or tracked robots trundling across war-scarred battlefields, quadcopters doing surveillance and attack missions on the frontlines, and fixed-wing drones flying hundreds or thousands of miles to strike supply lines and cities.\n\nRead full article\n\nComments"
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "applevis-apps-c06d1f0695663e4e",
+    "type": "news",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/music/swara-sadhana",
+    "originalLanguage": "en",
+    "publishedAt": "2027-01-01T08:29:04.000Z",
+    "categories": [
+      "apple",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Swara Sadhana",
+        "summary": "Swara Sadhana is a practice companion for Carnatic and Hindustani music, for the days between classes, alongside your guru's guidance. Sing or play along with traditional lessons, hear a tanpura at your own Sa, keep the tala or taal, and see, note by note, whether you landed on it. CARNATIC OR HINDUSTANI Each learner chooses a tradition and the whole app follows: lessons, note names, speeds, rhythm, warm-ups and the words on every screen. STARTS FROM YOUR SA Sing a comfortable note and the app finds your Sa, or pick it from a list. Every lesson, drone and measurement is tuned to it. CARNATIC LESSONS • 196 lessons: Sarali, Jantai, Upper Sthayi, Dhattu and Bruga Sadaka varisais, Alankarams, Geethams, Swarajatis, Varnams, Krithis, raga lessons and Nottuswarams • Plans from Foundation to Advanced • Varisais and alankarams in any of the 72 melakarta ragas • First, second or third kaalam HINDUSTANI LESSONS • 100 lessons across Prarambhik, Praveshika and Madhyama: swar parichay, alankars, sargam geets and geets, the ten thaats, raag parichay, bandishes, chhota khayals, laya practice and the raags of the samay chakra • In Teentaal, Jhaptaal, Ektaal, Rupak, Dadra and Keherwa, with the tabla playing the theka at your Sa • Thah, dugun or chaugun IN EVERY LESSON • Sing straight through, stop when notes keep missing, or let the lesson wait at every note • Go back a line, start over, or loop the hard part • Read the lesson in Indian notation, Western notes, or both • Record a lesson with the tanpura and the rhythm SEE YOUR VOICE Each note travels towards the reading line and your voice is drawn as it arrives: did you reach it, hold it, and how did you get there? FEEDBACK YOU CAN TRUST • After every lesson: notes on pitch, and for each swara whether you were flat or sharp, and by how much • Tap a red or orange swara to practise just that one • In Carnatic lessons, gamakas named as you sing them: a shake, a slide • Too little singing gets no score rather than a false one, and nothing is marked right or wrong • Practise today: Home shows the lessons due for another round WARM-UPS Hold a note steady, find Sa and Pa, and climb the scales of hundreds of Carnatic ragas or over a hundred Hindustani raags. TOOLS • Sruthi box and Tanpura box: a recorded tanpura drone at your Sa, its strings, pluck and echo set your way • Tala: Adi and the suladi talas in every jaati and gati, with mridangam, talam and morsing; or over 60 Hindustani taals with tabla, manjeera and harp. Tap tempo, and a tap you can feel on the sama • Tuner: tune your instrument string by string, against your Sa • Swara Sthana: see which of the twelve swarasthanas you land on, never scored • Sangeetha Shastra and Sangeet Shastra: the theory behind the music • The drone and the rhythm keep playing with the screen locked FOR FAMILIES AND TEACHERS • A profile for each learner, with their own tradition, Sa and history • A daily practice limit and parental controls, locked with a parent PIN • Awards for practising, never for a score • Gentle reminders, quiet on days you have practised • A lesson editor for teachers • A guided tour and help on every screen • Built for iPhone and iPad PRIVATE BY DESIGN Swara Sadhana never connects to the internet. No account, no advertising, no analytics. Your singing and history stay on your device. LISTEN YOUR WAY The tanpura can play through the speaker: the app subtracts what it plays, so it hears you, not itself. Headphones give the most accurate feedback. Made by MathWise.in",
+        "body": "Swara Sadhana is a practice companion for Carnatic and Hindustani music, for the days between classes, alongside your guru's guidance. Sing or play along with traditional lessons, hear a tanpura at your own Sa, keep the tala or taal, and see, note by note, whether you landed on it.\n\nCARNATIC OR HINDUSTANI Each learner chooses a tradition and the whole app follows: lessons, note names, speeds, rhythm, warm-ups and the words on every screen.\n\nSTARTS FROM YOUR SA Sing a comfortable note and the app finds your Sa, or pick it from a list. Every lesson, drone and measurement is tuned to it.\n\nCARNATIC LESSONS • 196 lessons: Sarali, Jantai, Upper Sthayi, Dhattu and Bruga Sadaka varisais, Alankarams, Geethams, Swarajatis, Varnams, Krithis, raga lessons and Nottuswarams • Plans from Foundation to Advanced • Varisais and alankarams in any of the 72 melakarta ragas • First, second or third kaalam\n\nHINDUSTANI LESSONS • 100 lessons across Prarambhik, Praveshika and Madhyama: swar parichay, alankars, sargam geets and geets, the ten thaats, raag parichay, bandishes, chhota khayals, laya practice and the raags of the samay chakra • In Teentaal, Jhaptaal, Ektaal, Rupak, Dadra and Keherwa, with the tabla playing the theka at your Sa • Thah, dugun or chaugun\n\nIN EVERY LESSON • Sing straight through, stop when notes keep missing, or let the lesson wait at every note • Go back a line, start over, or loop the hard part • Read the lesson in Indian notation, Western notes, or both • Record a lesson with the tanpura and the rhythm\n\nSEE YOUR VOICE Each note travels towards the reading line and your voice is drawn as it arrives: did you reach it, hold it, and how did you get there?\n\nFEEDBACK YOU CAN TRUST • After every lesson: notes on pitch, and for each swara whether you were flat or sharp, and by how much • Tap a red or orange swara to practise just that one • In Carnatic lessons, gamakas named as you sing them: a shake, a slide • Too little singing gets no score rather than a false one, and nothing is marked right or wrong • Practise today: Home shows the lessons due for another round\n\nWARM-UPS Hold a note steady, find Sa and Pa, and climb the scales of hundreds of Carnatic ragas or over a hundred Hindustani raags.\n\nTOOLS • Sruthi box and Tanpura box: a recorded tanpura drone at your Sa, its strings, pluck and echo set your way • Tala: Adi and the suladi talas in every jaati and gati, with mridangam, talam and morsing; or over 60 Hindustani taals with tabla, manjeera and harp. Tap tempo, and a tap you can feel on the sama • Tuner: tune your instrument string by string, against your Sa • Swara Sthana: see which of the twelve swarasthanas you land on, never scored • Sangeetha Shastra and Sangeet Shastra: the theory behind the music • The drone and the rhythm keep playing with the screen locked\n\nFOR FAMILIES AND TEACHERS • A profile for each learner, with their own tradition, Sa and history • A daily practice limit and parental controls, locked with a parent PIN • Awards for practising, never for a score • Gentle reminders, quiet on days you have practised • A lesson editor for teachers • A guided tour and help on every screen • Built for iPhone and iPad\n\nPRIVATE BY DESIGN Swara Sadhana never connects to the internet. No account, no advertising, no analytics. Your singing and history stay on your device.\n\nLISTEN YOUR WAY The tanpura can play through the speaker: the app subtracts what it plays, so it hears you, not itself. Headphones give the most accurate feedback.\n\nMade by MathWise.in"
+      }
+    },
+    "media": null
+  },
+  {
     "id": "applevis-apps-fd508b38cbf3940d",
     "type": "news",
     "sourceId": "applevis-apps",
@@ -173,56 +342,6 @@
     "media": null
   },
   {
-    "id": "9to5mac-083c1b72a7b55141",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/31/9to5mac-overtime-096-favorite-apple-products-of-2026/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-31T22:05:48.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general",
-      "apps-accesibles",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "9to5Mac Overtime 096: Favorite Apple products of 2026",
-        "summary": "We discuss our favorite Apple products of 2026, the iPhone Duo and the M5 MacBook Air, and look ahead to 2027. Jeff explains using MCP servers for video editing, and we talk AI in Final Cut Pro, DIY apps, Siri’s future, new iPads, and the 20th-anniversary iPhone. Fernando finally upgrades his APS-C camera to a full-frame Sony A7V. 9to5Mac Overtime is a weekly video-first podcast exploring fun and interesting observations in the Apple ecosystem, featuring 9to5Mac’s Fernando Silva & Jeff Benjamin. Subscribe to Overtime via Apple Podcasts and our YouTube channel for more. more…",
-        "body": "We discuss our favorite Apple products of 2026, the iPhone Duo and the M5 MacBook Air, and look ahead to 2027. Jeff explains using MCP servers for video editing, and we talk AI in Final Cut Pro, DIY apps, Siri’s future, new iPads, and the 20th-anniversary iPhone. Fernando finally upgrades his APS-C camera to a full-frame Sony A7V.\n\n9to5Mac Overtime is a weekly video-first podcast exploring fun and interesting observations in the Apple ecosystem, featuring 9to5Mac’s Fernando Silva & Jeff Benjamin. Subscribe to Overtime via Apple Podcasts and our YouTube channel for more.\n\nApple's budget MacBook, the cheapest way to experience macOS on the go."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "9to5mac-38fa082e48a2abd2",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/31/every-15-inch-macbook-pro-with-a-touch-bar-is-now-obsolete/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-31T21:25:30.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Every 15-inch MacBook Pro with a Touch Bar is now obsolete",
-        "summary": "Apple today updated its list of vintage and obsolete products, moving the 2019 15-inch MacBook Pro to the latter category. Here’s what that means. more…",
-        "body": "Apple today updated its list of vintage and obsolete products, moving the 2019 15-inch MacBook Pro to the latter category. Here’s what that means.\n\nApple maintains a list of vintage and obsolete products, which lets users know whether older devices are still eligible for hardware service and replacement parts.\n\nIn a nutshell, Apple may consider a product vintage once it has been off the market for more than five but less than seven years. Once Apple has stopped distributing a product for more than 7 years, the company may consider it obsolete.\n\nIn practice, vintage products are still eligible for hardware service, subject to availability. Once a product is classified as obsolete, Apple generally discontinues all hardware service for it.\n\nThere is an exception for Mac laptops, which may still be eligible for battery-only repairs for up to 10 years after Apple stops distributing them for sale, also subject to availability.\n\nToday, as spotted by MacRumors , Apple moved the 2019 15-inch MacBook Pro from its vintage products list to its obsolete products list, just over four months after doing the same for the 2018 model. As a result, every 15” MacBook Pro with a Touch Bar is now considered obsolete.\n\nInterestingly, Apple still lists the last 15-inch MacBook Pro without a Touch Bar as vintage, having added it to its vintage products list in August 2023.\n\nTo check out Apple’s full list of vintage and obsolete products, follow this link ."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "engadget-b08e5c284fd3439d",
     "type": "news",
     "sourceId": "engadget",
@@ -326,29 +445,6 @@
     "media": null
   },
   {
-    "id": "engadget-0d5c38d2b3902965",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2356528/hedy-lamarr-hollywood-actress-invented-wifi-bluetooth/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-31T15:45:00.000Z",
-    "categories": [
-      "tecnologia-general"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "This Hollywood actress helped pave the way for Wi-Fi and Bluetooth",
-        "summary": "Wireless communication as we know it owes a lot to this Hollywood actress and the patent she filed during the early years of WWII. Here's the story.",
-        "body": "A star of the silver screen — and the mother of Wi-Fi.\n\nHedy Lamarr might not be a familiar name now, but if you were around in the 1940s, you would have recognized her in a heartbeat. Lamarr was one of the biggest movie stars of the age, appearing in over 30 movies between 1930 and 1958, including a starring role as the titular Delilah in Cecil B. DeMille's biblical epic Samson and Delilah .\n\nHowever, while she was famous for her acting, her biggest contribution to the world as we know it was actually not in the arts, but in science and technology. During World War II, Lamarr, along with composer George Antheil, developed and patented what they called a \"Secret Communication System,\" which used synchronized frequency-hopping between the sender and receiver of a wireless transmission, making it much harder for hostile forces to eavesdrop.\n\nHer idea proved so useful that it is still used in modern wireless technology to this day, so much so that Lamarr is affectionately known as the mother of Wi-Fi — even though she wasn't actually involved in that specific technology. Her co-inventor Antheil was also involved in the movies, with credits including the score for Angels Over Broadway starring Rita Hayworth.\n\nHedy Lamarr met George Antheil at a Hollywood dinner party in 1940, and both of them wanted to help the Allies win the war. Soon after meeting, they began discussing a specific problem the Allies had: radio waves could steer torpedoes, but the enemy could easily jam the signal if they knew the right frequency.\n\nLamarr then had an idea inspired by player pianos. The idea was to ensure the control signal never stayed on the same frequency, stopping enemy forces from locking on to it. This was achieved using matching rolls of paper tape for the transmitter and receiver, allowing both to change frequencies repeatedly and simultaneously.\n\nThe paper roll could switch among up to 88 frequencies, which was a nod to the 88 piano keys. Hedy Lamarr suggested the idea, and Antheil used his experience composing for synchronized player pianos to keep the two paper rolls in sync. The Navy actually turned down the idea, but Lamarr and Antheil still patented it as US Patent 2,292,387, \"Secret Communication System,\" which expired in 1959.\n\nWhile Lamarr and Antheil's invention never got off the ground, it wasn't Lamarr's only contribution to the war effort. She turned her hand to fundraising, using her fame to help raise $25 million in war bonds in 1942 alone.\n\nHedy Lamarr's idea was revived once electronics replaced paper rolls, allowing the concept to be incorporated into torpedoes without the bulk of Lamarr and George Antheil's invention. In the mid-1950s, the Navy revisited Lamarr's concept; by the Cuban Missile Crisis in 1962, US ships were already carrying torpedoes guided by frequency hopping.\n\nBy the time Wi-Fi arrived in 1997 , frequency hopping had proven useful beyond military contexts, as it helped avoid interference between two devices communicating over radio signals. One of the early 802.11 standards used Lamarr's frequency hopping patent, though Wi-Fi has long since moved away from it. The technique, however, is still widely used for Bluetooth communication.\n\nSince Bluetooth shares the very popular — and very crowded — 2.4GHz band with Wi-Fi, Bluetooth Classic hops across 79 channels about 1,600 times per second. It does this to avoid interference instead of enemy jamming, but the basic concept is the same one Hedy Lamarr and George Antheil came up with in the early 1940s."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "the-verge-f98cf617d2f5a72c",
     "type": "news",
     "sourceId": "the-verge",
@@ -369,30 +465,6 @@
         "title": "2026: a year in art on The Verge",
         "summary": "2026 has been the year of the great data center backlash, the 50th anniversary of Apple, pervert glasses, Mayor Mamdani, and seemingly new AI shake-ups and nonsense every day. We collaborated across The Verge to create a 3D-printed Gadsden snake for a story about 3D-printed guns, and we ate and enjoyed a delicious Trump phone […]",
         "body": "2026 has been the year of the great data center backlash, the 50th anniversary of Apple, pervert glasses, Mayor Mamdani, and seemingly new AI shake-ups and nonsense every day. We collaborated across The Verge to create a 3D-printed Gadsden snake for a story about 3D-printed guns, and we ate and enjoyed a delicious Trump phone photo cake. We sent photographer Jack Califano deep into Minneapolis to cover the ICE siege of the Twin Cities, dove deep into the data around the environmental fallout of widespread GPU usage, and solicited your help to rank the original iPhone as the best Apple product of all time. Here are our art team's favorite vis …\n\nRead the full story at The Verge."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-30fcf4d926b27b53",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/report/1057753/ai-tech-data-center-influence-energy-electricity-grids",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-31T12:00:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "2026’s biggest power play",
-        "summary": "At the start of the year, Meta's new AI data center in rural Louisiana was expected to consume triple the amount of electricity annually that the City of New Orleans uses. Local utility Entergy intended to build three new gas plants to meet the energy demands of the $27 billion project. These plans were more […]",
-        "body": "At the start of the year, Meta's new AI data center in rural Louisiana was expected to consume triple the amount of electricity annually that the City of New Orleans uses. Local utility Entergy intended to build three new gas plants to meet the energy demands of the $27 billion project. These plans were more than enough to trigger fears about how additional demand might raise electricity bills, on top of construction interrupting the quiet lives of families who had lived and farmed there for generations.\n\n\"We're very nervous,\" one nearby resident told The Verge in February . \"We can't imagine the changes that are coming.\"\n\nThey spoke too soon …\n\nRead the full story at The Verge."
       }
     },
     "media": null
@@ -491,30 +563,6 @@
         "title": "Join Us for Our January 2027 Training Events",
         "summary": "The Freedom Scientific training team offers ongoing opportunities for you to join us in live training sessions and advance your skills. We’re excited to kick off the new year with a jam-packed January training schedule, where you’re sure to find something that will help you at work, school, or play. If you have questions or …",
         "body": "The Freedom Scientific training team offers ongoing opportunities for you to join us in live training sessions and advance your skills. We’re excited to kick off the new year with a jam-packed January training schedule, where you’re sure to find something that will help you at work, school, or play.\n\nIf you have questions or need assistance with registration, email training@vispero.com . We also welcome your suggestions for future training events. Check the Freedom Scientific Training schedule for additional events we may post throughout the month."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-c6319f40d4f70994",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/tech/1063534/google-gemini-hydrogen-carbon-ai-code-theft-fbi",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-30T14:28:47.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Google’s Gemini AI code breach is being investigated by the FBI",
-        "summary": "The FBI is reportedly investigating the cyberattack against Google that enabled hackers to steal code from two recently released Gemini AI models. Citing \"a person familiar with the matter,\" the Financial Times reports that Google is working with the agency to resolve the incident, though the extent of what was stolen from the Gemini 4 […]",
-        "body": "The FBI is reportedly investigating the cyberattack against Google that enabled hackers to steal code from two recently released Gemini AI models. Citing \"a person familiar with the matter,\" the Financial Times reports that Google is working with the agency to resolve the incident, though the extent of what was stolen from the Gemini 4 Hydrogen and Carbon models remains unconfirmed.\n\nIn the absence of detailed information on what was stolen, speculation has spread on X and Reddit that the hack could be as serious as the theft of Gemini model weights. Weights, the numerical parameters that determine how AI models achieve their outputs, would …\n\nRead the full story at The Verge."
       }
     },
     "media": null
@@ -741,33 +789,6 @@
     "media": null
   },
   {
-    "id": "applevis-apps-4000ad1cb9d65714",
-    "type": "news",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/utilities/tech-freedom-blind-toolkit",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-29T17:24:20.000Z",
-    "categories": [
-      "apple",
-      "apps-accesibles",
-      "android",
-      "windows",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Tech-Freedom: blind toolkit",
-        "summary": "Tech-Freedom for Visually Impaired Empowering Independence, Accessibility, and Innovation Tech-Freedom for Visually Impaired is the Apple version of our highly acclaimed Android app, designed for iPhone and iPad, developed by V.I. Developers and co-powered by Radio Udaan. Key Features: 1. Audio Transcription: Convert speech from audio files into text for easy reading, copying, and sharing. 2. Cash Reader: Recognize supported banknotes using your camera, hear their denominations, and keep a running total. 3. Document Reader: Organize and read documents with text recognition, bookmarks, and read-aloud tools. 4. Document Scanner: Scan documents with accessible camera guidance, adjust and organize pages, and save them as PDFs. 5. Document Suite: Create documents in TXT, PDF, or DOCX format and convert supported documents into your chosen output format. 6. Ebooks: Browse, download, and read free books from Project Gutenberg. 7. Image Analyzer: Extract printed or handwritten text, get AI image descriptions, and ask follow-up questions. 8. Image Generator: Create images from text descriptions and refine them through conversation. 9. Instant Reader: Read printed text through your camera with on-device text recognition and VoiceOver announcements. 10. Knowledge Hub: Search topics and explore information in a focused reading view. 11. Link Saver: Save and organize useful links for easy access later. 12. Music Generator: Turn your ideas into music with a choice of duration and optional vocals. 13. My Player: Play local audio and video files or stream media from compatible links. 14. Navigation: Explore nearby places with Around Me and receive location updates through Travel Mode. 15. News Hub: Browse news, current affairs, and digital newspapers in one place. 16. Notepad: Create and organize notes by category, then search, edit, share, or listen to them. 17. PDF Tools: Create, merge, split, organize, crop, protect, redact, and compress PDF files. 18. Radio Hub: Discover internet radio stations, filter results, and save your favorites. 19. Screen Recorder: Record supported screen content with audio and microphone options, then save or share your recordings. 20. Selfie Booth: Take selfies with accessible positioning guidance and manual or automatic capture. 21. Text to Audio: Convert text and imported documents into audio with selectable languages and voices. 22. Text Translator: Translate text into your chosen language for easier communication and understanding. 23. TF AI: Chat with AI models, ask questions, and add context for more relevant responses. 24. Utilities: Manage archives, scan and generate QR codes, use Spatial Compass, and set task reminders. 25. Voice Recorder: Record microphone audio, pause and resume recordings, and save, share, or send your recordings for transcription. Our Vision: We believe in a world where visually impaired individuals can navigate both physical and digital spaces with ease, confidence, and equality. Through Tech-Freedom, we aim to break barriers, promote inclusivity, and ensure access to cutting-edge technology for everyone. Why Choose Tech-Freedom? - User-Focused: Designed with accessibility and usability at its core. • Inclusive Technology: Crafted to empower and uplift the visually impaired community. About V.I. Developers: As a non-profit organization, V.I. Developers is deeply committed to advancing accessibility for the visually impaired. Our mission is to create innovative solutions that empower individuals to lead independent and fulfilling lives. Tech-Freedom for Apple is developed by V.I. Developers and co-powered by Radio Udaan. Join the Tech-Freedom family today and experience the freedom of accessibility at your fingertips!",
-        "body": "Tech-Freedom for Visually Impaired Empowering Independence, Accessibility, and Innovation Tech-Freedom for Visually Impaired is the Apple version of our highly acclaimed Android app, designed for iPhone and iPad, developed by V.I. Developers and co-powered by Radio Udaan.\n\nKey Features: 1. Audio Transcription: Convert speech from audio files into text for easy reading, copying, and sharing. 2. Cash Reader: Recognize supported banknotes using your camera, hear their denominations, and keep a running total. 3. Document Reader: Organize and read documents with text recognition, bookmarks, and read-aloud tools. 4. Document Scanner: Scan documents with accessible camera guidance, adjust and organize pages, and save them as PDFs. 5. Document Suite: Create documents in TXT, PDF, or DOCX format and convert supported documents into your chosen output format. 6. Ebooks: Browse, download, and read free books from Project Gutenberg. 7. Image Analyzer: Extract printed or handwritten text, get AI image descriptions, and ask follow-up questions. 8. Image Generator: Create images from text descriptions and refine them through conversation. 9. Instant Reader: Read printed text through your camera with on-device text recognition and VoiceOver announcements. 10. Knowledge Hub: Search topics and explore information in a focused reading view. 11. Link Saver: Save and organize useful links for easy access later. 12. Music Generator: Turn your ideas into music with a choice of duration and optional vocals. 13. My Player: Play local audio and video files or stream media from compatible links. 14. Navigation: Explore nearby places with Around Me and receive location updates through Travel Mode. 15. News Hub: Browse news, current affairs, and digital newspapers in one place. 16. Notepad: Create and organize notes by category, then search, edit, share, or listen to them. 17. PDF Tools: Create, merge, split, organize, crop, protect, redact, and compress PDF files. 18. Radio Hub: Discover internet radio stations, filter results, and save your favorites. 19. Screen Recorder: Record supported screen content with audio and microphone options, then save or share your recordings. 20. Selfie Booth: Take selfies with accessible positioning guidance and manual or automatic capture. 21. Text to Audio: Convert text and imported documents into audio with selectable languages and voices. 22. Text Translator: Translate text into your chosen language for easier communication and understanding. 23. TF AI: Chat with AI models, ask questions, and add context for more relevant responses. 24. Utilities: Manage archives, scan and generate QR codes, use Spatial Compass, and set task reminders. 25. Voice Recorder: Record microphone audio, pause and resume recordings, and save, share, or send your recordings for transcription.\n\nOur Vision: We believe in a world where visually impaired individuals can navigate both physical and digital spaces with ease, confidence, and equality. Through Tech-Freedom, we aim to break barriers, promote inclusivity, and ensure access to cutting-edge technology for everyone.\n\nWhy Choose Tech-Freedom? - User-Focused: Designed with accessibility and usability at its core. • Inclusive Technology: Crafted to empower and uplift the visually impaired community.\n\nAbout V.I. Developers: As a non-profit organization, V.I. Developers is deeply committed to advancing accessibility for the visually impaired. Our mission is to create innovative solutions that empower individuals to lead independent and fulfilling lives. Tech-Freedom for Apple is developed by V.I. Developers and co-powered by Radio Udaan. Join the Tech-Freedom family today and experience the freedom of accessibility at your fingertips!"
-      }
-    },
-    "media": null
-  },
-  {
     "id": "applevis-blog-7b0eca61a8fcf9b8",
     "type": "news",
     "sourceId": "applevis-blog",
@@ -909,30 +930,6 @@
         "title": "Big scientific publisher down for five days due to cybersecurity incident",
         "summary": "So far, no details on what's gone wrong, or schedule for restoring access.",
         "body": "The quiet week between Christmas and New Year's is often a good opportunity for people to catch up on things they've neglected during the busy year that came before. Those in the research community who were planning on taking the opportunity may have run into a roadblock, though: Access to all the papers hosted by a major scientific publisher has been lost for five days, and there's no indication of when it might be restored.\n\nSpringer-Nature, which hosts all the journals from (as its name implies) Nature and Springer as well as the open-access BioMed Central, has been down since December 24th. Collectively, Nature and BioMed Central publish roughly 500 journals, and Springer handles many more. Trying to get an accurate, up-to-date account of just how many journals are affected is impossible, because going to any of the publisher's properties brings up a lightly branded \"503 Service Unavailable\" message from the site's Fastly content delivery network saying \"Backend is unhealthy.\" (This is the CDN telling visitors that its connectivity health check to Springer-Nature's origin server or servers is failing, which is what would happen if the origin is offline.)\n\nA statement on the company's LinkedIn page is slightly more forthcoming. \"Internal teams are working with urgency alongside external cybersecurity specialists to determine the scope of the incident,\" it reads. \"The team has proactively suspended some systems for security reasons while they investigate.\"\n\nRead full article\n\nComments"
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "ars-technica-bb1aa11f0f939a1e",
-    "type": "news",
-    "sourceId": "ars-technica",
-    "sourceName": "Ars Technica",
-    "sourceUrl": "https://arstechnica.com/",
-    "originalUrl": "https://arstechnica.com/security/2026/12/2026-was-the-year-that-ai-changed-security-forever/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-28T13:00:38.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "2026 was the year that AI changed security forever",
-        "summary": "The good, the bad, and the hype of AI's role in today's security regimens.",
-        "body": "The biggest security stories of 2026 were dominated by AI. In some cases, the AI was being hacked. In others, AI systems assisted in vulnerability discoveries that wouldn’t have been possible otherwise. Elsewhere, it helped unleash attacks with unprecedented speed. And of course, the role of AI in security was hyped to shameful, never-before-seen levels.\n\nLet’s unpack.\n\nMuse, Meta’s extraordinarily privileged agentic assistant, was the poster child for AI security failures so severe that they pose a clear and present danger not only to users but potentially to non-AI users who interact with them. Within days of CEO and founder Mark Zuckerberg declaring that Muse was “built from the ground up for privacy and security,” researcher Patrick Wardle discovered a zero-day vulnerability that gave installed apps and terminal commands complete control of the agent .\n\nRead full article\n\nComments"
       }
     },
     "media": null

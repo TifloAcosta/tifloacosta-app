@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T18:15:33.113Z",
+  "generatedAt": "2027-01-01T23:43:28.068Z",
   "resources": [
     {
       "kind": "resource",
@@ -8658,6 +8658,70 @@
   "news": [
     {
       "kind": "news",
+      "id": "engadget-97780cf0aa96e7c2:en",
+      "sourceId": "engadget-97780cf0aa96e7c2",
+      "lang": "en",
+      "title": "Anthropic says some Claude user data was 'unintentionally' sent to a fraud detection vendor",
+      "summary": "Anthropic said the data includes chat titles, page addresses and device locations from various Claude apps.",
+      "body": "The data includes chat titles, page addresses and device locations.\n\nJust days after Anthropic removed device fingerprinting code from Claude apps, the company has revealed another privacy issue. In a Claude support article , Anthropic said it \"recently discovered\" that chat, project and artifact titles were \"unintentionally\" sent to Sift, a vendor that it uses for fraud detection. The company also explained that mobile location data was also shared \"in some limited cases.\"\n\nAnthropic said that Sift assured it that chat titles were not used to train its own models. What's more, the company said that chat titles weren't shared with other aspects of its services, specifically noting the info wasn't shared with Claude API, Amazon Bedrock, Google Vertex AI, Microsoft Foundry, Claude Code in the terminal, Claude Desktop in third-party mode and Claude for Government. The affected areas are Claude on the web and Claude Desktop (all plans, June 2024-December 2026), Claude Code on the web (January 2026-May 2026), Claude Code on Claude Desktop (January 2026-December 2026) and Claude Duet on the web and in Claude Desktop (September 2026-December 2026).\n\n\"Sift doesn't need all this data, and we shouldn't have sent it,\" the article stated. \"We're fixing the issue for all users, and Sift is working with us to promptly delete the relevant data from their systems.\"\n\nThe company also said that page addresses from links with a pre-filled prompt were also erroneously shared with Sift. In terms of location data, Anthropic explained that Sift may have collected a user's device location, if they had given the Claude mobile app location access, from September 2025 to July 2026.\n\nAnthropic is urging users to make sure their Claude apps on iOS and Android are up to date (version 1.260709 or later). It says that Claude and Claude Duet users on the web or in Claude Desktop should refresh all open tabs and restart Desktop. The company is currently performing an audit on the data it shares will the rest of its vendors, according to the article, and will provide updates as they're available. There's no mention of how many users were affected, or if those users will be notified directly.",
+      "sourceName": "Engadget",
+      "originalUrl": "https://www.engadget.com/2361715/anthropic-claude-user-data-unintentionally-sent-to-a-fraud-detection-vendor/",
+      "publishedAt": "2027-01-01T22:36:00.000Z",
+      "categories": [
+        "tecnologia-general",
+        "apps-accesibles"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-c678da4f98386cd5:en",
+      "sourceId": "the-verge-c678da4f98386cd5",
+      "lang": "en",
+      "title": "Plaud says a hacker may have accessed your private recordings and conversations",
+      "summary": "Has someone ever recorded you with a Plaud AI voice recorder? It's possible that a hacker now has a complete recording, transcription, and / or AI summary of things you said. Plaud just announced a data breach, one where a hacker actually accessed the data. Plaud is one of the most popular brands of standalone […]",
+      "body": "Has someone ever recorded you with a Plaud AI voice recorder? It's possible that a hacker now has a complete recording, transcription, and / or AI summary of things you said. Plaud just announced a data breach , one where a hacker actually accessed the data.\n\nPlaud is one of the most popular brands of standalone AI voice recorders and notetakers, one that may have recently crossed half a billion dollars in total sales . It sells AI pins and credit-card-shaped recording devices , as well as a new set of AI recording earbuds , and says it has over 3 million users worldwide.\n\nOn December 15th, the company says it detected a \"cybersecurity incident …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/tech/1064085/plaud-data-breach-december-2026-ai-recorder",
+      "publishedAt": "2027-01-01T21:08:31.000Z",
+      "categories": [
+        "tecnologia-general",
+        "ia-accesibilidad"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "the-verge-0894d17fb014828d:en",
+      "sourceId": "the-verge-0894d17fb014828d",
+      "lang": "en",
+      "title": "Google raises Pixel 11 prices by up to $350",
+      "summary": "Google has raised prices across its Pixel 11 lineup, with the 512GB model going from $1,019 to $1,099, as spotted earlier by Tom's Guide and Droid Life. The price increases impact the Pixel 11 Pro models the most, as the price of the base Pixel 11 Pro with 256GB of storage has jumped from $1,099 […]",
+      "body": "Google has raised prices across its Pixel 11 lineup, with the 512GB model going from $1,019 to $1,099, as spotted earlier by Tom's Guide and Droid Life . The price increases impact the Pixel 11 Pro models the most, as the price of the base Pixel 11 Pro with 256GB of storage has jumped from $1,099 to $1,199, while the 1TB version now costs $350 more, going from $1,449 to $1,799.\n\nThis marks yet another price increase in the wave of hikes across the tech industry over the past year , as AI demands put a strain on the memory and storage markets. It also makes Google's Pixel 11 lineup even more expensive, as the devices already launched at higher …\n\nRead the full story at The Verge.",
+      "sourceName": "The Verge",
+      "originalUrl": "https://www.theverge.com/tech/1063999/google-pixel-11-price-hike",
+      "publishedAt": "2027-01-01T18:03:32.000Z",
+      "categories": [
+        "tecnologia-general",
+        "android"
+      ]
+    },
+    {
+      "kind": "news",
+      "id": "9to5mac-c04e15950894ae0d:en",
+      "sourceId": "9to5mac-c04e15950894ae0d",
+      "lang": "en",
+      "title": "My Apple Watch tips for New Year’s Day, from setup to closing your rings",
+      "summary": "Apple Watch ( from $199, reg. $249 ) can be a great motivator if getting more active is one of your New Year’s resolutions for 2027. Whether you’re setting up your first Apple Watch or giving one you already own another shot, here are some of my favorite tips for getting started and making it your own. more…",
+      "body": "Apple Watch ( from $199, reg. $249 ) can be a great motivator if getting more active is one of your New Year’s resolutions for 2027. Whether you’re setting up your first Apple Watch or giving one you already own another shot, here are some of my favorite tips for getting started and making it your own.\n\nTo pair your Apple Watch , press and hold the side button until the Apple logo appears, then bring your unlocked iPhone near it and follow the setup instructions.\n\nOpen the Watch app on your iPhone and tap My Watch. Here are three settings I’d check even if you’ve had your Apple Watch for a while.\n\nThe red Move ring on Apple Watch shows how many active calories you burn throughout the day. Going for a run counts, of course, but so does walking around the grocery store.\n\nIf you’re setting up Activity for the first time today, I’d pick a Move goal you think you can reach, then revisit it after a few days of wearing your watch.\n\nIf you got an Apple Watch for Christmas, you may already have a week’s worth of activity to look back on. Open the Fitness app on your iPhone, tap your Activity rings, then tap the calendar button to pick a day.\n\nI’d look for a fairly typical day when you also made time for a workout you enjoyed. The number of active calories you burned that day is a good starting point for your Move goal.\n\nYou can also set different goals for different days of the week . For example, if you have more time to go for a walk on weekends, you could set a higher Move goal for Saturday and Sunday.\n\nOpen Activity on Apple Watch, turn the Digital Crown to the Move ring, then tap the plus/minus button. Choose Change Daily Goal to adjust your goal. To customize it by day, tap the button in the top right corner, then tap Schedule . Make your changes and tap Set Schedule .\n\nA walk outside on New Year’s Day can help Apple Watch learn your stride . That comes in handy for estimating distance and pace the next time you walk on a treadmill.\n\nFind a flat, open area with good GPS reception. Open the Workout app on Apple Watch, scroll to Outdoor Walk, then tap the play button. Walk at your usual pace for about 20 minutes. You can split that up into two 10-minute walks if you prefer.\n\nYou may notice that a 20-minute walk adds fewer than 20 minutes to your green Exercise ring. Apple counts each full minute of activity that’s at least as intense as a brisk walk for you. Walking at a slower pace still counts toward your Move goal.\n\nBefore I head out for a walk, I like being able to check the temperature and see how close I am to closing my rings just by glancing at the time.\n\nThat’s why I like the stripped-down version of Modular Ultra pictured at the top of this post. On Apple Watch Ultra, I use the large clock with seconds and just two complications. My Activity rings are in the top right corner, and the current temperature with the high and low is in the bottom left. I leave the other four spots blank.\n\nYou don’t need an Ultra for my other pick. Siri Modular is available on any Apple Watch running watchOS 27.\n\nIn the Watch app on iPhone, tap Face Gallery and look for Siri Modular. I’d try the middle layout pictured above. The smaller clock leaves room for the top widget in your Smart Stack. As that widget changes throughout the day, you still have three spots along the bottom for things like the temperature and a shortcut to Workout.\n\nOne thing I like about Siri Modular is that you can add it more than once and try a different layout with each one. To switch between them, go to Settings → Clock on Apple Watch and turn on Swipe to Switch Watch Face .\n\nIf you usually charge your Apple Watch overnight, try charging it while you get ready for bed, then wear it to sleep. Apple recommends at least a 30% charge for sleep tracking.\n\nIn the Watch app on iPhone, open Sleep and turn on Track Sleep with Apple Watch and Charging Reminders . You’ll get a notification when your watch is fully charged.\n\nIn the morning, open the Sleep app on Apple Watch to see how long you slept. You can also set up separate sleep schedules for weekdays and weekends, each with its own wake-up alarm.\n\nApple’s Ring in the New Year Challenge starts today. Close your Move, Exercise, and Stand rings for seven days in a row in January and you’ll earn a special award in the Fitness app and five animated stickers for Messages and FaceTime.\n\nIf you’re setting up your Apple Watch this afternoon, the blue Stand ring may be the trickiest one to close today. A 12-hour Stand goal, for example, means getting up and moving around for at least a minute in 12 different hours.\n\nThe good news is that any seven consecutive days in January count. Start today and you can earn the award on Thursday, January 7. You can start as late as January 25 and still finish by the end of the month.\n\nDo more with your Apple Watch\n\nApple Sport Loop | A soft, adjustable band for workouts\n\nAirPods Pro 3 | Listen to music on a run without your iPhone\n\nApple Watch Magnetic Fast Charger | A spare USB-C cable for your gym bag\n\nBelkin 3-in-1 stand | Charge your iPhone, Apple Watch, and AirPods together\n\nAulumu M10 | A power bank with a built-in Apple Watch charger",
+      "sourceName": "9to5Mac",
+      "originalUrl": "https://9to5mac.com/2027/01/01/apple-watch-tips-new-years-day-2027/",
+      "publishedAt": "2027-01-01T17:38:59.000Z",
+      "categories": [
+        "apple",
+        "tecnologia-general"
+      ]
+    },
+    {
+      "kind": "news",
       "id": "the-verge-6e500707faea3a53:en",
       "sourceId": "the-verge-6e500707faea3a53",
       "lang": "en",
@@ -8717,22 +8781,6 @@
       "publishedAt": "2027-01-01T15:31:51.000Z",
       "categories": [
         "apple",
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-707cd35cd22c0a7b:en",
-      "sourceId": "the-verge-707cd35cd22c0a7b",
-      "lang": "en",
-      "title": "Meet the new tech laws of 2027",
-      "summary": "As of today, AI and social media users in many states are living under new rules meant to limit online mental health hazards, rising energy costs, undisclosed AI deepfakes, and more. The laws include bans on algorithmic social media feeds for kids, demands for transparency for frontier AI model companies, and restrictions on how AI […]",
-      "body": "As of today, AI and social media users in many states are living under new rules meant to limit online mental health hazards, rising energy costs, undisclosed AI deepfakes, and more. The laws include bans on algorithmic social media feeds for kids, demands for transparency for frontier AI model companies, and restrictions on how AI chatbots can interact with kids. New York's new social media rules for algorithmic feeds kick in on January 25th, but the rest of those on this list took effect January 1st. The rules change how the internet works in some states - and across the nation, they'll provide data points for evaluating their effects.\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/policy/1062472/state-tech-ai-laws-2027",
-      "publishedAt": "2027-01-01T13:00:00.000Z",
-      "categories": [
         "tecnologia-general",
         "ia-accesibilidad"
       ]
@@ -8871,41 +8919,6 @@
     },
     {
       "kind": "news",
-      "id": "9to5mac-860e1e57f4d2e5dc:en",
-      "sourceId": "9to5mac-860e1e57f4d2e5dc",
-      "lang": "en",
-      "title": "Apple stock closes 2026 up 24%, continues longest positive streak since 2014",
-      "summary": "In a year marked by AI-related headwinds , component shortages , a CEO transition , and regulatory uncertainty , Apple closed 2026 as the best-performing company among its peers. Here are the details. more…",
-      "body": "In a year marked by AI-related headwinds , component shortages , a CEO transition , and regulatory uncertainty , Apple closed 2026 as the best-performing company among its peers. Here are the details.\n\nApple stock closed at $337.33 today, down 0.78% for the day and $23.50 below its all-time intraday high of $360.83, reached on November 13.\n\nStill, compared to the $271.86 at which it closed on the last trading day of 2025, the company’s stock was up 24.08% for the year, nearly tripling last year’s 8.56% gain and gaining nearly 160% since the end of 2022:\n\nThe year’s performance was also enough for Apple to outdo the rest of the so-called Magnificent Seven, four of which actually ended the year in the red:\n\nAs with the rest of the tech sector, Apple had an eventful 2026, though it managed to navigate some industry-wide challenges better than many of its competitors.\n\nThat includes the ongoing memory shortage, with several reports pointing to the company’s long-term agreements with suppliers as one of the reasons it was able to hold off on passing higher component costs on to consumers for as long as it did.\n\nApple also saw its first CEO transition in 15 years, with John Ternus taking over from Tim Cook on September 1 . Since then, Apple’s stock has gained 6.46%, up from the $316.85 at which it closed on Cook’s last day as CEO.\n\nAll said, Apple’s 2026 was quite different from 2025, when the company’s 8.56% gain was only enough to outperform Amazon among the so-called Magnificent Seven.\n\nThis year also marked the first time Apple closed a trading day with a market cap above $5 trillion, almost exactly a year after Nvidia. Apple closed 2026 with a $4.9 trillion market cap, making it the most valuable publicly traded company in the world.",
-      "sourceName": "9to5Mac",
-      "originalUrl": "https://9to5mac.com/2026/12/31/apple-stock-closes-2026-up-24-continues-longest-positive-streak-since-2014/",
-      "publishedAt": "2026-12-31T22:27:26.000Z",
-      "categories": [
-        "apple",
-        "tecnologia-general",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "engadget-b08e5c284fd3439d:en",
-      "sourceId": "engadget-b08e5c284fd3439d",
-      "lang": "en",
-      "title": "Are Googlebooks powerful enough to replace your daily laptop?",
-      "summary": "Googlebooks launched with much fanfare in late 2026, but are these Android-based laptops really ready to replace your Windows laptop or MacBook?",
-      "body": "The answer is \"maybe.\" It all depends on how you use your laptop.\n\nGoogle seemed poised to shake up the computer industry when it announced Android-based Googlebook laptops in early 2026. Unfortunately, while the first five laptops debuted in September with undeniably nice hardware, reviews were mixed. Android clearly has potential as a desktop operating system, but the lack of desktop apps at launch was a chasm too large for some reviewers to cross. Early users also found the platform's integration with Android phones lacking, even though this was a marquee feature for Googlebook OS and presumably intended as one of the primary draws for prospective consumers.\n\nGoogle has, of course, released updates to the OS since then, and thus, as 2026 draws to a close and holiday shopping ramps up, are Googlebooks ready to replace your Windows laptop or MacBook? Unfortunately, that still depends on whether you can live without certain desktop applications. The short answer for many is that if you wouldn't have been able to hack it with a Chromebook, a Googlebook may not be much better.\n\nConversely, if you're a truly green-blooded Android enthusiast who doesn't need professional-grade creative tools and who is willing to put up with some rough edges for the time being, Google's new operating system might work for you. Those caveats alone should tell you that Googlebooks aren't ready for anyone who just wants a laptop, but for those who remain interested, here's what you should know.\n\nWe reviewed several Googlebooks upon release, and the contrast between our opinions of the Dell XPS Googlebook and Lenovo Googlebook 15 put the OS' limitations into sharp focus. While our reviewer for the Dell laptop called it \"beautiful hardware for a useless platform,\" our Lenovo unit's reviewer dubbed that clamshell \"your Android phone's new best friend.\"\n\nThat discrepancy is not entirely down to hardware. The Dell XPS Googlebook runs on an ARM platform with the Qualcomm Snapdragon X Elite at its heart; the Lenovo Googlebook 14 has a traditional x86 processor, the Intel Core Ultra 5 325. Both are capable mid-tier processors, though the latter has worse battery life and isn't entirely optimized for Android. Even so, our two reviewers mostly enjoyed the hardware on both machines.\n\nInstead, our reviewers primarily diverged regarding the usefulness of Google's \"Better Together\" attempts to unify Android phones and Googlebook OS. Sam Rutherford, who reviewed the Lenovo, found the features much more appealing than Devindra Hardawar, who tested the Dell. The latter encountered redundant notifications, found app mirroring futile and noted that Windows 11's Microsoft Phone Link app offers most of Googlebook's OS syncing features.\n\nThe bigger issue, though, was app support. Both reviewers ran into the frustration — one I've experienced myself after daily driving a Samsung tablet as my \"laptop\" for the past three years — of severely limited Android apps, even on a laptop-sized display. For example, the Android version of Microsoft Word lacks many formatting and revising functions, so professional writers are forced to use the browser-based version of Word or move to Google Docs. Android doesn't have anything that comes close to full-fat Word.\n\nSimilar app gaps exist for photo and video editing, music production and 3D modeling, for example. But even if we set aside app limitations, our reviewers also felt that Google hadn't worked hard enough on the platform itself.\n\nOne complaint echoed across almost all Googlebook reviews, including ours, was that Googlebook OS needed more time in the oven. Many reviewers were left astonished by the broken state of flagship features like Android smartphone integration, which were temperamental at best in many instances.\n\nTo its credit, Google released a massive December update that added features and fixed dozens of launch-day issues, and more updates are surely on the way. But we're talking about Google, a company which has proven itself chronically and institutionally incapable of nurturing platforms to maturity. Anyone thinking seriously about buying a Googlebook should browse the Google graveyard and consider the fates of products like Stadia, Play Music, Assistant, Podcasts and Domains — to name but a few. Android is going nowhere, of course, but the future of Googlebook OS is uncertain at best.\n\nA lack of killer apps has been the death rattle of many platforms over the years, and it's been the main thing holding back Android tablets for over a decade. Users don't want a platform with too few apps, and developers don't want to build for a platform with too few users. Given that the lack of truly pro-grade apps has plagued large-format Android users for years, you'd think Google might have worked harder to bring software partners on board for this launch. Unfortunately, the highest-profile app release was a laughably limited mobile version of Adobe Premiere.\n\nBut this is the story of many first-generation products. The first iPod and iPhone weren't very popular or functional, nor were early Android devices. Things may improve over time, and for Android aficionados without complex workflows, a Googlebook might be fine. But if you prefer mature platforms and stable environments to support pro-grade work, it's probably best to wait until Google fixes more issues with Googlebook OS and convinces developers to build truly desktop-class apps for it.",
-      "sourceName": "Engadget",
-      "originalUrl": "https://www.engadget.com/2356529/are-googlebooks-powerful-enough-replace-daily-laptop/",
-      "publishedAt": "2026-12-31T21:00:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "apple",
-        "android",
-        "windows"
-      ]
-    },
-    {
-      "kind": "news",
       "id": "techcrunch-dacb7b97bba7dd05:en",
       "sourceId": "techcrunch-dacb7b97bba7dd05",
       "lang": "en",
@@ -8954,23 +8967,6 @@
         "tecnologia-general",
         "apple",
         "apps-accesibles",
-        "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "the-verge-f98cf617d2f5a72c:en",
-      "sourceId": "the-verge-f98cf617d2f5a72c",
-      "lang": "en",
-      "title": "2026: a year in art on The Verge",
-      "summary": "2026 has been the year of the great data center backlash, the 50th anniversary of Apple, pervert glasses, Mayor Mamdani, and seemingly new AI shake-ups and nonsense every day. We collaborated across The Verge to create a 3D-printed Gadsden snake for a story about 3D-printed guns, and we ate and enjoyed a delicious Trump phone […]",
-      "body": "2026 has been the year of the great data center backlash, the 50th anniversary of Apple, pervert glasses, Mayor Mamdani, and seemingly new AI shake-ups and nonsense every day. We collaborated across The Verge to create a 3D-printed Gadsden snake for a story about 3D-printed guns, and we ate and enjoyed a delicious Trump phone photo cake. We sent photographer Jack Califano deep into Minneapolis to cover the ICE siege of the Twin Cities, dove deep into the data around the environmental fallout of widespread GPU usage, and solicited your help to rank the original iPhone as the best Apple product of all time. Here are our art team's favorite vis …\n\nRead the full story at The Verge.",
-      "sourceName": "The Verge",
-      "originalUrl": "https://www.theverge.com/tech/1063368/art-2026-best",
-      "publishedAt": "2026-12-31T13:00:00.000Z",
-      "categories": [
-        "tecnologia-general",
-        "apple",
         "ia-accesibilidad"
       ]
     },
@@ -9445,42 +9441,6 @@
         "tecnologia-accesibilidad",
         "gafas-inteligentes",
         "ia-accesibilidad"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "accessible-android-cac35666d0262953:en",
-      "sourceId": "accessible-android-cac35666d0262953",
-      "lang": "en",
-      "title": "Accessible Android Debloater 1.5: Reviewing, Disabling and Removing Preinstalled Android Apps with NVDA",
-      "summary": "I developed Accessible Android Debloater 1.5 (AAD), a free and open-source Windows application, to make reviewing and managing preinstalled Android apps easier for blind users.…",
-      "body": "Published 22 December 2026 by Matej Plch\n\nI developed Accessible Android Debloater 1.5 (AAD), a free and open-source Windows application, to make reviewing and managing preinstalled Android apps easier for blind users. It allows you to scan your phone, understand why an app is included in the recommendations and decide what to do with it, all using a Windows keyboard and NVDA. It also works with a mouse and doesn’t require root access or an unlocked bootloader.\n\nThe idea came from two concerns. My new realme 16 5G came with six games, but the first version of my debloating tool failed to find any of them. Android didn’t flag them as system apps, yet the manufacturer had placed their installation files under /my_preload/del-app/ on a read-only partition. A check that seemed obvious to me as a developer had missed precisely the apps I wanted to remove.\n\nAs a blind Android user, I had another concern. I could live with an extra game on my phone. Losing my screen reader or the voice it relies on would be a different matter. I wanted to know what an app did, why it was on the list and what I could do if I changed my mind. I developed AAD with Codex to address these concerns.\n\nTable of Contents\n\nBoth links point to the latest stable release. The GitHub release page for version 1.5.0 includes the original downloads and their SHA-256 checksums. Each archive contains the app, a quick start guide, an offline manual, source code and licences. The executable is unsigned.\n\nYou’ll need Windows 10 or 11 with .NET Framework 4.8 and a phone running Android 9 or later. I recommend using a USB data cable for the first scan. Back up important data before making changes. Leave TalkBack running so you can read the connection prompt on your phone.\n\nExtract the entire ZIP archive and run AAD.exe . Press F1 at any point in the main window to open the user guide.\n\nOn your phone, enable USB debugging in Developer options. If those options are hidden, find Build number under About phone or Software information and tap it seven times. The exact location varies by manufacturer. Leave OEM unlocking alone.\n\nConnect one unlocked phone and press Alt+N to scan. If Google’s Platform-Tools are missing, AAD offers to download them after you accept the licence. Authorise USB debugging on the phone only for your own computer, then press Alt+N again.\n\nPress F5 if you missed the result while NVDA was speaking. This repeats the status without moving focus. Press Alt+L to reach the list, use the arrow keys to explore it and press F2 to view details about the current app.\n\nAt this point, all checkboxes are clear. You can close AAD and turn off USB debugging. If you’re curious about a particular app, you can also look it up even when the main list is empty.\n\nPress Alt+A to browse every package installed for the primary user, including disabled apps. Try searching for TalkBack. You can search by the app’s name or its package name, the identifier Android uses internally. Press F2 on a result to find out why it is protected or excluded from cleanup.\n\nHere’s a useful way to investigate a missing icon. Press Ctrl+F, clear your search, then press Tab to reach the filter and choose Disabled. If AAD disabled the app and has a recovery record, press Enter to jump to that entry. An app you disabled yourself in Android Settings may appear in the same list, but you’ll usually need to return to Settings to enable it.\n\nSuppose AAD recommends two games and Spotify, but you want to keep Spotify. In the main list, press Space on each game, then Alt+V to process only the checked items. You can also use the button labelled Remove checked or Disable checked.\n\nAlt+D processes every recommendation in the main list, including unchecked items. In this example, it would include Spotify. You have eight seconds to cancel by pressing Escape. Once processing has started, Escape stops further changes after the current step finishes.\n\nSome apps require a separate decision because disabling them may cost you a feature you use. Press Alt+R to review those candidates, if any are available. You have to select them individually. AAD can only disable them, and the main batch action skips them.\n\nFor a first trial, I’d press Alt+Y to choose Disable only when that option is available. Check one nonessential app and press Alt+V. A disabled app stops working, and its icon usually disappears. Its files remain on the device, so disabling it won’t free up the space they occupy.\n\nPress Alt+P to read the result. To reverse the change, scan the same phone, open Recovery with Alt+O, check the entry with Space and press Alt+V. Once the app has been restored, check that it works.\n\nOn Android 9 through 16, AAD can ask Android to remove an eligible package for the primary user while requesting that its data be retained. Whether Android can bring it back depends on the availability of a usable installation file. On Android 17 and later, AAD 1.5 only disables apps.\n\nDuring development, we disabled Calculator on my realme, restarted AAD and restored it. In a later test, we removed 15 apps, including the six games. Android offered no usable copy for any of the 15, so I would have had to reinstall them. A recovery log records what changed, but it cannot replace missing installation files or recover lost data.\n\nAAD uses Android Debug Bridge (ADB) to query Android’s package manager. It cross-checks the lists of installed, enabled and disabled packages. If they disagree, for example during an app update, AAD stops changes until it can establish a consistent state.\n\nSpotify illustrates why package names alone are unreliable. Its identifier, com.spotify.music , can be the same whether it came with your phone or you installed it yourself. AAD examines the installation source and the location of the installation file, known as an APK, where Android provides that information. For the games on my realme, it also checked the manufacturer’s read-only partition, the version and whether each game had been launched.\n\nProtecting speech requires a different check. AAD asks Android which packages provide accessibility services, speech synthesis and voice data. It also checks the default speech engine, keyboard and other essential roles. This helps identify screen readers even when their names are unfamiliar. AAD excludes recognised speech and accessibility providers and repeats the checks before making changes.\n\nTwo local databases inform the recommendations: UAD-ng and Android Debloat List . Press Alt+B to check for updates or return to an earlier set. Weekly checks are optional and off by default. AAD keeps your app list local. A new database entry alone cannot add an app to a batch operation.\n\nOn Android 11 or later, Alt+W opens the experimental Wi-Fi connection options. Disconnect USB, put the phone and computer on the same trusted Wi-Fi network, and enable Wireless debugging in Developer options. Choose pairing by code on the phone. Enter the six-digit code only in AAD.\n\nPairing and connecting are separate steps. Each uses a network address and a number called a port. When connecting, use the port shown on the main Wireless debugging screen. It often differs from the one in the pairing dialogue. When you finish, disconnect and turn off the debugging option you used.\n\nWe tested the scanning and filtering code in both editions of AAD 1.5 over USB on my realme running Android 16. The phone had already been cleaned up in earlier tests. Both editions found 406 installed packages, eight of them disabled. They offered no main recommendations and two apps for individual review. TalkBack appeared in the protected list.\n\nThis time, we didn’t remove or disable any apps. All 25 checks matched before and after the test, including package lists, speech settings and the status of the TalkBack service. A settings check cannot tell us whether a voice is audible. We have tested wireless pairing and Android 17 in simulations only.\n\nIf you try AAD on another phone, even a scan alone is useful. I’d particularly like to hear about your phone model, Android version and an app whose explanation under F2 surprised you. If you use NVDA, could you find your place in the list again after closing the details?\n\nPublished in General",
-      "sourceName": "Accessible Android",
-      "originalUrl": "https://accessibleandroid.com/accessible-android-debloater-1-5-reviewing-disabling-and-removing-preinstalled-android-apps-with-nvda/",
-      "publishedAt": "2026-12-22T21:29:32.000Z",
-      "categories": [
-        "android",
-        "apps-accesibles",
-        "tecnologia-accesibilidad",
-        "windows",
-        "nvda"
-      ]
-    },
-    {
-      "kind": "news",
-      "id": "freedom-scientific-blog-1ee5a51906a0bd39:en",
-      "sourceId": "freedom-scientific-blog-1ee5a51906a0bd39",
-      "lang": "en",
-      "title": "Vispero Connect: December 2026 – 20th Anniversary Special",
-      "summary": "Vispero Connect is celebrating its 20th anniversary! In this special episode, host Oleg Shevkun looks back at the podcast’s start as FSCast in December 2006 with the people who made it happen. Jonathan Mosen, Larry and John Gassman, and Glen Gordon share how the show began and changed over the years and what makes a …",
-      "body": "Vispero Connect is celebrating its 20th anniversary! In this special episode, host Oleg Shevkun looks back at the podcast’s start as FSCast in December 2006 with the people who made it happen. Jonathan Mosen, Larry and John Gassman, and Glen Gordon share how the show began and changed over the years and what makes a good podcast, and Eric Damery, who appeared on more than 40 episodes, remembers explaining new JAWS features to listeners. David Engebretson and Patrick Turnage of PACMateGear, who joined the very first episode, reflect on where they were 20 years ago. Then Ryan Jones and Mike Procopio look ahead to the future of Vispero Connect, introduce The Access Signal newsletter, and talk about the redesigned Vispero website, and Ryan shares how he uses Claude and JAWS to program his Christmas light show.\n\nActivate to listen, right-click to download.\n\nRead the December2026 Vispero Connect transcript (opens in a new tab or window)\n\n</iframe",
-      "sourceName": "Freedom Scientific",
-      "originalUrl": "https://training.vispero.com/vispero-connect-december-2026-20th-anniversary-special/",
-      "publishedAt": "2026-12-22T20:52:12.000Z",
-      "categories": [
-        "windows",
-        "tecnologia-accesibilidad",
-        "jaws"
       ]
     }
   ]

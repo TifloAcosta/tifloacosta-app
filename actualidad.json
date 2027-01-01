@@ -1,5 +1,101 @@
 [
   {
+    "id": "engadget-97780cf0aa96e7c2",
+    "type": "news",
+    "sourceId": "engadget",
+    "sourceName": "Engadget",
+    "sourceUrl": "https://www.engadget.com/",
+    "originalUrl": "https://www.engadget.com/2361715/anthropic-claude-user-data-unintentionally-sent-to-a-fraud-detection-vendor/",
+    "originalLanguage": "en",
+    "publishedAt": "2027-01-01T22:36:00.000Z",
+    "categories": [
+      "tecnologia-general",
+      "apps-accesibles"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Anthropic says some Claude user data was 'unintentionally' sent to a fraud detection vendor",
+        "summary": "Anthropic said the data includes chat titles, page addresses and device locations from various Claude apps.",
+        "body": "The data includes chat titles, page addresses and device locations.\n\nJust days after Anthropic removed device fingerprinting code from Claude apps, the company has revealed another privacy issue. In a Claude support article , Anthropic said it \"recently discovered\" that chat, project and artifact titles were \"unintentionally\" sent to Sift, a vendor that it uses for fraud detection. The company also explained that mobile location data was also shared \"in some limited cases.\"\n\nAnthropic said that Sift assured it that chat titles were not used to train its own models. What's more, the company said that chat titles weren't shared with other aspects of its services, specifically noting the info wasn't shared with Claude API, Amazon Bedrock, Google Vertex AI, Microsoft Foundry, Claude Code in the terminal, Claude Desktop in third-party mode and Claude for Government. The affected areas are Claude on the web and Claude Desktop (all plans, June 2024-December 2026), Claude Code on the web (January 2026-May 2026), Claude Code on Claude Desktop (January 2026-December 2026) and Claude Duet on the web and in Claude Desktop (September 2026-December 2026).\n\n\"Sift doesn't need all this data, and we shouldn't have sent it,\" the article stated. \"We're fixing the issue for all users, and Sift is working with us to promptly delete the relevant data from their systems.\"\n\nThe company also said that page addresses from links with a pre-filled prompt were also erroneously shared with Sift. In terms of location data, Anthropic explained that Sift may have collected a user's device location, if they had given the Claude mobile app location access, from September 2025 to July 2026.\n\nAnthropic is urging users to make sure their Claude apps on iOS and Android are up to date (version 1.260709 or later). It says that Claude and Claude Duet users on the web or in Claude Desktop should refresh all open tabs and restart Desktop. The company is currently performing an audit on the data it shares will the rest of its vendors, according to the article, and will provide updates as they're available. There's no mention of how many users were affected, or if those users will be notified directly."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-c678da4f98386cd5",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/tech/1064085/plaud-data-breach-december-2026-ai-recorder",
+    "originalLanguage": "en",
+    "publishedAt": "2027-01-01T21:08:31.000Z",
+    "categories": [
+      "tecnologia-general",
+      "ia-accesibilidad"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Plaud says a hacker may have accessed your private recordings and conversations",
+        "summary": "Has someone ever recorded you with a Plaud AI voice recorder? It's possible that a hacker now has a complete recording, transcription, and / or AI summary of things you said. Plaud just announced a data breach, one where a hacker actually accessed the data. Plaud is one of the most popular brands of standalone […]",
+        "body": "Has someone ever recorded you with a Plaud AI voice recorder? It's possible that a hacker now has a complete recording, transcription, and / or AI summary of things you said. Plaud just announced a data breach , one where a hacker actually accessed the data.\n\nPlaud is one of the most popular brands of standalone AI voice recorders and notetakers, one that may have recently crossed half a billion dollars in total sales . It sells AI pins and credit-card-shaped recording devices , as well as a new set of AI recording earbuds , and says it has over 3 million users worldwide.\n\nOn December 15th, the company says it detected a \"cybersecurity incident …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "the-verge-0894d17fb014828d",
+    "type": "news",
+    "sourceId": "the-verge",
+    "sourceName": "The Verge",
+    "sourceUrl": "https://www.theverge.com/",
+    "originalUrl": "https://www.theverge.com/tech/1063999/google-pixel-11-price-hike",
+    "originalLanguage": "en",
+    "publishedAt": "2027-01-01T18:03:32.000Z",
+    "categories": [
+      "tecnologia-general",
+      "android"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "Google raises Pixel 11 prices by up to $350",
+        "summary": "Google has raised prices across its Pixel 11 lineup, with the 512GB model going from $1,019 to $1,099, as spotted earlier by Tom's Guide and Droid Life. The price increases impact the Pixel 11 Pro models the most, as the price of the base Pixel 11 Pro with 256GB of storage has jumped from $1,099 […]",
+        "body": "Google has raised prices across its Pixel 11 lineup, with the 512GB model going from $1,019 to $1,099, as spotted earlier by Tom's Guide and Droid Life . The price increases impact the Pixel 11 Pro models the most, as the price of the base Pixel 11 Pro with 256GB of storage has jumped from $1,099 to $1,199, while the 1TB version now costs $350 more, going from $1,449 to $1,799.\n\nThis marks yet another price increase in the wave of hikes across the tech industry over the past year , as AI demands put a strain on the memory and storage markets. It also makes Google's Pixel 11 lineup even more expensive, as the devices already launched at higher …\n\nRead the full story at The Verge."
+      }
+    },
+    "media": null
+  },
+  {
+    "id": "9to5mac-c04e15950894ae0d",
+    "type": "news",
+    "sourceId": "9to5mac",
+    "sourceName": "9to5Mac",
+    "sourceUrl": "https://9to5mac.com/",
+    "originalUrl": "https://9to5mac.com/2027/01/01/apple-watch-tips-new-years-day-2027/",
+    "originalLanguage": "en",
+    "publishedAt": "2027-01-01T17:38:59.000Z",
+    "categories": [
+      "apple",
+      "tecnologia-general"
+    ],
+    "editorialState": "source-only",
+    "featuredRank": null,
+    "locales": {
+      "en": {
+        "title": "My Apple Watch tips for New Year’s Day, from setup to closing your rings",
+        "summary": "Apple Watch ( from $199, reg. $249 ) can be a great motivator if getting more active is one of your New Year’s resolutions for 2027. Whether you’re setting up your first Apple Watch or giving one you already own another shot, here are some of my favorite tips for getting started and making it your own. more…",
+        "body": "Apple Watch ( from $199, reg. $249 ) can be a great motivator if getting more active is one of your New Year’s resolutions for 2027. Whether you’re setting up your first Apple Watch or giving one you already own another shot, here are some of my favorite tips for getting started and making it your own.\n\nTo pair your Apple Watch , press and hold the side button until the Apple logo appears, then bring your unlocked iPhone near it and follow the setup instructions.\n\nOpen the Watch app on your iPhone and tap My Watch. Here are three settings I’d check even if you’ve had your Apple Watch for a while.\n\nThe red Move ring on Apple Watch shows how many active calories you burn throughout the day. Going for a run counts, of course, but so does walking around the grocery store.\n\nIf you’re setting up Activity for the first time today, I’d pick a Move goal you think you can reach, then revisit it after a few days of wearing your watch.\n\nIf you got an Apple Watch for Christmas, you may already have a week’s worth of activity to look back on. Open the Fitness app on your iPhone, tap your Activity rings, then tap the calendar button to pick a day.\n\nI’d look for a fairly typical day when you also made time for a workout you enjoyed. The number of active calories you burned that day is a good starting point for your Move goal.\n\nYou can also set different goals for different days of the week . For example, if you have more time to go for a walk on weekends, you could set a higher Move goal for Saturday and Sunday.\n\nOpen Activity on Apple Watch, turn the Digital Crown to the Move ring, then tap the plus/minus button. Choose Change Daily Goal to adjust your goal. To customize it by day, tap the button in the top right corner, then tap Schedule . Make your changes and tap Set Schedule .\n\nA walk outside on New Year’s Day can help Apple Watch learn your stride . That comes in handy for estimating distance and pace the next time you walk on a treadmill.\n\nFind a flat, open area with good GPS reception. Open the Workout app on Apple Watch, scroll to Outdoor Walk, then tap the play button. Walk at your usual pace for about 20 minutes. You can split that up into two 10-minute walks if you prefer.\n\nYou may notice that a 20-minute walk adds fewer than 20 minutes to your green Exercise ring. Apple counts each full minute of activity that’s at least as intense as a brisk walk for you. Walking at a slower pace still counts toward your Move goal.\n\nBefore I head out for a walk, I like being able to check the temperature and see how close I am to closing my rings just by glancing at the time.\n\nThat’s why I like the stripped-down version of Modular Ultra pictured at the top of this post. On Apple Watch Ultra, I use the large clock with seconds and just two complications. My Activity rings are in the top right corner, and the current temperature with the high and low is in the bottom left. I leave the other four spots blank.\n\nYou don’t need an Ultra for my other pick. Siri Modular is available on any Apple Watch running watchOS 27.\n\nIn the Watch app on iPhone, tap Face Gallery and look for Siri Modular. I’d try the middle layout pictured above. The smaller clock leaves room for the top widget in your Smart Stack. As that widget changes throughout the day, you still have three spots along the bottom for things like the temperature and a shortcut to Workout.\n\nOne thing I like about Siri Modular is that you can add it more than once and try a different layout with each one. To switch between them, go to Settings → Clock on Apple Watch and turn on Swipe to Switch Watch Face .\n\nIf you usually charge your Apple Watch overnight, try charging it while you get ready for bed, then wear it to sleep. Apple recommends at least a 30% charge for sleep tracking.\n\nIn the Watch app on iPhone, open Sleep and turn on Track Sleep with Apple Watch and Charging Reminders . You’ll get a notification when your watch is fully charged.\n\nIn the morning, open the Sleep app on Apple Watch to see how long you slept. You can also set up separate sleep schedules for weekdays and weekends, each with its own wake-up alarm.\n\nApple’s Ring in the New Year Challenge starts today. Close your Move, Exercise, and Stand rings for seven days in a row in January and you’ll earn a special award in the Fitness app and five animated stickers for Messages and FaceTime.\n\nIf you’re setting up your Apple Watch this afternoon, the blue Stand ring may be the trickiest one to close today. A 12-hour Stand goal, for example, means getting up and moving around for at least a minute in 12 different hours.\n\nThe good news is that any seven consecutive days in January count. Start today and you can earn the award on Thursday, January 7. You can start as late as January 25 and still finish by the end of the month.\n\nDo more with your Apple Watch\n\nApple Sport Loop | A soft, adjustable band for workouts\n\nAirPods Pro 3 | Listen to music on a run without your iPhone\n\nApple Watch Magnetic Fast Charger | A spare USB-C cable for your gym bag\n\nBelkin 3-in-1 stand | Charge your iPhone, Apple Watch, and AirPods together\n\nAulumu M10 | A power bank with a built-in Apple Watch charger"
+      }
+    },
+    "media": null
+  },
+  {
     "id": "the-verge-6e500707faea3a53",
     "type": "news",
     "sourceId": "the-verge",
@@ -92,30 +188,6 @@
         "title": "Plaud discloses data breach, says recordings, transcriptions, and AI summaries were accessed",
         "summary": "AI note-taking company Plaud is alerting users about a cybersecurity incident that affected a subset of its customer workspaces. Here are the details. more…",
         "body": "AI note-taking company Plaud is alerting users about a cybersecurity incident that affected a subset of its customer workspaces. Here are the details.\n\nPlaud is emailing customers about a data breach involving “potential unauthorized activity in a limited portion of [its] AWS cloud storage.”\n\nHere’s Plaud:\n\nOn December 15, 2026, we discovered potential unauthorized activity in a limited portion of our AWS cloud storage. Upon detection, we promptly launched an investigation, shut down the unauthorized access, notified law enforcement and hired independent cybersecurity experts. We have also been working diligently to implement additional security measures to further protect our systems and customer data.\n\nAnd\n\nOn December 31, 2026, we determined that certain files belonging to a subset of our customer workspaces were affected by this incident. Based on our investigation to date, we are aware that certain recordings, transcriptions, and AI summaries belonging to a subset of our customers were accessed by the unauthorized actor. The information affected varies by individual. To date, we have no evidence that the affected data has been misused in any way.\n\nThe company is emailing both affected and unaffected customers with details about what happened. For unaffected accounts, the email confirms that their workspace was not affected and that no action is needed. Plaud also advises customers to be cautious of unexpected emails, calls, or messages about the incident.\n\nPlaud has also published an incident response page with ⁠answers to frequently asked questions about the breach and guidance for customers. From there, users can sign in for additional information, although Plaud says this does not currently show which specific files were affected.\n\nFinally, the company says it is working with independent cybersecurity experts to provide file-specific information to every affected customer, and expects to make those details available through the Plaud app in the near future. It is also offering affected customers 90 days of membership at no cost, either as Pro access for Starter users or an extension of their existing Pro, Unlimited, or Team plan.\n\nTo read Plaud’s full notice, follow this link ."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-707cd35cd22c0a7b",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/policy/1062472/state-tech-ai-laws-2027",
-    "originalLanguage": "en",
-    "publishedAt": "2027-01-01T13:00:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Meet the new tech laws of 2027",
-        "summary": "As of today, AI and social media users in many states are living under new rules meant to limit online mental health hazards, rising energy costs, undisclosed AI deepfakes, and more. The laws include bans on algorithmic social media feeds for kids, demands for transparency for frontier AI model companies, and restrictions on how AI […]",
-        "body": "As of today, AI and social media users in many states are living under new rules meant to limit online mental health hazards, rising energy costs, undisclosed AI deepfakes, and more. The laws include bans on algorithmic social media feeds for kids, demands for transparency for frontier AI model companies, and restrictions on how AI chatbots can interact with kids. New York's new social media rules for algorithmic feeds kick in on January 25th, but the rest of those on this list took effect January 1st. The rules change how the internet works in some states - and across the nation, they'll provide data points for evaluating their effects.\n\nRead the full story at The Verge."
       }
     },
     "media": null
@@ -317,57 +389,6 @@
     "media": null
   },
   {
-    "id": "9to5mac-860e1e57f4d2e5dc",
-    "type": "news",
-    "sourceId": "9to5mac",
-    "sourceName": "9to5Mac",
-    "sourceUrl": "https://9to5mac.com/",
-    "originalUrl": "https://9to5mac.com/2026/12/31/apple-stock-closes-2026-up-24-continues-longest-positive-streak-since-2014/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-31T22:27:26.000Z",
-    "categories": [
-      "apple",
-      "tecnologia-general",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Apple stock closes 2026 up 24%, continues longest positive streak since 2014",
-        "summary": "In a year marked by AI-related headwinds , component shortages , a CEO transition , and regulatory uncertainty , Apple closed 2026 as the best-performing company among its peers. Here are the details. more…",
-        "body": "In a year marked by AI-related headwinds , component shortages , a CEO transition , and regulatory uncertainty , Apple closed 2026 as the best-performing company among its peers. Here are the details.\n\nApple stock closed at $337.33 today, down 0.78% for the day and $23.50 below its all-time intraday high of $360.83, reached on November 13.\n\nStill, compared to the $271.86 at which it closed on the last trading day of 2025, the company’s stock was up 24.08% for the year, nearly tripling last year’s 8.56% gain and gaining nearly 160% since the end of 2022:\n\nThe year’s performance was also enough for Apple to outdo the rest of the so-called Magnificent Seven, four of which actually ended the year in the red:\n\nAs with the rest of the tech sector, Apple had an eventful 2026, though it managed to navigate some industry-wide challenges better than many of its competitors.\n\nThat includes the ongoing memory shortage, with several reports pointing to the company’s long-term agreements with suppliers as one of the reasons it was able to hold off on passing higher component costs on to consumers for as long as it did.\n\nApple also saw its first CEO transition in 15 years, with John Ternus taking over from Tim Cook on September 1 . Since then, Apple’s stock has gained 6.46%, up from the $316.85 at which it closed on Cook’s last day as CEO.\n\nAll said, Apple’s 2026 was quite different from 2025, when the company’s 8.56% gain was only enough to outperform Amazon among the so-called Magnificent Seven.\n\nThis year also marked the first time Apple closed a trading day with a market cap above $5 trillion, almost exactly a year after Nvidia. Apple closed 2026 with a $4.9 trillion market cap, making it the most valuable publicly traded company in the world."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "engadget-b08e5c284fd3439d",
-    "type": "news",
-    "sourceId": "engadget",
-    "sourceName": "Engadget",
-    "sourceUrl": "https://www.engadget.com/",
-    "originalUrl": "https://www.engadget.com/2356529/are-googlebooks-powerful-enough-replace-daily-laptop/",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-31T21:00:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "apple",
-      "android",
-      "windows"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "Are Googlebooks powerful enough to replace your daily laptop?",
-        "summary": "Googlebooks launched with much fanfare in late 2026, but are these Android-based laptops really ready to replace your Windows laptop or MacBook?",
-        "body": "The answer is \"maybe.\" It all depends on how you use your laptop.\n\nGoogle seemed poised to shake up the computer industry when it announced Android-based Googlebook laptops in early 2026. Unfortunately, while the first five laptops debuted in September with undeniably nice hardware, reviews were mixed. Android clearly has potential as a desktop operating system, but the lack of desktop apps at launch was a chasm too large for some reviewers to cross. Early users also found the platform's integration with Android phones lacking, even though this was a marquee feature for Googlebook OS and presumably intended as one of the primary draws for prospective consumers.\n\nGoogle has, of course, released updates to the OS since then, and thus, as 2026 draws to a close and holiday shopping ramps up, are Googlebooks ready to replace your Windows laptop or MacBook? Unfortunately, that still depends on whether you can live without certain desktop applications. The short answer for many is that if you wouldn't have been able to hack it with a Chromebook, a Googlebook may not be much better.\n\nConversely, if you're a truly green-blooded Android enthusiast who doesn't need professional-grade creative tools and who is willing to put up with some rough edges for the time being, Google's new operating system might work for you. Those caveats alone should tell you that Googlebooks aren't ready for anyone who just wants a laptop, but for those who remain interested, here's what you should know.\n\nWe reviewed several Googlebooks upon release, and the contrast between our opinions of the Dell XPS Googlebook and Lenovo Googlebook 15 put the OS' limitations into sharp focus. While our reviewer for the Dell laptop called it \"beautiful hardware for a useless platform,\" our Lenovo unit's reviewer dubbed that clamshell \"your Android phone's new best friend.\"\n\nThat discrepancy is not entirely down to hardware. The Dell XPS Googlebook runs on an ARM platform with the Qualcomm Snapdragon X Elite at its heart; the Lenovo Googlebook 14 has a traditional x86 processor, the Intel Core Ultra 5 325. Both are capable mid-tier processors, though the latter has worse battery life and isn't entirely optimized for Android. Even so, our two reviewers mostly enjoyed the hardware on both machines.\n\nInstead, our reviewers primarily diverged regarding the usefulness of Google's \"Better Together\" attempts to unify Android phones and Googlebook OS. Sam Rutherford, who reviewed the Lenovo, found the features much more appealing than Devindra Hardawar, who tested the Dell. The latter encountered redundant notifications, found app mirroring futile and noted that Windows 11's Microsoft Phone Link app offers most of Googlebook's OS syncing features.\n\nThe bigger issue, though, was app support. Both reviewers ran into the frustration — one I've experienced myself after daily driving a Samsung tablet as my \"laptop\" for the past three years — of severely limited Android apps, even on a laptop-sized display. For example, the Android version of Microsoft Word lacks many formatting and revising functions, so professional writers are forced to use the browser-based version of Word or move to Google Docs. Android doesn't have anything that comes close to full-fat Word.\n\nSimilar app gaps exist for photo and video editing, music production and 3D modeling, for example. But even if we set aside app limitations, our reviewers also felt that Google hadn't worked hard enough on the platform itself.\n\nOne complaint echoed across almost all Googlebook reviews, including ours, was that Googlebook OS needed more time in the oven. Many reviewers were left astonished by the broken state of flagship features like Android smartphone integration, which were temperamental at best in many instances.\n\nTo its credit, Google released a massive December update that added features and fixed dozens of launch-day issues, and more updates are surely on the way. But we're talking about Google, a company which has proven itself chronically and institutionally incapable of nurturing platforms to maturity. Anyone thinking seriously about buying a Googlebook should browse the Google graveyard and consider the fates of products like Stadia, Play Music, Assistant, Podcasts and Domains — to name but a few. Android is going nowhere, of course, but the future of Googlebook OS is uncertain at best.\n\nA lack of killer apps has been the death rattle of many platforms over the years, and it's been the main thing holding back Android tablets for over a decade. Users don't want a platform with too few apps, and developers don't want to build for a platform with too few users. Given that the lack of truly pro-grade apps has plagued large-format Android users for years, you'd think Google might have worked harder to bring software partners on board for this launch. Unfortunately, the highest-profile app release was a laughably limited mobile version of Adobe Premiere.\n\nBut this is the story of many first-generation products. The first iPod and iPhone weren't very popular or functional, nor were early Android devices. Things may improve over time, and for Android aficionados without complex workflows, a Googlebook might be fine. But if you prefer mature platforms and stable environments to support pro-grade work, it's probably best to wait until Google fixes more issues with Googlebook OS and convinces developers to build truly desktop-class apps for it."
-      }
-    },
-    "media": null
-  },
-  {
     "id": "techcrunch-dacb7b97bba7dd05",
     "type": "news",
     "sourceId": "techcrunch",
@@ -440,31 +461,6 @@
         "title": "The AI graveyard: a running list of projects and startups that didn’t make it",
         "summary": "From Apple's repeatedly delayed Siri AI to OpenAI's messy \"super app\" launch, here's a look at the AI projects that shut down or missed expectations.",
         "body": "It’s been a rough year for some AI startups. In October, chatbot platform Character.ai filed for bankruptcy just five years after its founding. Since then, OpenAI-backed note-taking app Mem has announced it will close in January . Vibe-coding startup Rocket set its shutdown for Dec. 31, rival Anything is dropping its AI app builder, and AI dating app Sitch plans to close at year’s end .\n\nEven tech giants like Google, Microsoft, and OpenAI have had to abandon or rethink some of their ambitious AI bets. According to a 2025 report from S&P Global Market Intelligence , 42% of companies abandon most of their AI initiatives before they reach production. The reasons vary: insufficient funding, technical challenges, competition, difficulty scaling, or just weak user demand.\n\nThe result is a growing AI graveyard. Below is a look at some of the most notable AI products, startups, launches, and bets that have shut down, pivoted, or significantly missed expectations. Think of it less as a scorecard of flops than as a record of what these attempts can (hopefully) teach the rest of the industry.\n\nVibe-coding startup Anything announced in December 2026 that it would discontinue its AI-powered app builder, just over a year after raising $11 million at a $100 million valuation. (The startup had also spent $2 million acquiring the Anything.com domain in 2025.)\n\nThe company is also winding down the current version of Skydive, an AI agent-building platform it launched in August 2026. (This is not to be confused with OpenAI’s new AI computer interface, also called Skydive.) Both of Anything’s services are scheduled to go offline on January 4, 2027. Anything hasn’t disclosed the reasons behind its decision or detailed its future plans.\n\nThe Indian vibe-coding startup Rocket, which competed with Lovable and Replit, announced in November 2026 that it would shut down at the end of December 2026.\n\nThe decision came after investors backed out of a planned funding round after co-founder and CEO Vishal Virani experienced a serious medical condition. At that point, the startup had only a couple of months of runway remaining, a company spokesperson told TechCrunch.\n\nOne of the OpenAI Startup Fund’s first four investments , Mem was an AI-powered note-taking app that helped users organize their notes and find information without having to sort everything into folders. The startup had raised $29 million by 2022, when it was valued at $110 million.\n\nAfter trying different approaches to its product and pricing, Mem was never able to build a sustainable business. The startup announced in November 2026 that it would shut down on January 15, 2027.\n\nGoogle introduced Opal in July 2025 as an experimental vibe-coding app from Google Labs that allowed users to build, share, and remix AI-powered mini-apps using natural language and a visual editor.\n\nGoogle discontinued Opal on November 17, 2026, after incorporating what it learned from the experiment into Gemini’s Skills feature . The prompts users created remained in their Google Drive accounts, but their mini-apps no longer worked after this date.\n\nLaunched in late 2024, Sitch was betting that AI could improve online dating . Rather than having users swipe through profiles, the app introduced an AI matchmaker that learned about users’ personalities and preferences in order to suggest potential matches.\n\nThe startup reportedly raised $9 million from investors including Andreessen Horowitz and M13, had expanded to five U.S. cities, and reported having more than 35,000 users. However, in December 2026 , Sitch informed users that it would close at the end of the year.\n\nEven the biggest players aren’t immune. OpenAI, one of the most valuable private companies in the world, has had its own share of casualties and missteps. One of the more recent examples was its attempt to turn ChatGPT into a broader “ super app .” On July 9, OpenAI updated the app to combine several experiences, including separate “Chat,” “Codex,” and “Work” modes, while renaming the traditional, familiar version “ChatGPT Classic.”\n\nThe redesign quickly drew criticism from users who found the new interface confusing and cluttered, and OpenAI rolled back the change soon after , bringing the familiar ChatGPT interface back.\n\nIn December, OpenAI changed the interface again , combining Chat and Work into a single conversational experience while keeping Codex separate in its desktop app. The company also plans to retire ChatGPT Classic on January 30, 2027.\n\nThat wasn’t OpenAI’s only attempt to pull everything under one roof. The company has also shut down several stand-alone apps and folded their features directly into ChatGPT — a strategy that’s worked out better than the initial redesign did. ChatGPT Atlas, a stand-alone AI-powered web browser, lasted less than a year before being discontinued on August 9, with its most useful features absorbed into ChatGPT.\n\nThe company did the same thing with Operator , an AI agent that could browse the web and complete tasks on a user’s behalf, and OpenAI has increasingly built image generation directly into ChatGPT, retiring its official DALL-E GPT on August 30, 2026. The company had already discontinued API access to DALL-E 2 and DALL-E 3 in May.\n\nWe also can’t forget its video-sharing platform, Sora , which struggled with high operating costs and user-retention challenges. OpenAI announced its closure in March 2026, but the app and website shut down on April 26, followed by its API on September 24.\n\nMore recently, OpenAI also discontinued Agent Builder, a visual tool for creating AI agent workflows that it had introduced in October 2025 as part of its AgentKit offering. Agent Builder and the company’s Evals product were shut down on November 30, 2026. OpenAI directed developers toward its Agents SDK and ChatGPT Workspace Agents instead.\n\nWhen Apple unveiled Apple Intelligence in 2024, an improved Siri was one of the highlighted features. The pitch promised a Siri that could understand context, know what was happening across apps, and get tasks done effectively.\n\nHowever, Apple repeatedly pushed back the release of the new Siri, citing various reasons like engineering issues and bugs . This delay eventually contributed to a $250 million settlement over claims regarding how Apple marketed the AI capabilities of the iPhone 16.\n\nSiri AI finally appeared in the iOS 27 beta this past July, with the new AI-powered version rolling out to English-language users first in September. Apple expanded language support in October and again in December, bringing the total number of supported languages to 10.\n\nFounded in 2021 by former Google researchers Noam Shazeer and Daniel De Freitas, Character.ai was a consumer AI app that let people chat with customizable bots, many of them modeled on celebrities and fictional characters. It raised $150 million at a $1 billion valuation in 2023. Then, the next year, Google paid a reported $2.7 billion to license its technology and bring its founders back into its orbit, leaving the startup to carry on without them.\n\nCharacter.ai has run into a lot of trouble over the years. Families have sued, alleging the chatbots contributed to teen suicides and self-harm, and Disney sent a cease-and-desist letter over unauthorized use of its characters. Character.ai barred under-18 users from open-ended chats late last year and agreed to settle several of the suits, along with Google, in early 2026.\n\nBut it wasn’t enough. The company filed for bankruptcy in early October, citing legal, regulatory, and operational headwinds. In December, Character.ai received court approval to sell its consumer platform to Smirks and Pangs Acquisition LLC in a deal valued at more than $32 million. The court also approved a separate $20 million deal with Disney, which will receive a non-exclusive, perpetual license to certain Character.ai intellectual property, along with certain legal claims.\n\nThe app will continue operating under new ownership, but accounts belonging to users under 18 and their associated data won’t transfer to the buyer. The company expects the transactions to close around December 31, 2026.\n\nRelay, an AI-powered workflow automation tool built as an alternative to Zapier, shut down its service for free users in August 2026, followed by paying customers in September. Some of the company’s employees, including founder and CEO Jacob Bank, joined Google’s Chrome team.\n\nThe product let users automate email and task workflows using AI agents, but as OpenAI, Google, and other larger platforms built similar automation directly into their own tools, five-year-old Relay struggled to hold on to a reason to exist as a stand-alone product.\n\nOllie launched in June 2026 as one of the first mainstream AI assistants to achieve SOC 2, a privacy compliance standard.\n\nSimilar to the other family-focused agents, the idea behind Ollie was that families already have the information they need, but it lives across school messages, calendars, task lists, and group chats. Ollie aimed to bring those pieces together and keep them in sync. It kept track of calendars, emails, reminders, tasks, and other household details, then delivered relevant information to users through text.\n\nHowever, the app faced a very common challenge: keeping up with heavyweights like Muse and Instinct. Co-founder and CEO Bill Lennon revealed the app would shut down on November 6, citing difficulties like being unable to stand out, failing to grow, and not raising enough capital.\n\nAnnounced at its 2024 Build developer conference, Microsoft’s Recall feature was pitched as an AI-powered “photographic memory” for Windows PCs, periodically taking screenshots of what a user was doing so they could later search back through their own digital history.\n\nPredictably, the announcement triggered an immediate backlash over privacy and security. Critics argued that Recall could create a searchable archive of highly sensitive information, including passwords, private messages, financial details, and other activity. Microsoft delayed the feature for nearly a year, giving the company time to rethink its security and privacy protections.\n\nEven after a redesign, the controversy hasn’t gone away. In April 2026, a cybersecurity researcher built a tool that could extract and display data that Recall had captured, raising new questions about whether Microsoft has actually fixed the underlying problem. Microsoft said it didn’t consider the issue a security vulnerability.\n\nNotion Mail launched in April 2025 as an AI-focused email product designed to help users organize and automate their inboxes. However, the company noticed its users were using separate AI agents to handle their email inboxes instead. As a result, Notion Mail was discontinued in September 2026 .\n\nThe Humane AI Pin is probably one of the most well-known failures in AI hardware. Designed to provide AI features through a wearable device rather than a traditional smartphone, Humane raised $230 million from investors, generating a lot of attention.\n\nBut the product struggled mightily with performance, and the situation worsened when Humane warned customers to stop using its charging case because of a potential battery fire risk. Humane then shut down its AI Pin business in February 2025, with most of the company’s assets acquired by HP for $116 million.\n\nThe Rabbit R1 was another heavily hyped AI device. Unveiled at CES in January 2024, the AI companion was designed to perform tasks on behalf of its owner. Rabbit said it had sold 100,000 units shortly after launch.\n\nHowever, strong initial sales didn’t mean it was a strong product. Early reviews described the device as unfinished, with unreliable performance and a limited number of useful integrations.\n\nThe company hasn’t given up, though. It has continued updating the R1, positioning it as a computer controller capable of performing agentic tasks. In January 2026, it also a new hardware project, dubbed “Project Cyberdeck,” aimed at creating a portable device built for vibe-coding.\n\nHuxe was an AI audio app, built by former developers of Google’s NotebookLM, that turned written information into conversational, podcast-style audio.\n\nThe company shut down in May 2026, as larger platforms began offering similar experiences to large existing audiences. Though Huxe didn’t disclose the reason for its closure, the announcement came shortly after Spotify introduced a similar AI-powered podcast feature.\n\nYupp was an interesting AI product: a free playground that allowed users to compare responses from hundreds of AI models side by side. Users could also vote on responses and earn cryptocurrency through the platform.\n\nAt its peak, the platform let users test more than 800 models, including those from companies such as OpenAI, Google, and Anthropic. But according to its founders, Yupp never achieved strong enough product-market fit to survive. The platform shut down in March 2026.\n\nFiggs AI operated from 2023 to early 2025, letting users create and interact with customizable AI characters for role-play and storytelling. The platform reportedly drew more than 1 million users, but its developers said keeping the service free became too expensive to sustain, and they shut it down ."
-      }
-    },
-    "media": null
-  },
-  {
-    "id": "the-verge-f98cf617d2f5a72c",
-    "type": "news",
-    "sourceId": "the-verge",
-    "sourceName": "The Verge",
-    "sourceUrl": "https://www.theverge.com/",
-    "originalUrl": "https://www.theverge.com/tech/1063368/art-2026-best",
-    "originalLanguage": "en",
-    "publishedAt": "2026-12-31T13:00:00.000Z",
-    "categories": [
-      "tecnologia-general",
-      "apple",
-      "ia-accesibilidad"
-    ],
-    "editorialState": "source-only",
-    "featuredRank": null,
-    "locales": {
-      "en": {
-        "title": "2026: a year in art on The Verge",
-        "summary": "2026 has been the year of the great data center backlash, the 50th anniversary of Apple, pervert glasses, Mayor Mamdani, and seemingly new AI shake-ups and nonsense every day. We collaborated across The Verge to create a 3D-printed Gadsden snake for a story about 3D-printed guns, and we ate and enjoyed a delicious Trump phone […]",
-        "body": "2026 has been the year of the great data center backlash, the 50th anniversary of Apple, pervert glasses, Mayor Mamdani, and seemingly new AI shake-ups and nonsense every day. We collaborated across The Verge to create a 3D-printed Gadsden snake for a story about 3D-printed guns, and we ate and enjoyed a delicious Trump phone photo cake. We sent photographer Jack Califano deep into Minneapolis to cover the ICE siege of the Twin Cities, dove deep into the data around the environmental fallout of widespread GPU usage, and solicited your help to rank the original iPhone as the best Apple product of all time. Here are our art team's favorite vis …\n\nRead the full story at The Verge."
       }
     },
     "media": null

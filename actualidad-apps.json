@@ -1,123 +1,15 @@
 [
   {
-    "id": "buscaapps-1c83659dd981278a",
-    "title": "Bingo para todos",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1262",
-    "lang": "es",
-    "platform": "Web",
-    "summary": "Muchas posibilidades, juega solo o con amigos y familiares",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-593d72a8605f6809",
-    "title": "Beat Rage iOS",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1261",
-    "lang": "es",
-    "platform": "iOS",
-    "summary": "Beat Rage es un juego de ritmo en el que los sonidos te dicen qué hacer.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-804e974a933cb775",
-    "title": "Parchís Accesible",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1260",
-    "lang": "es",
-    "platform": "Android",
-    "summary": "El parchís de toda la vida, contra la IA u online con amigos.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-c0653191fdd4ccea",
-    "title": "2048 Accesible",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1259",
-    "lang": "es",
-    "platform": "Android",
-    "summary": "Desliza el tablero y junta los números iguales hasta llegar al 2048.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-bdddc9594cf5b989",
-    "title": "Letrapilado",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1258",
-    "lang": "es",
-    "platform": "Android",
-    "summary": "Forma palabras con las letras que van cayendo antes de que se llene el tablero.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-9cb5d37fe1f67b5f",
-    "title": "Escoge tu Cara",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1257",
-    "lang": "es",
-    "platform": "Android",
-    "summary": "Escoge una de las 25 caras, abre las demás y decide si aceptas la oferta del banco.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-b55cf05b0ae26979",
-    "title": "Beat Rage",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1256",
-    "lang": "es",
-    "platform": "Android",
-    "summary": "Un juego de ritmo en el que los sonidos te dicen qué movimiento toca, y cada nivel va más rápido.",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-e94482641c5c0833",
-    "title": "TelegramAccess",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1255",
-    "lang": "es",
-    "platform": "Windows",
-    "summary": "Cliente de Telegram con experiencia inclusiva y control total por teclado",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-5eab07100a447835",
-    "title": "spg_ma",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1254",
-    "lang": "es",
-    "platform": "Windows",
-    "summary": "Ocho desafíos sonoros para poner a prueba el oído, la memoria y la atención",
-    "publishedAt": null
-  },
-  {
-    "id": "buscaapps-05a73434a44f0671",
-    "title": "Parchis accesible",
-    "sourceId": "buscaapps",
-    "sourceName": "BuscaApps",
-    "sourceUrl": "https://www.buscaapps.com/",
-    "originalUrl": "https://www.buscaapps.com/buscaapps2.php?id=1253",
-    "lang": "es",
-    "platform": "iOS",
-    "summary": "Juega al parchís con la IA o con amigos",
-    "publishedAt": null
+    "id": "applevis-apps-195bfb351928098d",
+    "title": "Free accessible flight tracker: StayOdds: Hotel+Flight Tracker",
+    "sourceId": "applevis-apps",
+    "sourceName": "AppleVis Apps",
+    "sourceUrl": "https://www.applevis.com/",
+    "originalUrl": "https://www.applevis.com/apps/ios/travel/free-accessible-flight-tracker-stayodds-hotelflight-tracker",
+    "lang": "en",
+    "platform": "Apple",
+    "summary": "Find your dream hotel with honest scores for 4,000+ luxury hotels, and track your flights free on Apple Watch and your Lock Screen: gates, delays and landing times. Find your dream hotel. Track your flights free on Apple Watch. • Honest scores for 4,000+ luxury hotels • Live gates, delays and landing times • Free on your watch face, Lock Screen and Dynamic Island • Flight updates in the air on free messaging Wi-Fi FREE FLIGHT TRACKER • Gate, terminal, delays and landing time, where live flight data is available • A live card on your Lock Screen, Dynamic Island and Apple Watch, with alerts for a new gate, a delay or a cancellation (iOS 18 or later) • Delays, gates and landing times still reach you on a plane's free messaging Wi-Fi, with no paid Wi-Fi needed • Your next flight on your Apple Watch face, free, and in Home Screen widgets • Watch the plane move on a map, and see what's inside the airport before you land • Airport boards: flights leaving and landing, with gates and belts, for airports that publish them • A warning when the plane before yours is running late • Keep a Passport of your flights and hotels: miles, nights, countries and airlines CHOOSE YOUR HOTEL • One score, the StayOdds %: your odds of a great stay • Based on more than 18 million guest reviews, critics' lists (MICHELIN Keys, World's 50 Best, Forbes, Travel + Leisure and LA LISTE) and, for the hotels we've filmed, our own stay • Compare two or three hotels side by side and see a clear winner • See the usual weather and price for every month, and the cheapest weeks to go • Explore every hotel on a 3D globe, or just describe your trip, like \"sunny Caribbean in January\" • Check live room prices in GBP, EUR, USD and 6 more currencies KEEP THE WHOLE TRIP TOGETHER • Hotels, flights and transfers on one map • Forward a booking email, scan a boarding pass, or use a screenshot or your calendar to add a trip • Send it to your calendar, or share it as a Trip Card • Make your own widget for your Home Screen or Apple Watch face MADE FOR EVERY SCREEN iPhone, iPhone Duo, iPad and Apple Watch, with a dark mode for night. NO ADS, NO SIGN-UP",
+    "publishedAt": "2027-01-02T11:12:39.000Z"
   },
   {
     "id": "applevis-apps-ed867be3706b81e7",
@@ -226,17 +118,5 @@
     "platform": "Apple",
     "summary": "Make the cut. Tell your story. A moment worth sharing, a story worth telling, or a recording that needs a little cleanup. Trimatillo gives you the tools to shape it on your iPhone or iPad. Start with a single video or audio clip, or bring footage, photos, music, and narration together in a multitrack project. Save your edits for later, or turn a simple trim into something much bigger. Editing within reach Accessibility is central to Trimatillo. Use VoiceOver to navigate and edit your media, customize gestures in the full-screen Direct Touch Editor, or connect a keyboard for familiar editing commands. On-screen controls support the same work in portrait and landscape. Scrub through a recording, move frame by frame, and mark the beginning and end of a cut. Trim unwanted material, adjust joins, and use Trim Silences to shorten pauses. Undo and redo let you revisit your decisions as the edit takes shape. Build your story Arrange clips across video and audio tracks, insert a cutaway, or move a group of clips together. Add markers to keep track of important moments and chapters to help your audience find their way through the finished video. Bring in photos and graphics, add a title or lower third, and choose how each element sits within the frame. Layer a logo over your footage, hold a moment with a freeze frame, or capture a favorite frame as an image. Use fades and transitions to connect your scenes. Give your footage a little extra flavor with video effects. Adjust lighting and color, soften a background, or turn your footage into a comic or line drawing. Make room for every voice Write captions alongside your video, with timing tools that account for reading speed. Include them in the finished picture or share them as a separate caption file. Record audio description or write a timed descriptive transcript with Describer. Fit recorded descriptions into the time available while keeping the pitch of your voice, and lower the soundtrack beneath them. Use Voicer to narrate a personal story, talk through a tutorial, or add commentary to your movie. Get the sound right Clean up background noise, bring out a voice, or give a recording a completely different character. Explore audio effects from equalization and compression to echo and reverb. Adjust the volume and stereo positioning of individual clips and entire tracks. Bring recordings made in different environments into balance and preview your changes as you work. The Audio Cutting Board also displays your recording as a waveform. Export it as an editable SVG or PNG tactile graphic, allowing you to really get in touch with the audio of your project. From the first cut to the final render Share a finished movie, pull out a favorite scene, or save the soundtrack on its own. Export individual video and audio tracks to continue working with them in another editor. Choose from a variety of video and audio formats, including Apple ProRes and lossless audio. Preserve supported HDR video and, on iOS 26 or later, spatial audio. Export captions, descriptive transcripts, and YouTube chapter timestamps alongside your finished work. Trimatillo processes your edits on your device. Built-in Help covers editing concepts, Direct Touch gestures, and keyboard commands, while storage controls help you manage your saved edits, projects, and temporary files. Trimatillo is the iPhone and iPad sister app to Trimato for Mac.",
     "publishedAt": "2026-12-31T10:58:23.000Z"
-  },
-  {
-    "id": "applevis-apps-ed7c29fec0446e6b",
-    "title": "Strain Zero: Pandemic Sim",
-    "sourceId": "applevis-apps",
-    "sourceName": "AppleVis Apps",
-    "sourceUrl": "https://www.applevis.com/",
-    "originalUrl": "https://www.applevis.com/apps/ios/games/strain-zero-pandemic-sim",
-    "lang": "en",
-    "platform": "Apple",
-    "summary": "You are strain zero. One patient, somewhere on the planet. Evolve your disease and reach the whole world before humanity finds a cure. INFECT THE WORLD The real map of Earth: 82 countries or groups of countries, each with its own population, wealth and climate. Planes and ships carry the disease from one continent to the next. Every infected country turns red; as its people fall, its cities go dark one by one, until the whole planet is black. EVOLVE YOUR STRAIN Transmission, symptoms, abilities: 48 mutations across three branches, synergies to complete, rare mutations drawn at random and spontaneous mutations to pick from three cards. Show yourself too early and the world wakes up. Before each game, pick up to two strain perks, unlocked with your stars. RACE THE CURE Once the global alert sounds, the labs get to work. See which countries drive the research, slow them down, harden your strain, and finish before the cure is rolled out. DILEMMAS AND A WORLD THAT FIGHTS BACK An infected star goes on a world tour, a festival draws huge crowds: let it happen or stay in the shadows? More than 40 world events, closed borders, airports and seaports, wars, heatwaves, market crashes. SIX AGENTS Bacterium, virus, fungus, parasite, prion and nano-swarm: each one plays differently. Three difficulty levels, stars to earn, agents to unlock. EARTH OR AN INVENTED WORLD After your first win, play on planets generated for every game: brand-new continents, countries, climates and wealth. World traits (ice age, megacities, age of distrust…) that change your whole strategy. A CHALLENGE EVERY DAY The same world for everyone, with a theme for each day of the week (Cure Monday, Race Friday, Brutal Saturday…). Beat the ghost strain, keep your streak, share your result or send a game code to a friend. EIGHT SCENARIOS Far North, The Island, Vaccinated World, The Silence, Cold War… Hand-crafted games with three goals each and vials to earn. OR SAVE HUMANITY In Cure mode, switch sides: test, close, fund research and keep people’s trust, before the death toll passes the threshold. • Buy once: every future update included for life. No ads, no in-app purchases, no account • Plays offline • In 14 languages: English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Turkish, Russian, Japanese, Korean and Chinese",
-    "publishedAt": "2026-12-30T11:52:11.000Z"
   }
 ]
